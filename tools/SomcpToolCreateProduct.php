@@ -2999,7 +2999,14 @@ class SomcpToolCreateProduct
 
             $path = (string) $image->getPathForCreation();
             if ($path === '' || !ImageManager::resize($file, $path . '.jpg')) {
-                $image->delete();
+                // Deleting an image reads services of the back office's
+                // container from PrestaShop 8.1, which the endpoint does not have.
+                $restore = SomcpBackOffice::asBackOffice();
+                try {
+                    $image->delete();
+                } finally {
+                    $restore();
+                }
                 $refusal = 'the shop could not read it as an image';
 
                 return 0;

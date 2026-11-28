@@ -28,6 +28,13 @@ as the translation tools already do. Importing a localization pack that brings
 a new currency failed the same way and is fixed with it. A language left
 without its translations is completed by calling the tool again.
 
+**A product photo is deleted with the services of the back office.** Removing
+a photo with somcp_update_product, or the photo a new product could not read
+with somcp_create_product, goes through a deletion that PrestaShop 8.1 and
+later runs with services of its back office, which the address an assistant
+talks to does not start. The tools now start them for that deletion, as the
+installation of a language pack does.
+
 ## 2.1.0 - 2026-11-28
 
 ### Added

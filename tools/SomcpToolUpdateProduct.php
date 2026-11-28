@@ -2405,15 +2405,25 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         $idProduct = (int) $product->id;
         $report = [];
 
-        foreach ($images['remove'] as $id) {
+        // Deleting an image reads services of the back office's container
+        // from PrestaShop 8.1, which the MCP endpoint does not have. The
+        // kernel is only booted when there is an image to delete.
+        if ($images['remove'] !== []) {
+            $restore = SomcpBackOffice::asBackOffice();
             try {
-                $image = new Image($id);
-                $image->id_shop_list = [$idShop];
-                $done = $image->delete();
-            } catch (Throwable $e) {
-                $done = false;
+                foreach ($images['remove'] as $id) {
+                    try {
+                        $image = new Image($id);
+                        $image->id_shop_list = [$idShop];
+                        $done = $image->delete();
+                    } catch (Throwable $e) {
+                        $done = false;
+                    }
+                    $report[] = $done ? ['id_image' => $id, 'removed' => true] : ['id_image' => $id, 'refused' => 'the shop could not delete it'];
+                }
+            } finally {
+                $restore();
             }
-            $report[] = $done ? ['id_image' => $id, 'removed' => true] : ['id_image' => $id, 'refused' => 'the shop could not delete it'];
         }
 
         $order = array_map('intval', array_column(Db::getInstance()->executeS(

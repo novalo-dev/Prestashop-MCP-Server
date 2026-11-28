@@ -208,6 +208,12 @@ php .github/scripts/check-tools.php .
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
+# No method of the core that needs the back office's container called outside
+# SomcpBackOffice::asBackOffice(): the MCP endpoint has no such container, and
+# the call ends on "get() on null" at the merchant's. Needs the sources of a
+# PrestaShop; the Integration job runs it against each version
+php .github/scripts/check-backoffice.php . /path/to/prestashop
+
 # Every PHP, JS, CSS and template file with the module's licence header
 # (add --fix to write it into the files that lack it, then commit)
 php .github/scripts/check-headers.php .

@@ -16,6 +16,18 @@ are:
 
 ## Unreleased
 
+### Fixed
+
+**A language is installed with its translations.** Adding a language from an
+assistant with somcp_install_language_pack created the language, then stopped
+on an error (Call to a member function get() on null) before its translations
+were installed: the shop was left with a language that showed English texts.
+PrestaShop installs a pack with services of its back office, which the address
+an assistant talks to does not start; the tool now starts them for that action,
+as the translation tools already do. Importing a localization pack that brings
+a new currency failed the same way and is fixed with it. A language left
+without its translations is completed by calling the tool again.
+
 ## 2.1.0 - 2026-11-28
 
 ### Added

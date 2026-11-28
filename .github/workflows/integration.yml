@@ -245,6 +245,14 @@ jobs:
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: Call every tool
         run: php module/dev/shop-tests/run.php shop
+      # Read from the sources of this PrestaShop: the methods of the core that
+      # take a service from the back office's container without checking it,
+      # which the MCP endpoint does not have. A tool must call them inside
+      # SomcpBackOffice::asBackOffice(). Runs even when a tool call failed
+      # above, so a run reports both.
+      - name: No core method that needs the back office's container outside it
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: php module/.github/scripts/check-backoffice.php module shop
       # On three releases - the oldest, the last PrestaShop 8 and the newest -
       # the shop is also served over HTTP and its addresses attacked: first the
       # refusals the module promises, then ZAP for what no test was written

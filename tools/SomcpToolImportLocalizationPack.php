@@ -381,6 +381,10 @@ class SomcpToolImportLocalizationPack
      */
     private static function import(string $iso, array $content, SimpleXMLElement $xml): array
     {
+        // A pack that brings a currency the shop does not have creates it
+        // through the command bus of the back office's container, which the
+        // MCP endpoint does not have.
+        $restore = SomcpBackOffice::asBackOffice();
         try {
             $importer = SomcpBackOffice::coreService('prestashop.core.localization.pack.import.importer');
             if ($importer instanceof PrestaShop\PrestaShop\Core\Localization\Pack\Import\LocalizationPackImporterInterface) {
@@ -392,6 +396,8 @@ class SomcpToolImportLocalizationPack
             }
         } catch (Throwable $e) {
             $errors = [$e->getMessage()];
+        } finally {
+            $restore();
         }
 
         // A currency the core's command refuses leaves a null among its errors.

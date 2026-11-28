@@ -1730,6 +1730,10 @@ T = {
  "Créer une catégorie de pages CMS",
  "Crear una categoría de páginas CMS",
  "Eine CMS-Seitenkategorie erstellen"),
+"Delete a CMS page category": (
+ "Supprimer une catégorie de pages CMS",
+ "Eliminar una categoría de páginas CMS",
+ "Eine CMS-Seitenkategorie löschen"),
 "Read how the shop appears to search engines: titles, descriptions, URLs, robots.txt, sitemap and public pages": (
  "Lire comment la boutique apparaît aux moteurs de recherche : titres, descriptions, URL, robots.txt, sitemap et pages publiques",
  "Leer cómo aparece la tienda en los buscadores: títulos, descripciones, URL, robots.txt, sitemap y páginas públicas",

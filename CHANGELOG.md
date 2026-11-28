@@ -16,6 +16,17 @@ are:
 
 ## Unreleased
 
+### Added
+
+**Delete a CMS page category.** The new tool somcp_delete_cms_category does
+what Delete does on a row of the list Categories of Design > Pages. PrestaShop
+deletes with the category every category under it and every page they hold:
+the assistant names them before asking for a yes, and the answer lists them.
+Home cannot be deleted, and a category holding the page customers accept at
+checkout is refused, as the deletion of a page refuses it. To keep its pages,
+move them to another category first; to take it off the storefront only, hide
+it instead.
+
 ### Fixed
 
 **A language is installed with its translations.** Adding a language from an

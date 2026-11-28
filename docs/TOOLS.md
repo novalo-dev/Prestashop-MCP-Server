@@ -9273,13 +9273,39 @@ Every field `somcp_update_cms_seo` takes (`meta_title`, `meta_description`, `lin
 
 **Differences between 8.0.1 and 9.0.0** - `meta_keywords` on 8.0.1 only; 64 characters for **Name** and **Friendly URL** on 8.0.1, 128 on 9.0.0.
 
+#### `somcp_delete_cms_category`
+**State**: written · [issue #491](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/491)
+**Nature**: `acts(DELETE, 'AdminCmsContent')` · **Scope**: `mcp.content.write`
+
+**Does** - deletes one page category of **Design > Pages**, as the row action **Delete** of the list **Categories** does: `CMSCategory::delete()` deletes with it **every category under it and every page they hold** (`deleteCMS()` then `deleteLite()`, `cleanPositions()` of each parent). The tool names them before the deletion and in its answer.
+
+**Do not use for** - hiding a category (→ `somcp_update_cms_category`, `active` false); moving its pages elsewhere first (→ `somcp_update_cms_page`, `id_cms_category`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_cms_category` | integer | yes | the three lines of `somcp_get_cms_category` (`SomcpToolGetCmsCategory::lookup()`); **1** refused: `id_cms_category: Home cannot be deleted`, as `CMSCategory::delete()` returns false for it; refused when a page it would delete is the terms page while **Terms and conditions** is on (`SomcpToolDeleteCmsPage::isTermsPage()`, on every page of the category and of the categories under it): `id_cms_category: it holds the page customers accept at checkout - choose another one first with somcp_update_order_settings (terms_id_cms)` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Errors** - in the envelope `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`), every problem at once. A failed deletion: `The page category could not be deleted: <reason>.`, logged `cms_category_delete_failed`.
+
+**Then** - the category read first with `SomcpToolGetCmsCategory::cmsCategory()` in the default language, with the categories under it (by `id_parent`, at any depth, as `CMSCategory::recursiveDelete()` finds them) and the pages they hold (`cms.id_cms_category`); then `CMSCategory::delete()`, the core's own deletion, never rows deleted by hand. Logged `cms_category_deleted` with the `id_cms_category` and the counts only.
+
+**Returns** - `deleted: true`, `id_cms_category`, `category` (what it was, as `somcp_get_cms_category` answers it), `deleted_categories` (`id_cms_category`, `name`), `deleted_pages` (`id_cms`, `meta_title`), and `warning`, each sentence when it applies: pages deleted with it, `<n> page(s) were deleted with it.`; a link block of `ps_linklist` named one of them, the sentence of `somcp_delete_cms_page` (`SomcpToolDeleteCmsPage::linkBlocksWarning()`); always, `Links to its address now lead to a page not found.`
+
+**Notes** - changes the shop and cannot be undone: the assistant asks first, naming the category and **the pages and categories that go with it**. Not replayable: a second call answers the category unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none (`CMSCategory::delete()` the same, 9.0.0 lines 267-285, 8.0.1 lines 268-286).
+
 #### `somcp_create_cms_page`
 **State**: written · [issue #486](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/486)
 **Nature**: `acts(ADD, 'AdminCmsContent')` · **Scope**: `mcp.content.write`
 
 **Does** - creates a page of **Design > Pages**, as **Add new page** then **Save** do: its **Page category**, **Title**, **Page content**, **Displayed**, and in the same call its **Meta title**, **Meta description**, **Meta keywords** (8.0.1 only), **Friendly URL** and **Indexation by search engines**, per language for the texts.
 
-**Do not use for** - changing a page (→ `somcp_update_cms_page`, `somcp_update_cms_seo`); a page category (capability noted for later).
+**Do not use for** - changing a page (→ `somcp_update_cms_page`, `somcp_update_cms_seo`); a page category (→ `somcp_create_cms_category`).
 
 **Parameters**
 

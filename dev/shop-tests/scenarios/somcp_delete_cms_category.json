@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the identifier is required, with the tool that finds it", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_cms_category: required - find it with somcp_list_cms_pages"]},
+    {"why": "an identifier of the wrong kind", "arguments": {"id_cms_category": "x"}, "expect": "error", "contains": ["- id_cms_category: a whole number above 0"]},
+    {"why": "an identifier no category has is refused with the list that gives them", "arguments": {"id_cms_category": 999999}, "expect": "error", "contains": ["- id_cms_category: no page category of this shop has the identifier 999999 - find it with somcp_list_cms_pages"]},
+    {"why": "Home is refused, as the core refuses to delete it", "arguments": {"id_cms_category": 1}, "expect": "error", "contains": ["- id_cms_category: Home cannot be deleted"]},
+    {"why": "every mistake of the call in one answer", "arguments": {"id_cms_category": 999999, "x": 1}, "expect": "error", "contains": ["- x: not a field of this tool", "- id_cms_category: no page category of this shop has the identifier 999999 - find it with somcp_list_cms_pages"]}
+  ]
+}

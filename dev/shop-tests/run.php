@@ -4485,12 +4485,14 @@ if ($createCmsPage !== null && $deleteCmsPage !== null) {
 // write nothing, since a category left behind would change what the other
 // calls read. Made with a name only, it gets its Friendly URL from the name,
 // is displayed and goes last of Home, one level under it; its name is then
-// changed by somcp_update_cms_category, and the core deletes it whatever
-// the tools did.
+// changed by somcp_update_cms_category, then deleted by
+// somcp_delete_cms_category (#491) with no page in it, and the core deletes
+// it whatever the tools did.
 $createCmsCategory = $registry->get('somcp_create_cms_category');
 $updateCmsCategory = $registry->get('somcp_update_cms_category');
+$deleteCmsCategory = $registry->get('somcp_delete_cms_category');
 if ($createCmsCategory !== null && $updateCmsCategory !== null) {
-    $calls += 2;
+    $calls += $deleteCmsCategory !== null ? 4 : 2;
     $categoryCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
         $result = $tool->call($arguments, [
             'id_shop' => (int) $context->shop->id,
@@ -4544,6 +4546,23 @@ if ($createCmsCategory !== null && $updateCmsCategory !== null) {
                 $failures[] = 'somcp_update_cms_category (the category created is renamed): unexpected - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_cms_category (the category created is renamed)');
+            }
+        }
+        if ($idCategoryCreated > 1 && $deleteCmsCategory !== null) {
+            [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
+            if (!empty($result['isError']) || strpos($text, '"deleted": true') === false
+                || strpos($text, '"id_cms_category": ' . $idCategoryCreated) === false
+                || strpos($text, '"deleted_pages": []') === false
+                || strpos($text, 'Links to its address now lead to a page not found.') === false) {
+                $failures[] = 'somcp_delete_cms_category (the category created is deleted, with no page): unexpected - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (the category created is deleted, with no page)');
+            }
+            [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
+            if (empty($result['isError']) || strpos($text, 'no page category of this shop has the identifier ' . $idCategoryCreated) === false) {
+                $failures[] = 'somcp_delete_cms_category (a category deleted twice is unknown the second time): unexpected - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (a category deleted twice is unknown the second time)');
             }
         }
     } catch (Throwable $e) {

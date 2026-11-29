@@ -296,10 +296,12 @@ if ($upgradeTool !== null) {
 
         return $bytes;
     };
+    // Not bin/console: its module manager clears the Symfony cache, which
+    // deletes the container this run keeps using (see test-module.php).
     $console = static function (string $action) use ($psRoot, $upgradeName): string {
         $output = [];
-        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($psRoot . '/bin/console') . ' prestashop:module '
-            . $action . ' ' . escapeshellarg($upgradeName) . ' --no-interaction 2>&1', $output);
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+            . ' ' . escapeshellarg($action) . ' ' . escapeshellarg($upgradeName) . ' 2>&1', $output);
 
         return implode("\n", $output);
     };

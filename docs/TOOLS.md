@@ -107,7 +107,10 @@ list read page by page returns `returned` (the items of this page),
 `total_count` (the items matching, before `limit`) and `offset`, as
 `somcp_search_orders`, so an assistant compares the first two to know there is
 more instead of concluding from one page. The Tools and prompts check refuses a
-tool that takes `offset` without answering `returned`.
+tool that takes `offset` without answering `returned`. A list read whole (no
+`offset`) answers `count`, the items it returns, never `total_count`, which
+would send the assistant looking for an `offset` the tool does not take; the
+check refuses that too.
 
 **Errors.** A call refused before anything is read or written answers one
 error text, built by `SomcpTool::refused()`: a first line saying what did not
@@ -9159,7 +9162,7 @@ The CMS pages of the storefront.
 
 No paging: a shop has a few dozen pages at most, and every matching page is returned.
 
-**Returns** - `pages[]` with `id_cms` (**ID**, the identifier `somcp_update_cms_seo` and `somcp_audit_cms_seo` take), `link_rewrite` (**URL**), `title` (**Title**, column `meta_title`), `meta_title` (**Meta title**, column `head_seo_title`, empty string when not set), `position` (**Position**, from 0 as in the other tools; the screen shows it from 1), `active` (**Displayed**), `id_cms_category`, `url` (the page's address on the storefront); `categories[]`, every category of the shop, root included, with `id_cms_category`, `name`, `description`, `id_parent` (`0` for the root), `position` (from 0), `active`, `pages_count` (pages directly in it); then `total_count` (pages returned) and `language` (ISO code the texts are in). Pages sorted by category then position, categories by `id_parent` then position.
+**Returns** - `pages[]` with `id_cms` (**ID**, the identifier `somcp_update_cms_seo` and `somcp_audit_cms_seo` take), `link_rewrite` (**URL**), `title` (**Title**, column `meta_title`), `meta_title` (**Meta title**, column `head_seo_title`, empty string when not set), `position` (**Position**, from 0 as in the other tools; the screen shows it from 1), `active` (**Displayed**), `id_cms_category`, `url` (the page's address on the storefront); `categories[]`, every category of the shop, root included, with `id_cms_category`, `name`, `description`, `id_parent` (`0` for the root), `position` (from 0), `active`, `pages_count` (pages directly in it); then `count` (pages returned) and `language` (ISO code the texts are in). Pages sorted by category then position, categories by `id_parent` then position.
 
 **Errors** - every problem at once, nothing read, each under "Nothing was read. Correct these and call again:": a field the tool does not take (`<field>: not a field of this tool`); an `id_cms_category` that is not a whole number above 0: `id_cms_category: a whole number above 0` (`"3"` is read as 3); an unknown one: `id_cms_category: no page category of this shop has the identifier <id> - find it with somcp_list_cms_pages`, whose `categories[]`, called without the filter, list them; a non-boolean `active`: `active: true or false`; a non-string `title`: `title: a string, part of the page Title`; an `id_cms` that is not a whole number above 0: `id_cms: a whole number above 0`; a non-string `link_rewrite`: `link_rewrite: a string, part of the page URL`; a non-string `meta_title`: `meta_title: a string, part of the page Meta title`; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages. No page matching is not an error: `pages` is empty.
 
@@ -10192,7 +10195,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code; every language when left out |
 
-**Returns** - `pages`, one entry per page and language: `id_cms`, `title` (the page title, column `meta_title`), `meta_title` (the Meta title, column `head_seo_title`), `seo_title` (the one search engines read), `language`, `active`, `issues` (each a `check` from the list below and the `value` at fault). Plus `total_count`, `counts` per check and `languages` audited.
+**Returns** - `pages`, one entry per page and language: `id_cms`, `title` (the page title, column `meta_title`), `meta_title` (the Meta title, column `head_seo_title`), `seo_title` (the one search engines read), `language`, `active`, `issues` (each a `check` from the list below and the `value` at fault). Plus `count` (entries returned), `counts` per check and `languages` audited.
 
 **Notes**
 - Checks: `meta_title_too_long`, `meta_title_duplicate`, `meta_description_missing`, `meta_description_short` (under 70 characters), `meta_description_long` (over 160), `content_short` (under 150 words), `link_rewrite_duplicate`, `not_indexable` (the page's `indexation` flag is off).
@@ -10215,7 +10218,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code; every language when left out |
 
-**Returns** - `brands`, one entry per brand and language: `id_manufacturer`, `name`, `language`, `active`, `products_count`, `issues` (each a `check` from the list below and the `value` at fault). Plus `total_count`, `counts` per check and `languages` audited.
+**Returns** - `brands`, one entry per brand and language: `id_manufacturer`, `name`, `language`, `active`, `products_count`, `issues` (each a `check` from the list below and the `value` at fault). Plus `count` (entries returned), `counts` per check and `languages` audited.
 
 **Notes**
 - Checks: `meta_title_missing`, `meta_title_too_long` (over 70 characters), `meta_description_missing`, `meta_description_short` (under 70 characters), `meta_description_long` (over 160), `description_missing`, `no_logo`, `inactive_with_products`. The limits are those of `somcp_audit_product_seo`, `somcp_audit_category_seo` and `somcp_audit_cms_seo` (`SomcpTool::META_TITLE_RECOMMENDED`, `SomcpToolAuditProductSeo::DESCRIPTION_MIN`, `SomcpTool::metaDescriptionRecommended()`); the `value` of the three length checks is the text at fault.

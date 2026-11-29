@@ -142,7 +142,7 @@ class SomcpToolAuditBrandSeo
 
         return SomcpTool::json([
             'brands' => $brands,
-            'total_count' => count($brands),
+            'count' => count($brands),
             'counts' => $counts,
             'languages' => array_values($languages),
         ]);

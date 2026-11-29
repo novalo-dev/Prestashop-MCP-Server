@@ -159,7 +159,7 @@ class SomcpToolAuditCmsSeo
 
         return SomcpTool::json([
             'pages' => $pages,
-            'total_count' => count($pages),
+            'count' => count($pages),
             'counts' => $counts,
             'languages' => array_values($languages),
         ]);

@@ -214,7 +214,7 @@ class SomcpToolListCmsPages
         return SomcpTool::json([
             'pages' => $listed,
             'categories' => $categories,
-            'total_count' => count($listed),
+            'count' => count($listed),
             'language' => $iso,
         ]);
     }

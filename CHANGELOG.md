@@ -109,6 +109,12 @@ somcp_list_modules and somcp_list_best_sellers now answer returned beside the
 total, as every other list read page by page, so an assistant knows when it
 has read the last page.
 
+**The page list and the SEO audits of the pages and brands answer count.**
+somcp_list_cms_pages, somcp_audit_cms_seo and somcp_audit_brand_seo now name
+the number of items they return count instead of total_count, as every other
+list read whole, so an assistant no longer looks for a next page these tools
+do not have.
+
 **List the modules of one category.** somcp_list_modules takes the Category
 filter of Modules > Module Manager (Administration, Payment, Theme modules,
 Other...), and every module tool now gives the category of each module, read

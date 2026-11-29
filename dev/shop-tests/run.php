@@ -5094,7 +5094,8 @@ if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && 
 }
 
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
-// picture offered is downloaded and checked as a PNG, and with no link stored
+// picture offered is downloaded and checked as a picture of the type its name
+// says (a PNG or a JPEG, depending on the version of the demo), and with no link stored
 // the address the storefront opens is the home page.
 $getBanner = $registry->get('somcp_get_banner');
 if ($getBanner !== null && Module::isEnabled('ps_banner')) {
@@ -5119,8 +5120,11 @@ if ($getBanner !== null && Module::isEnabled('ps_banner')) {
             $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
                 ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
                 : 'refused';
-            if (!is_array($file) || strncmp($file['bytes'], "\x89PNG", 4) !== 0) {
-                $failures[] = 'somcp_get_banner (the picture, downloaded): expected a PNG - '
+            $size = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            $types = ['png' => IMAGETYPE_PNG, 'jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG, 'gif' => IMAGETYPE_GIF, 'webp' => IMAGETYPE_WEBP];
+            $extension = is_array($file) ? Tools::strtolower((string) pathinfo($file['name'], PATHINFO_EXTENSION)) : '';
+            if (!is_array($size) || !isset($types[$extension]) || $size[2] !== $types[$extension]) {
+                $failures[] = 'somcp_get_banner (the picture, downloaded): expected a picture of the type its name says - '
                     . json_encode(is_array($file) ? ['name' => $file['name'], 'bytes' => strlen($file['bytes'])] : $file);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_get_banner (the picture, downloaded)');

@@ -307,6 +307,13 @@ class SomcpToolUpdateSocialLinks
             call_user_func($clear, '*');
         }
 
+        // Configuration::set() fills the values but not the type of the key:
+        // a network the shop held without languages would still be read in
+        // the old form until the next request, and the answer would not show
+        // what was just written. Reloaded from the database, it reads as the
+        // next page will.
+        Configuration::loadConfiguration();
+
         $written = [];
         foreach ($plan['changes'] as $change) {
             $written[] = $change['network'] . ' (' . $change['language'] . ')';

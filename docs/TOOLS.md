@@ -10012,7 +10012,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code of one of the shop's active languages, refused otherwise; the shop default when left out; given back as `language` in the answer |
 
-**Returns** - `pages`, per page: `id_meta`, `page` (the controller name), `meta_title` (the **Page title**), `meta_description` (the **Meta description**), `meta_keywords` (the **Meta keywords**, PrestaShop 8 only, `null` on 9), `link_rewrite` (the **Rewritten URL**), `url`, `configurable`. Plus `count`, the `language` read, and `addable_pages`: the pages **Add new page** offers in its **Page name** list (`Meta::getPages(true)`: the front controllers of the core and of the modules that have no row yet), each `{"page": "<value>", "label": "<the label of the list>"}` (`<module> - <controller>` for a module page), sorted by `page`, the values `somcp_create_meta_page` takes.
+**Returns** - `pages`, per page: `id_meta`, `page` (the controller name), `meta_title` (the **Page title**), `meta_description` (the **Meta description**), `meta_keywords` (the **Meta keywords**, PrestaShop 8 only, `null` on 9), `link_rewrite` (the **Rewritten URL**), `url`, `configurable`, `language` (the ISO code its texts are in, the same as the answer's, so one item given back to `somcp_update_meta_page` carries it). Plus `count`, the `language` read, and `addable_pages`: the pages **Add new page** offers in its **Page name** list (`Meta::getPages(true)`: the front controllers of the core and of the modules that have no row yet), each `{"page": "<value>", "label": "<the label of the list>"}` (`<module> - <controller>` for a module page), sorted by `page`, the values `somcp_create_meta_page` takes.
 
 **Notes**
 - Read from `meta` and `meta_lang` of the token's shop, as the Traffic & SEO page lists them, in one query, without paging: a shop has a few dozen pages.
@@ -10034,15 +10034,17 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `id_meta` | integer | yes | from `somcp_list_meta_pages` |
 | `languages` | array | no | ISO codes being filled, among the shop's active languages, all of them by default; each text below is then given in each of them |
+| `language` | string | no | as `somcp_list_meta_pages` returns it on each item: the language its plain texts are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`); an unknown one: `SomcpTool::languageProblem()`, through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_cms_category` |
 | `meta_title` | object | no | per ISO code; the form's **Page title**; 128 characters at most (the column); past 70, a search result cuts it, said in `seo_warnings`; an empty text removes it |
 | `meta_description` | object | no | per ISO code; the form's **Meta description**; 255 characters at most (the column), a warning over 160 |
 | `meta_keywords` | object | no | per ISO code; the form's **Meta keywords**, PrestaShop 8 only (on 9 a text is refused, `meta_keywords: not on PrestaShop <version>, which has no Meta keywords field; leave the field out`, and the `null` of the read is ignored); 255 characters at most, an empty text removes them |
 | `link_rewrite` | object | no | per ISO code; the form's **Rewritten URL**; checked as typed with `Validate::isLinkRewrite()` (which follows `PS_ALLOW_ACCENTED_CHARS_URL`), never rewritten; 254 characters at most (`varchar(254)` on PrestaShop 8); required in the shop default language, may be empty in the others; refused if another page of the shop already uses it in that language |
+| `page`, `url`, `configurable` | | no | read only: read by `somcp_list_meta_pages`, taken only as the list gives them (in the item's `language`), so an item can be given back whole; any other value: `<field>: read only` |
 
 **Returns** - `changed`, `id_meta`; when something changed, `changes` (each a `field` named with its language, `meta_title (fr)`, then the `old` and `new` value, as every update tool records them), `seo_warnings` (per ISO code) and `page` (`id_meta`, `page`, and per language changed its `meta_title`, `meta_description`, `meta_keywords` (`null` on PrestaShop 9) and `link_rewrite`, read back from the shop). A call that changes nothing answers `changed: false` with a `reason`.
 
 **Notes**
-- The text fields have the names every SEO tool uses and `somcp_list_meta_pages` returns, but the list gives them flat in one language, with `page`, `url` and `configurable`, which this tool does not take: to write, give each field as one object keyed by ISO code.
+- An item of `somcp_list_meta_pages` given back as it is changes nothing: its plain texts are in its `language`, `page`, `url` and `configurable` are read only.
 - Written through the `Meta` object, after `validateFields()` and `validateFieldsLang()`, with `id_shop_list` set to the shop of the token: `meta_lang` is per shop, and the other shops keep their texts. The texts are taken as the catalogue write tools take them (`languages`, then each text keyed by ISO code, with the same errors); a text equal to what the page holds is left out, and any other field is refused.
 - The pages whose `configurable` is false (the product, category and CMS templates, some module pages) are refused: their texts come from each product, category or page, and the back office does not list them.
 - Errors, every one in the same answer under "Nothing was changed. Correct these and call again:": an `id_meta` that is not a whole number above 0, an unknown page (`id_meta: no page of this shop has the identifier <n> - find it with somcp_list_meta_pages`), a page that is not `configurable` (`id_meta: the page <page> takes its texts from each product, category or CMS page ...`), each reported with any field the tool does not take; a former name is refused with the one to send (`title: renamed meta_title`, `description: renamed meta_description`, `keywords: renamed meta_keywords`, `url_rewrite: renamed link_rewrite`); then the problems of each value.
@@ -10068,6 +10070,7 @@ product, a category or a CMS page (→ their own tools).
 |---|---|---|---|
 | `page` | **Page name** | string | required (`page: required - take one of addable_pages of somcp_list_meta_pages`); one of the values of `Meta::getPages(true)`, given as `addable_pages` by `somcp_list_meta_pages` (`page: not a page that can be added - take one of addable_pages of somcp_list_meta_pages`); a page that already has a row: `page: <page> already has its page - change it with somcp_update_meta_page (id_meta <id>)` |
 | `languages` | | array | as `somcp_update_meta_page` |
+| `language` | | string | as `somcp_update_meta_page`: the language plain texts are in, filled alone when `languages` is left out |
 | `meta_title` | **Page title** | object | per ISO code, the rules of `somcp_update_meta_page` |
 | `meta_description` | **Meta description** | object | per ISO code, the same |
 | `meta_keywords` | **Meta keywords** | object | PrestaShop 8 only (`SomcpToolUpdateMetaPage::hasKeywords()`), the same |

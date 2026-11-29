@@ -1153,6 +1153,90 @@ if ($exportTranslations !== null) {
     }
 }
 
+// A page of SEO & URLs read and given back whole changes nothing (#505), in
+// the language it was read in, on a shop with one language as with several;
+// then its Page title is changed and put back, and a changed page name is
+// refused as read only. The contact page, id_meta 3, on every demo shop.
+$listMetaPages = $registry->get('somcp_list_meta_pages');
+$updateMetaPage = $registry->get('somcp_update_meta_page');
+if ($listMetaPages !== null && $updateMetaPage !== null) {
+    $calls += 5;
+    $metaCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text, 'isError' => !empty($result['isError'])];
+    };
+    $metaItem = null;
+    $restore = null;
+    try {
+        $listed = $metaCall($listMetaPages, []);
+        foreach ($listed['pages'] ?? [] as $item) {
+            if ((int) ($item['id_meta'] ?? 0) === 3) {
+                $metaItem = $item;
+            }
+        }
+        if ($metaItem === null) {
+            $failures[] = 'somcp_list_meta_pages (the contact page, id_meta 3): not listed - ' . json_encode($listed);
+        } else {
+            $iso = (string) $metaItem['language'];
+            $same = $metaCall($updateMetaPage, $metaItem);
+            if (($same['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_meta_page (an item of the list given back whole): expected no change - ' . json_encode($same);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (an item of the list given back whole, no change)');
+            }
+            $retitled = $metaItem;
+            $retitled['meta_title'] = 'Shop test contact';
+            $changed = $metaCall($updateMetaPage, $retitled);
+            if (!empty($changed['changed'])) {
+                $restore = $metaItem;
+            }
+            $fields = array_column($changed['changes'] ?? [], 'field');
+            if (empty($changed['changed']) || $fields !== ['meta_title (' . $iso . ')']) {
+                $failures[] = 'somcp_update_meta_page (the item with a new Page title): expected one change meta_title (' . $iso . ') - ' . json_encode($changed);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (the item with a new Page title, one change)');
+            }
+            $back = $metaCall($updateMetaPage, $metaItem);
+            if (empty($back['changed'])) {
+                $failures[] = 'somcp_update_meta_page (the item given back to put its title back): expected a change - ' . json_encode($back);
+            } else {
+                $restore = null;
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (the Page title put back)');
+            }
+            $moved = $metaItem;
+            $moved['page'] = 'index';
+            $refused = $metaCall($updateMetaPage, $moved);
+            if (empty($refused['isError']) || strpos((string) ($refused['error'] ?? ''), 'page: read only') === false) {
+                $failures[] = 'somcp_update_meta_page (the item with another page name): expected page: read only - ' . json_encode($refused);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (another page name refused as read only)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_meta_page (the item of the list given back): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($restore !== null) {
+            $metaCall($updateMetaPage, $restore);
+        }
+    }
+}
+
 // A wording read with somcp_list_translations and given back whole changes
 // nothing (#458): file_translation is what the XLF files of the shop hold,
 // which a JSON scenario cannot know, so it is read first, then given back.

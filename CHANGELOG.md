@@ -42,6 +42,12 @@ filter of Modules > Module Manager (Administration, Payment, Theme modules,
 Other...), and every module tool now gives the category of each module, read
 from the shop as the screen files it.
 
+**A page of SEO & URLs read can be given back as it is.** An assistant that
+read the pages of Shop Parameters > Traffic & SEO and gave one back to change
+its texts was refused, and on a shop with several languages its texts too:
+each page now carries the language of its texts, its page name and address
+are taken as read, and only what changed is written.
+
 **The theme read names the parent of every theme.** somcp_get_theme gave the
 parent theme only for the theme in use: it now gives it for every installed
 theme too, so a child theme is told apart from the others in the list.

@@ -121,8 +121,11 @@ class SomcpToolListMetaPages
             $pages[] = [
                 'id_meta' => (int) $row['id_meta'],
                 'page' => $page,
-                // Named as every other SEO tool names them, so a page read
-                // here is given back to somcp_update_meta_page as it is.
+                // The language on each item as well as on the answer, so one
+                // item given back to somcp_update_meta_page as it is carries
+                // the language of its plain texts and changes nothing.
+                'language' => $iso,
+                // Named as every other SEO tool names them, for the same reason.
                 'meta_title' => (string) ($row['title'] ?? ''),
                 'meta_description' => (string) ($row['description'] ?? ''),
                 'meta_keywords' => $keywords ? (string) ($row['keywords'] ?? '') : null,

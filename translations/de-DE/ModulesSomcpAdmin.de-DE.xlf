@@ -2482,6 +2482,11 @@
       <source>Create a child theme</source>
       <target>Ein Child-Theme erstellen</target>
     </trans-unit>
+    <!-- Read the stylesheet of a child theme -->
+    <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
+      <source>Read the stylesheet of a child theme</source>
+      <target>Das Stylesheet eines Child-Themes lesen</target>
+    </trans-unit>
     <!-- Change the layout of a page -->
     <trans-unit id="700e8a2aabf5c4faa260afe88162fe2f" resname="Change the layout of a page">
       <source>Change the layout of a page</source>

@@ -15,6 +15,7 @@ any time.
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
+- `somcp_get_theme_css`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
 
@@ -144,6 +145,10 @@ its own stylesheet is loaded over the parent's.
   Logo** and **Use this theme** for that.
 - Do not call again if the answer is lost: read `somcp_get_theme`, the child
   is in `other_themes` with its `parent`.
+- `somcp_get_theme_css` reads the stylesheet of a child, `custom.css`, loaded
+  over its parent's. `css` is its text, empty for a child just made; `shops`
+  lists every shop using the theme, which all show the same stylesheet. Only
+  a child of Classic or Hummingbird is read: for any other theme, say so.
 
 ## Changing the layout of a page
 

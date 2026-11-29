@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "a theme the shop does not have is unknown, naming the tool that lists them", "arguments": {"theme": "x"}, "expect": "error", "contains": ["Nothing was read.", "theme: no theme of this shop has the name x - find it with somcp_get_theme"]},
+    {"why": "Classic itself has no stylesheet the module reads, a child is made for that", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird", "somcp_create_child_theme"]},
+    {"why": "left out, the theme of the shop, Classic on a fresh shop, refused the same way", "arguments": {}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a theme given as a number is refused, naming the field", "arguments": {"theme": 12}, "expect": "error", "contains": ["theme: the technical name of a theme"]},
+    {"why": "a misspelt field is named with the other mistakes", "arguments": {"theme": "x", "thme": "classic"}, "expect": "error", "contains": ["- thme: not a field of this tool", "- theme: no theme of this shop"]}
+  ]
+}

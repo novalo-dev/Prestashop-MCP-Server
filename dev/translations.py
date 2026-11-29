@@ -1978,6 +1978,10 @@ T = {
  "Créer un thème enfant",
  "Crear un tema hijo",
  "Ein Child-Theme erstellen"),
+"Read the stylesheet of a child theme": (
+ "Lire la feuille de style d'un thème enfant",
+ "Leer la hoja de estilo de un tema hijo",
+ "Das Stylesheet eines Child-Themes lesen"),
 "Change the layout of a page": (
  "Modifier la mise en page d'une page",
  "Cambiar el diseño de una página",

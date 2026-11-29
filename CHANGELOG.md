@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Read the stylesheet of a child theme.** The new tool somcp_get_theme_css
+reads the stylesheet custom.css of a child of Classic or Hummingbird, the one
+the storefront loads over the theme's own and the back office only reaches by
+FTP: its content, its size, whether a previous version is kept and which shops
+use the theme. The stylesheet of any other theme is never read.
+
 **Create a child theme.** The new tool somcp_create_child_theme makes a child
 of Classic or Hummingbird, the step the tab Advanced Customization of
 Design > Theme & Logo explains how to do by hand. The child takes every

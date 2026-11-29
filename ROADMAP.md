@@ -40,9 +40,10 @@ merchant does it:
   deleted, the search engines are read, added, changed and deleted, and the
   schema of URLs, Accented URL, the canonical redirect and the attributes in
   the product meta title are read and changed.
-- **Appearance**: the logos of the shop are read and changed, and a child
-  theme of Classic or Hummingbird is created. Next, putting that child in
-  place and its `custom.css`, never the parent theme or its templates, and
+- **Appearance**: the logos of the shop are read and changed, a child theme
+  of Classic or Hummingbird is created and its `custom.css` is read. Next,
+  putting that child in place and changing its `custom.css`, never the parent
+  theme or its templates, and
   the native modules of the storefront those themes show - the slider, the
   home texts, the footer links, the newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,

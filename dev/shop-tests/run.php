@@ -4917,6 +4917,20 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_create_child_theme (somcp_get_theme lists the child with its parent)');
         }
+        // The stylesheet of the child just made (#500): empty, nothing kept
+        // before it, not the theme of the shop.
+        $getThemeCss = $registry->get('somcp_get_theme_css');
+        if ($getThemeCss !== null) {
+            ++$calls;
+            [$result, , $css] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            if (!empty($result['isError']) || ($css['css'] ?? null) !== '' || ($css['bytes'] ?? null) !== 0
+                || ($css['previous_kept'] ?? null) !== false || ($css['in_use'] ?? null) !== false
+                || ($css['theme']['parent'] ?? null) !== 'classic' || ($css['max_bytes'] ?? null) !== 100000) {
+                $failures[] = 'somcp_get_theme_css (the child just made): expected an empty stylesheet, nothing kept, not in use - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the empty stylesheet of the child)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_create_child_theme (a child of classic): ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {

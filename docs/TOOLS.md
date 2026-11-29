@@ -9774,6 +9774,30 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1 and 9.0.0** - only Classic ships with 8.0.1; Hummingbird needs PrestaShop 8.1.0 or later (`meta.compatibility.from`). The same validator and the same asset lookup on both.
 
+#### `somcp_get_theme_css`
+**State**: written · [issue #500](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/500)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the stylesheet `assets/css/custom.css` of a **child theme of Classic or Hummingbird**, the one the storefront loads over the theme's own (`theme-custom`, registered by `FrontController::setMedia()`, media `all`, priority 1000, looked for in the theme in use then in its parent) and the one file of a theme the module writes. The back office has no screen for it: the tab **Advanced Customization** of **Design > Theme & Logo** sends the merchant to FTP.
+
+**Do not use for** - the theme itself, its layouts and logos (→ `somcp_get_theme`); making a child (→ `somcp_create_child_theme`); the stylesheet of any other theme, or any other file of a theme, which are never read.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme of Classic or Hummingbird (`somcp_get_theme`, `name`); the theme of the token's shop when left out; not installed: `SomcpTool::notFound('theme', 'theme', <name>, 'somcp_get_theme', 'name')`; a theme that is not such a child (Classic and Hummingbird included): `theme: only the child themes of Classic and Hummingbird have a stylesheet the module reads - make one with somcp_create_child_theme`; not a non-empty string: `theme: the technical name of a theme, as the name field of somcp_get_theme` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `theme` (`name`, `display_name`, `version`, `author`, `parent`, the shape of `somcp_get_theme` through `SomcpToolGetTheme::describe()`), `css` (the content of `themes/<name>/assets/css/custom.css`, `""` when the file is missing or empty), `bytes`, `max_bytes` (100 000, `SomcpToolGetThemeCss::MAX_BYTES`, the largest stylesheet the module writes), `previous_kept` (`true` when `assets/css/custom.previous.css` exists, the version kept before the last write), `in_use` (`true` when it is the theme of the token's shop), `shops` (the identifiers of the shops whose `shop.theme_name` is this theme: the file is shared by all of them). A file that is not valid UTF-8 is answered `css: null` with `warning: The stylesheet is not text the module can read.`
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. The theme is found by comparing the name with the installed themes of `ThemeRepository::getList()` (`SomcpToolGetThemeCss::theme()`, public for the tool that writes the stylesheet), and the path is built from the theme's name as the repository returns it, never from the argument. Which themes are taken is `SomcpToolCreateChildTheme::official()`, a child only.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same asset lookup on both. Neither Classic (8.0.1) nor Hummingbird (9.0.0) ships a `custom.css`; only Classic is installed on 8.0.1.
+
 ### System
 
 How the shop runs: caching.

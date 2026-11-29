@@ -586,6 +586,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |
 | `somcp_create_child_theme` | ✎ Create a child theme | Theme & Logo › add |
+| `somcp_get_theme_css` | ● Read the stylesheet of a child theme | Theme & Logo › view |
 
 ### ⚙️ System
 

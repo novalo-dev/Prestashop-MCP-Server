@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Read the custom text block.** The new tool somcp_get_custom_text reads the
+Text block of the Custom text block module, the free text Classic and
+Hummingbird show on the home page, as its configuration page shows it: an
+assistant can now see what the home page says there, in each language, and
+which languages have no text yet.
+
 **Delete a child theme.** The new tool somcp_delete_theme does what the
 delete button then Yes does on the card of a theme in Design > Theme & Logo,
 for a child of Classic or Hummingbird that no shop uses: a child theme made

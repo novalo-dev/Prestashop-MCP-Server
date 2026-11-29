@@ -2467,6 +2467,11 @@
       <source>Change a main menu custom link</source>
       <target>Modifier un lien personnalisé du menu principal</target>
     </trans-unit>
+    <!-- Get the custom text block -->
+    <trans-unit id="140904a84457f92ddf02afb90e6a04fd" resname="Get the custom text block">
+      <source>Get the custom text block</source>
+      <target>Lire le bloc de texte personnalisé</target>
+    </trans-unit>
     <!-- Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages -->
     <trans-unit id="350f8616f36b0cc434d4178446700205" resname="Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages">
       <source>Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages</source>

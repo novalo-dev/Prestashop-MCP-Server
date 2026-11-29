@@ -1966,6 +1966,10 @@ T = {
  "Modifier un lien personnalisé du menu principal",
  "Modificar un enlace personalizado del menú principal",
  "Einen eigenen Link des Hauptmenüs ändern"),
+"Get the custom text block": (
+ "Lire le bloc de texte personnalisé",
+ "Leer el bloque de texto personalizado",
+ "Den benutzerdefinierten Textblock lesen"),
 "Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages": (
  "Modifier l'apparence de la boutique : ajouter des entrées et des liens personnalisés à son menu principal, modifier ces liens, et la mise en page de ses pages",
  "Cambiar el aspecto de la tienda: añadir entradas y enlaces personalizados a su menú principal, modificar esos enlaces, y el diseño de sus páginas",

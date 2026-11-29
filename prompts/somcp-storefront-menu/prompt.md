@@ -11,6 +11,7 @@ any time.
 - `somcp_list_menu_links`
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
+- `somcp_get_custom_text`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -98,6 +99,16 @@ have its own menu: what you read is the menu of the shop that answered.
   written. Say so rather than calling again.
 - Confirm the new texts with the merchant before calling. If the answer is
   lost, read `somcp_list_menu_links` and compare before calling again.
+
+## Reading the custom text block
+
+`somcp_get_custom_text` reads the **Text block** of the **Custom text block**
+module, the free text Classic and Hummingbird show on the home page.
+
+- `text` is the stored HTML, in `language` (the shop default when left out);
+  `empty_languages` lists the languages with no text.
+- `module_active: false` or `id_info: null` means the home page shows no such
+  block: say so rather than reading again.
 
 It changes the link only, never its place in the menu. Moving or removing an
 entry, or deleting a custom link, is not available from these tools yet: point

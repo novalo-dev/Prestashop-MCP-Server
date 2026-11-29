@@ -9673,6 +9673,30 @@ At least one of `label`, `url`, `new_window` is required.
 
 Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 9.0.0 (2.3.4).
 
+#### `somcp_get_custom_text`
+**State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Text block** of the **Custom text block** module (`ps_customtext`), the block of free text Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the pages of **Design > Pages** (→ `somcp_list_cms_pages`); changing the text (not offered yet).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_customtext` installed and enabled on the token's shop, the rule of `SomcpToolListMenuLinks::moduleActive()` with this module's name); `id_info` (the block of the token's shop, `CustomText::getCustomTextIdByShop()`, `null` when it has none); `language` (the ISO code the text is in) and `text` (**Text block**, the stored HTML as is, `''` when empty); `empty_languages` (the ISO codes of the active languages whose text is empty). Not installed, not enabled, or no block for the shop: not an error, `module_active` and `id_info` say it and `text` is `''`.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. Through the module's own `CustomText` class (`modules/ps_customtext/classes/CustomText.php`, loaded by `SomcpToolGetCustomText::block()`), with the token's shop as `id_shop`, never the global context's; with the module not installed or not enabled, its tables are not read. Tables `info`, `info_shop` and `info_lang` (`text` per shop and language). The field **Shop association** of the page is never shown, since the page always sends `id_info`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or the tables (`ps_customtext` 4.2.0 and 4.2.1); the storefront of 8.0.1 always shows the block 1, that of 9.0.0 the block of the shop (the same on a single shop).
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

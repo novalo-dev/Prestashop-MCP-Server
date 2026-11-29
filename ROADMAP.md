@@ -42,9 +42,10 @@ merchant does it:
   the product meta title are read and changed.
 - **Appearance**: the logos of the shop are read and changed, a child theme
   of Classic or Hummingbird is created, put in place and deleted, and its
-  `custom.css` is read and changed, never the parent theme or its templates. Next,
-  the native modules of the storefront those themes show - the slider, the
-  home texts, the footer links, the newsletter block and the like.
+  `custom.css` is read and changed, never the parent theme or its templates.
+  Of the native modules of the storefront those themes show, the custom text
+  block of the home page is read; next, changing it, the slider, the footer
+  links, the newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

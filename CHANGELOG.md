@@ -104,6 +104,11 @@ it instead.
 
 ### Changed
 
+**The module list and the best sellers say how many items the page holds.**
+somcp_list_modules and somcp_list_best_sellers now answer returned beside the
+total, as every other list read page by page, so an assistant knows when it
+has read the last page.
+
 **List the modules of one category.** somcp_list_modules takes the Category
 filter of Modules > Module Manager (Administration, Payment, Theme modules,
 Other...), and every module tool now gives the category of each module, read

@@ -103,8 +103,11 @@ is taken where the write takes their identifiers, and the schema says so: the
 `groups` of `somcp_get_category` go back to the category writes as they are.
 
 **Paging.** `limit` defaults to 20 and caps at 100, `offset` for the rest. Every
-list returns `total_count`, so an assistant knows there is more instead of
-concluding from one page.
+list read page by page returns `returned` (the items of this page),
+`total_count` (the items matching, before `limit`) and `offset`, as
+`somcp_search_orders`, so an assistant compares the first two to know there is
+more instead of concluding from one page. The Tools and prompts check refuses a
+tool that takes `offset` without answering `returned`.
 
 **Errors.** A call refused before anything is read or written answers one
 error text, built by `SomcpTool::refused()`: a first line saying what did not
@@ -9120,7 +9123,7 @@ Same labels, module versions (`statsforecast` 2.0.4, `statssales` 2.1.0) and que
 | `limit` | integer | no | 20 by default, 100 at most |
 | `offset` | integer | no | 0 by default |
 
-**Returns** - `date_from` / `date_to` (as received), `currency` (ISO code of the default currency, the one every amount is in), `language` (ISO code the names are in), `products[]` with `id_product`, `reference` (**Reference**), `name` (**Name**), `quantity_sold` (**Quantity sold**), `average_price_tax_excl` (**Price sold**), `revenue_tax_excl` (**Sales**), `quantity_sold_per_day` (**Quantity sold in a day**, 2 decimals), `page_views` (**Page views**), `quantity` (**Available quantity for sale**), `active` (**Active**), then `total_count` and `offset`. Amounts are rounded to 2 decimals.
+**Returns** - `date_from` / `date_to` (as received), `currency` (ISO code of the default currency, the one every amount is in), `language` (ISO code the names are in), `products[]` with `id_product`, `reference` (**Reference**), `name` (**Name**), `quantity_sold` (**Quantity sold**), `average_price_tax_excl` (**Price sold**), `revenue_tax_excl` (**Sales**), `quantity_sold_per_day` (**Quantity sold in a day**, 2 decimals), `page_views` (**Page views**), `quantity` (**Available quantity for sale**), `active` (**Active**), then `returned`, `total_count` (products matching, before `limit`) and `offset`. Amounts are rounded to 2 decimals.
 
 **Errors** - every problem at once, nothing read, each under "Nothing was read. Correct these and call again:": a field the tool does not take (`<field>: not a field of this tool`), a missing or malformed date (`date_from: a date, YYYY-MM-DD`), `date_to` before `date_from` (`date_to: a date not before date_from`), an unknown `sort` (`sort: one of sales, ...`), an out-of-range `limit` (`limit: a whole number from 1 to 100`) or `offset` (`offset: a whole number, 0 at least`), an unknown `language` (`language: not one of the shop's languages, which are en, fr - leave language out for the shop default`). An empty period is not an error: `products` is empty, `total_count` is `0`.
 
@@ -9414,7 +9417,7 @@ The modules present on the shop, their state and version.
 | `query` | string | no | part of the technical name or of the display name (the search field), compared without case |
 | `limit` / `offset` | integer | no | 20 by default, 100 at most |
 
-**Returns** - per module, sorted by `display_name`: `name` (technical name, the module's folder, the identifier `somcp_get_module`, `somcp_install_module` and `somcp_set_module_active` take); `display_name` (card title, in the language of the request); `version` (version of the files on disk); `version_installed` (`module.version`, `null` when not installed); `needs_upgrade` (`true` when the files on disk are newer than `version_installed`, the core's rule of `Module::needUpgrade()`); `author` ("by ..."); `description` (card text); `category` (the English name of its parent category in the **Category** filter, by `SomcpModules::category()`, see Notes); `installed` (boolean); `active` (**Enabled** / **Disabled** on the token's shop, from `module_shop`, `false` when not installed); `active_on_mobile` (**Enable Mobile** / **Disable Mobile**, from bit 4 of `module_shop.enable_device`, `null` when not installed); `warning` (the message of its card in the tab **Alerts**, see Notes, `null` when it has none). Then `total_count` (modules matching, before `limit`) and `offset`.
+**Returns** - per module, sorted by `display_name`: `name` (technical name, the module's folder, the identifier `somcp_get_module`, `somcp_install_module` and `somcp_set_module_active` take); `display_name` (card title, in the language of the request); `version` (version of the files on disk); `version_installed` (`module.version`, `null` when not installed); `needs_upgrade` (`true` when the files on disk are newer than `version_installed`, the core's rule of `Module::needUpgrade()`); `author` ("by ..."); `description` (card text); `category` (the English name of its parent category in the **Category** filter, by `SomcpModules::category()`, see Notes); `installed` (boolean); `active` (**Enabled** / **Disabled** on the token's shop, from `module_shop`, `false` when not installed); `active_on_mobile` (**Enable Mobile** / **Disable Mobile**, from bit 4 of `module_shop.enable_device`, `null` when not installed); `warning` (the message of its card in the tab **Alerts**, see Notes, `null` when it has none). Then `returned` (modules on this page), `total_count` (modules matching, before `limit`) and `offset`.
 
 **Errors** - in the shared envelope, every problem at once, nothing read: a field the tool does not take (`<field>: not a field of this tool`), an unknown `status`, an unknown `category` (naming the accepted ones), a non-string `query`, an out-of-range `limit` or `offset`, each naming the field. No module matching: not an error, `modules` is empty.
 

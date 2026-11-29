@@ -1,7 +1,7 @@
 {
   "calls": [
     {"why": "a long period covering the demo orders lists the products with every column, in the default currency and language", "arguments": {"date_from": "2000-01-01", "date_to": "2099-12-31"}, "expect": "ok", "contains": ["\"date_from\": \"2000-01-01\"", "\"date_to\": \"2099-12-31\"", "\"currency\"", "\"language\": \"en\"", "\"products\"", "\"total_count\"", "\"offset\": 0"]},
-    {"why": "a period with no order gives an empty list, not an error", "arguments": {"date_from": "2001-01-01", "date_to": "2001-01-31"}, "expect": "ok", "contains": ["\"products\": []", "\"total_count\": 0"]},
+    {"why": "a period with no order gives an empty list, not an error", "arguments": {"date_from": "2001-01-01", "date_to": "2001-01-31"}, "expect": "ok", "contains": ["\"products\": []", "\"returned\": 0", "\"total_count\": 0"]},
     {"why": "one day, both bounds the same", "arguments": {"date_from": "2001-01-01", "date_to": "2001-01-01"}, "expect": "ok", "contains": ["\"total_count\": 0"]},
     {"why": "sorted by quantity sold", "arguments": {"date_from": "2000-01-01", "date_to": "2099-12-31", "sort": "quantity_sold"}, "expect": "ok", "contains": ["\"products\""]},
     {"why": "sorted by quantity sold in a day", "arguments": {"date_from": "2000-01-01", "date_to": "2099-12-31", "sort": "quantity_sold_per_day"}, "expect": "ok", "contains": ["\"products\""]},

@@ -1,6 +1,7 @@
 {
   "calls": [
-    {"why": "lists the modules of the demo shop with every field, the first page sorted by display name", "arguments": {}, "expect": "ok", "contains": ["\"modules\"", "\"name\"", "\"display_name\"", "\"version\"", "\"version_installed\"", "\"needs_upgrade\"", "\"author\"", "\"description\"", "\"category\"", "\"installed\"", "\"active\"", "\"active_on_mobile\"", "\"warning\"", "\"total_count\"", "\"offset\": 0"]},
+    {"why": "lists the modules of the demo shop with every field, the first page sorted by display name", "arguments": {}, "expect": "ok", "contains": ["\"modules\"", "\"name\"", "\"display_name\"", "\"version\"", "\"version_installed\"", "\"needs_upgrade\"", "\"author\"", "\"description\"", "\"category\"", "\"installed\"", "\"active\"", "\"active_on_mobile\"", "\"warning\"", "\"returned\": ", "\"total_count\"", "\"offset\": 0"]},
+    {"why": "a page of one module says it holds one", "arguments": {"limit": 1}, "expect": "ok", "contains": ["\"returned\": 1", "\"offset\": 0"]},
     {"why": "finds this module by its technical name, installed and enabled on every device", "arguments": {"query": "somcp"}, "expect": "ok", "contains": ["\"name\": \"somcp\"", "\"installed\": true", "\"active\": true", "\"active_on_mobile\": true", "\"needs_upgrade\": false", "\"author\": \"Novalo\""]},
     {"why": "finds a module by part of its display name, whatever the case", "arguments": {"query": "O'SO MCP"}, "expect": "ok", "contains": ["\"name\": \"somcp\""]},
     {"why": "the enabled modules include this one", "arguments": {"status": "enabled", "query": "somcp"}, "expect": "ok", "contains": ["\"name\": \"somcp\"", "\"total_count\": 1"]},

@@ -195,8 +195,11 @@ class SomcpToolListModules
             return strnatcasecmp($a['display_name'], $b['display_name']) ?: strcmp($a['name'], $b['name']);
         });
 
+        $page = array_slice($modules, $offset, $limit);
+
         return SomcpTool::json([
-            'modules' => array_slice($modules, $offset, $limit),
+            'modules' => $page,
+            'returned' => count($page),
             'total_count' => count($modules),
             'offset' => $offset,
         ]);

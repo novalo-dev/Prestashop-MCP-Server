@@ -289,6 +289,17 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A list read page by page answers returned beside total_count and offset:
+// the assistant knows a page is the last one by comparing the two, and a list
+// without returned leaves it counting the items itself or asking for a page
+// that does not exist.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    $source = (string) file_get_contents($file);
+    if (strpos($source, "'offset' => [") !== false && strpos($source, "'returned'") === false) {
+        $errors[] = 'tools/' . basename($file) . ': takes offset but answers no returned; a list read page by page answers returned, total_count and offset, as somcp_search_orders';
+    }
+}
+
 foreach (array_keys($listed) as $tool) {
     if (!isset($shipped[$tool]) && !isset($chatOnly[$tool])) {
         $errors[] = "README.md: lists $tool, which the module does not ship";

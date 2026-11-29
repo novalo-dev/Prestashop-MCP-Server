@@ -140,7 +140,52 @@ class SomcpModules
             'installed' => $installed,
             'active' => $device !== null,
             'active_on_mobile' => $installed ? $device !== null && ($device & self::DEVICE_MOBILE) !== 0 : null,
+            'warning' => $device !== null ? self::warning($item) : null,
         ];
+    }
+
+    /**
+     * The message the tab Alerts of Module Manager shows for a module still
+     * to configure, or null when it has none, by the core's rule
+     * (ModuleRepository::getMustBeConfiguredModules()): a configuration page,
+     * enabled on the shop (the caller's part), an instance that loads, and a
+     * warning not empty.
+     *
+     * Read from the module's instance: getModulesOnDisk() leaves warning
+     * empty on an entry it built from config.xml.
+     *
+     * @param object $item an entry of onDisk(), of a module enabled on the shop
+     *
+     * @return string|null
+     */
+    private static function warning($item): ?string
+    {
+        $name = (string) ($item->name ?? '');
+        if ($name === '' || (int) ($item->is_configurable ?? 0) !== 1) {
+            return null;
+        }
+        // A module may print while it loads, which would break the JSON of
+        // the answer, as in onDisk(); one that throws has no valid instance
+        // for the core either, so it has no message.
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $module = Module::getInstanceByName($name);
+        } catch (Throwable $e) {
+            $module = false;
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+        if (!$module instanceof Module || !method_exists($module, 'getContent')) {
+            return null;
+        }
+        // The module's own text, which the card prints: its tags are not
+        // part of the message.
+        $warning = trim(strip_tags((string) $module->warning));
+
+        return $warning !== '' ? $warning : null;
     }
 
     /**

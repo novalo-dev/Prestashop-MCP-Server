@@ -41,8 +41,11 @@ class SomcpToolListModules
 
     private const MAX_LIMIT = 100;
 
-    /** @var array<int, string> the Status filter of the screen, Show all modules being none */
-    private const STATUSES = ['enabled', 'disabled', 'installed', 'uninstalled'];
+    /**
+     * @var array<int, string> the Status filter of the screen, Show all modules being none, and
+     *                         to_configure, the modules the tab Alerts lists
+     */
+    private const STATUSES = ['enabled', 'disabled', 'installed', 'uninstalled', 'to_configure'];
 
     /**
      * @return SomcpTool
@@ -55,7 +58,8 @@ class SomcpToolListModules
             'Lists the modules of this shop as Modules > Module Manager shows them, installed or only on disk: '
                 . 'name (the folder, the identifier every module tool takes), display_name, version, '
                 . 'version_installed (null when not installed), needs_upgrade, author, description, category (its '
-                . 'parent category in English), installed, active and active_on_mobile. Sorted by display name. '
+                . 'parent category in English), installed, active, active_on_mobile and warning (the Alerts message). '
+                . 'Sorted by display name. '
                 . 'The marketplace\'s upgrades are not returned. For one module and its hooks use '
                 . 'somcp_get_module; to install one somcp_install_module, to enable or disable one '
                 . 'somcp_set_module_active.',
@@ -66,7 +70,8 @@ class SomcpToolListModules
                         'type' => 'string',
                         'enum' => self::STATUSES,
                         'description' => 'The Status filter: enabled, disabled (installed but disabled), '
-                            . 'installed or uninstalled (on disk only). Left out, every module (Show all modules).',
+                            . 'installed, uninstalled (on disk only) or to_configure (the tab Alerts). Left out, '
+                            . 'every module (Show all modules).',
                     ],
                     'category' => [
                         'type' => 'string',
@@ -177,6 +182,7 @@ class SomcpToolListModules
                 || $status === 'disabled' && ($active || !$installed)
                 || $status === 'installed' && !$installed
                 || $status === 'uninstalled' && $installed
+                || $status === 'to_configure' && $row['warning'] === null
             ) {
                 continue;
             }

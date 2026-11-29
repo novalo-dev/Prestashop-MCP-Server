@@ -102,6 +102,11 @@ filter of Modules > Module Manager (Administration, Payment, Theme modules,
 Other...), and every module tool now gives the category of each module, read
 from the shop as the screen files it.
 
+**See the modules still to configure.** The module list now shows the message
+of each module still to configure, as the tab Alerts of Modules > Module
+Manager does (a payment module waiting for its details, for example), and can
+list those modules only. Every module tool gives the same message.
+
 **A page of SEO & URLs read can be given back as it is.** An assistant that
 read the pages of Shop Parameters > Traffic & SEO and gave one back to change
 its texts was refused, and on a shop with several languages its texts too:

@@ -36,6 +36,10 @@ theme too, so a child theme is told apart from the others in the list.
 **The built-in assistant runs on Neuron AI 4.1.29.** Nothing changes in how
 you use it.
 
+**Compact mode finds the right tool more often.** A request written as a
+sentence, or with an action and an object, now puts the tool it names first
+more often. The tools and the checks on every call are unchanged.
+
 ### Fixed
 
 **A language is installed with its translations.** Adding a language from an

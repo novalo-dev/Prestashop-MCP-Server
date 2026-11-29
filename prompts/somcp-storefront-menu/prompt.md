@@ -114,6 +114,8 @@ each page.
   place: say so rather than calling the logo missing.
 - `other_themes` are installed but not used by this shop. Switching theme is
   not available from these tools: point to **Design > Theme & Logo** for that.
+- `parent`, on `theme` and on each of `other_themes`, names the theme a child
+  theme extends, and is `null` for a theme of its own.
 
 ## Changing the logos
 

@@ -139,9 +139,7 @@ class SomcpToolGetTheme
         }
 
         return SomcpTool::json([
-            'theme' => self::describe($theme) + [
-                'parent' => $theme->get('parent') !== null ? (string) $theme->get('parent') : null,
-            ],
+            'theme' => self::describe($theme),
             'other_themes' => $otherThemes,
             'logos' => self::logos($idShop),
             'default_layout' => $defaultLayout,
@@ -198,17 +196,25 @@ class SomcpToolGetTheme
     /**
      * The fields of a theme card of My theme for ... shop.
      *
+     * The parent is on every card, not only on the theme in use, so a child
+     * theme can be told apart from the theme it extends wherever it is
+     * listed: the tools that put a theme in place or edit its stylesheet
+     * pick it from this list.
+     *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      *
-     * @return array<string, string>
+     * @return array<string, string|null>
      */
     private static function describe(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
+        $parent = (string) $theme->get('parent', '');
+
         return [
             'name' => (string) $theme->getName(),
             'display_name' => (string) $theme->get('display_name', $theme->getName()),
             'version' => (string) $theme->get('version', ''),
             'author' => (string) $theme->get('author.name', ''),
+            'parent' => $parent !== '' ? $parent : null,
         ];
     }
 

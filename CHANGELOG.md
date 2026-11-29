@@ -27,6 +27,12 @@ checkout is refused, as the deletion of a page refuses it. To keep its pages,
 move them to another category first; to take it off the storefront only, hide
 it instead.
 
+### Changed
+
+**The theme read names the parent of every theme.** somcp_get_theme gave the
+parent theme only for the theme in use: it now gives it for every installed
+theme too, so a child theme is told apart from the others in the list.
+
 ### Fixed
 
 **A language is installed with its translations.** Adding a language from an

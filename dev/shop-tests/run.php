@@ -4871,7 +4871,8 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with
-// its parent, then its folders are removed whatever happened.
+// its parent, it is put in place and Classic again, then its folders are
+// removed whatever happened.
 $createChild = $registry->get('somcp_create_child_theme');
 if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')) {
     $calls += 2;
@@ -4929,6 +4930,48 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $failures[] = 'somcp_get_theme_css (the child just made): expected an empty stylesheet, nothing kept, not in use - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the empty stylesheet of the child)');
+            }
+        }
+        // The child put in place (#499), then the theme of the shop again:
+        // the theme in use is no change, and the round trip only runs from
+        // Classic, whose child carries the same modules, hooks and image
+        // sizes, so it leaves the shop as it was (Hummingbird is the default
+        // theme from 9.1).
+        $useTheme = $registry->get('somcp_use_theme');
+        if ($useTheme !== null) {
+            $themeBefore = (string) $context->shop->theme_name;
+            ++$calls;
+            [$result, $text] = $childCall($useTheme, ['name' => $themeBefore]);
+            if (!empty($result['isError']) || strpos($text, '"changed": false') === false || strpos($text, 'is already the theme of this shop.') === false) {
+                $failures[] = 'somcp_use_theme (the theme in use): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the theme in use is no change)');
+            }
+            if ($themeBefore === 'classic') {
+                $calls += 2;
+                $themeOf = static function () use ($context): string {
+                    return (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
+                };
+                try {
+                    [$result, , $used] = $childCall($useTheme, ['name' => 'somcp-test-child']);
+                    if (!empty($result['isError']) || ($used['changed'] ?? null) !== true || ($used['theme']['name'] ?? null) !== 'somcp-test-child'
+                        || ($used['previous']['name'] ?? null) !== 'classic' || $themeOf() !== 'somcp-test-child') {
+                        $failures[] = 'somcp_use_theme (the child of classic): expected the child in place - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the child of classic put in place)');
+                    }
+                } finally {
+                    [$result, , $used] = $childCall($useTheme, ['name' => 'classic']);
+                    if ($themeOf() !== 'classic') {
+                        $failures[] = 'somcp_use_theme (classic again): expected classic back in place - ' . excerpt($result);
+                        // Never leave the shop on a theme whose folder is
+                        // about to be removed.
+                        Db::getInstance()->update('shop', ['theme_name' => 'classic'], '`id_shop` = ' . (int) $context->shop->id);
+                        $context->shop->theme_name = 'classic';
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (classic put back in place)');
+                    }
+                }
             }
         }
     } catch (Throwable $e) {

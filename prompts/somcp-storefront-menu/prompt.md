@@ -15,6 +15,7 @@ any time.
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
+- `somcp_use_theme`
 - `somcp_get_theme_css`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -140,15 +141,26 @@ its own stylesheet is loaded over the parent's.
   on the shop. No other theme takes a child through these tools.
 - Say which theme is copied and under which `name` before calling. The name
   is lower-case letters, digits, `-` and `_`; a name already taken is refused.
-- The child is created, not used: the shop keeps its theme. Putting it in
-  place is not available from these tools yet: point to **Design > Theme &
-  Logo** and **Use this theme** for that.
+- The child is created, not used: the shop keeps its theme until
+  `somcp_use_theme` puts it in place.
 - Do not call again if the answer is lost: read `somcp_get_theme`, the child
   is in `other_themes` with its `parent`.
 - `somcp_get_theme_css` reads the stylesheet of a child, `custom.css`, loaded
   over its parent's. `css` is its text, empty for a child just made; `shops`
   lists every shop using the theme, which all show the same stylesheet. Only
   a child of Classic or Hummingbird is read: for any other theme, say so.
+
+## Putting a theme in place
+
+`somcp_use_theme` does what **Use this theme** then **Yes** does on a card of
+**Design > Theme & Logo**: the whole storefront changes.
+
+- Take `name` from `somcp_get_theme`. Only Classic, Hummingbird and their
+  child themes are put in place: for any other theme, point to the back office.
+- Name the theme that leaves and the one that comes, and ask before calling.
+- Read the `warning` back: the modules and hooks of the theme were applied,
+  and the thumbnails may need to be regenerated on **Design > Image Settings**.
+- `changed: false` means the theme was already in use: nothing was written.
 
 ## Changing the layout of a page
 

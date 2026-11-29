@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Use a theme.** The new tool somcp_use_theme does what Use this theme then
+Yes does on a card of Design > Theme & Logo, for Classic, Hummingbird and
+their child themes: the child theme an assistant made can now be put in place
+without going to the back office. The modules, hooks and image sizes of the
+theme are applied as the back office applies them, and the answer says when
+the thumbnails need to be regenerated. Other themes stay with the back office.
+
 **Read the stylesheet of a child theme.** The new tool somcp_get_theme_css
 reads the stylesheet custom.css of a child of Classic or Hummingbird, the one
 the storefront loads over the theme's own and the back office only reaches by

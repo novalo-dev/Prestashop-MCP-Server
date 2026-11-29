@@ -1978,6 +1978,10 @@ T = {
  "Créer un thème enfant",
  "Crear un tema hijo",
  "Ein Child-Theme erstellen"),
+"Use a theme": (
+ "Utiliser un thème",
+ "Usar un tema",
+ "Ein Theme verwenden"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

@@ -28,9 +28,8 @@ declare(strict_types=1);
  * (ThemeValidator::hasRequiredFiles(), AbstractAssetManager::getFullPath()),
  * and the storefront loads the child's custom.css over the parent's
  * theme.css. Only these two parents are taken: a theme bought or made by the
- * merchant is never copied nor written by the module. The tools that put the
- * child in place and write its stylesheet are not shipped yet, so the answer
- * sends to the back office for that step rather than to a tool.
+ * merchant is never copied nor written by the module. The answer sends to
+ * the tool that puts the child in place, the step that follows.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -64,7 +63,7 @@ class SomcpToolCreateChildTheme
             Somcp::t('Create a child theme'),
             'Creates a child theme of Classic or Hummingbird: it takes every template, image and script of its '
                 . 'parent, and its own stylesheet is loaded over the parent\'s. The child is created, not used: the '
-                . 'shop keeps its theme. parent comes from somcp_get_theme. Say which theme is copied and under which '
+                . 'shop keeps its theme until somcp_use_theme puts it in place. parent comes from somcp_get_theme. Say which theme is copied and under which '
                 . 'name before calling. Not to be retried: a second call answers that the name exists, and '
                 . 'somcp_get_theme lists the child. No other theme is ever written.',
             [
@@ -222,7 +221,7 @@ class SomcpToolCreateChildTheme
             'created' => true,
             'theme' => SomcpToolGetTheme::describe($theme),
             'in_use' => false,
-            'next' => 'Put it in place from Design > Theme & Logo with Use this theme on its card.',
+            'next' => 'Use it with somcp_use_theme.',
         ]);
     }
 

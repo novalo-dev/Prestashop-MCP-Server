@@ -2482,6 +2482,11 @@
       <source>Create a child theme</source>
       <target>Create a child theme</target>
     </trans-unit>
+    <!-- Use a theme -->
+    <trans-unit id="16764e1c254a8a6bf20eb15ba77da64c" resname="Use a theme">
+      <source>Use a theme</source>
+      <target>Use a theme</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

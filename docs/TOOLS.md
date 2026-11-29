@@ -9691,7 +9691,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, **Use this theme**, theme deletion, **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, theme deletion, **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
 
@@ -9701,7 +9701,7 @@ Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (instal
 
 **Does** - sets the layout of one page of the theme of the token's shop, as one row of **Design > Theme & Logo > Choose layouts** followed by **Save** does. Every other page keeps its setting.
 
-**Do not use for** - installing or switching themes; changing a logo (→ `somcp_update_logos`); the meta title or URL of a page (→ `somcp_update_meta_page`); reading the layouts (→ `somcp_get_theme`).
+**Do not use for** - installing themes; switching themes (**Use this theme** → `somcp_use_theme`); changing a logo (→ `somcp_update_logos`); the meta title or URL of a page (→ `somcp_update_meta_page`); reading the layouts (→ `somcp_get_theme`).
 
 **Parameters**
 
@@ -9768,11 +9768,37 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Errors** - in the envelope `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`), every problem of the call at once; the validator's errors, each as `theme: <error>`, the folder removed; a write that fails: `The child theme could not be written on the server. Nothing was created.`, the folder removed. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was created.`
 
-**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Put it in place from Design > Theme & Logo with Use this theme on its card.` (the back office, until `somcp_use_theme` ships and the sentence names it)
+**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Use it with somcp_use_theme.`
 
 **Notes** - changes the shop: the assistant says first which theme is copied and under which name. Not replayable: a second call answers that the name exists. The folder `themes/` is shared by every shop of a multistore installation: the child appears in the list of each, and each shop chooses its own theme. The rule "Classic, Hummingbird or a child of one of them" is the public `SomcpToolCreateChildTheme::official()`, for the tools that put a theme in place or write its stylesheet.
 
 **Differences between 8.0.1 and 9.0.0** - only Classic ships with 8.0.1; Hummingbird needs PrestaShop 8.1.0 or later (`meta.compatibility.from`). The same validator and the same asset lookup on both.
+
+#### `somcp_use_theme`
+**State**: written · [issue #499](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/499)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - does what **Use this theme** then **Yes** does on a card of **Design > Theme & Logo**, for the token's shop, and only for **Classic**, **Hummingbird** and their child themes (`SomcpToolCreateChildTheme::official()`). Its main use: putting in place the child theme made with `somcp_create_child_theme`.
+
+**Do not use for** - making a child (→ `somcp_create_child_theme`); the layout of a page (→ `somcp_update_theme_setting`); any other theme, a theme bought or made by the merchant, which stays with the back office.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `name` | string | yes | the technical name of an installed theme, as `somcp_get_theme` gives it (`theme.name`, `other_themes[].name`); missing: `name: required - find it with somcp_get_theme`; not installed: `SomcpTool::notFound('name', 'theme', <name>, 'somcp_get_theme', 'name')`; installed but neither Classic, Hummingbird nor one of their children: `name: only Classic, Hummingbird and their child themes are put in place through the module - use the back office for this one`; `meta.compatibility.from` above the shop's version: `name: <display name> needs PrestaShop <from> or later` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - the theme already in use: nothing written, `changed: false`, `reason`: `<display name> is already the theme of this shop.` Otherwise, inside `SomcpBackOffice::asBackOffice()` (the module manager `enable()` builds reads services of the back office's container) and with the token's employee in the context (`SomcpToolCreateProduct::asEmployee()`): `ThemeManagerBuilder::build()` for the token's shop, then `ThemeManager::enable($name)`, so the core's own right check and `ThemeValidator::isValid()` apply, then the theme's custom hooks, configuration, modules to disable, enable and reset, image types and hooked modules, `shop.theme_name` and `config/themes/<name>/shop<id>.json`, as `EnableThemeHandler::handle()`; on `false`, the first error of `getErrors($name)`; then `Tools::clearSmartyCache()` and `Media::clearCache()`. A multistore context with more than one shop is refused, as the handler refuses it (`Themes can be changed only in single shop context`).
+
+**Returns** - `changed: true`, `previous` and `theme` (each `name`, `display_name`, `version`, `author`, `parent`, the shape of `somcp_get_theme` through `SomcpToolGetTheme::describe()`; `previous` `null` when the theme left cannot be read), and `warning`, each sentence when it applies: always `The modules and hooks of <display name> were applied: check the storefront and the positions of Design > Positions.`; when `global_settings.image_types` of the new theme differ from the previous one's, `The image sizes changed: regenerate the thumbnails on Design > Image Settings.`
+
+**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem of the call at once; the validator's error or an exception of the core, as `name: <display name> - <error>`. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.`
+
+**Notes** - changes the whole storefront and the modules hooked: the assistant asks first, naming the theme that leaves and the one that comes, and reads back the warning. Replayable: a second call answers `changed: false`. A child of Classic carries the modules, hooks and image sizes of Classic, so switching between them leaves the rest of the shop as it was.
+
+**Differences between 8.0.1 and 9.0.0** - Hummingbird is not installed on 8.0.1 (it needs 8.1.0). 9.0.0 also accepts an API client with the scope `theme_write` in `enable()`: the module always passes an employee.
 
 #### `somcp_get_theme_css`
 **State**: written · [issue #500](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/500)

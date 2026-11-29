@@ -9679,7 +9679,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Does** - reads the **Text block** of the **Custom text block** module (`ps_customtext`), the block of free text Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language.
 
-**Do not use for** - the main menu (→ `somcp_list_menu_links`); the pages of **Design > Pages** (→ `somcp_list_cms_pages`); changing the text (not offered yet).
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the pages of **Design > Pages** (→ `somcp_list_cms_pages`); changing the text (→ `somcp_update_custom_text`).
 
 **Parameters**
 
@@ -9689,13 +9689,38 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 Any other key through `SomcpTool::unknownFields()`.
 
-**Returns** - `module_active` (`ps_customtext` installed and enabled on the token's shop, the rule of `SomcpToolListMenuLinks::moduleActive()` with this module's name); `id_info` (the block of the token's shop, `CustomText::getCustomTextIdByShop()`, `null` when it has none); `language` (the ISO code the text is in) and `text` (**Text block**, the stored HTML as is, `''` when empty); `empty_languages` (the ISO codes of the active languages whose text is empty). Not installed, not enabled, or no block for the shop: not an error, `module_active` and `id_info` say it and `text` is `''`.
+**Returns** - `module_active` (`ps_customtext` installed and enabled on the token's shop, the rule of `SomcpToolListMenuLinks::moduleActive()` with this module's name); `id_info` (the block of the token's shop, `CustomText::getCustomTextIdByShop()`, `null` when it has none); `language` (the ISO code the text is in) and `text` (**Text block**, the stored HTML as is, `''` when empty); `empty_languages` (the ISO codes of the active languages whose text is empty); `next`: `Change it with somcp_update_custom_text.`. Not installed, not enabled, or no block for the shop: not an error, `module_active` and `id_info` say it and `text` is `''`.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
 
 **Notes** - read only, replayable. Through the module's own `CustomText` class (`modules/ps_customtext/classes/CustomText.php`, loaded by `SomcpToolGetCustomText::block()`), with the token's shop as `id_shop`, never the global context's; with the module not installed or not enabled, its tables are not read. Tables `info`, `info_shop` and `info_lang` (`text` per shop and language). The field **Shop association** of the page is never shown, since the page always sends `id_info`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the page or the tables (`ps_customtext` 4.2.0 and 4.2.1); the storefront of 8.0.1 always shows the block 1, that of 9.0.0 the block of the shop (the same on a single shop).
+
+#### `somcp_update_custom_text`
+**State**: written · [issue #508](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/508)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Text block** of the **Custom text block** module (`ps_customtext`), what **Save** does on its configuration page (**Modules > Module Manager**, **Configure**): the free text Classic and Hummingbird show on the home page, per language.
+
+**Do not use for** - reading the text (→ `somcp_get_custom_text`); the pages of **Design > Pages** (→ `somcp_update_cms_page`); the main menu (→ `somcp_update_menu_link`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `text` | **Text block** | object or string | yes | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`), or a plain string with `language` as a read of `somcp_get_custom_text` gives it (`SomcpToolUpdateCmsSeo::withLanguage()`); each text cleaned by `SomcpToolCreateProduct::html()`, the rule of the **Page content** of a page (scripts, event attributes, forms refused, iframes unless the shop allows them); the default language never left empty: `text: required in the default language <iso>`, as **Please fill out all fields.** |
+| `languages`, `language` | | array, string | no | as `somcp_update_cms_category`: the languages written; the other languages keep their text |
+
+The fields the read works out (`module_active`, `id_info`, `empty_languages`, `next`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `id_info`; `changes`, one per language written (`language`, `old_length`, `new_length`: the lengths, never the texts); `custom_text`, the block as `somcp_get_custom_text` answers it, in the first language written. Nothing differs from what is stored (each text compared as given, then after cleaning, a read given back included): no write, `changed: false` and `reason`: `The custom text block already holds this text. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_customtext` not installed or not enabled on the token's shop (`ps_customtext is not installed or not enabled on this shop - see somcp_get_module`); the shop has no block (`This shop has no custom text block - reset the module Custom text block from Modules > Module Manager`; the tool never creates a row of `info`); `text` left out; a text refused by the HTML rule (`text (<iso>): ...`); the default language left empty; a language the shop does not have; a worked-out field that differs; an unknown argument. A failed save: `The custom text block could not be changed: <reason>. Read it with somcp_get_custom_text before calling again.`, logged `custom_text_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant shows the new text and asks first. Replayable. Through the module's own `CustomText` class (`SomcpToolGetCustomText::block()`), with the token's shop in the context (`Shop::setContext(Shop::CONTEXT_SHOP, $idShop)`, the previous context put back after), the languages given set and the others kept as stored, `validateFieldsLang(false)` then `save()`; then the template cache of the block emptied through the module's own `_clearCache()`, as its Save does. Success logged `custom_text_updated` with the `id_info` and the ISO codes written, never the text. On a multistore installation only the token's shop is written: the back office's **Shop association** is never shown on this page.
+
+**Differences between 8.0.1 and 9.0.0** - the iframe check of 9.0.0's module (4.2.1) is the rule of `SomcpToolCreateProduct::html()` on both; nothing else differs.
 
 #### `somcp_get_social_links`
 **State**: written · [issue #509](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/509)

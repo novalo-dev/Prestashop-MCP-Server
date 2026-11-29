@@ -583,6 +583,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_add_menu_link` | ✎ Add a main menu entry | Module Manager › edit |
 | `somcp_update_menu_link` | ✎ Change a main menu custom link | Module Manager › edit |
 | `somcp_get_custom_text` | ● Get the custom text block | Module Manager › view |
+| `somcp_update_custom_text` | ✎ Change the custom text block | Module Manager › edit |
 | `somcp_get_social_links` | ● Get the social media links | Module Manager › view |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |

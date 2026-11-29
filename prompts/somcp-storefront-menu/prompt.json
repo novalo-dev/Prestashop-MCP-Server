@@ -11,6 +11,7 @@
     "somcp_add_menu_link",
     "somcp_update_menu_link",
     "somcp_get_custom_text",
+    "somcp_update_custom_text",
     "somcp_get_social_links",
     "somcp_get_theme",
     "somcp_update_theme_setting",

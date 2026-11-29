@@ -1970,6 +1970,10 @@ T = {
  "Lire le bloc de texte personnalisé",
  "Leer el bloque de texto personalizado",
  "Den benutzerdefinierten Textblock lesen"),
+"Change the custom text block": (
+ "Modifier le bloc de texte personnalisé",
+ "Modificar el bloque de texto personalizado",
+ "Den benutzerdefinierten Textblock ändern"),
 "Get the social media links": (
  "Lire les liens des réseaux sociaux",
  "Leer los enlaces de redes sociales",

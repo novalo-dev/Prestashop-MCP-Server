@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Change the custom text block.** The new tool somcp_update_custom_text does
+what Save does on the configuration page of the Custom text block module: an
+assistant can now replace the free text of the home page, in each language,
+without the back office. The text is cleaned as a page content is, the other
+languages keep theirs, and the shop default language is never left empty.
+
 **Read the social media links.** The new tool somcp_get_social_links reads
 the addresses of the Social media follow links module, the network icons
 Classic and Hummingbird show in the footer, as its configuration page shows

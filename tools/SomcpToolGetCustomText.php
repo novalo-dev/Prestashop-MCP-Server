@@ -50,7 +50,8 @@ class SomcpToolGetCustomText
             'Reads the Text block of the Custom text block module (ps_customtext), the free text Classic and '
                 . 'Hummingbird show on the home page, as its configuration page shows it: the stored HTML in one '
                 . 'language (the shop default when left out), the block of this shop and the languages whose text '
-                . 'is empty. Tells when the module is not installed or not enabled. Read only.',
+                . 'is empty. Tells when the module is not installed or not enabled. Read only; change it with '
+                . 'somcp_update_custom_text.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -93,6 +94,21 @@ class SomcpToolGetCustomText
         }
         [$idLang, $iso] = $language;
 
+        return SomcpTool::json(self::answer($idShop, $idLang, $iso));
+    }
+
+    /**
+     * The block as this tool answers it, public for somcp_update_custom_text,
+     * which answers with it and accepts it given back.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     * @param string $iso
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(int $idShop, int $idLang, string $iso): array
+    {
         $active = SomcpToolListMenuLinks::moduleActive($idShop, self::MODULE);
         // Without the module its tables may not exist, so nothing is read.
         $block = $active ? self::block($idShop) : null;
@@ -108,13 +124,14 @@ class SomcpToolGetCustomText
             }
         }
 
-        return SomcpTool::json([
+        return [
             'module_active' => $active,
             'id_info' => $block !== null ? (int) $block->id : null,
             'language' => $iso,
             'text' => (string) ($texts[$idLang] ?? ''),
             'empty_languages' => $empty,
-        ]);
+            'next' => 'Change it with somcp_update_custom_text.',
+        ];
     }
 
     /**

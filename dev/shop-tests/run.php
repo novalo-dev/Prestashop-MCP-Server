@@ -5093,6 +5093,57 @@ if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && 
     }
 }
 
+// The custom text block changed (#508): the JSON scenario cannot give a read
+// back nor put the demo text back, so the read is given back unchanged, a text
+// is written and read again, and the demo text is written back in a finally.
+$getCustomText = $registry->get('somcp_get_custom_text');
+$updateCustomText = $registry->get('somcp_update_custom_text');
+if ($getCustomText !== null && $updateCustomText !== null && Module::isEnabled('ps_customtext')) {
+    $textCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $read] = $textCall($getCustomText, ['language' => 'en']);
+    $demoText = (string) ($read['text'] ?? '');
+    try {
+        ++$calls;
+        [$result, $same] = $textCall($updateCustomText, $read);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_custom_text (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_custom_text (the read given back, nothing written)');
+        }
+        ++$calls;
+        [$result, $written] = $textCall($updateCustomText, ['languages' => ['en'], 'text' => ['en' => '<p>somcp test</p>']]);
+        ++$calls;
+        [, $again] = $textCall($getCustomText, ['language' => 'en']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($again['text'] ?? null) !== '<p>somcp test</p>') {
+            $failures[] = 'somcp_update_custom_text (a new text): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_custom_text (a new text, read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_custom_text: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($demoText !== '') {
+            $textCall($updateCustomText, ['languages' => ['en'], 'text' => ['en' => $demoText]]);
+        }
+    }
+}
+
 // A carrier deleted (#321): the JSON scenario cannot read the default carrier
 // of the shop nor delete a carrier it made. The default carrier is refused,
 // then a throwaway carrier no order uses is really removed and not found again.

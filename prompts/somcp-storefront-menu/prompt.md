@@ -12,6 +12,7 @@ any time.
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
 - `somcp_get_custom_text`
+- `somcp_update_custom_text`
 - `somcp_get_social_links`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
@@ -110,6 +111,15 @@ module, the free text Classic and Hummingbird show on the home page.
   `empty_languages` lists the languages with no text.
 - `module_active: false` or `id_info: null` means the home page shows no such
   block: say so rather than reading again.
+
+`somcp_update_custom_text` changes that text, as **Save** on the module's page.
+
+- Give `text` per ISO code, or the read back with its `language`; the other
+  languages keep their text, and the shop default language is never left empty.
+- The HTML is cleaned as a page content is: scripts, event attributes, forms
+  and (unless the shop allows them) iframes are refused.
+- Show the merchant the new text and ask before calling. `changed: false`
+  means the block already held it: say so rather than calling again.
 
 ## Reading the social media links
 

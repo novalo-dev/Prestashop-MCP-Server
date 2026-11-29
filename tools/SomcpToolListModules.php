@@ -25,8 +25,10 @@ declare(strict_types=1);
  * one module reads the same in both tools: what is on disk from the legacy
  * Module class, the state from module and module_shop for the token's shop.
  *
- * Nothing asks the marketplace: its Upgrade available and its categories need
- * a network call and are not the shop's data.
+ * Nothing asks the marketplace: its Upgrade available needs a network call
+ * and is not the shop's data. The Category filter is the core's own file and
+ * the shop's theme, read by SomcpModules::category() as the screen files a
+ * module when the marketplace adds nothing.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -51,10 +53,10 @@ class SomcpToolListModules
             'somcp_list_modules',
             Somcp::t('List modules'),
             'Lists the modules of this shop as Modules > Module Manager shows them, installed or only on disk: '
-                . 'name (the folder, the identifier every module tool takes), display_name, version on disk and '
-                . 'version_installed (null when not installed), needs_upgrade, author, description, installed, '
-                . 'active on this shop and active_on_mobile. Sorted by display name. Read from the shop only: '
-                . 'the marketplace\'s upgrades and categories are not returned. For one module and its hooks use '
+                . 'name (the folder, the identifier every module tool takes), display_name, version, '
+                . 'version_installed (null when not installed), needs_upgrade, author, description, category (its '
+                . 'parent category in English), installed, active and active_on_mobile. Sorted by display name. '
+                . 'The marketplace\'s upgrades are not returned. For one module and its hooks use '
                 . 'somcp_get_module; to install one somcp_install_module, to enable or disable one '
                 . 'somcp_set_module_active.',
             [
@@ -65,6 +67,11 @@ class SomcpToolListModules
                         'enum' => self::STATUSES,
                         'description' => 'The Status filter: enabled, disabled (installed but disabled), '
                             . 'installed or uninstalled (on disk only). Left out, every module (Show all modules).',
+                    ],
+                    'category' => [
+                        'type' => 'string',
+                        'description' => 'The Category filter: a parent category in English, such as '
+                            . 'Administration, Payment, Theme modules or Other, case-insensitive. Left out, every module.',
                     ],
                     'query' => [
                         'type' => 'string',
@@ -101,10 +108,23 @@ class SomcpToolListModules
     {
         // Every mistake at once, a misspelt filter named rather than ignored:
         // the assistant would otherwise read every module as those it asked for.
-        $errors = SomcpTool::unknownFields($arguments, ['status', 'query', 'limit', 'offset']);
+        $errors = SomcpTool::unknownFields($arguments, ['status', 'category', 'query', 'limit', 'offset']);
         $status = $arguments['status'] ?? null;
         if ($status !== null && (!is_string($status) || !in_array($status, self::STATUSES, true))) {
             $errors[] = 'status: one of ' . implode(', ', self::STATUSES) . ', or left out for every module';
+        }
+        $categories = SomcpModules::categories();
+        $category = $arguments['category'] ?? null;
+        $wanted = null;
+        if ($category !== null) {
+            foreach (array_keys($categories) as $known) {
+                if (is_string($category) && Tools::strtolower(trim($category)) === Tools::strtolower((string) $known)) {
+                    $wanted = (string) $known;
+                }
+            }
+            if ($wanted === null) {
+                $errors[] = SomcpTool::oneOf('category', array_map('strval', array_keys($categories)));
+            }
         }
         $query = $arguments['query'] ?? null;
         if ($query !== null && !is_string($query)) {
@@ -125,6 +145,7 @@ class SomcpToolListModules
         // The shop comes from the token, never from the caller.
         $idShop = (int) Somcp::currentShop()->id;
         $states = SomcpModules::states($idShop);
+        $themeModules = SomcpModules::themeModules();
         $needle = $query !== null ? Tools::strtolower(trim($query)) : '';
 
         $modules = [];
@@ -133,7 +154,14 @@ class SomcpToolListModules
             if ($name === '') {
                 continue;
             }
-            $row = SomcpModules::row($item, $states[Tools::strtolower($name)] ?? null);
+            $row = SomcpModules::row(
+                $item,
+                $states[Tools::strtolower($name)] ?? null,
+                SomcpModules::category($item, $themeModules, $categories)
+            );
+            if ($wanted !== null && $row['category'] !== $wanted) {
+                continue;
+            }
             // Compared in PHP rather than with LIKE, so that % or _ in what
             // the merchant typed are plain characters, as on the screen.
             if ($needle !== ''

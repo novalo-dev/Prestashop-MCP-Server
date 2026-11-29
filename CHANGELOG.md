@@ -37,6 +37,11 @@ it instead.
 
 ### Changed
 
+**List the modules of one category.** somcp_list_modules takes the Category
+filter of Modules > Module Manager (Administration, Payment, Theme modules,
+Other...), and every module tool now gives the category of each module, read
+from the shop as the screen files it.
+
 **The theme read names the parent of every theme.** somcp_get_theme gave the
 parent theme only for the theme in use: it now gives it for every installed
 theme too, so a child theme is told apart from the others in the list.

@@ -71,6 +71,10 @@ later runs with services of its back office, which the address an assistant
 talks to does not start. The tools now start them for that deletion, as the
 installation of a language pack does.
 
+**A module without a config.xml file can be upgraded from its archive.** The
+assistant refused it, saying the module answered with its old version, where
+Modules > Module Manager upgraded it.
+
 ## 2.1.0 - 2026-11-28
 
 ### Added

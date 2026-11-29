@@ -273,6 +273,93 @@ if ($upload !== null) {
     }
 }
 
+// A module without config.xml upgraded from its archive (#504). Without that
+// file the core includes the main file of every module it lists, so reading
+// the installed module before the new files land would declare the class of
+// the old version for the rest of the request. The module is installed by
+// another process for the same reason: installing it here would declare its
+// class in this one and hide what the tool does.
+$upgradeName = 'somcptestupgrade';
+$upgradeTool = $registry->get('somcp_upgrade_module');
+if ($upgradeTool !== null) {
+    ++$calls;
+    // The archive of the shop tests, less its config.xml.
+    $withoutConfig = static function (string $version) use ($upgradeName): string {
+        $file = (string) tempnam(sys_get_temp_dir(), 'somcp-upgrade');
+        file_put_contents($file, somcpTestModuleArchive($upgradeName, $version));
+        $zip = new ZipArchive();
+        $zip->open($file);
+        $zip->deleteName($upgradeName . '/config.xml');
+        $zip->close();
+        $bytes = (string) file_get_contents($file);
+        @unlink($file);
+
+        return $bytes;
+    };
+    $console = static function (string $action) use ($psRoot, $upgradeName): string {
+        $output = [];
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg($psRoot . '/bin/console') . ' prestashop:module '
+            . $action . ' ' . escapeshellarg($upgradeName) . ' --no-interaction 2>&1', $output);
+
+        return implode("\n", $output);
+    };
+    $upgradeDir = _PS_MODULE_DIR_ . $upgradeName . '/';
+    try {
+        $first = (string) tempnam(sys_get_temp_dir(), 'somcp-upgrade');
+        file_put_contents($first, $withoutConfig('1.0.0'));
+        $zip = new ZipArchive();
+        $zip->open($first);
+        $zip->extractTo(_PS_MODULE_DIR_);
+        $zip->close();
+        @unlink($first);
+        $installLog = $console('install');
+        $before = (string) Db::getInstance()->getValue(
+            'SELECT `version` FROM `' . _DB_PREFIX_ . "module` WHERE `name` = '" . pSQL($upgradeName) . "'"
+        );
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $upgradeTool, SomcpUpload::ARG_REF);
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
+            $invitation,
+            'data',
+            'data:application/zip;base64,' . base64_encode($withoutConfig('1.0.1')),
+            $upgradeName . '.zip'
+        );
+        if ($before !== '1.0.0') {
+            $failures[] = 'somcp_upgrade_module (a module without config.xml): the test module was not installed - ' . $installLog;
+        } elseif ($entered !== '') {
+            $failures[] = 'somcp_upgrade_module (a module without config.xml): the archive was not deposited - ' . $entered;
+        } else {
+            $result = $upgradeTool->call([SomcpUpload::ARG_REF => $reference], [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $upgradeTool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => [SomcpUpload::ARG_REF => $reference],
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '');
+            }
+            $answer = json_decode(trim($text), true);
+            if (!empty($result['isError']) || !is_array($answer) || ($answer['upgraded'] ?? null) !== true
+                || ($answer['version_before'] ?? null) !== '1.0.0' || ($answer['version_after'] ?? null) !== '1.0.1') {
+                $failures[] = 'somcp_upgrade_module (a module without config.xml): expected 1.0.0 upgraded to 1.0.1 - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_upgrade_module (a module without config.xml, from its archive)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_upgrade_module (a module without config.xml): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $console('uninstall');
+        Tools::deleteDirectory($upgradeDir);
+    }
+}
+
 // A product changed by its tags alone, then searched for: the index holds
 // the tags, categories, features and combinations as well as the texts, and
 // the scenarios only read the tool's answer, never the index. The tag is new,

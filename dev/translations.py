@@ -1982,6 +1982,10 @@ T = {
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"List the home page slides": (
+ "Lister les diapositives de la page d'accueil",
+ "Listar las diapositivas de la página de inicio",
+ "Die Folien der Startseite auflisten"),
 "Change the home page banner": (
  "Modifier la bannière de la page d'accueil",
  "Modificar el banner de la página de inicio",

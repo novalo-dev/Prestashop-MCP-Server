@@ -1,0 +1,222 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+
+declare(strict_types=1);
+
+/*
+ * somcp_list_slides - the Image slider module (ps_imageslider), the carousel
+ * Classic and Hummingbird show at the top of the home page, as its
+ * configuration page shows it: the Settings panel and the Slides list.
+ *
+ * The tables are read for the token's shop and language rather than through
+ * the module's getSlides(), which takes the shop and language of the context
+ * and builds image addresses: a file of the shop leaves only as a
+ * download_ref.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+// Loaded here rather than left to the order the registry reads tools/ in: the
+// rule of a storefront module installed and enabled is its.
+require_once __DIR__ . '/SomcpToolListMenuLinks.php';
+
+class SomcpToolListSlides
+{
+    /** Technical name of the Image slider module. */
+    public const MODULE = 'ps_imageslider';
+
+    /**
+     * @return SomcpTool
+     */
+    public static function define(): SomcpTool
+    {
+        return new SomcpTool(
+            'somcp_list_slides',
+            Somcp::t('List the home page slides'),
+            'Reads the Image slider module (ps_imageslider), the carousel at the top of the home page, as its '
+                . 'configuration page shows it, in one language (the shop default when left out): settings (Speed, '
+                . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
+                . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
+                . 'download_ref for somcp_download_file, with its size). Tells when the module is not installed '
+                . 'or not enabled. Read only.',
+            [
+                'type' => 'object',
+                'properties' => [
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'ISO code of one of the shop\'s languages, such as en or fr, for the texts '
+                            . 'and images, which are per language. The shop default when left out.',
+                    ],
+                    'active' => [
+                        'type' => 'boolean',
+                        'description' => 'true for the enabled slides only, what the storefront shows; false for '
+                            . 'the disabled ones. Every slide when left out.',
+                    ],
+                ],
+                'additionalProperties' => false,
+            ],
+            [SomcpScope::APPEARANCE_READ],
+            [self::class, 'handle'],
+            // The module's configuration page opens from Module Manager, with
+            // the view right on that page, as somcp_list_menu_links.
+            SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public static function handle(array $arguments, array $context): array
+    {
+        $idShop = Somcp::currentShopId();
+
+        // A misspelt argument would otherwise be ignored and every slide
+        // answered in the default language, which the assistant would take
+        // for what it asked for.
+        $errors = SomcpTool::unknownFields($arguments, ['language', 'active']);
+        $active = SomcpTool::statusFilter($arguments, null, $errors);
+        $language = SomcpTool::readLanguage($arguments, $idShop);
+        if ($language === null) {
+            $errors[] = SomcpTool::languageProblem($idShop);
+        }
+        if ($errors !== [] || $language === null) {
+            return SomcpTool::refused('read', $errors);
+        }
+        [$idLang, $iso] = $language;
+
+        // Without the module its tables may not exist: only the settings,
+        // kept in the configuration, are read then.
+        $slides = Module::isInstalled(self::MODULE) ? self::slides($idShop, $idLang, $active) : [];
+
+        return SomcpTool::json([
+            'module_active' => SomcpToolListMenuLinks::moduleActive($idShop, self::MODULE),
+            'language' => $iso,
+            'settings' => [
+                'speed' => (int) self::setting('HOMESLIDER_SPEED', $idShop),
+                'pause_on_hover' => (bool) self::setting('HOMESLIDER_PAUSE_ON_HOVER', $idShop),
+                'loop' => (bool) self::setting('HOMESLIDER_WRAP', $idShop),
+            ],
+            'slides' => $slides,
+            'count' => count($slides),
+        ]);
+    }
+
+    /**
+     * A setting of the module for the token's shop, as the module reads it,
+     * never the global context's.
+     *
+     * @param string $key
+     * @param int $idShop
+     *
+     * @return string
+     */
+    private static function setting(string $key, int $idShop): string
+    {
+        $value = Configuration::get($key, null, (int) Shop::getGroupFromShop($idShop), $idShop);
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * The slides of the shop, every one the Slides list shows, those without
+     * a text in this language included.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     * @param bool|null $active
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function slides(int $idShop, int $idLang, ?bool $active): array
+    {
+        $query = new DbQuery();
+        $query->select('s.`id_homeslider_slides`, s.`position`, s.`active`, l.`title`, l.`url`, l.`legend`, l.`description`, l.`image`');
+        $query->select('(SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'homeslider` o WHERE o.`id_homeslider_slides` = s.`id_homeslider_slides`) AS `shops`');
+        $query->from('homeslider', 'h');
+        $query->innerJoin('homeslider_slides', 's', 's.`id_homeslider_slides` = h.`id_homeslider_slides`');
+        $query->leftJoin('homeslider_slides_lang', 'l', 'l.`id_homeslider_slides` = s.`id_homeslider_slides` AND l.`id_lang` = ' . $idLang);
+        $query->where('h.`id_shop` = ' . $idShop);
+        if ($active !== null) {
+            $query->where('s.`active` = ' . (int) $active);
+        }
+        $query->orderBy('s.`position` ASC, s.`id_homeslider_slides` ASC');
+
+        $resolve = self::urlRule();
+        $slides = [];
+        foreach (Db::getInstance()->executeS($query) ?: [] as $row) {
+            $idSlide = (int) $row['id_homeslider_slides'];
+            $path = SomcpDownload::slideImage($idSlide, $idLang);
+            $sizes = $path !== null ? @getimagesize($path) : false;
+            $url = (string) ($row['url'] ?? '');
+            $slides[] = [
+                'id_slide' => $idSlide,
+                'position' => (int) $row['position'],
+                'active' => (bool) $row['active'],
+                'title' => (string) ($row['title'] ?? ''),
+                'url' => $url,
+                'url_used' => $resolve($url, $idShop),
+                'legend' => (string) ($row['legend'] ?? ''),
+                'description' => (string) ($row['description'] ?? ''),
+                'image' => $path !== null ? SomcpDownload::offer('slide_image', $idSlide . '-' . $idLang, $idShop) : null,
+                'image_width' => is_array($sizes) ? (int) $sizes[0] : null,
+                'image_height' => is_array($sizes) ? (int) $sizes[1] : null,
+                'shared' => (int) $row['shops'] > 1,
+            ];
+        }
+
+        return $slides;
+    }
+
+    /**
+     * The rule the installed module applies to a Target URL on the
+     * storefront. The module changed it: 3.1 puts http:// before a link
+     * without a scheme (updateUrl()), 3.2 puts // before what looks like a
+     * domain and the shop's address before anything else (validateUrl()).
+     * The installed one decides, so url_used is what a customer opens.
+     *
+     * @return callable(string, int): string
+     */
+    private static function urlRule(): callable
+    {
+        $module = Module::getInstanceByName(self::MODULE);
+        $current = is_object($module) && method_exists($module, 'validateUrl');
+
+        return static function (string $link, int $idShop) use ($current): string {
+            // Empty or an anchor: left as it is by both versions.
+            if ($link === '' || strpos($link, '#') === 0) {
+                return $link;
+            }
+            if (!$current) {
+                return strpos($link, 'http://') === 0 || strpos($link, 'https://') === 0 ? $link : 'http://' . $link;
+            }
+            if ((string) parse_url($link, PHP_URL_HOST) !== '') {
+                return $link;
+            }
+            if (preg_match('/^(?!\-|index\.php)(?:(?:[a-z\d][a-z\d\-]{0,61})?[a-z\d]\.){1,126}(?!\d+)[a-z\d]{1,63}/i', $link)) {
+                return '//' . $link;
+            }
+            $context = Somcp::legacyContext()->link ?? new Link();
+
+            return (string) $context->getBaseLink($idShop) . ltrim($link, '/');
+        };
+    }
+}

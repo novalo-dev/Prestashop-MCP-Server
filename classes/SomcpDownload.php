@@ -83,6 +83,7 @@ class SomcpDownload
         'category_thumbnail_image' => ['reader' => 'somcp_get_category'],
         'shop_logo' => ['reader' => 'somcp_get_theme'],
         'banner_image' => ['reader' => 'somcp_get_banner'],
+        'slide_image' => ['reader' => 'somcp_list_slides'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
     ];
 
@@ -693,6 +694,21 @@ class SomcpDownload
                 }
                 $path = $file;
                 break;
+            case 'slide_image':
+                // The slide and the language of its picture, 3-1: the Image
+                // slider keeps one file per language of a slide.
+                if (preg_match('/^([0-9]+)-([0-9]+)$/', $id, $match) !== 1) {
+                    return null;
+                }
+                $number = (int) $match[1];
+                $file = self::slideImage($number, (int) $match[2]);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                $shopTable = 'homeslider';
+                $shopKey = 'id_homeslider_slides';
+                break;
             case 'translation_export':
                 // The name the module made when it kept the pack (keepExport()),
                 // checked before it becomes a path.
@@ -745,6 +761,37 @@ class SomcpDownload
             return null;
         }
         $path = _PS_MODULE_DIR_ . 'ps_banner/img/' . $file;
+
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * The picture of a slide of the Image slider module (ps_imageslider) in
+     * one language, or null when that language has none, the file is missing
+     * or the module is not installed. Here rather than in somcp_list_slides,
+     * since the file behind a slide_image reference is found from it when the
+     * tool is not loaded.
+     *
+     * @param int $idSlide
+     * @param int $idLang
+     *
+     * @return string|null
+     */
+    public static function slideImage(int $idSlide, int $idLang): ?string
+    {
+        // Without the module its tables may not exist.
+        if ($idSlide <= 0 || $idLang <= 0 || !Module::isInstalled('ps_imageslider')) {
+            return null;
+        }
+        $value = Db::getInstance()->getValue(
+            'SELECT `image` FROM `' . _DB_PREFIX_ . 'homeslider_slides_lang` WHERE `id_homeslider_slides` = ' . $idSlide . ' AND `id_lang` = ' . $idLang
+        );
+        // basename() keeps a stored value inside the module's images/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'ps_imageslider/images/' . $file;
 
         return is_file($path) ? $path : null;
     }

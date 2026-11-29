@@ -5143,6 +5143,47 @@ if ($getBanner !== null && Module::isEnabled('ps_banner')) {
     }
 }
 
+// The slider (#513): the JSON scenario cannot follow a download_ref, so the
+// picture of the first slide is downloaded and checked as a JPEG, the type of
+// the demo pictures.
+$listSlides = $registry->get('somcp_list_slides');
+if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
+    ++$calls;
+    try {
+        $result = $listSlides->call(['language' => 'en'], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $listSlides->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $slider = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+        $first = is_array($slider) && is_array($slider['slides'][0] ?? null) ? $slider['slides'][0] : [];
+        $picture = is_array($first['image'] ?? null) ? (string) ($first['image'][SomcpDownload::ARG_REF] ?? '') : '';
+        if ($picture !== '') {
+            $query = SomcpDownload::query($picture);
+            $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                : 'refused';
+            $size = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            if (!is_array($size) || $size[2] !== IMAGETYPE_JPEG) {
+                $failures[] = 'somcp_list_slides (the first picture, downloaded): expected a JPEG - '
+                    . json_encode(is_array($file) ? ['name' => $file['name'], 'bytes' => strlen($file['bytes'])] : $file);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_slides (the first picture, downloaded)');
+            }
+        } else {
+            $failures[] = 'somcp_list_slides (the first picture): expected the demo picture as a download_ref - ' . excerpt($result);
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_list_slides: ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

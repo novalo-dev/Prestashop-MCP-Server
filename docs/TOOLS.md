@@ -7370,7 +7370,7 @@ photo or the file of a virtual product (`somcp_get_product`,
 `somcp_search_products`), a category image (`somcp_get_category`), a brand or
 supplier logo, an attribute texture, an order status icon, a carrier logo, a
 logo of the shop (`somcp_get_theme`), the home page banner
-(`somcp_get_banner`), an attachment (`somcp_list_attachments`)
+(`somcp_get_banner`), a slide of the home page slider (`somcp_list_slides`), an attachment (`somcp_list_attachments`)
 - attached to the answer when it is 4 MiB or less, an image as an `image`
 block the client shows and the model sees, any other file as an embedded
 `resource`, and nothing else: no address is given beside it, so the assistant
@@ -9732,6 +9732,31 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 **Notes** - changes the storefront's home page: the assistant shows the new image, link and description and asks first. Replayable: the same values again change nothing. In this order, so that a refused image changes nothing: the image received to a temporary file inside `SomcpToolCreateProduct::asEmployee()`, checked, then copied into `modules/ps_banner/img/` under `md5_file(<file>) . '.' . <extension of its type>` (a name built from the content, never from a name the call or a deposit gives), the folder created when missing; then `Configuration::updateValue('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', <every language, the stored values of the others kept>, false, $idShopGroup, $idShop)` for the keys that change, with the token's shop; then the file a language no longer shows deleted only when no language of any shop still names it (`configuration_lang` rows of `BANNER_IMG`) and it is not the demo's `sale70.png`, where the module's Save deletes it even when another language still shows it; then the template cache emptied through the module's own `_clearCache('module:ps_banner/ps_banner.tpl')`. Success logged `banner_updated` with the field names and ISO codes, never the texts.
 
 **Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
+
+#### `somcp_list_slides`
+**State**: written · [issue #513](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/513)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
+
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+| `active` | boolean | no | `true` the enabled slides only (what the storefront shows), `false` the disabled ones; every slide when left out; read with `SomcpTool::statusFilter()`, `active: true or false` otherwise |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_imageslider` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the texts are in); `settings`: `speed` (**Speed**, milliseconds, integer), `pause_on_hover` (**Pause on hover**, boolean), `loop` (**Loop forever**, boolean); `slides[]`, sorted by `position` then `id_slide`: `id_slide` (`id_homeslider_slides`, the `#<id>` of the list), `position`, `active` (**Enabled**), `title` (**Title**), `url` (**Target URL**, as stored) and `url_used` (what the storefront opens, the rule of the installed module: `http://` put before a link without a scheme with 3.1 (`updateUrl()`), `//` before a domain and the shop's address before anything else with 3.2 (`validateUrl()`); empty and anchors as they are), `legend` (**Caption**), `description` (**Description**, the stored HTML as is), `image` (**Image**: `SomcpDownload::offer('slide_image', '<id_slide>-<id_lang>', $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or it is missing), `image_width`, `image_height` (`getimagesize()`, `null` without a file), `shared` (`true` when another shop shows the slide too); `count`, the slides answered. Not installed or not enabled: not an error, `module_active: false`, `settings` read all the same, `slides` empty when the module is not installed (its tables are only read when `Module::isInstalled()` says so).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages); a non-boolean `active` (`active: true or false`).
+
+**Notes** - read only, replayable. The query reads `homeslider`, `homeslider_slides` and `homeslider_slides_lang` for the token's shop and `id_lang`, as the module's `getSlides()` does but with the slides that have no picture in that language, as the list shows them; never through the module's widget, which takes the context's shop and language and builds addresses. The settings are read for the token's shop (`Configuration::get('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', null, $idShopGroup, $idShop)`). The file of the kind `slide_image` is found by `SomcpDownload::slideImage()`: the id is `<id_slide>-<id_lang>`, the slide must belong to the shop (`homeslider`), the stored name taken through `basename()` under `modules/ps_imageslider/images/`. The `id_slide` are those the slide writes will take.
+
+**Differences between 8.0.1 and 9.0.0** - **Target URL** is required on 8.0.1 only (a matter for the writes); the demo URL differs, and so does the rule of `url_used` (module 3.1.1 on 8.0.1, 3.2.1 on 9.0.0).
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

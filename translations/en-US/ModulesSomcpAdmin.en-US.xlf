@@ -2487,6 +2487,11 @@
       <source>Get the home page banner</source>
       <target>Get the home page banner</target>
     </trans-unit>
+    <!-- List the home page slides -->
+    <trans-unit id="0f34642e2494f03a1b5aa20262dbe779" resname="List the home page slides">
+      <source>List the home page slides</source>
+      <target>List the home page slides</target>
+    </trans-unit>
     <!-- Change the home page banner -->
     <trans-unit id="96d0f79d0d14cb9c38c7ce003f524c0d" resname="Change the home page banner">
       <source>Change the home page banner</source>

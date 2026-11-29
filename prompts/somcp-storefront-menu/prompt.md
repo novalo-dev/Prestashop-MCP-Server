@@ -13,6 +13,7 @@ any time.
 - `somcp_update_menu_link`
 - `somcp_get_banner`
 - `somcp_update_banner`
+- `somcp_list_slides`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -125,6 +126,21 @@ home page, in `language` (the shop default when left out).
   page; `description` is plain text, 255 characters at most.
 - Show the merchant the new banner and ask before calling. `changed: false`
   means the banner already held those values: say so rather than calling again.
+
+## Reading the home page slider
+
+`somcp_list_slides` reads the **Image slider** module, the carousel at the top
+of the home page, in `language` (the shop default when left out); `active`
+true keeps the enabled slides, what the storefront shows.
+
+- `settings` is the **Settings** panel: `speed` in milliseconds,
+  `pause_on_hover` and `loop` (**Loop forever**).
+- Each slide comes by `position` with its `id_slide`, the `#<id>` of the
+  **Slides list**. `image` is a `download_ref`: show the picture with
+  `somcp_download_file`, never an address; `null` means that language has no
+  picture. `url` is **Target URL** as stored, `url_used` where a click goes.
+- `shared: true` means another shop shows the slide too.
+- `module_active: false` means the home page shows no slider.
 
 ## Reading the custom text block
 

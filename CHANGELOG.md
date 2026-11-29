@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Read the home page slider.** The new tool somcp_list_slides reads the Image
+slider module, the carousel Classic and Hummingbird show at the top of the
+home page, as its configuration page shows it: an assistant can now see its
+settings and every slide, with its picture itself, title, where a click on it
+goes, caption, description, position and status, in each language.
+
 **Change the home page banner.** The new tool somcp_update_banner does what
 Save does on the configuration page of the Banner module: an assistant can now
 replace the picture of the home page, where a click on it goes and its

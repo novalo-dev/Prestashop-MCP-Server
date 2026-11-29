@@ -2417,6 +2417,11 @@
       <source>List main menu entries</source>
       <target>List main menu entries</target>
     </trans-unit>
+    <!-- List the link blocks -->
+    <trans-unit id="6b55231096f082d9218da8833b980a69" resname="List the link blocks">
+      <source>List the link blocks</source>
+      <target>List the link blocks</target>
+    </trans-unit>
     <!-- Read the performance settings -->
     <trans-unit id="3029298513214e93f1b6ea1a7a1d0693" resname="Read the performance settings">
       <source>Read the performance settings</source>

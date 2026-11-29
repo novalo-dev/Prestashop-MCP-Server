@@ -9300,7 +9300,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Then** - the category read first with `SomcpToolGetCmsCategory::cmsCategory()` in the default language, with the categories under it (by `id_parent`, at any depth, as `CMSCategory::recursiveDelete()` finds them) and the pages they hold (`cms.id_cms_category`); then `CMSCategory::delete()`, the core's own deletion, never rows deleted by hand. Logged `cms_category_deleted` with the `id_cms_category` and the counts only.
 
-**Returns** - `deleted: true`, `id_cms_category`, `category` (what it was, as `somcp_get_cms_category` answers it), `deleted_categories` (`id_cms_category`, `name`), `deleted_pages` (`id_cms`, `meta_title`), and `warning`, each sentence when it applies: pages deleted with it, `<n> page(s) were deleted with it.`; a link block of `ps_linklist` named one of them, the sentence of `somcp_delete_cms_page` (`SomcpToolDeleteCmsPage::linkBlocksWarning()`); always, `Links to its address now lead to a page not found.`
+**Returns** - `deleted: true`, `id_cms_category`, `category` (what it was, as `somcp_get_cms_category` answers it), `deleted_categories` (`id_cms_category`, `name`), `deleted_pages` (`id_cms`, `meta_title`), and `warning`, each sentence when it applies: pages deleted with it, `<n> page(s) were deleted with it.`; a link block of `ps_linklist` named one of them, the sentence of `somcp_delete_cms_page` (`SomcpToolDeleteCmsPage::linkBlocksWarning()`, the blocks read with `somcp_list_link_blocks`); always, `Links to its address now lead to a page not found.`
 
 **Notes** - changes the shop and cannot be undone: the assistant asks first, naming the category and **the pages and categories that go with it**. Not replayable: a second call answers the category unknown.
 
@@ -9391,7 +9391,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Then** - the page read first with `SomcpToolGetCmsPage::cmsPage()` in the default language, then `CMS::delete()` for the shop of the token (`id_shop_list`), the core's own deletion, never rows deleted by hand. Logged `cms_page_deleted` with the `id_cms` only. The terms page is refused although the back office deletes it, because the checkout would then ask customers to accept a page that no longer exists: another page is chosen first with `somcp_update_order_settings` (`terms_id_cms`), then this one is deleted.
 
-**Returns** - `deleted: true`, `id_cms`, `page` (what it was, as `somcp_get_cms_page` answers it), and `warning`, each sentence when it applies: a link block of `ps_linklist` names the page in its `cms` list (the module does not update it when a page is deleted), `The footer link block(s) <ids> still list this page: change them in Design > Link List.`; the page still belongs to another shop, `The page stays in the other shops it belongs to.`; always, `Links to its address now lead to a page not found.`
+**Returns** - `deleted: true`, `id_cms`, `page` (what it was, as `somcp_get_cms_page` answers it), and `warning`, each sentence when it applies: a link block of `ps_linklist` names the page in its `cms` list (the module does not update it when a page is deleted; the blocks are read with `somcp_list_link_blocks`), `The footer link block(s) <ids> still list this page: change them in Design > Link List.`; the page still belongs to another shop, `The page stays in the other shops it belongs to.`; always, `Links to its address now lead to a page not found.`
 
 **Notes** - changes the shop and cannot be undone: the assistant asks first, naming the page and its Title. Not replayable: a second call answers the page unknown.
 
@@ -9679,6 +9679,31 @@ At least one of `label`, `url`, `new_window` is required.
 **Notes** - reads the link raw from `linksmenutop` and `linksmenutop_lang` (`id_shop` 0 or the token's shop; `Ps_MenuTopLinks::getLinkLang()` escapes the texts for display), merges what is given, then calls the module's `Ps_MenuTopLinks::update()` with the full texts of every language that has a row and the link's own `id_shop`, so a link shared by every shop stays shared. `update()` only runs `UPDATE`: a language filled that has no `linksmenutop_lang` row (installed after the link was created) gets one first, with the columns of `Ps_MenuTopLinks::add()`. The link is read back to confirm the write, then the module's cache is emptied through its public `hookActionCategoryUpdate()`, as `somcp_add_menu_link`. The link's place in the menu never changes. On a lost answer, read `somcp_list_menu_links` and compare before calling again.
 
 Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 9.0.0 (2.3.4).
+
+#### `somcp_list_link_blocks`
+**State**: written · [issue #502](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/502)
+**Nature**: `acts(VIEW, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.read`, as `somcp_get_theme`
+
+**Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block will be given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); creating, changing or deleting a block (not offered yet).
+
+**Parameters**
+
+| Name | Type | Rule |
+|---|---|---|
+| `language` | string | the ISO code of an active language for `name` and the custom links, as `somcp_list_menu_links` takes it (`SomcpTool::readLanguage()`); the shop default when left out; a code the shop does not have is refused with `SomcpTool::languageProblem()` |
+| `hook` | string | optional filter: a hook name (`displayFooter`), every hook whose name starts with `display` as the form's **Hook** offers them (`HookChoiceProvider`); a hook with no block answers an empty list; a name that is no display hook of the shop: `SomcpTool::notFound('hook', 'display hook', <name>, 'somcp_list_link_blocks', 'name')`. Left out, every hook that has blocks |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_linklist` installed and enabled for the shop of the token, as `somcp_list_menu_links` answers it for `ps_mainmenu`; `false` with `blocks: []` otherwise); `blocks[]`, in the list's order (by hook name, then `link_block_shop.position` of the token's shop), each with `id_link_block` (**ID**), `name` (**Name of the block**, in the language read), `hook` (the hook name) and `id_hook`, `position` (from 0, for the shop of the token), `cms[]` (`id_cms` and `title`, the meta title in the language read, as `somcp_list_cms_pages` names it; `active`), `product_pages[]` and `static_pages[]` (`page`, the meta page name as `somcp_list_meta_pages` gives it, and `title`), `categories[]` (`id_category` and `name`), `custom_links[]` (`title`, `url`, in the language read); `count`; `language`. The `[false]` placeholders are never answered: an empty group is `[]`. A page or category the block names that no longer exists is answered with `title` null and `missing: true`, so the merchant sees the broken link.
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. Blocks not associated with the shop of the token (`link_block_shop`) are left out. The storefront order of the links (`LinkBlockPresenter::makeLinks()`): pages, product pages, static pages, custom links, categories; a disabled CMS page is left out by the storefront, and `active` says so.
+
+**Differences between 8.0.1 and 9.0.0** - the page `registration` is offered on 9.0.0 only; **Best sales** / **Best sellers** is the title of the same page `best-sales`; `id_hook` differs (42 / 49): give `hook` by name.
 
 #### `somcp_get_banner`
 **State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)

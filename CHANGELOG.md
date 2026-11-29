@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**List the link blocks.** The new tool somcp_list_link_blocks lists the link
+blocks of Design > Link List, the footer links of the Classic and Hummingbird
+themes: each block with its name, hook, position and what it links to - CMS
+pages, product pages, static pages, categories and custom links - and a page
+or category that no longer exists is answered as missing, so the merchant
+sees the broken link.
+
 **Read the home page slider.** The new tool somcp_list_slides reads the Image
 slider module, the carousel Classic and Hummingbird show at the top of the
 home page, as its configuration page shows it: an assistant can now see its

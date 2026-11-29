@@ -33,6 +33,9 @@ it instead.
 parent theme only for the theme in use: it now gives it for every installed
 theme too, so a child theme is told apart from the others in the list.
 
+**The built-in assistant runs on Neuron AI 4.1.29.** Nothing changes in how
+you use it.
+
 ### Fixed
 
 **A language is installed with its translations.** Adding a language from an

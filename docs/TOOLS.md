@@ -9691,7 +9691,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, theme deletion, **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
 
@@ -9752,7 +9752,7 @@ Same form, field names and four layouts on Classic on 8.0.1 (2.0.6) and 9.0.0 (3
 
 **Does** - creates a **child theme** of **Classic** or **Hummingbird**, the step the tab **Advanced Customization** of **Design > Theme & Logo** explains how to do by hand: the child takes every template, image and script of its parent, and the storefront loads its own `assets/css/custom.css` over the parent's styles. The child is created, not used.
 
-**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`); any other theme: a theme bought or made by the merchant, a template, a parent theme or a script stay with the back office.
+**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`); deleting a child theme (→ `somcp_delete_theme`); any other theme: a theme bought or made by the merchant, a template, a parent theme or a script stay with the back office.
 
 **Parameters**
 
@@ -9851,6 +9851,32 @@ Rules on `css`, each its own line, all checked before anything is written (`Somc
 **Notes** - changes how the storefront looks: the assistant shows the rules it will write and asks first. Replayable: the same `css` again answers `changed: false`. `somcp_get_theme_css` reads what this tool wrote, and its `css` given back here is no change.
 
 **Differences between 8.0.1 and 9.0.0** - none in the file; the combined CSS is on on the 9.0.0 test shop only.
+
+#### `somcp_delete_theme`
+**State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes a **child theme of Classic or Hummingbird** that no shop uses, what the delete button then **Yes** of **Delete this theme?** do on the card of a theme not in use in **Design > Theme & Logo**. With `somcp_create_child_theme`, `somcp_use_theme` and `somcp_update_theme_css`, an assistant can undo a child theme it made, without the back office.
+
+**Do not use for** - Classic, Hummingbird or any other theme, which stay with the back office; a theme a shop uses (put another in place first → `somcp_use_theme`); emptying a stylesheet (→ `somcp_update_theme_css`).
+
+**Parameters**
+
+| Name | On screen | Type | Rule |
+|---|---|---|---|
+| `name` | the card of the theme | string | required: `name: required - find it with somcp_get_theme`; compared with the installed themes only (the lookup of `somcp_use_theme`, `SomcpToolGetTheme::repository()->getList()`), never used as a path: `SomcpTool::notFound('name', 'theme', <name>, 'somcp_get_theme', 'name')` |
+
+Then, each its own line, all checked before anything is removed: Classic, Hummingbird, a theme with no `parent` or a child of another theme (`SomcpToolCreateChildTheme::official()` false): `name: <display name> is not a child theme - only the child themes of Classic and Hummingbird are deleted through the module`; a theme some shop uses (`SomcpToolGetThemeCss::shops()`, every shop of the installation, not only the token's): `name: <display name> is the theme of shop(s) <ids> - put another theme in place with somcp_use_theme first`. Any other key through `SomcpTool::unknownFields()`. Demo mode: `This shop runs in demo mode, where the theme cannot be changed. Nothing was deleted.`, as `somcp_use_theme`.
+
+**Then** - inside `SomcpToolCreateProduct::asEmployee()` and `SomcpBackOffice::asBackOffice()`, as `somcp_use_theme` builds its manager: `ThemeManagerBuilder::build()->uninstall($name)`, so the core's right check and removal of `themes/<name>/` apply unchanged. `false`, or the folder still there after the call: `The theme could not be deleted: <reason>.` as an error, a message of the core with `_PS_ROOT_DIR_` taken out, logged `theme_delete_failed`. Success logged `theme_deleted` with the theme's name. `config/themes/<name>/` is left as the core leaves it: `ThemeManager::enable()` deletes its file before reading a theme again.
+
+**Returns** - `deleted: true`, `theme` (`SomcpToolGetTheme::describe()`: `name`, `display_name`, `version`, `author`, `parent`), `stylesheet_bytes` (the size of its `assets/css/custom.css` before the deletion, 0 when there was none) and, when `stylesheet_bytes` is above 0, `warning`: `Its stylesheet and the version kept before it are deleted with it.`
+
+**Errors** - in the envelope `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`), every problem at once.
+
+**Notes** - changes the shop and cannot be undone: the assistant asks first, naming the theme and saying its stylesheet goes with it. Not replayable: a second call answers the theme unknown. The core's `ThemeManager::uninstall()` does not check the theme is unused, and the back office only hides the button on the theme of the shop of the context: the folder `themes/` is shared by every shop, which is why the tool refuses a theme any shop uses.
+
+**Differences between 8.0.1 and 9.0.0** - none in what the tool does; 9.0.0 also lets an Admin API client delete a theme, which does not concern the module.
 
 ### System
 

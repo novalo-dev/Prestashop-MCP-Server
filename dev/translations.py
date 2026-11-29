@@ -1986,6 +1986,10 @@ T = {
  "Modifier la feuille de style d'un thème enfant",
  "Cambiar la hoja de estilo de un tema hijo",
  "Das Stylesheet eines Child-Themes ändern"),
+"Delete a child theme": (
+ "Supprimer un thème enfant",
+ "Eliminar un tema hijo",
+ "Ein Child-Theme löschen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

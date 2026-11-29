@@ -4999,6 +4999,19 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the child of classic put in place)');
                     }
+                    // The child in use cannot be deleted (#506): the refusal
+                    // names the shop and the folder stays.
+                    $deleteTheme = $registry->get('somcp_delete_theme');
+                    if ($deleteTheme !== null && $themeOf() === 'somcp-test-child') {
+                        ++$calls;
+                        [$result, $text] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                        if (empty($result['isError']) || strpos($text, 'Nothing was deleted.') === false
+                            || strpos($text, 'is the theme of shop(s) ' . (int) $context->shop->id) === false || !is_dir($childDir)) {
+                            $failures[] = 'somcp_delete_theme (the child in use): expected a refusal naming the shop, the folder kept - ' . excerpt($result);
+                        } else {
+                            printf("  %-6s %s\n", 'error', 'somcp_delete_theme (the child in use, refused)');
+                        }
+                    }
                 } finally {
                     [$result, , $used] = $childCall($useTheme, ['name' => 'classic']);
                     if ($themeOf() !== 'classic') {
@@ -5010,6 +5023,37 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (classic put back in place)');
                     }
+                }
+            }
+        }
+        // The child deleted (#506) once no shop uses it: Classic itself is
+        // refused, the child goes with its stylesheet, then it is unknown.
+        $deleteTheme = $registry->get('somcp_delete_theme');
+        if ($deleteTheme !== null) {
+            $calls += 3;
+            [$result, $text] = $childCall($deleteTheme, ['name' => 'classic']);
+            if (empty($result['isError']) || strpos($text, 'name: Classic is not a child theme') === false
+                || !is_dir(_PS_ALL_THEMES_DIR_ . 'classic/')) {
+                $failures[] = 'somcp_delete_theme (classic): expected a refusal, not a child theme - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'error', 'somcp_delete_theme (classic, refused)');
+            }
+            $usedBy = (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `theme_name` = \'somcp-test-child\'');
+            if ($usedBy === '') {
+                $cssBytes = is_file($childDir . 'assets/css/custom.css') ? (int) filesize($childDir . 'assets/css/custom.css') : 0;
+                [$result, , $deleted] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                clearstatcache();
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['theme']['parent'] ?? null) !== 'classic'
+                    || ($deleted['stylesheet_bytes'] ?? null) !== $cssBytes || ($cssBytes > 0) !== isset($deleted['warning']) || is_dir($childDir)) {
+                    $failures[] = 'somcp_delete_theme (the child no shop uses): expected it deleted with its folder - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme (the child no shop uses, deleted)');
+                }
+                [$result, $text] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                if (empty($result['isError']) || strpos($text, 'name: no theme of this shop has the name somcp-test-child - find it with somcp_get_theme') === false) {
+                    $failures[] = 'somcp_delete_theme (called again): expected the theme unknown - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'error', 'somcp_delete_theme (called again, unknown)');
                 }
             }
         }

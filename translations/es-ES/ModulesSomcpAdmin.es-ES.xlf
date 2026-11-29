@@ -2492,6 +2492,11 @@
       <source>Change the stylesheet of a child theme</source>
       <target>Cambiar la hoja de estilo de un tema hijo</target>
     </trans-unit>
+    <!-- Delete a child theme -->
+    <trans-unit id="c17454676eba0a929dd42be8534d5e21" resname="Delete a child theme">
+      <source>Delete a child theme</source>
+      <target>Eliminar un tema hijo</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

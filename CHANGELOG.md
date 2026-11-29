@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Delete a child theme.** The new tool somcp_delete_theme does what the
+delete button then Yes does on the card of a theme in Design > Theme & Logo,
+for a child of Classic or Hummingbird that no shop uses: a child theme made
+from an assistant can now be removed the same way, stylesheet included.
+Classic, Hummingbird, any other theme and a theme any shop of the
+installation uses are refused, which the back office does not check on a
+multistore installation.
+
 **Change the stylesheet of a child theme.** The new tool
 somcp_update_theme_css writes the stylesheet custom.css of a child of Classic
 or Hummingbird, the one the storefront loads over the parent's styles and the

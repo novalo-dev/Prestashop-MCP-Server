@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change the social media links.** The new tool somcp_update_social_links
+does what Save does on the configuration page of the Social media follow
+links module, for the networks given only: an assistant can now point the
+footer to the merchant's pages, in each language, without the back office.
+Each address is checked as the module checks it, and an empty one hides the
+network in that language.
+
 **Change the custom text block.** The new tool somcp_update_custom_text does
 what Save does on the configuration page of the Custom text block module: an
 assistant can now replace the free text of the home page, in each language,

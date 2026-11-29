@@ -2482,6 +2482,11 @@
       <source>Get the social media links</source>
       <target>Get the social media links</target>
     </trans-unit>
+    <!-- Change the social media links -->
+    <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
+      <source>Change the social media links</source>
+      <target>Change the social media links</target>
+    </trans-unit>
     <!-- Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages -->
     <trans-unit id="350f8616f36b0cc434d4178446700205" resname="Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages">
       <source>Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages</source>

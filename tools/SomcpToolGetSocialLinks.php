@@ -54,7 +54,7 @@ class SomcpToolGetSocialLinks
                 . 'and Hummingbird show in the footer (Facebook URL, Instagram URL...), as its configuration page '
                 . 'shows them: one address per network of the installed module in one language (the shop default '
                 . 'when left out), and the networks the footer shows. Tells when the module is not installed or '
-                . 'not enabled. Read only.',
+                . 'not enabled. Read only; change them with somcp_update_social_links.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -97,27 +97,70 @@ class SomcpToolGetSocialLinks
         }
         [$idLang, $iso] = $language;
 
-        $idShopGroup = (int) Shop::getGroupFromShop($idShop);
+        return SomcpTool::json(self::answer($idShop, $idLang, $iso));
+    }
+
+    /**
+     * The links as this tool answers them, public for
+     * somcp_update_social_links, which answers with them and accepts them
+     * given back.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     * @param string $iso
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(int $idShop, int $idLang, string $iso): array
+    {
         $links = [];
         $shown = [];
         foreach (self::networks() as $network) {
-            // A value an old version of the module stored without languages
-            // is answered by the core for every language, as the page shows it.
-            $value = Configuration::get(self::PREFIX . Tools::strtoupper($network), $idLang, $idShopGroup, $idShop);
-            $links[$network] = is_string($value) ? $value : '';
+            $links[$network] = self::stored($network, $idLang, $idShop);
             if (trim($links[$network]) !== '') {
                 $shown[] = $network;
             }
         }
 
-        return SomcpTool::json([
+        return [
             'module_active' => SomcpToolListMenuLinks::moduleActive($idShop, self::MODULE),
             'language' => $iso,
             // An object even when the module is missing, so its shape never
             // changes with the shop.
             'links' => $links !== [] ? $links : new stdClass(),
             'shown' => $shown,
-        ]);
+            'next' => 'Change them with somcp_update_social_links.',
+        ];
+    }
+
+    /**
+     * The address of one network in one language for the shop. A value an
+     * old version of the module stored without languages is answered by the
+     * core for every language, as the page shows it.
+     *
+     * @param string $network lowercase, as networks() gives it
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return string
+     */
+    public static function stored(string $network, int $idLang, int $idShop): string
+    {
+        $value = Configuration::get(self::key($network), $idLang, (int) Shop::getGroupFromShop($idShop), $idShop);
+
+        return is_string($value) ? $value : '';
+    }
+
+    /**
+     * The configuration key the module stores a network under.
+     *
+     * @param string $network lowercase, as networks() gives it
+     *
+     * @return string
+     */
+    public static function key(string $network): string
+    {
+        return self::PREFIX . Tools::strtoupper($network);
     }
 
     /**

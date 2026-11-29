@@ -14,6 +14,7 @@ any time.
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
+- `somcp_update_social_links`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -130,6 +131,15 @@ links** module, the network icons of the footer.
   empty; `shown` lists the networks the footer shows in `language`.
 - Name the networks as the page does (**Facebook URL**, **Instagram URL:**...).
   `module_active: false` means the footer shows none of them.
+
+`somcp_update_social_links` changes those addresses, as **Save** on the
+module's page, for the networks given only.
+
+- Give `links` with one key per network to change, each the full address per
+  ISO code, or the read back with its `language`; `''` hides the network in
+  that language. The other networks and languages keep their address.
+- Show the merchant the addresses and ask before calling. `changed: false`
+  means the links already held them: say so rather than calling again.
 
 It changes the link only, never its place in the menu. Moving or removing an
 entry, or deleting a custom link, is not available from these tools yet: point

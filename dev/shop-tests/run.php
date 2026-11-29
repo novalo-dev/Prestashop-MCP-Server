@@ -5093,6 +5093,64 @@ if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && 
     }
 }
 
+// The social links changed (#510): the JSON scenario cannot give a read back
+// nor put the empty footer back, so the read is given back unchanged, one
+// address is written and read again, and emptied again in a finally.
+$updateSocialLinks = $registry->get('somcp_update_social_links');
+if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
+    $socialCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $read] = $socialCall($getSocialLinks, ['language' => 'en']);
+    $demoFacebook = (string) ($read['links']['facebook'] ?? '');
+    try {
+        ++$calls;
+        [$result, $same] = $socialCall($updateSocialLinks, $read);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_social_links (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (the read given back, nothing written)');
+        }
+        ++$calls;
+        [$result, $written] = $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => 'https://www.facebook.com/somcp-test']]]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || !in_array('facebook', (array) ($written['links']['shown'] ?? []), true)
+            || ($written['links']['links']['facebook'] ?? null) !== 'https://www.facebook.com/somcp-test') {
+            $failures[] = 'somcp_update_social_links (one address): expected it written and shown - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (one address, shown in the footer)');
+        }
+        if (!in_array('TIKTOK', (array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'), true)) {
+            ++$calls;
+            [$result] = $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['tiktok' => 'https://example.com']]);
+            $text = (string) ($result['content'][0]['text'] ?? '');
+            if (empty($result['isError']) || strpos($text, 'links.tiktok: not a network of this version of the module') === false) {
+                $failures[] = 'somcp_update_social_links (tiktok on a module without it): expected it refused - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'error', 'somcp_update_social_links (tiktok, not a network of this module)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_social_links: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => $demoFacebook]]]);
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

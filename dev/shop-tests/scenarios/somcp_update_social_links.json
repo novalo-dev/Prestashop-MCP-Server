@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the links are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "links: required"]},
+    {"why": "an address the module would refuse is refused, naming the network and the language", "arguments": {"languages": ["en"], "links": {"facebook": {"en": "not an address"}}}, "expect": "error", "contains": ["Nothing was changed.", "links.facebook (en): not a valid address"]},
+    {"why": "a network the installed module does not have is refused", "arguments": {"languages": ["en"], "links": {"myspace": "https://example.com"}}, "expect": "error", "contains": ["Nothing was changed.", "links.myspace: not a network of this version of the module"]},
+    {"why": "a worked-out field of the read that differs is refused", "arguments": {"links": {}, "shown": ["x"]}, "expect": "error", "contains": ["Nothing was changed.", "shown: not changed by this tool"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"links": {}, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

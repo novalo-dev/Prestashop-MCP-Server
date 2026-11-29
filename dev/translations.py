@@ -1982,6 +1982,10 @@ T = {
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"Change the home page banner": (
+ "Modifier la bannière de la page d'accueil",
+ "Modificar el banner de la página de inicio",
+ "Das Banner der Startseite ändern"),
 "Change the social media links": (
  "Modifier les liens des réseaux sociaux",
  "Modificar los enlaces de redes sociales",

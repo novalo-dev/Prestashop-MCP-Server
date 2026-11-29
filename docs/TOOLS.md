@@ -9680,7 +9680,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Does** - reads the **Banner** module (`ps_banner`), the picture with a link Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it, in one language: **Banner image**, **Banner Link** and **Banner description**.
 
-**Do not use for** - the custom text block of the home page (→ `somcp_get_custom_text`); the logos of the shop (→ `somcp_get_theme`); the main menu (→ `somcp_list_menu_links`).
+**Do not use for** - changing the banner (→ `somcp_update_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the logos of the shop (→ `somcp_get_theme`); the main menu (→ `somcp_list_menu_links`).
 
 **Parameters**
 
@@ -9690,11 +9690,40 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 Unknown arguments through `SomcpTool::unknownFields()`.
 
-**Returns** - `language` (the ISO code the values are in); `module_active` (`ps_banner` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `image` (**Banner image**): `SomcpDownload::offer('banner_image', <id_lang>, $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or the file is missing from `modules/ps_banner/img/`; `image_width` and `image_height` (`getimagesize()`, what the storefront prints, `null` without a file); `link` (**Banner Link**, as stored, `''` when empty); `link_used` (the address the storefront opens: the home page of the language when `link` is empty, `http://` put before a link without a scheme, the module's rule); `description` (**Banner description**, as stored). Not installed or not enabled: not an error, `module_active: false` and the values read all the same (`''` and `null` when the keys are gone).
+**Returns** - `language` (the ISO code the values are in); `module_active` (`ps_banner` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `image` (**Banner image**): `SomcpDownload::offer('banner_image', <id_lang>, $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or the file is missing from `modules/ps_banner/img/`; `image_width` and `image_height` (`getimagesize()`, what the storefront prints, `null` without a file); `link` (**Banner Link**, as stored, `''` when empty); `link_used` (the address the storefront opens: the home page of the language when `link` is empty, `http://` put before a link without a scheme, the module's rule); `description` (**Banner description**, as stored); `next`: `Change it with somcp_update_banner.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same (`''` and `null` when the keys are gone).
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
 
 **Notes** - read only, replayable. Values read for the token's shop (`Configuration::get('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', $idLang, $idShopGroup, $idShop)`), never the global context's. The file of the kind `banner_image` is found by `SomcpDownload::bannerImage()`: the id is an `id_lang` of the installation, the stored name taken through `basename()` under `modules/ps_banner/img/`.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
+
+#### `somcp_update_banner`
+**State**: written · [issue #512](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/512)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Banner** module (`ps_banner`), what **Save** does on its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**): **Banner image**, **Banner Link** and **Banner description**, per language.
+
+**Do not use for** - reading the banner (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_update_custom_text`); the logos of the shop (→ `somcp_update_logos`).
+
+**Parameters**
+
+All optional; none given, or only what the shop holds: `changed: false`.
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `image` | **Banner image** | object | `SomcpUpload::schema()`, read with `SomcpUpload::argument()`; JPEG, PNG, GIF or WebP, 4 000 000 bytes at most (the module's limit), fetched with `SomcpUpload::receive()` and checked with `SomcpUpload::checkImage()` before anything is written; one image for every language written. The `download_ref` of the read given back alone is no change (`SomcpUpload::same($given, 'banner_image', <id_lang>)` for each language written). A different picture per language: one call per language with `language` |
+| `link` | **Banner Link** | object or string | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`) or a plain string with `language`; trimmed; `''` sends the banner to the home page; otherwise an address starting with `https://` or `http://` and passing `Validate::isAbsoluteUrl()`: `link (<iso>): a full address, such as https://example.com/sale - the storefront would put http:// before anything else`; the stored value given back is no change |
+| `description` | **Banner description** | object or string | per language, as `link`; plain text (it is the `alt` of the image): `description (<iso>): plain text, no tags` when it holds `<` or `>`; 255 characters at most: `description (<iso>): 255 characters at most, <n> given` |
+| `languages`, `language` | | array, string | as `somcp_update_cms_category` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`): the languages written, all active languages by default, `language` of a read given back filled alone; the other languages keep their values |
+
+The fields the read works out (`module_active`, `image_width`, `image_height`, `link_used`, `next`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field and language written (`field`, `language`, `old`, `new`; for `image` the file names); `banner`, as `somcp_get_banner` answers it, in the first language written; `warning` when the image written is not 1110 by 214 pixels: `The image is <w> x <h>: the module recommends 1110 x 214 for the default theme.`. Nothing differs from what is stored: no write, `changed: false` and `reason`: `The banner already holds every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_banner` not installed or not enabled on the token's shop (`ps_banner is not installed or not enabled on this shop - see somcp_get_module`); an image refused or not reachable (`image: <reason>`); a bad `link` or `description`; a language the shop does not have; a worked-out field that differs; an unknown argument. In demo mode, as `somcp_update_logos`: `This shop runs in demo mode, where the banner cannot be changed. Nothing was changed.` A failed step: `The banner could not be changed: <step>. Read it with somcp_get_banner before calling again.`, the new file removed when the configuration was not written, logged `banner_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant shows the new image, link and description and asks first. Replayable: the same values again change nothing. In this order, so that a refused image changes nothing: the image received to a temporary file inside `SomcpToolCreateProduct::asEmployee()`, checked, then copied into `modules/ps_banner/img/` under `md5_file(<file>) . '.' . <extension of its type>` (a name built from the content, never from a name the call or a deposit gives), the folder created when missing; then `Configuration::updateValue('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', <every language, the stored values of the others kept>, false, $idShopGroup, $idShop)` for the keys that change, with the token's shop; then the file a language no longer shows deleted only when no language of any shop still names it (`configuration_lang` rows of `BANNER_IMG`) and it is not the demo's `sale70.png`, where the module's Save deletes it even when another language still shows it; then the template cache emptied through the module's own `_clearCache('module:ps_banner/ps_banner.tpl')`. Success logged `banner_updated` with the field names and ISO codes, never the texts.
 
 **Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
 

@@ -48,7 +48,7 @@ class SomcpToolGetBanner
                 . 'page, as its configuration page shows it, in one language (the shop default when left out): '
                 . 'Banner image (a download_ref for somcp_download_file, with its size), Banner Link, the address '
                 . 'the storefront opens, and Banner description. Tells when the module is not installed or not '
-                . 'enabled. Read only.',
+                . 'enabled. Read only; changed with somcp_update_banner.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -117,12 +117,14 @@ class SomcpToolGetBanner
             'link' => $link,
             'link_used' => self::linkUsed($link, $idShop, $idLang),
             'description' => self::stored('BANNER_DESC', $idShop, $idLang),
+            'next' => 'Change it with somcp_update_banner.',
         ];
     }
 
     /**
      * One value of the module for the token's shop, never the global
-     * context's, '' when the key is gone.
+     * context's, '' when the key is gone. Public for the tool that changes
+     * it, which compares with what is stored.
      *
      * @param string $key
      * @param int $idShop
@@ -130,7 +132,7 @@ class SomcpToolGetBanner
      *
      * @return string
      */
-    private static function stored(string $key, int $idShop, int $idLang): string
+    public static function stored(string $key, int $idShop, int $idLang): string
     {
         $value = Configuration::get($key, $idLang, (int) Shop::getGroupFromShop($idShop), $idShop);
 

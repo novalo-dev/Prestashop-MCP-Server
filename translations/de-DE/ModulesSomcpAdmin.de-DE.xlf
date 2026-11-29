@@ -2487,6 +2487,11 @@
       <source>Get the home page banner</source>
       <target>Das Banner der Startseite lesen</target>
     </trans-unit>
+    <!-- Change the home page banner -->
+    <trans-unit id="96d0f79d0d14cb9c38c7ce003f524c0d" resname="Change the home page banner">
+      <source>Change the home page banner</source>
+      <target>Das Banner der Startseite ändern</target>
+    </trans-unit>
     <!-- Change the social media links -->
     <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
       <source>Change the social media links</source>

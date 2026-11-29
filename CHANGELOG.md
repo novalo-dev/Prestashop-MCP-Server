@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change the home page banner.** The new tool somcp_update_banner does what
+Save does on the configuration page of the Banner module: an assistant can now
+replace the picture of the home page, where a click on it goes and its
+description, in each language, without the back office. A picture still shown
+in another language is kept, where the module would delete it, and the
+picture the module installs is never removed.
+
 **Read the home page banner.** The new tool somcp_get_banner reads the Banner
 module, the picture with a link Classic and Hummingbird show on the home page,
 as its configuration page shows it: an assistant can now see the picture

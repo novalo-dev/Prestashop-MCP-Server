@@ -12,6 +12,7 @@ any time.
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
 - `somcp_get_banner`
+- `somcp_update_banner`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -114,6 +115,16 @@ home page, in `language` (the shop default when left out).
 - `link` is **Banner Link** as stored; `link_used` is where a click goes, the
   home page when no link is set. `description` is **Banner description**.
 - `module_active: false` means the home page shows no banner.
+
+`somcp_update_banner` changes it, as **Save** on the module's page.
+
+- Give `image` by `url` or `upload_ref` (4 MB at most), one picture for every
+  language written; `link` and `description` per ISO code, or the read back
+  with its `language`. The other languages keep their values.
+- `link` is a full address starting with `https://`, or empty for the home
+  page; `description` is plain text, 255 characters at most.
+- Show the merchant the new banner and ask before calling. `changed: false`
+  means the banner already held those values: say so rather than calling again.
 
 ## Reading the custom text block
 

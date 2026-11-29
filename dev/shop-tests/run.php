@@ -5143,6 +5143,123 @@ if ($getBanner !== null && Module::isEnabled('ps_banner')) {
     }
 }
 
+// The banner changed and put back (#512): the JSON scenario cannot send an
+// image nor read the files it leaves. The read is given back unchanged, then a
+// PNG made here is written in English alone: the other languages keep their
+// picture and its file. The rows of BANNER_IMG, the English file and the
+// test's file are put back as they were in a finally, so the demo shop keeps
+// its banner.
+$updateBanner = $registry->get('somcp_update_banner');
+if ($getBanner !== null && $updateBanner !== null && Module::isEnabled('ps_banner') && function_exists('imagepng')) {
+    $calls += 3;
+    $idShop = (int) $context->shop->id;
+    $idEn = (int) Language::getIdByIso('en');
+    $bannerFolder = _PS_MODULE_DIR_ . 'ps_banner/img/';
+    $bannerCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text, json_decode(trim($text), true)];
+    };
+    $bannerRows = 'SELECT c.`id_configuration`, cl.`id_lang`, cl.`value` FROM `' . _DB_PREFIX_ . 'configuration` c'
+        . ' LEFT JOIN `' . _DB_PREFIX_ . 'configuration_lang` cl ON cl.`id_configuration` = c.`id_configuration`'
+        . ' WHERE c.`name` = \'BANNER_IMG\'';
+    $rowsBefore = Db::getInstance()->executeS($bannerRows) ?: [];
+    $filesBefore = glob($bannerFolder . '*') ?: [];
+    $named = [];
+    foreach (Language::getIDs(false) as $id) {
+        $named[(int) $id] = basename((string) Configuration::get('BANNER_IMG', (int) $id, (int) Shop::getGroupFromShop($idShop), $idShop));
+    }
+    $enFile = ($named[$idEn] ?? '') !== '' && is_file($bannerFolder . $named[$idEn]) ? (string) file_get_contents($bannerFolder . $named[$idEn]) : null;
+    try {
+        [$result, , $read] = $bannerCall($getBanner, ['language' => 'en']);
+        [$result, $text] = $bannerCall($updateBanner, is_array($read) ? $read : []);
+        if (!empty($result['isError']) || strpos($text, '"changed": false') === false) {
+            $failures[] = 'somcp_update_banner (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_banner (the read given back, nothing written)');
+        }
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateBanner, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'banner.png');
+        if ($entered !== '') {
+            $failures[] = 'somcp_update_banner (a PNG banner): the PNG was not deposited - ' . $entered;
+        } else {
+            [$result, $text] = $asMcp(static function () use ($bannerCall, $updateBanner, $reference): array {
+                return $bannerCall($updateBanner, ['image' => ['upload_ref' => $reference], 'language' => 'en']);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false
+                || strpos($text, 'The image is 40 x 20: the module recommends 1110 x 214 for the default theme.') === false) {
+                $failures[] = 'somcp_update_banner (a PNG banner in English): expected it written, with the warning on its size - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_banner (a PNG banner written in English)');
+            }
+            Configuration::resetStaticCache();
+            $kept = true;
+            foreach ($named as $id => $file) {
+                if ($id === $idEn || $file === '') {
+                    continue;
+                }
+                $now = basename((string) Configuration::get('BANNER_IMG', $id, (int) Shop::getGroupFromShop($idShop), $idShop));
+                $kept = $kept && $now === $file && is_file($bannerFolder . $file);
+            }
+            if (!$kept) {
+                $failures[] = 'somcp_update_banner (the other languages): expected their picture and its file kept - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_banner (the other languages keep their picture)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_banner (the banner changed): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // The rows as they were: those the call added removed, the values of
+        // the others written back.
+        $ids = array_map('intval', array_column($rowsBefore, 'id_configuration'));
+        foreach (Db::getInstance()->executeS($bannerRows) ?: [] as $row) {
+            if (!in_array((int) $row['id_configuration'], $ids, true)) {
+                Db::getInstance()->delete('configuration_lang', '`id_configuration` = ' . (int) $row['id_configuration']);
+                Db::getInstance()->delete('configuration', '`id_configuration` = ' . (int) $row['id_configuration']);
+            }
+        }
+        foreach ($rowsBefore as $row) {
+            if ($row['id_lang'] !== null) {
+                Db::getInstance()->update(
+                    'configuration_lang',
+                    ['value' => pSQL((string) $row['value'])],
+                    '`id_configuration` = ' . (int) $row['id_configuration'] . ' AND `id_lang` = ' . (int) $row['id_lang']
+                );
+            }
+        }
+        if ($enFile !== null && !is_file($bannerFolder . $named[$idEn])) {
+            file_put_contents($bannerFolder . $named[$idEn], $enFile);
+        }
+        foreach (array_diff(glob($bannerFolder . '*') ?: [], $filesBefore) as $file) {
+            @unlink($file);
+        }
+        Configuration::resetStaticCache();
+    }
+}
+
 // The social links changed (#510): the JSON scenario cannot give a read back
 // nor put the empty footer back, so the read is given back unchanged, one
 // address is written and read again, and emptied again in a finally.

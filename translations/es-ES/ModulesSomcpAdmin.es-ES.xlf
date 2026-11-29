@@ -2482,6 +2482,11 @@
       <source>Get the social media links</source>
       <target>Leer los enlaces de redes sociales</target>
     </trans-unit>
+    <!-- Get the home page banner -->
+    <trans-unit id="a75431119d193afc187f23740fa31d18" resname="Get the home page banner">
+      <source>Get the home page banner</source>
+      <target>Leer el banner de la página de inicio</target>
+    </trans-unit>
     <!-- Change the social media links -->
     <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
       <source>Change the social media links</source>

@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Read the home page banner.** The new tool somcp_get_banner reads the Banner
+module, the picture with a link Classic and Hummingbird show on the home page,
+as its configuration page shows it: an assistant can now see the picture
+itself, where a click on it goes and its description, in each language.
+
 **Change the social media links.** The new tool somcp_update_social_links
 does what Save does on the configuration page of the Social media follow
 links module, for the networks given only: an assistant can now point the

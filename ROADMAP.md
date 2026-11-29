@@ -45,8 +45,8 @@ merchant does it:
   `custom.css` is read and changed, never the parent theme or its templates.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page and the social media links of the footer are read
-  and changed; next, the banner, the slider, the footer links, the newsletter
-  block and the like.
+  and changed, and the banner of the home page is read; next, changing the
+  banner, the slider, the footer links, the newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

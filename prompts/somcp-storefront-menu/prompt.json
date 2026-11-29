@@ -10,6 +10,7 @@
     "somcp_list_menu_links",
     "somcp_add_menu_link",
     "somcp_update_menu_link",
+    "somcp_get_banner",
     "somcp_get_custom_text",
     "somcp_update_custom_text",
     "somcp_get_social_links",

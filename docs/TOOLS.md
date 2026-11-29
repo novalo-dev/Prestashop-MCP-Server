@@ -7363,7 +7363,8 @@ shop finds: a document of an order (`somcp_get_order_document`), a product
 photo or the file of a virtual product (`somcp_get_product`,
 `somcp_search_products`), a category image (`somcp_get_category`), a brand or
 supplier logo, an attribute texture, an order status icon, a carrier logo, a
-logo of the shop (`somcp_get_theme`), an attachment (`somcp_list_attachments`)
+logo of the shop (`somcp_get_theme`), the home page banner
+(`somcp_get_banner`), an attachment (`somcp_list_attachments`)
 - attached to the answer when it is 4 MiB or less, an image as an `image`
 block the client shows and the model sees, any other file as an embedded
 `resource`, and nothing else: no address is given beside it, so the assistant
@@ -9672,6 +9673,30 @@ At least one of `label`, `url`, `new_window` is required.
 **Notes** - reads the link raw from `linksmenutop` and `linksmenutop_lang` (`id_shop` 0 or the token's shop; `Ps_MenuTopLinks::getLinkLang()` escapes the texts for display), merges what is given, then calls the module's `Ps_MenuTopLinks::update()` with the full texts of every language that has a row and the link's own `id_shop`, so a link shared by every shop stays shared. `update()` only runs `UPDATE`: a language filled that has no `linksmenutop_lang` row (installed after the link was created) gets one first, with the columns of `Ps_MenuTopLinks::add()`. The link is read back to confirm the write, then the module's cache is emptied through its public `hookActionCategoryUpdate()`, as `somcp_add_menu_link`. The link's place in the menu never changes. On a lost answer, read `somcp_list_menu_links` and compare before calling again.
 
 Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 9.0.0 (2.3.4).
+
+#### `somcp_get_banner`
+**State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Banner** module (`ps_banner`), the picture with a link Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it, in one language: **Banner image**, **Banner Link** and **Banner description**.
+
+**Do not use for** - the custom text block of the home page (→ `somcp_get_custom_text`); the logos of the shop (→ `somcp_get_theme`); the main menu (→ `somcp_list_menu_links`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `language` (the ISO code the values are in); `module_active` (`ps_banner` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `image` (**Banner image**): `SomcpDownload::offer('banner_image', <id_lang>, $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or the file is missing from `modules/ps_banner/img/`; `image_width` and `image_height` (`getimagesize()`, what the storefront prints, `null` without a file); `link` (**Banner Link**, as stored, `''` when empty); `link_used` (the address the storefront opens: the home page of the language when `link` is empty, `http://` put before a link without a scheme, the module's rule); `description` (**Banner description**, as stored). Not installed or not enabled: not an error, `module_active: false` and the values read all the same (`''` and `null` when the keys are gone).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. Values read for the token's shop (`Configuration::get('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', $idLang, $idShopGroup, $idShop)`), never the global context's. The file of the kind `banner_image` is found by `SomcpDownload::bannerImage()`: the id is an `id_lang` of the installation, the stored name taken through `basename()` under `modules/ps_banner/img/`.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

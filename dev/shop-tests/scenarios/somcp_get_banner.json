@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the banner of the demo shop in the shop default: the module enabled, the demo picture offered for download, no link stored", "arguments": {}, "expect": "ok", "contains": ["\"module_active\": true", "\"language\": \"en\"", "\"download_ref\"", "\"image_width\"", "\"link\": \"\""]},
+    {"why": "a language the shop does not have is refused, naming the field, and nothing is read", "arguments": {"language": "xx"}, "expect": "error", "contains": ["Nothing was read.", "language: not one of the shop's languages"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

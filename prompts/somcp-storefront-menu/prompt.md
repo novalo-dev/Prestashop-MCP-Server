@@ -11,6 +11,7 @@ any time.
 - `somcp_list_menu_links`
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
+- `somcp_get_banner`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -102,6 +103,17 @@ have its own menu: what you read is the menu of the shop that answered.
   written. Say so rather than calling again.
 - Confirm the new texts with the merchant before calling. If the answer is
   lost, read `somcp_list_menu_links` and compare before calling again.
+
+## Reading the home page banner
+
+`somcp_get_banner` reads the **Banner** module, the picture with a link of the
+home page, in `language` (the shop default when left out).
+
+- `image` is a `download_ref`: show the picture with `somcp_download_file`,
+  never an address. `null` means that language has no picture.
+- `link` is **Banner Link** as stored; `link_used` is where a click goes, the
+  home page when no link is set. `description` is **Banner description**.
+- `module_active: false` means the home page shows no banner.
 
 ## Reading the custom text block
 

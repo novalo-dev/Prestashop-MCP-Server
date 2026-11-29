@@ -82,6 +82,7 @@ class SomcpDownload
         'category_thumbnail' => ['reader' => 'somcp_get_category'],
         'category_thumbnail_image' => ['reader' => 'somcp_get_category'],
         'shop_logo' => ['reader' => 'somcp_get_theme'],
+        'banner_image' => ['reader' => 'somcp_get_banner'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
     ];
 
@@ -680,6 +681,18 @@ class SomcpDownload
                 $path = _PS_IMG_DIR_ . $file;
                 $name = $file;
                 break;
+            case 'banner_image':
+                // The id is a language of the installation, the file the
+                // name the Banner module stored for it on this shop.
+                if (!in_array($number, array_map('intval', Language::getIDs(false)), true)) {
+                    return null;
+                }
+                $file = self::bannerImage($idShop ?? Somcp::currentShopId(), $number);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                break;
             case 'translation_export':
                 // The name the module made when it kept the pack (keepExport()),
                 // checked before it becomes a path.
@@ -710,6 +723,30 @@ class SomcpDownload
         }
 
         return ['path' => $path, 'name' => $name];
+    }
+
+    /**
+     * The picture of the Banner module (ps_banner) in one language for a
+     * shop, or null when that language has none or the file is missing.
+     * Here rather than in somcp_get_banner, since the file behind a
+     * banner_image reference is found from it when the tool is not loaded.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return string|null
+     */
+    public static function bannerImage(int $idShop, int $idLang): ?string
+    {
+        $value = Configuration::get('BANNER_IMG', $idLang, (int) Shop::getGroupFromShop($idShop), $idShop);
+        // basename() keeps a stored value inside the module's img/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'ps_banner/img/' . $file;
+
+        return is_file($path) ? $path : null;
     }
 
     /**

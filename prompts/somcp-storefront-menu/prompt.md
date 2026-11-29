@@ -12,6 +12,7 @@ any time.
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
 - `somcp_get_custom_text`
+- `somcp_get_social_links`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -109,6 +110,16 @@ module, the free text Classic and Hummingbird show on the home page.
   `empty_languages` lists the languages with no text.
 - `module_active: false` or `id_info: null` means the home page shows no such
   block: say so rather than reading again.
+
+## Reading the social media links
+
+`somcp_get_social_links` reads the addresses of the **Social media follow
+links** module, the network icons of the footer.
+
+- `links` has one address per network the installed module offers, `''` when
+  empty; `shown` lists the networks the footer shows in `language`.
+- Name the networks as the page does (**Facebook URL**, **Instagram URL:**...).
+  `module_active: false` means the footer shows none of them.
 
 It changes the link only, never its place in the menu. Moving or removing an
 entry, or deleting a custom link, is not available from these tools yet: point

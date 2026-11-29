@@ -5065,6 +5065,34 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
     }
 }
 
+// The social links (#509): the networks follow the installed module, whose
+// version differs between releases of PrestaShop, so TikTok is expected
+// exactly when the module's own list has it.
+$getSocialLinks = $registry->get('somcp_get_social_links');
+if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
+    ++$calls;
+    $result = $getSocialLinks->call([], [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getSocialLinks->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ]);
+    $social = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+    $hasTiktok = in_array('TIKTOK', (array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'), true);
+    $links = is_array($social['links'] ?? null) ? $social['links'] : [];
+    if (!empty($result['isError']) || array_key_exists('tiktok', $links) !== $hasTiktok
+        || count($links) !== count((array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'))) {
+        $failures[] = 'somcp_get_social_links (the networks of the module): expected one link per network of the installed module - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_social_links (' . ($hasTiktok ? 'tiktok listed' : 'no tiktok') . ', as the module)');
+    }
+}
+
 // A carrier deleted (#321): the JSON scenario cannot read the default carrier
 // of the shop nor delete a carrier it made. The default carrier is refused,
 // then a throwaway carrier no order uses is really removed and not found again.

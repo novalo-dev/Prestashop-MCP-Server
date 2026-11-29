@@ -1970,6 +1970,10 @@ T = {
  "Lire le bloc de texte personnalisé",
  "Leer el bloque de texto personalizado",
  "Den benutzerdefinierten Textblock lesen"),
+"Get the social media links": (
+ "Lire les liens des réseaux sociaux",
+ "Leer los enlaces de redes sociales",
+ "Die Links zu sozialen Netzwerken lesen"),
 "Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages": (
  "Modifier l'apparence de la boutique : ajouter des entrées et des liens personnalisés à son menu principal, modifier ces liens, et la mise en page de ses pages",
  "Cambiar el aspecto de la tienda: añadir entradas y enlaces personalizados a su menú principal, modificar esos enlaces, y el diseño de sus páginas",

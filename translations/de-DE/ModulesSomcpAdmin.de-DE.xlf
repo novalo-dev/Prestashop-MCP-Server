@@ -2472,6 +2472,11 @@
       <source>Get the custom text block</source>
       <target>Den benutzerdefinierten Textblock lesen</target>
     </trans-unit>
+    <!-- Get the social media links -->
+    <trans-unit id="782f65e5c93df4a00a4de4fc40f25de4" resname="Get the social media links">
+      <source>Get the social media links</source>
+      <target>Die Links zu sozialen Netzwerken lesen</target>
+    </trans-unit>
     <!-- Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages -->
     <trans-unit id="350f8616f36b0cc434d4178446700205" resname="Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages">
       <source>Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages</source>

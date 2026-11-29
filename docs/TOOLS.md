@@ -9697,6 +9697,30 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the page or the tables (`ps_customtext` 4.2.0 and 4.2.1); the storefront of 8.0.1 always shows the block 1, that of 9.0.0 the block of the shop (the same on a single shop).
 
+#### `somcp_get_social_links`
+**State**: written · [issue #509](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/509)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the links of the **Social media follow links** module (`ps_socialfollow`), the network icons Classic and Hummingbird show in the footer, as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows them, in one language: **Facebook URL**, **Twitter URL**, **RSS URL**, **YouTube URL**, **Pinterest URL:**, **Vimeo URL:**, **Instagram URL:**, **LinkedIn URL:**, and **TikTok URL:** and **Discord URL:** when the module has them.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the custom text block of the home page (→ `somcp_get_custom_text`); changing the links (not offered yet).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_socialfollow` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the links are in); `links`, an object with one key per network of the installed module, in its order, lowercase (`facebook`, `twitter`, `rss`, `youtube`, `pinterest`, `vimeo`, `instagram`, `linkedin`, then `tiktok` and `discord` when the module has them), each the stored address in `language` for the token's shop (`Configuration::get('BLOCKSOCIAL_<NETWORK>', $idLang, $idShopGroup, $idShop)`), `''` when empty; `shown`, the keys whose address is not empty, the networks the footer shows in that language. Not installed or not enabled: not an error, `module_active: false` and `links` read all the same (absent keys read `''`); the module missing from the disk: `links` is `{}`.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. The networks come from the module's own constant `Ps_Socialfollow::SOCIAL_NETWORKS` (`SomcpToolGetSocialLinks::networks()`), never from a list of the tool's, so a later version of the module brings its new fields. A value an old version of the module stored without languages is answered by the core for every language, as the page shows it, and never rewritten.
+
+**Differences between 8.0.1 and 9.0.0** - the module of 9.0.0 (2.3.2) adds **TikTok URL:** and **Discord URL:**, absent from 8.0.1 (2.2.0): the answer has the networks of the installed module.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

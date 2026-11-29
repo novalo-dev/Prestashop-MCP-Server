@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Read the social media links.** The new tool somcp_get_social_links reads
+the addresses of the Social media follow links module, the network icons
+Classic and Hummingbird show in the footer, as its configuration page shows
+them: an assistant can now tell which networks the shop points to, in each
+language. The networks are those of the installed module, TikTok and Discord
+included when it offers them.
+
 **Read the custom text block.** The new tool somcp_get_custom_text reads the
 Text block of the Custom text block module, the free text Classic and
 Hummingbird show on the home page, as its configuration page shows it: an

@@ -50,6 +50,10 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**A picture sent by the assistant is taken again for the logos, carriers,
+languages, titles and stores.** These tools refused every file the assistant
+had sent to the shop, and only took a picture by its address.
+
 **A language is installed with its translations.** Adding a language from an
 assistant with somcp_install_language_pack created the language, then stopped
 on an error (Call to a member function get() on null) before its translations

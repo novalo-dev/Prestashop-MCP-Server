@@ -159,29 +159,33 @@ class SomcpToolUpdateLogos
 
         $files = [];
         try {
-            // Every image in hand before anything is written, so no logo
-            // changes while another one is refused.
-            foreach ($planned as $field => $source) {
-                $file = tempnam(_PS_TMP_IMG_DIR_, 'somcp');
-                if ($file === false) {
-                    $errors[] = $field . ': the shop has no room to receive it';
-                    continue;
+            // The images are fetched as the account behind the token: a file
+            // it deposited is only found for the employee who deposited it,
+            // and over MCP nothing else puts that employee in the context.
+            return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($planned, &$files, $read, $idShop, $idEmployee): array {
+                $errors = [];
+                // Every image in hand before anything is written, so no logo
+                // changes while another one is refused.
+                foreach ($planned as $field => $source) {
+                    $file = tempnam(_PS_TMP_IMG_DIR_, 'somcp');
+                    if ($file === false) {
+                        $errors[] = $field . ': the shop has no room to receive it';
+                        continue;
+                    }
+                    $files[$field] = $file;
+                    try {
+                        $refusal = SomcpUpload::fetchImage($source, $file);
+                    } catch (Throwable $e) {
+                        $refusal = 'the shop could not save it';
+                    }
+                    if ($refusal !== '') {
+                        $errors[] = $field . ': ' . $refusal;
+                    }
                 }
-                $files[$field] = $file;
-                try {
-                    $refusal = SomcpUpload::fetchImage($source, $file);
-                } catch (Throwable $e) {
-                    $refusal = 'the shop could not save it';
+                if ($errors !== []) {
+                    return SomcpTool::refused('changed', $errors);
                 }
-                if ($refusal !== '') {
-                    $errors[] = $field . ': ' . $refusal;
-                }
-            }
-            if ($errors !== []) {
-                return SomcpTool::refused('changed', $errors);
-            }
 
-            return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($files, $read, $idShop, $idEmployee): array {
                 return self::write($files, $read, $idShop, $idEmployee);
             });
         } finally {

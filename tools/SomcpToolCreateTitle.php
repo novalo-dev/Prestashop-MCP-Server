@@ -146,16 +146,20 @@ class SomcpToolCreateTitle extends SomcpToolCreateProduct
 
         $file = '';
         try {
-            if (isset($plan['image'])) {
-                // Fetched before anything is written: a picture the shop
-                // refuses must not leave a title behind.
-                $refusal = SomcpToolUpdateLanguage::fetch($plan['image'], $file);
-                if ($refusal !== '') {
-                    return SomcpTool::refused('created', ['image: ' . $refusal]);
+            // Fetched as the account behind the token: a file it deposited
+            // is only found for the employee who deposited it.
+            return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($plan, &$file, $idShop, $idEmployee): array {
+                if (isset($plan['image'])) {
+                    // Fetched before anything is written: a picture the shop
+                    // refuses must not leave a title behind.
+                    $refusal = SomcpToolUpdateLanguage::fetch($plan['image'], $file);
+                    if ($refusal !== '') {
+                        return SomcpTool::refused('created', ['image: ' . $refusal]);
+                    }
                 }
-            }
 
-            return self::writeTitle($plan, $file, $idShop, $idEmployee);
+                return self::writeTitle($plan, $file, $idShop, $idEmployee);
+            });
         } finally {
             if ($file !== '') {
                 @unlink($file);

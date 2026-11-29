@@ -147,53 +147,57 @@ class SomcpToolUpdateStore extends SomcpToolCreateStore
             ]);
         }
 
-        self::fill($store, $set);
-        // The shop of the token, which the store already belongs to: its
-        // other shops stay as they are.
-        $store->id_shop_list = [$idShop];
+        // Written as the account behind the token: a picture it deposited is
+        // only found for the employee who deposited it.
+        return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($store, $set, $idShop, $plan, $idStore, $idEmployee, $changes, $idLang): array {
+            self::fill($store, $set);
+            // The shop of the token, which the store already belongs to: its
+            // other shops stay as they are.
+            $store->id_shop_list = [$idShop];
 
-        try {
-            $done = (bool) $store->update();
-            $failure = $done ? '' : 'PrestaShop refused to save it';
-        } catch (Throwable $e) {
-            $done = false;
-            $failure = $e->getMessage();
-        }
-        // After the fields, over the current files under the same names: a
-        // picture the shop refuses leaves the store with the one it had, and
-        // the fields saved, as the brands and suppliers do with their logo.
-        $image = $done && isset($plan['image']) ? self::storePicture($idStore, $plan['image']) : null;
-        if (!$done) {
-            SomcpLogger::log('store_update_failed', SomcpLogger::OUTCOME_FAILURE, 'store ' . $idStore . ': '
-                . Tools::substr($failure, 0, 500), '', $idEmployee);
+            try {
+                $done = (bool) $store->update();
+                $failure = $done ? '' : 'PrestaShop refused to save it';
+            } catch (Throwable $e) {
+                $done = false;
+                $failure = $e->getMessage();
+            }
+            // After the fields, over the current files under the same names: a
+            // picture the shop refuses leaves the store with the one it had, and
+            // the fields saved, as the brands and suppliers do with their logo.
+            $image = $done && isset($plan['image']) ? self::storePicture($idStore, $plan['image']) : null;
+            if (!$done) {
+                SomcpLogger::log('store_update_failed', SomcpLogger::OUTCOME_FAILURE, 'store ' . $idStore . ': '
+                    . Tools::substr($failure, 0, 500), '', $idEmployee);
 
-            return SomcpTool::text('The store could not be changed: ' . $failure . '.', true);
-        }
-        // The names of the fields only: the values are an address.
-        SomcpLogger::log('store_updated', SomcpLogger::OUTCOME_SUCCESS, 'store ' . $idStore . ': '
-            . implode(', ', array_unique(array_map(static function (array $change): string {
-                return (string) preg_replace('/ \(.*\)$/', '', $change['field']);
-            }, $changes))), '', $idEmployee);
+                return SomcpTool::text('The store could not be changed: ' . $failure . '.', true);
+            }
+            // The names of the fields only: the values are an address.
+            SomcpLogger::log('store_updated', SomcpLogger::OUTCOME_SUCCESS, 'store ' . $idStore . ': '
+                . implode(', ', array_unique(array_map(static function (array $change): string {
+                    return (string) preg_replace('/ \(.*\)$/', '', $change['field']);
+                }, $changes))), '', $idEmployee);
 
-        $result = [
-            'changed' => true,
-            'changes' => $changes,
-            // Read back rather than echoed: what the assistant shows is what
-            // the shop stored.
-            'store' => SomcpToolListStores::read($idStore, $idLang, $idShop),
-            'language' => (string) Language::getIsoById($idLang),
-        ];
-        if ($image !== null) {
-            $result['image'] = $image;
-        }
-        $shops = (int) Db::getInstance()->getValue(
-            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'store_shop` WHERE `id_store` = ' . (int) $idStore
-        );
-        if ($shops > 1) {
-            $result['warning'] = 'This store is shown on ' . $shops . ' shops: the change applies to all of them.';
-        }
+            $result = [
+                'changed' => true,
+                'changes' => $changes,
+                // Read back rather than echoed: what the assistant shows is what
+                // the shop stored.
+                'store' => SomcpToolListStores::read($idStore, $idLang, $idShop),
+                'language' => (string) Language::getIsoById($idLang),
+            ];
+            if ($image !== null) {
+                $result['image'] = $image;
+            }
+            $shops = (int) Db::getInstance()->getValue(
+                'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'store_shop` WHERE `id_store` = ' . (int) $idStore
+            );
+            if ($shops > 1) {
+                $result['warning'] = 'This store is shown on ' . $shops . ' shops: the change applies to all of them.';
+            }
 
-        return SomcpTool::json($result);
+            return SomcpTool::json($result);
+        });
     }
 
     /**

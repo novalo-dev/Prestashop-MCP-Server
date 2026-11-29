@@ -90,6 +90,19 @@ if (!Validate::isLoadedObject($employee)) {
     exit(1);
 }
 $context->employee = $employee;
+// Over MCP no employee sits in the legacy context: a tool acts as its account
+// only through SomcpToolCreateProduct::asEmployee(). A call that hands a
+// deposited file goes through this, so a tool that looks for the deposit
+// outside asEmployee() fails here as it would for a real assistant.
+$asMcp = static function (callable $call) use ($context) {
+    $kept = $context->employee;
+    $context->employee = null;
+    try {
+        return $call();
+    } finally {
+        $context->employee = $kept;
+    }
+};
 $context->shop = new Shop((int) Configuration::get('PS_SHOP_DEFAULT'));
 Shop::setContext(Shop::CONTEXT_SHOP, (int) $context->shop->id);
 $context->language = new Language((int) Configuration::get('PS_LANG_DEFAULT'));
@@ -1364,7 +1377,9 @@ if ($createStore !== null && $listStoresAgain !== null) {
             $entered = $invitation === null
                 ? 'no deposit could be opened'
                 : SomcpUpload::enter($invitation, 'data', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'store.gif');
-            $pictured = $entered === '' ? $storeCall($updateStore, ['id_store' => $idNewStore, 'image' => ['upload_ref' => $reference]]) : [];
+            $pictured = $entered === '' ? $asMcp(static function () use ($storeCall, $updateStore, $idNewStore, $reference): array {
+                return $storeCall($updateStore, ['id_store' => $idNewStore, 'image' => ['upload_ref' => $reference]]);
+            }) : [];
             $fields = array_column(is_array($pictured['changes'] ?? null) ? $pictured['changes'] : [], 'field');
             if ($entered !== '' || ($pictured['changed'] ?? null) !== true || $fields !== ['image']
                 || ($pictured['image']['stored'] ?? null) !== true || empty($pictured['store']['image'])
@@ -2612,13 +2627,15 @@ if ($createLanguage !== null && $deleteLanguage !== null && isset($currencyCall)
         if ($entered !== '') {
             $failures[] = 'somcp_create_language (a test language): the images were not deposited - ' . $entered;
         } else {
-            [$result, $answer] = $currencyCall($createLanguage, [
-                'name' => 'Somcp test language',
-                'iso_code' => $testLangIso,
-                'language_code' => 'zz-zz',
-                'flag' => ['upload_ref' => $references['flag']],
-                'no_picture' => ['upload_ref' => $references['no_picture']],
-            ]);
+            [$result, $answer] = $asMcp(static function () use ($currencyCall, $createLanguage, $testLangIso, $references): array {
+                return $currencyCall($createLanguage, [
+                    'name' => 'Somcp test language',
+                    'iso_code' => $testLangIso,
+                    'language_code' => 'zz-zz',
+                    'flag' => ['upload_ref' => $references['flag']],
+                    'no_picture' => ['upload_ref' => $references['no_picture']],
+                ]);
+            });
             $idTestLang = (int) ($answer['id_lang'] ?? 0);
             if (($answer['created'] ?? null) !== true || ($answer['language']['iso_code'] ?? null) !== $testLangIso
                 || empty($answer['flag']['stored']) || empty($answer['no_picture']['stored'])) {
@@ -4170,7 +4187,9 @@ if ($getCarrier !== null && $updateCarrier !== null) {
                 'a GIF logo deposited, stored' => [['id_carrier' => 3, 'logo' => ['upload_ref' => $reference]], ['"changed": true', '"id_carrier": 3', '"field": "logo"', '"stored": true']],
             ];
             foreach ($steps as $why => [$arguments, $needles]) {
-                [$result, $text] = $carrierCall($updateCarrier, $arguments);
+                [$result, $text] = $asMcp(static function () use ($carrierCall, $updateCarrier, $arguments): array {
+                    return $carrierCall($updateCarrier, $arguments);
+                });
                 $missing = array_filter($needles, static function (string $needle) use ($text): bool {
                     return strpos($text, $needle) === false;
                 });
@@ -4633,7 +4652,9 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
         } elseif ($entered !== '') {
             $failures[] = 'somcp_update_logos (a PNG mail logo): the PNG was not deposited - ' . $entered;
         } else {
-            [$result, $text] = $logoCall($updateLogos, ['mail' => ['upload_ref' => $reference]]);
+            [$result, $text] = $asMcp(static function () use ($logoCall, $updateLogos, $reference): array {
+                return $logoCall($updateLogos, ['mail' => ['upload_ref' => $reference]]);
+            });
             $written = array_values(array_diff(glob(_PS_IMG_DIR_ . 'logo_mail-*') ?: [], $filesBefore));
             if (!empty($result['isError']) || strpos($text, '"changed": true') === false || strpos($text, '"mail"') === false
                 || strpos($text, 'The e-mails now carry this logo instead of the header logo.') === false) {

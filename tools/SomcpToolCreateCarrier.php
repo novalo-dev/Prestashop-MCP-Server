@@ -143,14 +143,16 @@ class SomcpToolCreateCarrier extends SomcpToolCreateProduct
 
         $logoFile = '';
         try {
-            if ($first['logo'] !== null) {
-                $refusal = SomcpToolUpdateCarrier::fetchLogo($first['logo'], $logoFile);
-                if ($refusal !== '') {
-                    return SomcpTool::refused('created', ['logo: ' . $refusal]);
+            // The logo is fetched as the account behind the token: a file it
+            // deposited is only found for the employee who deposited it.
+            return self::asEmployee($idEmployee, static function () use ($arguments, $languages, $idShop, $idEmployee, $first, &$logoFile): array {
+                if ($first['logo'] !== null) {
+                    $refusal = SomcpToolUpdateCarrier::fetchLogo($first['logo'], $logoFile);
+                    if ($refusal !== '') {
+                        return SomcpTool::refused('created', ['logo: ' . $refusal]);
+                    }
                 }
-            }
 
-            return self::asEmployee($idEmployee, static function () use ($arguments, $languages, $idShop, $idEmployee, $first, $logoFile): array {
                 return self::addCarrier($arguments, $languages, $idShop, $idEmployee, $first['logo'], $logoFile);
             });
         } finally {

@@ -205,24 +205,28 @@ class SomcpToolCreateLanguage
 
         $files = [];
         try {
-            // Both pictures are fetched before anything is written: one the
-            // shop refuses must not leave a language without its images.
-            $refusals = [];
-            foreach ($sources as $field => $source) {
-                $file = '';
-                $refusal = SomcpToolUpdateLanguage::fetch($source, $file);
-                if ($file !== '') {
-                    $files[$field] = $file;
+            // Fetched as the account behind the token: a file it deposited is
+            // only found for the employee who deposited it.
+            return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($sources, &$files, $idShop, $idEmployee, $values, $flags): array {
+                // Both pictures are fetched before anything is written: one the
+                // shop refuses must not leave a language without its images.
+                $refusals = [];
+                foreach ($sources as $field => $source) {
+                    $file = '';
+                    $refusal = SomcpToolUpdateLanguage::fetch($source, $file);
+                    if ($file !== '') {
+                        $files[$field] = $file;
+                    }
+                    if ($refusal !== '') {
+                        $refusals[] = $field . ': ' . $refusal;
+                    }
                 }
-                if ($refusal !== '') {
-                    $refusals[] = $field . ': ' . $refusal;
+                if ($refusals !== []) {
+                    return SomcpTool::refused('created', $refusals);
                 }
-            }
-            if ($refusals !== []) {
-                return SomcpTool::refused('created', $refusals);
-            }
 
-            return self::write($idShop, $idEmployee, $values, $flags, $sources, $files);
+                return self::write($idShop, $idEmployee, $values, $flags, $sources, $files);
+            });
         } finally {
             foreach ($files as $file) {
                 @unlink($file);

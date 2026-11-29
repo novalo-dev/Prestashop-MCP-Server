@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Change the stylesheet of a child theme.** The new tool
+somcp_update_theme_css writes the stylesheet custom.css of a child of Classic
+or Hummingbird, the one the storefront loads over the parent's styles and the
+back office only reaches by FTP: how the shop looks can now be changed from an
+assistant. The whole file is given each time, the version it replaces is kept
+and one call puts it back. Imports and addresses outside the theme are
+refused, and no other file or theme is ever written.
+
 **Use a theme.** The new tool somcp_use_theme does what Use this theme then
 Yes does on a card of Design > Theme & Logo, for Classic, Hummingbird and
 their child themes: the child theme an assistant made can now be put in place

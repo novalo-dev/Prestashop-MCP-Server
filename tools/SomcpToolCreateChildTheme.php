@@ -221,7 +221,7 @@ class SomcpToolCreateChildTheme
             'created' => true,
             'theme' => SomcpToolGetTheme::describe($theme),
             'in_use' => false,
-            'next' => 'Use it with somcp_use_theme.',
+            'next' => 'Use it with somcp_use_theme, then write its stylesheet with somcp_update_theme_css.',
         ]);
     }
 

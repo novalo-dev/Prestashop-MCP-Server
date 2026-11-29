@@ -4871,8 +4871,8 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with
-// its parent, it is put in place and Classic again, then its folders are
-// removed whatever happened.
+// its parent, its stylesheet is written and put back, it is put in place and
+// Classic again, then its folders are removed whatever happened.
 $createChild = $registry->get('somcp_create_child_theme');
 if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')) {
     $calls += 2;
@@ -4930,6 +4930,45 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $failures[] = 'somcp_get_theme_css (the child just made): expected an empty stylesheet, nothing kept, not in use - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the empty stylesheet of the child)');
+            }
+        }
+        // The stylesheet of the child written (#501): a first text, the same
+        // again as no change, an import and an outside address refused with
+        // the file left as it was, a second text, then the first put back.
+        $updateThemeCss = $registry->get('somcp_update_theme_css');
+        if ($updateThemeCss !== null && $getThemeCss !== null) {
+            $calls += 7;
+            $cssFile = $childDir . 'assets/css/custom.css';
+            [$result, , $written] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#111}']);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['previous_bytes'] ?? null) !== 0
+                || strpos((string) ($written['warning'] ?? ''), 'is not the theme of this shop') === false
+                || file_get_contents($cssFile) !== 'body{color:#111}') {
+                $failures[] = 'somcp_update_theme_css (a first stylesheet): expected it written, the theme not in use - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (a first stylesheet written)');
+            }
+            [$result, , $written] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#111}']);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_theme_css (the same text): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the same text is no change)');
+            }
+            foreach (['@import url(x.css);' => '@import is not taken', 'a{background:url(https://example.com/x.png)}' => 'only an address inside the theme'] as $refused => $line) {
+                [$result, $text] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => $refused]);
+                if (empty($result['isError']) || strpos($text, $line) === false || file_get_contents($cssFile) !== 'body{color:#111}') {
+                    $failures[] = 'somcp_update_theme_css (' . $refused . '): expected it refused, the file unchanged - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (' . $refused . ' refused)');
+                }
+            }
+            [$result] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#222}']);
+            [$restored] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'restore_previous' => true]);
+            [, , $css] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            if (!empty($result['isError']) || !empty($restored['isError']) || ($css['css'] ?? null) !== 'body{color:#111}'
+                || ($css['previous_kept'] ?? null) !== true) {
+                $failures[] = 'somcp_update_theme_css (restore_previous): expected the first stylesheet back - ' . excerpt($restored);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the previous stylesheet put back)');
             }
         }
         // The child put in place (#499), then the theme of the shop again:

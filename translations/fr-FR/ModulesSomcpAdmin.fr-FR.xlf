@@ -2487,6 +2487,11 @@
       <source>Use a theme</source>
       <target>Utiliser un thème</target>
     </trans-unit>
+    <!-- Change the stylesheet of a child theme -->
+    <trans-unit id="83a6cab826406cd9e29435b3f2834699" resname="Change the stylesheet of a child theme">
+      <source>Change the stylesheet of a child theme</source>
+      <target>Modifier la feuille de style d'un thème enfant</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

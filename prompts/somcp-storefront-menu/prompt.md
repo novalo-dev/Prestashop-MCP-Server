@@ -17,6 +17,7 @@ any time.
 - `somcp_create_child_theme`
 - `somcp_use_theme`
 - `somcp_get_theme_css`
+- `somcp_update_theme_css`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
 
@@ -149,6 +150,11 @@ its own stylesheet is loaded over the parent's.
   over its parent's. `css` is its text, empty for a child just made; `shops`
   lists every shop using the theme, which all show the same stylesheet. Only
   a child of Classic or Hummingbird is read: for any other theme, say so.
+- `somcp_update_theme_css` writes that stylesheet, the whole file each time:
+  read it first, change the rules, show them and ask before calling. No
+  `@import`, no address outside the theme. The version replaced is kept:
+  `restore_previous: true` puts it back. A child not in use shows the change
+  once `somcp_use_theme` puts it in place.
 
 ## Putting a theme in place
 

@@ -9768,7 +9768,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Errors** - in the envelope `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`), every problem of the call at once; the validator's errors, each as `theme: <error>`, the folder removed; a write that fails: `The child theme could not be written on the server. Nothing was created.`, the folder removed. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was created.`
 
-**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Use it with somcp_use_theme.`
+**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Use it with somcp_use_theme, then write its stylesheet with somcp_update_theme_css.`
 
 **Notes** - changes the shop: the assistant says first which theme is copied and under which name. Not replayable: a second call answers that the name exists. The folder `themes/` is shared by every shop of a multistore installation: the child appears in the list of each, and each shop chooses its own theme. The rule "Classic, Hummingbird or a child of one of them" is the public `SomcpToolCreateChildTheme::official()`, for the tools that put a theme in place or write its stylesheet.
 
@@ -9806,7 +9806,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Does** - reads the stylesheet `assets/css/custom.css` of a **child theme of Classic or Hummingbird**, the one the storefront loads over the theme's own (`theme-custom`, registered by `FrontController::setMedia()`, media `all`, priority 1000, looked for in the theme in use then in its parent) and the one file of a theme the module writes. The back office has no screen for it: the tab **Advanced Customization** of **Design > Theme & Logo** sends the merchant to FTP.
 
-**Do not use for** - the theme itself, its layouts and logos (→ `somcp_get_theme`); making a child (→ `somcp_create_child_theme`); the stylesheet of any other theme, or any other file of a theme, which are never read.
+**Do not use for** - the theme itself, its layouts and logos (→ `somcp_get_theme`); making a child (→ `somcp_create_child_theme`); writing the stylesheet (→ `somcp_update_theme_css`); the stylesheet of any other theme, or any other file of a theme, which are never read.
 
 **Parameters**
 
@@ -9820,9 +9820,37 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Errors** - in the envelope `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only, replayable. The theme is found by comparing the name with the installed themes of `ThemeRepository::getList()` (`SomcpToolGetThemeCss::theme()`, public for the tool that writes the stylesheet), and the path is built from the theme's name as the repository returns it, never from the argument. Which themes are taken is `SomcpToolCreateChildTheme::official()`, a child only.
+**Notes** - read only, replayable. The theme is found by comparing the name with the installed themes of `ThemeRepository::getList()` (`SomcpToolGetThemeCss::theme()`, public for `somcp_update_theme_css`, as `shops()`), and the path is built from the theme's name as the repository returns it, never from the argument. Which themes are taken is `SomcpToolCreateChildTheme::official()`, a child only.
 
 **Differences between 8.0.1 and 9.0.0** - none: the same asset lookup on both. Neither Classic (8.0.1) nor Hummingbird (9.0.0) ships a `custom.css`; only Classic is installed on 8.0.1.
+
+#### `somcp_update_theme_css`
+**State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes the stylesheet `assets/css/custom.css` of a **child theme of Classic or Hummingbird**, the one way an assistant changes how the storefront looks: PrestaShop loads it over the parent's `theme.css` (priority 1000 against 50). The whole file is given each time; the version it replaces is kept and can be put back. The back office has no screen for this file (**Advanced Customization** sends the merchant to FTP).
+
+**Do not use for** - reading the stylesheet (→ `somcp_get_theme_css`); making a child (→ `somcp_create_child_theme`); putting it in place (→ `somcp_use_theme`); any other file of a theme, a template, a script or another theme, which are never written.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | yes | a child theme of Classic or Hummingbird, the lookup and the refusals of `somcp_get_theme_css` (`SomcpToolGetThemeCss::theme()`); missing: `theme: required - find it with somcp_get_theme` |
+| `css` | string | unless `restore_previous` | the whole new content of the file; missing: `css: required - the whole new stylesheet, or restore_previous: true`; not a string: `css: the whole stylesheet as text`; with `restore_previous: true`: `css: give css or restore_previous, not both`; the rules below |
+| `restore_previous` | boolean | no | `true` puts back `custom.previous.css` and keeps the current file as the new previous one (a second call undoes the first); none kept: `restore_previous: no earlier version is kept for this theme`; not a boolean: `restore_previous: true or false` |
+
+Rules on `css`, each its own line, all checked before anything is written (`SomcpToolUpdateThemeCss::problems()`), on the text with its CSS escapes decoded: at most `SomcpToolGetThemeCss::MAX_BYTES` (100 000) bytes, `css: <n> bytes, 100000 at most`; valid UTF-8, `css: not valid UTF-8 text`; no `@import`, whatever its case, `css: @import is not taken - put the rules in this file`; every `url(...)` relative to the theme (no scheme such as `https:` or `data:`, no leading `//`, `/` or `\`), `css: url(<value>) - only an address inside the theme, such as url(../img/x.png)`, the value cut to 80 characters; no `<`, `css: no < in a stylesheet`. Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - the `css` given equal to the file (a read given back): nothing written, `changed: false`, `reason`: `The stylesheet already holds this text.` Otherwise, under `themes/<name>/assets/css/` only, the path built from the name the repository returns (`SomcpToolGetThemeCss::directory()`): the folder created when missing; the new text and the text it replaces each written to a temporary file of that folder, then renamed over `custom.previous.css` and `custom.css`, so the storefront never loads half a file; then `Media::clearCache()` when `PS_CSS_THEME_CACHE` is on. Logged `theme_css_updated`.
+
+**Returns** - `changed`, `theme` (`name`, `display_name`, `parent`), `bytes`, `previous_bytes`, `restored` (`true` for `restore_previous`), `previous_kept: true`, and `warning`, each sentence when it applies: the theme is not the one of the token's shop, `<display name> is not the theme of this shop: the change shows once it is put in place with somcp_use_theme.`; other shops use it (`SomcpToolGetThemeCss::shops()`), `Shops <ids> use this theme too: they show the change as well.`
+
+**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem at once; demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.`; a write that fails: `The stylesheet could not be changed: the file could not be written on the server, it was left as it was. Read them with somcp_get_theme_css before calling again.` (`SomcpToolUpdateGeneralSettings::failed()`), logged `theme_css_update_failed`.
+
+**Notes** - changes how the storefront looks: the assistant shows the rules it will write and asks first. Replayable: the same `css` again answers `changed: false`. `somcp_get_theme_css` reads what this tool wrote, and its `css` given back here is no change.
+
+**Differences between 8.0.1 and 9.0.0** - none in the file; the combined CSS is on on the 9.0.0 test shop only.
 
 ### System
 

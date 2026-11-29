@@ -65,7 +65,8 @@ class SomcpToolGetThemeCss
                 . 'storefront loads over the theme\'s own: its content, its size and the largest size the module '
                 . 'writes, whether a previous version is kept, whether the theme is in use and the shops using it. '
                 . 'Read only. The stylesheet of any other theme and the other files of a theme are never read. '
-                . 'Take the theme from somcp_get_theme; a child is made with somcp_create_child_theme.',
+                . 'Take the theme from somcp_get_theme; a child is made with somcp_create_child_theme, and its '
+                . 'stylesheet written with somcp_update_theme_css.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -194,13 +195,14 @@ class SomcpToolGetThemeCss
 
     /**
      * The shops using a theme: its stylesheet is one file shared by all of
-     * them, so a change shows on each.
+     * them, so a change shows on each. Public: the tool that writes the
+     * stylesheet warns about the same shops.
      *
      * @param string $name
      *
      * @return array<int, int>
      */
-    private static function shops(string $name): array
+    public static function shops(string $name): array
     {
         $rows = Db::getInstance()->executeS(
             'SELECT `id_shop` FROM `' . _DB_PREFIX_ . 'shop` WHERE `theme_name` = \'' . pSQL($name) . '\''

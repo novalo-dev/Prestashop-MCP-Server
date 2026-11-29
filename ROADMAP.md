@@ -41,9 +41,8 @@ merchant does it:
   schema of URLs, Accented URL, the canonical redirect and the attributes in
   the product meta title are read and changed.
 - **Appearance**: the logos of the shop are read and changed, a child theme
-  of Classic or Hummingbird is created, put in place and its `custom.css` is
-  read. Next, changing that `custom.css`, never the parent theme or its
-  templates, and
+  of Classic or Hummingbird is created and put in place, and its `custom.css`
+  is read and changed, never the parent theme or its templates. Next,
   the native modules of the storefront those themes show - the slider, the
   home texts, the footer links, the newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,

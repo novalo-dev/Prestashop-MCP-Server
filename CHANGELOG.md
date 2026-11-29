@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Create a child theme.** The new tool somcp_create_child_theme makes a child
+of Classic or Hummingbird, the step the tab Advanced Customization of
+Design > Theme & Logo explains how to do by hand. The child takes every
+template, image and script of its parent and has a stylesheet of its own,
+loaded over the parent's, so the look of the shop can change without touching
+the parent. The child is created, not put in place: the shop keeps its theme
+until you choose otherwise. Other themes are never written.
+
 **Delete a CMS page category.** The new tool somcp_delete_cms_category does
 what Delete does on a row of the list Categories of Design > Pages. PrestaShop
 deletes with the category every category under it and every page they hold:

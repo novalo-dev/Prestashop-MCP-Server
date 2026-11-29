@@ -199,13 +199,14 @@ class SomcpToolGetTheme
      * The parent is on every card, not only on the theme in use, so a child
      * theme can be told apart from the theme it extends wherever it is
      * listed: the tools that put a theme in place or edit its stylesheet
-     * pick it from this list.
+     * pick it from this list. Public because somcp_create_child_theme
+     * answers the theme it made in this same shape.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      *
      * @return array<string, string|null>
      */
-    private static function describe(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    public static function describe(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
         $parent = (string) $theme->get('parent', '');
 

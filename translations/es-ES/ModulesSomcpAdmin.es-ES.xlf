@@ -2477,6 +2477,11 @@
       <source>Change the shop logos</source>
       <target>Cambiar los logotipos de la tienda</target>
     </trans-unit>
+    <!-- Create a child theme -->
+    <trans-unit id="2208355973ea68a790af9e01ebd97668" resname="Create a child theme">
+      <source>Create a child theme</source>
+      <target>Crear un tema hijo</target>
+    </trans-unit>
     <!-- Change the layout of a page -->
     <trans-unit id="700e8a2aabf5c4faa260afe88162fe2f" resname="Change the layout of a page">
       <source>Change the layout of a page</source>

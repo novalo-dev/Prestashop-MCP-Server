@@ -9690,7 +9690,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, **Use this theme**, theme deletion, **Add new theme**, **Export current theme** and the two `ps_themecusto` tabs are not part of this tool.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, **Use this theme**, theme deletion, **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
 
@@ -9744,6 +9744,34 @@ Same form, field names and four layouts on Classic on 8.0.1 (2.0.6) and 9.0.0 (3
 **Notes** - changes the shop: the assistant asks first, showing the image. Replayable: the read given back changes nothing.
 
 **Differences between 8.0.1 and 9.0.0** - 9.0.0 writes one file per format of **Image Settings**, 8.0.1 one `.jpg`; the rest is the same.
+
+#### `somcp_create_child_theme`
+**State**: written · [issue #498](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/498)
+**Nature**: `acts(ADD, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - creates a **child theme** of **Classic** or **Hummingbird**, the step the tab **Advanced Customization** of **Design > Theme & Logo** explains how to do by hand: the child takes every template, image and script of its parent, and the storefront loads its own `assets/css/custom.css` over the parent's styles. The child is created, not used.
+
+**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`); any other theme: a theme bought or made by the merchant, a template, a parent theme or a script stay with the back office.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `parent` | the parent's card | string | yes | `classic` or `hummingbird` (`somcp_get_theme`, `name`), its folder in `themes/` with its own `parent` empty; missing: `parent: required - classic or hummingbird`; another installed theme: `parent: only Classic and Hummingbird take a child theme through the module`; not installed: `SomcpTool::notFound('parent', 'theme', <name>, 'somcp_get_theme', 'name')`; `meta.compatibility.from` above the shop's version: `parent: <display name> needs PrestaShop <from> or later` |
+| `name` | - | string | yes | the technical name and the folder: `^[a-z0-9][a-z0-9_-]{0,63}$`, otherwise `name: lower-case letters, digits, - and _ only, 64 characters at most`; a folder of `themes/` with that name whatever the case, and `classic`, `hummingbird`, `_libraries`: `name: a theme named <name> already exists - pick another name` |
+| `display_name` | the name in bold on the card | string | no | 1 to 64 characters, no `<` `>`, otherwise `display_name: 1 to 64 characters, without < or >`; the parent's `display_name` followed by ` child` when left out (`Classic child`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - under `_PS_ALL_THEMES_DIR_<name>/`, nothing outside it: `config/theme.yml`, the parent's read with `Symfony\Component\Yaml\Yaml::parseFile()` with `name`, `display_name`, `version` `1.0.0`, `author.name` (the **Shop name** of the token's shop), `parent` and `assets.use_parent_assets: true` set and every other key kept as the parent has it (`meta`, `global_settings`, `theme_settings`, `dependencies`), written with `Yaml::dump($data, 6, 2)`; an empty `assets/css/custom.css`; a copy of the parent's `preview.png`. The theme is then read back through `SomcpToolGetTheme::repository()->getInstanceByName()` and checked with the core's `ThemeValidator::isValid()`, built as `ThemeManagerBuilder::build()` builds it. Nothing is enabled, no configuration is written.
+
+**Errors** - in the envelope `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`), every problem of the call at once; the validator's errors, each as `theme: <error>`, the folder removed; a write that fails: `The child theme could not be written on the server. Nothing was created.`, the folder removed. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was created.`
+
+**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Put it in place from Design > Theme & Logo with Use this theme on its card.` (the back office, until `somcp_use_theme` ships and the sentence names it)
+
+**Notes** - changes the shop: the assistant says first which theme is copied and under which name. Not replayable: a second call answers that the name exists. The folder `themes/` is shared by every shop of a multistore installation: the child appears in the list of each, and each shop chooses its own theme. The rule "Classic, Hummingbird or a child of one of them" is the public `SomcpToolCreateChildTheme::official()`, for the tools that put a theme in place or write its stylesheet.
+
+**Differences between 8.0.1 and 9.0.0** - only Classic ships with 8.0.1; Hummingbird needs PrestaShop 8.1.0 or later (`meta.compatibility.from`). The same validator and the same asset lookup on both.
 
 ### System
 

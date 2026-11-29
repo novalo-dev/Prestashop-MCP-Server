@@ -14,6 +14,7 @@ any time.
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
+- `somcp_create_child_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
 
@@ -127,6 +128,22 @@ each page.
 - The `logos` of `somcp_get_theme` can be given back as read: they change
   nothing.
 - The favicon takes an `.ico` file: point to **Design > Theme & Logo** for it.
+
+## Creating a child theme
+
+`somcp_create_child_theme` makes a child theme of **Classic** or
+**Hummingbird**: it takes every template, image and script of its parent, and
+its own stylesheet is loaded over the parent's.
+
+- Take `parent` from `somcp_get_theme`: `classic` or `hummingbird`, installed
+  on the shop. No other theme takes a child through these tools.
+- Say which theme is copied and under which `name` before calling. The name
+  is lower-case letters, digits, `-` and `_`; a name already taken is refused.
+- The child is created, not used: the shop keeps its theme. Putting it in
+  place is not available from these tools yet: point to **Design > Theme &
+  Logo** and **Use this theme** for that.
+- Do not call again if the answer is lost: read `somcp_get_theme`, the child
+  is in `other_themes` with its `parent`.
 
 ## Changing the layout of a page
 

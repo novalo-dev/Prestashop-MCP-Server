@@ -4674,6 +4674,63 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
     }
 }
 
+// A child theme created (#498): the JSON scenario cannot read the files a
+// call writes nor remove a theme folder. The child of Classic is made, its
+// configuration and its empty stylesheet checked, the theme read lists it with
+// its parent, then its folders are removed whatever happened.
+$createChild = $registry->get('somcp_create_child_theme');
+if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')) {
+    $calls += 2;
+    $childCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text, json_decode(trim($text), true)];
+    };
+    $childDir = _PS_ALL_THEMES_DIR_ . 'somcp-test-child/';
+    try {
+        [$result, $text] = $childCall($createChild, ['parent' => 'classic', 'name' => 'somcp-test-child']);
+        $yaml = is_file($childDir . 'config/theme.yml') ? Symfony\Component\Yaml\Yaml::parseFile($childDir . 'config/theme.yml') : [];
+        if (!empty($result['isError']) || strpos($text, '"created": true') === false || strpos($text, '"in_use": false') === false
+            || ($yaml['parent'] ?? null) !== 'classic' || ($yaml['assets']['use_parent_assets'] ?? null) !== true
+            || !is_file($childDir . 'assets/css/custom.css') || filesize($childDir . 'assets/css/custom.css') !== 0) {
+            $failures[] = 'somcp_create_child_theme (a child of classic): expected the child written with its parent and an empty custom.css - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_child_theme (a child of classic written)');
+        }
+        [$result, , $theme] = $childCall($getTheme, []);
+        $listed = null;
+        foreach ($theme['other_themes'] ?? [] as $other) {
+            if (($other['name'] ?? null) === 'somcp-test-child') {
+                $listed = $other;
+            }
+        }
+        if (!empty($result['isError']) || ($listed['parent'] ?? null) !== 'classic') {
+            $failures[] = 'somcp_create_child_theme (the theme read after): expected the child in other_themes with its parent - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_child_theme (somcp_get_theme lists the child with its parent)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_child_theme (a child of classic): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        Tools::deleteDirectory($childDir);
+        Tools::deleteDirectory(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/');
+    }
+}
+
 // A carrier deleted (#321): the JSON scenario cannot read the default carrier
 // of the shop nor delete a carrier it made. The default carrier is refused,
 // then a throwaway carrier no order uses is really removed and not found again.

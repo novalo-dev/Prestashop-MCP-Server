@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the parent and the name are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "parent: required - classic or hummingbird", "name: required"]},
+    {"why": "a parent that is not installed is refused, naming the tool that lists the themes", "arguments": {"parent": "x", "name": "a"}, "expect": "error", "contains": ["parent: no theme of this shop has the name x - find it with somcp_get_theme"]},
+    {"why": "a name with capitals or spaces is refused with the rule of names", "arguments": {"parent": "classic", "name": "Bad Name"}, "expect": "error", "contains": ["name: lower-case letters, digits, - and _ only, 64 characters at most"]},
+    {"why": "the name of an installed theme is refused", "arguments": {"parent": "classic", "name": "classic"}, "expect": "error", "contains": ["name: a theme named classic already exists - pick another name"]},
+    {"why": "a display name with markup is refused", "arguments": {"parent": "classic", "name": "somcp-scenario-child", "display_name": "<b>Child</b>"}, "expect": "error", "contains": ["display_name: 1 to 64 characters, without < or >"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"parent": "classic", "name": "somcp-scenario-child", "language": "en"}, "expect": "error", "contains": ["language: not a field of this tool"]}
+  ]
+}

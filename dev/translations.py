@@ -1974,6 +1974,10 @@ T = {
  "Modifier les logos de la boutique",
  "Cambiar los logotipos de la tienda",
  "Die Logos des Shops ändern"),
+"Create a child theme": (
+ "Créer un thème enfant",
+ "Crear un tema hijo",
+ "Ein Child-Theme erstellen"),
 "Change the layout of a page": (
  "Modifier la mise en page d'une page",
  "Cambiar el diseño de una página",

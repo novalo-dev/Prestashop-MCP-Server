@@ -10020,7 +10020,7 @@ Each address trimmed; `''` removes the network from the footer in that language;
 
 **Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
 
-**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`.
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`.
 
 **Parameters**
 
@@ -10092,6 +10092,30 @@ The page sends the current state and the module writes the opposite (`AdminBlock
 **Notes** - changes the storefront: the assistant says which block and asks first. Replayable: the same state again changes nothing. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`): `status` set, `setFieldsToUpdate(['status' => true, 'date_upd' => true])` so the texts as loaded are not written back over a change made since, `update()`, then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's switch never does. Success logged `reassurance_block_status` with the identifier and the new state.
 
 **Differences between 8.0.1 and 9.0.0** - none: the same method and table on both (module 5.1.1 and 5.1.4).
+
+#### `somcp_delete_reassurance_block`
+**State**: written · [issue #528](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/528)
+**Nature**: `acts(DELETE, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes one block of the **Customer Reassurance** module (`blockreassurance`), what **Delete** then the confirmation **Are you sure?** do on a row of the panel **Block Content** (**Modules > Module Manager**, **Configure**): the block, its texts in every language and its uploaded picture. The other blocks keep their positions, as the module leaves them.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); hiding a block while keeping it (→ `somcp_set_reassurance_block_active`); a home page slide (→ `somcp_delete_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+
+Refused as well when `shared_by_all_shops` is true: `id_block: the reassurance blocks are the same on every shop of this installation, and a shop's token never deletes for the others`, as `somcp_delete_slide` refuses a slide another shop shows. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_block`, `title` (in the shop default language, read before the delete), `count` (the blocks left, as `somcp_list_reassurance_blocks` counts them).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be deleted. Nothing was changed.` A failed delete: `The block could not be deleted. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_delete_failed`.
+
+**Notes** - changes the storefront and cannot be undone: the assistant shows the block and asks first. Not replayable: a second call answers that the block does not exist. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`, whose `delete()` removes the row and its language rows), as `AdminBlockListingController::displayAjaxDeleteBlock()` does; then the uploaded picture, found by `SomcpDownload::reassuranceIcon()` (`basename()` of `custom_icon` under `modules/blockreassurance/views/img/img_perso/`), removed when no block left names the same file; a picture of the module's own set (`icon`) is never removed; positions left as they are; then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's Delete never does. Success logged `reassurance_block_deleted` with the identifier.
+
+**Differences between 8.0.1 and 9.0.0** - how the module finds the picture to remove (8.0.1 by the stored `custom_icon` path from the shop root, 9.0.0 by its `basename()` under `img_perso/`); the tool uses one rule (`basename()`) on both.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

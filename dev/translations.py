@@ -1986,6 +1986,10 @@ T = {
  "Afficher ou masquer un bloc de réassurance",
  "Mostrar u ocultar un bloque de confianza",
  "Einen Vertrauensblock ein- oder ausblenden"),
+"Delete a reassurance block": (
+ "Supprimer un bloc de réassurance",
+ "Eliminar un bloque de confianza",
+ "Einen Vertrauensblock löschen"),
 "Change the reassurance display": (
  "Modifier l'affichage de la réassurance",
  "Cambiar la visualización de los bloques de confianza",

@@ -61,7 +61,8 @@ class SomcpToolListReassuranceBlocks
                 . 'block by position with id_block, its switch, Title, Description, Redirection, icon and '
                 . 'uploaded image (a download_ref), the Display positions, the colours and the icon names. '
                 . 'Read only; to change the positions or the colours use somcp_update_reassurance_settings; to show '
-                . 'or hide a block use somcp_set_reassurance_block_active.',
+                . 'or hide a block use somcp_set_reassurance_block_active; to delete one use '
+                . 'somcp_delete_reassurance_block.',
             [
                 'type' => 'object',
                 'properties' => [

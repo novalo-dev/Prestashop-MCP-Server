@@ -27,6 +27,7 @@ any time.
 - `somcp_list_reassurance_blocks`
 - `somcp_update_reassurance_settings`
 - `somcp_set_reassurance_block_active`
+- `somcp_delete_reassurance_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -280,6 +281,15 @@ row of blocks (security, delivery, returns) shown on the product and cart pages.
 - `changed: false` means the block was already in that state: say so rather
   than calling again. A `warning` means every shop of the installation shows
   the same blocks, so the change shows on all of them.
+
+`somcp_delete_reassurance_block` deletes one block, its texts and its uploaded
+picture, as **Delete** on the panel **Block Content**. It cannot be undone.
+
+- Show the merchant the block from `somcp_list_reassurance_blocks` and ask
+  before calling; to keep it off the storefront without losing it, offer
+  `somcp_set_reassurance_block_active` instead.
+- It is refused when the installation has several shops, which all show the
+  same blocks: the merchant deletes it from the back office then.
 
 ## Reading the theme and the page layouts
 

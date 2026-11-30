@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Delete a reassurance block.** The new tool
+somcp_delete_reassurance_block does what Delete does on a block of the
+Customer Reassurance module: an assistant can now remove a block of the
+product and cart pages, with its texts and its uploaded picture, without the
+back office. It asks the merchant first, since a deleted block cannot be
+brought back.
+
 **Show or hide a reassurance block.** The new tool
 somcp_set_reassurance_block_active does what the Activated / Deactivated
 switch of a block of the Customer Reassurance module does: an assistant can

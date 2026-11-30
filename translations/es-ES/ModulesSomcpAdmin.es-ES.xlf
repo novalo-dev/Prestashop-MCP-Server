@@ -2492,6 +2492,11 @@
       <source>Show or hide a reassurance block</source>
       <target>Mostrar u ocultar un bloque de confianza</target>
     </trans-unit>
+    <!-- Delete a reassurance block -->
+    <trans-unit id="0e4db3ddf386c5244adb91669996f5d8" resname="Delete a reassurance block">
+      <source>Delete a reassurance block</source>
+      <target>Eliminar un bloque de confianza</target>
+    </trans-unit>
     <!-- Change the reassurance display -->
     <trans-unit id="247e4227455fb3ffae76460f5eb20369" resname="Change the reassurance display">
       <source>Change the reassurance display</source>

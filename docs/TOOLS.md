@@ -10020,7 +10020,7 @@ Each address trimmed; `''` removes the network from the footer in that language;
 
 **Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
 
-**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`.
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`.
 
 **Parameters**
 
@@ -10035,7 +10035,7 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages); a non-boolean `active` (`active: true or false`).
 
-**Notes** - read only, replayable. The query joins `psreassurance` and `psreassurance_lang` for `id_lang`, as the module's `ReassuranceActivity::getAllBlock()` does, never through the module's widget, which takes the context's language and builds addresses. The file of the kind `reassurance_icon` is found by `SomcpDownload::reassuranceIcon()`: the id is the block, the stored `custom_icon` taken through `basename()` under `modules/blockreassurance/views/img/img_perso/`. For the writes, the same file holds `block()` (one entry of `blocks`), `activity()` (the module's `ReassuranceActivity`, its class loaded as the module loads it), `icons()` and `clearCache()` (the cache of the widget template `blockreassurance.tpl`, which the module never empties itself, cleared as the core's `Module::_clearCache()` does, nothing when `PS_SMARTY_CLEAR_CACHE` is `never`).
+**Notes** - read only, replayable. The query joins `psreassurance` and `psreassurance_lang` for `id_lang`, as the module's `ReassuranceActivity::getAllBlock()` does, never through the module's widget, which takes the context's language and builds addresses. The file of the kind `reassurance_icon` is found by `SomcpDownload::reassuranceIcon()`: the id is the block, the stored `custom_icon` taken through `basename()` under `modules/blockreassurance/views/img/img_perso/`. For the writes, the same file holds `block()` (one entry of `blocks`), `activity()` (the module's `ReassuranceActivity`, its class loaded as the module loads it), `icons()`, `sharedByAllShops()` (the rule of `shared_by_all_shops`) and `clearCache()` (the cache of the widget template `blockreassurance.tpl`, which the module never empties itself, cleared as the core's `Module::_clearCache()` does, nothing when `PS_SMARTY_CLEAR_CACHE` is `never`).
 
 **Differences between 8.0.1 and 9.0.0** - the stored icon path carries the shop's base URI (`/modules/` on 8.0.1, `/ecommerce1/modules/` on 9.0.0), which the reading of `icon` ignores; module 5.1.1 on 8.0.1, 5.1.4 on 9.0.0; nothing else the read returns changes.
 
@@ -10067,6 +10067,31 @@ The names and values are those of `settings` in `somcp_list_reassurance_blocks`,
 **Notes** - changes the storefront of the token's shop: the assistant says what will move and asks first. Replayable: the same call twice writes once. The current values are read by `SomcpToolListReassuranceBlocks::setting()`, the one the read answers; each changed key is written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop only, as `somcp_update_slider_settings` does, a colour stored as `hexColor()` gives it (trimmed); then `SomcpToolListReassuranceBlocks::clearCache()`, since the module's own saves (`AdminBlockListingController::displayAjaxSavePositionByHook()` and `displayAjaxSaveColor()`) never empty the cache of its widget. Success logged `reassurance_settings_updated` with the keys changed.
 
 **Differences between 8.0.1 and 9.0.0** - none for the tool: the page of 9.0.0 only adds a check of the key name, which the tool never needs.
+
+#### `somcp_set_reassurance_block_active`
+**State**: written · [issue #527](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/527)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - shows or hides one block of the **Customer Reassurance** module (`blockreassurance`), what the switch **Activated** / **Deactivated** of the panel **Block Content** does (**Modules > Module Manager**, **Configure**): a deactivated block stays in the list and leaves the storefront. Nothing else of the block changes.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); the positions and colours of the module (→ `somcp_update_reassurance_settings`); a home page slide (→ `somcp_set_slide_active`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `active` | **Activated** / **Deactivated** | boolean | yes | `true` to show it on the storefront, `false` to hide it; missing: `active: required`; not a boolean: `active: true or false` |
+
+The page sends the current state and the module writes the opposite (`AdminBlockListingController::displayAjaxChangeBlockStatus()`); the tool takes the state wanted, so a call replayed does not undo itself. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `block` (as `somcp_list_reassurance_blocks` answers it, read again after the write, in the shop default language); already in that state: no write, `changed: false` and `reason`: `The block is already activated. Nothing was written.` or `The block is already deactivated. Nothing was written.`; `warning` when `shared_by_all_shops` is true: `The reassurance blocks are the same on every shop of this installation: this block is <shown|hidden> on all of them.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` or `active` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be changed. Nothing was changed.` A failed write: `The block could not be changed. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_status_failed`.
+
+**Notes** - changes the storefront: the assistant says which block and asks first. Replayable: the same state again changes nothing. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`): `status` set, `setFieldsToUpdate(['status' => true, 'date_upd' => true])` so the texts as loaded are not written back over a change made since, `update()`, then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's switch never does. Success logged `reassurance_block_status` with the identifier and the new state.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same method and table on both (module 5.1.1 and 5.1.4).
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

@@ -60,7 +60,8 @@ class SomcpToolListReassuranceBlocks
                 . 'pages, as its configuration page does, in one language (the shop default if none): every '
                 . 'block by position with id_block, its switch, Title, Description, Redirection, icon and '
                 . 'uploaded image (a download_ref), the Display positions, the colours and the icon names. '
-                . 'Read only; to change the positions or the colours use somcp_update_reassurance_settings.',
+                . 'Read only; to change the positions or the colours use somcp_update_reassurance_settings; to show '
+                . 'or hide a block use somcp_set_reassurance_block_active.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -121,9 +122,7 @@ class SomcpToolListReassuranceBlocks
             'blocks' => $blocks,
             'count' => count($blocks),
             'icons' => $installed ? self::icons() : [],
-            // The module's tables have no shop column: on an installation of
-            // several shops, a block changed for one changes for all.
-            'shared_by_all_shops' => Shop::getTotalShops(false) > 1,
+            'shared_by_all_shops' => self::sharedByAllShops(),
         ]);
     }
 
@@ -335,6 +334,18 @@ class SomcpToolListReassuranceBlocks
     private static function blockClass(): string
     {
         return self::BLOCK_CLASS;
+    }
+
+    /**
+     * The module's tables have no shop column: on an installation of several
+     * shops, a block changed for one changes for all. Public: the block
+     * writes warn by the same rule.
+     *
+     * @return bool
+     */
+    public static function sharedByAllShops(): bool
+    {
+        return Shop::getTotalShops(false) > 1;
     }
 
     /**

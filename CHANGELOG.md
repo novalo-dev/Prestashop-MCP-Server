@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Show or hide a reassurance block.** The new tool
+somcp_set_reassurance_block_active does what the Activated / Deactivated
+switch of a block of the Customer Reassurance module does: an assistant can
+now hide a block of the product and cart pages or show it again, without the
+back office. Asking twice for the same state changes nothing.
+
 **Change where the reassurance blocks show.** The new tool
 somcp_update_reassurance_settings does what the Display and Appearance tabs
 of the Customer Reassurance module do: an assistant can now place the blocks

@@ -5661,6 +5661,56 @@ if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
     }
 }
 
+// A reassurance block hidden and shown again (#527): the JSON scenario cannot
+// read a write back nor put the demo block back, so the last block of the
+// list is deactivated, the activated blocks read again, and the block
+// activated again in a finally.
+$listReassurance = $registry->get('somcp_list_reassurance_blocks');
+$setReassuranceActive = $registry->get('somcp_set_reassurance_block_active');
+if ($listReassurance !== null && $setReassuranceActive !== null && Module::isEnabled('blockreassurance')) {
+    $blockCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $shownBefore] = $blockCall($listReassurance, ['active' => true]);
+    $blocksBefore = is_array($shownBefore['blocks'] ?? null) ? $shownBefore['blocks'] : [];
+    $lastBlock = $blocksBefore !== [] ? end($blocksBefore) : null;
+    $idLastBlock = is_array($lastBlock) ? (int) ($lastBlock['id_block'] ?? 0) : 0;
+    $countBefore = (int) ($shownBefore['count'] ?? 0);
+    if ($idLastBlock > 0) {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => false]);
+            [, $shown] = $blockCall($listReassurance, ['active' => true]);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['block']['active'] ?? null) !== false
+                || ($shown['count'] ?? null) !== $countBefore - 1) {
+                $failures[] = 'somcp_set_reassurance_block_active (the last block deactivated): expected it written and one block less on the storefront - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_set_reassurance_block_active (the last block deactivated, one block less on the storefront)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_set_reassurance_block_active: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => true]);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (the activated blocks): expected at least one block - ' . json_encode($shownBefore);
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

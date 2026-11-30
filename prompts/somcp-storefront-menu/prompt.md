@@ -26,6 +26,7 @@ any time.
 - `somcp_update_social_links`
 - `somcp_list_reassurance_blocks`
 - `somcp_update_reassurance_settings`
+- `somcp_set_reassurance_block_active`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -270,6 +271,15 @@ row of blocks (security, delivery, returns) shown on the product and cart pages.
 - Tell the merchant where the blocks will show or which colour changes, and
   ask before calling. `changed: false` means the settings already held those
   values: say so rather than calling again.
+
+`somcp_set_reassurance_block_active` shows or hides one block, as the switch
+**Activated** / **Deactivated** of the panel **Block Content**.
+
+- `id_block` comes from `somcp_list_reassurance_blocks`; `active` is the state
+  wanted. Tell the merchant which block and ask before calling.
+- `changed: false` means the block was already in that state: say so rather
+  than calling again. A `warning` means every shop of the installation shows
+  the same blocks, so the change shows on all of them.
 
 ## Reading the theme and the page layouts
 

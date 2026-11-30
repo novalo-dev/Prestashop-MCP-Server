@@ -1982,6 +1982,10 @@ T = {
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"Show or hide a reassurance block": (
+ "Afficher ou masquer un bloc de réassurance",
+ "Mostrar u ocultar un bloque de confianza",
+ "Einen Vertrauensblock ein- oder ausblenden"),
 "Change the reassurance display": (
  "Modifier l'affichage de la réassurance",
  "Cambiar la visualización de los bloques de confianza",

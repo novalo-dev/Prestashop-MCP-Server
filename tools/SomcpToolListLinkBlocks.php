@@ -29,8 +29,9 @@ declare(strict_types=1);
  * still list a page, and this tool shows those blocks.
  *
  * A page or category a block names that no longer exists is answered with
- * its title null and missing true, as the screen hides it and the merchant
- * should not: the block still prints a broken link on the storefront.
+ * its title null and missing true, so the merchant still sees what the block
+ * names: the storefront leaves a missing CMS page out, while a deleted
+ * category still prints its link, which lands nowhere.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -218,10 +219,10 @@ class SomcpToolListLinkBlocks
                 'hook' => (string) $row['hook_name'],
                 'id_hook' => (int) $row['id_hook'],
                 'position' => (int) $row['position'],
-                'cms' => self::cmsPages($groups['cms'], $idLang),
-                'product_pages' => self::metaPages($groups['product'], $idLang),
-                'static_pages' => self::metaPages($groups['static'], $idLang),
-                'categories' => self::categories($groups['category'], $idLang),
+                'cms' => self::cmsPages($groups['cms'], $idLang, $idShop),
+                'product_pages' => self::metaPages($groups['product'], $idLang, $idShop),
+                'static_pages' => self::metaPages($groups['static'], $idLang, $idShop),
+                'categories' => self::categories($groups['category'], $idLang, $idShop),
                 'custom_links' => self::customLinks(is_array($custom) ? $custom : []),
             ];
         }
@@ -236,10 +237,11 @@ class SomcpToolListLinkBlocks
      *
      * @param array<int, mixed> $ids the stored id_cms values, [false] for none
      * @param int $idLang
+     * @param int $idShop
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function cmsPages(array $ids, int $idLang): array
+    private static function cmsPages(array $ids, int $idLang, int $idShop): array
     {
         $pages = [];
         foreach ($ids as $id) {
@@ -251,13 +253,18 @@ class SomcpToolListLinkBlocks
             $query = new DbQuery();
             $query->select('c.`active`, cl.`meta_title`');
             $query->from('cms', 'c');
-            $query->leftJoin('cms_lang', 'cl', 'cl.`id_cms` = c.`id_cms` AND cl.`id_lang` = ' . (int) $idLang);
+            // The shop of the token, as SomcpToolListCmsPages reads it: a page
+            // the shop does not have is not present in it, and another shop's
+            // title cannot answer.
+            $query->innerJoin('cms_shop', 'cs', 'cs.`id_cms` = c.`id_cms` AND cs.`id_shop` = ' . (int) $idShop);
+            $query->leftJoin('cms_lang', 'cl', 'cl.`id_cms` = c.`id_cms` AND cl.`id_lang` = ' . (int) $idLang . ' AND cl.`id_shop` = ' . (int) $idShop);
             $query->where('c.`id_cms` = ' . $idCms);
             $row = Db::getInstance()->getRow($query);
 
             if ($row === false || $row === null) {
-                // The page is gone: the block still names it, so the merchant
-                // sees the broken link it prints on the storefront.
+                // The page is gone: the block still names it. The storefront
+                // leaves it out rather than printing a broken link, so the
+                // answer is the only place the merchant sees it.
                 $pages[] = ['id_cms' => $idCms, 'title' => null, 'missing' => true];
                 continue;
             }
@@ -265,6 +272,7 @@ class SomcpToolListLinkBlocks
                 'id_cms' => $idCms,
                 'title' => $row['meta_title'] !== null ? (string) $row['meta_title'] : null,
                 'active' => (bool) $row['active'],
+                'missing' => false,
             ];
         }
 
@@ -279,10 +287,11 @@ class SomcpToolListLinkBlocks
      *
      * @param array<int, mixed> $names the stored page names, [false] for none
      * @param int $idLang
+     * @param int $idShop
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function metaPages(array $names, int $idLang): array
+    private static function metaPages(array $names, int $idLang, int $idShop): array
     {
         $pages = [];
         foreach ($names as $name) {
@@ -294,7 +303,7 @@ class SomcpToolListLinkBlocks
             $query = new DbQuery();
             $query->select('ml.`title`');
             $query->from('meta', 'm');
-            $query->leftJoin('meta_lang', 'ml', 'ml.`id_meta` = m.`id_meta` AND ml.`id_lang` = ' . (int) $idLang);
+            $query->leftJoin('meta_lang', 'ml', 'ml.`id_meta` = m.`id_meta` AND ml.`id_lang` = ' . (int) $idLang . ' AND ml.`id_shop` = ' . (int) $idShop);
             $query->where('m.`page` = \'' . pSQL($name) . '\'');
             $row = Db::getInstance()->getRow($query);
 
@@ -305,6 +314,7 @@ class SomcpToolListLinkBlocks
             $pages[] = [
                 'page' => $name,
                 'title' => $row['title'] !== null ? (string) $row['title'] : null,
+                'missing' => false,
             ];
         }
 
@@ -317,10 +327,11 @@ class SomcpToolListLinkBlocks
      *
      * @param array<int, mixed> $ids the stored id_category values, [false] for none
      * @param int $idLang
+     * @param int $idShop
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function categories(array $ids, int $idLang): array
+    private static function categories(array $ids, int $idLang, int $idShop): array
     {
         $categories = [];
         foreach ($ids as $id) {
@@ -332,17 +343,23 @@ class SomcpToolListLinkBlocks
             $query = new DbQuery();
             $query->select('cl.`name`');
             $query->from('category', 'c');
-            $query->leftJoin('category_lang', 'cl', 'cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang);
+            // The shop of the token, as the category tools read it: a category
+            // the shop does not have is not present in it.
+            $query->innerJoin('category_shop', 'csh', 'csh.`id_category` = c.`id_category` AND csh.`id_shop` = ' . (int) $idShop);
+            $query->leftJoin('category_lang', 'cl', 'cl.`id_category` = c.`id_category` AND cl.`id_lang` = ' . (int) $idLang . ' AND cl.`id_shop` = ' . (int) $idShop);
             $query->where('c.`id_category` = ' . $idCategory);
             $row = Db::getInstance()->getRow($query);
 
             if ($row === false || $row === null) {
+                // The category is gone: the block still names it, and the
+                // storefront still prints its link, which lands nowhere.
                 $categories[] = ['id_category' => $idCategory, 'name' => null, 'missing' => true];
                 continue;
             }
             $categories[] = [
                 'id_category' => $idCategory,
                 'name' => $row['name'] !== null ? (string) $row['name'] : null,
+                'missing' => false,
             ];
         }
 

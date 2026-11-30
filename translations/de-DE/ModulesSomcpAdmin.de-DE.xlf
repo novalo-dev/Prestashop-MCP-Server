@@ -2512,6 +2512,11 @@
       <source>Add a home page slide</source>
       <target>Der Startseite eine Folie hinzufügen</target>
     </trans-unit>
+    <!-- Change a home page slide -->
+    <trans-unit id="cbbcb8534e3e648b4d778dd3b6442d7e" resname="Change a home page slide">
+      <source>Change a home page slide</source>
+      <target>Eine Folie der Startseite ändern</target>
+    </trans-unit>
     <!-- Delete a home page slide -->
     <trans-unit id="77b2d5ad27bdcec8c77dde47e2661d91" resname="Delete a home page slide">
       <source>Delete a home page slide</source>

@@ -15,6 +15,7 @@ any time.
 - `somcp_update_banner`
 - `somcp_list_slides`
 - `somcp_create_slide`
+- `somcp_update_slide`
 - `somcp_update_slider_settings`
 - `somcp_set_slide_active`
 - `somcp_delete_slide`
@@ -155,6 +156,17 @@ true keeps the enabled slides, what the storefront shows.
   it with `somcp_set_slide_active`.
 - Show the merchant the picture and the texts and ask before calling: each call
   adds a slide.
+
+`somcp_update_slide` changes one slide, as **Edit** then **Save** on the
+**Slides list**: its picture and texts, per language.
+
+- Give `id_slide` from `somcp_list_slides` and only what changes, or the slide
+  of the read back with its `language`; the rest keeps its value. A different
+  picture per language: one call per language with `language`.
+- Enabled is changed by `somcp_set_slide_active`. A `warning` means another
+  shop shows the slide too and changes as well.
+- Tell the merchant what will change and ask before calling. `changed: false`
+  means the slide already held those values: say so rather than calling again.
 
 `somcp_update_slider_settings` changes the **Settings** panel, as **Save** on
 the module's page, for the fields given only.

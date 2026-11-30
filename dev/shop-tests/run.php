@@ -5380,6 +5380,35 @@ if ($listSlides !== null && $createSlide !== null && isset($sliderCall) && funct
     }
 }
 
+// A slide changed and put back (#522): the JSON scenario cannot give a read
+// back nor put the demo title back, so the first slide of the read is given
+// back whole, its English title written, and Sample 1 written back in a
+// finally.
+$updateSlide = $registry->get('somcp_update_slide');
+if ($listSlides !== null && $updateSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [, $slidesRead] = $sliderCall($listSlides, ['language' => 'en']);
+        $firstSlide = is_array($slidesRead['slides'][0] ?? null) ? $slidesRead['slides'][0] : [];
+        [$result, $answer] = $sliderCall($updateSlide, $firstSlide + ['language' => 'en']);
+        if ($firstSlide === [] || !empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_slide (the first slide given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the first slide given back, nothing written)');
+        }
+        [$result, $answer] = $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Test', 'language' => 'en']);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['slide']['title'] ?? null) !== 'Test') {
+            $failures[] = 'somcp_update_slide (the English title): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the English title written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Sample 1', 'language' => 'en']);
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

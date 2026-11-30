@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Change a home page slide.** The new tool somcp_update_slide does what Edit
+then Save do on a row of the Slides list of the Image slider module: an
+assistant can now change the picture of a slide, its title, target address,
+caption and description, in one language or all of them, without the back
+office. What is not given keeps its value, and a picture a slide no longer
+shows is removed from the shop when no other slide uses it, where the module
+itself leaves it on the disk.
+
 **Add a home page slide.** The new tool somcp_create_slide does what Add new
 then Save do on the configuration page of the Image slider module: an
 assistant can now put the merchant's own picture, with its title, target

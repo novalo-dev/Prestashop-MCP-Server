@@ -2002,6 +2002,10 @@ T = {
  "Ajouter une diapositive à la page d'accueil",
  "Añadir una diapositiva a la página de inicio",
  "Der Startseite eine Folie hinzufügen"),
+"Change a home page slide": (
+ "Modifier une diapositive de la page d'accueil",
+ "Modificar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite ändern"),
 "Delete a home page slide": (
  "Supprimer une diapositive de la page d'accueil",
  "Eliminar una diapositiva de la página de inicio",

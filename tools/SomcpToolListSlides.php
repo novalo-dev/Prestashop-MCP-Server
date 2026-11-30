@@ -53,12 +53,13 @@ class SomcpToolListSlides
             'somcp_list_slides',
             Somcp::t('List the home page slides'),
             'Reads the Image slider module (ps_imageslider), the home page carousel, as its configuration page '
-                . 'does, in one language (the shop default when left out): settings (Speed, '
+                . 'does, in one language (the shop default if none): settings (Speed, '
                 . 'Pause on hover, Loop forever) and every slide by position, with id_slide, Enabled, '
                 . 'Title, Target URL and where it opens, Caption, Description and Image (a '
                 . 'download_ref for somcp_download_file, with its size). Tells when the module is off. '
-                . 'Read only; somcp_create_slide adds a slide, somcp_set_slide_active enables or disables one, '
-                . 'somcp_delete_slide deletes one, somcp_update_slider_settings changes the settings.',
+                . 'Read only; somcp_create_slide adds a slide, somcp_update_slide changes one, '
+                . 'somcp_set_slide_active enables or disables it, somcp_delete_slide deletes it, '
+                . 'somcp_update_slider_settings the settings.',
             [
                 'type' => 'object',
                 'properties' => [

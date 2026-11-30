@@ -72,8 +72,8 @@ class SomcpToolCreateSlide
             'Adds a slide to the Image slider module (ps_imageslider), the home page carousel, as Add new then '
                 . 'Save on its configuration page: Image by url or upload_ref (JPEG, PNG or GIF), Title, Target URL, '
                 . 'Caption, Description per language, and Enabled (false by default), after the other slides. '
-                . 'Show the merchant the picture and the texts and ask before calling. Not replayable: each call '
-                . 'adds a slide.',
+                . 'A picture per language: somcp_update_slide after. Show the merchant the picture and the texts and '
+                . 'ask before calling. Not replayable: each call adds a slide.',
             [
                 'type' => 'object',
                 'properties' => [

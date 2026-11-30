@@ -10260,19 +10260,45 @@ The answer of `somcp_get_featured_products_block` is given back as it is: `modul
 
 **Does** - reads the **New products block** module (`ps_newproducts`), the latest products of the shop Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display** and **Number of days for which the product is considered 'new'**.
 
-**Do not use for** - changing the number of days, the core setting of **Shop Parameters > Product Settings** the page also shows (→ `somcp_update_product_settings`, `new_product_days`); the featured products block (→ `somcp_get_featured_products_block`); the home page slider (→ `somcp_list_slides`).
+**Do not use for** - changing it (→ `somcp_update_new_products_block`); changing the number of days, the core setting of **Shop Parameters > Product Settings** the page also shows (→ `somcp_update_product_settings`, `new_product_days`); the featured products block (→ `somcp_get_featured_products_block`); the home page slider (→ `somcp_list_slides`).
 
 **Parameters**
 
 None. Unknown arguments through `SomcpTool::unknownFields()`.
 
-**Returns** - `module_active` (`ps_newproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `NEW_PRODUCTS_NBR`); `new_product_days` (**Number of days for which the product is considered 'new'**, integer, `PS_NB_DAYS_NEW_PRODUCT`, the value and name `somcp_get_product_settings` answers, taken from its reading `SomcpToolGetProductSettings::settings()`). Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+**Returns** - `module_active` (`ps_newproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `NEW_PRODUCTS_NBR`); `new_product_days` (**Number of days for which the product is considered 'new'**, integer, `PS_NB_DAYS_NEW_PRODUCT`, the value and name `somcp_get_product_settings` answers, taken from its reading `SomcpToolGetProductSettings::settings()`); `next`: `Change it with somcp_update_new_products_block.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
 
 **Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page writes **Number of days** too, but the key is a core setting with its own tool: the update of this block does not write it. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.4 on 9.0.0; 9.0.0 refuses 0 days on this page, 8.0.1 does not). Demo data, the same on both: 8 products, 20 days.
+
+#### `somcp_update_new_products_block`
+**State**: written · [issue #536](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/536)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **New products block** module (`ps_newproducts`), what its **Save** (`submitBlockNewProducts`) does on the module's configuration page: the latest products of the shop on the home page.
+
+**Do not use for** - the number of days a product counts as new (→ `somcp_update_product_settings`, `new_product_days`); hiding the block (→ `somcp_set_module_active`); the featured products block (→ `somcp_update_featured_products_block`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `products_to_display` | **Products to display** | integer | yes | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module); left out: `Give products_to_display.` |
+
+The answer of `somcp_get_new_products_block` is given back as it is: `module_active` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_new_products_block, not written`; `new_product_days` is accepted and ignored when it holds the value read now, refused otherwise with `new_product_days: change it with somcp_update_product_settings` (one key, one writer, one rule: this module on 9.0.0 refuses 0 days where the core setting takes it). Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_newproducts` not installed or not enabled on the token's shop (`ps_newproducts is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetNewProductsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The new products block already holds every value given. Nothing was written.` Otherwise `products_to_display` to `NEW_PRODUCTS_NBR`, with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The new products block could not be changed. Read it with somcp_get_new_products_block before calling again.`, logged `new_products_block_update_failed`; success logged `new_products_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_new_products_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the module's own checks differ, see `somcp_get_new_products_block`; the tool applies one rule on both).
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

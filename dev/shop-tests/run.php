@@ -5877,6 +5877,53 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
     }
 }
 
+// The new products block changed (#536): the JSON scenario cannot read a
+// write back nor put the value back, and the module is not enabled on every
+// release, so 4 products are written, read again through
+// somcp_get_new_products_block, the read given back as it is changes
+// nothing, and the value read first is written back in a finally.
+$getNewProducts = $registry->get('somcp_get_new_products_block');
+$updateNewProducts = $registry->get('somcp_update_new_products_block');
+if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled('ps_newproducts')) {
+    $newProductsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $newProductsRead] = $newProductsCall($getNewProducts, []);
+    $demoNewProducts = (int) ($newProductsRead['products_to_display'] ?? 8);
+    try {
+        $calls += 3;
+        [$result, $written] = $newProductsCall($updateNewProducts, ['products_to_display' => 4]);
+        [, $readAgain] = $newProductsCall($getNewProducts, []);
+        [$replay, $replayed] = $newProductsCall($updateNewProducts, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
+            $failures[] = 'somcp_update_new_products_block (4 products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_new_products_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_new_products_block (4 products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_new_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $newProductsCall($updateNewProducts, ['products_to_display' => $demoNewProducts > 0 ? $demoNewProducts : 8]);
+    }
+}
+
 // The featured products block changed (#534): the JSON scenario cannot read
 // a write back nor put the demo value back, so 4 products are written, read
 // again through somcp_get_featured_products_block, and the value read first

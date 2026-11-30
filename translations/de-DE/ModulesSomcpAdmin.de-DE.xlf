@@ -2492,6 +2492,11 @@
       <source>Get the featured products block</source>
       <target>Den Block der empfohlenen Produkte lesen</target>
     </trans-unit>
+    <!-- Change the new products block -->
+    <trans-unit id="d93dcd23c2bf111dadd81e707c586d56" resname="Change the new products block">
+      <source>Change the new products block</source>
+      <target>Den Block der neuen Produkte ändern</target>
+    </trans-unit>
     <!-- Get the new products block -->
     <trans-unit id="5c2bc038400b5624e2c43908905ddfee" resname="Get the new products block">
       <source>Get the new products block</source>

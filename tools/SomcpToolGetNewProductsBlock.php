@@ -50,8 +50,8 @@ class SomcpToolGetNewProductsBlock
             'Reads the New products module (ps_newproducts), the latest products Classic and Hummingbird show on '
                 . 'the home page, as its configuration page shows it: Products to display, and Number of days for '
                 . 'which the product is considered new, the core product setting the page also shows. Tells when '
-                . 'the module is not installed or not enabled. Read only; the number of days is changed with '
-                . 'somcp_update_product_settings.',
+                . 'the module is not installed or not enabled. Read only; changed with '
+                . 'somcp_update_new_products_block, and the number of days with somcp_update_product_settings.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -103,6 +103,7 @@ class SomcpToolGetNewProductsBlock
             // from the read of that screen, so both tools always answer the
             // same number under the same name.
             'new_product_days' => SomcpToolGetProductSettings::settings($idShop, [])['new_product_days'],
+            'next' => 'Change it with somcp_update_new_products_block.',
         ];
     }
 }

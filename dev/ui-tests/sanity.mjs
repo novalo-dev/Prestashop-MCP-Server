@@ -121,6 +121,13 @@ const follow = async (selector) => {
     await noPhpMessage();
 };
 
+// A form that reloads the page is waited for until the new page has loaded:
+// waitForLoadState() answers at once on the page already loaded, so the next
+// step would read, or click in, the page that is going away.
+const submitted = async (button) => {
+    await Promise.all([page.waitForEvent('load', { timeout: 30000 }), button.click()]);
+};
+
 // The settings open on one card per page: the menu leads to the cards, and
 // the card of a page leads to it, as a merchant goes.
 const openPane = async (pane) => {
@@ -193,14 +200,14 @@ if (signedIn) {
         await page.locator('#somcp-pane-tools [data-somcp-search]').first().fill('somcp_list_order_statuses');
         const was = await toggle().isChecked();
         await toggle().setChecked(!was);
-        await Promise.all([page.waitForLoadState('load'), save().click()]);
+        await submitted(save());
         await noPhpMessage();
         if ((await toggle().isChecked()) === was) {
             throw new Error('the switch did not keep its new position after saving');
         }
         await page.locator('#somcp-pane-tools [data-somcp-search]').first().fill('somcp_list_order_statuses');
         await toggle().setChecked(was);
-        await Promise.all([page.waitForLoadState('load'), save().click()]);
+        await submitted(save());
         if ((await toggle().isChecked()) !== was) {
             throw new Error('the switch could not be put back');
         }
@@ -215,13 +222,13 @@ if (signedIn) {
         await openPane(PAGES.tools);
         const was = await toggle().isChecked();
         await toggle().setChecked(!was);
-        await Promise.all([page.waitForLoadState('load'), save().click()]);
+        await submitted(save());
         await noPhpMessage();
         if ((await toggle().isChecked()) === was) {
             throw new Error('the group switch did not keep its new position after saving');
         }
         await toggle().setChecked(was);
-        await Promise.all([page.waitForLoadState('load'), save().click()]);
+        await submitted(save());
         if ((await toggle().isChecked()) !== was) {
             throw new Error('the group switch could not be put back');
         }

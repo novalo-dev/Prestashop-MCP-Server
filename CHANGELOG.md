@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change the home page slider settings.** The new tool
+somcp_update_slider_settings does what Save does in the Settings panel of the
+Image slider module: an assistant can now change the speed of the carousel at
+the top of the home page, whether it pauses under the mouse and whether it
+starts again after the last slide, without the back office. Only the settings
+given are written, for the shop the assistant is connected to.
+
 **Read the home page slider.** The new tool somcp_list_slides reads the Image
 slider module, the carousel Classic and Hummingbird show at the top of the
 home page, as its configuration page shows it: an assistant can now see its

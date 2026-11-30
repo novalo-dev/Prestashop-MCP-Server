@@ -1990,6 +1990,10 @@ T = {
  "Modifier la bannière de la page d'accueil",
  "Modificar el banner de la página de inicio",
  "Das Banner der Startseite ändern"),
+"Change the home page slider settings": (
+ "Modifier les réglages du carrousel de la page d'accueil",
+ "Modificar los ajustes del carrusel de la página de inicio",
+ "Die Einstellungen des Startseiten-Sliders ändern"),
 "Change the social media links": (
  "Modifier les liens des réseaux sociaux",
  "Modificar los enlaces de redes sociales",

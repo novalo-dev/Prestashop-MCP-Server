@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "at least one setting is required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "Give at least one of speed, pause_on_hover, loop."]},
+    {"why": "a negative speed is refused, naming the field", "arguments": {"speed": -1}, "expect": "error", "contains": ["Nothing was changed.", "speed: a whole number of milliseconds, 0 or more"]},
+    {"why": "a switch that is not a boolean is refused, naming the field", "arguments": {"loop": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "loop: true or false"]},
+    {"why": "the demo values given again change nothing", "arguments": {"speed": 5000, "pause_on_hover": true, "loop": true}, "expect": "ok", "contains": ["\"changed\": false", "The slider settings already hold every value given."]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

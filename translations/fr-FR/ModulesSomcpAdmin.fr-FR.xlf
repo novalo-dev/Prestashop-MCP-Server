@@ -2497,6 +2497,11 @@
       <source>Change the home page banner</source>
       <target>Modifier la bannière de la page d'accueil</target>
     </trans-unit>
+    <!-- Change the home page slider settings -->
+    <trans-unit id="f3ba77c057a4c3a6b3d897045ccb1407" resname="Change the home page slider settings">
+      <source>Change the home page slider settings</source>
+      <target>Modifier les réglages du carrousel de la page d'accueil</target>
+    </trans-unit>
     <!-- Change the social media links -->
     <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
       <source>Change the social media links</source>

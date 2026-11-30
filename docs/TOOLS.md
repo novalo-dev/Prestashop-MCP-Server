@@ -9739,7 +9739,7 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 
 **Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
 
-**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`).
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`.
 
 **Parameters**
 
@@ -9757,6 +9757,32 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Notes** - read only, replayable. The query reads `homeslider`, `homeslider_slides` and `homeslider_slides_lang` for the token's shop and `id_lang`, as the module's `getSlides()` does but with the slides that have no picture in that language, as the list shows them; never through the module's widget, which takes the context's shop and language and builds addresses. The settings are read for the token's shop (`Configuration::get('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', null, $idShopGroup, $idShop)`). The file of the kind `slide_image` is found by `SomcpDownload::slideImage()`: the id is `<id_slide>-<id_lang>`, the slide must belong to the shop (`homeslider`), the stored name taken through `basename()` under `modules/ps_imageslider/images/`. The `id_slide` are those the slide writes will take.
 
 **Differences between 8.0.1 and 9.0.0** - **Target URL** is required on 8.0.1 only (a matter for the writes); the demo URL differs, and so does the rule of `url_used` (module 3.1.1 on 8.0.1, 3.2.1 on 9.0.0).
+
+#### `somcp_update_slider_settings`
+**State**: written · [issue #518](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/518)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Image slider** module (`ps_imageslider`), what its **Save** does on the module's configuration page (**Modules > Module Manager**, **Configure**): **Speed**, **Pause on hover** and **Loop forever** of the carousel Classic and Hummingbird show at the top of the home page, for the fields given only.
+
+**Do not use for** - reading the settings and the slides (→ `somcp_list_slides`); the banner of the home page (→ `somcp_update_banner`); the custom text block of the home page (→ `somcp_update_custom_text`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `speed` | **Speed** | integer | no | milliseconds, 0 or more; a negative or non-integer value: `speed: a whole number of milliseconds, 0 or more` (the module takes any integer, but a negative duration has no meaning on the storefront) |
+| `pause_on_hover` | **Pause on hover** | boolean | no | `pause_on_hover: true or false` otherwise |
+| `loop` | **Loop forever** | boolean | no | `loop: true or false` otherwise |
+
+The names are those of `settings` in `somcp_list_slides`, so `settings` read there is given back as it is. At least one of the three, otherwise `Give at least one of speed, pause_on_hover, loop.`; the fields not given keep their value (where **Save** posts all three). Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field written (`field`, `old`, `new`); `settings`, as `somcp_list_slides` answers them (`speed`, `pause_on_hover`, `loop`). Nothing differs from what is stored: no write, `changed: false` and `reason`: `The slider settings already hold every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read); no field given; a negative or non-integer `speed`; a non-boolean `pause_on_hover` or `loop`; an unknown argument. A failed write: `The slider settings could not be changed. Read them with somcp_list_slides before calling again.`, logged `slider_settings_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant says what will change and asks first. Replayable: the same values again change nothing. The current values are read by the rule of the read (`SomcpToolListSlides::setting()`: `Configuration::get($key, null, $idShopGroup, $idShop)`); for each field that changes only, `Configuration::updateValue('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', (int) <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group, as the page in a single shop context; then the module's own `clearCache()`, as its **Save** does. Success logged `slider_settings_updated` with the field names written. `HOMESLIDER_PAUSE`, `HOMESLIDER_LOOP` and `HOMESLIDER_WIDTH`, left over from the old `homeslider` module and shown nowhere, are never written.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what **Save** writes (`ps_imageslider` 3.1.1 and 3.2.1).
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

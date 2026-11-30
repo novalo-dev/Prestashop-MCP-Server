@@ -14,6 +14,7 @@ any time.
 - `somcp_get_banner`
 - `somcp_update_banner`
 - `somcp_list_slides`
+- `somcp_update_slider_settings`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -141,6 +142,14 @@ true keeps the enabled slides, what the storefront shows.
   picture. `url` is **Target URL** as stored, `url_used` where a click goes.
 - `shared: true` means another shop shows the slide too.
 - `module_active: false` means the home page shows no slider.
+
+`somcp_update_slider_settings` changes the **Settings** panel, as **Save** on
+the module's page, for the fields given only.
+
+- Give `speed` (milliseconds, 0 or more), `pause_on_hover` or `loop`, or
+  `settings` of the read back as it is; the fields not given keep their value.
+- Tell the merchant what will change and ask before calling. `changed: false`
+  means the slider already held those values: say so rather than calling again.
 
 ## Reading the custom text block
 

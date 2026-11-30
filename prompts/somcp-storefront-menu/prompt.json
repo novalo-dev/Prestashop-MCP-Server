@@ -13,6 +13,7 @@
     "somcp_get_banner",
     "somcp_update_banner",
     "somcp_list_slides",
+    "somcp_update_slider_settings",
     "somcp_get_custom_text",
     "somcp_update_custom_text",
     "somcp_get_social_links",

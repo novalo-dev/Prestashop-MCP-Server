@@ -54,7 +54,7 @@ class SomcpToolListSlides
                 . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
                 . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
                 . 'download_ref for somcp_download_file, with its size). Tells when the module is not installed '
-                . 'or not enabled. Read only.',
+                . 'or not enabled. Read only; to change the settings use somcp_update_slider_settings.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -122,14 +122,15 @@ class SomcpToolListSlides
 
     /**
      * A setting of the module for the token's shop, as the module reads it,
-     * never the global context's.
+     * never the global context's. Public: somcp_update_slider_settings
+     * compares with the same value the read answers.
      *
      * @param string $key
      * @param int $idShop
      *
      * @return string
      */
-    private static function setting(string $key, int $idShop): string
+    public static function setting(string $key, int $idShop): string
     {
         $value = Configuration::get($key, null, (int) Shop::getGroupFromShop($idShop), $idShop);
 

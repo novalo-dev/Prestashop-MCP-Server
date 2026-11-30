@@ -5184,6 +5184,47 @@ if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
     }
 }
 
+// The slider settings changed (#518): the JSON scenario cannot read a write
+// back nor put the demo value back, so a speed is written, read again through
+// somcp_list_slides, and the demo speed written back in a finally.
+$updateSliderSettings = $registry->get('somcp_update_slider_settings');
+if ($listSlides !== null && $updateSliderSettings !== null && Module::isEnabled('ps_imageslider')) {
+    $sliderCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $sliderRead] = $sliderCall($listSlides, []);
+    $demoSpeed = (int) ($sliderRead['settings']['speed'] ?? 5000);
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($updateSliderSettings, ['speed' => 3000]);
+        [, $readAgain] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['speed'] ?? null) !== 3000 || ($readAgain['settings']['speed'] ?? null) !== 3000) {
+            $failures[] = 'somcp_update_slider_settings (the speed): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slider_settings (the speed, read again by somcp_list_slides)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slider_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSliderSettings, ['speed' => $demoSpeed]);
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

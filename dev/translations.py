@@ -1998,6 +1998,10 @@ T = {
  "Activer ou désactiver une diapositive de la page d'accueil",
  "Activar o desactivar una diapositiva de la página de inicio",
  "Eine Folie der Startseite aktivieren oder deaktivieren"),
+"Add a home page slide": (
+ "Ajouter une diapositive à la page d'accueil",
+ "Añadir una diapositiva a la página de inicio",
+ "Der Startseite eine Folie hinzufügen"),
 "Delete a home page slide": (
  "Supprimer une diapositive de la page d'accueil",
  "Eliminar una diapositiva de la página de inicio",

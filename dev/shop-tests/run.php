@@ -5296,6 +5296,90 @@ if ($listSlides !== null && $deleteSlide !== null && isset($sliderCall)) {
     }
 }
 
+// A slide added (#521): the JSON scenario cannot send an image nor take the
+// slide away, so a PNG made here is deposited, added in English after the demo
+// slides, read back through its download_ref, and deleted in a finally, its
+// rows and its file removed should the delete fail, so the demo keeps three.
+$createSlide = $registry->get('somcp_create_slide');
+if ($listSlides !== null && $createSlide !== null && isset($sliderCall) && function_exists('imagepng')) {
+    $idNewSlide = 0;
+    $slideFolder = _PS_MODULE_DIR_ . 'ps_imageslider/images/';
+    $slideFiles = glob($slideFolder . '*') ?: [];
+    try {
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createSlide, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'slide.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_slide (a PNG slide): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too, as somcp_update_banner's
+            // test gives them: the deposit is redeemed for the call it was
+            // opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createSlide, $reference): array {
+                $arguments = [
+                    'image' => ['upload_ref' => $reference],
+                    'title' => 'Test',
+                    'url' => 'https://example.com',
+                    'language' => 'en',
+                ];
+                $result = $createSlide->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createSlide->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $idNewSlide = (int) ($created['id_slide'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['slide']['image'] ?? null) ? (string) ($created['slide']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $idNewSlide <= 0
+                || ($created['slide']['position'] ?? null) !== 4 || ($created['slide']['active'] ?? null) !== false
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_slide (a PNG slide in English): expected it added hidden at position 4 with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_slide (a PNG slide added hidden at position 4)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idNewSlide > 0) {
+            if ($deleteSlide !== null) {
+                $sliderCall($deleteSlide, ['id_slide' => $idNewSlide]);
+            }
+            Db::getInstance()->delete('homeslider', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides', 'id_homeslider_slides = ' . $idNewSlide);
+        }
+        foreach (array_diff(glob($slideFolder . '*') ?: [], $slideFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

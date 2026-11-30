@@ -585,6 +585,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_banner` | ● Get the home page banner | Module Manager › view |
 | `somcp_update_banner` | ✎ Change the home page banner | Module Manager › edit |
 | `somcp_list_slides` | ● List the home page slides | Module Manager › view |
+| `somcp_create_slide` | ✎ Add a home page slide | Module Manager › edit |
 | `somcp_update_slider_settings` | ✎ Change the home page slider settings | Module Manager › edit |
 | `somcp_set_slide_active` | ✎ Enable or disable a home page slide | Module Manager › edit |
 | `somcp_delete_slide` | ✎ Delete a home page slide | Module Manager › delete |

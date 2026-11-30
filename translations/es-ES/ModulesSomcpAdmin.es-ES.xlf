@@ -2507,6 +2507,11 @@
       <source>Enable or disable a home page slide</source>
       <target>Activar o desactivar una diapositiva de la página de inicio</target>
     </trans-unit>
+    <!-- Add a home page slide -->
+    <trans-unit id="acc27896cbc9c65e69a1ae71e59f3092" resname="Add a home page slide">
+      <source>Add a home page slide</source>
+      <target>Añadir una diapositiva a la página de inicio</target>
+    </trans-unit>
     <!-- Delete a home page slide -->
     <trans-unit id="77b2d5ad27bdcec8c77dde47e2661d91" resname="Delete a home page slide">
       <source>Delete a home page slide</source>

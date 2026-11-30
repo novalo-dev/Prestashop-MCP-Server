@@ -13,6 +13,7 @@
     "somcp_get_banner",
     "somcp_update_banner",
     "somcp_list_slides",
+    "somcp_create_slide",
     "somcp_update_slider_settings",
     "somcp_set_slide_active",
     "somcp_delete_slide",

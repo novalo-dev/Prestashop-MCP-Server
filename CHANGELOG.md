@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Add a home page slide.** The new tool somcp_create_slide does what Add new
+then Save do on the configuration page of the Image slider module: an
+assistant can now put the merchant's own picture, with its title, target
+address, caption and description in each language, at the end of the home
+page carousel without the back office. The slide is added hidden, as Add new
+shows it, unless the assistant is asked to show it straight away; a JPEG, PNG
+or GIF picture is taken, and a call refused for any reason adds nothing.
+
 **Delete a home page slide.** The new tool somcp_delete_slide does what Delete
 does on a row of the Slides list of the Image slider module: an assistant can
 now remove a slide from the home page carousel for good, its texts and the

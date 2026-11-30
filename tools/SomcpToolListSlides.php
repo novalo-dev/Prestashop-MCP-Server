@@ -53,12 +53,12 @@ class SomcpToolListSlides
             'somcp_list_slides',
             Somcp::t('List the home page slides'),
             'Reads the Image slider module (ps_imageslider), the home page carousel, as its configuration page '
-                . 'shows it, in one language (the shop default when left out): settings (Speed, '
-                . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
-                . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
-                . 'download_ref for somcp_download_file, with its size). Tells when the module is not enabled. '
-                . 'Read only; somcp_update_slider_settings changes the settings, '
-                . 'somcp_set_slide_active enables or disables a slide, somcp_delete_slide deletes one.',
+                . 'does, in one language (the shop default when left out): settings (Speed, '
+                . 'Pause on hover, Loop forever) and every slide by position, with id_slide, Enabled, '
+                . 'Title, Target URL and where it opens, Caption, Description and Image (a '
+                . 'download_ref for somcp_download_file, with its size). Tells when the module is off. '
+                . 'Read only; somcp_create_slide adds a slide, somcp_set_slide_active enables or disables one, '
+                . 'somcp_delete_slide deletes one, somcp_update_slider_settings changes the settings.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -242,7 +242,9 @@ class SomcpToolListSlides
 
     /**
      * The module's object of a slide, its class loaded as the module loads
-     * it: the core never declares it.
+     * it: the core never declares it. 0 gives the empty object of a slide
+     * not saved yet, for somcp_create_slide; an identifier above 0 must be
+     * a slide that loads.
      *
      * @param int $idSlide
      *
@@ -259,9 +261,12 @@ class SomcpToolListSlides
         }
         // Built from a name read at run time: the class is the module's.
         $class = self::slideClass();
-        $slide = new $class($idSlide);
+        $slide = $idSlide > 0 ? new $class($idSlide) : new $class();
+        if (!$slide instanceof ObjectModel) {
+            return null;
+        }
 
-        return $slide instanceof ObjectModel && Validate::isLoadedObject($slide) ? $slide : null;
+        return $idSlide <= 0 || Validate::isLoadedObject($slide) ? $slide : null;
     }
 
     /**

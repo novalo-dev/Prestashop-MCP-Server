@@ -9739,7 +9739,7 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 
 **Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
 
-**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`.
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`; to add a slide use `somcp_create_slide`.
 
 **Parameters**
 
@@ -9757,6 +9757,36 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Notes** - read only, replayable. The query reads `homeslider`, `homeslider_slides` and `homeslider_slides_lang` for the token's shop and `id_lang`, as the module's `getSlides()` does but with the slides that have no picture in that language, as the list shows them; never through the module's widget, which takes the context's shop and language and builds addresses. The settings are read for the token's shop (`Configuration::get('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', null, $idShopGroup, $idShop)`). The file of the kind `slide_image` is found by `SomcpDownload::slideImage()`: the id is `<id_slide>-<id_lang>`, the slide must belong to the shop (`homeslider`), the stored name taken through `basename()` under `modules/ps_imageslider/images/`. The `id_slide` are those the slide writes will take.
 
 **Differences between 8.0.1 and 9.0.0** - **Target URL** is required on 8.0.1 only (a matter for the writes); the demo URL differs, and so does the rule of `url_used` (module 3.1.1 on 8.0.1, 3.2.1 on 9.0.0).
+
+#### `somcp_create_slide`
+**State**: written · [issue #521](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/521)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds a slide to the **Image slider** module (`ps_imageslider`), what **Add new** then **Save** does on its configuration page (**Modules > Module Manager**, **Configure**): **Image**, **Title**, **Target URL**, **Caption**, **Description** per language, and **Enabled**, after the other slides.
+
+**Do not use for** - showing or hiding a slide (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`); the banner of the home page (→ `somcp_update_banner`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `image` | **Image** | object | yes | `SomcpUpload::schema()`, read with `SomcpUpload::argument()`; one picture for every language written; JPEG, PNG or GIF only, the module's rule: `image: a JPEG, PNG or GIF picture - the Image slider does not take <type>`; `SomcpUpload::IMAGE_MAX_BYTES`; fetched with `SomcpUpload::receive()` and checked with `SomcpUpload::checkImage()` before anything is written; missing: `image: required - a JPEG, PNG or GIF picture by url or upload_ref` |
+| `title` | **Title** | object or string | no | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`) or a plain string with `language`; plain text: `title (<iso>): plain text, no tags`; 255 characters at most: `title (<iso>): 255 characters at most, <n> given` |
+| `url` | **Target URL** | object or string | 8.0.1: for the default language | as `title`; trimmed; 255 at most; `Validate::isUrl()`: `url (<iso>): not an address the module takes`; required for the default language when `Ps_HomeSlide::$definition['fields']['url']['required']` says so: `url (<iso>): required by this version of the module for the default language` |
+| `legend` | **Caption** | object or string | no | as `title` |
+| `description` | **Description** | object or string | no | as `title`, rich text through `SomcpToolCreateProduct::html()`, 4000 characters at most |
+| `active` | **Enabled** | boolean | no | `false` when left out, as **Add new** shows **No**; `active: true or false` otherwise |
+| `languages`, `language` | | array, string | no | as `somcp_update_banner` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`): the languages written, all active languages by default; a language not written gets empty texts and no picture, as **Save** leaves an empty field |
+
+The fields the read works out (`id_slide`, `position`, `url_used`, `image_width`, `image_height`, `shared`): `<key>: not taken when adding a slide - the shop gives it`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `created: true`, `id_slide`, `slide` (as `somcp_list_slides` answers it, in the first language written, `SomcpToolListSlides::slide()`), `next`: `Show it on the home page with somcp_set_slide_active.` when `active` is `false`.
+
+**Errors** - every problem at once, nothing created, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); the fields as above; a language the shop does not have; an unknown argument. In demo mode: `This shop runs in demo mode, where a slide cannot be added. Nothing was changed.` A failed step: `The slide could not be added: <step>. Read the slides with somcp_list_slides before calling again.`, the picture written removed, logged `slide_add_failed`.
+
+**Notes** - changes the home page of the storefront once enabled: the assistant shows the picture and the texts and asks first. Not replayable: each call adds a slide. In this order, so that a refused image adds nothing: the image received to a temporary file inside `SomcpToolCreateProduct::asEmployee()` and checked; written by `ImageManager::resize($file, 'modules/ps_imageslider/images/' . $name, null, null, <extension>)` as the module does, `$name` built by the tool from `sha1_file()` and a random part, never from a name the call or a deposit gives, never holding `sample` (so `Ps_HomeSlide::delete()` removes it with the slide), and one file per slide since the module deletes a slide's files without asking whether another slide uses them; then the new object through `SomcpToolListSlides::homeSlide(0)`, `position` from the module's `getNextPosition()`, `active`, the texts and `image` for every language of the shop (`Language::getLanguages(false)`, the ones not written empty), `validateFieldsLang()`, `add()` (which links the slide to the token's shop in `homeslider`); then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). Success logged `slide_added` with the identifier and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - **Target URL** of the default language required on 8.0.1 only (`ps_imageslider` 3.1.1), read from the module's definition; nothing else (3.2.1 on 9.0.0).
 
 #### `somcp_update_slider_settings`
 **State**: written · [issue #518](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/518)

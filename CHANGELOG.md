@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Read the top-sellers block.** The new tool somcp_get_top_sellers_block
+reads the Top-sellers block module, the best-selling products Classic and
+Hummingbird show on the home page: an assistant can now say how many products
+the block shows, and whether the module is enabled, without the back office.
+
 **Change the new products block.** The new tool
 somcp_update_new_products_block does what Save does on the New products block
 module: an assistant can now change how many of the latest products the home

@@ -34,6 +34,7 @@
     "somcp_update_featured_products_block",
     "somcp_get_new_products_block",
     "somcp_update_new_products_block",
+    "somcp_get_top_sellers_block",
     "somcp_get_theme",
     "somcp_update_theme_setting",
     "somcp_update_logos",

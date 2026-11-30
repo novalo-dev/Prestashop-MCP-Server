@@ -35,6 +35,7 @@ any time.
 - `somcp_update_featured_products_block`
 - `somcp_get_new_products_block`
 - `somcp_update_new_products_block`
+- `somcp_get_top_sellers_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -365,6 +366,14 @@ as it is; a different `new_product_days` is refused.
 
 - Show the merchant what changes and ask before calling.
 - To hide the block, the module is disabled; a number of 0 is refused.
+
+## The best-selling products of the home page
+
+`somcp_get_top_sellers_block` reads the **Top-sellers block** module: how
+many of the best-selling products the home page block shows.
+
+- `module_active: false`: the block is not on the home page at all.
+- Which products sell best, and how much: `somcp_list_best_sellers`.
 
 ## Reading the theme and the page layouts
 

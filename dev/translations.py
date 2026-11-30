@@ -1994,6 +1994,10 @@ T = {
  "Lire le bloc des nouveaux produits",
  "Leer el bloque de productos nuevos",
  "Den Block der neuen Produkte lesen"),
+"Get the top-sellers block": (
+ "Lire le bloc des meilleures ventes",
+ "Leer el bloque de los más vendidos",
+ "Den Block der Bestseller lesen"),
 "Get the home page banner": (
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",

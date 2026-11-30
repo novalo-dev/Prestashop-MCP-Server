@@ -10020,7 +10020,7 @@ Each address trimmed; `''` removes the network from the footer in that language;
 
 **Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
 
-**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`; to change the order use `somcp_move_reassurance_block`; to add a block use `somcp_create_reassurance_block`.
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`; to change the order use `somcp_move_reassurance_block`; to add a block use `somcp_create_reassurance_block`; to change a block use `somcp_update_reassurance_block`.
 
 **Parameters**
 
@@ -10173,6 +10173,36 @@ The fields the read works out (`id_block`, `position`, `image_width`, `image_hei
 **Notes** - changes the storefront once activated: the assistant shows the texts and the picture and asks first. Not replayable: each call adds a block. Written inside `SomcpToolCreateProduct::asEmployee()`, in this order so that a refused picture adds nothing: the picture received to a temporary file and checked; copied as received (the module keeps an upload without re-encoding it) into `modules/blockreassurance/views/img/img_perso/` under a name the tool builds from its content and a random part, never from a name the call or a deposit gives, `custom_icon` `<img_path_perso>/<name>` and `icon` empty; then the module's object (`SomcpToolListReassuranceBlocks::activity(0)`) filled as `AdminBlockListingController::displayAjaxSaveBlockContent()` does: `handleBlockValues()` with the texts of every active language, `position` the highest plus one (1 when there is none), `status`, `icon`, `custom_icon`, `date_add`, `date_upd`, `validateFieldsLang()` then `add()`; the file removed when the block is not added; then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Success logged `reassurance_block_added` with the identifier and the ISO codes, never the texts.
 
 **Differences between 8.0.1 and 9.0.0** - the stored paths carry the shop's base URI, which the module's own `img_path` and `img_path_perso` give; nothing else.
+
+#### `somcp_update_reassurance_block`
+**State**: written · [issue #531](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/531)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes one block of the **Customer Reassurance** module (`blockreassurance`), what **Edit** then the save of the form **Reassurance Block** do on the panel **Block Content** (**Modules > Module Manager**, **Configure**): the picture, the texts per language and the redirection; what is not given keeps its value.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); showing or hiding a block (→ `somcp_set_reassurance_block_active`); its place (→ `somcp_move_reassurance_block`); a home page slide (→ `somcp_update_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `icon` | **Modify icon** | string or null | no | as `somcp_create_reassurance_block`; `null` with no `image`: the picture removed, as **Select none** |
+| `image` | **or upload file** | object | no | as `somcp_create_reassurance_block`; the `download_ref` the read answered, given back: unchanged (`SomcpUpload::same()`) |
+| `title`, `description` | **Title**, **Description (optional)** | object or string | no | as `somcp_create_reassurance_block`; `title` given empty in the default language: refused as on creation |
+| `link_type` | **Redirection** | string | no | as `somcp_create_reassurance_block`; changed to `url` without a `url` in the default language, or to `cms` without `id_cms`: refused naming the missing field; changed to `none`: the links emptied and `id_cms` set to 0 |
+| `id_cms`, `url` | **CMS Page**, **URL** | integer, object or string | no | as `somcp_create_reassurance_block`; a block on a CMS page keeps its page when `id_cms` is left out; the address of a CMS page the read answers in `url`, given back, is no change |
+| `languages`, `language` | | array, string | no | as `somcp_update_slide`; a language not written keeps its texts |
+
+`active`: `active: not changed by this tool - use somcp_set_reassurance_block_active` unless given back as read; the fields the read works out (`position`, `image_width`, `image_height`): `<key>: not taken - the shop gives it` unless given back as read, so a block of the list given back whole changes nothing. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `changes[]` (`field`, `language`, `null` for a field of every language), `block` (as `somcp_list_reassurance_blocks` answers it, read again, in the first language written), and `warning` when `shared_by_all_shops` is true (`The reassurance blocks are the same on every shop of this installation: this change shows on all of them.`). Nothing different: `changed: false`, `reason`: `The block already holds every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); the fields as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be changed. Nothing was changed.` A failed step: `The block could not be changed: <step>. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_update_failed`.
+
+**Notes** - changes the storefront: the assistant shows the new texts and asks first. Replayable: the same call twice writes once. Every field is checked by the functions of `somcp_create_reassurance_block` (`cms()`, `plan()`, `receiveImage()`), and the picture written by its `storeImage()`. Inside `SomcpToolCreateProduct::asEmployee()`: the picture received and checked, copied under a new name, then the module's object (`SomcpToolListReassuranceBlocks::activity()`) given `handleBlockValues()` with every active language, the texts not given kept as stored, then `icon` and `custom_icon`, `date_upd` (`date_add` kept, which the module's save rewrites by a slip), `validateFieldsLang()` and `update()`. An uploaded picture the block no longer names is removed when no other block names it (`SomcpToolDeleteReassuranceBlock::pictureStillUsed()`), the module leaving it on the disk; a picture of the module's set is never removed. Then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Logged `reassurance_block_updated` with the fields and ISO codes changed, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - as `somcp_create_reassurance_block`: only the base URI in the stored paths.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

@@ -5837,6 +5837,47 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
     }
 }
 
+// A reassurance block changed and put back (#531): the JSON scenario cannot
+// read a write back nor put the demo title back, so the English title of
+// block 1 is read, Secure payment written and read again, and the title read
+// first written back in a finally.
+$updateReassuranceBlock = $registry->get('somcp_update_reassurance_block');
+if ($listReassurance !== null && $updateReassuranceBlock !== null && isset($blockCall)) {
+    ++$calls;
+    [, $before] = $blockCall($listReassurance, ['language' => 'en']);
+    $firstTitle = '';
+    foreach (is_array($before['blocks'] ?? null) ? $before['blocks'] : [] as $row) {
+        if ((int) ($row['id_block'] ?? 0) === 1) {
+            $firstTitle = (string) ($row['title'] ?? '');
+        }
+    }
+    if ($firstTitle !== '') {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => 'Secure payment', 'language' => 'en']);
+            [, $after] = $blockCall($listReassurance, ['language' => 'en']);
+            $readTitle = '';
+            foreach (is_array($after['blocks'] ?? null) ? $after['blocks'] : [] as $row) {
+                if ((int) ($row['id_block'] ?? 0) === 1) {
+                    $readTitle = (string) ($row['title'] ?? '');
+                }
+            }
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || $readTitle !== 'Secure payment') {
+                $failures[] = 'somcp_update_reassurance_block (the English title of block 1): expected it written and read back - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_block (the English title of block 1, read back)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_update_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            ++$calls;
+            $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => $firstTitle, 'language' => 'en']);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (block 1 in English): expected a title - ' . json_encode($before);
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

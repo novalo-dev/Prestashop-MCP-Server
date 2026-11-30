@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change a reassurance block.** The new tool somcp_update_reassurance_block
+does what Edit then save do on a block of the Customer Reassurance module: an
+assistant can now change the picture, the title, the description or the link
+of a block of the product and cart pages, without the back office. What it
+does not give keeps its value, and a picture the block no longer uses is
+removed from the shop, which the module itself leaves behind.
+
 **Add a reassurance block.** The new tool somcp_create_reassurance_block
 does what the form of a new block of the Customer Reassurance module does: an
 assistant can now write the shop's own promises (free delivery, returns,

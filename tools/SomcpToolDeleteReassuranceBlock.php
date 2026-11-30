@@ -188,13 +188,14 @@ class SomcpToolDeleteReassuranceBlock
     /**
      * Whether a block left names this picture, compared on basename() as the
      * module and SomcpDownload::reassuranceIcon() find it, whatever path
-     * the version of the module stored before it.
+     * the version of the module stored before it. Public:
+     * somcp_update_reassurance_block keeps a picture by the same rule.
      *
      * @param string $file
      *
      * @return bool
      */
-    private static function pictureStillUsed(string $file): bool
+    public static function pictureStillUsed(string $file): bool
     {
         $rows = Db::getInstance()->executeS(
             'SELECT `custom_icon` FROM `' . _DB_PREFIX_ . 'psreassurance` WHERE `custom_icon` IS NOT NULL AND `custom_icon` != \'\''

@@ -30,6 +30,7 @@ any time.
 - `somcp_delete_reassurance_block`
 - `somcp_move_reassurance_block`
 - `somcp_create_reassurance_block`
+- `somcp_update_reassurance_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -313,6 +314,16 @@ address.
 - The block is added deactivated unless `active` is true: offer
   `somcp_set_reassurance_block_active` to show it. The module recommends 3
   blocks at most.
+
+`somcp_update_reassurance_block` changes a block as **Edit** does: the
+picture, the title and the description per language, the redirection. What
+is not given keeps its value, and a block of the list given back as read
+changes nothing.
+
+- Show the merchant what changes and ask before calling.
+- `icon: null` alone removes the picture; the switch and the place have their
+  own tools (`somcp_set_reassurance_block_active`,
+  `somcp_move_reassurance_block`).
 
 ## Reading the theme and the page layouts
 

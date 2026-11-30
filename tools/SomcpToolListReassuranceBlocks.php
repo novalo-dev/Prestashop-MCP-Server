@@ -59,7 +59,8 @@ class SomcpToolListReassuranceBlocks
             'Reads the Customer Reassurance module (blockreassurance), the blocks of product and cart pages, in '
                 . 'one language (shop default if none): each block by position with id_block, switch, Title, '
                 . 'Description, Redirection, icon and image (a download_ref), the Display positions, colours and '
-                . 'icons. Read only; to add use somcp_create_reassurance_block, to change the order '
+                . 'icons. Read only; to add use somcp_create_reassurance_block, to change one '
+                . 'somcp_update_reassurance_block, to change the order '
                 . 'somcp_move_reassurance_block, to show or hide somcp_set_reassurance_block_active, to delete '
                 . 'somcp_delete_reassurance_block, for positions or colours somcp_update_reassurance_settings.',
             [

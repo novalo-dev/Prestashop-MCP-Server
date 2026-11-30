@@ -55,7 +55,7 @@ class SomcpToolCreateReassuranceBlock
     ];
 
     /** @var array<string, int> The Redirection choices, as the module stores them in type_link. */
-    private const LINK_TYPES = [
+    public const LINK_TYPES = [
         'none' => 0,
         'cms' => 1,
         'url' => 2,
@@ -251,6 +251,7 @@ class SomcpToolCreateReassuranceBlock
 
     /**
      * The CMS page of a Redirection to a page, a page of the token's shop.
+     * Public: somcp_update_reassurance_block checks its page by the same rule.
      *
      * @param array<string, mixed> $arguments
      * @param string $linkType
@@ -259,7 +260,7 @@ class SomcpToolCreateReassuranceBlock
      *
      * @return int 0 when there is none
      */
-    private static function cms(array $arguments, string $linkType, int $idShop, array &$errors): int
+    public static function cms(array $arguments, string $linkType, int $idShop, array &$errors): int
     {
         if (!array_key_exists('id_cms', $arguments)) {
             if ($linkType === 'cms') {
@@ -290,16 +291,18 @@ class SomcpToolCreateReassuranceBlock
 
     /**
      * The texts given, by field and language, each checked as the form and
-     * the module's object check them.
+     * the module's object check them. Public: somcp_update_reassurance_block
+     * checks its texts by the same rule.
      *
      * @param array<string, mixed> $arguments
      * @param array{filled: array<int, string>, all: array<int, int>, fallback: int} $languages
      * @param string $linkType
      * @param array<int, string> $errors
+     * @param string|null $storedType the Redirection of the block changed; null when adding one
      *
      * @return array<string, array<int, string>>
      */
-    private static function plan(array $arguments, array $languages, string $linkType, array &$errors): array
+    public static function plan(array $arguments, array $languages, string $linkType, array &$errors, ?string $storedType = null): array
     {
         if ($linkType !== 'url' && array_key_exists('url', $arguments)) {
             $errors[] = 'url: only with link_type url';
@@ -336,10 +339,14 @@ class SomcpToolCreateReassuranceBlock
         // and a redirection to an address without one.
         $idDefault = (int) Configuration::get('PS_LANG_DEFAULT');
         $iso = Tools::strtolower((string) Language::getIsoById($idDefault));
-        if (trim($plan['title'][$idDefault] ?? '') === '') {
+        // Changing a block, a field left out keeps its value: only emptying
+        // it, or a new redirection to an address without one, is refused.
+        $adding = $storedType === null;
+        if ($adding ? trim($plan['title'][$idDefault] ?? '') === '' : (isset($plan['title'][$idDefault]) && trim($plan['title'][$idDefault]) === '')) {
             $errors[] = 'title (' . $iso . '): required in the shop\'s default language, as the page asks';
         }
-        if ($linkType === 'url' && ($plan['url'][$idDefault] ?? '') === '') {
+        $urlMissing = isset($plan['url'][$idDefault]) ? $plan['url'][$idDefault] === '' : ($adding || $storedType !== 'url');
+        if ($linkType === 'url' && $urlMissing) {
             $errors[] = 'url (' . $iso . '): required with link_type url in the shop\'s default language';
         }
 
@@ -349,7 +356,8 @@ class SomcpToolCreateReassuranceBlock
     /**
      * Receives the picture of a block and checks it before anything is
      * written. An SVG is left to the module's own icons: the shop verifies a
-     * picture by its bytes, which an SVG does not have.
+     * picture by its bytes, which an SVG does not have. Public:
+     * somcp_update_reassurance_block receives its picture the same way.
      *
      * @param array{url: string, upload_ref: string} $source
      * @param string $file where the picture is received
@@ -357,7 +365,7 @@ class SomcpToolCreateReassuranceBlock
      *
      * @return string empty when the picture can be written, the reason otherwise
      */
-    private static function receiveImage(array $source, string $file, string &$extension): string
+    public static function receiveImage(array $source, string $file, string &$extension): string
     {
         try {
             $refusal = SomcpUpload::receive($source, $file, SomcpUpload::IMAGE_MAX_BYTES);
@@ -401,11 +409,8 @@ class SomcpToolCreateReassuranceBlock
      */
     private static function write(string $file, string $extension, string $icon, array $texts, array $filled, string $linkType, int $idCms, bool $active, int $idShop, int $idEmployee): array
     {
-        $module = Module::getInstanceByName(SomcpToolListReassuranceBlocks::MODULE);
         $block = SomcpToolListReassuranceBlocks::activity(0);
-        $values = $module instanceof Module ? get_object_vars($module) : [];
-        $imgPath = is_string($values['img_path'] ?? null) ? $values['img_path'] : '';
-        $persoPath = is_string($values['img_path_perso'] ?? null) ? $values['img_path_perso'] : '';
+        [$imgPath, $persoPath] = self::paths();
         $handle = [$block, 'handleBlockValues'];
         if ($block === null || $imgPath === '' || $persoPath === '' || !is_callable($handle)) {
             return self::failed('the module could not be loaded', $idEmployee);
@@ -432,12 +437,7 @@ class SomcpToolCreateReassuranceBlock
                 'url' => (string) ($texts['url'][$id] ?? ''),
             ];
         }
-        // handleBlockValues() builds the address of a CMS page from the
-        // context's link, which a request of the module may not have built.
-        $legacy = Context::getContext();
-        if (!$legacy->link instanceof Link) {
-            $legacy->link = new Link();
-        }
+        self::ensureLink();
 
         $highest = (int) Db::getInstance()->getValue('SELECT MAX(`position`) FROM `' . _DB_PREFIX_ . 'psreassurance`');
         $count = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'psreassurance`');
@@ -502,15 +502,50 @@ class SomcpToolCreateReassuranceBlock
     }
 
     /**
+     * The module's own paths of its icons and of the uploaded pictures, which
+     * carry the shop's base URI as the module stores them. Public:
+     * somcp_update_reassurance_block stores a picture the same way.
+     *
+     * @return array{0: string, 1: string} empty strings when the module cannot be loaded
+     */
+    public static function paths(): array
+    {
+        $module = Module::getInstanceByName(SomcpToolListReassuranceBlocks::MODULE);
+        $values = $module instanceof Module ? get_object_vars($module) : [];
+
+        return [
+            is_string($values['img_path'] ?? null) ? $values['img_path'] : '',
+            is_string($values['img_path_perso'] ?? null) ? $values['img_path_perso'] : '',
+        ];
+    }
+
+    /**
+     * handleBlockValues() builds the address of a CMS page from the context's
+     * link, which a request of the module may not have built: the module's
+     * context is that same object. Public:
+     * somcp_update_reassurance_block calls handleBlockValues() too.
+     *
+     * @return void
+     */
+    public static function ensureLink(): void
+    {
+        $legacy = Somcp::legacyContext();
+        if (!$legacy->link instanceof Link) {
+            $legacy->link = new Link();
+        }
+    }
+
+    /**
      * Copies a picture received into the module's folder as it is, the module
-     * keeping an upload without re-encoding it.
+     * keeping an upload without re-encoding it. Public:
+     * somcp_update_reassurance_block writes its picture the same way.
      *
      * @param string $file
      * @param string $extension
      *
      * @return string the name written, empty when it could not be
      */
-    private static function storeImage(string $file, string $extension): string
+    public static function storeImage(string $file, string $extension): string
     {
         $folder = self::folder();
         // Named by the tool, never from a name the call or a deposit gives;
@@ -532,7 +567,7 @@ class SomcpToolCreateReassuranceBlock
      *
      * @return string
      */
-    private static function folder(): string
+    public static function folder(): string
     {
         return _PS_MODULE_DIR_ . SomcpToolListReassuranceBlocks::MODULE . '/views/img/img_perso/';
     }

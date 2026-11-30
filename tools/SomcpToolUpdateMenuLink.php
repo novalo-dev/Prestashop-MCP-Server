@@ -162,10 +162,7 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
         $lookup = $language ?? SomcpTool::readLanguage([], $idShop);
         $plan = $lookup === null ? null : self::planUpdate($arguments, $lookup[0], $idShop, $errors);
         if ($errors !== [] || $plan === null || $language === null) {
-            return SomcpTool::text(
-                "Nothing was changed. Correct these and call again:\n- " . implode("\n- ", array_values(array_unique($errors))),
-                true
-            );
+            return SomcpTool::refused('changed', $errors);
         }
         [$idLang, $iso] = $language;
 

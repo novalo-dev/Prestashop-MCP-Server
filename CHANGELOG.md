@@ -117,6 +117,13 @@ it instead.
 
 ### Changed
 
+**A refused main menu entry says nothing was created.** When
+somcp_add_menu_link cannot add an entry, its answer now says nothing was
+created, as every tool that creates, instead of nothing was changed, so an
+assistant no longer looks for an entry to change. The refusals of the menu
+links, the page layouts and the order documents are now all written by the
+same rule, and the same problem is never listed twice.
+
 **The module list and the best sellers say how many items the page holds.**
 somcp_list_modules and somcp_list_best_sellers now answer returned beside the
 total, as every other list read page by page, so an assistant knows when it

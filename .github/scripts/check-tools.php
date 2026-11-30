@@ -303,6 +303,11 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     if (strpos($source, "'total_count'") !== false && strpos($source, "'offset' => [") === false) {
         $errors[] = 'tools/' . basename($file) . ': answers total_count but takes no offset; a list read whole answers count';
     }
+    // A refusal written by hand reads the same until the shared envelope
+    // changes, then stays behind; the wording lives in classes/SomcpTool.php.
+    if (strpos($source, 'Correct these and call again') !== false) {
+        $errors[] = 'tools/' . basename($file) . ': writes its own refusal; build the refusal with SomcpTool::refused()';
+    }
 }
 
 foreach (array_keys($listed) as $tool) {

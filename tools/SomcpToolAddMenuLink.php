@@ -165,7 +165,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
         if (!SomcpToolListMenuLinks::moduleActive($idShop)) {
             return SomcpTool::text(
                 'The Main menu module (ps_mainmenu) is not installed or not enabled on this shop, so the '
-                    . 'storefront has no main menu from it. Nothing was changed.',
+                    . 'storefront has no main menu from it. Nothing was created.',
                 true
             );
         }
@@ -180,10 +180,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
         $lookup = $language ?? SomcpTool::readLanguage([], $idShop);
         $plan = $lookup === null ? null : self::plan($arguments, $lookup[0], $idShop, $errors);
         if ($errors !== [] || $plan === null || $language === null) {
-            return SomcpTool::text(
-                "Nothing was changed. Correct these and call again:\n- " . implode("\n- ", array_values(array_unique($errors))),
-                true
-            );
+            return SomcpTool::refused('created', $errors);
         }
         [$idLang, $iso] = $language;
 

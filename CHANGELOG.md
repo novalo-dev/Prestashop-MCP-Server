@@ -159,6 +159,14 @@ it instead.
 
 ### Changed
 
+**A main menu custom link read in one language is given back as it is.**
+somcp_update_menu_link and somcp_add_menu_link now take language as the
+language a plain label and address are written in, as the page, banner and
+slide tools do. A link read in French with somcp_list_menu_links and given
+back with its language used to be refused on a shop with several languages,
+asking for one text per language; it is now written in that language only,
+and the answer comes in it too.
+
 **A refused main menu entry says nothing was created.** When
 somcp_add_menu_link cannot add an entry, its answer now says nothing was
 created, as every tool that creates, instead of nothing was changed, so an

@@ -86,8 +86,9 @@ have its own menu: what you read is the menu of the shop that answered.
   `somcp_list_categories`, `id_cms` or `id_cms_category` from
   `somcp_list_cms_pages`, `id_link` from `custom_links`. Never guess one.
 - For a new custom link, leave out `id_link` and give `label` and `url`, one
-  text per language keyed by ISO code: the link is created and put in the menu
-  in the same call. A language left out shows the default language's text.
+  text per language keyed by ISO code, or one plain text with `language`: the
+  link is created and put in the menu in the same call. A language left out
+  shows the default language's text.
 - `position` 1 puts it first; left out, it goes at the end. An entry already in
   the menu is refused: say so rather than calling again.
 - Confirm with the merchant what will be added and where before calling. If
@@ -101,9 +102,10 @@ have its own menu: what you read is the menu of the shop that answered.
 
 - Take `id_link` from `custom_links` of `somcp_list_menu_links`. Never guess
   one.
-- Only what you give changes. To change a text in one language, pass
-  `languages` with that language alone: without it every language is filled,
-  and the text is needed in each. The other languages keep their texts.
+- Only what you give changes. To change a text in one language, give it plain
+  with `language`, as the row was read, or pass `languages` with that language
+  alone: without either every language is filled, and the text is needed in
+  each. The other languages keep their texts.
 - A row of `custom_links` can be given back whole: `in_menu` and
   `translated` are accepted as read. With `translated` false, the
   default-language texts it showed leave that language empty - to translate

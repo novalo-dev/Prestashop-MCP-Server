@@ -9635,12 +9635,12 @@ Same labels, configuration key, prefixes, tables and columns on 8.0.1 (`ps_mainm
 |---|---|---|---|
 | `type` | enum | yes | the group of **Available items**: `category`, `product`, `cms_page`, `cms_category`, `all_brands`, `brand`, `all_suppliers`, `supplier`, `link`, `shop` - the values of `entries[].type` of `somcp_list_menu_links` |
 | `id_category`, `id_product`, `id_cms`, `id_cms_category`, `id_manufacturer`, `id_supplier`, `id_link`, `id_shop` | integer | the one of `type` | the object, under the name its list tool gives it; none for `all_brands` / `all_suppliers`; an identifier that does not go with `type` is refused; `id_link` left out with `link` creates a new custom link |
-| `languages` | array of ISO codes | no | new custom link only: the languages filled, among the shop's active languages, all of them by default |
+| `languages` | array of ISO codes | no | new custom link only: the languages filled, among the shop's active languages, `language` alone when only it is given, all of them by default |
 | `label` | object keyed by ISO code | new custom link | **Label**, the text of the entry; not empty in every language filled; a language left out gets the default language's text; 128 characters at most |
 | `url` | object keyed by ISO code | new custom link | **Link**, same rule as `label`; an absolute `http` / `https` address or a path starting with `/`, checked with `Validate::isUrl()`; 128 characters at most |
 | `new_window` | boolean | no | **New window**, new custom link only; `false` by default, as the form |
 | `position` | integer | no | **Change position**: 1 for the first entry; at the end when left out; above the number of entries plus one is refused |
-| `language` | string | no | ISO code of one of the shop's active languages for the labels of the answer, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
+| `language` | string | no | ISO code of one of the shop's active languages, as `somcp_list_menu_links` returns it: the language of the answer and, for a new custom link, the one its plain `label` and `url` are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`), through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_banner`; an unknown one is refused once, among the other problems of the call, with `SomcpTool::languageProblem()`; the shop default when left out |
 
 **Returns** - `added`: the new entry in the shape of `entries[]` of `somcp_list_menu_links` (`position`, `item`, `type`, the identifier, `label`, `url`, `new_window`); `created_link`: `true` when a custom link was created, its `id_link` in `added`; `entries`: the whole menu read back after the save; `language`.
 
@@ -9663,11 +9663,11 @@ Same panels, labels, configuration key, tables and submit code on 8.0.1 (`ps_mai
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `id_link` | integer | yes | **Link ID**, the custom link, from `custom_links[].id_link` of `somcp_list_menu_links`; a link of another shop is refused as unknown |
-| `languages` | array of ISO codes | no | the languages being filled, among the shop's active languages, all of them by default; the other languages keep their texts |
+| `languages` | array of ISO codes | no | the languages being filled, among the shop's active languages, `language` alone when only it is given, all of them by default; the other languages keep their texts |
 | `label` | object keyed by ISO code | no | **Label**; a plain string accepted when one language is filled; given, required and not empty in every language filled; 128 characters at most |
 | `url` | object keyed by ISO code | no | **Link**, same rule as `label`; an absolute `http` / `https` address or a path starting with `/`, checked with `Validate::isUrl()`; 128 characters at most |
 | `new_window` | boolean | no | **New window** |
-| `language` | string | no | ISO code of one of the shop's active languages for the labels of the answer, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
+| `language` | string | no | ISO code of one of the shop's active languages, as `somcp_list_menu_links` returns it: the language of the answer and the one a plain `label` and `url` are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`), through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_banner`, so a link of `custom_links[]` read in one language is given back as it is; an unknown one is refused once, among the other problems of the call, with `SomcpTool::languageProblem()`; the shop default when left out |
 | `in_menu` | boolean | no | as `custom_links[]` of `somcp_list_menu_links` returns it, accepted unchanged so a row read there can be given back whole; a different value is refused: `true` for a link out of the menu as `in_menu: not changed by this tool - put the link in the menu with somcp_add_menu_link`, `false` for a link in the menu as `in_menu: not changed by this tool - taking a link out of the menu is done in Modules > Module Manager > Main menu > Configure` |
 | `translated` | boolean | no | as `custom_links[]` returns it for the language read (the one filled when a single one is, otherwise `language`), accepted unchanged, a different value refused as worked out by the shop; `false` with the default-language `label` / `url` the list showed leaves that language as it is: no change |
 

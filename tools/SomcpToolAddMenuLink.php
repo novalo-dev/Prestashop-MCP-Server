@@ -38,6 +38,7 @@ if (!defined('_PS_VERSION_')) {
 // menu as somcp_list_menu_links does.
 require_once __DIR__ . '/SomcpToolCreateProduct.php';
 require_once __DIR__ . '/SomcpToolListMenuLinks.php';
+require_once __DIR__ . '/SomcpToolUpdateCmsSeo.php';
 
 class SomcpToolAddMenuLink extends SomcpToolCreateProduct
 {
@@ -133,8 +134,8 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
                     ],
                     'language' => [
                         'type' => 'string',
-                        'description' => 'ISO code of one of the shop\'s active languages for the labels of the '
-                            . 'answer. The shop default language when left out.',
+                        'description' => 'ISO code of one of the shop\'s active languages: the language a plain '
+                            . 'label and url are written in, and of the answer. The shop default language when left out.',
                     ],
                 ],
                 'required' => ['type'],
@@ -160,8 +161,6 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
         // The shop comes from the token, never from the caller.
         $idShop = Somcp::currentShopId();
 
-        $language = SomcpTool::readLanguage($arguments, $idShop);
-
         if (!SomcpToolListMenuLinks::moduleActive($idShop)) {
             return SomcpTool::text(
                 'The Main menu module (ps_mainmenu) is not installed or not enabled on this shop, so the '
@@ -171,12 +170,20 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
         }
 
         $errors = [];
+        // For a new custom link the language of the answer is also the one a
+        // plain label and url are written in, as every write that takes back
+        // a read in one language; withLanguage() then lists an unknown one.
+        // Any other entry has no texts, and languages would be refused there.
+        if (($arguments['type'] ?? null) === 'link' && !array_key_exists('id_link', $arguments)) {
+            $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
+        }
+        $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.
-        if ($language === null) {
+        if ($language === null && $errors === []) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
-        // The language only serves to look the entry up: while the one given
-        // is wrong, the default one still finds the other mistakes.
+        // While the language given is wrong, the default one still looks the
+        // entry up and finds the other mistakes.
         $lookup = $language ?? SomcpTool::readLanguage([], $idShop);
         $plan = $lookup === null ? null : self::plan($arguments, $lookup[0], $idShop, $errors);
         if ($errors !== [] || $plan === null || $language === null) {

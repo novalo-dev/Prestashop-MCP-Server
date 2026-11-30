@@ -60,7 +60,7 @@ class SomcpToolListReassuranceBlocks
                 . 'pages, as its configuration page does, in one language (the shop default if none): every '
                 . 'block by position with id_block, its switch, Title, Description, Redirection, icon and '
                 . 'uploaded image (a download_ref), the Display positions, the colours and the icon names. '
-                . 'Read only; the reassurance block tools write what it reads.',
+                . 'Read only; to change the positions or the colours use somcp_update_reassurance_settings.',
             [
                 'type' => 'object',
                 'properties' => [

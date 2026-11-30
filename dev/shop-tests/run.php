@@ -5610,6 +5610,44 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
     }
 }
 
+// The reassurance settings changed (#526): the JSON scenario cannot put the
+// demo colour back, so a text colour is written and read again, and the
+// stored one is written back in a finally.
+$updateReassurance = $registry->get('somcp_update_reassurance_settings');
+if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
+    $reassuranceCall = static function (array $arguments) use ($updateReassurance, $context, $employee): array {
+        $result = $updateReassurance->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateReassurance->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $reassuranceShop = (int) $context->shop->id;
+    $storedTextColor = (string) Configuration::get('PSR_TEXT_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    try {
+        ++$calls;
+        [$result, $written] = $reassuranceCall(['text_color' => '#333333']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['settings']['text_color'] ?? null) !== '#333333') {
+            $failures[] = 'somcp_update_reassurance_settings (a text colour): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (a text colour, read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_reassurance_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $reassuranceCall(['text_color' => $storedTextColor !== '' ? $storedTextColor : '#000000']);
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

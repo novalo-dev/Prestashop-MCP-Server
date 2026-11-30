@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change where the reassurance blocks show.** The new tool
+somcp_update_reassurance_settings does what the Display and Appearance tabs
+of the Customer Reassurance module do: an assistant can now place the blocks
+above or below the header or the footer, show them on the product and cart
+pages or not, and change their icon and text colours, without the back
+office. Only the fields given change.
+
 **List the reassurance blocks.** The new tool somcp_list_reassurance_blocks
 reads the Customer Reassurance module as its configuration page shows it: an
 assistant can now see the blocks shown on the product and cart pages, with

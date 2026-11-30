@@ -2487,6 +2487,11 @@
       <source>Get the home page banner</source>
       <target>Leer el banner de la página de inicio</target>
     </trans-unit>
+    <!-- Change the reassurance display -->
+    <trans-unit id="247e4227455fb3ffae76460f5eb20369" resname="Change the reassurance display">
+      <source>Change the reassurance display</source>
+      <target>Cambiar la visualización de los bloques de confianza</target>
+    </trans-unit>
     <!-- List the reassurance blocks -->
     <trans-unit id="70ac5d39d5bdb5e51fa476b4db4d4c6a" resname="List the reassurance blocks">
       <source>List the reassurance blocks</source>

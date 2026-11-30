@@ -10020,7 +10020,7 @@ Each address trimmed; `''` removes the network from the footer in that language;
 
 **Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
 
-**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`).
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`.
 
 **Parameters**
 
@@ -10038,6 +10038,35 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Notes** - read only, replayable. The query joins `psreassurance` and `psreassurance_lang` for `id_lang`, as the module's `ReassuranceActivity::getAllBlock()` does, never through the module's widget, which takes the context's language and builds addresses. The file of the kind `reassurance_icon` is found by `SomcpDownload::reassuranceIcon()`: the id is the block, the stored `custom_icon` taken through `basename()` under `modules/blockreassurance/views/img/img_perso/`. For the writes, the same file holds `block()` (one entry of `blocks`), `activity()` (the module's `ReassuranceActivity`, its class loaded as the module loads it), `icons()` and `clearCache()` (the cache of the widget template `blockreassurance.tpl`, which the module never empties itself, cleared as the core's `Module::_clearCache()` does, nothing when `PS_SMARTY_CLEAR_CACHE` is `never`).
 
 **Differences between 8.0.1 and 9.0.0** - the stored icon path carries the shop's base URI (`/modules/` on 8.0.1, `/ecommerce1/modules/` on 9.0.0), which the reading of `icon` ignores; module 5.1.1 on 8.0.1, 5.1.4 on 9.0.0; nothing else the read returns changes.
+
+#### `somcp_update_reassurance_settings`
+**State**: written · [issue #526](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/526)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the tabs **Display** and **Appearance** of the **Customer Reassurance** module (`blockreassurance`): where the reassurance blocks show on every page (header, footer), on the product page and on the cart page, and their two colours, for the fields given only.
+
+**Do not use for** - reading the settings and the blocks (→ `somcp_list_reassurance_blocks`); the settings of the home page slider (→ `somcp_update_slider_settings`).
+
+**Parameters**
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `header` | **Header position on all pages** | string | `above_header` (2), `below_header` (1) or `none` (0); `PSR_HOOK_HEADER` |
+| `footer` | **Footer position on all pages** | string | `above_footer` (2), `below_footer` (1) or `none` (0); `PSR_HOOK_FOOTER` |
+| `product_page` | **Specific position for product page** | string | `main_column` (1) or `none` (0); `PSR_HOOK_PRODUCT` |
+| `cart_page` | **Specific position for cart page** | string | `main_column` (1) or `none` (0); `PSR_HOOK_CHECKOUT` |
+| `icon_color` | **Icon color** | string | a hex code such as `#F19D76`; `PSR_ICON_COLOR` |
+| `text_color` | **Text color** | string | a hex code; `PSR_TEXT_COLOR` |
+
+The names and values are those of `settings` in `somcp_list_reassurance_blocks`, so `settings` read there is given back as it is. Each field alone, at least one, otherwise `Give at least one of header, footer, product_page, cart_page, icon_color, text_color.`; where **Save** of **Customize Module Design** posts both colours, the colour not given keeps its value. A wrong position: `<field>: one of <values>`. A colour through `SomcpToolCreateFeature::hexColor()`, the check of every colour of the module's tools: `<field>: a hex code such as #E84C3D`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field written (`field`, `old`, `new`); `settings`, as `somcp_list_reassurance_blocks` answers them, read again after the write. Nothing differs from what is stored: no write, `changed: false` and `reason`: `The reassurance settings already hold every value given. Nothing was written.` A colour is compared without regard to case, so `#f19d76` against the demo `#F19D76` writes nothing.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read); no field given; a wrong value; an unknown argument. In demo mode, as `somcp_update_banner`: `This shop runs in demo mode, where the reassurance settings cannot be changed. Nothing was changed.` A failed write: `The settings could not be saved: <key>. Read them with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_settings_failed`.
+
+**Notes** - changes the storefront of the token's shop: the assistant says what will move and asks first. Replayable: the same call twice writes once. The current values are read by `SomcpToolListReassuranceBlocks::setting()`, the one the read answers; each changed key is written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop only, as `somcp_update_slider_settings` does, a colour stored as `hexColor()` gives it (trimmed); then `SomcpToolListReassuranceBlocks::clearCache()`, since the module's own saves (`AdminBlockListingController::displayAjaxSavePositionByHook()` and `displayAjaxSaveColor()`) never empty the cache of its widget. Success logged `reassurance_settings_updated` with the keys changed.
+
+**Differences between 8.0.1 and 9.0.0** - none for the tool: the page of 9.0.0 only adds a check of the key name, which the tool never needs.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

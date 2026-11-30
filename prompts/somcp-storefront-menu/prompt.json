@@ -24,6 +24,7 @@
     "somcp_get_social_links",
     "somcp_update_social_links",
     "somcp_list_reassurance_blocks",
+    "somcp_update_reassurance_settings",
     "somcp_get_theme",
     "somcp_update_theme_setting",
     "somcp_update_logos",

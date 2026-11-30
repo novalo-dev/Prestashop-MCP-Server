@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the product page position the demo already has changes nothing and writes nothing", "arguments": {"product_page": "main_column"}, "expect": "ok", "contains": ["\"changed\": false", "\"changes\": []", "\"reason\"", "\"product_page\": \"main_column\""]},
+    {"why": "the demo icon colour given in lower case is the same colour and writes nothing", "arguments": {"icon_color": "#f19d76"}, "expect": "ok", "contains": ["\"changed\": false"]},
+    {"why": "a call with nothing to change is refused", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "Give at least one of"]},
+    {"why": "a position the page does not offer is refused, naming the field", "arguments": {"header": "top"}, "expect": "error", "contains": ["Nothing was changed.", "header: one of above_header, below_header, none"]},
+    {"why": "a colour that is not a hex code is refused, naming the field", "arguments": {"icon_color": "orange"}, "expect": "error", "contains": ["Nothing was changed.", "icon_color: a hex code such as"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

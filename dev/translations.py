@@ -1982,6 +1982,10 @@ T = {
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"Change the reassurance display": (
+ "Modifier l'affichage de la réassurance",
+ "Cambiar la visualización de los bloques de confianza",
+ "Die Anzeige der Vertrauensblöcke ändern"),
 "List the reassurance blocks": (
  "Lister les blocs de réassurance",
  "Listar los bloques de confianza",

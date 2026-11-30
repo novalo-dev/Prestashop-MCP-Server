@@ -25,6 +25,7 @@ any time.
 - `somcp_get_social_links`
 - `somcp_update_social_links`
 - `somcp_list_reassurance_blocks`
+- `somcp_update_reassurance_settings`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -259,6 +260,16 @@ row of blocks (security, delivery, returns) shown on the product and cart pages.
   names the picker **Modify icon** offers.
 - `shared_by_all_shops: true` means every shop shows the same blocks.
   `module_active: false` means the storefront shows none of them.
+
+`somcp_update_reassurance_settings` changes the tabs **Display** and
+**Appearance**, for the fields given only.
+
+- `settings` of the read can be given back as it is, or only the field that
+  changes: `header`, `footer`, `product_page`, `cart_page`, `icon_color`,
+  `text_color`. A colour is a hex code such as `#F19D76`.
+- Tell the merchant where the blocks will show or which colour changes, and
+  ask before calling. `changed: false` means the settings already held those
+  values: say so rather than calling again.
 
 ## Reading the theme and the page layouts
 

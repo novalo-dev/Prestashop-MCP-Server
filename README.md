@@ -596,6 +596,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_social_links` | ● Get the social media links | Module Manager › view |
 | `somcp_update_social_links` | ✎ Change the social media links | Module Manager › edit |
 | `somcp_list_reassurance_blocks` | ● List the reassurance blocks | Module Manager › view |
+| `somcp_update_reassurance_settings` | ✎ Change the reassurance display | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |

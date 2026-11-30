@@ -2507,6 +2507,11 @@
       <source>Get the new products block</source>
       <target>Get the new products block</target>
     </trans-unit>
+    <!-- Get the top-sellers block -->
+    <trans-unit id="14d7d359204e402b7186c327028fdbce" resname="Get the top-sellers block">
+      <source>Get the top-sellers block</source>
+      <target>Get the top-sellers block</target>
+    </trans-unit>
     <!-- Get the home page banner -->
     <trans-unit id="a75431119d193afc187f23740fa31d18" resname="Get the home page banner">
       <source>Get the home page banner</source>

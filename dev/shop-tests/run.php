@@ -5879,9 +5879,10 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
 
 // The new products block changed (#536): the JSON scenario cannot read a
 // write back nor put the value back, and the module is not enabled on every
-// release, so 4 products are written, read again through
-// somcp_get_new_products_block, the read given back as it is changes
-// nothing, and the value read first is written back in a finally.
+// release, so a number other than the one read first is written (the demo
+// data of 9.1 and later already hold 4, which would change nothing), read
+// again through somcp_get_new_products_block, the read given back as it is
+// changes nothing, and the value read first is written back in a finally.
 $getNewProducts = $registry->get('somcp_get_new_products_block');
 $updateNewProducts = $registry->get('somcp_update_new_products_block');
 if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled('ps_newproducts')) {
@@ -5904,18 +5905,19 @@ if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled
     ++$calls;
     [, $newProductsRead] = $newProductsCall($getNewProducts, []);
     $demoNewProducts = (int) ($newProductsRead['products_to_display'] ?? 8);
+    $newProductsTarget = $demoNewProducts === 4 ? 5 : 4;
     try {
         $calls += 3;
-        [$result, $written] = $newProductsCall($updateNewProducts, ['products_to_display' => 4]);
+        [$result, $written] = $newProductsCall($updateNewProducts, ['products_to_display' => $newProductsTarget]);
         [, $readAgain] = $newProductsCall($getNewProducts, []);
         [$replay, $replayed] = $newProductsCall($updateNewProducts, $readAgain);
         if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
-            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
-            $failures[] = 'somcp_update_new_products_block (4 products): expected it written and read again - ' . excerpt($result);
+            || ($written['block']['products_to_display'] ?? null) !== $newProductsTarget || ($readAgain['products_to_display'] ?? null) !== $newProductsTarget) {
+            $failures[] = 'somcp_update_new_products_block (' . $newProductsTarget . ' products): expected it written and read again - ' . excerpt($result);
         } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
             $failures[] = 'somcp_update_new_products_block (the read given back): expected no change - ' . excerpt($replay);
         } else {
-            printf("  %-6s %s\n", 'ok', 'somcp_update_new_products_block (4 products, read again, the read given back changes nothing)');
+            printf("  %-6s %s\n", 'ok', 'somcp_update_new_products_block (' . $newProductsTarget . ' products, read again, the read given back changes nothing)');
         }
     } catch (Throwable $e) {
         $failures[] = 'somcp_update_new_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
@@ -5925,9 +5927,10 @@ if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled
 }
 
 // The featured products block changed (#534): the JSON scenario cannot read
-// a write back nor put the demo value back, so 4 products are written, read
-// again through somcp_get_featured_products_block, and the value read first
-// written back in a finally.
+// a write back nor put the demo value back, so a number other than the one
+// read first is written (4 would change nothing on a block already at 4),
+// read again through somcp_get_featured_products_block, and the value read
+// first written back in a finally.
 $getFeatured = $registry->get('somcp_get_featured_products_block');
 $updateFeatured = $registry->get('somcp_update_featured_products_block');
 if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_featuredproducts')) {
@@ -5950,15 +5953,16 @@ if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_f
     ++$calls;
     [, $featuredRead] = $featuredCall($getFeatured, []);
     $demoFeatured = (int) ($featuredRead['products_to_display'] ?? 8);
+    $featuredTarget = $demoFeatured === 4 ? 5 : 4;
     try {
         $calls += 2;
-        [$result, $written] = $featuredCall($updateFeatured, ['products_to_display' => 4]);
+        [$result, $written] = $featuredCall($updateFeatured, ['products_to_display' => $featuredTarget]);
         [, $readAgain] = $featuredCall($getFeatured, []);
         if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
-            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
-            $failures[] = 'somcp_update_featured_products_block (4 products): expected it written and read again - ' . excerpt($result);
+            || ($written['block']['products_to_display'] ?? null) !== $featuredTarget || ($readAgain['products_to_display'] ?? null) !== $featuredTarget) {
+            $failures[] = 'somcp_update_featured_products_block (' . $featuredTarget . ' products): expected it written and read again - ' . excerpt($result);
         } else {
-            printf("  %-6s %s\n", 'ok', 'somcp_update_featured_products_block (4 products, read again by somcp_get_featured_products_block)');
+            printf("  %-6s %s\n", 'ok', 'somcp_update_featured_products_block (' . $featuredTarget . ' products, read again by somcp_get_featured_products_block)');
         }
     } catch (Throwable $e) {
         $failures[] = 'somcp_update_featured_products_block: ' . get_class($e) . ' - ' . $e->getMessage();

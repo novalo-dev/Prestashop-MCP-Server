@@ -10325,6 +10325,26 @@ The answer of `somcp_get_new_products_block` is given back as it is: `module_act
 
 **Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the module's own checks differ, see `somcp_get_new_products_block`; the tool applies one rule on both).
 
+#### `somcp_get_top_sellers_block`
+**State**: written · [issue #537](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/537)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Top-sellers block** module (`ps_bestsellers`), the best-selling products of the shop Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display**.
+
+**Do not use for** - which products sell best and how much (→ `somcp_list_best_sellers`); the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); hiding the block (→ `somcp_set_module_active`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_bestsellers` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `PS_BLOCK_BESTSELLERS_TO_DISPLAY`). Not installed or not enabled: not an error, `module_active: false` and the value read all the same. `PS_BLOCK_BESTSELLERS_DISPLAY`, left over from the old `blockbestsellers` module, is shown nowhere and never written: not answered.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** writes `(int)` of what is posted with no check on either version (an empty field stores 0 and the block shows nothing). The update of this block, still to write, takes this answer back and adds the `next` line. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.3 on 8.0.1, 1.0.6 on 9.0.0). Demo data, the same on both: 8 products, global.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

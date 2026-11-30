@@ -602,6 +602,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_move_reassurance_block` | ✎ Move a reassurance block | Module Manager › edit |
 | `somcp_create_reassurance_block` | ✎ Add a reassurance block | Module Manager › edit |
 | `somcp_update_reassurance_block` | ✎ Change a reassurance block | Module Manager › edit |
+| `somcp_get_featured_products_block` | ● Get the featured products block | Module Manager › view |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |

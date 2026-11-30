@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Read the featured products block.** The new tool
+somcp_get_featured_products_block reads the Featured products module, the
+products Classic and Hummingbird show on the home page: an assistant can now
+say how many products the block shows, from which category, and whether in a
+random order, without the back office. It also tells when that category no
+longer exists in the shop, which leaves the block empty.
+
 **Change a reassurance block.** The new tool somcp_update_reassurance_block
 does what Edit then save do on a block of the Customer Reassurance module: an
 assistant can now change the picture, the title, the description or the link

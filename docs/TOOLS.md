@@ -10204,6 +10204,26 @@ The fields the read works out (`id_block`, `position`, `image_width`, `image_hei
 
 **Differences between 8.0.1 and 9.0.0** - as `somcp_create_reassurance_block`: only the base URI in the stored paths.
 
+#### `somcp_get_featured_products_block`
+**State**: written · [issue #533](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/533)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Featured products** module (`ps_featuredproducts`), the products of one category Classic and Hummingbird show on the home page (hooked on `displayHome` and `displayOrderConfirmation2`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Number of products to be displayed**, **Category from which to pick products to be displayed** and **Randomly display featured products**.
+
+**Do not use for** - the products of the category itself (→ `somcp_get_category`, `somcp_list_categories`); the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_featuredproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Number of products to be displayed**, integer, `HOME_FEATURED_NBR`); `id_category` (**Category from which to pick products to be displayed**, `HOME_FEATURED_CAT`, the id `somcp_list_categories` and `somcp_get_category` take); `category_found` (whether that category is a category of the token's shop, `SomcpToolUpdateCategory::existingCategory()`: `false` when it was deleted or belongs to another shop, and the block then shows nothing, since the module never checks it); `random` (**Randomly display featured products**, boolean, `HOME_FEATURED_RANDOMIZE`). Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. Each value read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 2.1.2 on 8.0.1, 2.1.5 on 9.0.0). Demo data, the same on both: 8 products, category 2 (**Home**), not random.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

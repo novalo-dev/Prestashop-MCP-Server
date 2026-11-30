@@ -31,6 +31,7 @@ any time.
 - `somcp_move_reassurance_block`
 - `somcp_create_reassurance_block`
 - `somcp_update_reassurance_block`
+- `somcp_get_featured_products_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -324,6 +325,18 @@ changes nothing.
 - `icon: null` alone removes the picture; the switch and the place have their
   own tools (`somcp_set_reassurance_block_active`,
   `somcp_move_reassurance_block`).
+
+## The featured products of the home page
+
+`somcp_get_featured_products_block` reads the **Featured products** module:
+how many products the home page block shows, the category they are taken
+from and whether they come in a random order.
+
+- `category_found: false` means the category was deleted or is not one of
+  this shop: the block shows nothing until another is chosen. Say so.
+- The products shown are those of that category, in their position order
+  (or at random when `random` is true), as many as `products_to_display`.
+- `module_active: false`: the block is not on the home page at all.
 
 ## Reading the theme and the page layouts
 

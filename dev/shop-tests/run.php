@@ -5612,7 +5612,9 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
 
 // The reassurance settings changed (#526): the JSON scenario cannot put the
 // demo colour back, so a text colour is written and read again, and the
-// stored one is written back in a finally.
+// stored one is written back in a finally. The demo icon colour is not the
+// same on every PrestaShop version, so the stored one is given back in the
+// other case to prove a colour is compared without regard to case.
 $updateReassurance = $registry->get('somcp_update_reassurance_settings');
 if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
     $reassuranceCall = static function (array $arguments) use ($updateReassurance, $context, $employee): array {
@@ -5633,7 +5635,18 @@ if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
     };
     $reassuranceShop = (int) $context->shop->id;
     $storedTextColor = (string) Configuration::get('PSR_TEXT_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    $storedIconColor = (string) Configuration::get('PSR_ICON_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
     try {
+        if ($storedIconColor !== '') {
+            ++$calls;
+            $otherCase = strtolower($storedIconColor) === $storedIconColor ? strtoupper($storedIconColor) : strtolower($storedIconColor);
+            [$result, $same] = $reassuranceCall(['icon_color' => $otherCase]);
+            if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['changes'] ?? null) !== []) {
+                $failures[] = 'somcp_update_reassurance_settings (the stored icon colour in the other case): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (the stored icon colour in the other case writes nothing)');
+            }
+        }
         ++$calls;
         [$result, $written] = $reassuranceCall(['text_color' => '#333333']);
         if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['settings']['text_color'] ?? null) !== '#333333') {

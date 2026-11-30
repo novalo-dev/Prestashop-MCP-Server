@@ -148,7 +148,7 @@ class SomcpToolUpdateReassuranceSettings
         $before = SomcpToolListReassuranceBlocks::settings($idShop);
         $changes = [];
         foreach ($values as $field => $value) {
-            // A colour is the same whatever its case: the demo stores
+            // A colour is the same whatever its case: the shop may store
             // #F19D76, an assistant may well give #f19d76.
             $same = isset(self::POSITIONS[$field])
                 ? $value === $before[$field]

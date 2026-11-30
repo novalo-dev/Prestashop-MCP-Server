@@ -2492,6 +2492,11 @@
       <source>Get the featured products block</source>
       <target>Leer el bloque de productos destacados</target>
     </trans-unit>
+    <!-- Get the new products block -->
+    <trans-unit id="5c2bc038400b5624e2c43908905ddfee" resname="Get the new products block">
+      <source>Get the new products block</source>
+      <target>Leer el bloque de productos nuevos</target>
+    </trans-unit>
     <!-- Get the home page banner -->
     <trans-unit id="a75431119d193afc187f23740fa31d18" resname="Get the home page banner">
       <source>Get the home page banner</source>

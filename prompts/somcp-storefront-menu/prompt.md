@@ -33,6 +33,7 @@ any time.
 - `somcp_update_reassurance_block`
 - `somcp_get_featured_products_block`
 - `somcp_update_featured_products_block`
+- `somcp_get_new_products_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -346,6 +347,16 @@ answer of the read can be given back as it is.
 
 - Show the merchant what changes and ask before calling.
 - To hide the block, the module is disabled; a number of 0 is refused.
+
+## The new products of the home page
+
+`somcp_get_new_products_block` reads the **New products block** module: how
+many of the latest products the home page block shows, and for how many days
+a product counts as new.
+
+- `new_product_days` is the setting of **Product Settings**: change it with
+  `somcp_update_product_settings`, never through this block.
+- `module_active: false`: the block is not on the home page at all.
 
 ## Reading the theme and the page layouts
 

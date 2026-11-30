@@ -10254,6 +10254,26 @@ The answer of `somcp_get_featured_products_block` is given back as it is: `modul
 
 **Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes.
 
+#### `somcp_get_new_products_block`
+**State**: written · [issue #535](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/535)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **New products block** module (`ps_newproducts`), the latest products of the shop Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display** and **Number of days for which the product is considered 'new'**.
+
+**Do not use for** - changing the number of days, the core setting of **Shop Parameters > Product Settings** the page also shows (→ `somcp_update_product_settings`, `new_product_days`); the featured products block (→ `somcp_get_featured_products_block`); the home page slider (→ `somcp_list_slides`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_newproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `NEW_PRODUCTS_NBR`); `new_product_days` (**Number of days for which the product is considered 'new'**, integer, `PS_NB_DAYS_NEW_PRODUCT`, the value and name `somcp_get_product_settings` answers, taken from its reading `SomcpToolGetProductSettings::settings()`). Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page writes **Number of days** too, but the key is a core setting with its own tool: the update of this block does not write it. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.4 on 9.0.0; 9.0.0 refuses 0 days on this page, 8.0.1 does not). Demo data, the same on both: 8 products, 20 days.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

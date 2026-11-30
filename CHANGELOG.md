@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Read the new products block.** The new tool somcp_get_new_products_block
+reads the New products block module, the latest products Classic and
+Hummingbird show on the home page: an assistant can now say how many products
+the block shows and for how many days a product counts as new, without the
+back office.
+
 **Change the featured products block.** The new tool
 somcp_update_featured_products_block does what Save does on the Featured
 products module: an assistant can now change how many products the home page

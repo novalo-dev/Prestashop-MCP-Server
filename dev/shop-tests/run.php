@@ -5225,6 +5225,28 @@ if ($listSlides !== null && $updateSliderSettings !== null && Module::isEnabled(
     }
 }
 
+// A slide disabled and enabled again (#519): the JSON scenario cannot read a
+// write back nor put the demo slide back, so slide 3 is disabled, the enabled
+// slides read again, and the slide enabled again in a finally.
+$setSlideActive = $registry->get('somcp_set_slide_active');
+if ($listSlides !== null && $setSlideActive !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => false]);
+        [, $shown] = $sliderCall($listSlides, ['active' => true]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['active'] ?? null) !== false
+            || ($shown['count'] ?? null) !== 2) {
+            $failures[] = 'somcp_set_slide_active (slide 3 disabled): expected it written and two slides left on the home page - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_set_slide_active (slide 3 disabled, two slides left on the home page)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_set_slide_active: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => true]);
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

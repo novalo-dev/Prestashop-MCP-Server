@@ -9739,7 +9739,7 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 
 **Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
 
-**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`.
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`.
 
 **Parameters**
 
@@ -9783,6 +9783,31 @@ The names are those of `settings` in `somcp_list_slides`, so `settings` read the
 **Notes** - changes the storefront's home page: the assistant says what will change and asks first. Replayable: the same values again change nothing. The current values are read by the rule of the read (`SomcpToolListSlides::setting()`: `Configuration::get($key, null, $idShopGroup, $idShop)`); for each field that changes only, `Configuration::updateValue('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', (int) <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group, as the page in a single shop context; then the module's own `clearCache()`, as its **Save** does. Success logged `slider_settings_updated` with the field names written. `HOMESLIDER_PAUSE`, `HOMESLIDER_LOOP` and `HOMESLIDER_WIDTH`, left over from the old `homeslider` module and shown nowhere, are never written.
 
 **Differences between 8.0.1 and 9.0.0** - none in the panel or in what **Save** writes (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_set_slide_active`
+**State**: written · [issue #519](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/519)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - enables or disables one slide of the **Image slider** module (`ps_imageslider`), what the status button (**Enabled** / **Disabled**) does on a row of its **Slides list** (**Modules > Module Manager**, **Configure**): a disabled slide stays in the list and leaves the home page. Nothing else of the slide changes.
+
+**Do not use for** - reading the slides (→ `somcp_list_slides`); the settings of the carousel (→ `somcp_update_slider_settings`); the banner of the home page (→ `somcp_update_banner`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')` |
+| `active` | **Enabled** / **Disabled** | boolean | yes | `true` to show it on the home page, `false` to hide it; missing: `active: required`; not a boolean: `active: true or false` |
+
+The button flips the state; the tool takes the state wanted, as `somcp_set_manufacturer_active`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `id_slide`, `active`, the keys of `somcp_set_manufacturer_active`; already in that state: no write, `changed: false` and `reason`: `The slide is already enabled. Nothing was written.` or `The slide is already disabled. Nothing was written.`; `warning` for a slide another shop shows too (`shared: true` in the read): `This slide is shown by another shop too: the change shows there as well.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` or `active` as above; an unknown argument. A failed write: `Enabled could not be changed. Read the slides with somcp_list_slides before calling again.`, logged `slide_status_failed`.
+
+**Notes** - changes the storefront's home page: the assistant says which slide and asks first. Replayable: the same state again changes nothing. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`, the row the list gives for the token's shop, `null` when the shop does not show it). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide`): `active` set, `setFieldsToUpdate(['active' => true])` so the texts as loaded are not written back over a change made since, `update()`, then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). `active` is one column of `homeslider_slides` for every shop that shows the slide, as in the back office. Success logged `slide_status_changed` with the identifier and the new state.
+
+**Differences between 8.0.1 and 9.0.0** - none in what the button does (`ps_imageslider` 3.1.1 and 3.2.1).
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

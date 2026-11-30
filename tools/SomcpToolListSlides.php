@@ -41,6 +41,9 @@ class SomcpToolListSlides
     /** Technical name of the Image slider module. */
     public const MODULE = 'ps_imageslider';
 
+    /** The module's object of a slide, which only the module declares. */
+    private const SLIDE_CLASS = 'Ps_HomeSlide';
+
     /**
      * @return SomcpTool
      */
@@ -54,7 +57,8 @@ class SomcpToolListSlides
                 . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
                 . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
                 . 'download_ref for somcp_download_file, with its size). Tells when the module is not installed '
-                . 'or not enabled. Read only; to change the settings use somcp_update_slider_settings.',
+                . 'or not enabled. Read only; somcp_update_slider_settings changes the settings, '
+                . 'somcp_set_slide_active enables or disables a slide.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -144,10 +148,11 @@ class SomcpToolListSlides
      * @param int $idShop
      * @param int $idLang
      * @param bool|null $active
+     * @param int|null $idSlide that slide alone, for slide()
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function slides(int $idShop, int $idLang, ?bool $active): array
+    private static function slides(int $idShop, int $idLang, ?bool $active, ?int $idSlide = null): array
     {
         $query = new DbQuery();
         $query->select('s.`id_homeslider_slides`, s.`position`, s.`active`, l.`title`, l.`url`, l.`legend`, l.`description`, l.`image`');
@@ -158,6 +163,9 @@ class SomcpToolListSlides
         $query->where('h.`id_shop` = ' . $idShop);
         if ($active !== null) {
             $query->where('s.`active` = ' . (int) $active);
+        }
+        if ($idSlide !== null) {
+            $query->where('s.`id_homeslider_slides` = ' . (int) $idSlide);
         }
         $query->orderBy('s.`position` ASC, s.`id_homeslider_slides` ASC');
 
@@ -185,6 +193,75 @@ class SomcpToolListSlides
         }
 
         return $slides;
+    }
+
+    /**
+     * One slide of the shop as the list gives it, so the slide writes find
+     * a slide by the same rule the read lists it.
+     *
+     * @param int $idSlide
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<string, mixed>|null null when the shop does not show it
+     */
+    public static function slide(int $idSlide, int $idShop, int $idLang): ?array
+    {
+        if ($idSlide <= 0 || !Module::isInstalled(self::MODULE)) {
+            return null;
+        }
+
+        return self::slides($idShop, $idLang, null, $idSlide)[0] ?? null;
+    }
+
+    /**
+     * The module's object of a slide, its class loaded as the module loads
+     * it: the core never declares it.
+     *
+     * @param int $idSlide
+     *
+     * @return ObjectModel|null
+     */
+    public static function homeSlide(int $idSlide): ?ObjectModel
+    {
+        $file = _PS_MODULE_DIR_ . self::MODULE . '/Ps_HomeSlide.php';
+        if (!class_exists(self::SLIDE_CLASS) && is_file($file)) {
+            require_once $file;
+        }
+        if (!class_exists(self::SLIDE_CLASS)) {
+            return null;
+        }
+        // Built from a name read at run time: the class is the module's.
+        $class = self::slideClass();
+        $slide = new $class($idSlide);
+
+        return $slide instanceof ObjectModel && Validate::isLoadedObject($slide) ? $slide : null;
+    }
+
+    /**
+     * The name of the module's object of a slide.
+     *
+     * @return string
+     */
+    private static function slideClass(): string
+    {
+        return self::SLIDE_CLASS;
+    }
+
+    /**
+     * Empties the module's template cache, as each of its own writes does,
+     * so the home page shows the change; clearCache() is public on both
+     * versions of the module.
+     *
+     * @return void
+     */
+    public static function clearCache(): void
+    {
+        $module = Module::getInstanceByName(self::MODULE);
+        $clear = [$module, 'clearCache'];
+        if ($module instanceof Module && is_callable($clear)) {
+            call_user_func($clear);
+        }
     }
 
     /**

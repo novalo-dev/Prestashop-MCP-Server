@@ -15,6 +15,7 @@ any time.
 - `somcp_update_banner`
 - `somcp_list_slides`
 - `somcp_update_slider_settings`
+- `somcp_set_slide_active`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -150,6 +151,15 @@ the module's page, for the fields given only.
   `settings` of the read back as it is; the fields not given keep their value.
 - Tell the merchant what will change and ask before calling. `changed: false`
   means the slider already held those values: say so rather than calling again.
+
+`somcp_set_slide_active` enables or disables one slide, as the status button
+of the **Slides list**: a disabled slide stays in the list and leaves the home
+page.
+
+- Give `id_slide` from `somcp_list_slides` and `active`; nothing else changes.
+- A `warning` means another shop shows the slide too and changes as well.
+- Tell the merchant which slide and ask before calling. `changed: false` means
+  it was already in that state: say so rather than calling again.
 
 ## Reading the custom text block
 

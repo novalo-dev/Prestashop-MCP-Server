@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Enable or disable a home page slide.** The new tool somcp_set_slide_active
+does what the status button of the Slides list of the Image slider module
+does: an assistant can now take a slide off the home page, or put it back,
+without the back office and without deleting it. Nothing else of the slide is
+written, and a slide another shop shows too is said to change there as well.
+
 **Change the home page slider settings.** The new tool
 somcp_update_slider_settings does what Save does in the Settings panel of the
 Image slider module: an assistant can now change the speed of the carousel at

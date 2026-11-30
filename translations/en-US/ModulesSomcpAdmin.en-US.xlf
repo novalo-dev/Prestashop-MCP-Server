@@ -2502,6 +2502,11 @@
       <source>Change the home page slider settings</source>
       <target>Change the home page slider settings</target>
     </trans-unit>
+    <!-- Enable or disable a home page slide -->
+    <trans-unit id="e6b76a621773f08be947468cce0a92fc" resname="Enable or disable a home page slide">
+      <source>Enable or disable a home page slide</source>
+      <target>Enable or disable a home page slide</target>
+    </trans-unit>
     <!-- Change the social media links -->
     <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
       <source>Change the social media links</source>

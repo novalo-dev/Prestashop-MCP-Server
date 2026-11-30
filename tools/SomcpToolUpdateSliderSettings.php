@@ -188,12 +188,8 @@ class SomcpToolUpdateSliderSettings
         }
 
         // The carousel stays in the template cache until the module empties
-        // it, as its own Save does; clearCache() is public on both versions.
-        $module = Module::getInstanceByName(SomcpToolListSlides::MODULE);
-        $clear = [$module, 'clearCache'];
-        if ($module instanceof Module && is_callable($clear)) {
-            call_user_func($clear);
-        }
+        // it, as its own Save does.
+        SomcpToolListSlides::clearCache();
 
         SomcpLogger::log('slider_settings_updated', SomcpLogger::OUTCOME_SUCCESS, 'slider settings: ' . implode(', ', $fields), '', $idEmployee);
 

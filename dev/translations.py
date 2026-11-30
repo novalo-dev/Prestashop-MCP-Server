@@ -1994,6 +1994,10 @@ T = {
  "Modifier les réglages du carrousel de la page d'accueil",
  "Modificar los ajustes del carrusel de la página de inicio",
  "Die Einstellungen des Startseiten-Sliders ändern"),
+"Enable or disable a home page slide": (
+ "Activer ou désactiver une diapositive de la page d'accueil",
+ "Activar o desactivar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite aktivieren oder deaktivieren"),
 "Change the social media links": (
  "Modifier les liens des réseaux sociaux",
  "Modificar los enlaces de redes sociales",

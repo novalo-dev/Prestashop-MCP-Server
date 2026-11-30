@@ -15,10 +15,27 @@ any time.
 - `somcp_get_banner`
 - `somcp_update_banner`
 - `somcp_list_slides`
+- `somcp_create_slide`
+- `somcp_update_slide`
+- `somcp_update_slider_settings`
+- `somcp_set_slide_active`
+- `somcp_delete_slide`
+- `somcp_move_slide`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
 - `somcp_update_social_links`
+- `somcp_list_reassurance_blocks`
+- `somcp_update_reassurance_settings`
+- `somcp_set_reassurance_block_active`
+- `somcp_delete_reassurance_block`
+- `somcp_move_reassurance_block`
+- `somcp_create_reassurance_block`
+- `somcp_update_reassurance_block`
+- `somcp_get_featured_products_block`
+- `somcp_update_featured_products_block`
+- `somcp_get_new_products_block`
+- `somcp_update_new_products_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -80,8 +97,9 @@ have its own menu: what you read is the menu of the shop that answered.
   `somcp_list_categories`, `id_cms` or `id_cms_category` from
   `somcp_list_cms_pages`, `id_link` from `custom_links`. Never guess one.
 - For a new custom link, leave out `id_link` and give `label` and `url`, one
-  text per language keyed by ISO code: the link is created and put in the menu
-  in the same call. A language left out shows the default language's text.
+  text per language keyed by ISO code, or one plain text with `language`: the
+  link is created and put in the menu in the same call. A language left out
+  shows the default language's text.
 - `position` 1 puts it first; left out, it goes at the end. An entry already in
   the menu is refused: say so rather than calling again.
 - Confirm with the merchant what will be added and where before calling. If
@@ -95,9 +113,10 @@ have its own menu: what you read is the menu of the shop that answered.
 
 - Take `id_link` from `custom_links` of `somcp_list_menu_links`. Never guess
   one.
-- Only what you give changes. To change a text in one language, pass
-  `languages` with that language alone: without it every language is filled,
-  and the text is needed in each. The other languages keep their texts.
+- Only what you give changes. To change a text in one language, give it plain
+  with `language`, as the row was read, or pass `languages` with that language
+  alone: without either every language is filled, and the text is needed in
+  each. The other languages keep their texts.
 - A row of `custom_links` can be given back whole: `in_menu` and
   `translated` are accepted as read. With `translated` false, the
   default-language texts it showed leave that language empty - to translate
@@ -143,6 +162,60 @@ true keeps the enabled slides, what the storefront shows.
 - `shared: true` means another shop shows the slide too.
 - `module_active: false` means the home page shows no slider.
 
+`somcp_create_slide` adds a slide after the others, as **Add new** then
+**Save** on the module's page.
+
+- Give `image` (`url` or `upload_ref`, JPEG, PNG or GIF) and the texts per ISO
+  code, or one text with `language`; `url` is the **Target URL**.
+- The slide is added disabled unless `active` is true: `next` says how to show
+  it with `somcp_set_slide_active`.
+- Show the merchant the picture and the texts and ask before calling: each call
+  adds a slide.
+
+`somcp_update_slide` changes one slide, as **Edit** then **Save** on the
+**Slides list**: its picture and texts, per language.
+
+- Give `id_slide` from `somcp_list_slides` and only what changes, or the slide
+  of the read back with its `language`; the rest keeps its value. A different
+  picture per language: one call per language with `language`.
+- Enabled is changed by `somcp_set_slide_active`. A `warning` means another
+  shop shows the slide too and changes as well.
+- Tell the merchant what will change and ask before calling. `changed: false`
+  means the slide already held those values: say so rather than calling again.
+
+`somcp_update_slider_settings` changes the **Settings** panel, as **Save** on
+the module's page, for the fields given only.
+
+- Give `speed` (milliseconds, 0 or more), `pause_on_hover` or `loop`, or
+  `settings` of the read back as it is; the fields not given keep their value.
+- Tell the merchant what will change and ask before calling. `changed: false`
+  means the slider already held those values: say so rather than calling again.
+
+`somcp_set_slide_active` enables or disables one slide, as the status button
+of the **Slides list**: a disabled slide stays in the list and leaves the home
+page.
+
+- Give `id_slide` from `somcp_list_slides` and `active`; nothing else changes.
+- A `warning` means another shop shows the slide too and changes as well.
+- Tell the merchant which slide and ask before calling. `changed: false` means
+  it was already in that state: say so rather than calling again.
+
+`somcp_delete_slide` deletes one slide, as **Delete** on the **Slides list**:
+its texts and uploaded pictures go with it, and the slides after it move up.
+
+- Give `id_slide` from `somcp_list_slides`. To take a slide off the home page
+  but keep it, use `somcp_set_slide_active` instead.
+- It cannot be undone: show the merchant the slide and ask before calling. A
+  slide another shop shows too is refused: it is deleted from the back office.
+
+`somcp_move_slide` moves one slide to another place, as the drag and drop of
+the **Slides list**: `position` 1 is the first slide the home page shows.
+
+- Give `id_slide` from `somcp_list_slides` and `position`; `order` is the new
+  order of the slides. A `warning` means another shop shows the order too.
+- Tell the merchant the new order and ask before calling. `changed: false`
+  means the slide was already there: say so rather than calling again.
+
 ## Reading the custom text block
 
 `somcp_get_custom_text` reads the **Text block** of the **Custom text block**
@@ -184,6 +257,115 @@ module's page, for the networks given only.
 It changes the link only, never its place in the menu. Moving or removing an
 entry, or deleting a custom link, is not available from these tools yet: point
 to **Modules > Module Manager > Main menu > Configure** for that.
+
+## Reading the reassurance blocks
+
+`somcp_list_reassurance_blocks` reads the **Customer Reassurance** module, the
+row of blocks (security, delivery, returns) shown on the product and cart pages.
+
+- Each block comes by `position` with its `id_block`, its switch `active`,
+  **Title**, **Description**, **Redirection** (`link_type`, `id_cms`, `url`),
+  its `icon` from the module's set or an uploaded `image`.
+- `settings` are the tabs **Display** and **Appearance**; `icons` lists the
+  names the picker **Modify icon** offers.
+- `shared_by_all_shops: true` means every shop shows the same blocks.
+  `module_active: false` means the storefront shows none of them.
+
+`somcp_update_reassurance_settings` changes the tabs **Display** and
+**Appearance**, for the fields given only.
+
+- `settings` of the read can be given back as it is, or only the field that
+  changes: `header`, `footer`, `product_page`, `cart_page`, `icon_color`,
+  `text_color`. A colour is a hex code such as `#F19D76`.
+- Tell the merchant where the blocks will show or which colour changes, and
+  ask before calling. `changed: false` means the settings already held those
+  values: say so rather than calling again.
+
+`somcp_set_reassurance_block_active` shows or hides one block, as the switch
+**Activated** / **Deactivated** of the panel **Block Content**.
+
+- `id_block` comes from `somcp_list_reassurance_blocks`; `active` is the state
+  wanted. Tell the merchant which block and ask before calling.
+- `changed: false` means the block was already in that state: say so rather
+  than calling again. A `warning` means every shop of the installation shows
+  the same blocks, so the change shows on all of them.
+
+`somcp_delete_reassurance_block` deletes one block, its texts and its uploaded
+picture, as **Delete** on the panel **Block Content**. It cannot be undone.
+
+- Show the merchant the block from `somcp_list_reassurance_blocks` and ask
+  before calling; to keep it off the storefront without losing it, offer
+  `somcp_set_reassurance_block_active` instead.
+- It is refused when the installation has several shops, which all show the
+  same blocks: the merchant deletes it from the back office then.
+
+`somcp_move_reassurance_block` moves one block to another place in the row,
+as the drag and drop of the panel **Block Content**: `position` 1 is the first
+block shown.
+
+- Show the merchant the new order and ask before calling; asking for the
+  place the block already has changes nothing.
+- A `warning` means every shop of the installation shows the same blocks, so
+  the new order shows on all of them.
+
+`somcp_create_reassurance_block` adds a block after the others, as the form
+**Reassurance Block**: an icon of the module (`icon`, one of `icons` in
+`somcp_list_reassurance_blocks`) or the merchant's own picture (`image`), a
+title and a description per language, and a redirection to a CMS page or an
+address.
+
+- Show the merchant the texts and the picture and ask before calling; each
+  call adds a block.
+- The block is added deactivated unless `active` is true: offer
+  `somcp_set_reassurance_block_active` to show it. The module recommends 3
+  blocks at most.
+
+`somcp_update_reassurance_block` changes a block as **Edit** does: the
+picture, the title and the description per language, the redirection. What
+is not given keeps its value, and a block of the list given back as read
+changes nothing.
+
+- Show the merchant what changes and ask before calling.
+- `icon: null` alone removes the picture; the switch and the place have their
+  own tools (`somcp_set_reassurance_block_active`,
+  `somcp_move_reassurance_block`).
+
+## The featured products of the home page
+
+`somcp_get_featured_products_block` reads the **Featured products** module:
+how many products the home page block shows, the category they are taken
+from and whether they come in a random order.
+
+- `category_found: false` means the category was deleted or is not one of
+  this shop: the block shows nothing until another is chosen. Say so.
+- The products shown are those of that category, in their position order
+  (or at random when `random` is true), as many as `products_to_display`.
+- `module_active: false`: the block is not on the home page at all.
+
+`somcp_update_featured_products_block` changes the block as **Save** does,
+for the fields given only: `products_to_display` (1 or more), `id_category`
+(a category of the shop, from `somcp_list_categories`) and `random`. The
+answer of the read can be given back as it is.
+
+- Show the merchant what changes and ask before calling.
+- To hide the block, the module is disabled; a number of 0 is refused.
+
+## The new products of the home page
+
+`somcp_get_new_products_block` reads the **New products block** module: how
+many of the latest products the home page block shows, and for how many days
+a product counts as new.
+
+- `new_product_days` is the setting of **Product Settings**: change it with
+  `somcp_update_product_settings`, never through this block.
+- `module_active: false`: the block is not on the home page at all.
+
+`somcp_update_new_products_block` changes the block as **Save** does:
+`products_to_display` (1 or more). The answer of the read can be given back
+as it is; a different `new_product_days` is refused.
+
+- Show the merchant what changes and ask before calling.
+- To hide the block, the module is disabled; a number of 0 is refused.
 
 ## Reading the theme and the page layouts
 

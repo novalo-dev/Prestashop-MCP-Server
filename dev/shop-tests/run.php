@@ -5184,6 +5184,257 @@ if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
     }
 }
 
+// The slider settings changed (#518): the JSON scenario cannot read a write
+// back nor put the demo value back, so a speed is written, read again through
+// somcp_list_slides, and the demo speed written back in a finally.
+$updateSliderSettings = $registry->get('somcp_update_slider_settings');
+if ($listSlides !== null && $updateSliderSettings !== null && Module::isEnabled('ps_imageslider')) {
+    $sliderCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $sliderRead] = $sliderCall($listSlides, []);
+    $demoSpeed = (int) ($sliderRead['settings']['speed'] ?? 5000);
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($updateSliderSettings, ['speed' => 3000]);
+        [, $readAgain] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['speed'] ?? null) !== 3000 || ($readAgain['settings']['speed'] ?? null) !== 3000) {
+            $failures[] = 'somcp_update_slider_settings (the speed): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slider_settings (the speed, read again by somcp_list_slides)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slider_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSliderSettings, ['speed' => $demoSpeed]);
+    }
+}
+
+// A slide disabled and enabled again (#519): the JSON scenario cannot read a
+// write back nor put the demo slide back, so slide 3 is disabled, the enabled
+// slides read again, and the slide enabled again in a finally.
+$setSlideActive = $registry->get('somcp_set_slide_active');
+if ($listSlides !== null && $setSlideActive !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => false]);
+        [, $shown] = $sliderCall($listSlides, ['active' => true]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['active'] ?? null) !== false
+            || ($shown['count'] ?? null) !== 2) {
+            $failures[] = 'somcp_set_slide_active (slide 3 disabled): expected it written and two slides left on the home page - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_set_slide_active (slide 3 disabled, two slides left on the home page)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_set_slide_active: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => true]);
+    }
+}
+
+// A slide deleted (#520): the JSON scenario never deletes a demo slide, so a
+// slide without a picture is added by SQL after the demo ones, deleted, and
+// the demo slides checked in their places. Its rows are removed in a finally
+// should the delete have failed.
+$deleteSlide = $registry->get('somcp_delete_slide');
+if ($listSlides !== null && $deleteSlide !== null && isset($sliderCall)) {
+    $db = Db::getInstance();
+    $idTestSlide = 0;
+    try {
+        if ($db->insert('homeslider_slides', ['position' => 4, 'active' => 1])) {
+            $idTestSlide = (int) $db->Insert_ID();
+            foreach (Language::getLanguages(false) as $language) {
+                $db->insert('homeslider_slides_lang', [
+                    'id_homeslider_slides' => $idTestSlide,
+                    'id_lang' => (int) $language['id_lang'],
+                    'title' => 'Test slide',
+                    'description' => '',
+                    'legend' => '',
+                    'url' => '',
+                    'image' => '',
+                ]);
+            }
+            $db->insert('homeslider', ['id_homeslider_slides' => $idTestSlide, 'id_shop' => (int) $context->shop->id]);
+        }
+        $calls += 2;
+        [$result, $deleted] = $sliderCall($deleteSlide, ['id_slide' => $idTestSlide]);
+        [, $left] = $sliderCall($listSlides, []);
+        $positions = [];
+        foreach ($left['slides'] ?? [] as $row) {
+            $positions[(int) $row['id_slide']] = (int) $row['position'];
+        }
+        if ($idTestSlide === 0 || !empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+            || ($deleted['id_slide'] ?? null) !== $idTestSlide || ($deleted['count'] ?? null) !== 3
+            || $positions !== [1 => 1, 2 => 2, 3 => 3]) {
+            $failures[] = 'somcp_delete_slide (a slide added after the demo ones): expected it deleted and the demo slides in their places - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_slide (a slide added after the demo ones, the demo slides in their places)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idTestSlide > 0) {
+            $db->delete('homeslider', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides', 'id_homeslider_slides = ' . $idTestSlide);
+        }
+    }
+}
+
+// A slide added (#521): the JSON scenario cannot send an image nor take the
+// slide away, so a PNG made here is deposited, added in English after the demo
+// slides, read back through its download_ref, and deleted in a finally, its
+// rows and its file removed should the delete fail, so the demo keeps three.
+$createSlide = $registry->get('somcp_create_slide');
+if ($listSlides !== null && $createSlide !== null && isset($sliderCall) && function_exists('imagepng')) {
+    $idNewSlide = 0;
+    $slideFolder = _PS_MODULE_DIR_ . 'ps_imageslider/images/';
+    $slideFiles = glob($slideFolder . '*') ?: [];
+    try {
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createSlide, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'slide.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_slide (a PNG slide): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too, as somcp_update_banner's
+            // test gives them: the deposit is redeemed for the call it was
+            // opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createSlide, $reference): array {
+                $arguments = [
+                    'image' => ['upload_ref' => $reference],
+                    'title' => 'Test',
+                    'url' => 'https://example.com',
+                    'language' => 'en',
+                ];
+                $result = $createSlide->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createSlide->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $idNewSlide = (int) ($created['id_slide'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['slide']['image'] ?? null) ? (string) ($created['slide']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $idNewSlide <= 0
+                || ($created['slide']['position'] ?? null) !== 4 || ($created['slide']['active'] ?? null) !== false
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_slide (a PNG slide in English): expected it added hidden at position 4 with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_slide (a PNG slide added hidden at position 4)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idNewSlide > 0) {
+            if ($deleteSlide !== null) {
+                $sliderCall($deleteSlide, ['id_slide' => $idNewSlide]);
+            }
+            Db::getInstance()->delete('homeslider', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides', 'id_homeslider_slides = ' . $idNewSlide);
+        }
+        foreach (array_diff(glob($slideFolder . '*') ?: [], $slideFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
+// A slide changed and put back (#522): the JSON scenario cannot give a read
+// back nor put the demo title back, so the first slide of the read is given
+// back whole, its English title written, and Sample 1 written back in a
+// finally.
+$updateSlide = $registry->get('somcp_update_slide');
+if ($listSlides !== null && $updateSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [, $slidesRead] = $sliderCall($listSlides, ['language' => 'en']);
+        $firstSlide = is_array($slidesRead['slides'][0] ?? null) ? $slidesRead['slides'][0] : [];
+        [$result, $answer] = $sliderCall($updateSlide, $firstSlide + ['language' => 'en']);
+        if ($firstSlide === [] || !empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_slide (the first slide given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the first slide given back, nothing written)');
+        }
+        [$result, $answer] = $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Test', 'language' => 'en']);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['slide']['title'] ?? null) !== 'Test') {
+            $failures[] = 'somcp_update_slide (the English title): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the English title written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Sample 1', 'language' => 'en']);
+    }
+}
+
+// A slide moved and put back (#523): the JSON scenario cannot read a write
+// back nor put the demo order back, so slide 3 is moved first, the list read
+// again, and the slide put back third in a finally.
+$moveSlide = $registry->get('somcp_move_slide');
+if ($listSlides !== null && $moveSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 1]);
+        [, $reordered] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true || ($moved['order'] ?? null) !== [3, 1, 2]
+            || (int) ($reordered['slides'][0]['id_slide'] ?? 0) !== 3) {
+            $failures[] = 'somcp_move_slide (slide 3 moved first): expected the order 3, 1, 2 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_slide (slide 3 moved first, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 3]);
+        if (($back['order'] ?? null) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_slide (slide 3 put back third): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their
@@ -5356,6 +5607,404 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
         $failures[] = 'somcp_update_social_links: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
         $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => $demoFacebook]]]);
+    }
+}
+
+// The reassurance settings changed (#526): the JSON scenario cannot put the
+// demo colour back, so a text colour is written and read again, and the
+// stored one is written back in a finally. The demo icon colour is not the
+// same on every PrestaShop version, so the stored one is given back in the
+// other case to prove a colour is compared without regard to case.
+$updateReassurance = $registry->get('somcp_update_reassurance_settings');
+if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
+    $reassuranceCall = static function (array $arguments) use ($updateReassurance, $context, $employee): array {
+        $result = $updateReassurance->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateReassurance->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $reassuranceShop = (int) $context->shop->id;
+    $storedTextColor = (string) Configuration::get('PSR_TEXT_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    $storedIconColor = (string) Configuration::get('PSR_ICON_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    try {
+        if ($storedIconColor !== '') {
+            ++$calls;
+            $otherCase = strtolower($storedIconColor) === $storedIconColor ? strtoupper($storedIconColor) : strtolower($storedIconColor);
+            [$result, $same] = $reassuranceCall(['icon_color' => $otherCase]);
+            if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['changes'] ?? null) !== []) {
+                $failures[] = 'somcp_update_reassurance_settings (the stored icon colour in the other case): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (the stored icon colour in the other case writes nothing)');
+            }
+        }
+        ++$calls;
+        [$result, $written] = $reassuranceCall(['text_color' => '#333333']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['settings']['text_color'] ?? null) !== '#333333') {
+            $failures[] = 'somcp_update_reassurance_settings (a text colour): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (a text colour, read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_reassurance_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $reassuranceCall(['text_color' => $storedTextColor !== '' ? $storedTextColor : '#000000']);
+    }
+}
+
+// A reassurance block hidden and shown again (#527): the JSON scenario cannot
+// read a write back nor put the demo block back, so the last block of the
+// list is deactivated, the activated blocks read again, and the block
+// activated again in a finally.
+$listReassurance = $registry->get('somcp_list_reassurance_blocks');
+$setReassuranceActive = $registry->get('somcp_set_reassurance_block_active');
+if ($listReassurance !== null && $setReassuranceActive !== null && Module::isEnabled('blockreassurance')) {
+    $blockCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $shownBefore] = $blockCall($listReassurance, ['active' => true]);
+    $blocksBefore = is_array($shownBefore['blocks'] ?? null) ? $shownBefore['blocks'] : [];
+    $lastBlock = $blocksBefore !== [] ? end($blocksBefore) : null;
+    $idLastBlock = is_array($lastBlock) ? (int) ($lastBlock['id_block'] ?? 0) : 0;
+    $countBefore = (int) ($shownBefore['count'] ?? 0);
+    if ($idLastBlock > 0) {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => false]);
+            [, $shown] = $blockCall($listReassurance, ['active' => true]);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['block']['active'] ?? null) !== false
+                || ($shown['count'] ?? null) !== $countBefore - 1) {
+                $failures[] = 'somcp_set_reassurance_block_active (the last block deactivated): expected it written and one block less on the storefront - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_set_reassurance_block_active (the last block deactivated, one block less on the storefront)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_set_reassurance_block_active: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => true]);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (the activated blocks): expected at least one block - ' . json_encode($shownBefore);
+    }
+}
+
+// A reassurance block moved and put back (#529): the JSON scenario cannot
+// read a write back nor put the demo order back, so block 1 is moved to the
+// third place, the list read again, and the block put back first in a
+// finally.
+$moveReassurance = $registry->get('somcp_move_reassurance_block');
+if ($listReassurance !== null && $moveReassurance !== null && isset($blockCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 3]);
+        [, $reordered] = $blockCall($listReassurance, []);
+        $readOrder = array_map('intval', array_column(is_array($reordered['blocks'] ?? null) ? $reordered['blocks'] : [], 'id_block'));
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true
+            || array_map('intval', array_column(is_array($moved['blocks'] ?? null) ? $moved['blocks'] : [], 'id_block')) !== [2, 3, 1]
+            || $readOrder !== [2, 3, 1]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 moved third): expected the order 2, 3, 1 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_reassurance_block (block 1 moved third, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 1]);
+        if (array_map('intval', array_column(is_array($back['blocks'] ?? null) ? $back['blocks'] : [], 'id_block')) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 put back first): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
+// Reassurance blocks added (#530): the JSON scenario cannot read a write back
+// nor take a block away, so a block with an icon of the module and a CMS
+// redirection is added in English, then one with a PNG made here and
+// deposited, read back through its download_ref; both are deleted in a
+// finally, their rows and the new file removed should the delete fail, so
+// the demo keeps its three blocks.
+$createReassurance = $registry->get('somcp_create_reassurance_block');
+$deleteReassurance = $registry->get('somcp_delete_reassurance_block');
+if ($createReassurance !== null && isset($blockCall) && function_exists('imagepng')) {
+    $newBlocks = [];
+    $blockFolder = _PS_MODULE_DIR_ . 'blockreassurance/views/img/img_perso/';
+    $blockFiles = glob($blockFolder . '*') ?: [];
+    try {
+        ++$calls;
+        [$result, $created] = $blockCall($createReassurance, [
+            'title' => 'Test',
+            'icon' => 'pack1/headset',
+            'link_type' => 'cms',
+            'id_cms' => 1,
+            'language' => 'en',
+        ]);
+        $newBlocks[] = (int) ($created['id_block'] ?? 0);
+        if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+            || ($created['block']['position'] ?? null) !== 4 || ($created['block']['active'] ?? null) !== false
+            || ($created['block']['icon'] ?? null) !== 'pack1/headset' || ($created['block']['link_type'] ?? null) !== 'cms'
+            || ($created['block']['id_cms'] ?? null) !== 1) {
+            $failures[] = 'somcp_create_reassurance_block (an icon and a CMS page): expected it added hidden at position 4 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (an icon and a CMS page, added hidden at position 4)');
+        }
+
+        $image = imagecreatetruecolor(40, 40);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createReassurance, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'block.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_reassurance_block (a PNG picture): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too: the deposit is redeemed for
+            // the call it was opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createReassurance, $reference): array {
+                $arguments = ['image' => ['upload_ref' => $reference], 'title' => 'Test', 'language' => 'en'];
+                $result = $createReassurance->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createReassurance->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $newBlocks[] = (int) ($created['id_block'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['block']['image'] ?? null) ? (string) ($created['block']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_reassurance_block (a PNG picture): expected it added with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (a PNG picture, read back)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // The deletes are read (#541): a delete that answered deleted and
+        // left the row, or the other way round, would otherwise pass, since
+        // the clean-up below hides it.
+        $addedBlocks = array_values(array_filter($newBlocks));
+        if ($deleteReassurance !== null && $addedBlocks !== []) {
+            $deleteFailed = false;
+            $lastCount = null;
+            foreach ($addedBlocks as $idNewBlock) {
+                ++$calls;
+                try {
+                    [$result, $deleted] = $blockCall($deleteReassurance, ['id_block' => $idNewBlock]);
+                } catch (Throwable $e) {
+                    $failures[] = 'somcp_delete_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+                    $deleteFailed = true;
+                    continue;
+                }
+                $lastCount = $deleted['count'] ?? null;
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+                    || ($deleted['id_block'] ?? null) !== $idNewBlock) {
+                    $failures[] = 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test): expected it deleted - ' . excerpt($result);
+                    $deleteFailed = true;
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test, deleted)');
+                }
+            }
+            if (!$deleteFailed) {
+                ++$calls;
+                [$result, $listed] = $blockCall($listReassurance, []);
+                $listedIds = [];
+                foreach (is_array($listed['blocks'] ?? null) ? $listed['blocks'] : [] as $row) {
+                    $listedIds[] = (int) ($row['id_block'] ?? 0);
+                }
+                $leftFiles = array_diff(glob($blockFolder . '*') ?: [], $blockFiles);
+                if ($lastCount !== 3 || ($listed['count'] ?? null) !== 3 || array_intersect($addedBlocks, $listedIds) !== []
+                    || $leftFiles !== []) {
+                    $failures[] = 'somcp_delete_reassurance_block (both blocks deleted): expected the three demo blocks left and no picture of the test - count ' . var_export($lastCount, true) . ', files left ' . count($leftFiles) . ' - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (both blocks deleted, the three demo blocks left, the PNG removed)');
+                }
+            }
+        }
+        // Kept after the checks: a failed delete still leaves the demo with
+        // its three blocks.
+        foreach (array_filter($newBlocks) as $idNewBlock) {
+            Db::getInstance()->delete('psreassurance_lang', 'id_psreassurance = ' . (int) $idNewBlock);
+            Db::getInstance()->delete('psreassurance', 'id_psreassurance = ' . (int) $idNewBlock);
+        }
+        foreach (array_diff(glob($blockFolder . '*') ?: [], $blockFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
+// The new products block changed (#536): the JSON scenario cannot read a
+// write back nor put the value back, and the module is not enabled on every
+// release, so 4 products are written, read again through
+// somcp_get_new_products_block, the read given back as it is changes
+// nothing, and the value read first is written back in a finally.
+$getNewProducts = $registry->get('somcp_get_new_products_block');
+$updateNewProducts = $registry->get('somcp_update_new_products_block');
+if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled('ps_newproducts')) {
+    $newProductsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $newProductsRead] = $newProductsCall($getNewProducts, []);
+    $demoNewProducts = (int) ($newProductsRead['products_to_display'] ?? 8);
+    try {
+        $calls += 3;
+        [$result, $written] = $newProductsCall($updateNewProducts, ['products_to_display' => 4]);
+        [, $readAgain] = $newProductsCall($getNewProducts, []);
+        [$replay, $replayed] = $newProductsCall($updateNewProducts, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
+            $failures[] = 'somcp_update_new_products_block (4 products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_new_products_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_new_products_block (4 products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_new_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $newProductsCall($updateNewProducts, ['products_to_display' => $demoNewProducts > 0 ? $demoNewProducts : 8]);
+    }
+}
+
+// The featured products block changed (#534): the JSON scenario cannot read
+// a write back nor put the demo value back, so 4 products are written, read
+// again through somcp_get_featured_products_block, and the value read first
+// written back in a finally.
+$getFeatured = $registry->get('somcp_get_featured_products_block');
+$updateFeatured = $registry->get('somcp_update_featured_products_block');
+if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_featuredproducts')) {
+    $featuredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $featuredRead] = $featuredCall($getFeatured, []);
+    $demoFeatured = (int) ($featuredRead['products_to_display'] ?? 8);
+    try {
+        $calls += 2;
+        [$result, $written] = $featuredCall($updateFeatured, ['products_to_display' => 4]);
+        [, $readAgain] = $featuredCall($getFeatured, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
+            $failures[] = 'somcp_update_featured_products_block (4 products): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_featured_products_block (4 products, read again by somcp_get_featured_products_block)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_featured_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $featuredCall($updateFeatured, ['products_to_display' => $demoFeatured > 0 ? $demoFeatured : 8]);
+    }
+}
+
+// A reassurance block changed and put back (#531): the JSON scenario cannot
+// read a write back nor put the demo title back, so the English title of
+// block 1 is read, Secure payment written and read again, and the title read
+// first written back in a finally.
+$updateReassuranceBlock = $registry->get('somcp_update_reassurance_block');
+if ($listReassurance !== null && $updateReassuranceBlock !== null && isset($blockCall)) {
+    ++$calls;
+    [, $before] = $blockCall($listReassurance, ['language' => 'en']);
+    $firstTitle = '';
+    foreach (is_array($before['blocks'] ?? null) ? $before['blocks'] : [] as $row) {
+        if ((int) ($row['id_block'] ?? 0) === 1) {
+            $firstTitle = (string) ($row['title'] ?? '');
+        }
+    }
+    if ($firstTitle !== '') {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => 'Secure payment', 'language' => 'en']);
+            [, $after] = $blockCall($listReassurance, ['language' => 'en']);
+            $readTitle = '';
+            foreach (is_array($after['blocks'] ?? null) ? $after['blocks'] : [] as $row) {
+                if ((int) ($row['id_block'] ?? 0) === 1) {
+                    $readTitle = (string) ($row['title'] ?? '');
+                }
+            }
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || $readTitle !== 'Secure payment') {
+                $failures[] = 'somcp_update_reassurance_block (the English title of block 1): expected it written and read back - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_block (the English title of block 1, read back)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_update_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            ++$calls;
+            $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => $firstTitle, 'language' => 'en']);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (block 1 in English): expected a title - ' . json_encode($before);
     }
 }
 

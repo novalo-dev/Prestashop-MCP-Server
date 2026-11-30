@@ -1982,10 +1982,54 @@ T = {
  "Lire les liens des réseaux sociaux",
  "Leer los enlaces de redes sociales",
  "Die Links zu sozialen Netzwerken lesen"),
+"Change the featured products block": (
+ "Modifier le bloc des produits phares",
+ "Modificar el bloque de productos destacados",
+ "Den Block der empfohlenen Produkte ändern"),
+"Get the featured products block": (
+ "Lire le bloc des produits phares",
+ "Leer el bloque de productos destacados",
+ "Den Block der empfohlenen Produkte lesen"),
+"Change the new products block": (
+ "Modifier le bloc des nouveaux produits",
+ "Modificar el bloque de productos nuevos",
+ "Den Block der neuen Produkte ändern"),
+"Get the new products block": (
+ "Lire le bloc des nouveaux produits",
+ "Leer el bloque de productos nuevos",
+ "Den Block der neuen Produkte lesen"),
 "Get the home page banner": (
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"Show or hide a reassurance block": (
+ "Afficher ou masquer un bloc de réassurance",
+ "Mostrar u ocultar un bloque de confianza",
+ "Einen Vertrauensblock ein- oder ausblenden"),
+"Delete a reassurance block": (
+ "Supprimer un bloc de réassurance",
+ "Eliminar un bloque de confianza",
+ "Einen Vertrauensblock löschen"),
+"Move a reassurance block": (
+ "Déplacer un bloc de réassurance",
+ "Mover un bloque de confianza",
+ "Einen Vertrauensblock verschieben"),
+"Add a reassurance block": (
+ "Ajouter un bloc de réassurance",
+ "Añadir un bloque de confianza",
+ "Einen Vertrauensblock hinzufügen"),
+"Change a reassurance block": (
+ "Modifier un bloc de réassurance",
+ "Cambiar un bloque de confianza",
+ "Einen Vertrauensblock ändern"),
+"Change the reassurance display": (
+ "Modifier l'affichage de la réassurance",
+ "Cambiar la visualización de los bloques de confianza",
+ "Die Anzeige der Vertrauensblöcke ändern"),
+"List the reassurance blocks": (
+ "Lister les blocs de réassurance",
+ "Listar los bloques de confianza",
+ "Die Vertrauensblöcke auflisten"),
 "List the home page slides": (
  "Lister les diapositives de la page d'accueil",
  "Listar las diapositivas de la página de inicio",
@@ -1994,6 +2038,30 @@ T = {
  "Modifier la bannière de la page d'accueil",
  "Modificar el banner de la página de inicio",
  "Das Banner der Startseite ändern"),
+"Change the home page slider settings": (
+ "Modifier les réglages du carrousel de la page d'accueil",
+ "Modificar los ajustes del carrusel de la página de inicio",
+ "Die Einstellungen des Startseiten-Sliders ändern"),
+"Enable or disable a home page slide": (
+ "Activer ou désactiver une diapositive de la page d'accueil",
+ "Activar o desactivar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite aktivieren oder deaktivieren"),
+"Add a home page slide": (
+ "Ajouter une diapositive à la page d'accueil",
+ "Añadir una diapositiva a la página de inicio",
+ "Der Startseite eine Folie hinzufügen"),
+"Change a home page slide": (
+ "Modifier une diapositive de la page d'accueil",
+ "Modificar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite ändern"),
+"Move a home page slide": (
+ "Déplacer une diapositive de la page d'accueil",
+ "Mover una diapositiva de la página de inicio",
+ "Eine Folie der Startseite verschieben"),
+"Delete a home page slide": (
+ "Supprimer une diapositive de la page d'accueil",
+ "Eliminar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite löschen"),
 "Change the social media links": (
  "Modifier les liens des réseaux sociaux",
  "Modificar los enlaces de redes sociales",

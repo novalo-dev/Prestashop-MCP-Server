@@ -41,6 +41,9 @@ class SomcpToolListSlides
     /** Technical name of the Image slider module. */
     public const MODULE = 'ps_imageslider';
 
+    /** The module's object of a slide, which only the module declares. */
+    private const SLIDE_CLASS = 'Ps_HomeSlide';
+
     /**
      * @return SomcpTool
      */
@@ -49,12 +52,13 @@ class SomcpToolListSlides
         return new SomcpTool(
             'somcp_list_slides',
             Somcp::t('List the home page slides'),
-            'Reads the Image slider module (ps_imageslider), the carousel at the top of the home page, as its '
-                . 'configuration page shows it, in one language (the shop default when left out): settings (Speed, '
-                . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
-                . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
-                . 'download_ref for somcp_download_file, with its size). Tells when the module is not installed '
-                . 'or not enabled. Read only.',
+            'Reads the Image slider module (ps_imageslider), the home page carousel, as its configuration page '
+                . 'does, in one language (the shop default if none): settings (Speed, '
+                . 'Pause on hover, Loop forever) and every slide by position, with id_slide, Enabled, '
+                . 'Title, Target URL and where it opens, Caption, Description and Image (a '
+                . 'download_ref for somcp_download_file, with its size). Tells when the module is off. '
+                . 'Read only; somcp_create_slide, somcp_update_slide, somcp_move_slide, somcp_set_slide_active '
+                . 'and somcp_delete_slide write slides, somcp_update_slider_settings the settings.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -122,31 +126,38 @@ class SomcpToolListSlides
 
     /**
      * A setting of the module for the token's shop, as the module reads it,
-     * never the global context's.
+     * never the global context's. Public: somcp_update_slider_settings
+     * compares with the same value the read answers.
      *
      * @param string $key
      * @param int $idShop
      *
      * @return string
      */
-    private static function setting(string $key, int $idShop): string
+    public static function setting(string $key, int $idShop): string
     {
         $value = Configuration::get($key, null, (int) Shop::getGroupFromShop($idShop), $idShop);
 
-        return is_string($value) ? $value : '';
+        // Configuration::updateValue() keeps the value it was given in its
+        // cache, so after a write in the same request the speed comes back as
+        // an integer, not the string the database holds: a missing key is
+        // false, anything else is read as the text it is stored as.
+        return $value === false ? '' : (string) $value;
     }
 
     /**
      * The slides of the shop, every one the Slides list shows, those without
-     * a text in this language included.
+     * a text in this language included. Public: somcp_move_slide reorders
+     * the slides the list gives, in its order.
      *
      * @param int $idShop
      * @param int $idLang
      * @param bool|null $active
+     * @param int|null $idSlide that slide alone, for slide()
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function slides(int $idShop, int $idLang, ?bool $active): array
+    public static function slides(int $idShop, int $idLang, ?bool $active, ?int $idSlide = null): array
     {
         $query = new DbQuery();
         $query->select('s.`id_homeslider_slides`, s.`position`, s.`active`, l.`title`, l.`url`, l.`legend`, l.`description`, l.`image`');
@@ -157,6 +168,9 @@ class SomcpToolListSlides
         $query->where('h.`id_shop` = ' . $idShop);
         if ($active !== null) {
             $query->where('s.`active` = ' . (int) $active);
+        }
+        if ($idSlide !== null) {
+            $query->where('s.`id_homeslider_slides` = ' . (int) $idSlide);
         }
         $query->orderBy('s.`position` ASC, s.`id_homeslider_slides` ASC');
 
@@ -184,6 +198,102 @@ class SomcpToolListSlides
         }
 
         return $slides;
+    }
+
+    /**
+     * One slide of the shop as the list gives it, so the slide writes find
+     * a slide by the same rule the read lists it.
+     *
+     * @param int $idSlide
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<string, mixed>|null null when the shop does not show it
+     */
+    public static function slide(int $idSlide, int $idShop, int $idLang): ?array
+    {
+        if ($idSlide <= 0 || !Module::isInstalled(self::MODULE)) {
+            return null;
+        }
+
+        return self::slides($idShop, $idLang, null, $idSlide)[0] ?? null;
+    }
+
+    /**
+     * How many slides the shop shows, by the join of the list, so a delete
+     * answers the count the read would give next.
+     *
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function count(int $idShop): int
+    {
+        if (!Module::isInstalled(self::MODULE)) {
+            return 0;
+        }
+        $query = new DbQuery();
+        $query->select('COUNT(*)');
+        $query->from('homeslider', 'h');
+        $query->innerJoin('homeslider_slides', 's', 's.`id_homeslider_slides` = h.`id_homeslider_slides`');
+        $query->where('h.`id_shop` = ' . (int) $idShop);
+
+        return (int) Db::getInstance()->getValue($query);
+    }
+
+    /**
+     * The module's object of a slide, its class loaded as the module loads
+     * it: the core never declares it. 0 gives the empty object of a slide
+     * not saved yet, for somcp_create_slide; an identifier above 0 must be
+     * a slide that loads.
+     *
+     * @param int $idSlide
+     *
+     * @return ObjectModel|null
+     */
+    public static function homeSlide(int $idSlide): ?ObjectModel
+    {
+        $file = _PS_MODULE_DIR_ . self::MODULE . '/Ps_HomeSlide.php';
+        if (!class_exists(self::SLIDE_CLASS) && is_file($file)) {
+            require_once $file;
+        }
+        if (!class_exists(self::SLIDE_CLASS)) {
+            return null;
+        }
+        // Built from a name read at run time: the class is the module's.
+        $class = self::slideClass();
+        $slide = $idSlide > 0 ? new $class($idSlide) : new $class();
+        if (!$slide instanceof ObjectModel) {
+            return null;
+        }
+
+        return $idSlide <= 0 || Validate::isLoadedObject($slide) ? $slide : null;
+    }
+
+    /**
+     * The name of the module's object of a slide.
+     *
+     * @return string
+     */
+    private static function slideClass(): string
+    {
+        return self::SLIDE_CLASS;
+    }
+
+    /**
+     * Empties the module's template cache, as each of its own writes does,
+     * so the home page shows the change; clearCache() is public on both
+     * versions of the module.
+     *
+     * @return void
+     */
+    public static function clearCache(): void
+    {
+        $module = Module::getInstanceByName(self::MODULE);
+        $clear = [$module, 'clearCache'];
+        if ($module instanceof Module && is_callable($clear)) {
+            call_user_func($clear);
+        }
     }
 
     /**

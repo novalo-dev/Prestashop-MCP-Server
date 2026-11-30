@@ -586,10 +586,27 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_banner` | ● Get the home page banner | Module Manager › view |
 | `somcp_update_banner` | ✎ Change the home page banner | Module Manager › edit |
 | `somcp_list_slides` | ● List the home page slides | Module Manager › view |
+| `somcp_create_slide` | ✎ Add a home page slide | Module Manager › edit |
+| `somcp_update_slide` | ✎ Change a home page slide | Module Manager › edit |
+| `somcp_update_slider_settings` | ✎ Change the home page slider settings | Module Manager › edit |
+| `somcp_set_slide_active` | ✎ Enable or disable a home page slide | Module Manager › edit |
+| `somcp_delete_slide` | ✎ Delete a home page slide | Module Manager › delete |
+| `somcp_move_slide` | ✎ Move a home page slide | Module Manager › edit |
 | `somcp_get_custom_text` | ● Get the custom text block | Module Manager › view |
 | `somcp_update_custom_text` | ✎ Change the custom text block | Module Manager › edit |
 | `somcp_get_social_links` | ● Get the social media links | Module Manager › view |
 | `somcp_update_social_links` | ✎ Change the social media links | Module Manager › edit |
+| `somcp_list_reassurance_blocks` | ● List the reassurance blocks | Module Manager › view |
+| `somcp_update_reassurance_settings` | ✎ Change the reassurance display | Module Manager › edit |
+| `somcp_set_reassurance_block_active` | ✎ Show or hide a reassurance block | Module Manager › edit |
+| `somcp_delete_reassurance_block` | ✎ Delete a reassurance block | Module Manager › delete |
+| `somcp_move_reassurance_block` | ✎ Move a reassurance block | Module Manager › edit |
+| `somcp_create_reassurance_block` | ✎ Add a reassurance block | Module Manager › edit |
+| `somcp_update_reassurance_block` | ✎ Change a reassurance block | Module Manager › edit |
+| `somcp_get_featured_products_block` | ● Get the featured products block | Module Manager › view |
+| `somcp_update_featured_products_block` | ✎ Change the featured products block | Module Manager › edit |
+| `somcp_get_new_products_block` | ● Get the new products block | Module Manager › view |
+| `somcp_update_new_products_block` | ✎ Change the new products block | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |

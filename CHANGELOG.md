@@ -18,12 +18,128 @@ are:
 
 ### Added
 
+**Change the new products block.** The new tool
+somcp_update_new_products_block does what Save does on the New products block
+module: an assistant can now change how many of the latest products the home
+page block shows, without the back office. The number of days a product
+counts as new stays with the product settings, where it is already changed.
+
+**Read the new products block.** The new tool somcp_get_new_products_block
+reads the New products block module, the latest products Classic and
+Hummingbird show on the home page: an assistant can now say how many products
+the block shows and for how many days a product counts as new, without the
+back office.
+
+**Change the featured products block.** The new tool
+somcp_update_featured_products_block does what Save does on the Featured
+products module: an assistant can now change how many products the home page
+block shows, the category they come from and whether they come in a random
+order, without the back office. A category that does not exist in the shop
+is refused, where the module would leave the block empty.
+
+**Read the featured products block.** The new tool
+somcp_get_featured_products_block reads the Featured products module, the
+products Classic and Hummingbird show on the home page: an assistant can now
+say how many products the block shows, from which category, and whether in a
+random order, without the back office. It also tells when that category no
+longer exists in the shop, which leaves the block empty.
+
+**Change a reassurance block.** The new tool somcp_update_reassurance_block
+does what Edit then save do on a block of the Customer Reassurance module: an
+assistant can now change the picture, the title, the description or the link
+of a block of the product and cart pages, without the back office. What it
+does not give keeps its value, and a picture the block no longer uses is
+removed from the shop, which the module itself leaves behind.
+
+**Add a reassurance block.** The new tool somcp_create_reassurance_block
+does what the form of a new block of the Customer Reassurance module does: an
+assistant can now write the shop's own promises (free delivery, returns,
+secure payment) on the product and cart pages, with an icon of the module or
+the merchant's own picture and a link to a page or an address, without the
+back office. The block is added hidden until the merchant shows it.
+
+**Move a reassurance block.** The new tool somcp_move_reassurance_block
+does what the drag and drop of the Position column does on the blocks of the
+Customer Reassurance module: an assistant can now change the order of the
+blocks of the product and cart pages, without the back office. Asking for the
+place a block already has changes nothing.
+
+**Delete a reassurance block.** The new tool
+somcp_delete_reassurance_block does what Delete does on a block of the
+Customer Reassurance module: an assistant can now remove a block of the
+product and cart pages, with its texts and its uploaded picture, without the
+back office. It asks the merchant first, since a deleted block cannot be
+brought back.
+
+**Show or hide a reassurance block.** The new tool
+somcp_set_reassurance_block_active does what the Activated / Deactivated
+switch of a block of the Customer Reassurance module does: an assistant can
+now hide a block of the product and cart pages or show it again, without the
+back office. Asking twice for the same state changes nothing.
+
+**Change where the reassurance blocks show.** The new tool
+somcp_update_reassurance_settings does what the Display and Appearance tabs
+of the Customer Reassurance module do: an assistant can now place the blocks
+above or below the header or the footer, show them on the product and cart
+pages or not, and change their icon and text colours, without the back
+office. Only the fields given change.
+
+**List the reassurance blocks.** The new tool somcp_list_reassurance_blocks
+reads the Customer Reassurance module as its configuration page shows it: an
+assistant can now see the blocks shown on the product and cart pages, with
+their title, description, redirection, icon or uploaded picture and whether
+they are activated, along with the positions of the Display tab and the
+colours of the Appearance tab.
+
+**Move a home page slide.** The new tool somcp_move_slide does what the drag
+and drop of the Slides list of the Image slider module does: an assistant can
+now change the order the home page carousel shows its slides in, without the
+back office. The other slides move to make room, and the new order is given
+back.
+
+**Change a home page slide.** The new tool somcp_update_slide does what Edit
+then Save do on a row of the Slides list of the Image slider module: an
+assistant can now change the picture of a slide, its title, target address,
+caption and description, in one language or all of them, without the back
+office. What is not given keeps its value, and a picture a slide no longer
+shows is removed from the shop when no other slide uses it, where the module
+itself leaves it on the disk.
+
+**Add a home page slide.** The new tool somcp_create_slide does what Add new
+then Save do on the configuration page of the Image slider module: an
+assistant can now put the merchant's own picture, with its title, target
+address, caption and description in each language, at the end of the home
+page carousel without the back office. The slide is added hidden, as Add new
+shows it, unless the assistant is asked to show it straight away; a JPEG, PNG
+or GIF picture is taken, and a call refused for any reason adds nothing.
+
+**Delete a home page slide.** The new tool somcp_delete_slide does what Delete
+does on a row of the Slides list of the Image slider module: an assistant can
+now remove a slide from the home page carousel for good, its texts and the
+pictures that were uploaded for it, without the back office; the slides after
+it move up one place. A slide another shop shows too is left alone, since
+deleting it would remove it from that shop as well.
+
+**Enable or disable a home page slide.** The new tool somcp_set_slide_active
+does what the status button of the Slides list of the Image slider module
+does: an assistant can now take a slide off the home page, or put it back,
+without the back office and without deleting it. Nothing else of the slide is
+written, and a slide another shop shows too is said to change there as well.
+
+**Change the home page slider settings.** The new tool
+somcp_update_slider_settings does what Save does in the Settings panel of the
+Image slider module: an assistant can now change the speed of the carousel at
+the top of the home page, whether it pauses under the mouse and whether it
+starts again after the last slide, without the back office. Only the settings
+given are written, for the shop the assistant is connected to.
+
 **List the link blocks.** The new tool somcp_list_link_blocks lists the link
 blocks of Design > Link List, the footer links of the Classic and Hummingbird
 themes: each block with its name, hook, position and what it links to - CMS
-pages, product pages, static pages, categories and custom links - and a page
-or category that no longer exists is answered as missing, so the merchant
-sees the broken link.
+pages, product pages, static pages, categories and custom links. A page or
+category that no longer exists is answered as missing, so the merchant still
+sees what the block names: the storefront leaves a missing CMS page out, while
+a deleted category prints a dead link.
 
 **Read the home page slider.** The new tool somcp_list_slides reads the Image
 slider module, the carousel Classic and Hummingbird show at the top of the
@@ -116,6 +232,21 @@ move them to another category first; to take it off the storefront only, hide
 it instead.
 
 ### Changed
+
+**A main menu custom link read in one language is given back as it is.**
+somcp_update_menu_link and somcp_add_menu_link now take language as the
+language a plain label and address are written in, as the page, banner and
+slide tools do. A link read in French with somcp_list_menu_links and given
+back with its language used to be refused on a shop with several languages,
+asking for one text per language; it is now written in that language only,
+and the answer comes in it too.
+
+**A refused main menu entry says nothing was created.** When
+somcp_add_menu_link cannot add an entry, its answer now says nothing was
+created, as every tool that creates, instead of nothing was changed, so an
+assistant no longer looks for an entry to change. The refusals of the menu
+links, the page layouts and the order documents are now all written by the
+same rule, and the same problem is never listed twice.
 
 **The module list and the best sellers say how many items the page holds.**
 somcp_list_modules and somcp_list_best_sellers now answer returned beside the

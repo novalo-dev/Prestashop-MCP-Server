@@ -151,7 +151,7 @@ class SomcpToolGetOrderDocument
         }
 
         if ($problems !== [] || !$order instanceof Order || $kind === '') {
-            return self::refused($problems);
+            return SomcpTool::refused('read', $problems);
         }
 
         $spec = self::DOCUMENTS[$kind];
@@ -161,7 +161,7 @@ class SomcpToolGetOrderDocument
         $idOrder = (int) $order->id;
 
         if ($candidates === []) {
-            return self::refused([
+            return SomcpTool::refused('read', [
                 'document: Order ' . $idOrder . ' has no ' . $spec['label'] . '. Its documents: '
                     . self::summary($documents) . '. Read them with somcp_get_order.',
             ]);
@@ -176,13 +176,13 @@ class SomcpToolGetOrderDocument
                 }
             }
             if ($chosen === null) {
-                return self::refused([
+                return SomcpTool::refused('read', [
                     $identifier . ': not ' . $spec['article'] . ' ' . $spec['label'] . ' of order ' . $idOrder . '. Its documents: '
                         . self::summary($documents) . '. Read them with somcp_get_order.',
                 ]);
             }
         } elseif (count($candidates) > 1) {
-            return self::refused([
+            return SomcpTool::refused('read', [
                 $identifier . ': order ' . $idOrder . ' has ' . count($candidates) . ' of them: '
                     . self::summary([$spec['list'] => $candidates]) . '. Give ' . $identifier . ' to choose one.',
             ]);
@@ -236,17 +236,5 @@ class SomcpToolGetOrderDocument
         }
 
         return $listed === [] ? 'none' : implode(', ', array_unique($listed));
-    }
-
-    /**
-     * Every mistake in one answer, each as `<path>: <problem>`.
-     *
-     * @param string[] $problems
-     *
-     * @return array<string, mixed>
-     */
-    private static function refused(array $problems): array
-    {
-        return SomcpTool::text("Nothing was read. Correct these and call again:\n- " . implode("\n- ", $problems), true);
     }
 }

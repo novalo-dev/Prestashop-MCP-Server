@@ -533,16 +533,20 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
      * through, which the colour picker of the forms never stores: only the
      * hex code is.
      *
+     * Public, with the field named in the message, so a tool that stores a
+     * colour under another name checks it the same way.
+     *
      * @param mixed $value
      * @param array<int, string> $errors
+     * @param string $field the field named in the message
      *
      * @return string|null
      */
-    protected static function hexColor($value, array &$errors): ?string
+    public static function hexColor($value, array &$errors, string $field = 'color'): ?string
     {
         $color = trim((string) (self::string($value) ?? ''));
         if (!preg_match('/^#[0-9a-fA-F]{6}$/', $color) || !Validate::isColor($color)) {
-            $errors[] = 'color: a hex code such as #E84C3D';
+            $errors[] = $field . ': a hex code such as #E84C3D';
 
             return null;
         }

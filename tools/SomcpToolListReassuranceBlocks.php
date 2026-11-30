@@ -249,9 +249,10 @@ class SomcpToolListReassuranceBlocks
     }
 
     /**
-     * The module's icon, <set>/<name>, from the end of the stored path: the
-     * path starts with the shop's base URI, which differs from one
-     * installation to another.
+     * The module's icon, <set>/<name>, from the end of the stored path:
+     * before version 6 the module stores the path from the shop's base URI,
+     * which differs from one installation to another, and from version 6
+     * (PrestaShop 9.1 and later) the path under its views/img/ alone.
      *
      * @param string $stored
      *
@@ -259,7 +260,7 @@ class SomcpToolListReassuranceBlocks
      */
     private static function iconName(string $stored): ?string
     {
-        if (preg_match('#/reassurance/(pack[0-9]+)/([A-Za-z0-9_-]+)\.svg$#', $stored, $match) !== 1) {
+        if (preg_match('#(?:^|/)reassurance/(pack[0-9]+)/([A-Za-z0-9_-]+)\.svg$#', $stored, $match) !== 1) {
             return null;
         }
 

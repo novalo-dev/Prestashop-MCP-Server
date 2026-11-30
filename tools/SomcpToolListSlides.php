@@ -138,7 +138,11 @@ class SomcpToolListSlides
     {
         $value = Configuration::get($key, null, (int) Shop::getGroupFromShop($idShop), $idShop);
 
-        return is_string($value) ? $value : '';
+        // Configuration::updateValue() keeps the value it was given in its
+        // cache, so after a write in the same request the speed comes back as
+        // an integer, not the string the database holds: a missing key is
+        // false, anything else is read as the text it is stored as.
+        return $value === false ? '' : (string) $value;
     }
 
     /**

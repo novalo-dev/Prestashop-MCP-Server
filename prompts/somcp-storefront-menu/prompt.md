@@ -29,6 +29,7 @@ any time.
 - `somcp_set_reassurance_block_active`
 - `somcp_delete_reassurance_block`
 - `somcp_move_reassurance_block`
+- `somcp_create_reassurance_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -300,6 +301,18 @@ block shown.
   place the block already has changes nothing.
 - A `warning` means every shop of the installation shows the same blocks, so
   the new order shows on all of them.
+
+`somcp_create_reassurance_block` adds a block after the others, as the form
+**Reassurance Block**: an icon of the module (`icon`, one of `icons` in
+`somcp_list_reassurance_blocks`) or the merchant's own picture (`image`), a
+title and a description per language, and a redirection to a CMS page or an
+address.
+
+- Show the merchant the texts and the picture and ask before calling; each
+  call adds a block.
+- The block is added deactivated unless `active` is true: offer
+  `somcp_set_reassurance_block_active` to show it. The module recommends 3
+  blocks at most.
 
 ## Reading the theme and the page layouts
 

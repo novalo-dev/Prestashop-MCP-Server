@@ -2502,6 +2502,11 @@
       <source>Move a reassurance block</source>
       <target>Move a reassurance block</target>
     </trans-unit>
+    <!-- Add a reassurance block -->
+    <trans-unit id="01515a8061d481e2c7b8a3966d1d88cc" resname="Add a reassurance block">
+      <source>Add a reassurance block</source>
+      <target>Add a reassurance block</target>
+    </trans-unit>
     <!-- Change the reassurance display -->
     <trans-unit id="247e4227455fb3ffae76460f5eb20369" resname="Change the reassurance display">
       <source>Change the reassurance display</source>

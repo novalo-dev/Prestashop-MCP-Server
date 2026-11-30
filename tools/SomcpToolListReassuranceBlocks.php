@@ -56,13 +56,12 @@ class SomcpToolListReassuranceBlocks
         return new SomcpTool(
             'somcp_list_reassurance_blocks',
             Somcp::t('List the reassurance blocks'),
-            'Reads the Customer Reassurance module (blockreassurance), the blocks shown on product and cart '
-                . 'pages, as its configuration page does, in one language (shop default if none): every '
-                . 'block by position with id_block, its switch, Title, Description, Redirection, icon and '
-                . 'uploaded image (a download_ref), the Display positions, the colours and the icon names. '
-                . 'Read only; for the positions or colours use somcp_update_reassurance_settings; to show '
-                . 'or hide one use somcp_set_reassurance_block_active; to delete one use '
-                . 'somcp_delete_reassurance_block; to change the order use somcp_move_reassurance_block.',
+            'Reads the Customer Reassurance module (blockreassurance), the blocks of product and cart pages, in '
+                . 'one language (shop default if none): each block by position with id_block, switch, Title, '
+                . 'Description, Redirection, icon and image (a download_ref), the Display positions, colours and '
+                . 'icons. Read only; to add use somcp_create_reassurance_block, to change the order '
+                . 'somcp_move_reassurance_block, to show or hide somcp_set_reassurance_block_active, to delete '
+                . 'somcp_delete_reassurance_block, for positions or colours somcp_update_reassurance_settings.',
             [
                 'type' => 'object',
                 'properties' => [

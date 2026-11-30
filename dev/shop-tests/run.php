@@ -5740,6 +5740,103 @@ if ($listReassurance !== null && $moveReassurance !== null && isset($blockCall))
     }
 }
 
+// Reassurance blocks added (#530): the JSON scenario cannot read a write back
+// nor take a block away, so a block with an icon of the module and a CMS
+// redirection is added in English, then one with a PNG made here and
+// deposited, read back through its download_ref; both are deleted in a
+// finally, their rows and the new file removed should the delete fail, so
+// the demo keeps its three blocks.
+$createReassurance = $registry->get('somcp_create_reassurance_block');
+$deleteReassurance = $registry->get('somcp_delete_reassurance_block');
+if ($createReassurance !== null && isset($blockCall) && function_exists('imagepng')) {
+    $newBlocks = [];
+    $blockFolder = _PS_MODULE_DIR_ . 'blockreassurance/views/img/img_perso/';
+    $blockFiles = glob($blockFolder . '*') ?: [];
+    try {
+        ++$calls;
+        [$result, $created] = $blockCall($createReassurance, [
+            'title' => 'Test',
+            'icon' => 'pack1/headset',
+            'link_type' => 'cms',
+            'id_cms' => 1,
+            'language' => 'en',
+        ]);
+        $newBlocks[] = (int) ($created['id_block'] ?? 0);
+        if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+            || ($created['block']['position'] ?? null) !== 4 || ($created['block']['active'] ?? null) !== false
+            || ($created['block']['icon'] ?? null) !== 'pack1/headset' || ($created['block']['link_type'] ?? null) !== 'cms'
+            || ($created['block']['id_cms'] ?? null) !== 1) {
+            $failures[] = 'somcp_create_reassurance_block (an icon and a CMS page): expected it added hidden at position 4 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (an icon and a CMS page, added hidden at position 4)');
+        }
+
+        $image = imagecreatetruecolor(40, 40);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createReassurance, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'block.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_reassurance_block (a PNG picture): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too: the deposit is redeemed for
+            // the call it was opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createReassurance, $reference): array {
+                $arguments = ['image' => ['upload_ref' => $reference], 'title' => 'Test', 'language' => 'en'];
+                $result = $createReassurance->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createReassurance->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $newBlocks[] = (int) ($created['id_block'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['block']['image'] ?? null) ? (string) ($created['block']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_reassurance_block (a PNG picture): expected it added with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (a PNG picture, read back)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach (array_filter($newBlocks) as $idNewBlock) {
+            if ($deleteReassurance !== null) {
+                $blockCall($deleteReassurance, ['id_block' => $idNewBlock]);
+            }
+            Db::getInstance()->delete('psreassurance_lang', 'id_psreassurance = ' . (int) $idNewBlock);
+            Db::getInstance()->delete('psreassurance', 'id_psreassurance = ' . (int) $idNewBlock);
+        }
+        foreach (array_diff(glob($blockFolder . '*') ?: [], $blockFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

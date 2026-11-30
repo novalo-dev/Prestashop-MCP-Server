@@ -48,8 +48,8 @@ merchant does it:
   banner of the home page are read and changed, the slides of the home page
   slider are read, added, changed, moved, enabled, disabled and deleted, and
   its settings changed, and the reassurance blocks of the product and cart
-  pages are read, shown, hidden, moved and deleted, with their positions
-  and colours changed; next, adding and changing the blocks themselves, the
+  pages are read, added, shown, hidden, moved and deleted, with their
+  positions and colours changed; next, changing the blocks themselves, the
   footer links, the newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.

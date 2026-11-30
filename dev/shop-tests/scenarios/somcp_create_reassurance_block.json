@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the title is required in the default language, and nothing is added", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "title (en): required in the shop's default language"]},
+    {"why": "an icon the module does not offer is refused, naming the field", "arguments": {"title": "x", "icon": "pack9/none"}, "expect": "error", "contains": ["Nothing was created.", "icon: not an icon of the module"]},
+    {"why": "an icon and a picture together are refused", "arguments": {"title": "x", "icon": "pack2/carrier", "image": {"url": "https://example.com/a.png"}}, "expect": "error", "contains": ["Nothing was created.", "icon: give icon or image, not both"]},
+    {"why": "a redirection to an address needs the address", "arguments": {"title": "x", "link_type": "url"}, "expect": "error", "contains": ["Nothing was created.", "url (en)"]},
+    {"why": "a CMS page without the CMS redirection is refused", "arguments": {"title": "x", "id_cms": 1}, "expect": "error", "contains": ["Nothing was created.", "id_cms: only with link_type cms"]},
+    {"why": "the place is the shop's to give", "arguments": {"title": "x", "position": 1}, "expect": "error", "contains": ["Nothing was created.", "position: not taken when adding a block - the shop gives it"]}
+  ]
+}

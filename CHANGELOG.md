@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Add a reassurance block.** The new tool somcp_create_reassurance_block
+does what the form of a new block of the Customer Reassurance module does: an
+assistant can now write the shop's own promises (free delivery, returns,
+secure payment) on the product and cart pages, with an icon of the module or
+the merchant's own picture and a link to a page or an address, without the
+back office. The block is added hidden until the merchant shows it.
+
 **Move a reassurance block.** The new tool somcp_move_reassurance_block
 does what the drag and drop of the Position column does on the blocks of the
 Customer Reassurance module: an assistant can now change the order of the

@@ -1994,6 +1994,10 @@ T = {
  "Déplacer un bloc de réassurance",
  "Mover un bloque de confianza",
  "Einen Vertrauensblock verschieben"),
+"Add a reassurance block": (
+ "Ajouter un bloc de réassurance",
+ "Añadir un bloque de confianza",
+ "Einen Vertrauensblock hinzufügen"),
 "Change the reassurance display": (
  "Modifier l'affichage de la réassurance",
  "Cambiar la visualización de los bloques de confianza",

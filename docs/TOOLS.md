@@ -10210,19 +10210,49 @@ The fields the read works out (`id_block`, `position`, `image_width`, `image_hei
 
 **Does** - reads the **Featured products** module (`ps_featuredproducts`), the products of one category Classic and Hummingbird show on the home page (hooked on `displayHome` and `displayOrderConfirmation2`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Number of products to be displayed**, **Category from which to pick products to be displayed** and **Randomly display featured products**.
 
-**Do not use for** - the products of the category itself (→ `somcp_get_category`, `somcp_list_categories`); the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`).
+**Do not use for** - to change it use `somcp_update_featured_products_block`; the products of the category itself (→ `somcp_get_category`, `somcp_list_categories`); the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`).
 
 **Parameters**
 
 None. Unknown arguments through `SomcpTool::unknownFields()`.
 
-**Returns** - `module_active` (`ps_featuredproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Number of products to be displayed**, integer, `HOME_FEATURED_NBR`); `id_category` (**Category from which to pick products to be displayed**, `HOME_FEATURED_CAT`, the id `somcp_list_categories` and `somcp_get_category` take); `category_found` (whether that category is a category of the token's shop, `SomcpToolUpdateCategory::existingCategory()`: `false` when it was deleted or belongs to another shop, and the block then shows nothing, since the module never checks it); `random` (**Randomly display featured products**, boolean, `HOME_FEATURED_RANDOMIZE`). Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+**Returns** - `module_active` (`ps_featuredproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Number of products to be displayed**, integer, `HOME_FEATURED_NBR`); `id_category` (**Category from which to pick products to be displayed**, `HOME_FEATURED_CAT`, the id `somcp_list_categories` and `somcp_get_category` take); `category_found` (whether that category is a category of the token's shop, `SomcpToolUpdateCategory::existingCategory()`: `false` when it was deleted or belongs to another shop, and the block then shows nothing, since the module never checks it); `random` (**Randomly display featured products**, boolean, `HOME_FEATURED_RANDOMIZE`); `next`: `Change it with somcp_update_featured_products_block.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
 
 **Notes** - read only, replayable. Each value read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 2.1.2 on 8.0.1, 2.1.5 on 9.0.0). Demo data, the same on both: 8 products, category 2 (**Home**), not random.
+
+#### `somcp_update_featured_products_block`
+**State**: written · [issue #534](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/534)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Featured products** module (`ps_featuredproducts`), what **Save** (`submitHomeFeatured`) does on its configuration page (**Modules > Module Manager**, **Configure**): the products of one category Classic and Hummingbird show on the home page.
+
+**Do not use for** - reading the block (→ `somcp_get_featured_products_block`); the products of the category (→ `somcp_get_category`); hiding the block, which is disabling its module (→ `somcp_set_module_active`).
+
+**Parameters**
+
+All optional, at least one: otherwise `Give at least one of products_to_display, id_category, random.`. The fields not given keep their value (where **Save** posts all of them).
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `products_to_display` | **Number of products to be displayed** | integer | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module) |
+| `id_category` | **Category from which to pick products to be displayed** | integer | a category of the token's shop, from `somcp_list_categories`: `SomcpTool::id()`, `SomcpTool::notAnIdentifier('id_category')`, and `SomcpTool::notFound('id_category', 'category', <id>, 'somcp_list_categories')` when `SomcpToolUpdateCategory::existingCategory()` answers `null` (the module itself only checks an integer above 0) |
+| `random` | **Randomly display featured products** | boolean | `random: true or false` otherwise |
+
+The answer of `somcp_get_featured_products_block` is given back as it is: `module_active`, `category_found` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_featured_products_block, not written`. Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_featuredproducts` not installed or not enabled on the token's shop (`ps_featuredproducts is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetFeaturedProductsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The featured products block already holds every value given. Nothing was written.` Otherwise, for each field that changes only, `products_to_display` to `HOME_FEATURED_NBR`, `id_category` to `HOME_FEATURED_CAT`, `random` to `HOME_FEATURED_RANDOMIZE` (`1` or `0`), with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The featured products block could not be changed. Read it with somcp_get_featured_products_block before calling again.`, logged `featured_products_block_update_failed`; success logged `featured_products_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_featured_products_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

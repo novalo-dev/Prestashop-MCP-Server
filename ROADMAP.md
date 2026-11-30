@@ -50,7 +50,7 @@ merchant does it:
   its settings changed, and the reassurance blocks of the product and cart
   pages are read, added, changed, shown, hidden, moved and deleted, with
   their positions and colours changed, and the featured products block of
-  the home page is read; next, changing it, the new, best-selling and
+  the home page is read and changed; next, the new, best-selling and
   on-sale products blocks, the footer links, the newsletter block and the
   like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,

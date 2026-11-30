@@ -51,7 +51,8 @@ class SomcpToolGetFeaturedProductsBlock
                 . 'Hummingbird show on the home page, as its configuration page shows it: Number of products to be '
                 . 'displayed, Category from which to pick products to be displayed (its id, and whether it is '
                 . 'still a category of the shop: the block shows nothing otherwise) and Randomly display featured '
-                . 'products. Tells when the module is not installed or not enabled. Read only.',
+                . 'products. Tells when the module is not installed or not enabled. Read only; changed with '
+                . 'somcp_update_featured_products_block.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -106,6 +107,7 @@ class SomcpToolGetFeaturedProductsBlock
             // one of another shop, leaves the block empty on the storefront.
             'category_found' => SomcpToolUpdateCategory::existingCategory($idCategory, $idShop) !== null,
             'random' => (bool) SomcpToolListSlides::setting('HOME_FEATURED_RANDOMIZE', $idShop),
+            'next' => 'Change it with somcp_update_featured_products_block.',
         ];
     }
 }

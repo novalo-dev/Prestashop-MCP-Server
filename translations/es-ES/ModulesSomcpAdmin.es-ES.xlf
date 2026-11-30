@@ -2482,6 +2482,11 @@
       <source>Get the social media links</source>
       <target>Leer los enlaces de redes sociales</target>
     </trans-unit>
+    <!-- Change the featured products block -->
+    <trans-unit id="97fa51ed43a0bc2dcacb88261997a143" resname="Change the featured products block">
+      <source>Change the featured products block</source>
+      <target>Modificar el bloque de productos destacados</target>
+    </trans-unit>
     <!-- Get the featured products block -->
     <trans-unit id="4a66f2cffd2ff4e007d1aca93b56a4d2" resname="Get the featured products block">
       <source>Get the featured products block</source>

@@ -5877,6 +5877,49 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
     }
 }
 
+// The featured products block changed (#534): the JSON scenario cannot read
+// a write back nor put the demo value back, so 4 products are written, read
+// again through somcp_get_featured_products_block, and the value read first
+// written back in a finally.
+$getFeatured = $registry->get('somcp_get_featured_products_block');
+$updateFeatured = $registry->get('somcp_update_featured_products_block');
+if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_featuredproducts')) {
+    $featuredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $featuredRead] = $featuredCall($getFeatured, []);
+    $demoFeatured = (int) ($featuredRead['products_to_display'] ?? 8);
+    try {
+        $calls += 2;
+        [$result, $written] = $featuredCall($updateFeatured, ['products_to_display' => 4]);
+        [, $readAgain] = $featuredCall($getFeatured, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== 4 || ($readAgain['products_to_display'] ?? null) !== 4) {
+            $failures[] = 'somcp_update_featured_products_block (4 products): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_featured_products_block (4 products, read again by somcp_get_featured_products_block)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_featured_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $featuredCall($updateFeatured, ['products_to_display' => $demoFeatured > 0 ? $demoFeatured : 8]);
+    }
+}
+
 // A reassurance block changed and put back (#531): the JSON scenario cannot
 // read a write back nor put the demo title back, so the English title of
 // block 1 is read, Secure payment written and read again, and the title read

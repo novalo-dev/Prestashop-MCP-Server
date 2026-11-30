@@ -1978,6 +1978,10 @@ T = {
  "Lire les liens des réseaux sociaux",
  "Leer los enlaces de redes sociales",
  "Die Links zu sozialen Netzwerken lesen"),
+"Change the featured products block": (
+ "Modifier le bloc des produits phares",
+ "Modificar el bloque de productos destacados",
+ "Den Block der empfohlenen Produkte ändern"),
 "Get the featured products block": (
  "Lire le bloc des produits phares",
  "Leer el bloque de productos destacados",

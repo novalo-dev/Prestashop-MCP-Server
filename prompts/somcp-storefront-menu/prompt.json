@@ -31,6 +31,7 @@
     "somcp_create_reassurance_block",
     "somcp_update_reassurance_block",
     "somcp_get_featured_products_block",
+    "somcp_update_featured_products_block",
     "somcp_get_theme",
     "somcp_update_theme_setting",
     "somcp_update_logos",

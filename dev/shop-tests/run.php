@@ -5824,10 +5824,50 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
     } catch (Throwable $e) {
         $failures[] = 'somcp_create_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
-        foreach (array_filter($newBlocks) as $idNewBlock) {
-            if ($deleteReassurance !== null) {
-                $blockCall($deleteReassurance, ['id_block' => $idNewBlock]);
+        // The deletes are read (#541): a delete that answered deleted and
+        // left the row, or the other way round, would otherwise pass, since
+        // the clean-up below hides it.
+        $addedBlocks = array_values(array_filter($newBlocks));
+        if ($deleteReassurance !== null && $addedBlocks !== []) {
+            $deleteFailed = false;
+            $lastCount = null;
+            foreach ($addedBlocks as $idNewBlock) {
+                ++$calls;
+                try {
+                    [$result, $deleted] = $blockCall($deleteReassurance, ['id_block' => $idNewBlock]);
+                } catch (Throwable $e) {
+                    $failures[] = 'somcp_delete_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+                    $deleteFailed = true;
+                    continue;
+                }
+                $lastCount = $deleted['count'] ?? null;
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+                    || ($deleted['id_block'] ?? null) !== $idNewBlock) {
+                    $failures[] = 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test): expected it deleted - ' . excerpt($result);
+                    $deleteFailed = true;
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test, deleted)');
+                }
             }
+            if (!$deleteFailed) {
+                ++$calls;
+                [$result, $listed] = $blockCall($listReassurance, []);
+                $listedIds = [];
+                foreach (is_array($listed['blocks'] ?? null) ? $listed['blocks'] : [] as $row) {
+                    $listedIds[] = (int) ($row['id_block'] ?? 0);
+                }
+                $leftFiles = array_diff(glob($blockFolder . '*') ?: [], $blockFiles);
+                if ($lastCount !== 3 || ($listed['count'] ?? null) !== 3 || array_intersect($addedBlocks, $listedIds) !== []
+                    || $leftFiles !== []) {
+                    $failures[] = 'somcp_delete_reassurance_block (both blocks deleted): expected the three demo blocks left and no picture of the test - count ' . var_export($lastCount, true) . ', files left ' . count($leftFiles) . ' - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (both blocks deleted, the three demo blocks left, the PNG removed)');
+                }
+            }
+        }
+        // Kept after the checks: a failed delete still leaves the demo with
+        // its three blocks.
+        foreach (array_filter($newBlocks) as $idNewBlock) {
             Db::getInstance()->delete('psreassurance_lang', 'id_psreassurance = ' . (int) $idNewBlock);
             Db::getInstance()->delete('psreassurance', 'id_psreassurance = ' . (int) $idNewBlock);
         }

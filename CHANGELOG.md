@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Move a home page slide.** The new tool somcp_move_slide does what the drag
+and drop of the Slides list of the Image slider module does: an assistant can
+now change the order the home page carousel shows its slides in, without the
+back office. The other slides move to make room, and the new order is given
+back.
+
 **Change a home page slide.** The new tool somcp_update_slide does what Edit
 then Save do on a row of the Slides list of the Image slider module: an
 assistant can now change the picture of a slide, its title, target address,

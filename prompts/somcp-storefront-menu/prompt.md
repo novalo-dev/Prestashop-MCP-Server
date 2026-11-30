@@ -19,6 +19,7 @@ any time.
 - `somcp_update_slider_settings`
 - `somcp_set_slide_active`
 - `somcp_delete_slide`
+- `somcp_move_slide`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -192,6 +193,14 @@ its texts and uploaded pictures go with it, and the slides after it move up.
   but keep it, use `somcp_set_slide_active` instead.
 - It cannot be undone: show the merchant the slide and ask before calling. A
   slide another shop shows too is refused: it is deleted from the back office.
+
+`somcp_move_slide` moves one slide to another place, as the drag and drop of
+the **Slides list**: `position` 1 is the first slide the home page shows.
+
+- Give `id_slide` from `somcp_list_slides` and `position`; `order` is the new
+  order of the slides. A `warning` means another shop shows the order too.
+- Tell the merchant the new order and ask before calling. `changed: false`
+  means the slide was already there: say so rather than calling again.
 
 ## Reading the custom text block
 

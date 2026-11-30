@@ -9739,7 +9739,7 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 
 **Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
 
-**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`; to add a slide use `somcp_create_slide`; to change a slide use `somcp_update_slide`.
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`; to add a slide use `somcp_create_slide`; to change a slide use `somcp_update_slide`; to change the order use `somcp_move_slide`.
 
 **Parameters**
 
@@ -9889,6 +9889,31 @@ Any other key through `SomcpTool::unknownFields()`.
 **Notes** - cannot be undone (a picture that was uploaded is removed): the assistant shows the slide and asks first. Not replayable: called again, the slide is unknown. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`), then deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide::delete()`): the picture of each language removed from `modules/ps_imageslider/images/` except the demo files (a name holding `sample`), every slide of the shop placed after it moved up one position, its `homeslider` rows, then its `homeslider_slides` and `homeslider_slides_lang` rows; then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). A slide another shop shows too is refused: the module would remove it from every shop, which this tool never does from the token of one shop, as `somcp_delete_theme`. Success logged `slide_deleted` with the identifier only.
 
 **Differences between 8.0.1 and 9.0.0** - none in what **Delete** does (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_move_slide`
+**State**: written · [issue #523](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/523)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one slide of the **Image slider** module (`ps_imageslider`) to another place in the carousel, what the drag and drop of its **Slides list** does (**Modules > Module Manager**, **Configure**): the home page shows the slides in this order.
+
+**Do not use for** - changing a slide (→ `somcp_update_slide`); showing or hiding one (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide to move, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')` |
+| `position` | its place in **Slides list** | integer | yes | 1 for the first, as `somcp_add_menu_link` takes `position`; from 1 to the number of slides of the shop: `position: an integer from 1 to <n>, the slider having <n> slides`; missing: `position: required` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `id_slide`, `position` (the new place), `order` (the `id_slide` of the shop's slides in the new order); on no change `reason`: `The slide is already at that place. Nothing was written.`; `warning` when a slide of the list is shown by another shop too: `A slide of this list is shown by another shop too: its order changes there as well.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` or `position` as above; an unknown argument. A failed write: `The slides could not be moved. Read them with somcp_list_slides before calling again.`, logged `slide_move_failed`.
+
+**Notes** - changes the home page of the storefront: the assistant says the new order and asks first. Replayable: the same place again changes nothing. The slides of the shop are read in the list's order (`SomcpToolListSlides::slides()`, every status, by `position` then `id_slide`), the slide taken out and put back at `position`, then, inside `SomcpToolCreateProduct::asEmployee()`, for each slide whose number changes, `Db::getInstance()->update('homeslider_slides', ['position' => <its place, from 1>], 'id_homeslider_slides = ' . <id>)`: the write of the module's drag and drop, which has no object method, numbered from 1 as the demo and `getNextPosition()` keep it, and only for the slides of the token's shop. Then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). `position` is one column for every shop that shows a slide, as in the back office. Success logged `slide_moved` with the identifier, the old and the new place.
+
+**Differences between 8.0.1 and 9.0.0** - the page posts to a different address (`ajax_ps_imageslider.php` with 3.1.1 on 8.0.1, `AdminConfigureSlidesController` with 3.2.1 on 9.0.0) and numbers from 0; the column written is the same, and the tool writes it itself on both.
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

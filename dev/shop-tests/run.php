@@ -5409,6 +5409,32 @@ if ($listSlides !== null && $updateSlide !== null && isset($sliderCall)) {
     }
 }
 
+// A slide moved and put back (#523): the JSON scenario cannot read a write
+// back nor put the demo order back, so slide 3 is moved first, the list read
+// again, and the slide put back third in a finally.
+$moveSlide = $registry->get('somcp_move_slide');
+if ($listSlides !== null && $moveSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 1]);
+        [, $reordered] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true || ($moved['order'] ?? null) !== [3, 1, 2]
+            || (int) ($reordered['slides'][0]['id_slide'] ?? 0) !== 3) {
+            $failures[] = 'somcp_move_slide (slide 3 moved first): expected the order 3, 1, 2 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_slide (slide 3 moved first, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 3]);
+        if (($back['order'] ?? null) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_slide (slide 3 put back third): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

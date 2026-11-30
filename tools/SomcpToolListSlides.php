@@ -57,9 +57,8 @@ class SomcpToolListSlides
                 . 'Pause on hover, Loop forever) and every slide by position, with id_slide, Enabled, '
                 . 'Title, Target URL and where it opens, Caption, Description and Image (a '
                 . 'download_ref for somcp_download_file, with its size). Tells when the module is off. '
-                . 'Read only; somcp_create_slide adds a slide, somcp_update_slide changes one, '
-                . 'somcp_set_slide_active enables or disables it, somcp_delete_slide deletes it, '
-                . 'somcp_update_slider_settings the settings.',
+                . 'Read only; somcp_create_slide, somcp_update_slide, somcp_move_slide, somcp_set_slide_active '
+                . 'and somcp_delete_slide write slides, somcp_update_slider_settings the settings.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -148,7 +147,8 @@ class SomcpToolListSlides
 
     /**
      * The slides of the shop, every one the Slides list shows, those without
-     * a text in this language included.
+     * a text in this language included. Public: somcp_move_slide reorders
+     * the slides the list gives, in its order.
      *
      * @param int $idShop
      * @param int $idLang
@@ -157,7 +157,7 @@ class SomcpToolListSlides
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function slides(int $idShop, int $idLang, ?bool $active, ?int $idSlide = null): array
+    public static function slides(int $idShop, int $idLang, ?bool $active, ?int $idSlide = null): array
     {
         $query = new DbQuery();
         $query->select('s.`id_homeslider_slides`, s.`position`, s.`active`, l.`title`, l.`url`, l.`legend`, l.`description`, l.`image`');

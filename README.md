@@ -590,6 +590,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_slider_settings` | ✎ Change the home page slider settings | Module Manager › edit |
 | `somcp_set_slide_active` | ✎ Enable or disable a home page slide | Module Manager › edit |
 | `somcp_delete_slide` | ✎ Delete a home page slide | Module Manager › delete |
+| `somcp_move_slide` | ✎ Move a home page slide | Module Manager › edit |
 | `somcp_get_custom_text` | ● Get the custom text block | Module Manager › view |
 | `somcp_update_custom_text` | ✎ Change the custom text block | Module Manager › edit |
 | `somcp_get_social_links` | ● Get the social media links | Module Manager › view |

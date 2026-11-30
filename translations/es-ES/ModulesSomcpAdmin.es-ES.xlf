@@ -2517,6 +2517,11 @@
       <source>Change a home page slide</source>
       <target>Modificar una diapositiva de la página de inicio</target>
     </trans-unit>
+    <!-- Move a home page slide -->
+    <trans-unit id="6d6378ed4dde3a397f57e24c64d85026" resname="Move a home page slide">
+      <source>Move a home page slide</source>
+      <target>Mover una diapositiva de la página de inicio</target>
+    </trans-unit>
     <!-- Delete a home page slide -->
     <trans-unit id="77b2d5ad27bdcec8c77dde47e2661d91" resname="Delete a home page slide">
       <source>Delete a home page slide</source>

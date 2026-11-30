@@ -2006,6 +2006,10 @@ T = {
  "Modifier une diapositive de la page d'accueil",
  "Modificar una diapositiva de la página de inicio",
  "Eine Folie der Startseite ändern"),
+"Move a home page slide": (
+ "Déplacer une diapositive de la page d'accueil",
+ "Mover una diapositiva de la página de inicio",
+ "Eine Folie der Startseite verschieben"),
 "Delete a home page slide": (
  "Supprimer une diapositive de la page d'accueil",
  "Eliminar una diapositiva de la página de inicio",

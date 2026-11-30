@@ -1982,6 +1982,10 @@ T = {
  "Lire la bannière de la page d'accueil",
  "Leer el banner de la página de inicio",
  "Das Banner der Startseite lesen"),
+"List the reassurance blocks": (
+ "Lister les blocs de réassurance",
+ "Listar los bloques de confianza",
+ "Die Vertrauensblöcke auflisten"),
 "List the home page slides": (
  "Lister les diapositives de la page d'accueil",
  "Listar las diapositivas de la página de inicio",

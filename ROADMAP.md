@@ -47,8 +47,9 @@ merchant does it:
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page
   slider are read, added, changed, moved, enabled, disabled and deleted, and
-  its settings changed; next, the footer links, the newsletter block and the
-  like.
+  its settings changed, and the reassurance blocks of the product and cart
+  pages are read; next, changing those blocks, the footer links, the
+  newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

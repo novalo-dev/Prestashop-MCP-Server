@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**List the reassurance blocks.** The new tool somcp_list_reassurance_blocks
+reads the Customer Reassurance module as its configuration page shows it: an
+assistant can now see the blocks shown on the product and cart pages, with
+their title, description, redirection, icon or uploaded picture and whether
+they are activated, along with the positions of the Display tab and the
+colours of the Appearance tab.
+
 **Move a home page slide.** The new tool somcp_move_slide does what the drag
 and drop of the Slides list of the Image slider module does: an assistant can
 now change the order the home page carousel shows its slides in, without the

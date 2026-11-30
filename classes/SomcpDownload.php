@@ -84,6 +84,7 @@ class SomcpDownload
         'shop_logo' => ['reader' => 'somcp_get_theme'],
         'banner_image' => ['reader' => 'somcp_get_banner'],
         'slide_image' => ['reader' => 'somcp_list_slides'],
+        'reassurance_icon' => ['reader' => 'somcp_list_reassurance_blocks'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
     ];
 
@@ -709,6 +710,15 @@ class SomcpDownload
                 $shopTable = 'homeslider';
                 $shopKey = 'id_homeslider_slides';
                 break;
+            case 'reassurance_icon':
+                // The blocks of the Customer Reassurance module have no shop:
+                // every shop of the installation shows the same.
+                $file = self::reassuranceIcon($number);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                break;
             case 'translation_export':
                 // The name the module made when it kept the pack (keepExport()),
                 // checked before it becomes a path.
@@ -792,6 +802,36 @@ class SomcpDownload
             return null;
         }
         $path = _PS_MODULE_DIR_ . 'ps_imageslider/images/' . $file;
+
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * The picture uploaded for a block of the Customer Reassurance module
+     * (blockreassurance), or null when the block has none, the file is
+     * missing or the module is not installed. Here rather than in
+     * somcp_list_reassurance_blocks, since the file behind a reassurance_icon
+     * reference is found from it when the tool is not loaded.
+     *
+     * @param int $idBlock
+     *
+     * @return string|null
+     */
+    public static function reassuranceIcon(int $idBlock): ?string
+    {
+        // Without the module its tables may not exist.
+        if ($idBlock <= 0 || !Module::isInstalled('blockreassurance')) {
+            return null;
+        }
+        $value = Db::getInstance()->getValue(
+            'SELECT `custom_icon` FROM `' . _DB_PREFIX_ . 'psreassurance` WHERE `id_psreassurance` = ' . $idBlock
+        );
+        // basename() keeps a stored value inside the module's img_perso/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'blockreassurance/views/img/img_perso/' . $file;
 
         return is_file($path) ? $path : null;
     }

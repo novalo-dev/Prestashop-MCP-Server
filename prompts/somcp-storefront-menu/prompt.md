@@ -24,6 +24,7 @@ any time.
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
 - `somcp_update_social_links`
+- `somcp_list_reassurance_blocks`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -243,6 +244,19 @@ module's page, for the networks given only.
 It changes the link only, never its place in the menu. Moving or removing an
 entry, or deleting a custom link, is not available from these tools yet: point
 to **Modules > Module Manager > Main menu > Configure** for that.
+
+## Reading the reassurance blocks
+
+`somcp_list_reassurance_blocks` reads the **Customer Reassurance** module, the
+row of blocks (security, delivery, returns) shown on the product and cart pages.
+
+- Each block comes by `position` with its `id_block`, its switch `active`,
+  **Title**, **Description**, **Redirection** (`link_type`, `id_cms`, `url`),
+  its `icon` from the module's set or an uploaded `image`.
+- `settings` are the tabs **Display** and **Appearance**; `icons` lists the
+  names the picker **Modify icon** offers.
+- `shared_by_all_shops: true` means every shop shows the same blocks.
+  `module_active: false` means the storefront shows none of them.
 
 ## Reading the theme and the page layouts
 

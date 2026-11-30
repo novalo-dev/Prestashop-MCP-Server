@@ -7370,7 +7370,8 @@ photo or the file of a virtual product (`somcp_get_product`,
 `somcp_search_products`), a category image (`somcp_get_category`), a brand or
 supplier logo, an attribute texture, an order status icon, a carrier logo, a
 logo of the shop (`somcp_get_theme`), the home page banner
-(`somcp_get_banner`), a slide of the home page slider (`somcp_list_slides`), an attachment (`somcp_list_attachments`)
+(`somcp_get_banner`), a slide of the home page slider (`somcp_list_slides`), a picture of a
+reassurance block (`somcp_list_reassurance_blocks`), an attachment (`somcp_list_attachments`)
 - attached to the answer when it is 4 MiB or less, an image as an `image`
 block the client shows and the model sees, any other file as an embedded
 `resource`, and nothing else: no address is given beside it, so the assistant
@@ -10012,6 +10013,31 @@ Each address trimmed; `''` removes the network from the footer in that language;
 **Notes** - changes the storefront's footer: the assistant shows the addresses and asks first. Replayable. For each network given, the stored value of every language is read first (`SomcpToolGetSocialLinks::stored()`, an old value without languages taken as the value of each language), the languages given replaced, then `Configuration::updateValue('BLOCKSOCIAL_<NETWORK>', <per id_lang>, false, $idShopGroup, $idShop)` with the token's shop; then the template cache emptied as the module does (`_clearCache('*')`). Only the networks given are written, where **Save** writes every field of the page. Success logged `social_links_updated` with the network keys and ISO codes written, never the addresses.
 
 **Differences between 8.0.1 and 9.0.0** - `tiktok` and `discord` exist on 9.0.0 (2.3.2) only, refused on 8.0.1 by the rule above; nothing else differs.
+
+#### `somcp_list_reassurance_blocks`
+**State**: written · [issue #525](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/525)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
+
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, for the texts; refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+| `active` | boolean | no | `true` the activated blocks only (what the storefront shows), `false` the deactivated ones; every block when left out; read with `SomcpTool::statusFilter()`, `active: true or false` otherwise |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`blockreassurance` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the texts are in); `settings`, read for the token's shop (`Configuration::get($key, null, $idShopGroup, $idShop)`, `SomcpToolListReassuranceBlocks::setting()`): `header` (**Header position on all pages**: `above_header` for 2, `below_header` for 1, `none` otherwise, `PSR_HOOK_HEADER`), `footer` (**Footer position on all pages**: `above_footer`, `below_footer`, `none`, `PSR_HOOK_FOOTER`), `product_page` (**Specific position for product page**: `main_column` for exactly 1, the storefront's rule, `none` otherwise, `PSR_HOOK_PRODUCT`), `cart_page` (**Specific position for cart page**, the same, `PSR_HOOK_CHECKOUT`), `icon_color` (**Icon color**, `PSR_ICON_COLOR`) and `text_color` (**Text color**, `PSR_TEXT_COLOR`), as stored; `blocks[]`, sorted by `position` then `id_block`: `id_block` (`id_psreassurance`), `position`, `active` (the switch **Activated** / **Deactivated**), `title` (**Title**), `description` (**Description**), `link_type` (**Redirection**: `none` for 0 or `NULL`, `cms` for 1, `url` for 2), `id_cms` (the CMS page, as `somcp_list_cms_pages` gives it, `null` unless `cms`), `url` (the stored link of the language, the address the storefront opens), `icon` (the module's icon, `<set>/<name>` such as `pack2/security`, from the end of the stored path, whatever base URI it starts with; `null` when none), `image` (an uploaded picture: `SomcpDownload::offer('reassurance_icon', '<id_block>', $idShop)`, a `download_ref` for `somcp_download_file`, `null` without one), `image_width`, `image_height` (`getimagesize()`, `null` without a file or for an SVG); `count`, the blocks answered (the list is read whole); `icons`, the names the picker **Modify icon** offers, `<set>/<name>`, read from the installed module's `views/templates/admin/tabs/content/config_elements/reassurance_block.tpl` and kept when the file exists under `views/img/reassurance/` (36 on both test shops); `shared_by_all_shops`, `true` when the installation has more than one shop: the module's tables have no shop column, so every shop shows the same blocks. Not installed or not enabled: not an error, `module_active: false`, `settings` read all the same, `blocks` and `icons` empty when the module is not installed (its tables are read only when `Module::isInstalled()` says so).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages); a non-boolean `active` (`active: true or false`).
+
+**Notes** - read only, replayable. The query joins `psreassurance` and `psreassurance_lang` for `id_lang`, as the module's `ReassuranceActivity::getAllBlock()` does, never through the module's widget, which takes the context's language and builds addresses. The file of the kind `reassurance_icon` is found by `SomcpDownload::reassuranceIcon()`: the id is the block, the stored `custom_icon` taken through `basename()` under `modules/blockreassurance/views/img/img_perso/`. For the writes, the same file holds `block()` (one entry of `blocks`), `activity()` (the module's `ReassuranceActivity`, its class loaded as the module loads it), `icons()` and `clearCache()` (the cache of the widget template `blockreassurance.tpl`, which the module never empties itself, cleared as the core's `Module::_clearCache()` does, nothing when `PS_SMARTY_CLEAR_CACHE` is `never`).
+
+**Differences between 8.0.1 and 9.0.0** - the stored icon path carries the shop's base URI (`/modules/` on 8.0.1, `/ecommerce1/modules/` on 9.0.0), which the reading of `icon` ignores; module 5.1.1 on 8.0.1, 5.1.4 on 9.0.0; nothing else the read returns changes.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

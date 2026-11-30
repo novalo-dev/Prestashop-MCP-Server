@@ -1998,6 +1998,10 @@ T = {
  "Activer ou désactiver une diapositive de la page d'accueil",
  "Activar o desactivar una diapositiva de la página de inicio",
  "Eine Folie der Startseite aktivieren oder deaktivieren"),
+"Delete a home page slide": (
+ "Supprimer une diapositive de la page d'accueil",
+ "Eliminar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite löschen"),
 "Change the social media links": (
  "Modifier les liens des réseaux sociaux",
  "Modificar los enlaces de redes sociales",

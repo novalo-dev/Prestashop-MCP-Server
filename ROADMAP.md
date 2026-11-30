@@ -46,9 +46,9 @@ merchant does it:
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page
-  slider are read, enabled and disabled, and its settings changed; next,
-  adding, changing and removing its slides, the footer links, the newsletter
-  block and the like.
+  slider are read, enabled, disabled and deleted, and its settings changed;
+  next, adding, changing and moving its slides, the footer links, the
+  newsletter block and the like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Delete a home page slide.** The new tool somcp_delete_slide does what Delete
+does on a row of the Slides list of the Image slider module: an assistant can
+now remove a slide from the home page carousel for good, its texts and the
+pictures that were uploaded for it, without the back office; the slides after
+it move up one place. A slide another shop shows too is left alone, since
+deleting it would remove it from that shop as well.
+
 **Enable or disable a home page slide.** The new tool somcp_set_slide_active
 does what the status button of the Slides list of the Image slider module
 does: an assistant can now take a slide off the home page, or put it back,

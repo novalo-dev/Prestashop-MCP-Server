@@ -2507,6 +2507,11 @@
       <source>Enable or disable a home page slide</source>
       <target>Activar o desactivar una diapositiva de la página de inicio</target>
     </trans-unit>
+    <!-- Delete a home page slide -->
+    <trans-unit id="77b2d5ad27bdcec8c77dde47e2661d91" resname="Delete a home page slide">
+      <source>Delete a home page slide</source>
+      <target>Eliminar una diapositiva de la página de inicio</target>
+    </trans-unit>
     <!-- Change the social media links -->
     <trans-unit id="6a3cbca2e4772ae3ffffc5342f1ffdfb" resname="Change the social media links">
       <source>Change the social media links</source>

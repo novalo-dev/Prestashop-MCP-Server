@@ -5247,6 +5247,55 @@ if ($listSlides !== null && $setSlideActive !== null && isset($sliderCall)) {
     }
 }
 
+// A slide deleted (#520): the JSON scenario never deletes a demo slide, so a
+// slide without a picture is added by SQL after the demo ones, deleted, and
+// the demo slides checked in their places. Its rows are removed in a finally
+// should the delete have failed.
+$deleteSlide = $registry->get('somcp_delete_slide');
+if ($listSlides !== null && $deleteSlide !== null && isset($sliderCall)) {
+    $db = Db::getInstance();
+    $idTestSlide = 0;
+    try {
+        if ($db->insert('homeslider_slides', ['position' => 4, 'active' => 1])) {
+            $idTestSlide = (int) $db->Insert_ID();
+            foreach (Language::getLanguages(false) as $language) {
+                $db->insert('homeslider_slides_lang', [
+                    'id_homeslider_slides' => $idTestSlide,
+                    'id_lang' => (int) $language['id_lang'],
+                    'title' => 'Test slide',
+                    'description' => '',
+                    'legend' => '',
+                    'url' => '',
+                    'image' => '',
+                ]);
+            }
+            $db->insert('homeslider', ['id_homeslider_slides' => $idTestSlide, 'id_shop' => (int) $context->shop->id]);
+        }
+        $calls += 2;
+        [$result, $deleted] = $sliderCall($deleteSlide, ['id_slide' => $idTestSlide]);
+        [, $left] = $sliderCall($listSlides, []);
+        $positions = [];
+        foreach ($left['slides'] ?? [] as $row) {
+            $positions[(int) $row['id_slide']] = (int) $row['position'];
+        }
+        if ($idTestSlide === 0 || !empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+            || ($deleted['id_slide'] ?? null) !== $idTestSlide || ($deleted['count'] ?? null) !== 3
+            || $positions !== [1 => 1, 2 => 2, 3 => 3]) {
+            $failures[] = 'somcp_delete_slide (a slide added after the demo ones): expected it deleted and the demo slides in their places - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_slide (a slide added after the demo ones, the demo slides in their places)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idTestSlide > 0) {
+            $db->delete('homeslider', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides', 'id_homeslider_slides = ' . $idTestSlide);
+        }
+    }
+}
+
 // The banner changed and put back (#512): the JSON scenario cannot send an
 // image nor read the files it leaves. The read is given back unchanged, then a
 // PNG made here is written in English alone: the other languages keep their

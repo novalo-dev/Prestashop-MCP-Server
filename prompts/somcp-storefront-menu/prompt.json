@@ -15,6 +15,7 @@
     "somcp_list_slides",
     "somcp_update_slider_settings",
     "somcp_set_slide_active",
+    "somcp_delete_slide",
     "somcp_get_custom_text",
     "somcp_update_custom_text",
     "somcp_get_social_links",

@@ -9739,7 +9739,7 @@ The fields the read works out (`module_active`, `image_width`, `image_height`, `
 
 **Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
 
-**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`.
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`.
 
 **Parameters**
 
@@ -9808,6 +9808,30 @@ The button flips the state; the tool takes the state wanted, as `somcp_set_manuf
 **Notes** - changes the storefront's home page: the assistant says which slide and asks first. Replayable: the same state again changes nothing. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`, the row the list gives for the token's shop, `null` when the shop does not show it). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide`): `active` set, `setFieldsToUpdate(['active' => true])` so the texts as loaded are not written back over a change made since, `update()`, then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). `active` is one column of `homeslider_slides` for every shop that shows the slide, as in the back office. Success logged `slide_status_changed` with the identifier and the new state.
 
 **Differences between 8.0.1 and 9.0.0** - none in what the button does (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_delete_slide`
+**State**: written · [issue #520](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/520)
+**Nature**: `acts(DELETE, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes one slide of the **Image slider** module (`ps_imageslider`), what **Delete** does on a row of its **Slides list** (**Modules > Module Manager**, **Configure**): the slide, its texts and its pictures; the slides after it move up one position.
+
+**Do not use for** - hiding a slide while keeping it (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`); the settings of the carousel (→ `somcp_update_slider_settings`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')`; a slide another shop shows too (`shared: true` in the read): `id_slide: this slide is shown by another shop too, and deleting it would remove it there - delete it from the back office, which removes it from every shop` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_slide`, `slide` (the row of `somcp_list_slides` as it was, in the shop default language, without `image`, whose file is gone and whose `download_ref` no longer answers), `count` (the slides the shop has left, `SomcpToolListSlides::count()`).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` as above; an unknown argument. A failed delete: `The slide could not be deleted: <reason>. Read the slides with somcp_list_slides before calling again.`, logged `slide_delete_failed`.
+
+**Notes** - cannot be undone (a picture that was uploaded is removed): the assistant shows the slide and asks first. Not replayable: called again, the slide is unknown. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`), then deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide::delete()`): the picture of each language removed from `modules/ps_imageslider/images/` except the demo files (a name holding `sample`), every slide of the shop placed after it moved up one position, its `homeslider` rows, then its `homeslider_slides` and `homeslider_slides_lang` rows; then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). A slide another shop shows too is refused: the module would remove it from every shop, which this tool never does from the token of one shop, as `somcp_delete_theme`. Success logged `slide_deleted` with the identifier only.
+
+**Differences between 8.0.1 and 9.0.0** - none in what **Delete** does (`ps_imageslider` 3.1.1 and 3.2.1).
 
 #### `somcp_get_custom_text`
 **State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)

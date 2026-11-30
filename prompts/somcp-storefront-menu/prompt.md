@@ -16,6 +16,7 @@ any time.
 - `somcp_list_slides`
 - `somcp_update_slider_settings`
 - `somcp_set_slide_active`
+- `somcp_delete_slide`
 - `somcp_get_custom_text`
 - `somcp_update_custom_text`
 - `somcp_get_social_links`
@@ -160,6 +161,14 @@ page.
 - A `warning` means another shop shows the slide too and changes as well.
 - Tell the merchant which slide and ask before calling. `changed: false` means
   it was already in that state: say so rather than calling again.
+
+`somcp_delete_slide` deletes one slide, as **Delete** on the **Slides list**:
+its texts and uploaded pictures go with it, and the slides after it move up.
+
+- Give `id_slide` from `somcp_list_slides`. To take a slide off the home page
+  but keep it, use `somcp_set_slide_active` instead.
+- It cannot be undone: show the merchant the slide and ask before calling. A
+  slide another shop shows too is refused: it is deleted from the back office.
 
 ## Reading the custom text block
 

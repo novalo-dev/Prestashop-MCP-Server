@@ -52,13 +52,13 @@ class SomcpToolListSlides
         return new SomcpTool(
             'somcp_list_slides',
             Somcp::t('List the home page slides'),
-            'Reads the Image slider module (ps_imageslider), the carousel at the top of the home page, as its '
-                . 'configuration page shows it, in one language (the shop default when left out): settings (Speed, '
+            'Reads the Image slider module (ps_imageslider), the home page carousel, as its configuration page '
+                . 'shows it, in one language (the shop default when left out): settings (Speed, '
                 . 'Pause on hover, Loop forever) and every slide of the shop by position, with id_slide, Enabled, '
                 . 'Title, Target URL and the address the storefront opens, Caption, Description and Image (a '
-                . 'download_ref for somcp_download_file, with its size). Tells when the module is not installed '
-                . 'or not enabled. Read only; somcp_update_slider_settings changes the settings, '
-                . 'somcp_set_slide_active enables or disables a slide.',
+                . 'download_ref for somcp_download_file, with its size). Tells when the module is not enabled. '
+                . 'Read only; somcp_update_slider_settings changes the settings, '
+                . 'somcp_set_slide_active enables or disables a slide, somcp_delete_slide deletes one.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -216,6 +216,28 @@ class SomcpToolListSlides
         }
 
         return self::slides($idShop, $idLang, null, $idSlide)[0] ?? null;
+    }
+
+    /**
+     * How many slides the shop shows, by the join of the list, so a delete
+     * answers the count the read would give next.
+     *
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function count(int $idShop): int
+    {
+        if (!Module::isInstalled(self::MODULE)) {
+            return 0;
+        }
+        $query = new DbQuery();
+        $query->select('COUNT(*)');
+        $query->from('homeslider', 'h');
+        $query->innerJoin('homeslider_slides', 's', 's.`id_homeslider_slides` = h.`id_homeslider_slides`');
+        $query->where('h.`id_shop` = ' . (int) $idShop);
+
+        return (int) Db::getInstance()->getValue($query);
     }
 
     /**

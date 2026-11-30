@@ -1990,6 +1990,10 @@ T = {
  "Supprimer un bloc de réassurance",
  "Eliminar un bloque de confianza",
  "Einen Vertrauensblock löschen"),
+"Move a reassurance block": (
+ "Déplacer un bloc de réassurance",
+ "Mover un bloque de confianza",
+ "Einen Vertrauensblock verschieben"),
 "Change the reassurance display": (
  "Modifier l'affichage de la réassurance",
  "Cambiar la visualización de los bloques de confianza",

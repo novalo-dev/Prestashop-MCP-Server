@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Move a reassurance block.** The new tool somcp_move_reassurance_block
+does what the drag and drop of the Position column does on the blocks of the
+Customer Reassurance module: an assistant can now change the order of the
+blocks of the product and cart pages, without the back office. Asking for the
+place a block already has changes nothing.
+
 **Delete a reassurance block.** The new tool
 somcp_delete_reassurance_block does what Delete does on a block of the
 Customer Reassurance module: an assistant can now remove a block of the

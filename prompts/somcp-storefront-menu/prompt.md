@@ -28,6 +28,7 @@ any time.
 - `somcp_update_reassurance_settings`
 - `somcp_set_reassurance_block_active`
 - `somcp_delete_reassurance_block`
+- `somcp_move_reassurance_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -290,6 +291,15 @@ picture, as **Delete** on the panel **Block Content**. It cannot be undone.
   `somcp_set_reassurance_block_active` instead.
 - It is refused when the installation has several shops, which all show the
   same blocks: the merchant deletes it from the back office then.
+
+`somcp_move_reassurance_block` moves one block to another place in the row,
+as the drag and drop of the panel **Block Content**: `position` 1 is the first
+block shown.
+
+- Show the merchant the new order and ask before calling; asking for the
+  place the block already has changes nothing.
+- A `warning` means every shop of the installation shows the same blocks, so
+  the new order shows on all of them.
 
 ## Reading the theme and the page layouts
 

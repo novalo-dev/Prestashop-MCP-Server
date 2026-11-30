@@ -599,6 +599,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_reassurance_settings` | ✎ Change the reassurance display | Module Manager › edit |
 | `somcp_set_reassurance_block_active` | ✎ Show or hide a reassurance block | Module Manager › edit |
 | `somcp_delete_reassurance_block` | ✎ Delete a reassurance block | Module Manager › delete |
+| `somcp_move_reassurance_block` | ✎ Move a reassurance block | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |

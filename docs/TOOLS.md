@@ -10020,7 +10020,7 @@ Each address trimmed; `''` removes the network from the footer in that language;
 
 **Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
 
-**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`.
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`; to change the order use `somcp_move_reassurance_block`.
 
 **Parameters**
 
@@ -10116,6 +10116,31 @@ Refused as well when `shared_by_all_shops` is true: `id_block: the reassurance b
 **Notes** - changes the storefront and cannot be undone: the assistant shows the block and asks first. Not replayable: a second call answers that the block does not exist. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`, whose `delete()` removes the row and its language rows), as `AdminBlockListingController::displayAjaxDeleteBlock()` does; then the uploaded picture, found by `SomcpDownload::reassuranceIcon()` (`basename()` of `custom_icon` under `modules/blockreassurance/views/img/img_perso/`), removed when no block left names the same file; a picture of the module's own set (`icon`) is never removed; positions left as they are; then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's Delete never does. Success logged `reassurance_block_deleted` with the identifier.
 
 **Differences between 8.0.1 and 9.0.0** - how the module finds the picture to remove (8.0.1 by the stored `custom_icon` path from the shop root, 9.0.0 by its `basename()` under `img_perso/`); the tool uses one rule (`basename()`) on both.
+
+#### `somcp_move_reassurance_block`
+**State**: written · [issue #529](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/529)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one block of the **Customer Reassurance** module (`blockreassurance`) to another place in the row, what the drag and drop of the column **Position** of the panel **Block Content** does (**Modules > Module Manager**, **Configure**).
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); showing or hiding a block (→ `somcp_set_reassurance_block_active`); a home page slide (→ `somcp_move_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `position` | **Position** | integer | yes | the place wanted, 1 for the first, the `position` the read answers, as `somcp_move_slide` takes it; missing: `position: required`; outside 1 to the number of blocks: `position: an integer from 1 to <n>, the module having <n> blocks` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `blocks[]` (`id_block`, `position`, `title` in the shop default language, read again after a write), and `warning` when `shared_by_all_shops` is true: `The reassurance blocks are the same on every shop of this installation: the new order shows on all of them.` Already in place with the blocks numbered 1 to n: `changed: false` and `reason`: `The block is already at that place. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` and `position` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be moved. Nothing was changed.` A failed write: `The blocks could not be moved: <block>. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_move_failed`.
+
+**Notes** - changes the storefront; replayable. The blocks are the read's, in its order (`SomcpToolListReassuranceBlocks::blocks()`, `position` then `id_block`); the block is taken out and put back at `position`, and every block whose number changes is written inside `SomcpToolCreateProduct::asEmployee()` as `AdminBlockListingController::displayAjaxUpdatePosition()` does, the object having no method for it: `Db::getInstance()->update('psreassurance', ['position' => <n>], 'id_psreassurance = <id>')`, the only direct write of this tool, numbering from 1, which also closes the gaps a delete leaves. Then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Success logged `reassurance_block_moved` with the identifier, the old and the new place.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same method and column on both (module 5.1.1 and 5.1.4).
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

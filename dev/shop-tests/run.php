@@ -5711,6 +5711,35 @@ if ($listReassurance !== null && $setReassuranceActive !== null && Module::isEna
     }
 }
 
+// A reassurance block moved and put back (#529): the JSON scenario cannot
+// read a write back nor put the demo order back, so block 1 is moved to the
+// third place, the list read again, and the block put back first in a
+// finally.
+$moveReassurance = $registry->get('somcp_move_reassurance_block');
+if ($listReassurance !== null && $moveReassurance !== null && isset($blockCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 3]);
+        [, $reordered] = $blockCall($listReassurance, []);
+        $readOrder = array_map('intval', array_column(is_array($reordered['blocks'] ?? null) ? $reordered['blocks'] : [], 'id_block'));
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true
+            || array_map('intval', array_column(is_array($moved['blocks'] ?? null) ? $moved['blocks'] : [], 'id_block')) !== [2, 3, 1]
+            || $readOrder !== [2, 3, 1]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 moved third): expected the order 2, 3, 1 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_reassurance_block (block 1 moved third, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 1]);
+        if (array_map('intval', array_column(is_array($back['blocks'] ?? null) ? $back['blocks'] : [], 'id_block')) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 put back first): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
 // The custom text block changed (#508): the JSON scenario cannot give a read
 // back nor put the demo text back, so the read is given back unchanged, a text
 // is written and read again, and the demo text is written back in a finally.

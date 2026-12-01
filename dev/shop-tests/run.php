@@ -5064,6 +5064,77 @@ if ($moveModulePosition !== null) {
     }
 }
 
+// A module unhooked (#555): the JSON scenario cannot put a module back on its
+// hook. ps_banner is taken off displayHome and checked gone, then hooked again
+// for the shop and moved back to its place, so the demo keeps its home page.
+$unhookModule = $registry->get('somcp_unhook_module');
+if ($unhookModule !== null && $moveModulePosition !== null) {
+    $calls += 1;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+    $place = 0;
+    foreach ($home !== null ? $home['modules'] : [] as $entry) {
+        if ((string) $entry['name'] === 'ps_banner') {
+            $place = (int) $entry['position'];
+        }
+    }
+    if ($place === 0) {
+        $failures[] = 'somcp_unhook_module: ps_banner is not on displayHome on the demo shop';
+    } else {
+        $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+            $result = $tool->call($arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $tool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '') . "\n";
+            }
+
+            return [$result, $text];
+        };
+        try {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $unhookModule): array {
+                return $toolCall($unhookModule, ['hook' => 'displayHome', 'module' => 'ps_banner']);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            $left = $after !== null ? array_column($after['modules'], 'name') : [];
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || in_array('ps_banner', $left, true)) {
+                $failures[] = 'somcp_unhook_module (ps_banner off displayHome): expected it gone - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unhook_module (a module taken off its hook)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_unhook_module (a module taken off its hook): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            // The test's own cleanup: hooked again for this shop, which puts it
+            // last, then moved back to its place.
+            $banner = Module::getInstanceByName('ps_banner');
+            $again = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($banner instanceof Module && ($again === null || !in_array('ps_banner', array_column($again['modules'], 'name'), true))) {
+                $banner->registerHook('displayHome', [$idShopTest]);
+                Cache::clean('hook_module_list');
+            }
+            $asMcp(static function () use ($toolCall, $moveModulePosition, $place): array {
+                return $toolCall($moveModulePosition, ['hook' => 'displayHome', 'module' => 'ps_banner', 'position' => $place]);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($back === null || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_unhook_module (ps_banner put back): expected the demo order of displayHome again';
+            }
+        }
+    }
+}
+
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with

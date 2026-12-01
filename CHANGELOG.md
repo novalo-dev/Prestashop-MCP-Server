@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Unhook a module.** The new tool somcp_unhook_module does what Unhook does
+on a module's row of Design > Positions: an assistant can now take a block off
+one place of the storefront, for example the banner of the home page, for
+this shop only. The module stays installed and enabled.
+
 **Move a module in a hook.** The new tool somcp_move_module_position does what
 dragging a module within a hook does on Design > Positions: an assistant can
 now put the slider above or below the featured products of the home page, or

@@ -2452,6 +2452,11 @@
       <source>Change the newsletter settings</source>
       <target>Modifier les réglages de la newsletter</target>
     </trans-unit>
+    <!-- Unhook a module -->
+    <trans-unit id="51557cf0c5a7a0c1dfd4d2d80c9c0af1" resname="Unhook a module">
+      <source>Unhook a module</source>
+      <target>Décrocher un module</target>
+    </trans-unit>
     <!-- Move a module in a hook -->
     <trans-unit id="4373cb4da2bfdbd4bfd49ae89bb93014" resname="Move a module in a hook">
       <source>Move a module in a hook</source>

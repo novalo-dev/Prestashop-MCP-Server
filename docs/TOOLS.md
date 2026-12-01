@@ -10670,8 +10670,9 @@ only.
 
 **Do not use for** - the modules themselves, installed or not (→
 `somcp_list_modules`); the settings of one block (→ its own tool); moving a
-module within a hook (→ `somcp_move_module_position`). Hooking, unhooking a
-module and the status of a hook come in their own issues.
+module within a hook (→ `somcp_move_module_position`); unhooking a module (→
+`somcp_unhook_module`). Hooking a module and the status of a hook come in
+their own issues.
 
 **Parameters**
 
@@ -10689,7 +10690,7 @@ read whole: no page.
 
 - `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
 - `count`: the hooks answered;
-- `next`: `Change the order of a hook with somcp_move_module_position; hook or unhook a module from Design > Positions.`
+- `next`: `Change the order of a hook with somcp_move_module_position; unhook a module with somcp_unhook_module; hook a module from Design > Positions.`
 
 The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
 answers one entry of `hooks`, for the writes.
@@ -10714,8 +10715,8 @@ of a hook show on the storefront (for example the slider above or below the
 featured products on the home page).
 
 **Do not use for** - reading the positions (→ `somcp_list_module_positions`);
-hooking or unhooking a module, its exceptions and the status of a hook, which
-come in their own issues.
+unhooking a module (→ `somcp_unhook_module`); hooking a module, its exceptions
+and the status of a hook, which come in their own issues.
 
 **Parameters**
 
@@ -10756,6 +10757,59 @@ and ask first. Replayable.
 
 **Differences between 8.0.1 and 9.0.0** - none in the code. `displayHome`
 holds `ps_imageslider` 1 to `ps_bestsellers` 7 on both demo shops.
+
+#### `somcp_unhook_module`
+**State**: written · [issue #555](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/555)
+**Nature**: `acts(DELETE, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - takes one module off one hook on **Design > Positions**, what
+**Unhook** of a module's row does: its block no longer shows at that place of
+the storefront, the module itself stays installed and enabled.
+
+**Do not use for** - reading the positions (→ `somcp_list_module_positions`);
+moving a module within a hook (→ `somcp_move_module_position`); uninstalling
+or disabling a module (→ the module tools).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')`; not positionable (`Hook::isDisplayHookName()` false): `hook: <name> is not a place of the storefront - only the positionable hooks are changed here` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; a module not on this hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+
+Given by name, as `somcp_move_module_position`. Only the positionable hooks,
+those **Display non-positionable hooks** hides: the screen allows the others,
+but an action hook is how a module works (its orders, its payments, its
+e-mails), not where a block shows, and taking a module off one silently
+breaks it.
+
+**Writing** - through `SomcpToolCreateProduct::asEmployee()`:
+`Module::getInstanceById()`, then `$module->unregisterHook($idHook,
+[$idShop])` and `$module->unregisterExceptions($idHook, [$idShop])` for the
+**token's shop** only (the bulk form of the legacy page passes no shop and
+unhooks every shop: not followed), then `Cache::clean('hook_module_list')`.
+`Hook::unregisterHook()` runs `actionModuleUnRegisterHookBefore` / `After`
+and numbers the remaining modules again. Either returning false: `The module
+could not be taken off the hook. Read the hook with
+somcp_list_module_positions before calling again.`, logged
+`module_unhook_failed`; success logged `module_unhooked` with the hook and the
+module. Not replayable: called again, it is refused as not on the hook.
+
+**Returns** - `changed: true`, `hook`, `module`, `modules`: the modules left
+on the hook with their positions, each `name`, `display_name`, `position`
+(from `SomcpToolListModulePositions::hook()`, `[]` when none), and `warning`
+when the installation has several shops: `The module stays on this hook in
+the other shops.`
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once; any other key through `SomcpTool::unknownFields()`.
+
+**Notes** - the storefront changes at once: show the merchant what disappears
+from which page and ask first. To put it back: hook it again, then
+`somcp_move_module_position`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. `displayHome`
+holds `ps_banner` at position 3 on both demo shops.
 
 #### `somcp_update_theme_setting`
 **State**: written · [issue #33](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/33)

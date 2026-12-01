@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the hook and the module are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "hook: required", "module: required"]},
+    {"why": "a hook the shop does not have is refused, naming the read", "arguments": {"hook": "displayNope", "module": "ps_banner"}, "expect": "error", "contains": ["hook: no hook of this shop has the name displayNope - find it with somcp_list_module_positions"]},
+    {"why": "a module not on the hook is refused", "arguments": {"hook": "displayHome", "module": "ps_linklist"}, "expect": "error", "contains": ["module: ps_linklist is not on displayHome - see somcp_list_module_positions"]},
+    {"why": "a hook that is not a place of the storefront is refused", "arguments": {"hook": "actionAdminControllerSetMedia", "module": "blockwishlist"}, "expect": "error", "contains": ["hook: actionAdminControllerSetMedia is not a place of the storefront - only the positionable hooks are changed here"]},
+    {"why": "an id_module is not a field of this tool", "arguments": {"id_module": 1, "hook": "displayHome", "module": "ps_banner"}, "expect": "error", "contains": ["- id_module: not a field of this tool"]}
+  ]
+}

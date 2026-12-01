@@ -133,7 +133,7 @@ class SomcpToolListModulePositions
         return SomcpTool::json([
             'hooks' => $hooks,
             'count' => count($hooks),
-            'next' => 'Change the order of a hook with somcp_move_module_position; hook or unhook a module from Design > Positions.',
+            'next' => 'Change the order of a hook with somcp_move_module_position; unhook a module with somcp_unhook_module; hook a module from Design > Positions.',
         ]);
     }
 

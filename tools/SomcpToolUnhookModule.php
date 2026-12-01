@@ -52,7 +52,7 @@ class SomcpToolUnhookModule
                 . 'that place of the storefront, the module stays installed and enabled. hook and module are the name '
                 . 'and modules[].name somcp_list_module_positions answers; positionable hooks only, this shop only. '
                 . 'Answers the modules left on the hook. Changes the storefront at once: tell the merchant what '
-                . 'disappears and ask before calling.',
+                . 'disappears and ask before calling. Put it back with somcp_hook_module.',
             [
                 'type' => 'object',
                 'properties' => [

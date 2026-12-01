@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Hook a module.** The new tool somcp_hook_module does what Transplant a
+module does on Design > Positions: an assistant can now show a module's block
+at another place of the storefront, for this shop only, last of that place and
+hidden on the pages given, and put back a block taken off.
+
 **Unhook a module.** The new tool somcp_unhook_module does what Unhook does
 on a module's row of Design > Positions: an assistant can now take a block off
 one place of the storefront, for example the banner of the home page, for

@@ -55,8 +55,9 @@ merchant does it:
   block are read and changed, and the link blocks of the footer are read,
   added, changed, moved and deleted, and the settings of the newsletter
   block are read and changed, and the module positions of **Design >
-  Positions** are read, a module is moved within its hook and unhooked;
-  next, hooking the modules there, and the other blocks of the theme.
+  Positions** are read, a module is hooked, moved within its hook and
+  unhooked; next, the exceptions of a hooked module, and the other blocks of
+  the theme.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

@@ -1954,6 +1954,10 @@ T = {
  "Modifier les réglages de la newsletter",
  "Cambiar los ajustes del boletín",
  "Newsletter-Einstellungen ändern"),
+"Hook a module": (
+ "Greffer un module",
+ "Enganchar un módulo",
+ "Ein Modul einhängen"),
 "Unhook a module": (
  "Décrocher un module",
  "Desenganchar un módulo",

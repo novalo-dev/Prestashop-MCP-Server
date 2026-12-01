@@ -5135,6 +5135,67 @@ if ($unhookModule !== null && $moveModulePosition !== null) {
     }
 }
 
+// A module hooked (#556): the JSON scenario cannot take a module off again.
+// ps_linklist, not on displayHome in the demo, is hooked there hidden on the
+// home page, checked last with that exception, then taken off with
+// somcp_unhook_module, so the demo keeps its home page.
+$hookModule = $registry->get('somcp_hook_module');
+if ($hookModule !== null && $unhookModule !== null) {
+    $calls += 2;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+    if ($home === null || in_array('ps_linklist', array_column($home['modules'], 'name'), true)) {
+        $failures[] = 'somcp_hook_module: displayHome is empty or already holds ps_linklist on the demo shop';
+    } else {
+        $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+            $result = $tool->call($arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $tool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '') . "\n";
+            }
+
+            return [$result, $text];
+        };
+        try {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $hookModule): array {
+                return $toolCall($hookModule, ['module' => 'ps_linklist', 'hook' => 'displayHome', 'exceptions' => ['index', ' index ', '']]);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            $last = $after !== null ? end($after['modules']) : false;
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || !is_array($last)
+                || (string) $last['name'] !== 'ps_linklist' || $last['exceptions'] !== ['index']) {
+                $failures[] = 'somcp_hook_module (ps_linklist on displayHome): expected it last, hidden on index - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_hook_module (a module hooked with an exception)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_hook_module (a module hooked): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $unhookModule): array {
+                return $toolCall($unhookModule, ['hook' => 'displayHome', 'module' => 'ps_linklist']);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($back === null || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_hook_module (ps_linklist taken off): expected the demo order of displayHome again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_hook_module (the module taken off again)');
+            }
+        }
+    }
+}
+
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with

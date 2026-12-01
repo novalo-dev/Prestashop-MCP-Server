@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the module and the hook are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "module: required", "hook: required"]},
+    {"why": "a module the shop does not have is refused, naming the module list", "arguments": {"module": "nope", "hook": "displayHome"}, "expect": "error", "contains": ["module: no module of this shop has the name nope - find it with somcp_list_modules"]},
+    {"why": "a module already on the hook is refused with the page's words", "arguments": {"module": "ps_banner", "hook": "displayHome"}, "expect": "error", "contains": ["hook: This module has already been transplanted to this hook."]},
+    {"why": "a hook that is not a place of the storefront is refused", "arguments": {"module": "ps_banner", "hook": "actionAdminControllerSetMedia"}, "expect": "error", "contains": ["hook: actionAdminControllerSetMedia is not a place of the storefront - only the positionable hooks are changed here"]},
+    {"why": "a page name that is not a file name is refused with the page's words", "arguments": {"module": "ps_linklist", "hook": "displayHome", "exceptions": ["a/b"]}, "expect": "error", "contains": ["exceptions: No valid value for field exceptions has been defined."]},
+    {"why": "an id_hook is not a field of this tool", "arguments": {"id_hook": 1, "module": "ps_linklist", "hook": "displayHome"}, "expect": "error", "contains": ["- id_hook: not a field of this tool"]}
+  ]
+}

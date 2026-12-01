@@ -49,6 +49,7 @@ any time.
 - `somcp_get_theme`
 - `somcp_list_module_positions`
 - `somcp_move_module_position`
+- `somcp_hook_module`
 - `somcp_unhook_module`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -459,8 +460,6 @@ them.
   hook name; only the positionable hooks, those whose name starts with
   `display`, unless `all_hooks` is true.
 - `exceptions` lists the pages a module is hidden on in that hook.
-- Hooking a module is not available from these tools: point to
-  **Design > Positions** for that.
 
 `somcp_move_module_position` moves one module within a hook, as dragging it
 in the hook's list: `hook` and `module` are the names the read answers,
@@ -478,6 +477,18 @@ row: `hook` and `module` are the names the read answers.
   stays installed and enabled.
 - Only the positionable hooks, and only this shop: with several shops, the
   module stays on the hook in the others.
+
+`somcp_hook_module` hooks one module on one hook, as **Transplant a module**:
+`module` is the name `somcp_list_modules` answers, `hook` the name the
+positions read answers, `exceptions` the pages the block is hidden on.
+
+- The block shows at once, last of the hook: tell the merchant where it will
+  appear and ask before calling; reorder it then with
+  `somcp_move_module_position`.
+- Only the positionable hooks, and only this shop. A module disabled on the
+  shop is hooked but shows nothing until it is enabled.
+- A module already on the hook is refused: to put a block back where it was,
+  hook it, then move it.
 
 ## Changing the logos
 

@@ -19,67 +19,83 @@
    a white panel, one accent colour, line icons. Every rule is scoped to the
    chat's own ids so nothing leaks onto the page around it. */
 
-/* The header link, printed by the displayBackOfficeTop hook: a soft button in
-   the module's colours, so it is found at a glance among the grey links of the
-   header, turning solid while the chat is open so the state shows. */
+/* The header link, printed by the displayBackOfficeTop hook: a soft blue
+   button, the accent of the chat, so it is found at a glance among the grey
+   links of the header, turning solid while the chat is open so the state
+   shows. Other modules restyle the links of the header - PrestaShop Edition
+   Basic paints them grey on PrestaShop 8, with two ids and !important - so
+   the button is named through three ids and every property of its look is
+   held with !important: it stays the same whatever the shop runs. */
 #somcp-chat-component {
     display: flex;
     align-items: center;
     margin: 0 8px;
 }
 
-#somcp-chat-button.somcp-header-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 30px;
-    padding: 0 12px;
-    border-radius: 6px;
-    background: #fbeee9;
-    box-shadow: inset 0 0 0 1px #f0cfc4;
-    color: #d55d3e;
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1;
-    text-decoration: none;
-    white-space: nowrap;
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    height: 32px !important;
+    margin: 0 !important;
+    padding: 0 12px !important;
+    border: 0 !important;
+    border-radius: 6px !important;
+    background: #e8eefd !important;
+    box-shadow: inset 0 0 0 1px #c7d4fb !important;
+    color: #2f5bea !important;
+    opacity: 1 !important;
+    filter: none !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
     cursor: pointer;
 }
 
 /* A click leaves no ring and no lasting colour, as on "View my shop": the
    focus is marked only when it comes from the keyboard. */
-#somcp-chat-button.somcp-header-link:hover,
-#somcp-chat-button.somcp-header-link:focus-visible {
-    background: #f8e0d7;
-    color: #c04e31;
-    text-decoration: none;
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:hover,
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:focus-visible {
+    background: #dbe4fc !important;
+    color: #1e3fb0 !important;
 }
 
-#somcp-chat-button.somcp-header-link[aria-expanded="true"] {
-    background: #d55d3e;
-    box-shadow: none;
-    color: #fff;
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"] {
+    background: #2f5bea !important;
+    box-shadow: none !important;
+    color: #fff !important;
 }
 
-#somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
-    background: #c04e31;
-    color: #fff;
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
+    background: #1e3fb0 !important;
+    color: #fff !important;
 }
 
-#somcp-chat-button.somcp-header-link:focus,
-#somcp-chat-button.somcp-header-link:active {
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:focus,
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:active {
     outline: 0;
-    box-shadow: none;
-    text-decoration: none;
+    text-decoration: none !important;
 }
 
-#somcp-chat-button.somcp-header-link:focus-visible {
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:focus-visible {
     outline: 1px solid currentColor;
     outline-offset: 2px;
 }
 
-#somcp-chat-button.somcp-header-link .material-icons {
-    font-size: 1.25rem;
+/* The spark of the chat's own title, drawn by the chat script. */
+#somcp-chat-button .somcp-chat-icon,
+#somcp-chat-button .somcp-chat-icon svg {
+    display: block;
+    flex: none;
+    width: 22px;
+    height: 22px;
+}
+
+#header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link span {
+    color: inherit !important;
 }
 
 #somcp-chat-button.somcp-floating {
@@ -95,15 +111,36 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: #fbeee9;
-    color: #d55d3e;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+    background: #e8eefd;
+    color: #2f5bea;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2), inset 0 0 0 1px #c7d4fb;
     cursor: pointer;
 }
 
 #somcp-chat-button.somcp-floating[aria-expanded="true"] {
-    background: #d55d3e;
+    background: #2f5bea;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
     color: #fff;
+}
+
+/* On a phone the header has no room for a word: the button is its icon,
+   centred in a square, and the word stays for screen readers. */
+@media (max-width: 767px) {
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link {
+        gap: 0 !important;
+        width: 38px !important;
+        height: 38px !important;
+        padding: 0 !important;
+    }
+
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link span:not(.somcp-chat-icon) {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        overflow: hidden !important;
+        clip: rect(0 0 0 0) !important;
+        white-space: nowrap !important;
+    }
 }
 
 #somcp-chat {
@@ -1534,4 +1571,45 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+/* On a phone the chat is the whole screen as soon as it opens: a window
+   with margins left a strip of page nobody could use, and enlarging it
+   meant nothing there, so its button is gone. Written last, so it outweighs
+   the enlarged panel's own sizes. */
+@media (max-width: 767px) {
+    #somcp-chat,
+    #somcp-chat.somcp-chat-wide {
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        height: 100dvh;
+        max-height: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+    }
+
+    /* Enlarged on a computer and remembered, the panel keeps its usual
+       margins on a phone. */
+    #somcp-chat.somcp-chat-wide .somcp-chat-body {
+        padding: 20px 16px;
+    }
+
+    #somcp-chat.somcp-chat-wide .somcp-composer {
+        margin: 4px 14px 0;
+    }
+
+    #somcp-chat.somcp-chat-wide .somcp-chat-foot {
+        padding: 8px 18px 12px;
+    }
+
+    /* As heavy as the rule that lays out the buttons of the head. */
+    #somcp-chat .somcp-chat-head button.somcp-widen {
+        display: none;
+    }
 }

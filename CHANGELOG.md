@@ -293,6 +293,17 @@ it instead.
 
 ### Changed
 
+**The Assistant button in blue, and a chat made for the phone.** The button
+of the header that opens the built-in assistant was orange with a chat
+bubble. It is now a soft blue with the spark of the chat's title, solid blue
+while the chat is open, and only its icon, centred, on a phone. On
+PrestaShop 8 with PrestaShop Edition Basic its words came out grey: no other
+module can restyle it any more. On a phone the chat now opens full screen,
+without the enlarge button, instead of a window with margins. A click on any
+other control of the header (the account, the notifications, the quick
+access, the search, the menu) now closes the chat to make room, on a
+computer as on a phone.
+
 **The stylesheet of a child theme read and given back whole.** An assistant
 that read the stylesheet of a child theme with somcp_get_theme_css, then gave
 the answer back to somcp_update_theme_css with its rules changed, was refused

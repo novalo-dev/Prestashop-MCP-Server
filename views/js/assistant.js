@@ -1822,6 +1822,29 @@
         }
     }
 
+    // The spark of the chat's title, as the icon of the button that opens it.
+    // Its two stars sit right of the middle of their 24 by 24 box: the box is
+    // moved by that much so the drawing is centred in the button.
+    function buttonIcon() {
+        var svg = icon('spark', 22);
+        svg.setAttribute('viewBox', '1.25 0 24 24');
+        return svg;
+    }
+
+    // The chat opens over the page. Any other control of the header - the
+    // account, the notifications, the quick access, the search, the menu -
+    // asks for that room: a click on it closes the chat first. Listened to
+    // before the control itself, which may stop the click there.
+    function giveWayToHeader(event) {
+        var target = event.target;
+        if (!panel || panel.hidden || !(target instanceof Element)
+            || target.closest('#somcp-chat-button, #somcp-chat')
+            || !target.closest('#header_infos')) {
+            return;
+        }
+        toggle();
+    }
+
     // The button is printed by the server through the displayBackOfficeTop
     // hook, at the end of the header bar. It is moved right after "View my
     // shop", or after the shop list that replaces it on a multistore shop.
@@ -1850,6 +1873,10 @@
             } else if (holder && before && before.parentNode) {
                 before.parentNode.insertBefore(holder, before);
             }
+            var holderIcon = button.querySelector('.somcp-chat-icon');
+            if (holderIcon && !holderIcon.firstChild) {
+                holderIcon.appendChild(buttonIcon());
+            }
             button.setAttribute('aria-expanded', 'false');
             button.addEventListener('click', function (event) {
                 event.preventDefault();
@@ -1867,13 +1894,15 @@
         button.title = text.open;
         button.setAttribute('aria-label', text.open);
         button.setAttribute('aria-expanded', 'false');
-        button.appendChild(el('i', 'material-icons', 'forum'));
+        button.appendChild(buttonIcon());
         button.addEventListener('click', toggle);
         document.body.appendChild(button);
         if (wasOpen()) {
             toggle(null, true);
         }
     }
+
+    document.addEventListener('click', giveWayToHeader, true);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', placeButton);

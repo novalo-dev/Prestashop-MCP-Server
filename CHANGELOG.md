@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Read the newsletter settings.** The new tool somcp_get_newsletter_settings
+reads the Settings panel of the Newsletter subscription module, the
+newsletter block of the footer: the verification and confirmation e-mails,
+the welcome voucher code - and whether a cart rule of the shop really has
+that code - and the conditions shown under the button, without the back
+office. The subscribers are never read.
+
 **Reorder the footer link blocks.** The new tool somcp_move_link_block does
 what the drag and drop of a hook's table does on Design > Link List: an
 assistant can now change the order of the footer link columns without the

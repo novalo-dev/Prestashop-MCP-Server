@@ -615,6 +615,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_top_sellers_block` | ✎ Change the top-sellers block | Module Manager › edit |
 | `somcp_get_specials_block` | ● Get the specials block | Module Manager › view |
 | `somcp_update_specials_block` | ✎ Change the specials block | Module Manager › edit |
+| `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |

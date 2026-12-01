@@ -44,6 +44,7 @@ any time.
 - `somcp_update_top_sellers_block`
 - `somcp_get_specials_block`
 - `somcp_update_specials_block`
+- `somcp_get_newsletter_settings`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -403,6 +404,17 @@ as it is.
 
 - Show the merchant what changes and ask before calling.
 - To hide the block, the module is disabled; a number of 0 is refused.
+
+## The newsletter block of the footer
+
+`somcp_get_newsletter_settings` reads the **Settings** panel of the
+**Newsletter subscription** module: the verification and confirmation
+e-mails, the **Welcome voucher code** and the **Newsletter conditions** in one
+language. The subscribers are never read.
+
+- `voucher_exists: false`: no cart rule of the shop has the code, so the
+  customer receives a voucher that does not work. Tell the merchant.
+- `module_active: false`: the block is not in the footer at all.
 
 ## Reading the theme and the page layouts
 

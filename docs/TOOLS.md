@@ -10525,6 +10525,39 @@ The answer of `somcp_get_specials_block` is given back as it is: `module_active`
 
 **Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the page's own **Save** refuses a number not above 0 on 9.0.0 and stores any number on 8.0.1; the tool applies the rule of the other home page product blocks on both).
 
+#### `somcp_get_newsletter_settings`
+**State**: written · [issue #549](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/549)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`, as `somcp_get_banner`
+
+**Does** - reads the **Settings** panel of the **Newsletter subscription** module (`ps_emailsubscription`), the newsletter block of the footer of Classic and Hummingbird, as its configuration page shows it (**Modules > Module Manager**, **Configure**): the two e-mail switches, the **Welcome voucher code** and the **Newsletter conditions** in one language.
+
+**Do not use for** - changing them (not offered yet); the subscribers (**Newsletter registrations**, personal data, never read here); the footer link blocks (→ `somcp_list_link_blocks`).
+
+**The panel** (8.0.1 and 9.0.0)
+
+| On screen | Key (`configuration`) | Answered as |
+|---|---|---|
+| **Would you like to send a verification email after subscription?** | `NW_VERIFICATION_EMAIL` | `verification_email`, boolean |
+| **Would you like to send a confirmation email after subscription?** | `NW_CONFIRMATION_EMAIL` | `confirmation_email`, boolean |
+| **Welcome voucher code** | `NW_VOUCHER_CODE` | `voucher_code`, `''` for none |
+| **Newsletter conditions** (one per language) | `NW_CONDITIONS` | `conditions`, `''` when empty |
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's languages, for **Newsletter conditions**; the shop default when left out; `SomcpTool::readLanguage()`, refused with `SomcpTool::languageProblem()` as `somcp_get_banner` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `language` (the ISO code read); `module_active` (`SomcpToolListMenuLinks::moduleActive($idShop, 'ps_emailsubscription')`; not enabled is not an error, the values stay stored); `verification_email`, `confirmation_email`; `voucher_code`; `voucher_exists`: whether a cart rule the shop can use has that code (`SomcpToolListCartRules::inShop()`), `null` when the code is empty - the module e-mails the code as text without checking it, so a code no cart rule has sends the customer a voucher that does not work; `conditions`. Every value read for the token's shop (`SomcpToolListSlides::setting()` for the three single values, `SomcpToolGetBanner::stored()` for the conditions), never the global context's, through the public `SomcpToolGetNewsletterSettings::settings(int $idShop, int $idLang)`, for the update.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. The subscribers of the module are not read here.
+
+**Differences between 8.0.1 and 9.0.0** - on 8.0.1 (`ps_emailsubscription` 2.7.0) the three single keys do not exist until the first **Save**: read as false, false and empty, as the page shows them; on 9.0.0 (2.8.2) they exist, `0`, `0` and NULL.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

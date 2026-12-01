@@ -48,6 +48,7 @@ any time.
 - `somcp_update_newsletter_settings`
 - `somcp_get_theme`
 - `somcp_list_module_positions`
+- `somcp_move_module_position`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
@@ -457,8 +458,16 @@ them.
   hook name; only the positionable hooks, those whose name starts with
   `display`, unless `all_hooks` is true.
 - `exceptions` lists the pages a module is hidden on in that hook.
-- Moving a module, hooking or unhooking one is not available from these
-  tools: point to **Design > Positions** for that.
+- Hooking or unhooking a module is not available from these tools: point to
+  **Design > Positions** for that.
+
+`somcp_move_module_position` moves one module within a hook, as dragging it
+in the hook's list: `hook` and `module` are the names the read answers,
+`position` its new place, 1 for the first.
+
+- It changes the storefront at once: show the merchant the new order and ask
+  before calling.
+- The same place again changes nothing.
 
 ## Changing the logos
 

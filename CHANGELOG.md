@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Move a module in a hook.** The new tool somcp_move_module_position does what
+dragging a module within a hook does on Design > Positions: an assistant can
+now put the slider above or below the featured products of the home page, or
+reorder any other place of the storefront, and answers the new order.
+
 **List the module positions.** The new tool somcp_list_module_positions reads
 Design > Positions: each place of the storefront pages with the modules shown
 there, in their order, and the pages each module is hidden on. An assistant

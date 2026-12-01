@@ -2452,6 +2452,11 @@
       <source>Change the newsletter settings</source>
       <target>Change the newsletter settings</target>
     </trans-unit>
+    <!-- Move a module in a hook -->
+    <trans-unit id="4373cb4da2bfdbd4bfd49ae89bb93014" resname="Move a module in a hook">
+      <source>Move a module in a hook</source>
+      <target>Move a module in a hook</target>
+    </trans-unit>
     <!-- Move a link block -->
     <trans-unit id="8e567277d976404d81a3f5327fadaa79" resname="Move a link block">
       <source>Move a link block</source>

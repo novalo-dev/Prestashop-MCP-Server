@@ -10669,9 +10669,9 @@ decides which block shows where on the storefront and in which order. Read
 only.
 
 **Do not use for** - the modules themselves, installed or not (→
-`somcp_list_modules`); the settings of one block (→ its own tool). Moving,
-hooking, unhooking a module and the status of a hook come in their own
-issues.
+`somcp_list_modules`); the settings of one block (→ its own tool); moving a
+module within a hook (→ `somcp_move_module_position`). Hooking, unhooking a
+module and the status of a hook come in their own issues.
 
 **Parameters**
 
@@ -10689,7 +10689,7 @@ read whole: no page.
 
 - `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
 - `count`: the hooks answered;
-- `next`: `Change the order of a hook, hook or unhook a module, from Design > Positions.`
+- `next`: `Change the order of a hook with somcp_move_module_position; hook or unhook a module from Design > Positions.`
 
 The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
 answers one entry of `hooks`, for the writes.
@@ -10703,6 +10703,59 @@ answers one entry of `hooks`, for the writes.
 **Module positions**); on 9.0.0 the **Show** filter is applied in the page by
 its script, on 8.0.1 by the server: the same result for the tool. 9.0.0 has
 more hooks and modules.
+
+#### `somcp_move_module_position`
+**State**: written · [issue #554](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/554)
+**Nature**: `acts(EDIT, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one module within a hook on **Design > Positions**, what the
+drag and drop of a module in a hook's list does: the order in which the blocks
+of a hook show on the storefront (for example the slider above or below the
+featured products on the home page).
+
+**Do not use for** - reading the positions (→ `somcp_list_module_positions`);
+hooking or unhooking a module, its exceptions and the status of a hook, which
+come in their own issues.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; a module not on this hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+| `position` | the place in the hook's list | integer | yes | the new place as the read answers `position`: 1 for the first, up to the number of modules of the hook; out of range: `position: from 1 to <n>, the modules of <hook>` |
+
+Hook and module are given by name, not by `id_hook` / `id_module`: the screen
+shows names, and the names are the same on every installation where the ids
+are not. `position` keeps the numbering of the read, 1 first, as `hook_module`
+stores it.
+
+**Writing** - the modules of the hook for the token's shop, in the order of
+the read; the module taken out and put back at `position`. Same order: no
+write, `changed: false`, `reason`: `The module is already at this place.
+Nothing was written.` Otherwise, in one transaction, every module of the hook
+numbered again 1, 2, 3... in `hook_module` for `id_hook` and the token's shop
+only, rather than through `Module::updatePosition()`, which reads the shops of
+the context and moves by one step; numbering again also closes the gaps an
+unhook left, and a row the read leaves out (a module whose files are gone)
+keeps its order after the others. Then `Cache::clean('hook_module_list')`.
+Through `SomcpToolCreateProduct::asEmployee()`. A failed step: `The modules
+could not be moved. Read them with somcp_list_module_positions before calling
+again.`, logged `module_position_move_failed`; success logged
+`module_position_moved` with the hook, the module and the position.
+
+**Returns** - `changed: true`, `hook`, `module`, `position`, and `modules`:
+the hook's modules in their new order, each `name`, `display_name`,
+`position` (from `SomcpToolListModulePositions::hook()`).
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once; any other key through `SomcpTool::unknownFields()`.
+
+**Notes** - changes the storefront at once: show the merchant the new order
+and ask first. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. `displayHome`
+holds `ps_imageslider` 1 to `ps_bestsellers` 7 on both demo shops.
 
 #### `somcp_update_theme_setting`
 **State**: written · [issue #33](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/33)

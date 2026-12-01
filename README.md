@@ -620,6 +620,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_list_module_positions` | ● List module positions | Positions › view |
+| `somcp_move_module_position` | ✎ Move a module in a hook | Positions › edit |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |
 | `somcp_create_child_theme` | ✎ Create a child theme | Theme & Logo › add |

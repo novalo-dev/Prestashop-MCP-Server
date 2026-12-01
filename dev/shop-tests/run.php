@@ -4992,6 +4992,78 @@ if ($updateLogos !== null) {
     }
 }
 
+// A module moved within a hook (#554): the order of displayHome differs with
+// the theme a version installs, so the JSON scenario cannot name a move that
+// changes something. The last module of the hook goes first, then back to
+// its place, so the demo keeps its order.
+$moveModulePosition = $registry->get('somcp_move_module_position');
+if ($moveModulePosition !== null) {
+    $calls += 3;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id) : null;
+    $moveCall = static function (array $arguments) use ($context, $employee, $moveModulePosition): array {
+        $result = $moveModulePosition->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $moveModulePosition->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    if ($home === null || count($home['modules']) < 2) {
+        $failures[] = 'somcp_move_module_position: displayHome holds fewer than two modules on the demo shop';
+    } else {
+        $first = (string) $home['modules'][0]['name'];
+        $last = end($home['modules']);
+        $lastName = (string) $last['name'];
+        $count = count($home['modules']);
+        try {
+            [$result, $text] = $asMcp(static function () use ($moveCall, $first): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $first, 'position' => 1]);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": false') === false) {
+                $failures[] = 'somcp_move_module_position (the first module to its own place): expected nothing written - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (the same place changes nothing)');
+            }
+            [$result, $text] = $asMcp(static function () use ($moveCall, $lastName): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $lastName, 'position' => 1]);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id);
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false
+                || $after === null || (string) $after['modules'][0]['name'] !== $lastName
+                || (string) $after['modules'][1]['name'] !== $first || (int) $after['modules'][0]['position'] !== 1) {
+                $failures[] = 'somcp_move_module_position (the last module of displayHome first): expected it first - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (a module moved first)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_move_module_position (a module moved): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($moveCall, $lastName, $count): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $lastName, 'position' => $count]);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id);
+            if (!empty($result['isError']) || $back === null
+                || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_move_module_position (the module put back): expected the demo order again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (the module put back)');
+            }
+        }
+    }
+}
+
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with

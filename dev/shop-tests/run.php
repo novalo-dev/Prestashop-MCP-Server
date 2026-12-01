@@ -4944,8 +4944,14 @@ if ($updateLogos !== null) {
                 return $iconCall(['favicon' => ['upload_ref' => $reference]]);
             });
             Configuration::resetStaticCache();
+            // Multistore off, PrestaShop writes the setting of the shop and
+            // the global one in the same row, so PS_FAVICON ends on
+            // favicon.ico as the back office leaves it: what counts is that
+            // the file the shop serves under its setting is the new icon.
+            $served = (string) Configuration::get('PS_FAVICON', null, $idShopGroup, $idShop);
             if (!empty($result['isError']) || strpos($text, '"changed": true') === false || strpos($text, '"favicon"') === false
-                || Configuration::get('PS_FAVICON', null, $idShopGroup, $idShop) !== 'favicon-' . $idShop . '.ico'
+                || !in_array($served, ['favicon-' . $idShop . '.ico', 'favicon.ico'], true)
+                || !is_file(_PS_IMG_DIR_ . $served) || (string) file_get_contents(_PS_IMG_DIR_ . $served) !== $icon
                 || !is_file($shopIcon) || (string) file_get_contents($shopIcon) !== $icon) {
                 $failures[] = 'somcp_update_logos (an .ico favicon): expected it written as the favicon of the shop - ' . excerpt($result);
             } else {

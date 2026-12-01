@@ -48,7 +48,8 @@ class SomcpToolGetSpecialsBlock
             Somcp::t('Get the specials block'),
             'Reads the Specials block module (ps_specials), the products on sale (with a specific price) Classic '
                 . 'and Hummingbird show on the home page, as its configuration page shows it: Products to display. '
-                . 'Tells when the module is not installed or not enabled. Read only.',
+                . 'Tells when the module is not installed or not enabled. Read only. To change it use '
+                . 'somcp_update_specials_block.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -82,9 +83,9 @@ class SomcpToolGetSpecialsBlock
     }
 
     /**
-     * The block of the shop as this tool answers it, public for the update
-     * of this block, which compares with the current values and answers with
-     * it after a write.
+     * The block of the shop as this tool answers it, public for
+     * somcp_update_specials_block, which compares with the current values
+     * and answers with it after a write.
      *
      * @param int $idShop
      *
@@ -97,6 +98,7 @@ class SomcpToolGetSpecialsBlock
             // merchant may enable the module again.
             'module_active' => SomcpToolListMenuLinks::moduleActive($idShop, self::MODULE),
             'products_to_display' => (int) SomcpToolListSlides::setting('BLOCKSPECIALS_SPECIALS_NBR', $idShop),
+            'next' => 'Change it with somcp_update_specials_block.',
         ];
     }
 }

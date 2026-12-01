@@ -5977,6 +5977,54 @@ if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled
     }
 }
 
+// The specials block changed (#540): the JSON scenario cannot read a write
+// back nor put the value back, and the demo data differ between releases, so
+// a number other than the one read first is written, read again through
+// somcp_get_specials_block, the read given back as it is changes nothing,
+// and the value read first is written back in a finally.
+$getSpecials = $registry->get('somcp_get_specials_block');
+$updateSpecials = $registry->get('somcp_update_specials_block');
+if ($getSpecials !== null && $updateSpecials !== null && Module::isEnabled('ps_specials')) {
+    $specialsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $specialsRead] = $specialsCall($getSpecials, []);
+    $demoSpecials = (int) ($specialsRead['products_to_display'] ?? 8);
+    $specialsTarget = $demoSpecials === 4 ? 5 : 4;
+    try {
+        $calls += 3;
+        [$result, $written] = $specialsCall($updateSpecials, ['products_to_display' => $specialsTarget]);
+        [, $readAgain] = $specialsCall($getSpecials, []);
+        [$replay, $replayed] = $specialsCall($updateSpecials, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== $specialsTarget || ($readAgain['products_to_display'] ?? null) !== $specialsTarget) {
+            $failures[] = 'somcp_update_specials_block (' . $specialsTarget . ' products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_specials_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_specials_block (' . $specialsTarget . ' products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_specials_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $specialsCall($updateSpecials, ['products_to_display' => $demoSpecials > 0 ? $demoSpecials : 8]);
+    }
+}
+
 // The top-sellers block changed (#538): the JSON scenario cannot read a write
 // back nor put the value back, and the demo data differ between releases, so
 // a number other than the one read first is written, read again through

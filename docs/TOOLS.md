@@ -10377,19 +10377,45 @@ The answer of `somcp_get_top_sellers_block` is given back as it is: `module_acti
 
 **Does** - reads the **Specials block** module (`ps_specials`), the products on sale (with a specific price) Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display**.
 
-**Do not use for** - the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); the top-sellers block (→ `somcp_get_top_sellers_block`); hiding the block (→ `somcp_set_module_active`).
+**Do not use for** - the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); the top-sellers block (→ `somcp_get_top_sellers_block`); hiding the block (→ `somcp_set_module_active`); to change it use `somcp_update_specials_block`.
 
 **Parameters**
 
 None. Unknown arguments through `SomcpTool::unknownFields()`.
 
-**Returns** - `module_active` (`ps_specials` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `BLOCKSPECIALS_SPECIALS_NBR`). Not installed or not enabled: not an error, `module_active: false` and the value read all the same.
+**Returns** - `module_active` (`ps_specials` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `BLOCKSPECIALS_SPECIALS_NBR`); `next`: `Change it with somcp_update_specials_block.`. Not installed or not enabled: not an error, `module_active: false` and the value read all the same.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
 
-**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** (`submitSpecials`) refuses a number that is not above 0 on 9.0.0 ("The number of products is invalid. Please enter a positive number.") and stores `(int)` of what is posted with no check on 8.0.1. The update of this block, still to write, takes this answer back and adds the `next` line. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** (`submitSpecials`) refuses a number that is not above 0 on 9.0.0 ("The number of products is invalid. Please enter a positive number.") and stores `(int)` of what is posted with no check on 8.0.1. `somcp_update_specials_block` takes this answer back as it is. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.2 on 9.0.0, the check of **Save** above apart). Demo data, the same on both: 8 products, global.
+
+#### `somcp_update_specials_block`
+**State**: written · [issue #540](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/540)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Specials block** module (`ps_specials`), what its **Save** (`submitSpecials`) does on the module's configuration page: the products on sale (with a specific price) on the home page.
+
+**Do not use for** - hiding the block (→ `somcp_set_module_active`); the top-sellers block (→ `somcp_update_top_sellers_block`); the new products block (→ `somcp_update_new_products_block`); the featured products block (→ `somcp_update_featured_products_block`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `products_to_display` | **Products to display** | integer | yes | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module); left out: `Give products_to_display.` |
+
+The answer of `somcp_get_specials_block` is given back as it is: `module_active` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_specials_block, not written`. Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_specials` not installed or not enabled on the token's shop (`ps_specials is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetSpecialsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The specials block already holds every value given. Nothing was written.` Otherwise `products_to_display` to `BLOCKSPECIALS_SPECIALS_NBR`, with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The specials block could not be changed. Read it with somcp_get_specials_block before calling again.`, logged `specials_block_update_failed`; success logged `specials_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_specials_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the page's own **Save** refuses a number not above 0 on 9.0.0 and stores any number on 8.0.1; the tool applies the rule of the other home page product blocks on both).
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)

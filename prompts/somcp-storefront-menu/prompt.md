@@ -39,6 +39,7 @@ any time.
 - `somcp_get_top_sellers_block`
 - `somcp_update_top_sellers_block`
 - `somcp_get_specials_block`
+- `somcp_update_specials_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -391,6 +392,13 @@ as it is.
 the products on sale (with a specific price) the home page block shows.
 
 - `module_active: false`: the block is not on the home page at all.
+
+`somcp_update_specials_block` changes the block as **Save** does:
+`products_to_display` (1 or more). The answer of the read can be given back
+as it is.
+
+- Show the merchant what changes and ask before calling.
+- To hide the block, the module is disabled; a number of 0 is refused.
 
 ## Reading the theme and the page layouts
 

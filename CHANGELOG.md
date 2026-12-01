@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Change the specials block.** The new tool somcp_update_specials_block does
+what Save does on the Specials block module: an assistant can now change how
+many of the products on sale the home page block shows, without the back
+office.
+
 **Read the specials block.** The new tool somcp_get_specials_block reads the
 Specials block module, the products on sale Classic and Hummingbird show on
 the home page: an assistant can now say how many products the block shows,

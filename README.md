@@ -501,6 +501,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_localization_settings` | ✎ Change the localization settings | Localization › edit |
 | `somcp_import_localization_pack` | ✎ Import a localization pack | Localization › edit |
 | `somcp_get_general_settings` | ● Read the general settings | General › view |
+| `somcp_list_shops` | ● List shops | Multistore › view |
 | `somcp_update_general_settings` | ✎ Change the general settings | General › edit |
 | `somcp_get_maintenance_settings` | ● Read the maintenance settings | Maintenance › view |
 | `somcp_update_maintenance_settings` | ✎ Change the maintenance settings | Maintenance › edit |

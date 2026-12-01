@@ -100,7 +100,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
                     'id_supplier' => $ids('type supplier: the supplier, from somcp_list_suppliers.'),
                     'id_link' => $ids('type link: an existing custom link, id_link of custom_links of '
                         . 'somcp_list_menu_links. Leave out to create a new one from label and url.'),
-                    'id_shop' => $ids('type shop: the shop, on a multistore installation, from the shops somcp_ping names.'),
+                    'id_shop' => $ids('type shop: the shop, on a multistore installation, from somcp_list_shops.'),
                     'languages' => [
                         'type' => 'array',
                         'items' => ['type' => 'string'],
@@ -275,10 +275,10 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             // The module's own lookup names the object, so whatever it cannot
             // name would show nowhere on the storefront either.
             if (SomcpToolListMenuLinks::entry($item, $idLang, $idShop, $links) === null) {
-                // notFound() would word a shop "no shop of this shop", and no
-                // tool lists the shops but somcp_ping, which names them.
+                // notFound() would word a shop "no shop of this shop"; the
+                // shops are listed by somcp_list_shops.
                 $errors[] = $type === 'shop'
-                    ? 'id_shop: no shop of this installation has the identifier ' . $id . ' - find it with somcp_ping'
+                    ? 'id_shop: no shop of this installation has the identifier ' . $id . ' - find it with somcp_list_shops'
                     : SomcpTool::notFound((string) $idField, self::FOUND_IN[$type][0], $id, self::FOUND_IN[$type][1]);
             } elseif (in_array($item, $items, true)) {
                 // The screen no longer offers what is already selected.

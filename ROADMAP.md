@@ -28,6 +28,7 @@ merchant does it:
   deleted, with the localization settings; a language's translations are
   installed from PrestaShop, read and changed wording by wording and exported
   as a pack.
+  The shops of the installation and their groups are read.
   Taxes, tax rules and the tax
   options are done.
 - **Shipping and payment preferences**: a carrier is read, created, changed

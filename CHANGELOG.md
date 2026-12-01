@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**List the shops.** The new tool somcp_list_shops lists the shop groups and
+shops of Advanced Parameters > Multistore that the connected employee may
+manage, with their root category, theme and storefront address, the one the
+connection reaches marked current. The shop of a menu entry is now found
+there, by its identifier, rather than in the text of the connection test.
+
 **Change the newsletter settings.** The new tool
 somcp_update_newsletter_settings does what Save does on the Settings panel of
 the Newsletter subscription module: an assistant can now switch the

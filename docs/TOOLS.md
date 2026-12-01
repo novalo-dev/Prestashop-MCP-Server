@@ -6115,6 +6115,53 @@ same keys, the same choices, the same help. The tab differs elsewhere (8.0.1
 has **Enable SSL on all pages** and **Main Shop Activity**), and those fields
 are not read.
 
+#### `somcp_list_shops`
+**State**: written · [issue #551](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/551)
+**Nature**: `acts(VIEW, 'AdminShopGroup')` · **Scope**: `mcp.catalog.read`
+
+**Does** - lists the shops of the installation as **Advanced Parameters >
+Multistore** shows them: the shop groups, and in each group its shops with
+the columns of the shop list. Gives every `id_shop` a tool takes (the `shop`
+item of `somcp_add_menu_link`) as a field. Read only.
+
+**Do not use for** - whether the connection works and which shop answered
+(→ `somcp_ping`); the theme of the shop (→ `somcp_get_theme`). A token
+reaches one shop: the others are named, never read nor written.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's languages, for the root category names; the shop default when left out; `SomcpTool::readLanguage()`, refused with `SomcpTool::languageProblem()` |
+
+Any other key through `SomcpTool::unknownFields()`, in the envelope `Nothing
+was read. Correct these and call again:`. The list is read whole: no filter,
+no page.
+
+**Returns**
+
+| Key | On screen | Value |
+|---|---|---|
+| `multistore` | **Enable Multistore** | `Shop::isFeatureActive()`; off is not an error, the one shop is answered |
+| `default_shop` | **Default shop** / **Default store** | `PS_SHOP_DEFAULT` |
+| `groups[]` | the group list | sorted by `id_shop_group`: `id_shop_group`, `name` (**Shop group name**), `share_customers` (**Share customers**), `share_quantities` (**Share available quantities for sale**), `share_orders` (**Share orders**), `active`, `shops[]` |
+| `shops[]` | the shop list | sorted by `id_shop`: `id_shop` (**Shop ID**), `name` (**Shop name**), `active`, `id_category` and `category` (**Root category**, its name in the language read), `theme` (`theme_name`, the `name` of `somcp_get_theme`), `url` (**Main URL for this shop**: `https://` + `domain_ssl` when `PS_SSL_ENABLED` is on for that shop, `http://` + `domain` otherwise, then `physical_uri` and `virtual_uri`), `current` (`true` for the token's shop) |
+| `count` | - | the shops answered |
+| `note` | - | `This connection reaches the shop marked current only. The other shops are given for the tools that take an id_shop.` |
+
+Only the shops `Shop::getShops(false)` gives that the employee of the token
+may manage (`Employee::hasAuthOnShop()`), as `somcp_ping` keeps them; a group
+none of whose shops is kept is left out.
+
+**Notes**
+- Read through `Db::executeS()` on `shop`, `shop_group`, `shop_url` (`main = 1`) and `category_lang` for the language and the shop, as `AdminShopController::renderList()` joins them; deleted shops and groups left out.
+- Nothing of the back office (no admin folder, no back-office address) is answered.
+- The page is not shown while **Enable Multistore** is off; the tool answers anyway.
+
+**Differences between 8.0.1 and 9.0.0** - the screen says **Shop** on 8.0.1
+and **Store** on 9.0.0 in **Store name**, **Name of the store group** and
+**Default store**; the columns and the answer are the same.
+
 #### `somcp_update_general_settings`
 **State**: written · [issue #386](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/386)
 **Nature**: `acts(EDIT, 'AdminPreferences')` · **Scope**: `mcp.catalog.write`
@@ -9644,7 +9691,7 @@ Same labels, configuration key, prefixes, tables and columns on 8.0.1 (`ps_mainm
 
 **Returns** - `added`: the new entry in the shape of `entries[]` of `somcp_list_menu_links` (`position`, `item`, `type`, the identifier, `label`, `url`, `new_window`); `created_link`: `true` when a custom link was created, its `id_link` in `added`; `entries`: the whole menu read back after the save; `language`.
 
-**Errors** - one message per refused field, nothing written: `ps_mainmenu` not installed or not enabled on the token's shop; the identifier of `type` left out (`<field>: required with type <type>`) or not a whole number above 0 (`<field>: a whole number above 0`, a string of digits taken as the number); an object that does not exist, a custom link of another shop included (`<field>: no <thing> of this shop has the identifier <id> - find it with <tool>`, with the list tool its row names; for a shop, `id_shop: no shop of this installation has the identifier <id> - find it with somcp_ping`); an entry already in the menu, which the screen no longer offers in **Available items**; `id_link` given with `label`, `url`, `new_window` or `languages`; an empty `label` or `url`, an invalid `url`, a text over 128 characters, `position` out of range, a `languages` code the shop does not have; an unknown argument; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, the entry being looked up in the shop default meanwhile. Every problem at once under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); the module not installed or not enabled answers alone, ending on `Nothing was created.`
+**Errors** - one message per refused field, nothing written: `ps_mainmenu` not installed or not enabled on the token's shop; the identifier of `type` left out (`<field>: required with type <type>`) or not a whole number above 0 (`<field>: a whole number above 0`, a string of digits taken as the number); an object that does not exist, a custom link of another shop included (`<field>: no <thing> of this shop has the identifier <id> - find it with <tool>`, with the list tool its row names; for a shop, `id_shop: no shop of this installation has the identifier <id> - find it with somcp_list_shops`); an entry already in the menu, which the screen no longer offers in **Available items**; `id_link` given with `label`, `url`, `new_window` or `languages`; an empty `label` or `url`, an invalid `url`, a text over 128 characters, `position` out of range, a `languages` code the shop does not have; an unknown argument; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, the entry being looked up in the shop default meanwhile. Every problem at once under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); the module not installed or not enabled answers alone, ending on `Nothing was created.`
 
 **Notes** - writes the list the way **Save** does: `MOD_BLOCKTOPMENU_ITEMS` read as `somcp_list_menu_links` reads it, the code inserted at its place, the codes reported in `skipped` kept where they are, then `Configuration::updateValue(..., false, $idShopGroup, $idShop)` for the token's shop only, never the global row. A new custom link goes through the module's `Ps_MenuTopLinks::add()` with the token's `id_shop`, one row per language, before the list is written; the module itself accepts an empty label and link, so the tool checks them. The module's cache is then emptied through its public `hookActionCategoryUpdate()`, so the storefront shows the change at once. Not replayable: on a lost answer, read `somcp_list_menu_links`.
 

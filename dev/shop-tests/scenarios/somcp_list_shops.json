@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "lists the one shop of the demo installation, marked current, multistore off", "arguments": {}, "expect": "ok", "contains": ["\"multistore\": false", "\"default_shop\": 1", "\"groups\"", "\"id_shop_group\": 1", "\"share_customers\": false", "\"id_shop\": 1", "\"theme\": \"classic\"", "\"current\": true", "\"count\": 1", "\"note\""]},
+    {"why": "the root category named in a language given", "arguments": {"language": "en"}, "expect": "ok", "contains": ["\"id_category\": 2", "\"category\": \"Home\""]},
+    {"why": "a language the shop does not have is refused", "arguments": {"language": "zz"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- language: not one of the shop's languages, which are "]},
+    {"why": "an id_shop is not a field of this tool", "arguments": {"id_shop": 1}, "expect": "error", "contains": ["- id_shop: not a field of this tool"]}
+  ]
+}

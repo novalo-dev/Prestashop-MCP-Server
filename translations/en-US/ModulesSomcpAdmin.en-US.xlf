@@ -1422,6 +1422,11 @@
       <source>List taxes</source>
       <target>List taxes</target>
     </trans-unit>
+    <!-- List shops -->
+    <trans-unit id="280d70a0e6a1fc15b52190ad99e9033d" resname="List shops">
+      <source>List shops</source>
+      <target>List shops</target>
+    </trans-unit>
     <!-- List languages -->
     <trans-unit id="97cc1767f13c1422740aefe14beff70a" resname="List languages">
       <source>List languages</source>

@@ -1926,6 +1926,10 @@ T = {
  "Lister les entrées du menu principal",
  "Listar las entradas del menú principal",
  "Einträge des Hauptmenüs auflisten"),
+"List the link blocks": (
+ "Lister les blocs de liens",
+ "Listar los bloques de enlaces",
+ "Blöcke der Linkliste auflisten"),
 "Read the performance settings": (
  "Lire les paramètres de performances",
  "Leer los ajustes de rendimiento",

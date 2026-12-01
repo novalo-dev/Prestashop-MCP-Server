@@ -138,6 +138,14 @@ the top of the home page, whether it pauses under the mouse and whether it
 starts again after the last slide, without the back office. Only the settings
 given are written, for the shop the assistant is connected to.
 
+**List the link blocks.** The new tool somcp_list_link_blocks lists the link
+blocks of Design > Link List, the footer links of the Classic and Hummingbird
+themes: each block with its name, hook, position and what it links to - CMS
+pages, product pages, static pages, categories and custom links. A page or
+category that no longer exists is answered as missing, so the merchant still
+sees what the block names: the storefront leaves a missing CMS page out, while
+a deleted category prints a dead link.
+
 **Read the home page slider.** The new tool somcp_list_slides reads the Image
 slider module, the carousel Classic and Hummingbird show at the top of the
 home page, as its configuration page shows it: an assistant can now see its

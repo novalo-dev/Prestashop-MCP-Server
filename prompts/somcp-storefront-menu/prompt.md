@@ -47,6 +47,7 @@ any time.
 - `somcp_get_newsletter_settings`
 - `somcp_update_newsletter_settings`
 - `somcp_get_theme`
+- `somcp_list_module_positions`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
@@ -445,6 +446,19 @@ each page.
   not available from these tools: point to **Design > Theme & Logo** for that.
 - `parent`, on `theme` and on each of `other_themes`, names the theme a child
   theme extends, and is `null` for a theme of its own.
+
+## Reading the module positions
+
+`somcp_list_module_positions` reads **Design > Positions**: each hook, a place
+of the pages, with the modules hooked on it in the order the storefront shows
+them.
+
+- `module` keeps the hooks of one module (**Show**), `hook` searches part of a
+  hook name; only the positionable hooks, those whose name starts with
+  `display`, unless `all_hooks` is true.
+- `exceptions` lists the pages a module is hidden on in that hook.
+- Moving a module, hooking or unhooking one is not available from these
+  tools: point to **Design > Positions** for that.
 
 ## Changing the logos
 

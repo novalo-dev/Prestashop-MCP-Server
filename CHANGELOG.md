@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**List the module positions.** The new tool somcp_list_module_positions reads
+Design > Positions: each place of the storefront pages with the modules shown
+there, in their order, and the pages each module is hidden on. An assistant
+can now tell the merchant why a block shows where it does, by module or by
+part of the hook name.
+
 **List the shops.** The new tool somcp_list_shops lists the shop groups and
 shops of Advanced Parameters > Multistore that the connected employee may
 manage, with their root category, theme and storefront address, the one the

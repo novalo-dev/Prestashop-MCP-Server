@@ -54,7 +54,9 @@ merchant does it:
   home page, its new products block, its top-sellers block and its specials
   block are read and changed, and the link blocks of the footer are read,
   added, changed, moved and deleted, and the settings of the newsletter
-  block are read and changed; next, the other blocks of the theme.
+  block are read and changed, and the module positions of **Design >
+  Positions** are read; next, moving and hooking the modules there, and the
+  other blocks of the theme.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

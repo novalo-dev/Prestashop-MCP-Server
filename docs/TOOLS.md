@@ -10659,6 +10659,51 @@ The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_ac
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
 
+#### `somcp_list_module_positions`
+**State**: written · [issue #553](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/553)
+**Nature**: `acts(VIEW, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.read`
+
+**Does** - lists the hooks of **Design > Positions** with the modules hooked
+on each, in their order, for the token's shop, as the page shows them: what
+decides which block shows where on the storefront and in which order. Read
+only.
+
+**Do not use for** - the modules themselves, installed or not (→
+`somcp_list_modules`); the settings of one block (→ its own tool). Moving,
+hooking, unhooking a module and the status of a hook come in their own
+issues.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `module` | **Show** | string | no | technical name of a module, as `somcp_list_modules` answers `name`: only the hooks holding it, and only it in each; unknown: `SomcpTool::notFound('module', 'module', <name>, 'somcp_list_modules', 'name')` |
+| `hook` | **Search for a hook** | string | no | part of the hook name, case-insensitive |
+| `all_hooks` | **Display non-positionable hooks** | boolean | no | `false` by default: only the hooks `Hook::isDisplayHookName()` accepts (a name starting with `display`, `displayHeader` and `header` excepted); `true`: every hook; anything else: `all_hooks: true or false` |
+
+Any other key through `SomcpTool::unknownFields()`, every problem at once in
+the envelope `Nothing was read. Correct these and call again:`. The list is
+read whole: no page.
+
+**Returns**
+
+- `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
+- `count`: the hooks answered;
+- `next`: `Change the order of a hook, hook or unhook a module, from Design > Positions.`
+
+The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
+answers one entry of `hooks`, for the writes.
+
+**Notes**
+- Read in one query on `hook_module` joined to `hook` and `module` for the token's shop (`Somcp::currentShopId()`), as `Hook::getHookModuleList()` does but never through it: it reads the context's shop and keeps its result for the request. Only the modules `Module::getInstanceById()` loads, as the page. Exceptions in a second query on `hook_module_exceptions` for the same shop.
+- Only the hooks with at least one module of the token's shop are listed, as the page.
+- Read only, replayable.
+
+**Differences between 8.0.1 and 9.0.0** - the page title (**Positions** /
+**Module positions**); on 9.0.0 the **Show** filter is applied in the page by
+its script, on 8.0.1 by the server: the same result for the tool. 9.0.0 has
+more hooks and modules.
+
 #### `somcp_update_theme_setting`
 **State**: written · [issue #33](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/33)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`

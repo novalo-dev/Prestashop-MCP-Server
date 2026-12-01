@@ -1130,6 +1130,10 @@ T = {
  "Lister les taxes",
  "Listar los impuestos",
  "Steuern auflisten"),
+"List module positions": (
+ "Lister les positions des modules",
+ "Listar las posiciones de los módulos",
+ "Modulpositionen auflisten"),
 "List shops": (
  "Lister les boutiques",
  "Listar las tiendas",

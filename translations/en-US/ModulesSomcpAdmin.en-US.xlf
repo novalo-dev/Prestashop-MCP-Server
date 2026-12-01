@@ -1422,6 +1422,11 @@
       <source>List taxes</source>
       <target>List taxes</target>
     </trans-unit>
+    <!-- List module positions -->
+    <trans-unit id="d30b6a7daa3d1faf432c85d0132f0ce5" resname="List module positions">
+      <source>List module positions</source>
+      <target>List module positions</target>
+    </trans-unit>
     <!-- List shops -->
     <trans-unit id="280d70a0e6a1fc15b52190ad99e9033d" resname="List shops">
       <source>List shops</source>

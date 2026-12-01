@@ -450,7 +450,8 @@ its own stylesheet is loaded over the parent's.
   lists every shop using the theme, which all show the same stylesheet. Only
   a child of Classic or Hummingbird is read: for any other theme, say so.
 - `somcp_update_theme_css` writes that stylesheet, the whole file each time:
-  read it first, change the rules, show them and ask before calling. No
+  read it first, change the rules, show them and ask before calling. The
+  answer of the read can be given back as it is, with `css` changed. No
   `@import`, no address outside the theme. The version replaced is kept:
   `restore_previous: true` puts it back. A child not in use shows the change
   once `somcp_use_theme` puts it in place.

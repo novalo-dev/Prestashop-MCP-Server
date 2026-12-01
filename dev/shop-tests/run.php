@@ -4960,9 +4960,12 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         // the file left as it was, a second text, then the first put back.
         $updateThemeCss = $registry->get('somcp_update_theme_css');
         if ($updateThemeCss !== null && $getThemeCss !== null) {
-            $calls += 7;
+            $calls += 8;
             $cssFile = $childDir . 'assets/css/custom.css';
-            [$result, , $written] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#111}']);
+            // The whole read given back with its css changed (#548), as an
+            // assistant edits what it read.
+            [, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            [$result, , $written] = $childCall($updateThemeCss, array_merge(is_array($read) ? $read : [], ['css' => 'body{color:#111}']));
             if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['previous_bytes'] ?? null) !== 0
                 || strpos((string) ($written['warning'] ?? ''), 'is not the theme of this shop') === false
                 || file_get_contents($cssFile) !== 'body{color:#111}') {
@@ -4975,6 +4978,14 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $failures[] = 'somcp_update_theme_css (the same text): expected no change - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the same text is no change)');
+            }
+            // The read given back whole, as it is: no change.
+            [, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            [$result, , $written] = $childCall($updateThemeCss, is_array($read) ? $read : []);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_theme_css (the whole read given back): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the whole read given back is no change)');
             }
             foreach (['@import url(x.css);' => '@import is not taken', 'a{background:url(https://example.com/x.png)}' => 'only an address inside the theme'] as $refused => $line) {
                 [$result, $text] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => $refused]);

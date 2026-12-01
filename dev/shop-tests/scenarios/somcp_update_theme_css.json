@@ -5,6 +5,8 @@
     {"why": "a theme the shop does not have is unknown, naming the tool that lists them", "arguments": {"theme": "x", "css": "a{}"}, "expect": "error", "contains": ["theme: no theme of this shop has the name x - find it with somcp_get_theme"]},
     {"why": "an import, an outside address and markup are each refused on their own line", "arguments": {"theme": "x", "css": "@import url(x.css); a{background:url(https://example.com/x.png)} </style>"}, "expect": "error", "contains": ["- css: @import is not taken - put the rules in this file", "- css: url(https://example.com/x.png) - only an address inside the theme", "- css: no < in a stylesheet"]},
     {"why": "css and restore_previous together are refused", "arguments": {"theme": "x", "css": "a{}", "restore_previous": true}, "expect": "error", "contains": ["css: give css or restore_previous, not both"]},
+    {"why": "a worked-out field of the read given back with another value is refused, as every one with no theme to read", "arguments": {"theme": "x", "css": "a{}", "bytes": -1}, "expect": "error", "contains": ["- bytes: not changed by this tool"]},
+    {"why": "the theme object of the read names its theme, and Classic itself is still refused", "arguments": {"theme": {"name": "classic"}, "css": "a{}"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird", "somcp_create_child_theme"]},
     {"why": "restore_previous given as text is refused, with a misspelt field", "arguments": {"theme": "x", "restore_previous": "yes", "csss": "a{}"}, "expect": "error", "contains": ["- csss: not a field of this tool", "- restore_previous: true or false"]}
   ]
 }

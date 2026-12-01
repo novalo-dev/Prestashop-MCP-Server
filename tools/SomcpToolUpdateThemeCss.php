@@ -42,6 +42,12 @@ require_once __DIR__ . '/SomcpToolGetThemeCss.php';
 class SomcpToolUpdateThemeCss
 {
     /**
+     * @var array<int, string> what somcp_get_theme_css works out itself: accepted when given back
+     *                         unchanged, so its answer can be given back whole
+     */
+    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning'];
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -51,16 +57,16 @@ class SomcpToolUpdateThemeCss
             Somcp::t('Change the stylesheet of a child theme'),
             'Writes the whole stylesheet custom.css of a child theme of Classic or Hummingbird, loaded by the '
                 . 'storefront over the parent\'s styles; the version it replaces is kept and restore_previous puts '
-                . 'it back. Read it first with somcp_get_theme_css. Show the rules and ask before calling. No '
+                . 'it back. Read it first with somcp_get_theme_css, whose answer can be given back. Show the rules and ask before calling. No '
                 . '@import, no address outside the theme. Replayable: the same css again changes nothing. No other '
                 . 'file or theme is ever written.',
             [
                 'type' => 'object',
                 'properties' => [
                     'theme' => [
-                        'type' => 'string',
+                        'type' => ['string', 'object'],
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
-                            . 'field of somcp_get_theme.',
+                            . 'field of somcp_get_theme, or the theme object somcp_get_theme_css returns.',
                     ],
                     'css' => [
                         'type' => 'string',
@@ -73,7 +79,7 @@ class SomcpToolUpdateThemeCss
                         'description' => 'true puts back the version kept before the last write, and keeps the '
                             . 'current one in its place, so a second call undoes the first. Not with css.',
                     ],
-                ],
+                ] + self::computedProperties(),
                 'required' => ['theme'],
                 'additionalProperties' => false,
             ],
@@ -83,6 +89,21 @@ class SomcpToolUpdateThemeCss
             // Theme & Logo: the edit right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminThemes')
         );
+    }
+
+    /**
+     * The worked-out fields of the read, described so it can be given back.
+     *
+     * @return array<string, array<string, string>>
+     */
+    private static function computedProperties(): array
+    {
+        $properties = [];
+        foreach (self::COMPUTED as $field) {
+            $properties[$field] = ['description' => 'As somcp_get_theme_css returns it, accepted unchanged only: worked out by the shop.'];
+        }
+
+        return $properties;
     }
 
     /**
@@ -100,7 +121,7 @@ class SomcpToolUpdateThemeCss
             return SomcpTool::text('This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.', true);
         }
 
-        $errors = SomcpTool::unknownFields($arguments, ['theme', 'css', 'restore_previous']);
+        $errors = SomcpTool::unknownFields($arguments, array_merge(['theme', 'css', 'restore_previous'], self::COMPUTED));
 
         $theme = null;
         if (!array_key_exists('theme', $arguments) || $arguments['theme'] === null) {
@@ -108,8 +129,9 @@ class SomcpToolUpdateThemeCss
             // shop's theme without being told.
             $errors[] = 'theme: required - find it with somcp_get_theme';
         } else {
-            $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+            $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
+        self::computed($arguments, $theme, $errors);
 
         $restore = false;
         if (array_key_exists('restore_previous', $arguments) && $arguments['restore_previous'] !== null) {
@@ -214,6 +236,32 @@ class SomcpToolUpdateThemeCss
         }
 
         return SomcpTool::json($answer);
+    }
+
+    /**
+     * Refuses a worked-out field of the read that differs from what the shop
+     * holds: the shop sets it, a value given cannot be written. Compared
+     * with the read made again, so bytes is that of the stored file, not of
+     * the css given; with no theme to read, every one given is refused.
+     *
+     * @param array<string, mixed> $arguments
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null $theme
+     * @param array<int, string> $errors
+     *
+     * @return void
+     */
+    private static function computed(array $arguments, ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array &$errors): void
+    {
+        $given = array_intersect_key($arguments, array_flip(self::COMPUTED));
+        if ($given === []) {
+            return;
+        }
+        $read = $theme !== null ? SomcpToolGetThemeCss::answer($theme) : [];
+        foreach ($given as $field => $value) {
+            if (!array_key_exists($field, $read) || $value !== $read[$field]) {
+                $errors[] = $field . ': not changed by this tool';
+            }
+        }
     }
 
     /**

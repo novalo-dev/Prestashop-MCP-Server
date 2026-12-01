@@ -100,6 +100,20 @@ class SomcpToolGetThemeCss
             return SomcpTool::refused('read', $errors);
         }
 
+        return SomcpTool::json(self::answer($theme));
+    }
+
+    /**
+     * The answer of the read for one theme. Public: somcp_update_theme_css
+     * compares the worked-out fields given back with it, read again from the
+     * stored file rather than from the css given, which is what changes.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
         $name = (string) $theme->getName();
         // The folder is the bare name the repository gave, never a path.
         $dir = self::directory(basename($name));
@@ -123,7 +137,7 @@ class SomcpToolGetThemeCss
             $answer['warning'] = 'The stylesheet is not text the module can read.';
         }
 
-        return SomcpTool::json($answer);
+        return $answer;
     }
 
     /**
@@ -175,6 +189,40 @@ class SomcpToolGetThemeCss
                 . 'reads - make one with somcp_create_child_theme';
 
             return null;
+        }
+
+        return $theme;
+    }
+
+    /**
+     * The theme of a write, given by name or as the theme object this read
+     * answers, or null with the reason in $errors. The object's name names
+     * the theme, by theme(); every other key of it is compared with the
+     * theme's card and refused when it differs, since the write never
+     * changes it. One function, so the read and the write name a theme the
+     * same way.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<int, string> $errors
+     *
+     * @return PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null
+     */
+    public static function givenBack(array $arguments, array &$errors): ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme
+    {
+        $given = $arguments['theme'] ?? null;
+        if (!is_array($given)) {
+            return self::theme($arguments, $errors);
+        }
+        $theme = self::theme(['theme' => $given['name'] ?? ''], $errors);
+        if ($theme === null) {
+            return null;
+        }
+        $card = SomcpToolGetTheme::describe($theme);
+        foreach ($given as $key => $value) {
+            $key = (string) $key;
+            if ($key !== 'name' && (!array_key_exists($key, $card) || $value !== $card[$key])) {
+                $errors[] = 'theme.' . $key . ': not changed by this tool';
+            }
         }
 
         return $theme;

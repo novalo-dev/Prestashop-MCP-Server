@@ -261,6 +261,14 @@ it instead.
 
 ### Changed
 
+**The stylesheet of a child theme read and given back whole.** An assistant
+that read the stylesheet of a child theme with somcp_get_theme_css, then gave
+the answer back to somcp_update_theme_css with its rules changed, was refused
+on the theme and five figures of the read and had to rebuild the call by
+hand. The whole answer is now taken: the rules are written, and the rest is
+accepted as long as it is what the shop holds, as the other changes of the
+storefront already do.
+
 **A main menu custom link read in one language is given back as it is.**
 somcp_update_menu_link and somcp_add_menu_link now take language as the
 language a plain label and address are written in, as the page, banner and

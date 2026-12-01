@@ -12,6 +12,7 @@ any time.
 - `somcp_add_menu_link`
 - `somcp_update_menu_link`
 - `somcp_list_link_blocks`
+- `somcp_create_link_block`
 - `somcp_get_banner`
 - `somcp_update_banner`
 - `somcp_list_slides`
@@ -485,3 +486,17 @@ of **Choose layouts** then **Save**. Every other page keeps its setting.
   written. Say so rather than calling again.
 - If the answer is lost, do not call again: read `somcp_get_theme` to see
   which layout the page has.
+
+## The footer link blocks
+
+`somcp_list_link_blocks` reads the blocks of **Design > Link List**, the link
+columns of the footer: each with its name, hook, position and what it links
+to.
+
+`somcp_create_link_block` adds a block as **New block** then **Save** do:
+`name` and `hook` (by name, such as `displayFooter`), then `cms`,
+`product_pages`, `static_pages`, `categories` and `custom_links`.
+
+- The block shows on the storefront at once: show the merchant the block and
+  ask before calling.
+- Each call adds a block: never call again to retry, read the blocks first.

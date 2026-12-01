@@ -11,6 +11,7 @@
     "somcp_add_menu_link",
     "somcp_update_menu_link",
     "somcp_list_link_blocks",
+    "somcp_create_link_block",
     "somcp_get_banner",
     "somcp_update_banner",
     "somcp_list_slides",

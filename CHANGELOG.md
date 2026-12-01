@@ -18,6 +18,12 @@ are:
 
 ### Added
 
+**Add a footer link block.** The new tool somcp_create_link_block does what
+New block then Save do on Design > Link List: an assistant setting up a shop
+can now add a block of links to the footer - its name in each language, the
+hook it shows on, the content pages, product pages, static pages, categories
+and custom links it lists - without the back office.
+
 **Change the specials block.** The new tool somcp_update_specials_block does
 what Save does on the Specials block module: an assistant can now change how
 many of the products on sale the home page block shows, without the back

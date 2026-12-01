@@ -57,7 +57,7 @@ class SomcpToolListLinkBlocks
                 . 'position and what it links to - CMS pages, product pages, static pages, categories and '
                 . 'custom links - as its Edit form shows them. A page or category the block names that no '
                 . 'longer exists is answered with missing. module_active is false when ps_linklist is not '
-                . 'installed or enabled here. Read only.',
+                . 'installed or enabled here. Read only; to add a block use somcp_create_link_block.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -143,12 +143,13 @@ class SomcpToolListLinkBlocks
      * Whether a hook of this name exists and is a display hook, as the form's
      * Hook offers them (every hook whose name starts with display,
      * HookChoiceProvider): those are the hooks a block can be shown on.
+     * Public: somcp_create_link_block takes a hook by the same rule.
      *
      * @param string $name
      *
      * @return bool
      */
-    private static function displayHook(string $name): bool
+    public static function displayHook(string $name): bool
     {
         $query = new DbQuery();
         $query->select('h.`id_hook`');

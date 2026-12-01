@@ -9687,7 +9687,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block will be given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
 
-**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); creating, changing or deleting a block (not offered yet).
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; changing or deleting a block (not offered yet).
 
 **Parameters**
 
@@ -9705,6 +9705,37 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Notes** - read only, replayable. Blocks not associated with the shop of the token (`link_block_shop`) are left out. The storefront order of the links (`LinkBlockPresenter::makeLinks()`): pages, product pages, static pages, custom links, categories; a disabled CMS page is left out by the storefront, and `active` says so.
 
 **Differences between 8.0.1 and 9.0.0** - the page `registration` is offered on 9.0.0 only; **Best sales** / **Best sellers** is the title of the same page `best-sales`; `id_hook` differs (42 / 49): give `hook` by name.
+
+#### `somcp_create_link_block`
+**State**: written · [issue #543](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/543)
+**Nature**: `acts(ADD, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_create_slide`
+
+**Does** - adds a link block to **Design > Link List** (the `ps_linklist` module, the footer link columns of Classic and Hummingbird), what **New block** then **Save** do: **Name of the block** per language, **Hook**, **Content pages**, **Product pages**, **Categories**, **Static content** and **Custom content** (a title and a URL per language).
+
+**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); the main menu (→ `somcp_add_menu_link`); the social links (→ `somcp_update_social_links`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Rule |
+|---|---|---|---|---|
+| `name` | **Name of the block** | object or string | yes, in the default language | per language keyed by ISO code, or a plain string with `language`; 40 characters at most (`name (<iso>): 40 characters at most`), plain text; a language left out or empty takes the default language's, as the page's `prepareData()` does; empty in the default language: `name (<iso>): required in the shop's default language, as the page asks` |
+| `hook` | **Hook** | string | yes | a display hook by name, as `somcp_list_link_blocks` answers it (`hook`), never an id; otherwise `SomcpTool::notFound('hook', 'display hook', ..., 'somcp_list_link_blocks', 'name')` |
+| `cms` | **Content pages** | array | no | `id_cms` values of the shop, or the `cms` entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_cms_pages`; stored as strings, as the form stores them |
+| `product_pages` | **Product pages** | array | no | among `prices-drop`, `new-products`, `best-sales`, or the entries of the read: `product_pages: one of ...` |
+| `static_pages` | **Static content** | array | no | among `contact`, `sitemap`, `stores`, `authentication`, `my-account`, and `registration` where the shop has its meta page (9.0.0), or the entries of the read: `static_pages: one of <the list of this shop>` |
+| `categories` | **Categories** | array | no | `id_category` values of the shop, or the entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_categories` |
+| `custom_links` | **Custom content** | array of objects | no | each `{"title", "url"}`, each per ISO code or a plain string with `language`; both required in the default language (`custom_links[<i>].title (<iso>): required in the shop's default language, as the page asks`); a language left out takes the default language's; `url` trimmed, `Validate::isUrl()`: `custom_links[<i>].url (<iso>): not an address the module takes` |
+| `language` | | string | no | the language of the plain strings (`SomcpTool::readLanguage()`); the shop default when left out |
+
+A block of `somcp_list_link_blocks` is taken as it is: its entries are read by their identifier alone. The fields the shop gives (`id_link_block`, `id_hook`, `position`): `<key>: not taken when adding a block - the shop gives it`. Any other key through `SomcpTool::unknownFields()`. Duplicates in a list are written once.
+
+**Returns** - `created: true`, `id_link_block`, `block` (through `SomcpToolListLinkBlocks::block()`, in the language of the call or the shop default), `next`: `See the footer with somcp_list_link_blocks.`
+
+**Errors** - every problem at once, nothing created, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); `ps_linklist` not installed or not enabled on the token's shop: `ps_linklist is not installed or not enabled on this shop - see somcp_get_module`. A failed write: `The block could not be added: <step>. Read the blocks with somcp_list_link_blocks before calling again.`, logged `link_block_add_failed`.
+
+**Notes** - changes the storefront at once (the module has no switch per block): the assistant shows the block and asks first. Not replayable: each call adds a block. The module writes its blocks with a query builder and no object (`LinkBlockRepository::create()`), so the tool makes the same insertions in one transaction, for the token's shop only: `link_block` (`id_hook`, `content`, each group the list of what was ticked or `[false]`), `link_block_lang` for every language of the shop (`name`, `custom_content` the JSON list of `{"title", "url"}`, `NULL` without custom links), `link_block_shop` (`position` after the blocks of the same hook in the shop, from 0). Then the module is hooked on the hook when it is not yet (`registerHook()`) and its template cache emptied (`clearCache()`). `fields()`, `registerHook()` and `clearCache()` are public for the update of a block. Success logged `link_block_added` with the identifier, the hook and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - `registration` in **Static content** on 9.0.0 only (its meta page); the hook id of `displayFooter` (42 / 49), never asked.
 
 #### `somcp_get_banner`
 **State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)

@@ -1,0 +1,12 @@
+{
+  "calls": [
+    {"why": "nothing given: the name and the hook are required", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "name (en): required in the shop's default language", "hook: required"]},
+    {"why": "a hook that is no display hook", "arguments": {"name": "x", "hook": "actionNothing"}, "expect": "error", "contains": ["Nothing was created.", "hook: no display hook of this shop has the name actionNothing - find it with somcp_list_link_blocks"]},
+    {"why": "a product page the form does not offer", "arguments": {"name": "x", "hook": "displayFooter", "product_pages": ["cart"]}, "expect": "error", "contains": ["Nothing was created.", "product_pages: one of prices-drop, new-products, best-sales"]},
+    {"why": "a CMS page the shop does not have", "arguments": {"name": "x", "hook": "displayFooter", "cms": [999999]}, "expect": "error", "contains": ["Nothing was created.", "cms: no CMS page of this shop has the identifier 999999 - find it with somcp_list_cms_pages"]},
+    {"why": "a custom link without its URL", "arguments": {"name": "x", "hook": "displayFooter", "custom_links": [{"title": "a"}]}, "expect": "error", "contains": ["Nothing was created.", "custom_links[0].url (en): required in the shop's default language"]},
+    {"why": "a field the shop gives", "arguments": {"name": "x", "hook": "displayFooter", "position": 1}, "expect": "error", "contains": ["Nothing was created.", "position: not taken when adding a block - the shop gives it"]},
+    {"why": "a name longer than the form takes", "arguments": {"name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "hook": "displayFooter"}, "expect": "error", "contains": ["name (en): 40 characters at most"]},
+    {"why": "an unknown field", "arguments": {"name": "x", "hook": "displayFooter", "x": 1}, "expect": "error", "contains": ["Nothing was created.", "- x: not a field of this tool"]}
+  ]
+}

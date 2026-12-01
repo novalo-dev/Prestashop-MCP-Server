@@ -5144,6 +5144,56 @@ if ($registry->get('somcp_list_link_blocks') !== null && class_exists('SomcpTool
     }
 }
 
+// A link block added (#543): the JSON scenario cannot remove what it adds,
+// so the block is added here, checked in the shape of the read, and its rows
+// removed in a finally, so the demo keeps its two blocks.
+$createLinkBlock = $registry->get('somcp_create_link_block');
+if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    ++$calls;
+    $idNewBlock = 0;
+    try {
+        $result = $createLinkBlock->call([
+            'name' => 'Test',
+            'hook' => 'displayFooter',
+            'cms' => [1],
+            'static_pages' => ['contact'],
+            'custom_links' => [['title' => 'Blog', 'url' => 'https://example.com/blog']],
+            'language' => 'en',
+        ], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $createLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $created = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+        $idNewBlock = (int) ($created['id_link_block'] ?? 0);
+        $block = is_array($created['block'] ?? null) ? $created['block'] : [];
+        if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $idNewBlock <= 0
+            || ($block['position'] ?? null) !== 2 || ($block['hook'] ?? null) !== 'displayFooter'
+            || ($block['cms'][0]['id_cms'] ?? null) !== 1 || count((array) ($block['custom_links'] ?? [])) !== 1
+            || ($block['static_pages'][0]['page'] ?? null) !== 'contact') {
+            $failures[] = 'somcp_create_link_block (a block on the footer): expected it added at position 2 with page 1, '
+                . 'contact and one custom link - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_link_block (a block added on the footer at position 2)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idNewBlock > 0) {
+            Db::getInstance()->delete('link_block_shop', 'id_link_block = ' . $idNewBlock);
+            Db::getInstance()->delete('link_block_lang', 'id_link_block = ' . $idNewBlock);
+            Db::getInstance()->delete('link_block', 'id_link_block = ' . $idNewBlock);
+        }
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

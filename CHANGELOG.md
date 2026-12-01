@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Read the specials block.** The new tool somcp_get_specials_block reads the
+Specials block module, the products on sale Classic and Hummingbird show on
+the home page: an assistant can now say how many products the block shows,
+and whether the module is enabled, without the back office.
+
 **Change the top-sellers block.** The new tool
 somcp_update_top_sellers_block does what Save does on the Top-sellers block
 module: an assistant can now change how many of the best-selling products the

@@ -2512,6 +2512,11 @@
       <source>Change the top-sellers block</source>
       <target>Den Block der Bestseller ändern</target>
     </trans-unit>
+    <!-- Get the specials block -->
+    <trans-unit id="9b2f7a98f0cc50000a836f87cbf7e1cb" resname="Get the specials block">
+      <source>Get the specials block</source>
+      <target>Den Block der Sonderangebote lesen</target>
+    </trans-unit>
     <!-- Get the top-sellers block -->
     <trans-unit id="14d7d359204e402b7186c327028fdbce" resname="Get the top-sellers block">
       <source>Get the top-sellers block</source>

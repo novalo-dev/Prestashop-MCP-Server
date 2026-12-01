@@ -10371,6 +10371,26 @@ The answer of `somcp_get_top_sellers_block` is given back as it is: `module_acti
 
 **Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the page's own **Save** writes the number posted with no check on either version; the tool applies the rule of the other home page product blocks on both).
 
+#### `somcp_get_specials_block`
+**State**: written · [issue #539](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/539)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Specials block** module (`ps_specials`), the products on sale (with a specific price) Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display**.
+
+**Do not use for** - the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); the top-sellers block (→ `somcp_get_top_sellers_block`); hiding the block (→ `somcp_set_module_active`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_specials` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `BLOCKSPECIALS_SPECIALS_NBR`). Not installed or not enabled: not an error, `module_active: false` and the value read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** (`submitSpecials`) refuses a number that is not above 0 on 9.0.0 ("The number of products is invalid. Please enter a positive number.") and stores `(int)` of what is posted with no check on 8.0.1. The update of this block, still to write, takes this answer back and adds the `next` line. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.2 on 9.0.0, the check of **Save** above apart). Demo data, the same on both: 8 products, global.
+
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`

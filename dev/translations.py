@@ -1934,6 +1934,10 @@ T = {
  "Ajouter un bloc de liens",
  "Añadir un bloque de enlaces",
  "Einen Block der Linkliste hinzufügen"),
+"Change a link block": (
+ "Modifier un bloc de liens",
+ "Modificar un bloque de enlaces",
+ "Einen Block der Linkliste ändern"),
 "Read the performance settings": (
  "Lire les paramètres de performances",
  "Leer los ajustes de rendimiento",

@@ -18,6 +18,13 @@ are:
 
 ### Added
 
+**Change a footer link block.** The new tool somcp_update_link_block does
+what Edit then Save do on Design > Link List: an assistant can now rename a
+block of footer links, move it to another hook, or change the pages,
+categories and custom links it lists, without the back office. What is left
+out of the call is kept, and a block read with somcp_list_link_blocks can be
+given back as it is.
+
 **Add a footer link block.** The new tool somcp_create_link_block does what
 New block then Save do on Design > Link List: an assistant setting up a shop
 can now add a block of links to the footer - its name in each language, the

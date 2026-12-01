@@ -584,6 +584,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_menu_link` | ✎ Change a main menu custom link | Module Manager › edit |
 | `somcp_list_link_blocks` | ● List the link blocks | Link List › view |
 | `somcp_create_link_block` | ✎ Add a link block | Link List › add |
+| `somcp_update_link_block` | ✎ Change a link block | Link List › edit |
 | `somcp_get_banner` | ● Get the home page banner | Module Manager › view |
 | `somcp_update_banner` | ✎ Change the home page banner | Module Manager › edit |
 | `somcp_list_slides` | ● List the home page slides | Module Manager › view |

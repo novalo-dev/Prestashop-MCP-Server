@@ -2427,6 +2427,11 @@
       <source>Add a link block</source>
       <target>Añadir un bloque de enlaces</target>
     </trans-unit>
+    <!-- Change a link block -->
+    <trans-unit id="d16e00d4c3b844f216b461eb6740aed5" resname="Change a link block">
+      <source>Change a link block</source>
+      <target>Modificar un bloque de enlaces</target>
+    </trans-unit>
     <!-- Read the performance settings -->
     <trans-unit id="3029298513214e93f1b6ea1a7a1d0693" resname="Read the performance settings">
       <source>Read the performance settings</source>

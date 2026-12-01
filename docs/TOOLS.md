@@ -9687,7 +9687,7 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 
 **Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block will be given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
 
-**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; changing or deleting a block (not offered yet).
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; to change a block use `somcp_update_link_block`; deleting a block (not offered yet).
 
 **Parameters**
 
@@ -9712,7 +9712,7 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 **Does** - adds a link block to **Design > Link List** (the `ps_linklist` module, the footer link columns of Classic and Hummingbird), what **New block** then **Save** do: **Name of the block** per language, **Hook**, **Content pages**, **Product pages**, **Categories**, **Static content** and **Custom content** (a title and a URL per language).
 
-**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); the main menu (→ `somcp_add_menu_link`); the social links (→ `somcp_update_social_links`).
+**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); to change a block use `somcp_update_link_block`; the main menu (→ `somcp_add_menu_link`); the social links (→ `somcp_update_social_links`).
 
 **Parameters**
 
@@ -9733,9 +9733,33 @@ A block of `somcp_list_link_blocks` is taken as it is: its entries are read by t
 
 **Errors** - every problem at once, nothing created, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); `ps_linklist` not installed or not enabled on the token's shop: `ps_linklist is not installed or not enabled on this shop - see somcp_get_module`. A failed write: `The block could not be added: <step>. Read the blocks with somcp_list_link_blocks before calling again.`, logged `link_block_add_failed`.
 
-**Notes** - changes the storefront at once (the module has no switch per block): the assistant shows the block and asks first. Not replayable: each call adds a block. The module writes its blocks with a query builder and no object (`LinkBlockRepository::create()`), so the tool makes the same insertions in one transaction, for the token's shop only: `link_block` (`id_hook`, `content`, each group the list of what was ticked or `[false]`), `link_block_lang` for every language of the shop (`name`, `custom_content` the JSON list of `{"title", "url"}`, `NULL` without custom links), `link_block_shop` (`position` after the blocks of the same hook in the shop, from 0). Then the module is hooked on the hook when it is not yet (`registerHook()`) and its template cache emptied (`clearCache()`). `fields()`, `registerHook()` and `clearCache()` are public for the update of a block. Success logged `link_block_added` with the identifier, the hook and the ISO codes, never the texts.
+**Notes** - changes the storefront at once (the module has no switch per block): the assistant shows the block and asks first. Not replayable: each call adds a block. The module writes its blocks with a query builder and no object (`LinkBlockRepository::create()`), so the tool makes the same insertions in one transaction, for the token's shop only: `link_block` (`id_hook`, `content`, each group the list of what was ticked or `[false]`), `link_block_lang` for every language of the shop (`name`, `custom_content` the JSON list of `{"title", "url"}`, `NULL` without custom links), `link_block_shop` (`position` after the blocks of the same hook in the shop, from 0). Then the module is hooked on the hook when it is not yet (`registerHook()`) and its template cache emptied (`clearCache()`). `fields()`, `registerHook()` and `clearCache()` are public for `somcp_update_link_block`. Success logged `link_block_added` with the identifier, the hook and the ISO codes, never the texts.
 
 **Differences between 8.0.1 and 9.0.0** - `registration` in **Static content** on 9.0.0 only (its meta page); the hook id of `displayFooter` (42 / 49), never asked.
+
+#### `somcp_update_link_block`
+**State**: written · [issue #544](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/544)
+**Nature**: `acts(EDIT, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_update_slide`
+
+**Does** - changes one link block of **Design > Link List** (`ps_linklist`), what **Edit** then **Save** do on the form **Edit the link block**: the same fields as **New block**.
+
+**Do not use for** - adding a block (→ `somcp_create_link_block`); reading the blocks (→ `somcp_list_link_blocks`); the main menu (→ `somcp_update_menu_link`).
+
+**Parameters**
+
+`id_link_block` (required): the `id_link_block` of `somcp_list_link_blocks`; unknown or not shown by the token's shop (no `link_block_shop` row): `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')`.
+
+Then every field of `somcp_create_link_block` (`name`, `hook`, `cms`, `product_pages`, `static_pages`, `categories`, `custom_links`, `language`), each optional, with the same rules and messages through `SomcpToolCreateLinkBlock::fields()` with the block's stored values as `$current`: a field left out keeps its stored value; a list given replaces the whole group, `[]` empties it (stored `[false]`); `name` or the title or URL of a custom link given in some languages only: the other languages keep their stored text (a custom link by its place in the list). The answer of `somcp_list_link_blocks` for this block is taken back as it is: `id_hook` and `position` accepted when they equal the stored ones (`id_hook: give hook by name`, `position: not changed by this tool`), and a page or category the block names that is gone since (`missing: true`) kept as stored.
+
+**Then** - nothing differs from the stored values: no write, `changed: false`, `reason`: `The block already holds every value given. Nothing was written.` Otherwise, in one transaction, as `LinkBlockRepository::update()`: `link_block` (`id_hook`, `content`), then the `link_block_lang` row of every language of the shop, updated, or inserted when missing; the position is never changed, even when the hook changes. Then `registerHook()` when the hook changed, and `clearCache()`. Logged `link_block_updated` with the identifier and the field names written.
+
+**Returns** - `changed: true`, `block` (`SomcpToolListLinkBlocks::block()`, in the language of the call or the shop default), `changed_fields`; `warning` when other shops show the block (`link_block` and `link_block_lang` have no shop column): `This block is shown by <n> other shops: the change shows on them too.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`); `ps_linklist` not installed or not enabled, as `somcp_create_link_block`. A failed write: `The block could not be changed: <step>. Read it with somcp_list_link_blocks before calling again.`, logged `link_block_update_failed`.
+
+**Notes** - changes the storefront at once: the assistant shows the change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - those of `somcp_create_link_block` (`registration` on 9.0.0 only).
 
 #### `somcp_get_banner`
 **State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)

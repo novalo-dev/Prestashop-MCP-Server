@@ -74,7 +74,7 @@ class SomcpToolCreateLinkBlock
                 . 'as New block then Save: name per language, hook by name, CMS pages, product pages, static pages, '
                 . 'categories and custom links (title and URL per language). A language left out takes the default '
                 . 'language\'s. A block of somcp_list_link_blocks is taken as it is. Changes the storefront at once: '
-                . 'show the merchant the block and ask before calling. Not replayable: each call adds a block.',
+                . 'show the merchant the block and ask before calling. Not replayable: each call adds a block; to change a block use somcp_update_link_block.',
             self::schema(),
             [SomcpScope::APPEARANCE_WRITE],
             [self::class, 'handle'],
@@ -190,7 +190,7 @@ class SomcpToolCreateLinkBlock
      * for a language with no custom link), and id_lang, the language of the
      * call. Every problem goes to $errors.
      *
-     * Public: the update of a block, still to write, checks its fields by the same rules.
+     * Public: somcp_update_link_block checks its fields by the same rules.
      * $current is what the block holds, in the shape answered here, so a
      * field left out keeps it; null when adding one, where name and hook are
      * required.
@@ -286,7 +286,11 @@ class SomcpToolCreateLinkBlock
                 $content[$group] = $kept === [] ? [false] : $kept;
                 continue;
             }
-            $values = self::choices($arguments[$field], $field, $key, $idShop, $errors);
+            // What the block already names is kept even when the page or
+            // category is gone since: a read given back names it with
+            // missing true, and the form keeps it ticked.
+            $stored = is_array($content[$group] ?? null) ? array_map('strval', array_filter($content[$group])) : [];
+            $values = self::choices($arguments[$field], $field, $key, $idShop, $errors, $stored);
             $content[$group] = $values === [] ? [false] : $values;
         }
         $block['content'] = (string) json_encode([
@@ -299,7 +303,7 @@ class SomcpToolCreateLinkBlock
         // Custom content: given, it replaces the links of every language;
         // left out, each language keeps its own.
         if (array_key_exists('custom_links', $arguments)) {
-            $block['custom'] = self::customLinks($arguments['custom_links'], $active, $plain, $all, $idDefault, $isoDefault, $errors);
+            $block['custom'] = self::customLinks($arguments['custom_links'], $active, $plain, $all, $idDefault, $isoDefault, $errors, $current['custom'] ?? []);
         } else {
             foreach ($all as $idLang) {
                 $block['custom'][$idLang] = $current['custom'][$idLang] ?? null;
@@ -362,10 +366,11 @@ class SomcpToolCreateLinkBlock
      * @param string $key the identifier of an entry of the read
      * @param int $idShop
      * @param array<int, string> $errors
+     * @param array<int, string> $stored what the block names in this group, taken without a check
      *
      * @return array<int, string> as the form stores them, identifiers as strings
      */
-    private static function choices($value, string $field, string $key, int $idShop, array &$errors): array
+    private static function choices($value, string $field, string $key, int $idShop, array &$errors, array $stored = []): array
     {
         if (!is_array($value) || !array_is_list($value)) {
             $errors[] = $field . ': a list';
@@ -380,7 +385,7 @@ class SomcpToolCreateLinkBlock
             $item = is_array($item) ? ($item[$key] ?? null) : $item;
             if ($isPage) {
                 $page = is_string($item) ? trim($item) : '';
-                if (!in_array($page, $pages, true)) {
+                if (!in_array($page, $pages, true) && !in_array($page, $stored, true)) {
                     $errors[] = $field . ': one of ' . implode(', ', $pages);
                     continue;
                 }
@@ -390,6 +395,10 @@ class SomcpToolCreateLinkBlock
             $id = is_int($item) || (is_string($item) && ctype_digit($item)) ? (int) $item : 0;
             if ($id <= 0) {
                 $errors[] = SomcpTool::notAnIdentifier($field);
+                continue;
+            }
+            if (in_array((string) $id, $stored, true)) {
+                $values[$id] = (string) $id;
                 continue;
             }
             if ($field === 'cms' && !self::inShop('cms', 'id_cms', $id, $idShop)) {
@@ -464,11 +473,19 @@ class SomcpToolCreateLinkBlock
      * @param int $idDefault
      * @param string $isoDefault
      * @param array<int, string> $errors
+     * @param array<int, mixed> $current the stored custom_content by language, changing a block: a
+     *                                   language left out of a link keeps the text of the link at
+     *                                   the same place
      *
      * @return array<int, string|null>
      */
-    private static function customLinks($value, array $active, ?array $plain, array $all, int $idDefault, string $isoDefault, array &$errors): array
+    private static function customLinks($value, array $active, ?array $plain, array $all, int $idDefault, string $isoDefault, array &$errors, array $current = []): array
     {
+        $stored = [];
+        foreach ($current as $idLang => $json) {
+            $decoded = is_string($json) ? json_decode($json, true) : null;
+            $stored[(int) $idLang] = is_array($decoded) ? $decoded : [];
+        }
         $byLanguage = array_fill_keys($all, []);
         if (!is_array($value) || !array_is_list($value)) {
             $errors[] = 'custom_links: a list of {"title", "url"}';
@@ -486,12 +503,16 @@ class SomcpToolCreateLinkBlock
             foreach (['title', 'url'] as $part) {
                 $texts = array_key_exists($part, $link) ? self::texts($link[$part], $path . '.' . $part, $active, $plain, $errors) : [];
                 $texts = $texts ?? [];
-                $default = trim((string) ($texts[$idDefault] ?? ''));
+                $default = trim((string) ($texts[$idDefault] ?? ($stored[$idDefault][$i][$part] ?? '')));
                 if ($default === '') {
                     $errors[] = $path . '.' . $part . ' (' . $isoDefault . '): required in the shop\'s default language, as the page asks';
                 }
                 foreach ($all as $idLang) {
-                    $text = array_key_exists($idLang, $texts) && trim($texts[$idLang]) !== '' ? trim($texts[$idLang]) : $default;
+                    $text = trim((string) ($texts[$idLang] ?? ''));
+                    if ($text === '' && !array_key_exists($idLang, $texts)) {
+                        $text = trim((string) ($stored[$idLang][$i][$part] ?? ''));
+                    }
+                    $text = $text === '' ? $default : $text;
                     $iso = Tools::strtolower((string) Language::getIsoById($idLang));
                     if ($part === 'url' && $text !== '' && !Validate::isUrl($text)) {
                         $errors[] = $path . '.url (' . $iso . '): not an address the module takes';
@@ -630,7 +651,7 @@ class SomcpToolCreateLinkBlock
     /**
      * Hooks the module on the block's hook for the shop when it is not yet,
      * as the module's updateHook() does: a block on a hook the module is not
-     * on would never show. Public for the update of a block.
+     * on would never show. Public for somcp_update_link_block.
      *
      * @param string $hook
      * @param int $idShop
@@ -650,7 +671,7 @@ class SomcpToolCreateLinkBlock
      * Empties the module's template cache, as each of its own writes does
      * (LegacyLinkBlockCache), so the storefront shows the change. The module
      * makes _clearCache() public, where the core keeps it protected.
-     * Public for the update of a block.
+     * Public for somcp_update_link_block.
      *
      * @return void
      */

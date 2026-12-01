@@ -5205,6 +5205,53 @@ if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     }
 }
 
+// A link block changed and put back (#544): the JSON scenario cannot give a
+// read back nor put the demo name back, so block 1 is read, given back as it
+// is, renamed, and its read given back again in a finally.
+$updateLinkBlock = $registry->get('somcp_update_link_block');
+if ($updateLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    $calls += 2;
+    $linkCall = static function (array $arguments) use ($updateLinkBlock, $context, $employee): array {
+        $result = $updateLinkBlock->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $readBlock = SomcpToolListLinkBlocks::block(1, (int) Configuration::get('PS_LANG_DEFAULT'), (int) $context->shop->id);
+    try {
+        [$result, $answer] = $linkCall(is_array($readBlock) ? $readBlock : ['id_link_block' => 1]);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_link_block (block 1 given back as read): expected no change - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_link_block (block 1 given back as read is no change)');
+        }
+        [$result, $answer] = $linkCall(['id_link_block' => 1, 'name' => 'Products test', 'language' => 'en']);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['block']['name'] ?? null) !== 'Products test'
+            || ($answer['changed_fields'] ?? null) !== ['name'] || ($answer['block']['position'] ?? null) !== ($readBlock['position'] ?? null)) {
+            $failures[] = 'somcp_update_link_block (block 1 renamed): expected the name changed, the position kept - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_link_block (block 1 renamed, its position kept)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if (is_array($readBlock)) {
+            $linkCall($readBlock);
+        }
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

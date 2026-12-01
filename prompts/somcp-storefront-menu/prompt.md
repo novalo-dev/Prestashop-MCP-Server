@@ -13,6 +13,7 @@ any time.
 - `somcp_update_menu_link`
 - `somcp_list_link_blocks`
 - `somcp_create_link_block`
+- `somcp_update_link_block`
 - `somcp_get_banner`
 - `somcp_update_banner`
 - `somcp_list_slides`
@@ -501,3 +502,10 @@ to.
 - The block shows on the storefront at once: show the merchant the block and
   ask before calling.
 - Each call adds a block: never call again to retry, read the blocks first.
+
+`somcp_update_link_block` changes one block as **Edit** then **Save** do:
+`id_link_block`, then only the fields that change. A list given replaces
+its group, `[]` empties it; a block of the read can be given back as it is.
+The position never moves.
+
+- Show the merchant the change and ask before calling.

@@ -18,8 +18,9 @@
 declare(strict_types=1);
 
 /*
- * somcp_update_logos - the Header logo, the Mail logo and the Invoice logo of
- * the panel Logo of Design > Theme & Logo, as choosing a file then Save does.
+ * somcp_update_logos - the Header logo, the Mail logo, the Invoice logo and
+ * the Favicon of the panel Logo of Design > Theme & Logo, as choosing a file
+ * then Save does.
  *
  * LogoUploader::update() takes its file through move_uploaded_file(), which
  * refuses a file the module already holds, so the tool writes what it
@@ -28,8 +29,8 @@ declare(strict_types=1);
  * the setting of the shop of the token, the size of the header logo the
  * themes read, and the old file removed unless another shop still names it.
  *
- * The favicon takes an .ico file only, a type the module never takes in, so
- * it stays with the back office.
+ * The favicon is an .ico file, copied as LogoUploader::updateFavicon() copies
+ * it: never resized, which would make a JPEG of it.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -68,22 +69,18 @@ class SomcpToolUpdateLogos
         return new SomcpTool(
             'somcp_update_logos',
             Somcp::t('Change the shop logos'),
-            'Changes the Header logo, the Mail logo and the Invoice logo of Design > Theme & Logo, as choosing a file '
-                . 'then Save does: each by url or upload_ref, only the ones given. The logos of somcp_get_theme can '
-                . 'be given back as read, which changes nothing. Show the image to the merchant and confirm before '
-                . 'calling. The favicon takes an .ico file and stays with the back office. Not for the logo of a '
-                . 'carrier (somcp_update_carrier), a brand or a supplier.',
+            'Changes the Header logo, the Mail logo, the Invoice logo and the Favicon of Design > Theme & Logo, as '
+                . 'choosing a file then Save does: each by url or upload_ref, only the ones given. The logos of '
+                . 'somcp_get_theme can be given back as read, which changes nothing. Show the image to the merchant '
+                . 'and confirm before calling. The Favicon takes an .ico file. Not for the logo of a carrier '
+                . '(somcp_update_carrier), a brand or a supplier.',
             [
                 'type' => 'object',
                 'properties' => [
                     'header' => SomcpUpload::schema('Merchant. The header logo of the shop, at the top of every page.', 'the header logo'),
                     'mail' => SomcpUpload::schema('Merchant. The logo of the e-mails.', 'the mail logo'),
                     'invoice' => SomcpUpload::schema('Merchant. The logo of the invoices.', 'the invoice logo'),
-                    'favicon' => [
-                        'type' => ['object', 'null'],
-                        'description' => 'Comes with the logos of somcp_get_theme: passes given back as read; the '
-                            . 'favicon is changed in Design > Theme & Logo only.',
-                    ],
+                    'favicon' => SomcpUpload::schema('Merchant. The favicon of the browser tabs: an .ico file.', 'the favicon'),
                     'mail_uses_header' => [
                         'type' => 'boolean',
                         'description' => 'Comes with the logos of somcp_get_theme: worked out by the shop, passes given back as read.',
@@ -98,7 +95,12 @@ class SomcpToolUpdateLogos
             [self::class, 'handle'],
             // Save of the Logo panel takes the edit right on the themes page.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminThemes'),
-            files: ['header' => SomcpUpload::images(), 'mail' => SomcpUpload::images(), 'invoice' => SomcpUpload::images()]
+            files: [
+                'header' => SomcpUpload::images(),
+                'mail' => SomcpUpload::images(),
+                'invoice' => SomcpUpload::images(),
+                'favicon' => SomcpUpload::favicon(),
+            ]
         );
     }
 
@@ -128,16 +130,10 @@ class SomcpToolUpdateLogos
                 unset($rest[$key]);
             }
         }
-        if (array_key_exists('favicon', $rest)) {
-            if (!SomcpUpload::same($rest['favicon'], 'shop_logo', 'favicon')) {
-                $errors[] = 'favicon: an .ico file, changed in Design > Theme & Logo only';
-            }
-            unset($rest['favicon']);
-        }
-        $errors = array_merge($errors, SomcpTool::unknownFields($rest, array_keys(self::PREFIXES), self::COMPUTED));
+        $errors = array_merge($errors, SomcpTool::unknownFields($rest, array_merge(array_keys(self::PREFIXES), ['favicon']), self::COMPUTED));
 
         $planned = [];
-        foreach (self::ON as $field => $what) {
+        foreach (self::ON + ['favicon' => 'favicon'] as $field => $what) {
             if (!array_key_exists($field, $rest) || SomcpUpload::same($rest[$field], 'shop_logo', $field)) {
                 continue;
             }
@@ -174,7 +170,7 @@ class SomcpToolUpdateLogos
                     }
                     $files[$field] = $file;
                     try {
-                        $refusal = SomcpUpload::fetchImage($source, $file);
+                        $refusal = $field === 'favicon' ? self::fetchFavicon($source, $file) : SomcpUpload::fetchImage($source, $file);
                     } catch (Throwable $e) {
                         $refusal = 'the shop could not save it';
                     }
@@ -244,6 +240,12 @@ class SomcpToolUpdateLogos
             }
             $saved[] = $field;
         }
+        if (isset($files['favicon'])) {
+            if (!self::writeFavicon($files['favicon'], $idShop, $idShopGroup)) {
+                return SomcpToolUpdateGeneralSettings::failed($saved, 'favicon could not be saved', $idEmployee, 'The logos', 'somcp_get_theme', 'logos_update_failed');
+            }
+            $saved[] = 'favicon';
+        }
 
         SomcpLogger::log('logos_updated', SomcpLogger::OUTCOME_SUCCESS, implode(', ', $saved), '', $idEmployee);
 
@@ -255,6 +257,9 @@ class SomcpToolUpdateLogos
         }
         if (SomcpToolCreateTax::otherShops() > 0) {
             $warnings[] = 'The logos changed for this shop only.';
+            if (in_array('favicon', $saved, true) && $idShop !== (int) Configuration::get('PS_SHOP_DEFAULT')) {
+                $warnings[] = 'The favicon of the default shop is unchanged.';
+            }
         }
 
         $result = [
@@ -267,6 +272,54 @@ class SomcpToolUpdateLogos
         }
 
         return SomcpTool::json($result);
+    }
+
+    /**
+     * Fetches the favicon and checks it is an icon, never through
+     * fetchImage(), whose resize would turn it into a JPEG.
+     *
+     * @param array{url: string, upload_ref: string} $source
+     * @param string $file where it is written
+     *
+     * @return string empty when it is in hand, the reason otherwise
+     */
+    private static function fetchFavicon(array $source, string $file): string
+    {
+        $refusal = SomcpUpload::receive($source, $file, SomcpUpload::IMAGE_MAX_BYTES);
+        if ($refusal !== '') {
+            return $refusal;
+        }
+        if (SomcpUpload::identify($file, 'favicon.ico')['mime'] !== 'image/x-icon') {
+            // The words of the screen, after the dash.
+            return 'not an .ico file - Image format not recognized, allowed formats are: .ico';
+        }
+
+        return '';
+    }
+
+    /**
+     * Writes the favicon as LogoUploader::updateFavicon() does: the file of
+     * the default shop and the file of the shop of the token, then the
+     * setting of that shop and the global one.
+     *
+     * @param string $file the icon in hand
+     * @param int $idShop
+     * @param int $idShopGroup
+     *
+     * @return bool
+     */
+    private static function writeFavicon(string $file, int $idShop, int $idShopGroup): bool
+    {
+        if ($idShop === (int) Configuration::get('PS_SHOP_DEFAULT') && !@copy($file, _PS_IMG_DIR_ . 'favicon.ico')) {
+            return false;
+        }
+        $name = 'favicon-' . $idShop . '.ico';
+        if (!@copy($file, _PS_IMG_DIR_ . $name)) {
+            return false;
+        }
+
+        return Configuration::updateValue('PS_FAVICON', $name, false, $idShopGroup, $idShop)
+            && Configuration::updateGlobalValue('PS_FAVICON', 'favicon.ico');
     }
 
     /**

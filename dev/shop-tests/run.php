@@ -4891,6 +4891,101 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
     }
 }
 
+// The favicon changed and put back (#552): the JSON scenario cannot send an
+// icon nor read the files it leaves. A 16 by 16 icon made here becomes the
+// favicon of the shop, a PNG named .ico is refused at the deposit, then the
+// files and the rows of PS_FAVICON are put back as they were.
+if ($updateLogos !== null) {
+    $calls += 2;
+    $idShop = (int) $context->shop->id;
+    $idShopGroup = (int) Shop::getGroupFromShop($idShop);
+    $shopIcon = _PS_IMG_DIR_ . 'favicon-' . $idShop . '.ico';
+    $mainBefore = is_file(_PS_IMG_DIR_ . 'favicon.ico') ? (string) file_get_contents(_PS_IMG_DIR_ . 'favicon.ico') : null;
+    $shopBefore = is_file($shopIcon) ? (string) file_get_contents($shopIcon) : null;
+    $faviconRows = 'SELECT `id_configuration`, `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'PS_FAVICON\'';
+    $rowsBefore = [];
+    foreach (Db::getInstance()->executeS($faviconRows) ?: [] as $row) {
+        $rowsBefore[(int) $row['id_configuration']] = (string) $row['value'];
+    }
+    $iconCall = static function (array $arguments) use ($context, $employee, $updateLogos): array {
+        $result = $updateLogos->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateLogos->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    try {
+        // One 32-bit image: the icon directory, its entry, then the bitmap
+        // header (height doubled for the mask), the pixels and the mask.
+        $bitmap = pack('VVVvvVVVVVV', 40, 16, 32, 1, 32, 0, 16 * 16 * 4, 0, 0, 0, 0)
+            . str_repeat("\x00\x80\xFF\xFF", 16 * 16) . str_repeat("\0", 16 * 4);
+        $icon = pack('vvv', 0, 1, 1) . pack('CCCCvvVV', 16, 16, 0, 0, 1, 32, strlen($bitmap), 22) . $bitmap;
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateLogos, 'favicon');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/x-icon;base64,' . base64_encode($icon), 'favicon.ico');
+        if ($entered !== '') {
+            $failures[] = 'somcp_update_logos (an .ico favicon): the icon was not deposited - ' . $entered;
+        } else {
+            [$result, $text] = $asMcp(static function () use ($iconCall, $reference): array {
+                return $iconCall(['favicon' => ['upload_ref' => $reference]]);
+            });
+            Configuration::resetStaticCache();
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || strpos($text, '"favicon"') === false
+                || Configuration::get('PS_FAVICON', null, $idShopGroup, $idShop) !== 'favicon-' . $idShop . '.ico'
+                || !is_file($shopIcon) || (string) file_get_contents($shopIcon) !== $icon) {
+                $failures[] = 'somcp_update_logos (an .ico favicon): expected it written as the favicon of the shop - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_logos (an .ico favicon written)');
+            }
+        }
+        // A PNG under the name of an icon: the bytes decide, not the name.
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateLogos, 'favicon');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? ''
+            : SomcpUpload::enter($invitation, 'data', 'data:image/x-icon;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')), 'x.ico');
+        if ($entered === '') {
+            $failures[] = 'somcp_update_logos (a PNG named .ico): expected the deposit refused';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_logos (a PNG named .ico refused)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_logos (the favicon changed): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($mainBefore !== null) {
+            @file_put_contents(_PS_IMG_DIR_ . 'favicon.ico', $mainBefore);
+        }
+        if ($shopBefore !== null) {
+            @file_put_contents($shopIcon, $shopBefore);
+        } else {
+            @unlink($shopIcon);
+        }
+        foreach (Db::getInstance()->executeS($faviconRows) ?: [] as $row) {
+            $id = (int) $row['id_configuration'];
+            if (!isset($rowsBefore[$id])) {
+                Db::getInstance()->delete('configuration', '`id_configuration` = ' . $id);
+            } elseif ($rowsBefore[$id] !== (string) $row['value']) {
+                Db::getInstance()->update('configuration', ['value' => pSQL($rowsBefore[$id])], '`id_configuration` = ' . $id);
+            }
+        }
+        Configuration::resetStaticCache();
+    }
+}
+
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with

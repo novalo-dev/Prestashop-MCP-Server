@@ -448,14 +448,15 @@ each page.
 
 ## Changing the logos
 
-`somcp_update_logos` changes the **Header logo**, the **Mail logo** and the
-**Invoice logo**, each by `url` or `upload_ref`, only the ones given.
+`somcp_update_logos` changes the **Header logo**, the **Mail logo**, the
+**Invoice logo** and the **Favicon**, each by `url` or `upload_ref`, only the
+ones given.
 
 - Show the image to the merchant and confirm which logo it replaces before
   calling.
 - The `logos` of `somcp_get_theme` can be given back as read: they change
   nothing.
-- The favicon takes an `.ico` file: point to **Design > Theme & Logo** for it.
+- The favicon takes an `.ico` file, and nothing else.
 
 ## Creating a child theme
 

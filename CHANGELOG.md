@@ -299,6 +299,12 @@ it instead.
 
 ### Changed
 
+**The favicon of the shop is changed from an assistant.** somcp_update_logos
+now takes the Favicon of Design > Theme & Logo too, as an .ico file given by
+address or deposited, and writes it as Save does there; any other file is
+refused with the words of the screen. Every other picture of the shop still
+refuses an .ico file.
+
 **The Assistant button in blue, and a chat made for the phone.** The button
 of the header that opens the built-in assistant was orange with a chat
 bubble. It is now a soft blue with the spark of the chat's title, solid blue

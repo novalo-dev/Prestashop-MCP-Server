@@ -172,6 +172,9 @@ class SomcpUpload
         'heic' => ['mime' => 'image/heic', 'check' => 'bmff'],
         'heif' => ['mime' => 'image/heif', 'check' => 'bmff'],
         'avif' => ['mime' => 'image/avif', 'check' => 'bmff'],
+        // The favicon of the shop, and nothing else: no KINDS shorthand
+        // names it, so only a field declared with favicon() takes one.
+        'ico' => ['mime' => 'image/x-icon', 'check' => 'ico'],
         'pdf' => ['mime' => 'application/pdf', 'check' => 'pdf'],
         // Office and OpenDocument files are zip containers, and that is as far
         // as their shape can be checked without opening them.
@@ -595,6 +598,19 @@ class SomcpUpload
     public static function images(): array
     {
         return self::rule(self::IMAGES, self::IMAGE_MAX_BYTES);
+    }
+
+    /**
+     * What the favicon field takes: an .ico file, and no other image.
+     *
+     * Apart from images() so every other image field keeps refusing an .ico,
+     * which the shop shows nowhere but in the browser tabs.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    public static function favicon(): array
+    {
+        return self::rule(['ico'], self::IMAGE_MAX_BYTES);
     }
 
     /**
@@ -2239,8 +2255,7 @@ class SomcpUpload
      * through looksLike(), the check every file coming in passes, against the
      * extension of its name, so a file goes out under the type it would have
      * been let in under, or under none: application/octet-stream, which no
-     * client opens as anything. A favicon is the one file the shop keeps that
-     * it never takes in, checked by its own signature.
+     * client opens as anything.
      *
      * @param string $path where the file is
      * @param string $name its name, whose extension says what it claims to be
@@ -2252,9 +2267,6 @@ class SomcpUpload
         $extension = Tools::strtolower((string) pathinfo($name, PATHINFO_EXTENSION));
         if (isset(self::ACCEPTED[$extension]) && self::looksLike($path, $extension)) {
             return self::ACCEPTED[$extension]['mime'];
-        }
-        if ($extension === 'ico' && strncmp((string) @file_get_contents($path, false, null, 0, 4), "\0\0\1\0", 4) === 0) {
-            return 'image/x-icon';
         }
 
         return 'application/octet-stream';
@@ -2337,6 +2349,12 @@ class SomcpUpload
                         ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'mif1', 'msf1', 'heif', 'avif', 'avis'],
                         true
                     );
+
+            case 'ico':
+                // The icon directory header: reserved 0, type 1. The back
+                // office reads the name only; the bytes are checked here so
+                // nothing else is stored under the favicon's name.
+                return strncmp($head, "\0\0\1\0", 4) === 0;
 
             case 'pdf':
                 return strncmp($head, '%PDF-', 5) === 0;

@@ -4677,14 +4677,15 @@ if ($createCmsPage !== null && $deleteCmsPage !== null) {
 // write nothing, since a category left behind would change what the other
 // calls read. Made with a name only, it gets its Friendly URL from the name,
 // is displayed and goes last of Home, one level under it; its name is then
-// changed by somcp_update_cms_category, then deleted by
-// somcp_delete_cms_category (#491) with no page in it, and the core deletes
-// it whatever the tools did.
+// changed by somcp_update_cms_category, given one page with
+// somcp_create_cms_page, then deleted by somcp_delete_cms_category (#491),
+// which names that page among those deleted with it, and the core deletes it
+// whatever the tools did.
 $createCmsCategory = $registry->get('somcp_create_cms_category');
 $updateCmsCategory = $registry->get('somcp_update_cms_category');
 $deleteCmsCategory = $registry->get('somcp_delete_cms_category');
 if ($createCmsCategory !== null && $updateCmsCategory !== null) {
-    $calls += $deleteCmsCategory !== null ? 4 : 2;
+    $calls += $deleteCmsCategory !== null ? ($createCmsPage !== null ? 5 : 4) : 2;
     $categoryCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
         $result = $tool->call($arguments, [
             'id_shop' => (int) $context->shop->id,
@@ -4741,14 +4742,36 @@ if ($createCmsCategory !== null && $updateCmsCategory !== null) {
             }
         }
         if ($idCategoryCreated > 1 && $deleteCmsCategory !== null) {
+            // One page in the category, so the answer is checked to name what
+            // the core deletes with it.
+            $idPageInCategory = 0;
+            if ($createCmsPage !== null) {
+                [$result, $text] = $categoryCall($createCmsPage, [
+                    'languages' => [$iso],
+                    'title' => [$iso => 'somcp test category page'],
+                    'id_cms_category' => $idCategoryCreated,
+                ]);
+                if (preg_match('/"id_cms": (\d+)/', $text, $match) === 1) {
+                    $idPageInCategory = (int) $match[1];
+                }
+                if (!empty($result['isError']) || $idPageInCategory <= 0) {
+                    $failures[] = 'somcp_create_cms_page (a page made in the category created): unexpected - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_create_cms_page (a page made in the category created)');
+                }
+            }
             [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
+            $pagesNamed = $idPageInCategory > 0
+                ? preg_match('/"id_cms": ' . $idPageInCategory . ',\s*"title": "somcp test category page"/', $text) === 1
+                    && strpos($text, '1 page(s) were deleted with it.') !== false
+                : strpos($text, '"deleted_pages": []') !== false;
             if (!empty($result['isError']) || strpos($text, '"deleted": true') === false
                 || strpos($text, '"id_cms_category": ' . $idCategoryCreated) === false
-                || strpos($text, '"deleted_pages": []') === false
+                || !$pagesNamed
                 || strpos($text, 'Links to its address now lead to a page not found.') === false) {
-                $failures[] = 'somcp_delete_cms_category (the category created is deleted, with no page): unexpected - ' . excerpt($result);
+                $failures[] = 'somcp_delete_cms_category (the category created is deleted, its page named): unexpected - ' . excerpt($result);
             } else {
-                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (the category created is deleted, with no page)');
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (the category created is deleted, its page named)');
             }
             [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
             if (empty($result['isError']) || strpos($text, 'no page category of this shop has the identifier ' . $idCategoryCreated) === false) {

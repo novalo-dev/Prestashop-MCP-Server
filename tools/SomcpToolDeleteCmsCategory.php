@@ -88,6 +88,11 @@ class SomcpToolDeleteCmsCategory
         $errors = SomcpTool::unknownFields($arguments, ['id_cms_category']);
         $category = SomcpToolGetCmsCategory::lookup($arguments, $idShop, $errors);
 
+        // One language for the whole answer: the category, the names of those
+        // under it and the titles of the pages, as the get reads the category.
+        $language = SomcpTool::readLanguage([], $idShop);
+        $idLang = $language === null ? (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop) : $language[0];
+
         $categories = [];
         $pages = [];
         if ($category !== null) {
@@ -97,7 +102,7 @@ class SomcpToolDeleteCmsCategory
                 $errors[] = 'id_cms_category: Home cannot be deleted';
             } else {
                 $categories = self::under($idCategory);
-                $pages = self::pagesOf(array_merge([$idCategory], array_keys($categories)), $idShop);
+                $pages = self::pagesOf(array_merge([$idCategory], array_keys($categories)), $idLang, $idShop);
                 foreach (array_keys($pages) as $idCms) {
                     if (SomcpToolDeleteCmsPage::isTermsPage($idCms, $idShop)) {
                         $errors[] = 'id_cms_category: it holds the page customers accept at checkout - choose '
@@ -113,9 +118,7 @@ class SomcpToolDeleteCmsCategory
         }
 
         // Read before the deletion: afterwards there is nothing left to answer.
-        $language = SomcpTool::readLanguage([], $idShop);
         $read = $language === null ? null : SomcpToolGetCmsCategory::cmsCategory($category, $language[0], $language[1], $idShop);
-        $idLang = $language === null ? (int) Configuration::get('PS_LANG_DEFAULT') : $language[0];
         $names = self::names(array_keys($categories), $idLang, $idShop);
         $deletedCategories = [];
         foreach (array_keys($categories) as $id) {
@@ -123,7 +126,9 @@ class SomcpToolDeleteCmsCategory
         }
         $deletedPages = [];
         foreach ($pages as $idCms => $title) {
-            $deletedPages[] = ['id_cms' => $idCms, 'meta_title' => $title];
+            // The page's Title is stored in cms_lang.meta_title: answered as title,
+            // the name the page tools give it, since their meta_title is the Meta title.
+            $deletedPages[] = ['id_cms' => $idCms, 'title' => $title];
         }
 
         return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($category, $idEmployee, $read, $deletedCategories, $deletedPages): array {
@@ -221,16 +226,16 @@ class SomcpToolDeleteCmsCategory
 
     /**
      * The pages the core deletes with these categories, with their Title in
-     * the shop default language.
+     * the language the rest of the answer is read in.
      *
      * @param array<int, int> $categories
+     * @param int $idLang
      * @param int $idShop
      *
      * @return array<int, string|null> the Title keyed by id_cms
      */
-    private static function pagesOf(array $categories, int $idShop): array
+    private static function pagesOf(array $categories, int $idLang, int $idShop): array
     {
-        $idLang = (int) Configuration::get('PS_LANG_DEFAULT');
         $rows = Db::getInstance()->executeS(
             'SELECT c.`id_cms`, cl.`meta_title` FROM `' . _DB_PREFIX_ . 'cms` c'
             . ' LEFT JOIN `' . _DB_PREFIX_ . 'cms_lang` cl ON cl.`id_cms` = c.`id_cms` AND cl.`id_lang` = ' . $idLang

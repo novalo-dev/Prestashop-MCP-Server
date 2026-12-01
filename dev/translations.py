@@ -1954,6 +1954,10 @@ T = {
  "Modifier les réglages de la newsletter",
  "Cambiar los ajustes del boletín",
  "Newsletter-Einstellungen ändern"),
+"Change the pages a module is hidden on": (
+ "Modifier les pages où un module est masqué",
+ "Cambiar las páginas en las que se oculta un módulo",
+ "Seiten ändern, auf denen ein Modul ausgeblendet ist"),
 "Hook a module": (
  "Greffer un module",
  "Enganchar un módulo",

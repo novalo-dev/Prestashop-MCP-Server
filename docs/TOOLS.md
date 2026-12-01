@@ -10671,8 +10671,9 @@ only.
 **Do not use for** - the modules themselves, installed or not (→
 `somcp_list_modules`); the settings of one block (→ its own tool); moving a
 module within a hook (→ `somcp_move_module_position`); hooking a module (→
-`somcp_hook_module`); unhooking a module (→ `somcp_unhook_module`). The status
-of a hook comes in its own issue.
+`somcp_hook_module`); unhooking a module (→ `somcp_unhook_module`); its
+exceptions (→ `somcp_update_module_exceptions`). The status of a hook comes in
+its own issue.
 
 **Parameters**
 
@@ -10690,7 +10691,7 @@ read whole: no page.
 
 - `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
 - `count`: the hooks answered;
-- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module.`
+- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions.`
 
 The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
 answers one entry of `hooks`, for the writes.
@@ -10717,7 +10718,7 @@ given.
 **Do not use for** - reading the positions (→ `somcp_list_module_positions`);
 moving a module within a hook (→ `somcp_move_module_position`); taking it off
 (→ `somcp_unhook_module`); changing the exceptions of a module already hooked,
-the **edit** of a row, which comes in its own issue.
+the **edit** of a row (→ `somcp_update_module_exceptions`).
 
 **Parameters**
 
@@ -10760,6 +10761,58 @@ will appear and ask first.
 **Hook to**; nothing else in the code. `ps_linklist` is not on `displayHome`
 on either demo shop.
 
+#### `somcp_update_module_exceptions`
+**State**: written · [issue #557](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/557)
+**Nature**: `acts(ADD, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the pages a hooked module is hidden on, on **Design >
+Positions**, what **edit** of a module's row then **Save** does for its
+**Exceptions**: for example the slider kept on the home page only, or a block
+hidden from the checkout.
+
+**Do not use for** - reading the exceptions (→ `somcp_list_module_positions`);
+moving a module to another hook, which the edit form also offers (→
+`somcp_hook_module` then `somcp_unhook_module`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; not on the hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+| `exceptions` | **Exceptions** | array of strings | yes | the whole new list, as the read answers it; `[]` removes every exception; each `Validate::isFileName()`, else `exceptions: No valid value for field exceptions has been defined.` (the page's words); trimmed, empty and duplicate values dropped, by `SomcpToolHookModule::pages()` |
+
+Any other key through `SomcpTool::unknownFields()`. Not limited to the
+positionable hooks: an exception only hides a block on a page, it never stops a
+module working, and the read answers the exceptions of every hook with
+`all_hooks`.
+
+**Writing** - the list given compared with the read's `exceptions`, sorted:
+the same, no write, `changed: false`, `reason`: `The module already has these
+exceptions on this hook. Nothing was written.` Otherwise, through
+`SomcpToolCreateProduct::asEmployee()`, `$module->editExceptions($idHook,
+[$idShop => $exceptions])` for the **token's shop** only, which deletes the
+rows of `hook_module_exceptions` and writes the new ones, then
+`Cache::clean('hook_module_list')`. False: `The exceptions could not be
+changed. Read the hook with somcp_list_module_positions before calling
+again.`, logged `module_exceptions_update_failed`; success logged
+`module_exceptions_updated` with the hook, the module and the number of
+exceptions. Replayable.
+
+**Returns** - `changed: true`, `hook`, `module`, `exceptions` (as stored
+after, read back), `added` and `removed` (the page names that changed).
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once.
+
+**Notes** - the storefront changes at once: show the merchant on which pages
+the block will show or not, and ask first. A page name the shop does not know
+is accepted, as the screen accepts it (the **CUSTOM** part of its list): it
+hides nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. No exception on
+`displayHome` on either demo shop.
+
 #### `somcp_move_module_position`
 **State**: written · [issue #554](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/554)
 **Nature**: `acts(EDIT, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
@@ -10771,8 +10824,8 @@ featured products on the home page).
 
 **Do not use for** - reading the positions (→ `somcp_list_module_positions`);
 hooking a module (→ `somcp_hook_module`); unhooking a module (→
-`somcp_unhook_module`); its exceptions and the status of a hook, which come in
-their own issues.
+`somcp_unhook_module`); its exceptions (→ `somcp_update_module_exceptions`);
+the status of a hook, which comes in its own issue.
 
 **Parameters**
 

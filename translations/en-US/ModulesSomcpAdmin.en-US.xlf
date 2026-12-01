@@ -2452,6 +2452,11 @@
       <source>Change the newsletter settings</source>
       <target>Change the newsletter settings</target>
     </trans-unit>
+    <!-- Change the pages a module is hidden on -->
+    <trans-unit id="9b0eda7d62be5e679963add65eb52e94" resname="Change the pages a module is hidden on">
+      <source>Change the pages a module is hidden on</source>
+      <target>Change the pages a module is hidden on</target>
+    </trans-unit>
     <!-- Hook a module -->
     <trans-unit id="5c2b87239d42c84af3c12eb45d5469b5" resname="Hook a module">
       <source>Hook a module</source>

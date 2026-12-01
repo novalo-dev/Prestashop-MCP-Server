@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Change the pages a module is hidden on.** The new tool
+somcp_update_module_exceptions does what the Exceptions of a module's row do
+on Design > Positions: an assistant can now keep the slider on the home page
+only, or hide a block from the checkout, for this shop only.
+
 **Hook a module.** The new tool somcp_hook_module does what Transplant a
 module does on Design > Positions: an assistant can now show a module's block
 at another place of the storefront, for this shop only, last of that place and

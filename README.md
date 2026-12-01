@@ -623,6 +623,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_move_module_position` | ✎ Move a module in a hook | Positions › edit |
 | `somcp_hook_module` | ✎ Hook a module | Positions › add |
 | `somcp_unhook_module` | ✎ Unhook a module | Positions › delete |
+| `somcp_update_module_exceptions` | ✎ Change the pages a module is hidden on | Positions › add |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |
 | `somcp_create_child_theme` | ✎ Create a child theme | Theme & Logo › add |

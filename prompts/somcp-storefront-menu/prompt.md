@@ -51,6 +51,7 @@ any time.
 - `somcp_move_module_position`
 - `somcp_hook_module`
 - `somcp_unhook_module`
+- `somcp_update_module_exceptions`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
@@ -489,6 +490,14 @@ positions read answers, `exceptions` the pages the block is hidden on.
   shop is hooked but shows nothing until it is enabled.
 - A module already on the hook is refused: to put a block back where it was,
   hook it, then move it.
+
+`somcp_update_module_exceptions` changes the pages a hooked module is hidden
+on, as **Exceptions** of the edit of its row: `exceptions` is the whole new
+list, as the read answers it, `[]` to show the block on every page.
+
+- The storefront changes at once: tell the merchant on which pages the block
+  will show or not, and ask before calling.
+- The read given back unchanged writes nothing.
 
 ## Changing the logos
 

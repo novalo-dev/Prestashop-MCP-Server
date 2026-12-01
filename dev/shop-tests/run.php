@@ -5196,6 +5196,71 @@ if ($hookModule !== null && $unhookModule !== null) {
     }
 }
 
+// The exceptions of a hooked module changed (#557): the JSON scenario cannot
+// put them back. ps_banner on displayHome is hidden on the category pages,
+// read back, then given [] again, so the demo keeps none.
+$updateModuleExceptions = $registry->get('somcp_update_module_exceptions');
+if ($updateModuleExceptions !== null) {
+    $calls += 2;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $bannerPages = static function () use ($idHome, $idShopTest, $idLangTest): ?array {
+        $hook = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+        foreach ($hook !== null ? $hook['modules'] : [] as $entry) {
+            if ((string) $entry['name'] === 'ps_banner') {
+                return $entry['exceptions'];
+            }
+        }
+
+        return null;
+    };
+    $exceptionsCall = static function (array $arguments) use ($context, $employee, $updateModuleExceptions): array {
+        $result = $updateModuleExceptions->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateModuleExceptions->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    if ($bannerPages() !== []) {
+        $failures[] = 'somcp_update_module_exceptions: ps_banner is not on displayHome without exceptions on the demo shop';
+    } else {
+        try {
+            [$result, $text] = $asMcp(static function () use ($exceptionsCall): array {
+                return $exceptionsCall(['hook' => 'displayHome', 'module' => 'ps_banner', 'exceptions' => ['category']]);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || $bannerPages() !== ['category']) {
+                $failures[] = 'somcp_update_module_exceptions (ps_banner hidden on category): expected it stored - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_module_exceptions (a page added)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_update_module_exceptions (a page added): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($exceptionsCall): array {
+                return $exceptionsCall(['hook' => 'displayHome', 'module' => 'ps_banner', 'exceptions' => []]);
+            });
+            if (!empty($result['isError']) || $bannerPages() !== []) {
+                $failures[] = 'somcp_update_module_exceptions (every page removed): expected none again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_module_exceptions (every page removed)');
+            }
+        }
+    }
+}
+
 // A child theme created (#498): the JSON scenario cannot read the files a
 // call writes nor remove a theme folder. The child of Classic is made, its
 // configuration and its empty stylesheet checked, the theme read lists it with

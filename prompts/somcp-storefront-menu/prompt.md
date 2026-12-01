@@ -14,6 +14,7 @@ any time.
 - `somcp_list_link_blocks`
 - `somcp_create_link_block`
 - `somcp_update_link_block`
+- `somcp_delete_link_block`
 - `somcp_get_banner`
 - `somcp_update_banner`
 - `somcp_list_slides`
@@ -509,3 +510,11 @@ its group, `[]` empties it; a block of the read can be given back as it is.
 The position never moves.
 
 - Show the merchant the change and ask before calling.
+
+`somcp_delete_link_block` deletes one block, as **Delete** on its row: the
+block and its names go, and the blocks after it keep their positions.
+
+- Give `id_link_block` from `somcp_list_link_blocks`.
+- It cannot be undone: show the merchant the block and ask before calling.
+- A block other shops show too is only removed from this shop:
+  `still_shown_by_shops` says how many keep it.

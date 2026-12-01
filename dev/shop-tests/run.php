@@ -5155,10 +5155,13 @@ if ($registry->get('somcp_list_link_blocks') !== null && class_exists('SomcpTool
     }
 }
 
-// A link block added (#543): the JSON scenario cannot remove what it adds,
-// so the block is added here, checked in the shape of the read, and its rows
-// removed in a finally, so the demo keeps its two blocks.
+// A link block added (#543) and deleted (#545): the JSON scenario cannot
+// remove what it adds, so the block is added here, checked in the shape of
+// the read, deleted with somcp_delete_link_block, then deleted again, which
+// is refused. The finally removes its rows if the deletion did not, so the
+// demo keeps its two blocks, which are never touched.
 $createLinkBlock = $registry->get('somcp_create_link_block');
+$deleteLinkBlock = $registry->get('somcp_delete_link_block');
 if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
     ++$calls;
@@ -5193,6 +5196,40 @@ if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
                 . 'contact and one custom link - ' . excerpt($result);
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_create_link_block (a block added on the footer at position 2)');
+        }
+        if ($deleteLinkBlock !== null && $idNewBlock > 0) {
+            $calls += 2;
+            $deleteCall = static function (array $arguments) use ($deleteLinkBlock, $context, $employee): array {
+                $result = $deleteLinkBlock->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $deleteLinkBlock->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            };
+            [$result, $answer] = $deleteCall(['id_link_block' => $idNewBlock]);
+            if (!empty($result['isError']) || ($answer['deleted'] ?? null) !== true
+                || ($answer['still_shown_by_shops'] ?? null) !== 0 || ($answer['block']['id_link_block'] ?? null) !== $idNewBlock
+                || SomcpToolListLinkBlocks::block($idNewBlock, (int) Configuration::get('PS_LANG_DEFAULT'), (int) $context->shop->id) !== null) {
+                $failures[] = 'somcp_delete_link_block (the block added): expected it deleted for good - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_link_block (the block added is deleted for good)');
+                [$result] = $deleteCall(['id_link_block' => $idNewBlock]);
+                $text = (string) ($result['content'][0]['text'] ?? '');
+                if (empty($result['isError']) || strpos($text, 'Nothing was deleted.') === false) {
+                    $failures[] = 'somcp_delete_link_block (deleted again): expected it refused as unknown - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_link_block (deleted again is refused)');
+                }
+            }
         }
     } catch (Throwable $e) {
         $failures[] = 'somcp_create_link_block: ' . get_class($e) . ' - ' . $e->getMessage();

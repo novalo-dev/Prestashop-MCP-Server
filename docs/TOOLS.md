@@ -9685,9 +9685,9 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 **State**: written · [issue #502](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/502)
 **Nature**: `acts(VIEW, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.read`, as `somcp_get_theme`
 
-**Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block will be given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
+**Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block are given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
 
-**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; to change a block use `somcp_update_link_block`; deleting a block (not offered yet).
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; to change a block use `somcp_update_link_block`; to delete a block use `somcp_delete_link_block`.
 
 **Parameters**
 
@@ -9760,6 +9760,32 @@ Then every field of `somcp_create_link_block` (`name`, `hook`, `cms`, `product_p
 **Notes** - changes the storefront at once: the assistant shows the change and asks first. Replayable: the same values again change nothing.
 
 **Differences between 8.0.1 and 9.0.0** - those of `somcp_create_link_block` (`registration` on 9.0.0 only).
+
+#### `somcp_delete_link_block`
+**State**: written · [issue #545](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/545)
+**Nature**: `acts(DELETE, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_delete_slide`
+
+**Does** - deletes one link block of **Design > Link List** (`ps_linklist`), what **Delete** does on its row of the list.
+
+**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); changing a block (→ `somcp_update_link_block`); the main menu (→ `somcp_list_menu_links`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_link_block` | the row | integer | yes | the `id_link_block` of `somcp_list_link_blocks`; unknown or not shown by the token's shop: `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')` |
+
+Any other key through `SomcpTool::unknownFields()`. `ps_linklist` not installed or not enabled on the token's shop: refused as `somcp_create_link_block`.
+
+**Then** - the block read first with `SomcpToolListLinkBlocks::block()` (shop default language), for the answer. As `LinkBlockRepository::delete()`, through `SomcpToolCreateProduct::asEmployee()`, in one transaction: when the token's shop is the only one showing the block, its rows of `link_block_shop`, `link_block_lang` and `link_block` are deleted; otherwise only its `link_block_shop` row for the token's shop. The positions of the blocks after it are not renumbered, as the module leaves them. Then `SomcpToolCreateLinkBlock::clearCache()`. Success logged `link_block_deleted` with the identifier and the hook.
+
+**Returns** - `deleted: true`, `id_link_block`, `block` (as read before the deletion), `still_shown_by_shops` (the number of other shops that still show the block, 0 when it is gone for good).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`). A failed step: `The block could not be deleted: <step>. Read the blocks with somcp_list_link_blocks before calling again.`, logged `link_block_delete_failed`.
+
+**Notes** - cannot be undone: the assistant shows the block (`somcp_list_link_blocks`) and asks first. Not replayable: called again, the block is unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none (`ps_linklist` 5.0.5 / 7.0.1, the same code).
 
 #### `somcp_get_banner`
 **State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)

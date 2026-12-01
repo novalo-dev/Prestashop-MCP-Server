@@ -2432,6 +2432,11 @@
       <source>Change a link block</source>
       <target>Modifier un bloc de liens</target>
     </trans-unit>
+    <!-- Delete a link block -->
+    <trans-unit id="fc123b618366477d956a01f85def78bc" resname="Delete a link block">
+      <source>Delete a link block</source>
+      <target>Supprimer un bloc de liens</target>
+    </trans-unit>
     <!-- Read the performance settings -->
     <trans-unit id="3029298513214e93f1b6ea1a7a1d0693" resname="Read the performance settings">
       <source>Read the performance settings</source>

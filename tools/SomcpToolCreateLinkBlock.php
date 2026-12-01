@@ -671,7 +671,7 @@ class SomcpToolCreateLinkBlock
      * Empties the module's template cache, as each of its own writes does
      * (LegacyLinkBlockCache), so the storefront shows the change. The module
      * makes _clearCache() public, where the core keeps it protected.
-     * Public for somcp_update_link_block.
+     * Public for somcp_update_link_block and somcp_delete_link_block.
      *
      * @return void
      */

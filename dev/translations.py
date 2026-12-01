@@ -1938,6 +1938,10 @@ T = {
  "Modifier un bloc de liens",
  "Modificar un bloque de enlaces",
  "Einen Block der Linkliste ändern"),
+"Delete a link block": (
+ "Supprimer un bloc de liens",
+ "Eliminar un bloque de enlaces",
+ "Einen Block der Linkliste löschen"),
 "Read the performance settings": (
  "Lire les paramètres de performances",
  "Leer los ajustes de rendimiento",

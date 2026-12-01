@@ -57,7 +57,7 @@ class SomcpToolListLinkBlocks
                 . 'position and what it links to - CMS pages, product pages, static pages, categories and '
                 . 'custom links - as its Edit form shows them. A page or category the block names that no '
                 . 'longer exists is answered with missing. module_active is false when ps_linklist is not '
-                . 'installed or enabled here. Read only; to add a block use somcp_create_link_block, to change a block use somcp_update_link_block.',
+                . 'installed or enabled here. Read only; to add, change or delete a block use somcp_create_link_block, somcp_update_link_block or somcp_delete_link_block.',
             [
                 'type' => 'object',
                 'properties' => [

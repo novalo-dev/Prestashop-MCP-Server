@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Delete a footer link block.** The new tool somcp_delete_link_block does
+what Delete does on a row of Design > Link List: an assistant can now remove
+a block of footer links without the back office. A block other shops still
+show is only removed from the shop the assistant is connected to.
+
 **Change a footer link block.** The new tool somcp_update_link_block does
 what Edit then Save do on Design > Link List: an assistant can now rename a
 block of footer links, move it to another hook, or change the pages,

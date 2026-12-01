@@ -23,10 +23,11 @@ declare(strict_types=1);
  * its name, hook, position, and what it links to as its form Edit the link
  * block shows it.
  *
- * The read the tools that create, change and delete a block will be given
- * back from, and the read that tells what somcp_delete_cms_page and
+ * The read the tools that create, change and delete a block answer with:
+ * block() reads one block in exactly the shape of the list, from the same
+ * query. It is also the read that tells what somcp_delete_cms_page and
  * somcp_delete_cms_category warn about: their warning names the blocks that
- * still list a page, and this tool shows those blocks.
+ * still list a page, and points to this tool to show those blocks.
  *
  * A page or category a block names that no longer exists is answered with
  * its title null and missing true, so the merchant still sees what the block
@@ -159,6 +160,22 @@ class SomcpToolListLinkBlocks
     }
 
     /**
+     * One block, in exactly the shape the list answers it: what the tools
+     * that create, change and delete a block answer with, so a block reads
+     * the same whichever tool gives it back.
+     *
+     * @param int $idLinkBlock
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return array<string, mixed>|null null when the token's shop does not show it (no row in link_block_shop)
+     */
+    public static function block(int $idLinkBlock, int $idLang, int $idShop): ?array
+    {
+        return self::blocks($idLang, $idShop, null, $idLinkBlock)[0] ?? null;
+    }
+
+    /**
      * The blocks of the shop, in the order the list shows them: by hook
      * name, then the position of the token's shop.
      *
@@ -171,10 +188,11 @@ class SomcpToolListLinkBlocks
      * @param int $idLang
      * @param int $idShop
      * @param string|null $hook the hook the call asked for, by name
+     * @param int|null $idLinkBlock one block only, for block()
      *
      * @return array<int, array<string, mixed>>
      */
-    private static function blocks(int $idLang, int $idShop, ?string $hook): array
+    private static function blocks(int $idLang, int $idShop, ?string $hook, ?int $idLinkBlock = null): array
     {
         $idDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
 
@@ -188,6 +206,9 @@ class SomcpToolListLinkBlocks
         $query->leftJoin('link_block_lang', 'lbd', 'lbd.`id_link_block` = lb.`id_link_block` AND lbd.`id_lang` = ' . $idDefault);
         if ($hook !== null) {
             $query->where('h.`name` = \'' . pSQL($hook) . '\'');
+        }
+        if ($idLinkBlock !== null) {
+            $query->where('lb.`id_link_block` = ' . (int) $idLinkBlock);
         }
         $query->orderBy('h.`name` ASC, lbs.`position` ASC, lb.`id_link_block` ASC');
 

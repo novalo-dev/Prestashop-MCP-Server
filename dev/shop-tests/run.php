@@ -5116,6 +5116,34 @@ if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && 
     }
 }
 
+// One link block read alone (#542): the tools that create, change and
+// delete a block answer with SomcpToolListLinkBlocks::block(), so it gives the
+// block of the demo in the shape of the list, and nothing for an id the shop
+// does not show.
+if ($registry->get('somcp_list_link_blocks') !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    ++$calls;
+    try {
+        $idLangDefault = (int) Configuration::get('PS_LANG_DEFAULT');
+        $block = SomcpToolListLinkBlocks::block(2, $idLangDefault, (int) $context->shop->id);
+        if (!is_array($block) || $block['id_link_block'] !== 2 || $block['hook'] !== 'displayFooter'
+            || !is_array($block['cms']) || count($block['cms']) !== 5) {
+            $failures[] = 'somcp_list_link_blocks (block 2 read alone): expected id_link_block 2, hook displayFooter and '
+                . 'five cms rows, read ' . json_encode($block);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_link_blocks (block 2 read alone)');
+        }
+        $missing = SomcpToolListLinkBlocks::block(999999, $idLangDefault, (int) $context->shop->id);
+        if ($missing !== null) {
+            $failures[] = 'somcp_list_link_blocks (an unknown block read alone): expected null, read ' . json_encode($missing);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_link_blocks (an unknown block read alone)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_list_link_blocks (a block read alone): ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

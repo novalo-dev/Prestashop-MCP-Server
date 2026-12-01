@@ -232,8 +232,8 @@ class SomcpToolDeleteCmsPage
      */
     public static function linkBlocksWarning(array $blocks): string
     {
-        return 'The footer link block(s) ' . implode(', ', $blocks) . ' still list this page: change them '
-            . 'in Design > Link List.';
+        return 'The footer link block(s) ' . implode(', ', $blocks) . ' still list this page: read them with '
+            . 'somcp_list_link_blocks and change them in Design > Link List.';
     }
 
     /**

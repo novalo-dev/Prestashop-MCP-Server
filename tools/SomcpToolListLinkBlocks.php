@@ -53,11 +53,11 @@ class SomcpToolListLinkBlocks
             'somcp_list_link_blocks',
             Somcp::t('List the link blocks'),
             'Lists the link blocks of Design > Link List (the ps_linklist module, the footer links of the '
-                . 'Classic and Hummingbird themes), as the list shows them: each block with its name, hook, '
+                . 'theme), as the list shows them: each block with its name, hook, '
                 . 'position and what it links to - CMS pages, product pages, static pages, categories and '
                 . 'custom links - as its Edit form shows them. A page or category the block names that no '
                 . 'longer exists is answered with missing. module_active is false when ps_linklist is not '
-                . 'installed or enabled here. Read only; to add, change or delete a block use somcp_create_link_block, somcp_update_link_block or somcp_delete_link_block.',
+                . 'installed or enabled. Read only; to add, change, reorder or delete a block use somcp_create_link_block, somcp_update_link_block, somcp_move_link_block or somcp_delete_link_block.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -174,6 +174,22 @@ class SomcpToolListLinkBlocks
     public static function block(int $idLinkBlock, int $idLang, int $idShop): ?array
     {
         return self::blocks($idLang, $idShop, null, $idLinkBlock)[0] ?? null;
+    }
+
+    /**
+     * The blocks of one hook, in the order the list shows them, in the same
+     * shape: what somcp_move_link_block reorders and answers with, so the
+     * order it works on is the order the read gives.
+     *
+     * @param string $hook the hook, by name
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function ofHook(string $hook, int $idLang, int $idShop): array
+    {
+        return self::blocks($idLang, $idShop, $hook);
     }
 
     /**

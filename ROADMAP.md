@@ -52,8 +52,8 @@ merchant does it:
   their positions and colours changed, the featured products block of the
   home page, its new products block, its top-sellers block and its specials
   block are read and changed, and the link blocks of the footer are read,
-  added, changed and deleted; next, moving those link blocks, the
-  newsletter block and the like.
+  added, changed, moved and deleted; next, the newsletter block and the
+  like.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the

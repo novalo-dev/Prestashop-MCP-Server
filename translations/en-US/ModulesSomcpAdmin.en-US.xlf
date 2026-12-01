@@ -2432,6 +2432,11 @@
       <source>Change a link block</source>
       <target>Change a link block</target>
     </trans-unit>
+    <!-- Move a link block -->
+    <trans-unit id="8e567277d976404d81a3f5327fadaa79" resname="Move a link block">
+      <source>Move a link block</source>
+      <target>Move a link block</target>
+    </trans-unit>
     <!-- Delete a link block -->
     <trans-unit id="fc123b618366477d956a01f85def78bc" resname="Delete a link block">
       <source>Delete a link block</source>

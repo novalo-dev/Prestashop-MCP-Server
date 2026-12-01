@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Reorder the footer link blocks.** The new tool somcp_move_link_block does
+what the drag and drop of a hook's table does on Design > Link List: an
+assistant can now change the order of the footer link columns without the
+back office.
+
 **Delete a footer link block.** The new tool somcp_delete_link_block does
 what Delete does on a row of Design > Link List: an assistant can now remove
 a block of footer links without the back office. A block other shops still

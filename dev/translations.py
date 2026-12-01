@@ -1938,6 +1938,10 @@ T = {
  "Modifier un bloc de liens",
  "Modificar un bloque de enlaces",
  "Einen Block der Linkliste ändern"),
+"Move a link block": (
+ "Déplacer un bloc de liens",
+ "Mover un bloque de enlaces",
+ "Einen Block der Linkliste verschieben"),
 "Delete a link block": (
  "Supprimer un bloc de liens",
  "Eliminar un bloque de enlaces",

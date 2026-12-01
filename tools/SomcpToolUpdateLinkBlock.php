@@ -63,7 +63,7 @@ class SomcpToolUpdateLinkBlock
             ],
         ] + $schema['properties'];
         $schema['properties']['id_hook']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: give hook by name.';
-        $schema['properties']['position']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: not changed by this tool.';
+        $schema['properties']['position']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: somcp_move_link_block changes it.';
         $schema['required'] = ['id_link_block'];
 
         return new SomcpTool(
@@ -126,7 +126,7 @@ class SomcpToolUpdateLinkBlock
             $errors[] = 'id_hook: give hook by name';
         }
         if (array_key_exists('position', $arguments) && $arguments['position'] !== $current['position']) {
-            $errors[] = 'position: not changed by this tool';
+            $errors[] = 'position: not changed by this tool - use somcp_move_link_block';
         }
 
         $block = SomcpToolCreateLinkBlock::fields($arguments, $idShop, $errors, $current);

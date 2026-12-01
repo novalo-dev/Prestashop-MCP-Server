@@ -13,6 +13,7 @@
     "somcp_list_link_blocks",
     "somcp_create_link_block",
     "somcp_update_link_block",
+    "somcp_move_link_block",
     "somcp_delete_link_block",
     "somcp_get_banner",
     "somcp_update_banner",

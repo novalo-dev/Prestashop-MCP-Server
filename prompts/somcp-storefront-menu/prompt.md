@@ -14,6 +14,7 @@ any time.
 - `somcp_list_link_blocks`
 - `somcp_create_link_block`
 - `somcp_update_link_block`
+- `somcp_move_link_block`
 - `somcp_delete_link_block`
 - `somcp_get_banner`
 - `somcp_update_banner`
@@ -507,9 +508,18 @@ to.
 `somcp_update_link_block` changes one block as **Edit** then **Save** do:
 `id_link_block`, then only the fields that change. A list given replaces
 its group, `[]` empties it; a block of the read can be given back as it is.
-The position never moves.
+The position never moves: `somcp_move_link_block` moves it.
 
 - Show the merchant the change and ask before calling.
+
+`somcp_move_link_block` moves one block within its hook, as the drag and drop
+of the hook's table: the order of the footer columns. `position` is numbered
+as the read answers it, 0 for the first block.
+
+- Give `id_link_block` from `somcp_list_link_blocks` and `position`; `blocks`
+  is the new order of the hook.
+- Tell the merchant the new order and ask before calling. `changed: false`
+  means it was already there: say so rather than calling again.
 
 `somcp_delete_link_block` deletes one block, as **Delete** on its row: the
 block and its names go, and the blocks after it keep their positions.

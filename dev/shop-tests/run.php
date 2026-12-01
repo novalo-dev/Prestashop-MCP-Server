@@ -5289,6 +5289,55 @@ if ($updateLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     }
 }
 
+// A link block moved and put back (#546): the JSON scenario cannot put the
+// demo order back, so block 1 is moved after block 2, then back to the
+// first place, and the finally puts it back if a step failed.
+$moveLinkBlock = $registry->get('somcp_move_link_block');
+if ($moveLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    $calls += 2;
+    $moveCall = static function (array $arguments) use ($moveLinkBlock, $context, $employee): array {
+        $result = $moveLinkBlock->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $moveLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $restored = false;
+    try {
+        [$result, $answer] = $moveCall(['id_link_block' => 1, 'position' => 1]);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true
+            || array_column((array) ($answer['blocks'] ?? []), 'id_link_block') !== [2, 1]) {
+            $failures[] = 'somcp_move_link_block (block 1 to the second place): expected blocks 2 then 1 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_link_block (block 1 moved after block 2)');
+        }
+        [$result, $answer] = $moveCall(['id_link_block' => 1, 'position' => 0]);
+        $restored = empty($result['isError']) && ($answer['changed'] ?? null) === true;
+        if (!$restored || array_column((array) ($answer['blocks'] ?? []), 'id_link_block') !== [1, 2]) {
+            $failures[] = 'somcp_move_link_block (block 1 back to the first place): expected blocks 1 then 2 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_link_block (block 1 back to the first place)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if (!$restored) {
+            Db::getInstance()->update('link_block_shop', ['position' => 0], 'id_link_block = 1 AND id_shop = ' . (int) $context->shop->id);
+            Db::getInstance()->update('link_block_shop', ['position' => 1], 'id_link_block = 2 AND id_shop = ' . (int) $context->shop->id);
+        }
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given: the block and its place are required", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "id_link_block: required - find it with somcp_list_link_blocks", "position: required"]},
+    {"why": "a block the shop does not have", "arguments": {"id_link_block": 999999, "position": 0}, "expect": "error", "contains": ["Nothing was changed.", "id_link_block: no link block of this shop has the identifier 999999 - find it with somcp_list_link_blocks"]},
+    {"why": "a place beyond the blocks of the hook", "arguments": {"id_link_block": 1, "position": 9}, "expect": "error", "contains": ["Nothing was changed.", "position: from 0 to 1, the blocks of displayFooter"]},
+    {"why": "the place it already has changes nothing", "arguments": {"id_link_block": 1, "position": 0}, "expect": "ok", "contains": ["\"changed\": false", "The block is already at this place. Nothing was written."]},
+    {"why": "an unknown field", "arguments": {"id_link_block": 1, "position": 0, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

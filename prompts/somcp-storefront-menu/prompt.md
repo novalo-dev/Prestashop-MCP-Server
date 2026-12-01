@@ -45,6 +45,7 @@ any time.
 - `somcp_get_specials_block`
 - `somcp_update_specials_block`
 - `somcp_get_newsletter_settings`
+- `somcp_update_newsletter_settings`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -415,6 +416,16 @@ language. The subscribers are never read.
 - `voucher_exists: false`: no cart rule of the shop has the code, so the
   customer receives a voucher that does not work. Tell the merchant.
 - `module_active: false`: the block is not in the footer at all.
+
+`somcp_update_newsletter_settings` changes them as **Save** does, for the
+fields given only: `verification_email`, `confirmation_email`,
+`voucher_code` and `conditions` per language. The answer of the read can be
+given back as it is.
+
+- Show the merchant what changes and ask before calling: the switches change
+  the e-mails new subscribers receive, the conditions the storefront at once.
+- A `warning` about the code: create the cart rule with
+  `somcp_create_cart_rule`, or remove the code.
 
 ## Reading the theme and the page layouts
 

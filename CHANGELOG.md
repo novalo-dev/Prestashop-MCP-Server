@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**Change the newsletter settings.** The new tool
+somcp_update_newsletter_settings does what Save does on the Settings panel of
+the Newsletter subscription module: an assistant can now switch the
+verification and confirmation e-mails, change or remove the welcome voucher
+code and write the conditions shown under the button, per language, without
+the back office. A code no cart rule of the shop has is written with a
+warning, since the welcome e-mail would send a voucher that does not work.
+
 **Read the newsletter settings.** The new tool somcp_get_newsletter_settings
 reads the Settings panel of the Newsletter subscription module, the
 newsletter block of the footer: the verification and confirmation e-mails,

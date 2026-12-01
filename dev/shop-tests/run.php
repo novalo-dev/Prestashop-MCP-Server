@@ -5338,6 +5338,55 @@ if ($moveLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     }
 }
 
+// The newsletter settings changed (#550): the JSON scenario cannot give a
+// read back nor put the code back, so the read is given back as it is, a code
+// no cart rule has is written with its warning, and the code read first is
+// written back in a finally.
+$getNewsletter = $registry->get('somcp_get_newsletter_settings');
+$updateNewsletter = $registry->get('somcp_update_newsletter_settings');
+if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('ps_emailsubscription')) {
+    $newsletterCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $newsletterRead] = $newsletterCall($getNewsletter, []);
+    $demoVoucher = (string) ($newsletterRead['voucher_code'] ?? '');
+    try {
+        $calls += 2;
+        [$result, $same] = $newsletterCall($updateNewsletter, $newsletterRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_newsletter_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_newsletter_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $newsletterCall($updateNewsletter, ['voucher_code' => 'WELCOMETEST']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['voucher_code'] ?? null) !== 'WELCOMETEST'
+            || strpos((string) ($written['warning'] ?? ''), 'No cart rule has this code') !== 0) {
+            $failures[] = 'somcp_update_newsletter_settings (a code no cart rule has): expected it written with a warning - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_newsletter_settings (a code no cart rule has, written with a warning)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_newsletter_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $newsletterCall($updateNewsletter, ['voucher_code' => $demoVoucher]);
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

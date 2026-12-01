@@ -2437,6 +2437,11 @@
       <source>Read the newsletter settings</source>
       <target>Read the newsletter settings</target>
     </trans-unit>
+    <!-- Change the newsletter settings -->
+    <trans-unit id="5de672c42a4034b4f4c2422878d26492" resname="Change the newsletter settings">
+      <source>Change the newsletter settings</source>
+      <target>Change the newsletter settings</target>
+    </trans-unit>
     <!-- Move a link block -->
     <trans-unit id="8e567277d976404d81a3f5327fadaa79" resname="Move a link block">
       <source>Move a link block</source>

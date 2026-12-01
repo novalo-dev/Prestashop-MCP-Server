@@ -103,8 +103,8 @@ class SomcpToolGetNewsletterSettings
 
     /**
      * The settings of the shop in one language, as this tool answers them but
-     * the language, public for the tool that will change them, which takes
-     * this answer back and adds its next line.
+     * the language, public for somcp_update_newsletter_settings, which takes
+     * this answer back.
      *
      * A key the module never wrote (its 2.7.0 install on PrestaShop 8.0 does
      * not) reads as the page shows it: No, No and empty.
@@ -125,6 +125,7 @@ class SomcpToolGetNewsletterSettings
             'voucher_code' => $voucher,
             'voucher_exists' => $voucher === '' ? null : self::voucherExists($voucher, $idShop),
             'conditions' => SomcpToolGetBanner::stored('NW_CONDITIONS', $idShop, $idLang),
+            'next' => 'Change them with somcp_update_newsletter_settings.',
         ];
     }
 

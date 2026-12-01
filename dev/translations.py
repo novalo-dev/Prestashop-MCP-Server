@@ -1942,6 +1942,10 @@ T = {
  "Lire les réglages de la newsletter",
  "Leer los ajustes del boletín",
  "Newsletter-Einstellungen lesen"),
+"Change the newsletter settings": (
+ "Modifier les réglages de la newsletter",
+ "Cambiar los ajustes del boletín",
+ "Newsletter-Einstellungen ändern"),
 "Move a link block": (
  "Déplacer un bloc de liens",
  "Mover un bloque de enlaces",

@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "nothing given changes nothing, and nothing is written", "arguments": {}, "expect": "ok", "contains": ["\"changed\": false", "The newsletter settings already hold every value given. Nothing was written."]},
+    {"why": "a switch that is not a boolean is refused, naming the field, and nothing is written", "arguments": {"verification_email": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "verification_email: true or false"]},
+    {"why": "a voucher code the module refuses is refused with the words of its page", "arguments": {"voucher_code": "a<b"}, "expect": "error", "contains": ["Nothing was changed.", "voucher_code: The voucher code is invalid."]},
+    {"why": "markup in the conditions is refused, naming the language", "arguments": {"conditions": {"en": "<b>x</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "conditions (en): plain text"]},
+    {"why": "a worked-out field of the read that differs is refused", "arguments": {"module_active": false}, "expect": "error", "contains": ["Nothing was changed.", "module_active: not changed by this tool"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

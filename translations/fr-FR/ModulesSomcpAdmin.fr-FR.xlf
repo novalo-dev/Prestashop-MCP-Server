@@ -2507,6 +2507,11 @@
       <source>Get the new products block</source>
       <target>Lire le bloc des nouveaux produits</target>
     </trans-unit>
+    <!-- Change the top-sellers block -->
+    <trans-unit id="9ad66400c8cdf74397921fd7dba96b7b" resname="Change the top-sellers block">
+      <source>Change the top-sellers block</source>
+      <target>Modifier le bloc des meilleures ventes</target>
+    </trans-unit>
     <!-- Get the top-sellers block -->
     <trans-unit id="14d7d359204e402b7186c327028fdbce" resname="Get the top-sellers block">
       <source>Get the top-sellers block</source>

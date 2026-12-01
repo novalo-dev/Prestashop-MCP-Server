@@ -37,6 +37,7 @@ any time.
 - `somcp_get_new_products_block`
 - `somcp_update_new_products_block`
 - `somcp_get_top_sellers_block`
+- `somcp_update_top_sellers_block`
 - `somcp_get_theme`
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
@@ -375,6 +376,13 @@ many of the best-selling products the home page block shows.
 
 - `module_active: false`: the block is not on the home page at all.
 - Which products sell best, and how much: `somcp_list_best_sellers`.
+
+`somcp_update_top_sellers_block` changes the block as **Save** does:
+`products_to_display` (1 or more). The answer of the read can be given back
+as it is.
+
+- Show the merchant what changes and ask before calling.
+- To hide the block, the module is disabled; a number of 0 is refused.
 
 ## Reading the theme and the page layouts
 

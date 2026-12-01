@@ -1998,6 +1998,10 @@ T = {
  "Lire le bloc des nouveaux produits",
  "Leer el bloque de productos nuevos",
  "Den Block der neuen Produkte lesen"),
+"Change the top-sellers block": (
+ "Modifier le bloc des meilleures ventes",
+ "Modificar el bloque de los más vendidos",
+ "Den Block der Bestseller ändern"),
 "Get the top-sellers block": (
  "Lire le bloc des meilleures ventes",
  "Leer el bloque de los más vendidos",

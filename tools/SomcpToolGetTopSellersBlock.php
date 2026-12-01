@@ -49,7 +49,7 @@ class SomcpToolGetTopSellersBlock
             'Reads the Top-sellers block module (ps_bestsellers), the best-selling products Classic and Hummingbird '
                 . 'show on the home page, as its configuration page shows it: Products to display. Tells when the '
                 . 'module is not installed or not enabled. Read only. The products themselves and their sales: '
-                . 'somcp_list_best_sellers.',
+                . 'somcp_list_best_sellers. To change it use somcp_update_top_sellers_block.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -83,8 +83,9 @@ class SomcpToolGetTopSellersBlock
     }
 
     /**
-     * The block of the shop as this tool answers it, public for the tool
-     * that will change it, which compares with the current values.
+     * The block of the shop as this tool answers it, public for
+     * somcp_update_top_sellers_block, which compares with the current values
+     * and answers with it after a write.
      *
      * @param int $idShop
      *
@@ -100,6 +101,7 @@ class SomcpToolGetTopSellersBlock
             // blockbestsellers module: no page shows or writes it, so it is
             // not answered.
             'products_to_display' => (int) SomcpToolListSlides::setting('PS_BLOCK_BESTSELLERS_TO_DISPLAY', $idShop),
+            'next' => 'Change it with somcp_update_top_sellers_block.',
         ];
     }
 }

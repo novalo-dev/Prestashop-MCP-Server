@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "no number given is refused and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "Give products_to_display."]},
+    {"why": "a number of 0 is refused, naming the field", "arguments": {"products_to_display": 0}, "expect": "error", "contains": ["Nothing was changed.", "products_to_display: a whole number of products, 1 or more"]},
+    {"why": "a negative number is refused, naming the field", "arguments": {"products_to_display": -1}, "expect": "error", "contains": ["Nothing was changed.", "products_to_display: a whole number of products, 1 or more"]},
+    {"why": "a value the read works out, given differently, is refused, naming the field", "arguments": {"products_to_display": 8, "next": "x"}, "expect": "error", "contains": ["Nothing was changed.", "next: worked out by somcp_get_top_sellers_block, not written"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

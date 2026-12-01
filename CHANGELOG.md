@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Change the top-sellers block.** The new tool
+somcp_update_top_sellers_block does what Save does on the Top-sellers block
+module: an assistant can now change how many of the best-selling products the
+home page block shows, without the back office.
+
 **Read the top-sellers block.** The new tool somcp_get_top_sellers_block
 reads the Top-sellers block module, the best-selling products Classic and
 Hummingbird show on the home page: an assistant can now say how many products

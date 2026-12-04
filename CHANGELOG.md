@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Our other modules.** Under the cards of the settings page, the publisher's
+other modules this shop does not have yet, each with its logo, what it does
+and its page on PrestaShop Addons. The list comes from novalo.fr, once a day
+at most, and is not shown while Check for new versions is off.
+
 **Write the security log in PrestaShop's logs too.** A switch in the settings
 of the Security log page sends each event to Advanced Parameters > Logs as
 well, with its result and the employee, never the detail of the line nor an
@@ -337,6 +342,13 @@ move them to another category first; to take it off the storefront only, hide
 it instead.
 
 ### Changed
+
+**The module asks novalo.fr, not GitHub.** The latest version, the
+contributors and their pictures are read from api1.novalo.fr, which reads
+GitHub for every shop at once, and the links to the sponsor page, the source,
+the issues and the download of a release go through it. Nothing changes for
+you: once a day at most, only while the settings are open, and nothing at
+all with Check for new versions off.
 
 **Each page holds its own settings.** Access and security is no longer a page:
 who may connect an assistant, the consent page, the token lifetimes and the

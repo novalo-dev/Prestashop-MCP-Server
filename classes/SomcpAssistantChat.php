@@ -2236,7 +2236,7 @@ class SomcpAssistantChat
             'Shop #' . $this->idShop . ' "' . $shop->name . '"' . (Shop::isFeatureActive() ? ' (one shop of a multistore install)' : '') . ', ' . $shop->getBaseURL(true) . '.',
             'PrestaShop ' . _PS_VERSION_ . ': code https://github.com/PrestaShop/PrestaShop/tree/' . _PS_VERSION_
                 . ', docs https://github.com/PrestaShop/docs/tree/' . $major . '.x',
-            'Module O\'So MCP Server ' . $version . ': ' . SomcpUpdate::REPOSITORY . '/tree/v' . $version,
+            'Module O\'So MCP Server ' . $version . ': ' . SomcpNovalo::link('somcp-source', $version),
             'Employee: ' . trim($this->employee->firstname . ' ' . $this->employee->lastname) . ', with exactly their back office rights, through your tools.',
         ];
         if ($this->page !== '') {
@@ -2314,7 +2314,7 @@ class SomcpAssistantChat
         $module = Module::getInstanceByName('somcp');
         $version = $module instanceof Module ? (string) $module->version : '';
 
-        return SomcpUpdate::REPOSITORY . '/blob/v' . $version . '/README.md';
+        return SomcpNovalo::link('somcp-readme', $version);
     }
 
     /**

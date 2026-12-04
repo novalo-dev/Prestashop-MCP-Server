@@ -2455,10 +2455,10 @@ T = {
  "Dernière version",
  "Última versión",
  "Neueste Version"),
-"Unknown: GitHub could not be reached.": (
- "Inconnue : GitHub n'a pas pu être joint.",
- "Desconocida: no se ha podido contactar con GitHub.",
- "Unbekannt: GitHub war nicht erreichbar."),
+"Unknown: novalo.fr could not be reached.": (
+ "Inconnue : novalo.fr n'a pas pu être joint.",
+ "Desconocida: no se ha podido contactar con novalo.fr.",
+ "Unbekannt: novalo.fr war nicht erreichbar."),
 "Checked on %date%": (
  "Vérifié le %date%",
  "Comprobado el %date%",
@@ -2467,10 +2467,10 @@ T = {
  "Rechercher les nouvelles versions",
  "Buscar nuevas versiones",
  "Nach neuen Versionen suchen"),
-"Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.": (
- "Une fois par jour, lorsque vous ouvrez cette page, le module demande à GitHub la dernière version publiée. Rien n'est téléchargé ni installé sans vous.",
- "Una vez al día, mientras tiene esta página abierta, el módulo consulta a GitHub la última versión publicada. No se descarga ni se instala nada sin usted.",
- "Einmal am Tag, während Sie diese Seite geöffnet haben, fragt das Modul GitHub nach der neuesten veröffentlichten Version. Ohne Sie wird nichts heruntergeladen oder installiert."),
+"Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.": (
+ "Une fois par jour, lorsque vous ouvrez cette page, le module demande à novalo.fr la dernière version publiée, les contributeurs et nos autres modules. Rien n'est téléchargé ni installé sans vous. Désactivé, rien n'est demandé à novalo.fr.",
+ "Una vez al día, mientras tiene esta página abierta, el módulo consulta a novalo.fr la última versión publicada, los colaboradores y nuestros otros módulos. No se descarga ni se instala nada sin usted. Desactivado, no se consulta nada a novalo.fr.",
+ "Einmal am Tag, während Sie diese Seite geöffnet haben, fragt das Modul novalo.fr nach der neuesten veröffentlichten Version, den Mitwirkenden und unseren anderen Modulen. Ohne Sie wird nichts heruntergeladen oder installiert. Ausgeschaltet wird novalo.fr nichts gefragt."),
 "Check now": (
  "Vérifier maintenant",
  "Comprobar ahora",
@@ -2507,10 +2507,14 @@ T = {
  "Vous avez la dernière version.",
  "Tiene la última versión.",
  "Sie haben die neueste Version."),
-"GitHub could not be reached. Try again later.": (
- "GitHub n'a pas pu être joint. Réessayez plus tard.",
- "No se ha podido contactar con GitHub. Inténtelo más tarde.",
- "GitHub war nicht erreichbar. Versuchen Sie es später erneut."),
+"novalo.fr could not be reached. Try again later.": (
+ "novalo.fr n'a pas pu être joint. Réessayez plus tard.",
+ "No se ha podido contactar con novalo.fr. Inténtelo más tarde.",
+ "novalo.fr war nicht erreichbar. Versuchen Sie es später erneut."),
+"Our other modules": ("Nos autres modules", "Nuestros otros módulos", "Unsere anderen Module"),
+"Available on PrestaShop Addons": ("Disponibles sur PrestaShop Addons", "Disponibles en PrestaShop Addons", "Erhältlich auf PrestaShop Addons"),
+"See on PrestaShop Addons": ("Voir sur PrestaShop Addons", "Ver en PrestaShop Addons", "Auf PrestaShop Addons ansehen"),
+"Ask a question": ("Poser une question", "Hacer una pregunta", "Eine Frage stellen"),
 "Built-in assistant": (
  "Assistant intégré",
  "Asistente integrado",

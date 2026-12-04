@@ -47,6 +47,33 @@
                     </a>
                 {/foreach}
             </div>
+        {if $somcp_other_modules}
+            {* The publisher's other modules, read from its server: every
+               field is plain text, every link leads to PrestaShop Addons.
+               A module installed here, or that does not fit this version of
+               PrestaShop, is not shown. *}
+            <div class="somcp-modules-head" id="somcp-other-modules">
+                <h2>{l s='Our other modules' d='Modules.Somcp.Admin'}</h2>
+                <p class="text-muted">{l s='Available on PrestaShop Addons' d='Modules.Somcp.Admin'}</p>
+            </div>
+            <div class="nv-cards somcp-modules">
+                {foreach from=$somcp_other_modules item=item}
+                    <div class="nv-card somcp-module" data-somcp-module="{$item.name|escape:'html':'UTF-8'}">
+                        {if $item.logo}
+                            <img src="{$item.logo|escape:'html':'UTF-8'}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">
+                        {/if}
+                        <strong>{$item.title|escape:'html':'UTF-8'}</strong>
+                        <p class="text-muted">{$item.description|escape:'html':'UTF-8'}</p>
+                        <div class="somcp-module-actions">
+                            <a class="btn btn-default" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='See on PrestaShop Addons' d='Modules.Somcp.Admin'}</a>
+                            {if $item.contact}
+                                <a class="btn btn-link" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='Ask a question' d='Modules.Somcp.Admin'}</a>
+                            {/if}
+                        </div>
+                    </div>
+                {/foreach}
+            </div>
+        {/if}
         </div>
     {/if}
 
@@ -1110,7 +1137,7 @@
                     <div class="col-lg-8">
                         <p class="form-control-static">
                         {if $somcp_update.failed}
-                            <span class="text-muted">{l s='Unknown: GitHub could not be reached.' d='Modules.Somcp.Admin'}</span>
+                            <span class="text-muted">{l s='Unknown: novalo.fr could not be reached.' d='Modules.Somcp.Admin'}</span>
                         {elseif $somcp_update.latest}
                             {$somcp_update.latest|escape:'html':'UTF-8'}
                         {/if}
@@ -1122,7 +1149,7 @@
                 </div>
             {/if}
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Check for new versions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Check for new versions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         <span class="switch prestashop-switch fixed-width-lg">
                             <input type="radio" data-somcp-autosave="submitSomcpUpdateSwitch" name="SOMCP_UPDATE_CHECK" id="SOMCP_UPDATE_CHECK_on" value="1"{if $somcp_update.enabled} checked{/if}>
@@ -1195,10 +1222,10 @@
         </div>
 
     {if $somcp_contributors}
-        {* The first card goes to whoever has contributed the most, read from
-           GitHub each time: the place follows the work, not a title. The
+        {* The first card goes to whoever has contributed the most, as GitHub
+           counts it each time: the place follows the work, not a title. The
            others are paged six at a time so the row never wraps, and past
-           seven people the last slot links to GitHub's full list. *}
+           seven people the last slot links to the full list. *}
         {assign var=somcp_people value=$somcp_contributors|@count}
         <div class="panel">
             <div class="panel-heading"><i class="icon-group"></i> {l s='Meet our contributors' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Everyone who helped build this module, as GitHub counts the commits of the published code.' d='Modules.Somcp.Admin'}</span></span></div>
@@ -1226,14 +1253,14 @@
                 {if $smarty.foreach.people.first && $somcp_people > 1}<div class="somcp-contributors-sep"></div>{/if}
             {/foreach}
             {if $somcp_people > 7}
-                <a class="somcp-contributor somcp-contributor-all" href="{$somcp_repository|escape:'html':'UTF-8'}/graphs/contributors" target="_blank" rel="noopener noreferrer">
+                <a class="somcp-contributor somcp-contributor-all" href="{$somcp_links.contributors|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <span class="somcp-contributor-total">{$somcp_people|intval}</span>
                     {l s='See all contributors' d='Modules.Somcp.Admin'} <i class="icon-external-link"></i>
                 </a>
             {/if}
             </div>
             <div class="somcp-contributors-bar">
-                <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-default" href="{$somcp_links.contributing|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <i class="icon-code-fork"></i> {l s='Become a contributor' d='Modules.Somcp.Admin'}
                 </a>
                 <div class="somcp-tools-nav" data-somcp-pager="6" hidden>
@@ -1253,10 +1280,10 @@
         <div class="panel">
             <div class="panel-heading"><i class="icon-comments"></i> {l s='Share your feedback' d='Modules.Somcp.Admin'}</div>
             <p>{l s='A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.' d='Modules.Somcp.Admin'}</p>
-            <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}/issues/new/choose" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-default" href="{$somcp_links.issues|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                 <i class="icon-comment"></i> {l s='Give feedback' d='Modules.Somcp.Admin'}
             </a>
-            <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn-default" href="{$somcp_links.repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                 <i class="icon-github"></i> {l s='Source code' d='Modules.Somcp.Admin'}
             </a>
         </div>

@@ -421,6 +421,26 @@ still attached to one of them.
 
 ---
 
+## The publisher's server
+
+What the module reads about itself goes to `api1.novalo.fr`, never to GitHub
+directly, through one class, `SomcpNovalo`: the latest version and its notes
+(`SomcpUpdate`), the contributors and their pictures (`SomcpContributors`),
+and the publisher's other modules shown under the cards of the settings page
+(`SomcpOtherModules`). Each is asked at most once a day, only while an
+administrator has the page open, and nothing at all while **Check for new
+versions** is off: `SomcpNovalo::read()` checks the switch itself.
+
+The links the module gives about itself - the sponsor page, the repository,
+the issues, a version's source, the download of the latest release - are
+fixed addresses of that server (`SomcpNovalo::link()`), which redirects them.
+Where the code is hosted can then change on the server alone, and no address
+read from the network ever becomes a link of the back office. What comes back
+is cleaned field by field: plain text, a module's links kept only when they
+lead to PrestaShop Addons, its logo only when it is on the server.
+
+---
+
 ## Settings
 
 Stored in `ps_configuration`, per shop with the usual multistore inheritance:

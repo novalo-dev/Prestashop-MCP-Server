@@ -227,8 +227,10 @@ Where to get an API key:
 
 | Item | Path | What to do |
 |---|---|---|
-| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks GitHub once a day |
+| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks novalo.fr once a day for the latest version, the contributors and our other modules. **No**: nothing is asked |
 | Check now ② | **Help and updates > Updates > Check now** | When a version is out: **Download the zip**, then [Installation](#installation) |
+
+Under the cards of **Shop Parameters > MCP server**, **Our other modules** shows the publisher's modules this shop does not have yet and that fit its version of PrestaShop. **See on PrestaShop Addons** opens the module's page there, **Ask a question** its contact form. The section is not shown while **Check for new versions** is **No**.
 
 Uninstalling deletes every connected assistant and token.
 

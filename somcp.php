@@ -65,15 +65,13 @@ class Somcp extends Module
      */
     public const HOME_PANE = 'home';
 
-    /** Where the "Support us" button leads. */
-    public const SPONSOR_URL = 'https://github.com/sponsors/novalo-dev';
-
     /** @var array<int, string> Classes loaded together, in dependency order. */
     private const CLASSES = [
         'SomcpConfig',
         'SomcpRandom',
         'SomcpLogger',
         'SomcpHttp',
+        'SomcpNovalo',
         'SomcpScope',
         'SomcpPermission',
         'SomcpMetadata',
@@ -102,6 +100,7 @@ class Somcp extends Module
         'SomcpDiagnostic',
         'SomcpUpdate',
         'SomcpContributors',
+        'SomcpOtherModules',
         'SomcpAssistant',
         'SomcpRelay',
         'SomcpAssistantMemory',
@@ -396,6 +395,7 @@ class Somcp extends Module
         SomcpConfig::purge();
         SomcpUpdate::purge();
         SomcpContributors::purge();
+        SomcpOtherModules::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
 
@@ -868,11 +868,13 @@ class Somcp extends Module
         }
         if (Tools::isSubmit('submitSomcpUpdateCheck')) {
             $checked = SomcpUpdate::state($this->version, true);
-            // The same button refreshes the contributors: both come from
-            // GitHub, and a merchant pressing it expects the page up to date.
+            // The same button refreshes the contributors and the other
+            // modules: all come from the publisher's server, and a merchant
+            // pressing it expects the page up to date.
             SomcpContributors::all(true);
+            SomcpOtherModules::all(true);
             if ($checked['failed']) {
-                $this->flash($this->trans('GitHub could not be reached. Try again later.', [], 'Modules.Somcp.Admin'));
+                $this->flash($this->trans('novalo.fr could not be reached. Try again later.', [], 'Modules.Somcp.Admin'));
             } elseif ($checked['available']) {
                 $this->flash($this->trans('Version %version% is available.', ['%version%' => $checked['latest']], 'Modules.Somcp.Admin'));
             } else {
@@ -940,12 +942,19 @@ class Somcp extends Module
             'somcp_pane_name' => isset(self::settingsPages()[$this->settingsPane])
                 ? $this->l10n(self::settingsPages()[$this->settingsPane][1])
                 : '',
-            'somcp_sponsor_url' => self::SPONSOR_URL,
+            'somcp_sponsor_url' => SomcpNovalo::link('sponsor'),
             'somcp_name' => $this->displayName,
             'somcp_version' => $this->version,
-            'somcp_repository' => SomcpUpdate::REPOSITORY,
+            'somcp_links' => [
+                'repository' => SomcpNovalo::link('somcp-repository'),
+                'contributors' => SomcpNovalo::link('somcp-contributors'),
+                'contributing' => SomcpNovalo::link('somcp-contributing'),
+                'issues' => SomcpNovalo::link('somcp-issues'),
+            ],
             'somcp_update' => $update,
             'somcp_contributors' => $this->contributorsShown(),
+            // Read only for the cards page, the one place they show.
+            'somcp_other_modules' => $this->settingsPane === self::HOME_PANE ? SomcpOtherModules::all() : [],
             // The level the page edits - all shops, a group or a shop - and the
             // spending of every shop of it.
             'somcp_assistants' => array_map(static function (array $assistant): array {
@@ -1137,7 +1146,7 @@ class Somcp extends Module
             'assistant' => $assistant ?? ['id_assistant' => 0, 'model' => '', 'role' => '', 'active' => true, 'token_cap' => 0],
             'command' => $relay !== null && $relay['code'] !== '' ? 'oso pair ' . $shop . ' ' . $relay['code'] : '',
             'status_url' => $relay !== null ? $this->selfUrl(['somcp_relay_status' => (int) $relay['id_relay']]) : '',
-            'download' => SomcpRelay::DOWNLOAD_URL,
+            'download' => SomcpNovalo::link('relay-download'),
         ];
     }
 

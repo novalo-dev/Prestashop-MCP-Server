@@ -131,7 +131,7 @@ abstract class SomcpSettingsController extends ModuleAdminController
         // imgclass with its class, so neither the id nor an onclick can be
         // relied on, while the href is printed as given on every version.
         $this->page_header_toolbar_btn['somcp_sponsor'] = [
-            'href' => Somcp::SPONSOR_URL,
+            'href' => SomcpNovalo::link('sponsor'),
             'desc' => $this->module->l10n('Support us'),
             // The class PrestaShop gives its own Help button, so the two sit
             // side by side as one pair rather than one shouting over the other.
@@ -146,7 +146,7 @@ abstract class SomcpSettingsController extends ModuleAdminController
 
         // PrestaShop's Help button points at its own documentation for this
         // page, which has none: it leads to the module's instead.
-        $this->context->smarty->assign('help_link', SomcpUpdate::REPOSITORY . '#readme');
+        $this->context->smarty->assign('help_link', SomcpNovalo::link('somcp-readme'));
     }
 
     /**

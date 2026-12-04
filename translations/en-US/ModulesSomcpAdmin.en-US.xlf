@@ -3092,10 +3092,10 @@
       <source>Latest version</source>
       <target>Latest version</target>
     </trans-unit>
-    <!-- Unknown: GitHub could not be reached. -->
-    <trans-unit id="b52b1137f78f5c1ea0abeaca5741ff5f" resname="Unknown: GitHub could not be reached.">
-      <source>Unknown: GitHub could not be reached.</source>
-      <target>Unknown: GitHub could not be reached.</target>
+    <!-- Unknown: novalo.fr could not be reached. -->
+    <trans-unit id="1208a9f7b63b55e434e971a68b996654" resname="Unknown: novalo.fr could not be reached.">
+      <source>Unknown: novalo.fr could not be reached.</source>
+      <target>Unknown: novalo.fr could not be reached.</target>
     </trans-unit>
     <!-- Checked on %date% -->
     <trans-unit id="c4218fc240cd8faefc25f1508067730c" resname="Checked on %date%">
@@ -3107,10 +3107,10 @@
       <source>Check for new versions</source>
       <target>Check for new versions</target>
     </trans-unit>
-    <!-- Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you. -->
-    <trans-unit id="d134110250c958e754f1c91ffa6655d8" resname="Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.">
-      <source>Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.</source>
-      <target>Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.</target>
+    <!-- Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr. -->
+    <trans-unit id="9acb2ff20670abb5de9664210bc2dc09" resname="Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.">
+      <source>Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.</source>
+      <target>Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.</target>
     </trans-unit>
     <!-- Check now -->
     <trans-unit id="2c872e677f8b5831f20a66c65e7f8966" resname="Check now">
@@ -3157,10 +3157,30 @@
       <source>You have the latest version.</source>
       <target>You have the latest version.</target>
     </trans-unit>
-    <!-- GitHub could not be reached. Try again later. -->
-    <trans-unit id="3a7ca167574392411556624991549e2e" resname="GitHub could not be reached. Try again later.">
-      <source>GitHub could not be reached. Try again later.</source>
-      <target>GitHub could not be reached. Try again later.</target>
+    <!-- novalo.fr could not be reached. Try again later. -->
+    <trans-unit id="0f313006cb906aac2137319e0f8450b2" resname="novalo.fr could not be reached. Try again later.">
+      <source>novalo.fr could not be reached. Try again later.</source>
+      <target>novalo.fr could not be reached. Try again later.</target>
+    </trans-unit>
+    <!-- Our other modules -->
+    <trans-unit id="c5f969d8739356b1ba1f7db7d4a3bda6" resname="Our other modules">
+      <source>Our other modules</source>
+      <target>Our other modules</target>
+    </trans-unit>
+    <!-- Available on PrestaShop Addons -->
+    <trans-unit id="d7eeb2224752cc1244680c99928010b8" resname="Available on PrestaShop Addons">
+      <source>Available on PrestaShop Addons</source>
+      <target>Available on PrestaShop Addons</target>
+    </trans-unit>
+    <!-- See on PrestaShop Addons -->
+    <trans-unit id="028693cc2d660e5d3606f39970d0f2c0" resname="See on PrestaShop Addons">
+      <source>See on PrestaShop Addons</source>
+      <target>See on PrestaShop Addons</target>
+    </trans-unit>
+    <!-- Ask a question -->
+    <trans-unit id="69d9a05e751aa711e5f512b06fdaa6f2" resname="Ask a question">
+      <source>Ask a question</source>
+      <target>Ask a question</target>
     </trans-unit>
     <!-- Built-in assistant -->
     <trans-unit id="c27bb80ef4449445971f7928c2e519b3" resname="Built-in assistant">

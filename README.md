@@ -304,8 +304,8 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   OAuth 2.1, and every connection can be withdrawn in one click from the
   module.
 - **A connection takes your password and a code by e-mail**, on a page that
-  stays closed - the shop's "page not found" - until you open it in **Access
-  and security > Consent page**.
+  stays closed - the shop's "page not found" - until you open it in **Connected
+  assistants > Settings > Consent page**.
 - **You choose what is offered.** Each tool and prompt, or a whole group of
   them such as **Orders - changes**, can be switched off for connected
   assistants, for the built-in assistant, or both. A group switched off also
@@ -315,6 +315,13 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   tools - read** or **Module tools - changes**, which you can switch off too.
 - **Every refusal is logged**, in a security log that never contains a token
   or a secret.
+- **One outside call of its own, and you can stop it.** Once a day, while an
+  administrator has its settings open, the module asks `api1.novalo.fr` for
+  its latest version, its contributors and the publisher's other modules.
+  novalo.fr then sees the shop's IP address and what the module sends with
+  every call it makes: its version, the shop's name and the versions of
+  PrestaShop and PHP. Nothing about customers or orders. **Help and updates >
+  Check for new versions: No** stops it.
 - **Tested before every release.** Each version is installed and run on more
   than 30 PrestaShop versions (more than 70 PrestaShop and PHP combinations),
   attacked by more than 35 security tests on a live shop and driven through the
@@ -759,7 +766,8 @@ PHP attributes need nothing more: see
 Everyone who helped build the module, the top contributor in the middle. The
 names and the counts are read from GitHub each time this page is shown, so
 they are always up to date. The settings page of the module shows the same
-list, read from GitHub, under **Help and updates > Meet our contributors**.
+list, which it reads once a day from novalo.fr, under **Help and updates >
+Meet our contributors**.
 
 <div align="center">
 <table>

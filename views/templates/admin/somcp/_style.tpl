@@ -587,6 +587,50 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin-right: 4px;
 }
 
+/* Our other modules, under the cards of the pages: the same grid, a card
+   standing for a product - its logo, its name, what it does and the way to
+   its page on Addons, the buttons level at the foot of every card. */
+.somcp .somcp-modules-head {
+    margin: 10px 0 20px;
+}
+
+.somcp .somcp-modules-head h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.somcp .somcp-modules-head p {
+    margin: 0;
+}
+
+.somcp .nv-cards .somcp-module {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+}
+
+.somcp .somcp-module img {
+    margin-bottom: 16px;
+    border-radius: 12px;
+}
+
+.somcp .somcp-module strong {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+.somcp .somcp-module p {
+    flex: 1;
+    margin: 0 0 20px;
+}
+
+.somcp .somcp-module-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 /* Meet our contributors: one row that never wraps - the top contributor,
    then a page of six, then the link to everyone past seven. Every card has
    the width of the top one, so a count and a share each keep to one line. */

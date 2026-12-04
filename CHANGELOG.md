@@ -24,7 +24,8 @@ line: on PrestaShop 8 as on 9. They carry the module's name like the
 others and have their switch in the settings. A module can name their
 permission in the declaration; otherwise they sit in Module tools - read or
 Module tools - changes, each group with its switch and its line on the consent
-screen. An employee needs the Modules page to run them: view for a tool the
+screen. An employee needs the right the module names for each, as for any
+other module's tool; when it names none, the Modules page: view for a tool the
 module marked read-only, edit for any other.
 
 **Change the pages a module is hidden on.** The new tool

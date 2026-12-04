@@ -22,10 +22,15 @@ those declarations and publishes them, on PrestaShop 8 as on 9
 
 - The name is your module folder, a dash and the tool's name.
 - The input is your `#[PsMcpSchema]`, otherwise the method's parameters.
-- A declaration names no right of the back office, so the tool asks for the
-  Modules page: `view` when its annotations say `readOnlyHint: true`, `edit`
-  otherwise. Mark your reads, or employees with view rights only will not get
-  them.
+- The attribute has no place for the right of the back office either: name it
+  in its `meta`, under `somcp/permission`, as the hook takes it:
+  `meta: ['somcp/permission' => ['edit', 'AdminOrders']]`. It is checked as a
+  hook's is (see [`permission`](#permission-the-prestashop-right-and-what-the-assistant-is-told)),
+  and a tool not marked `readOnlyHint: true` that asks only for `view` is
+  refused. Name none, and the tool asks for the Modules page: `view` when its
+  annotations say `readOnlyHint: true`, `edit` otherwise, so an employee
+  allowed to change modules could run a tool that changes orders. Name the
+  page, and mark your reads.
 - The attribute has no place for a scope: name yours in its `meta`, under
   `somcp/scopes`, as the hook takes them, names to labels or a bare list:
   `meta: ['somcp/scopes' => ['orders.read' => 'Read the orders of this shop']]`.
@@ -41,17 +46,20 @@ those declarations and publishes them, on PrestaShop 8 as on 9
     name: 'count_orders_by_status',
     description: 'Count the orders of the shop that have a given status.',
     annotations: new PsMcpToolAnnotations(readOnlyHint: true),
-    meta: ['somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status']]
+    meta: [
+        'somcp/permission' => ['view', 'AdminOrders'],
+        'somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
+    ]
 )]
 public function countOrdersByStatus(int $statusId): string
 ```
 
 Published as `mymodule-count_orders_by_status`, it asks for `view` on the
-Modules page and the scope `mcp.mymodule.orders.read`. Without the `meta`
-line, the scope would be `mcp.declared.read`.
+Orders page and the scope `mcp.mymodule.orders.read`. Without the `meta`, it
+would ask for `view` on the Modules page and the scope `mcp.declared.read`.
 
-The hooks below give you what an attribute cannot say: the page your tools
-belong to, a translated label for your scopes, files, prompts. A tool declared
+The hooks below give you what an attribute cannot say: a translated label for
+your scopes, files, prompts. A tool declared
 both ways is published once, as the hook gave it.
 
 ---
@@ -497,4 +505,4 @@ declares none.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
 4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
-   names, and the `somcp/scopes` key of an attribute's meta.
+   names, and the `somcp/` keys of an attribute's meta.

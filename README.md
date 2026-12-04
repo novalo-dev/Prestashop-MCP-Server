@@ -221,8 +221,9 @@ checks as the others.
 - **Through the hook** of O'So MCP Server: see
   [docs/EXTENDING.md](docs/EXTENDING.md).
 - **With PHP attributes** (`#[PsMcpTool]`): read and published as they are. A
-  tool the module marked read-only needs **Module Manager › view**, any other
-  **Module Manager › edit**.
+  tool needs the right the module names for it, such as **Orders › edit**;
+  when it names none, **Module Manager › view** for a tool marked read-only,
+  **Module Manager › edit** for any other.
 
 A tool that asks for no permission of its own sits in **Module tools - read**
 or **Module tools - changes**: two groups you switch off like the others, and

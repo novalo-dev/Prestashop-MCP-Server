@@ -4202,6 +4202,26 @@
       <source>Create and change cart rules and catalogue price rules</source>
       <target>Warenkorbregeln und Katalogpreisregeln erstellen und ändern</target>
     </trans-unit>
+    <!-- Module tools - read -->
+    <trans-unit id="1f63daf499efe4297a1f55005d78491e" resname="Module tools - read">
+      <source>Module tools - read</source>
+      <target>Werkzeuge der Module - lesen</target>
+    </trans-unit>
+    <!-- Module tools - changes -->
+    <trans-unit id="c76633929e940de8b8a8ad7997196dc7" resname="Module tools - changes">
+      <source>Module tools - changes</source>
+      <target>Werkzeuge der Module - Änderungen</target>
+    </trans-unit>
+    <!-- Use the read-only tools other modules of this shop provide -->
+    <trans-unit id="3c27d4b517261fe097850e873835f03f" resname="Use the read-only tools other modules of this shop provide">
+      <source>Use the read-only tools other modules of this shop provide</source>
+      <target>Die nur lesenden Werkzeuge anderer Module dieses Shops nutzen</target>
+    </trans-unit>
+    <!-- Use the tools other modules of this shop provide to change data, which runs their own code -->
+    <trans-unit id="d4a5f37c229bd7d23fd7b70d857ae13d" resname="Use the tools other modules of this shop provide to change data, which runs their own code">
+      <source>Use the tools other modules of this shop provide to change data, which runs their own code</source>
+      <target>Die Werkzeuge anderer Module dieses Shops nutzen, die Daten ändern, wobei ihr eigener Code ausgeführt wird</target>
+    </trans-unit>
     <!-- Boost sales -->
     <trans-unit id="8c883385a642028c9366bb087618b216" resname="Boost sales">
       <source>Boost sales</source>

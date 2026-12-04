@@ -86,7 +86,8 @@ once, in a few seconds, with your GitHub account.
   `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`,
   `mcp.appearance.read`,
   `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`,
-  `mcp.sales.read`, `mcp.sales.write`. Other
+  `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`,
+  `mcp.declared.write`. Other
   modules
   declare their own scopes rather than borrowing these.
 - **Back office rights** are checked on every call, against the employee's

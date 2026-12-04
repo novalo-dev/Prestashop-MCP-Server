@@ -28,7 +28,9 @@ declare(strict_types=1);
  *
  * It only translates: every declaration becomes the array a module would have
  * returned from actionSomcpRegisterTools, and goes through SomcpContract and
- * the registry like any other, name, scopes and permission included.
+ * the registry like any other, name and permission included. The scope is
+ * the registry's to give, since a declaration names none
+ * (SomcpToolRegistry::collectFromAttributes()).
  */
 
 if (!defined('_PS_VERSION_')) {

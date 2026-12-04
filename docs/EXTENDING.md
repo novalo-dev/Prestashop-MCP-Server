@@ -26,6 +26,10 @@ on 9, whether that server is installed or not (`SomcpPsMcpTools`).
   Modules page: `view` when its annotations say `readOnlyHint: true`, `edit`
   otherwise. Mark your reads, or employees with view rights only will not get
   them.
+- It names no scope either, so it gets one of two, like the Viewer and Editor
+  roles of PrestaShop's server: `mcp.declared.read` for a tool marked
+  `readOnlyHint: true`, `mcp.declared.write` for any other. Each is a group
+  the merchant can switch off and a line of the consent screen.
 - A `PsMcpToolCallException` comes back to the assistant as your message; any
   other exception goes to the usual error path.
 
@@ -102,7 +106,7 @@ with your folder (`mcp.mymodule.customers.read`). The label is what the
 merchant reads, so it goes through your translations.
 
 Declare your own scopes rather than reusing somcp's (`mcp.access`,
-`mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`). Someone who let an assistant read their
+`mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`, `mcp.declared.write`). Someone who let an assistant read their
 orders has not let it read their customers, and the consent screen has to be
 able to ask the two questions separately. A module cannot declare a name that
 belongs to somcp, nor give a tool or a prompt a full name outside its own

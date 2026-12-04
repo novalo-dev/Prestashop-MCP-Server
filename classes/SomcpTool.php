@@ -407,6 +407,24 @@ class SomcpTool
     }
 
     /**
+     * The same tool, asking one scope more.
+     *
+     * For a declaration that names no scope of its own (#[PsMcpTool]): the
+     * registry gives it one, and a copy keeps that apart from what was built.
+     *
+     * @param string $scope
+     *
+     * @return SomcpTool
+     */
+    public function withScope(string $scope): SomcpTool
+    {
+        $copy = clone $this;
+        $copy->requiredScopes = array_values(array_unique(array_merge($this->requiredScopes, [$scope])));
+
+        return $copy;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getRequiredScopes(): array

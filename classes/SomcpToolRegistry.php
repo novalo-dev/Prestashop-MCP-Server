@@ -90,6 +90,20 @@ class SomcpToolRegistry
      */
     public function register(SomcpTool $tool): bool
     {
+        return $this->admit($tool, []);
+    }
+
+    /**
+     * register(), with the scopes this module itself gives the tool on top of
+     * those its module may use.
+     *
+     * @param SomcpTool $tool
+     * @param array<int, string> $given
+     *
+     * @return bool
+     */
+    private function admit(SomcpTool $tool, array $given): bool
+    {
         // Checked before the name, and loudly: a tool asking for a permission
         // the server does not know is one the merchant can never grant, so it
         // would sit in the listing reaching nothing. It used to be accepted and
@@ -98,10 +112,12 @@ class SomcpToolRegistry
         // Another module may only lean on its own scopes, plus the connection
         // scope every tool carries. Granting it the core ones would let its
         // tool hide behind a consent line the merchant gave for ours, which is
-        // exactly what declareScope() refuses when the name is declared.
+        // exactly what declareScope() refuses when the name is declared. The
+        // one exception is a scope this module chose itself (collectFromAttributes()),
+        // which a module cannot pass through register().
         $allowed = $this->registering === ''
             ? array_merge(SomcpScope::core(), array_keys($this->scopes))
-            : array_merge([SomcpScope::ACCESS], $this->scopesOf($this->registering));
+            : array_merge([SomcpScope::ACCESS], $this->scopesOf($this->registering), $given);
         $unknown = array_diff($tool->getRequiredScopes(), $allowed);
         if ($unknown !== []) {
             SomcpLogger::log(
@@ -638,6 +654,12 @@ class SomcpToolRegistry
      * Reads the tools modules declared for PrestaShop's own MCP server, with
      * #[PsMcpTool] (SomcpPsMcpTools), after the hook: a module publishing a
      * tool both ways keeps the one it gave this server.
+     *
+     * Such a declaration says whether the tool only reads, and nothing of a
+     * scope. Without one it would only ask for the connection, which the
+     * merchant cannot switch off and the consent screen never asks about. So
+     * each gets one of two scopes, the Viewer and Editor roles of PrestaShop's
+     * own server: DECLARED_READ, or DECLARED_WRITE for anything that writes.
      */
     private function collectFromAttributes(): void
     {
@@ -653,16 +675,18 @@ class SomcpToolRegistry
             $this->registering = (string) $module->name;
 
             try {
-                $name = (string) $module->name;
-                // A tool the module also gave through the hook is already
-                // here. Declaring both ways is legitimate, so it is left out
-                // quietly rather than refused as a taken name on every request.
-                $this->registerDeclared(['tools' => array_values(array_filter(
-                    SomcpPsMcpTools::declarations($module),
-                    function (array $tool) use ($name): bool {
-                        return !isset($this->tools[self::qualify((string) ($tool['name'] ?? ''), $name)]);
+                foreach (SomcpPsMcpTools::declarations($module) as $definition) {
+                    $tool = SomcpContract::tool($definition, $this->registering);
+                    // A tool the module also gave through the hook is already
+                    // here. Declaring both ways is legitimate, so it is left
+                    // out quietly rather than refused as a taken name on every
+                    // request.
+                    if ($tool === null || isset($this->tools[self::qualify($tool->getName(), $this->registering)])) {
+                        continue;
                     }
-                ))]);
+                    $scope = self::writes($tool) ? SomcpScope::DECLARED_WRITE : SomcpScope::DECLARED_READ;
+                    $this->admit($tool->withScope($scope), [$scope]);
+                }
             } catch (Throwable $e) {
                 // Same rule as for the hook: one broken module never takes the
                 // other tools down.

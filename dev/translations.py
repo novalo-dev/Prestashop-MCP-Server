@@ -3343,6 +3343,22 @@ T = {
  "Créer et modifier les règles panier et les règles de prix catalogue",
  "Crear y modificar las reglas de carrito y las reglas de precios del catálogo",
  "Warenkorbregeln und Katalogpreisregeln erstellen und ändern"),
+"Module tools - read": (
+ "Outils des modules - lecture",
+ "Herramientas de los módulos - lectura",
+ "Werkzeuge der Module - lesen"),
+"Module tools - changes": (
+ "Outils des modules - modifications",
+ "Herramientas de los módulos - cambios",
+ "Werkzeuge der Module - Änderungen"),
+"Use the read-only tools other modules of this shop provide": (
+ "Utiliser les outils en lecture seule des autres modules de cette boutique",
+ "Usar las herramientas de solo lectura de los demás módulos de esta tienda",
+ "Die nur lesenden Werkzeuge anderer Module dieses Shops nutzen"),
+"Use the tools other modules of this shop provide to change data, which runs their own code": (
+ "Utiliser les outils des autres modules de cette boutique qui modifient des données, ce qui exécute leur propre code",
+ "Usar las herramientas de los demás módulos de esta tienda que modifican datos, lo que ejecuta su propio código",
+ "Die Werkzeuge anderer Module dieses Shops nutzen, die Daten ändern, wobei ihr eigener Code ausgeführt wird"),
 "Boost sales": (
  "Booster les ventes",
  "Impulsar las ventas",

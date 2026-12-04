@@ -195,8 +195,9 @@ and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
 stub. A module that declared tools for PrestaShop's own MCP server, with
 `#[PsMcpTool]`, gets them published the same way without a hook: a tool marked
-`readOnlyHint` asks for view on the Modules page and the scope
-`mcp.declared.read`, any other for edit and `mcp.declared.write`.
+`readOnlyHint` asks for view on the Modules page, any other for edit. A tool of
+another module naming no scope of its own, either way, gets
+`mcp.declared.read` when it only reads and `mcp.declared.write` otherwise.
 
 **Permissions from other modules.** A module publishing tools of its own
 declares the permission that goes with them, in the same hook as the tools

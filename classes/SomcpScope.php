@@ -102,14 +102,14 @@ class SomcpScope
     public const SALES_WRITE = 'mcp.sales.write';
 
     /**
-     * @var string Running the tools other modules declared with #[PsMcpTool]
-     *             and marked read-only. Such a declaration names no scope, so
-     *             this module gives them one, as PrestaShop's own server gives
-     *             them to its Viewer role
+     * @var string Running the read-only tools of other modules that name no
+     *             scope of their own, through the hook or #[PsMcpTool]: the
+     *             registry gives them this one, as PrestaShop's own server
+     *             gives them to its Viewer role
      */
     public const DECLARED_READ = 'mcp.declared.read';
 
-    /** @var string Running the other tools declared with #[PsMcpTool], as the Editor role of PrestaShop's own server. */
+    /** @var string Running the other tools of other modules that name no scope of their own, as the Editor role of PrestaShop's own server. */
     public const DECLARED_WRITE = 'mcp.declared.write';
 
     /**

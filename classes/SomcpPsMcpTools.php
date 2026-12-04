@@ -28,9 +28,11 @@ declare(strict_types=1);
  *
  * It only translates: every declaration becomes the array a module would have
  * returned from actionSomcpRegisterTools, and goes through SomcpContract and
- * the registry like any other, name and permission included. The scope is
- * the registry's to give, since a declaration names none
- * (SomcpToolRegistry::collectFromAttributes()).
+ * the registry like any other, name, scopes and permission included. The
+ * attribute has no place for a scope: a module may name its own in the meta
+ * (META_SCOPES), and a tool naming none gets one of the two scopes the
+ * registry gives every tool of a module that names none
+ * (SomcpToolRegistry::register()).
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -58,6 +60,13 @@ class SomcpPsMcpTools
         self::NS . 'Attributes\\PsMcpIcon' => 'PsMcpIcon.php',
         self::NS . 'Exceptions\\PsMcpToolCallException' => 'PsMcpToolCallException.php',
     ];
+
+    /**
+     * @var string The key of an attribute's meta a module may name its scopes
+     *             under, with a prefix as MCP asks of a _meta key: PrestaShop's
+     *             server hands meta on to the client as it is
+     */
+    public const META_SCOPES = 'somcp/scopes';
 
     /**
      * @var string The right every such tool asks for. A declaration names no
@@ -104,11 +113,12 @@ class SomcpPsMcpTools
     }
 
     /**
-     * The tools of one module, as SomcpContract::tool() reads them.
+     * The tools of one module, and the scopes they name, in the shape a module
+     * returns from actionSomcpRegisterTools.
      *
      * @param Module $module
      *
-     * @return array<int, array<string, mixed>>
+     * @return array{scopes: array<string, string>, tools: array<int, array<string, mixed>>}
      */
     public static function declarations(Module $module): array
     {
@@ -116,7 +126,7 @@ class SomcpPsMcpTools
 
         $folder = _PS_MODULE_DIR_ . $module->name . '/src';
         if (!is_dir($folder)) {
-            return [];
+            return ['scopes' => [], 'tools' => []];
         }
 
         $files = [];
@@ -129,6 +139,7 @@ class SomcpPsMcpTools
         // resolve the same way.
         sort($files);
 
+        $scopes = [];
         $declarations = [];
         foreach ($files as $path) {
             $source = (string) file_get_contents($path);
@@ -154,12 +165,21 @@ class SomcpPsMcpTools
                 }
 
                 foreach ($method->getAttributes(self::NS . 'Attributes\\PsMcpTool') as $attribute) {
-                    $declarations[] = self::declaration($method, $attribute);
+                    $declaration = self::declaration($method, $attribute);
+                    foreach ($declaration['scopes'] as $scope => $label) {
+                        // Two tools may name one scope, one of them with its
+                        // label: the label is kept whichever comes first.
+                        if (($scopes[$scope] ?? '') === '') {
+                            $scopes[$scope] = $label;
+                        }
+                    }
+                    $declaration['scopes'] = array_keys($declaration['scopes']);
+                    $declarations[] = $declaration;
                 }
             }
         }
 
-        return $declarations;
+        return ['scopes' => $scopes, 'tools' => $declarations];
     }
 
     /**
@@ -168,7 +188,7 @@ class SomcpPsMcpTools
      * @param ReflectionMethod $method
      * @param ReflectionAttribute<object> $attribute
      *
-     * @return array<string, mixed>
+     * @return array{name: string, title: string|null, description: string, scopes: array<string, string>, input: array<string, mixed>, permission: array{0: string, 1: string}, handler: Closure}
      */
     private static function declaration(ReflectionMethod $method, ReflectionAttribute $attribute): array
     {
@@ -185,10 +205,18 @@ class SomcpPsMcpTools
         $annotations = $arguments['annotations'] ?? null;
         $reads = is_object($annotations) && ($annotations->readOnlyHint ?? null) === true;
 
+        // The attribute has no place for a scope; its meta does, read under a
+        // key of this server's own, in the form the hook takes: names, or
+        // names to the label of the consent screen. Without it, the registry
+        // gives the tool one of its two scopes for modules.
+        $meta = $arguments['meta'] ?? null;
+        $named = is_array($meta) ? ($meta[self::META_SCOPES] ?? null) : null;
+
         return [
             'name' => $name,
             'title' => is_string($arguments['title'] ?? null) ? $arguments['title'] : null,
             'description' => $description,
+            'scopes' => is_string($named) ? [$named => ''] : SomcpContract::scopes(['scopes' => $named]),
             'input' => self::input($method),
             'permission' => [$reads ? SomcpPermission::VIEW : SomcpPermission::EDIT, self::PAGE],
             'handler' => static function (array $input) use ($method): array {

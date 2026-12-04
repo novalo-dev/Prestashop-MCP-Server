@@ -26,10 +26,11 @@ on 9, whether that server is installed or not (`SomcpPsMcpTools`).
   Modules page: `view` when its annotations say `readOnlyHint: true`, `edit`
   otherwise. Mark your reads, or employees with view rights only will not get
   them.
-- It names no scope either, so it gets one of two, like the Viewer and Editor
-  roles of PrestaShop's server: `mcp.declared.read` for a tool marked
-  `readOnlyHint: true`, `mcp.declared.write` for any other. Each is a group
-  the merchant can switch off and a line of the consent screen.
+- The attribute has no place for a scope: name yours in its `meta`, under
+  `somcp/scopes`, as the hook takes them, names to labels or a bare list:
+  `meta: ['somcp/scopes' => ['orders.read' => 'Read the orders of this shop']]`.
+  A label written there cannot go through your translations. Name none, and
+  the tool gets `mcp.declared.read` or `mcp.declared.write`, as below.
 - A `PsMcpToolCallException` comes back to the assistant as your message; any
   other exception goes to the usual error path.
 
@@ -115,6 +116,12 @@ refused and logged.
 
 Every tool and prompt you publish also requires `mcp.access`, the scope every
 token carries. somcp adds it for you.
+
+A tool naming no scope of its own gets one of two from somcp, like the Viewer
+and Editor roles of PrestaShop's server: `mcp.declared.read` when its
+permission is `view`, `mcp.declared.write` otherwise. Each is a group the
+merchant can switch off and a line of the consent screen, shared with every
+other module that names none: declare your own to be told apart.
 
 ---
 

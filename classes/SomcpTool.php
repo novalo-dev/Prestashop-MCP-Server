@@ -409,7 +409,7 @@ class SomcpTool
     /**
      * The same tool, asking one scope more.
      *
-     * For a declaration that names no scope of its own (#[PsMcpTool]): the
+     * For a tool of another module that names no scope of its own: the
      * registry gives it one, and a copy keeps that apart from what was built.
      *
      * @param string $scope

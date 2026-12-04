@@ -22,10 +22,11 @@ are:
 publishes tools for PrestaShop's own MCP server, with `#[PsMcpTool]`, now
 publishes them here too, without changing a line and without that server
 installed: on PrestaShop 8 as on 9. They carry the module's name like the
-others and have their switch in the settings. They sit in two groups of their
-own, Module tools - read and Module tools - changes, each with its switch and
-its line on the consent screen, and an employee needs the Modules page to run
-them: view for a tool the module marked read-only, edit for any other.
+others and have their switch in the settings. A module can name their
+permission in the declaration; otherwise they sit in Module tools - read or
+Module tools - changes, each group with its switch and its line on the consent
+screen. An employee needs the Modules page to run them: view for a tool the
+module marked read-only, edit for any other.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do
@@ -333,6 +334,13 @@ move them to another category first; to take it off the storefront only, hide
 it instead.
 
 ### Changed
+
+**A module's tool that asks for no permission of its own can be switched off
+with the others.** Such a tool used to sit in the Connection group, which is
+always on, and the consent screen never asked about it. It now sits in Module
+tools - read or Module tools - changes, groups the merchant can switch off and
+that the consent screen asks about. An assistant connected before uses it again
+once the merchant connects it anew and accepts that group.
 
 **The favicon of the shop is changed from an assistant.** somcp_update_logos
 now takes the Favicon of Design > Theme & Logo too, as an .ico file given by

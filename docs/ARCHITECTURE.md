@@ -85,7 +85,8 @@ The pieces, in `classes/`:
   `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`,
   `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`,
   `mcp.sales.read`, `mcp.sales.write`, and `mcp.declared.read` and
-  `mcp.declared.write` for the tools read from `#[PsMcpTool]`.
+  `mcp.declared.write`, which the registry gives the tools of other modules
+  that name no scope of their own.
 
 The employee signs in on the authorization page itself, a bare page of the
 shop front (`controllers/front/authorize.php`, `views/templates/front/authorize.tpl`)

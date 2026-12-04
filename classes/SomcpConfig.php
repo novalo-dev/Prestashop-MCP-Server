@@ -66,6 +66,13 @@ class SomcpConfig
     public const LOG_ENABLED = 'SOMCP_LOG_ENABLED';
 
     /**
+     * @var string Whether each line of the security log is also written in
+     *             PrestaShop's own logs. Off by default: PrestaShop never
+     *             empties them and its GDPR erase does not reach them
+     */
+    public const LOG_SHOP = 'SOMCP_LOG_SHOP';
+
+    /**
      * @var string How long a client may keep the list of tools, in seconds.
      *
      * The server is stateless, so it has no way of telling a client that the
@@ -201,6 +208,7 @@ class SomcpConfig
             self::REDIRECT_HOSTS => SomcpOAuthClient::defaultHosts(),
             self::REQUIRED_PROFILE => '0',
             self::LOG_ENABLED => '1',
+            self::LOG_SHOP => '0',
             // Five minutes: long enough that an assistant is not re-reading the
             // list on every question, short enough that a merchant who just
             // switched a tool off does not wait long for it to disappear.
@@ -293,6 +301,7 @@ class SomcpConfig
             case self::CIMD_ENABLED:
             case self::DCR_ENABLED:
             case self::LOG_ENABLED:
+            case self::LOG_SHOP:
             case self::TOOLS_COMPACT:
                 return $raw === '1' ? '1' : '0';
             case self::ACCESS_TTL:

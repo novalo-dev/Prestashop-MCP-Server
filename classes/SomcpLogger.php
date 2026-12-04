@@ -58,6 +58,10 @@ class SomcpLogger
         int $idEmployee = 0,
     ): void {
         try {
+            // Two switches, two places: each writes only where it was asked to.
+            if (SomcpConfig::isOn(SomcpConfig::LOG_SHOP)) {
+                self::toShopLog($event, $outcome, $idEmployee);
+            }
             if (!SomcpConfig::isOn(SomcpConfig::LOG_ENABLED)) {
                 return;
             }
@@ -81,6 +85,32 @@ class SomcpLogger
             // A journal that cannot be written must not break the flow it
             // was watching: an OAuth exchange is more useful than its trace.
         }
+    }
+
+    /**
+     * The same event in PrestaShop's own logs (Advanced Parameters > Logs).
+     *
+     * The event and its outcome, and the employee as PrestaShop records one,
+     * nothing else: PrestaShop never empties these logs and its GDPR erase
+     * does not reach them, while the message of a line may name what an
+     * employee typed, and the address is a visitor's. PrestaShop 9 keeps only
+     * the levels its minimum severity lets through, a setting of that page.
+     *
+     * @param string $event
+     * @param string $outcome
+     * @param int $idEmployee
+     */
+    private static function toShopLog(string $event, string $outcome, int $idEmployee): void
+    {
+        PrestaShopLogger::addLog(
+            'O\'So MCP Server: ' . Tools::substr($event, 0, 50) . ' (' . $outcome . ')',
+            $outcome === self::OUTCOME_FAILURE ? 2 : 1,
+            null,
+            'somcp',
+            null,
+            true,
+            $idEmployee > 0 ? $idEmployee : null
+        );
     }
 
     /**

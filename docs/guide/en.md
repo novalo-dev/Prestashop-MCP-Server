@@ -56,16 +56,16 @@ Turning it off cuts every connected assistant at once.
 
 The **Sign-in page** line ① shows a warning while the consent page is off. That is the default. **Go to the setting** ② opens it.
 
-## Access and security {#access}
+## Who may connect {#access}
 
-![Shop Parameters > MCP server > Access and security](images/04-access.png)
+![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)
 
 | Setting | Path | What to do |
 |---|---|---|
-| Employees allowed ① | **Access and security > Employees allowed to connect an assistant** | Leave **Any employee**, or pick a profile |
-| Consent page ② | **Access and security > Consent page** | **Yes** only while you connect an assistant, then **No** |
-| Return addresses ③ | **Access and security > Only allow these return addresses** | Add a self-hosted n8n here, then **Enter** |
-| Save ④ | **Access and security > Save** | |
+| Employees allowed ① | **Connected assistants > Settings > Employees allowed to connect an assistant** | Leave **Any employee**, or pick a profile |
+| Consent page ② | **Connected assistants > Settings > Consent page** | **Yes** only while you connect an assistant, then **No** |
+| Return addresses ③ | **Connected assistants > Settings > Only allow these return addresses** | Add a self-hosted n8n here, then **Enter** |
+| Save ④ | **Connected assistants > Settings > Save** | |
 
 Leave the other settings as they are.
 
@@ -75,7 +75,7 @@ Leave the other settings as they are.
 
 | Item | Path | What it does |
 |---|---|---|
-| Group ① | **Tools and prompts > Available tools > Orders - read** | Opens the tools of the group |
+| Group ① | **Tools and prompts > Available tools > Orders - read** | The row in bold opens the group: its switches hold back every tool under it |
 | Connected assistants ② | **Tools and prompts > Available tools > Connected assistants** | On or off for Claude, ChatGPT... |
 | Built-in assistant ③ | **Tools and prompts > Available tools > Built-in assistant** | On or off for the back office chat |
 
@@ -101,6 +101,13 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 > [!TIP]
 > An assistant that runs code may be blocked from reaching your shop. Allow your shop's domain in its network or allowed domains settings: it then sends files without asking you.
 
+## Security log {#log}
+
+| Setting | Path | What it does |
+|---|---|---|
+| Keep a security log | **Security log > Settings > Keep a security log** | Connections, approvals and refusals, kept thirty days. **Yes** by default |
+| Also write in PrestaShop's logs | **Security log > Settings > Also write in PrestaShop's logs** | Each event also in **Advanced Parameters > Logs**, without its detail or an IP address. **No** by default: PrestaShop never empties those logs |
+
 ## Employee rights {#rights}
 
 An assistant gets the rights of the employee who connected it. Nothing more.
@@ -112,7 +119,7 @@ An assistant gets the rights of the employee who connected it. Nothing more.
 ## Connect an assistant {#connect}
 
 > [!NOTE]
-> First: **Shop Parameters > MCP server > Access and security > Consent page > Yes > Save**. While it is off, the assistant gets a "page not found".
+> First: **Shop Parameters > MCP server > Connected assistants > Settings > Consent page > Yes > Save**. While it is off, the assistant gets a "page not found".
 
 ### Step 1 - Add the address to your assistant
 
@@ -167,7 +174,7 @@ An e-mail confirms the connection:
 
 ### Step 5 - Close the page again
 
-**Shop Parameters > MCP server > Access and security > Consent page > No > Save**. The assistant keeps working.
+**Shop Parameters > MCP server > Connected assistants > Settings > Consent page > No > Save**. The assistant keeps working.
 
 ## Built-in assistant {#builtin}
 
@@ -205,11 +212,11 @@ Where to get an API key:
 
 | Problem | Fix |
 |---|---|
-| The assistant gets "page not found" | **Access and security > Consent page > Yes** |
+| The assistant gets "page not found" | **Connected assistants > Settings > Consent page > Yes** |
 | "Too many attempts" | Wait 15 minutes |
 | No code by e-mail | Spam folder, then **Advanced Parameters > E-mail**, then **Security log** (`code_mail_failed`) |
 | Connection fails | **Configuration > Run the diagnostic** |
-| Self-hosted n8n refused | **Access and security > Only allow these return addresses**: add its host name |
+| Self-hosted n8n refused | **Connected assistants > Settings > Only allow these return addresses**: add its host name |
 | Assistant stopped after 30 days unused | Connect it again |
 
 ![After too many attempts](images/18-blocked.png)

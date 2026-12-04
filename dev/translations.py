@@ -101,10 +101,10 @@ T = {
  "La page où un employé se connecte et autorise un nouvel assistant. Activez-la le temps d'en connecter un, puis désactivez-la : les assistants déjà connectés continuent de fonctionner, et tant qu'elle est désactivée, un lien que quelqu'un vous envoie ne mène nulle part.",
  "La página en la que un empleado inicia sesión y autoriza a un nuevo asistente. Actívela mientras conecta uno y desactívela después: los asistentes ya conectados siguen funcionando y, mientras esté desactivada, un enlace que alguien le envíe no lleva a ninguna parte.",
  "Die Seite, auf der sich ein Mitarbeiter anmeldet und einen neuen Assistenten freigibt. Schalten Sie sie ein, während Sie einen verbinden, und danach wieder aus: Bereits verbundene Assistenten funktionieren weiter, und solange sie aus ist, führt ein Link, den Ihnen jemand schickt, ins Leere."),
-"Switched off: no new assistant can be connected, and this address is the shop's \"page not found\". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.": (
- "Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Accès et sécurité le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.",
- "Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Acceso y seguridad mientras conecta uno. Los asistentes ya conectados siguen funcionando.",
- "Ausgeschaltet: Es kann kein neuer Assistent verbunden werden, und diese Adresse zeigt die Seite „nicht gefunden“ des Shops. Schalten Sie die Freigabeseite unter Zugang und Sicherheit ein, während Sie einen verbinden. Bereits verbundene Assistenten funktionieren weiter."),
+"Switched off: no new assistant can be connected, and this address is the shop's \"page not found\". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.": (
+ "Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Assistants connectés le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.",
+ "Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Asistentes conectados mientras conecta uno. Los asistentes ya conectados siguen funcionando.",
+ "Ausgeschaltet: Es kann kein neuer Assistent verbunden werden, und diese Adresse zeigt die Seite „nicht gefunden“ des Shops. Schalten Sie die Freigabeseite unter Verbundene Assistenten ein, während Sie einen verbinden. Bereits verbundene Assistenten funktionieren weiter."),
 "Your code to connect an assistant": (
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",
@@ -786,18 +786,6 @@ T = {
  "Performances - modifications",
  "Rendimiento - cambios",
  "Leistung - Änderungen"),
-"%on% of %total% on": (
- "%on% sur %total% activés",
- "%on% de %total% activados",
- "%on% von %total% an"),
-"Show or hide the tools of this group": (
- "Afficher ou masquer les outils de ce groupe",
- "Mostrar u ocultar las herramientas de este grupo",
- "Die Werkzeuge dieser Gruppe ein- oder ausblenden"),
-"Show or hide the prompts of this group": (
- "Afficher ou masquer les prompts de ce groupe",
- "Mostrar u ocultar los prompts de este grupo",
- "Die Prompts dieser Gruppe ein- oder ausblenden"),
 "Always on": (
  "Toujours actif",
  "Siempre activo",
@@ -834,10 +822,18 @@ T = {
  "Publié par",
  "Publicado por",
  "Veröffentlicht von"),
-"changes data": (
- "modifie des données",
- "modifica datos",
- "ändert Daten"),
+"Changes": (
+ "Modifie",
+ "Modifica",
+ "Ändert"),
+"Also write in PrestaShop's logs": (
+ "Écrire aussi dans les journaux de PrestaShop",
+ "Escribir también en los registros de PrestaShop",
+ "Auch in die Protokolle von PrestaShop schreiben"),
+"Each event also goes to Advanced Parameters > Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.": (
+ "Chaque événement va aussi dans Paramètres avancés > Logs, avec son résultat et l'employé : jamais le détail de la ligne ni une adresse IP. PrestaShop ne vide jamais ces journaux.",
+ "Cada evento va también a Parámetros avanzados > Registros, con su resultado y el empleado: nunca el detalle de la línea ni una dirección IP. PrestaShop nunca vacía esos registros.",
+ "Jedes Ereignis geht auch nach Erweiterte Einstellungen > Log-Dateien, mit seinem Ergebnis und dem Mitarbeiter: nie das Detail der Zeile oder eine IP-Adresse. PrestaShop leert diese Protokolle nie."),
 "This module": (
  "Ce module",
  "Este módulo",
@@ -2387,10 +2383,6 @@ T = {
  "Outils et prompts",
  "Herramientas y prompts",
  "Tools und Prompts"),
-"Access and security": (
- "Accès et sécurité",
- "Acceso y seguridad",
- "Zugang und Sicherheit"),
 "OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.": (
  "OAuth 2.1 : chaque connexion est validée par un employé, et un assistant n'obtient jamais plus de droits que cet employé.",
  "OAuth 2.1: cada conexión la aprueba un empleado, y un asistente nunca obtiene más derechos que ese empleado.",
@@ -3379,14 +3371,10 @@ T = {
  "Les outils et les prompts qu'un assistant peut utiliser sur cette boutique.",
  "Las herramientas y los prompts que un asistente puede usar en esta tienda.",
  "Die Tools und Prompts, die ein Assistent in diesem Shop nutzen darf."),
-"Who may connect, how they sign in and what is kept.": (
- "Qui peut se connecter, comment, et ce qui est conservé.",
- "Quién puede conectarse, cómo, y qué se conserva.",
- "Wer sich verbinden darf, wie, und was aufbewahrt wird."),
-"The assistants connected to this shop, and how to disconnect one.": (
- "Les assistants connectés à cette boutique, et comment en déconnecter un.",
- "Los asistentes conectados a esta tienda, y cómo desconectar uno.",
- "Die mit diesem Shop verbundenen Assistenten, und wie man einen trennt."),
+"The assistants connected to this shop, who may connect one and how they sign in.": (
+ "Les assistants connectés à cette boutique, qui peut en connecter un et comment.",
+ "Los asistentes conectados a esta tienda, quién puede conectar uno y cómo.",
+ "Die mit diesem Shop verbundenen Assistenten, wer einen verbinden darf und wie."),
 "The assistant inside your back office and the models it uses.": (
  "L'assistant de votre back-office et les modèles qu'il utilise.",
  "El asistente de su back office y los modelos que utiliza.",

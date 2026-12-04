@@ -373,9 +373,7 @@ class AdminSomcpUploadController extends ModuleAdminController
             return (string) $this->module->displayName;
         }
 
-        $module = Module::getInstanceByName($folder);
-
-        return $module instanceof Module ? (string) $module->displayName : $folder;
+        return Somcp::moduleTitle($folder);
     }
 
     /**

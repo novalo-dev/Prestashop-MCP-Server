@@ -487,9 +487,9 @@ class SomcpDiagnostic
             return self::line(
                 self::WARNING,
                 $label,
-                $module->l10n('Switched off: no new assistant can be connected, and this address is the shop\'s "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.'),
+                $module->l10n('Switched off: no new assistant can be connected, and this address is the shop\'s "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.'),
                 $url,
-                self::settingsPage('AdminSomcpAccess')
+                self::settingsPage(Somcp::SETTINGS_ITEM, ['somcp_pane' => 'assistants']) . '#somcp-consent-page'
             );
         }
         // With the pass, or the module's page would be the shop's 404 too.
@@ -580,12 +580,14 @@ class SomcpDiagnostic
      * The PrestaShop page where a failing setting is changed.
      *
      * @param string $controller
+     * @param array<string, string> $params added to the address, such as the
+     *                                      page of the module's settings
      *
      * @return string
      */
-    private static function settingsPage(string $controller): string
+    private static function settingsPage(string $controller, array $params = []): string
     {
-        return (string) Somcp::legacyContext()->link->getAdminLink($controller);
+        return (string) Somcp::legacyContext()->link->getAdminLink($controller, true, [], $params);
     }
 
     /**

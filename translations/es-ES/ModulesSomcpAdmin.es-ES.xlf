@@ -117,10 +117,10 @@
       <source>The page where an employee signs in and approves a new assistant. Turn it on while you connect one, then off again: the assistants already connected keep working, and while it is off a link someone sends you leads nowhere.</source>
       <target>La página en la que un empleado inicia sesión y autoriza a un nuevo asistente. Actívela mientras conecta uno y desactívela después: los asistentes ya conectados siguen funcionando y, mientras esté desactivada, un enlace que alguien le envíe no lleva a ninguna parte.</target>
     </trans-unit>
-    <!-- Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working. -->
-    <trans-unit id="c277c375da058044eeb86f6fc49bdc6b" resname="Switched off: no new assistant can be connected, and this address is the shop&#x27;s &quot;page not found&quot;. Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.">
-      <source>Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.</source>
-      <target>Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Acceso y seguridad mientras conecta uno. Los asistentes ya conectados siguen funcionando.</target>
+    <!-- Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working. -->
+    <trans-unit id="92fe042e301c8663896e78204c8bf811" resname="Switched off: no new assistant can be connected, and this address is the shop&#x27;s &quot;page not found&quot;. Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.">
+      <source>Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.</source>
+      <target>Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Asistentes conectados mientras conecta uno. Los asistentes ya conectados siguen funcionando.</target>
     </trans-unit>
     <!-- Your code to connect an assistant -->
     <trans-unit id="38e04f8425a9307a5e3169fdd561cc27" resname="Your code to connect an assistant">
@@ -992,21 +992,6 @@
       <source>Performance - changes</source>
       <target>Rendimiento - cambios</target>
     </trans-unit>
-    <!-- %on% of %total% on -->
-    <trans-unit id="b5775754e124a41ae07a00f47743a1ca" resname="%on% of %total% on">
-      <source>%on% of %total% on</source>
-      <target>%on% de %total% activados</target>
-    </trans-unit>
-    <!-- Show or hide the tools of this group -->
-    <trans-unit id="a04db081987b29ba77d7e998cab436a5" resname="Show or hide the tools of this group">
-      <source>Show or hide the tools of this group</source>
-      <target>Mostrar u ocultar las herramientas de este grupo</target>
-    </trans-unit>
-    <!-- Show or hide the prompts of this group -->
-    <trans-unit id="3bdbe9b0473f2c7ab05be67394da4796" resname="Show or hide the prompts of this group">
-      <source>Show or hide the prompts of this group</source>
-      <target>Mostrar u ocultar los prompts de este grupo</target>
-    </trans-unit>
     <!-- Always on -->
     <trans-unit id="c65304f1072ff7d3192beb0e3d78a828" resname="Always on">
       <source>Always on</source>
@@ -1052,10 +1037,20 @@
       <source>Published by</source>
       <target>Publicado por</target>
     </trans-unit>
-    <!-- changes data -->
-    <trans-unit id="0ec85581b40327e913499b0b66e3f6ce" resname="changes data">
-      <source>changes data</source>
-      <target>modifica datos</target>
+    <!-- Changes -->
+    <trans-unit id="c112bb3542e98308d12d5ecb10a67abc" resname="Changes">
+      <source>Changes</source>
+      <target>Modifica</target>
+    </trans-unit>
+    <!-- Also write in PrestaShop's logs -->
+    <trans-unit id="44d58d5b51431b25a15d7a310988173b" resname="Also write in PrestaShop&#x27;s logs">
+      <source>Also write in PrestaShop's logs</source>
+      <target>Escribir también en los registros de PrestaShop</target>
+    </trans-unit>
+    <!-- Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs. -->
+    <trans-unit id="3685942cb66e4f45180c3c0c3ecbb96d" resname="Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.">
+      <source>Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.</source>
+      <target>Cada evento va también a Parámetros avanzados &gt; Registros, con su resultado y el empleado: nunca el detalle de la línea ni una dirección IP. PrestaShop nunca vacía esos registros.</target>
     </trans-unit>
     <!-- This module -->
     <trans-unit id="06c30a6fd25b6b0c535792db107cc8ce" resname="This module">
@@ -3007,11 +3002,6 @@
       <source>Tools and prompts</source>
       <target>Herramientas y prompts</target>
     </trans-unit>
-    <!-- Access and security -->
-    <trans-unit id="2d3cc64e2f702a214b7b98245fa79085" resname="Access and security">
-      <source>Access and security</source>
-      <target>Acceso y seguridad</target>
-    </trans-unit>
     <!-- OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee. -->
     <trans-unit id="d60c9065831129716f609a874c67e82a" resname="OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.">
       <source>OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.</source>
@@ -4247,15 +4237,10 @@
       <source>The tools and prompts an assistant may use on this shop.</source>
       <target>Las herramientas y los prompts que un asistente puede usar en esta tienda.</target>
     </trans-unit>
-    <!-- Who may connect, how they sign in and what is kept. -->
-    <trans-unit id="95d64dc1de0b1d703b3ea680ceea040e" resname="Who may connect, how they sign in and what is kept.">
-      <source>Who may connect, how they sign in and what is kept.</source>
-      <target>Quién puede conectarse, cómo, y qué se conserva.</target>
-    </trans-unit>
-    <!-- The assistants connected to this shop, and how to disconnect one. -->
-    <trans-unit id="3294c19e81890be0de710d5a85e7d716" resname="The assistants connected to this shop, and how to disconnect one.">
-      <source>The assistants connected to this shop, and how to disconnect one.</source>
-      <target>Los asistentes conectados a esta tienda, y cómo desconectar uno.</target>
+    <!-- The assistants connected to this shop, who may connect one and how they sign in. -->
+    <trans-unit id="f86ee5a46d12dede4aeb612809c1c5b7" resname="The assistants connected to this shop, who may connect one and how they sign in.">
+      <source>The assistants connected to this shop, who may connect one and how they sign in.</source>
+      <target>Los asistentes conectados a esta tienda, quién puede conectar uno y cómo.</target>
     </trans-unit>
     <!-- The assistant inside your back office and the models it uses. -->
     <trans-unit id="c4552e1bba3fd731dd7068baad0afcb8" resname="The assistant inside your back office and the models it uses.">

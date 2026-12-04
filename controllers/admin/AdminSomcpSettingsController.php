@@ -36,8 +36,10 @@ class AdminSomcpSettingsController extends SomcpSettingsController
 
     public function init()
     {
-        // The page asked for by a card; anything else opens on the cards.
+        // The page asked for by a card, or the one a retired page became;
+        // anything else opens on the cards.
         $pane = (string) Tools::getValue('somcp_pane', '');
+        $pane = Somcp::RETIRED_PAGES[$pane][1] ?? $pane;
         if (isset(Somcp::settingsPages()[$pane])) {
             $this->somcpPane = $pane;
         }

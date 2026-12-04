@@ -54,6 +54,13 @@ class Somcp extends Module
     public const SETTINGS_ITEM = 'AdminSomcpSettings';
 
     /**
+     * Pages that are gone, to the page that now holds what they showed:
+     * Access and security became the settings of Connected assistants. A
+     * link written before still lands, and their menu entries are removed.
+     */
+    public const RETIRED_PAGES = ['access' => ['AdminSomcpAccess', 'assistants']];
+
+    /**
      * The pane the settings open on: one card per page, and no page shown.
      */
     public const HOME_PANE = 'home';
@@ -664,7 +671,6 @@ class Somcp extends Module
         return [
             'config' => ['AdminSomcpConfig', 'Configuration'],
             'tools' => ['AdminSomcpTools', 'Tools and prompts'],
-            'access' => ['AdminSomcpAccess', 'Access and security'],
             'assistants' => ['AdminSomcpConnected', 'Connected assistants'],
             'assistant' => ['AdminSomcpBuiltin', 'Built-in assistant'],
             'log' => ['AdminSomcpLog', 'Security log'],
@@ -683,8 +689,7 @@ class Somcp extends Module
         $lines = [
             'config' => ['icon-cogs', $this->l10n('Turn the server on, copy its address and check your setup.')],
             'tools' => ['icon-wrench', $this->l10n('The tools and prompts an assistant may use on this shop.')],
-            'access' => ['icon-lock', $this->l10n('Who may connect, how they sign in and what is kept.')],
-            'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, and how to disconnect one.')],
+            'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, who may connect one and how they sign in.')],
             'assistant' => ['icon-comments', $this->l10n('The assistant inside your back office and the models it uses.')],
             'log' => ['icon-list-alt', $this->l10n('What the assistants did on this shop, and when.')],
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
@@ -720,6 +725,7 @@ class Somcp extends Module
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
 
+        $pane = self::RETIRED_PAGES[$pane][1] ?? $pane;
         $this->settingsPane = isset(self::settingsPages()[$pane]) ? $pane : self::HOME_PANE;
 
         // A second chance for the deposits to be cleared. The purge otherwise
@@ -1245,6 +1251,7 @@ class Somcp extends Module
             SomcpConfig::CIMD_ENABLED,
             SomcpConfig::DCR_ENABLED,
             SomcpConfig::LOG_ENABLED,
+            SomcpConfig::LOG_SHOP,
             SomcpConfig::TOOLS_COMPACT,
         ];
         // The rules that tie two settings together hold before anything is
@@ -1391,7 +1398,7 @@ class Somcp extends Module
                 'description' => $prompt->getDescription(),
                 // This module's own prompts hold dashes in their names too, so
                 // the module is only read off a name the registry qualified.
-                'module' => !in_array($name, $own, true) && $dash !== false ? Tools::substr($name, 0, $dash) : '',
+                'module' => !in_array($name, $own, true) && $dash !== false ? self::moduleTitle(Tools::substr($name, 0, $dash)) : '',
                 'group' => SomcpScope::groupOf($prompt->getRequiredScopes()),
                 'on' => SomcpPromptRegistry::isSwitchedOn($name),
                 'chat' => SomcpPromptRegistry::isSwitchedOn($name, true),
@@ -1425,6 +1432,21 @@ class Somcp extends Module
     }
 
     /**
+     * A module as the merchant knows it from the module manager: its name in
+     * the language of the back office, not the folder in front of its tools.
+     * A module that no longer loads keeps its folder, the one name left.
+     *
+     * @param string $folder the technical name of the module
+     */
+    public static function moduleTitle(string $folder): string
+    {
+        $module = Module::getInstanceByName($folder);
+        $title = $module instanceof Module ? trim((string) $module->displayName) : '';
+
+        return $title !== '' ? $title : $folder;
+    }
+
+    /**
      * Every tool the shop could offer, and whether it is switched on here.
      *
      * A tool published by another module carries that module's folder in front
@@ -1445,7 +1467,7 @@ class Somcp extends Module
                 'name' => $name,
                 'title' => $described['title'],
                 'description' => $described['description'],
-                'module' => $dash === false ? '' : Tools::substr($name, 0, $dash),
+                'module' => $dash === false ? '' : self::moduleTitle(Tools::substr($name, 0, $dash)),
                 'group' => SomcpScope::groupOf($tool->getRequiredScopes()),
                 'writes' => ($described['annotations']['readOnlyHint'] ?? true) === false,
                 // The row shows the tool's own switch: its group's switch sits
@@ -1874,6 +1896,14 @@ class Somcp extends Module
         if ($idLegacy > 0) {
             (new Tab($idLegacy))->delete();
         }
+        // A page merged into another keeps no entry: Team > Permissions would
+        // list it, and opening it would find no controller.
+        foreach (self::RETIRED_PAGES as [$controller]) {
+            $idRetired = (int) Tab::getIdFromClassName($controller);
+            if ($idRetired > 0) {
+                (new Tab($idRetired))->delete();
+            }
+        }
 
         return true;
     }
@@ -2000,6 +2030,7 @@ class Somcp extends Module
         // The pages before their menu item, so none is left orphaned.
         $controllers = array_merge(
             array_column(self::settingsPages(), 0),
+            array_column(self::RETIRED_PAGES, 0),
             [self::SETTINGS_ITEM, self::LEGACY_PARENT],
             self::hiddenTabs()
         );

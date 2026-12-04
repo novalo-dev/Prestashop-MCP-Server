@@ -137,20 +137,17 @@
             });
         });
 
-        // The lists of tools and prompts, a page at a time. Every row stays in
-        // the form - hidden, not removed - because the switches of a page
-        // nobody looked at must still be submitted. Without a browser the whole
-        // list shows, which is the right thing to fall back to. Each list has a
-        // panel of its own, which is what scopes the rows to their pager and to
-        // the search above them. The contributor cards marked data-somcp-paged
-        // go through the same pager, without a search.
+        // A list a page at a time: the contributor cards marked
+        // data-somcp-paged, with the search of their panel when it has one.
+        // Without a browser the whole list shows, which is the right thing to
+        // fall back to.
         document.querySelectorAll('[data-somcp-pager]').forEach(function (nav) {
             var group = nav.closest('.panel');
-            // The grouped tools and prompts lists page by group, below.
+            // The grouped tools and prompts lists have a pager of their own, below.
             if (group && group.querySelector('[data-somcp-grouped]')) {
                 return;
             }
-            var rows = group ? Array.prototype.slice.call(group.querySelectorAll('.somcp-tools tbody tr, [data-somcp-paged]')) : [];
+            var rows = group ? Array.prototype.slice.call(group.querySelectorAll('[data-somcp-paged]')) : [];
             var size = parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5;
             var search = group ? group.querySelector('[data-somcp-search]') : null;
 
@@ -403,64 +400,62 @@
             });
         });
 
-        // The tools and prompts lists, grouped by scope. Each group folds under
-        // its heading row, which carries the group's two switches and how many
-        // of its rows are on. Every row stays in the form, hidden rather than
-        // removed, so a folded group still posts its switches; a search unfolds
-        // the groups it finds something in. Without a script the whole list
-        // shows, unfolded, which is the right thing to fall back to.
+        // The tools and prompts lists, grouped by scope: a heading row per group
+        // carries the group's two switches, then its rows. Every row stays in
+        // the form, hidden rather than removed by a search or a page, so its
+        // switches are still posted. Without a script the whole list shows.
+        var allRowsOf = function (table) {
+            return Math.max(1, table.querySelectorAll('[data-somcp-row]').length);
+        };
         document.querySelectorAll('[data-somcp-grouped]').forEach(function (table) {
             var panel = table.closest('.panel');
             var search = panel ? panel.querySelector('[data-somcp-search]') : null;
             var nothing = panel ? panel.querySelector('[data-somcp-nothing]') : null;
-            var pattern = table.getAttribute('data-somcp-count') || '';
-            var offText = table.getAttribute('data-somcp-off') || '';
-            var groups = Array.prototype.slice.call(table.querySelectorAll('tbody.somcp-group'));
-            var open = {};
-            // A few groups a page, counted in rows on the line between the
-            // buttons, so the line says the same as on the other lists.
+            var groups = Array.prototype.slice.call(table.querySelectorAll('tbody[data-somcp-group]'));
+            // Paged by rows, as a list of the back office is, a group cut by a
+            // page showing its heading again on the next one.
             var nav = panel ? panel.querySelector('[data-somcp-pager]') : null;
-            var size = nav ? parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5 : groups.length;
+            var size = nav ? parseInt(nav.getAttribute('data-somcp-pager'), 10) || 30 : allRowsOf(table);
             var counter = nav ? nav.querySelector('.somcp-tools-count') : null;
             var range = counter ? counter.getAttribute('data-somcp-range') || '' : '';
             var filtered = counter ? counter.getAttribute('data-somcp-filtered') || '' : '';
             var allRows = table.querySelectorAll('[data-somcp-row]').length;
             var page = 0;
 
-            var boxesOf = function (group, column) {
-                return Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row] [data-somcp-column="' + column + '"] input'));
+            var cellsOf = function (group, column) {
+                return Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row] [data-somcp-column="' + column + '"]'));
             };
 
-            var count = function (group) {
+            var follow = function (group) {
                 ['on', 'chat'].forEach(function (column) {
-                    var boxes = boxesOf(group, column);
-                    var on = boxes.filter(function (box) {
-                        return box.checked;
-                    }).length;
+                    var cells = cellsOf(group, column);
                     // A prompts group follows the switch of the tools group of
                     // the same scope, which sits in the list above.
                     var scope = group.querySelector('[data-somcp-scope="' + column + '"]')
                         || document.querySelector('tbody[data-somcp-group="' + group.getAttribute('data-somcp-group') + '"] [data-somcp-scope="' + column + '"]');
-                    var label = group.querySelector('[data-somcp-counted="' + column + '"]');
-                    if (label) {
-                        // A group switched off offers none of its rows, whatever
-                        // their own switches say: the line says so instead of
-                        // counting switches that have no effect there.
-                        label.textContent = scope && !scope.checked
-                            ? offText
-                            : pattern.replace('%on%', on).replace('%total%', boxes.length);
+                    // The tools' group switch is a setting of its own: the rows
+                    // keep their switch, dimmed while the group is off, since
+                    // none of them is offered there until it is back on.
+                    if (scope && group.querySelector('[data-somcp-scope]')) {
+                        cells.forEach(function (cell) {
+                            cell.classList.toggle('nv-dim', !scope.checked);
+                        });
                     }
                     // The prompts' group switch only reflects its rows: on when
                     // all are, half when some are.
                     var all = group.querySelector('[data-somcp-all="' + column + '"]');
                     if (all) {
+                        var boxes = cells.map(function (cell) {
+                            return cell.querySelector('input');
+                        }).filter(function (box) {
+                            return box !== null;
+                        });
+                        var on = boxes.filter(function (box) {
+                            return box.checked;
+                        }).length;
                         all.checked = boxes.length > 0 && on === boxes.length;
                         all.indeterminate = on > 0 && on < boxes.length;
-                    }
-                    // The tools' group switch is a setting of its own: the rows
-                    // keep their switch, faded while the group is off.
-                    if (scope) {
-                        group.classList.toggle('somcp-off-' + column, !scope.checked);
+                        all.parentNode.classList.toggle('nv-dim', scope !== null && !scope.checked);
                     }
                 });
             };
@@ -472,7 +467,7 @@
                 var kept = [];
                 var matched = 0;
                 groups.forEach(function (group) {
-                    var head = group.querySelector('.nv-group-row');
+                    var head = group.querySelector('[data-somcp-head]');
                     var rows = Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row]'));
                     var whole = query !== '' && head.textContent.toLowerCase().indexOf(query) !== -1;
                     var hits = rows.filter(function (row) {
@@ -482,6 +477,7 @@
                         kept.push({ group: group, rows: rows, hits: hits });
                         matched += hits.length;
                     } else {
+                        // Each row says whether it shows, whatever its group.
                         group.hidden = true;
                         rows.forEach(function (row) {
                             row.hidden = true;
@@ -489,29 +485,23 @@
                     }
                 });
 
-                var pages = Math.max(1, Math.ceil(kept.length / size));
+                var pages = Math.max(1, Math.ceil(matched / size));
                 page = Math.min(page, pages - 1);
-                var first = 0;
-                var last = 0;
-                var before = 0;
-                kept.forEach(function (entry, i) {
-                    var onPage = i >= page * size && i < (page + 1) * size;
-                    var unfolded = query !== '' || open[entry.group.getAttribute('data-somcp-group')] === true;
-                    entry.group.hidden = !onPage;
+                var first = page * size + 1;
+                var last = Math.min((page + 1) * size, matched);
+                var at = 0;
+                kept.forEach(function (entry) {
+                    var shown = 0;
                     entry.rows.forEach(function (row) {
-                        row.hidden = !onPage || !unfolded || entry.hits.indexOf(row) === -1;
-                    });
-                    var caret = entry.group.querySelector('[data-somcp-expand]');
-                    if (caret) {
-                        caret.setAttribute('aria-expanded', unfolded ? 'true' : 'false');
-                    }
-                    if (onPage) {
-                        if (first === 0 && entry.hits.length > 0) {
-                            first = before + 1;
+                        var hit = entry.hits.indexOf(row) !== -1;
+                        var onPage = hit && at >= page * size && at < (page + 1) * size;
+                        if (hit) {
+                            at += 1;
                         }
-                        last = before + entry.hits.length;
-                    }
-                    before += entry.hits.length;
+                        row.hidden = !onPage;
+                        shown += onPage ? 1 : 0;
+                    });
+                    entry.group.hidden = shown === 0;
                 });
 
                 if (nothing) {
@@ -528,7 +518,7 @@
                     }
                     nav.querySelector('[data-somcp-page="-1"]').disabled = page === 0;
                     nav.querySelector('[data-somcp-page="1"]').disabled = page >= pages - 1;
-                    nav.hidden = kept.length <= size;
+                    nav.hidden = matched <= size && query === '';
                 }
             };
 
@@ -542,36 +532,23 @@
             }
 
             groups.forEach(function (group) {
-                var key = group.getAttribute('data-somcp-group');
-                var caret = group.querySelector('[data-somcp-expand]');
-                if (caret) {
-                    caret.addEventListener('click', function () {
-                        open[key] = caret.getAttribute('aria-expanded') !== 'true';
-                        // A click during a search leaves the search for the
-                        // whole list, on the page this group sits on.
-                        if (search && search.value !== '') {
-                            search.value = '';
-                            page = Math.floor(groups.indexOf(group) / size);
-                        }
-                        draw();
-                    });
-                }
                 group.querySelectorAll('[data-somcp-all]').forEach(function (all) {
                     all.addEventListener('change', function () {
-                        boxesOf(group, all.getAttribute('data-somcp-all')).forEach(function (box) {
-                            if (!box.disabled) {
+                        cellsOf(group, all.getAttribute('data-somcp-all')).forEach(function (cell) {
+                            var box = cell.querySelector('input');
+                            if (box && !box.disabled) {
                                 box.checked = all.checked;
                             }
                         });
-                        count(group);
+                        follow(group);
                     });
                 });
                 group.addEventListener('change', function (event) {
                     if (!event.target.hasAttribute('data-somcp-all')) {
-                        count(group);
+                        follow(group);
                     }
                 });
-                count(group);
+                follow(group);
             });
 
             if (search) {
@@ -590,7 +567,7 @@
             // of the same scope too.
             document.addEventListener('change', function (event) {
                 if (event.target.hasAttribute && event.target.hasAttribute('data-somcp-scope')) {
-                    groups.forEach(count);
+                    groups.forEach(follow);
                 }
             });
             draw();
@@ -625,8 +602,8 @@
                         if (!known) {
                             return;
                         }
-                        cell.classList.toggle('somcp-is-held', held);
-                        var label = cell.querySelector('.somcp-held');
+                        cell.classList.toggle('nv-dim', held);
+                        var label = cell.querySelector('[data-somcp-held]');
                         if (label) {
                             label.hidden = !held;
                         }

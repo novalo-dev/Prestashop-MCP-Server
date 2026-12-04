@@ -462,112 +462,6 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin: 0 8px 0 0;
 }
 
-/* The list of tools, paged five at a time rather than scrolled: a shop with a
-   few modules would otherwise have a list long enough to push the Save button
-   off the screen. The wrapper stays for the horizontal overflow on a narrow
-   screen - and the table keeps its own display, because display:block on a
-   table makes it shrink to its content instead of filling the panel. */
-.somcp .somcp-tools-scroll {
-    margin-top: 10px;
-    overflow-x: auto;
-}
-
-.somcp .somcp-tools {
-    width: 100%;
-    margin-bottom: 0;
-}
-
-.somcp .somcp-tools code {
-    font-size: 11px;
-}
-
-.somcp .somcp-tools td,
-.somcp .somcp-tools th {
-    vertical-align: middle;
-}
-
-/* The two switch columns take what their heading needs and no more, so the
-   width goes to the tool name, which is the longest thing in the row. */
-.somcp .somcp-tools .somcp-tool-on {
-    text-align: center;
-}
-
-/* The grouped lists keep their columns where they are while groups fold,
-   unfold and page: fixed widths, and headings on one line. */
-.somcp .somcp-tools[data-somcp-grouped] {
-    table-layout: fixed;
-}
-
-.somcp .somcp-tools[data-somcp-grouped] th {
-    white-space: nowrap;
-}
-
-.somcp .somcp-tools[data-somcp-grouped] td {
-    overflow-wrap: anywhere;
-}
-
-.somcp .somcp-tools .somcp-col-publisher {
-    width: 170px;
-}
-
-.somcp .somcp-tools .somcp-col-switch {
-    width: 190px;
-}
-
-/* Above each list, the width of a search field rather than of the panel. */
-.somcp .somcp-tools-search {
-    max-width: 340px;
-    margin-top: 10px;
-}
-
-
-/* A switch half on: some of the prompts of a group, not all. */
-.somcp .nv-toggle:indeterminate {
-    background: #fbc02d;
-}
-
-.somcp .nv-toggle:indeterminate::before {
-    left: 10px;
-}
-
-
-.somcp .somcp-group-caret {
-    padding: 0;
-    margin-right: 4px;
-    border: 0;
-    background: none;
-    color: #25b9d7;
-    line-height: 1;
-    vertical-align: middle;
-    cursor: pointer;
-}
-
-.somcp .somcp-group-caret[aria-expanded="false"] .material-icons {
-    transform: rotate(-90deg);
-}
-
-.somcp .somcp-group-count,
-.somcp .somcp-held {
-    display: block;
-    margin-top: 2px;
-    font-size: 11px;
-    color: #6c868e;
-}
-
-/* A group switched off in a column: its tools keep their own switch, shown
-   faded since none of them is offered there until the group is back on. */
-.somcp .somcp-off-on [data-somcp-row] [data-somcp-column="on"] .nv-toggle,
-.somcp .somcp-off-chat [data-somcp-row] [data-somcp-column="chat"] .nv-toggle,
-.somcp .somcp-is-held .nv-toggle,
-.somcp .somcp-off-on .nv-group-row [data-somcp-all="on"],
-.somcp .somcp-off-chat .nv-group-row [data-somcp-all="chat"] {
-    opacity: .35;
-}
-
-.somcp .somcp-tools-none {
-    margin-top: 10px;
-}
-
 /* Buttons under a list, on the right: the tool paging, and the button that
    adds an assistant. The paging stays hidden until the script takes over, so
    a page without JavaScript shows the whole list rather than two dead
@@ -799,12 +693,5 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 .somcp .somcp-contributors-bar .somcp-tools-nav {
     margin-top: 0;
-}
-
-/* A tool that changes something, marked where the merchant decides whether to
-   offer it at all. */
-.somcp .somcp-writes {
-    background: #fbc02d;
-    color: #333;
 }
 </style>

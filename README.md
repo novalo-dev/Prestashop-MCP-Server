@@ -130,8 +130,8 @@ to it and works with [the shop's tools](#tools).
 
 ### Connect an assistant
 
-1. In the **Access and security** tab, turn on **Consent page** - it is off
-   unless you are connecting an assistant.
+1. In **Connected assistants > Settings**, turn on **Consent page** - it is
+   off unless you are connecting an assistant.
 2. Copy **the address to give to your assistant** - it looks like
    `https://your-shop.example/module/somcp/mcp` - and paste it into Claude,
    ChatGPT or another assistant

@@ -94,8 +94,8 @@ once, in a few seconds, with your GitHub account.
 - **Back office rights** are checked on every call, against the employee's
   current profile, and the shop always comes from the token, never from the
   request.
-- **The authorization page is off by default** (**Access and security >
-  Consent page**): off, it is the shop's 404. Signing in there takes the
+- **The authorization page is off by default** (**Connected assistants >
+  Settings > Consent page**): off, it is the shop's 404. Signing in there takes the
   password, an anti-robot check and a 6-digit code e-mailed to the employee,
   with failures counted per address and per account.
 - **Redirect URIs** must be `https`, or `http` on loopback. The merchant can
@@ -154,7 +154,8 @@ MCP client connects from the outside.
    cannot take it this way: packages of its core declare PHP 8.0 at most.
 4. Press **Run the diagnostic** in the module settings: every line green means
    a client can connect, and that the sign-in page shows the module's own form.
-5. Before connecting a client, turn on **Access and security > Consent page**.
+5. Before connecting a client, turn on **Connected assistants > Settings >
+   Consent page**.
    The code asked after the password is e-mailed to the employee, so the shop
    has to send e-mail (**Advanced Parameters > E-mail**).
 

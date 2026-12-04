@@ -411,7 +411,9 @@ messages, runs) and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
-code or a secret.
+code or a secret. With **Also write in PrestaShop's logs** on, each event also
+goes to PrestaShop's own logs, as its name, its outcome and the employee only:
+PrestaShop never empties them and its GDPR erase does not reach them.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

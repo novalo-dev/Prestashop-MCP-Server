@@ -46,7 +46,6 @@ const ITEM = 'AdminSomcpSettings';
 const PAGES = {
     config: 'config',
     tools: 'tools',
-    access: 'access',
     assistants: 'assistants',
     assistant: 'assistant',
     log: 'log',
@@ -171,9 +170,9 @@ if (signedIn) {
         await openPane(PAGES.tools);
         const panel = page.locator('#somcp-pane-tools .panel').first();
         const search = panel.locator('[data-somcp-search]');
-        // The tools are folded by group: the group rows show first, and a
-        // search opens the groups it finds a tool in.
-        const groups = panel.locator('tbody.somcp-group:not([hidden])');
+        // The tools show by group, a page at a time, and a search keeps the
+        // groups it finds a tool in.
+        const groups = panel.locator('tbody[data-somcp-group]:not([hidden])');
         const rows = panel.locator('tr[data-somcp-row]:not([hidden])');
         if ((await groups.count()) === 0) {
             throw new Error('no group of tools shown before searching');
@@ -231,6 +230,45 @@ if (signedIn) {
         await submitted(save());
         if ((await toggle().isChecked()) !== was) {
             throw new Error('the group switch could not be put back');
+        }
+    });
+
+    // Access and security became the settings of Connected assistants: its
+    // fields still go with the one settings form, from that page.
+    await check('change a setting of Connected assistants and save', async () => {
+        const field = () => page.locator('#somcp-access-settings input[name="SOMCP_ACCESS_TTL"]');
+        const save = () => page.locator('#somcp-access-settings button[name="submitSomcpSettings"]');
+        await openPane(PAGES.assistants);
+        const was = await field().inputValue();
+        await field().fill(String(Number(was) + 60));
+        await submitted(save());
+        await noPhpMessage();
+        if ((await field().inputValue()) !== String(Number(was) + 60)) {
+            throw new Error('the access token lifetime did not keep its new value after saving');
+        }
+        await field().fill(was);
+        await submitted(save());
+        if ((await field().inputValue()) !== was) {
+            throw new Error('the access token lifetime could not be put back');
+        }
+    });
+
+    await check('switch the PrestaShop logs on the Security log page and save', async () => {
+        const on = () => page.locator('#SOMCP_LOG_SHOP_on');
+        const off = () => page.locator('#SOMCP_LOG_SHOP_off');
+        const save = () => page.locator('#somcp-pane-log button[name="submitSomcpSettings"]');
+        await openPane(PAGES.log);
+        const was = await on().isChecked();
+        await (was ? off() : on()).check({ force: true });
+        await submitted(save());
+        await noPhpMessage();
+        if ((await on().isChecked()) === was) {
+            throw new Error('the switch did not keep its new position after saving');
+        }
+        await (was ? on() : off()).check({ force: true });
+        await submitted(save());
+        if ((await on().isChecked()) !== was) {
+            throw new Error('the switch could not be put back');
         }
     });
 

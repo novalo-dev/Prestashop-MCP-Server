@@ -18,6 +18,11 @@ are:
 
 ### Added
 
+**Write the security log in PrestaShop's logs too.** A switch in the settings
+of the Security log page sends each event to Advanced Parameters > Logs as
+well, with its result and the employee, never the detail of the line nor an
+IP address: PrestaShop never empties those logs. Off by default.
+
 **Tools declared with PHP attributes.** A module that declares its tools with
 the `#[PsMcpTool]` PHP attribute now publishes them here, without changing a
 line: on PrestaShop 8 as on 9. They carry the module's name like the
@@ -332,6 +337,19 @@ move them to another category first; to take it off the storefront only, hide
 it instead.
 
 ### Changed
+
+**Each page holds its own settings.** Access and security is no longer a page:
+who may connect an assistant, the consent page, the token lifetimes and the
+return addresses are the Settings of the Connected assistants page, and the
+switch of the security log sits in the Settings of the Security log page. A
+link to the old page opens Connected assistants.
+
+**The lists of tools and prompts read like a list of the back office.** Every
+group shows its tools, its name in bold with its switches on the same row, a
+tool that changes data marked Changes, and the list is paged thirty rows at a
+time, a group cut by a page showing its heading again. A tool or a prompt of
+another module names it as the module manager does, no longer by its technical
+name. The search still filters the list as you type.
 
 **A module's tool that asks for no permission of its own can be switched off
 with the others.** Such a tool used to sit in the Connection group, which is

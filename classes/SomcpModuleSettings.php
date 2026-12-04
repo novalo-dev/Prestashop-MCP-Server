@@ -71,7 +71,8 @@ class SomcpModuleSettings
     {
         $config = 'Configuration';
         $tools = 'Tools and prompts';
-        $access = 'Access and security';
+        $access = 'Connected assistants';
+        $log = 'Security log';
         $builtin = 'Built-in assistant';
 
         return [
@@ -86,7 +87,8 @@ class SomcpModuleSettings
             SomcpConfig::CIMD_ENABLED => ['tab' => $access, 'label' => 'Let applications identify themselves by address', 'kind' => 'switch'],
             SomcpConfig::DCR_ENABLED => ['tab' => $access, 'label' => 'Let applications register themselves', 'kind' => 'switch'],
             SomcpConfig::REDIRECT_HOSTS => ['tab' => $access, 'label' => 'Only allow these return addresses', 'kind' => 'text'],
-            SomcpConfig::LOG_ENABLED => ['tab' => $access, 'label' => 'Keep a security log', 'kind' => 'switch'],
+            SomcpConfig::LOG_ENABLED => ['tab' => $log, 'label' => 'Keep a security log', 'kind' => 'switch'],
+            SomcpConfig::LOG_SHOP => ['tab' => $log, 'label' => 'Also write in PrestaShop\'s logs', 'kind' => 'switch'],
             SomcpAssistant::PROFILE => ['tab' => $builtin, 'label' => 'Employees allowed to use the built-in assistant', 'kind' => 'profile'],
             SomcpAssistant::TOKEN_CAP => ['tab' => $builtin, 'label' => 'Monthly cap, all assistants', 'kind' => 'tokens'],
             SomcpAssistant::INSTRUCTIONS => ['tab' => $builtin, 'label' => 'Instructions for the shop', 'kind' => 'text'],

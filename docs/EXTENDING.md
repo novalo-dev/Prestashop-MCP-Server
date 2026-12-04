@@ -29,8 +29,10 @@ on 9, whether that server is installed or not (`SomcpPsMcpTools`).
 - The attribute has no place for a scope: name yours in its `meta`, under
   `somcp/scopes`, as the hook takes them, names to labels or a bare list:
   `meta: ['somcp/scopes' => ['orders.read' => 'Read the orders of this shop']]`.
-  A label written there cannot go through your translations. Name none, and
-  the tool gets `mcp.declared.read` or `mcp.declared.write`, as below.
+  A label written there is shown as written, since an attribute cannot call
+  `trans()`; a scope your hook already declared keeps the label the hook gave.
+  Name none, and the tool gets `mcp.declared.read` or `mcp.declared.write`, as
+  below.
 - A `PsMcpToolCallException` comes back to the assistant as your message; any
   other exception goes to the usual error path.
 
@@ -181,7 +183,10 @@ to view the `AdminCustomers` page in the back office. The action is one of
 `view`, `add`, `edit`, `delete`, the four rights PrestaShop already manages per
 profile. The tab is the `class_name` of the back office controller where a
 merchant would do the same thing by hand, which for your feature is usually
-your own module's page.
+your own module's page. It must exist on the shop, letter for letter: a tool or
+a prompt naming a page the shop does not have is refused, and the security log
+has a `tool_declaration_refused` or `prompt_declaration_refused` line naming
+the page.
 
 The action also tells the assistant what kind of call this is:
 

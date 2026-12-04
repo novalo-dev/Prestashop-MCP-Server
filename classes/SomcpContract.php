@@ -166,6 +166,11 @@ class SomcpContract
             return self::refused('tool_declaration_refused', $module, $name,
                 'permission must be [action, tab] with action among ' . implode(', ', self::ACTIONS));
         }
+        $missing = self::missingPage($acts);
+        if ($missing !== '') {
+            return self::refused('tool_declaration_refused', $module, $name,
+                'its permission names ' . $missing . ', a page this shop does not have');
+        }
 
         $title = is_string($definition['title'] ?? null) && trim($definition['title']) !== ''
             ? trim($definition['title'])
@@ -220,6 +225,10 @@ class SomcpContract
         $arguments = self::arguments($definition['arguments'] ?? []);
         if ($scopes === null || $acts === null || $arguments === null) {
             return self::refusedPrompt($module, $name, 'its scopes are not its own, or its permission or its arguments are malformed');
+        }
+        $missing = self::missingPage($acts);
+        if ($missing !== '') {
+            return self::refusedPrompt($module, $name, 'its permission names ' . $missing . ', a page this shop does not have');
         }
 
         $tools = [];
@@ -560,6 +569,30 @@ class SomcpContract
         $input['properties'] = $properties;
 
         return $input;
+    }
+
+    /**
+     * The first page a declaration's permission names that the back office
+     * does not have.
+     *
+     * @param array<string, mixed> $acts what acts() returned
+     *
+     * @return string empty when every page exists
+     */
+    private static function missingPage(array $acts): string
+    {
+        // Such a declaration used to be filed and listed, then refused to
+        // every employee on every call, with nothing to tell the module why.
+        // A page that is missing here may be renamed in another version of
+        // PrestaShop, so the log names it.
+        foreach (is_array($acts['permissions'] ?? null) ? $acts['permissions'] : [] as $permission) {
+            $controller = (string) ($permission['controller'] ?? '');
+            if (!SomcpPermission::pageExists($controller)) {
+                return $controller;
+            }
+        }
+
+        return '';
     }
 
     /**

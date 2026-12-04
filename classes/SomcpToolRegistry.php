@@ -674,6 +674,12 @@ class SomcpToolRegistry
                 $declared['tools'] = array_values(array_filter($declared['tools'], function (array $tool): bool {
                     return !isset($this->tools[self::qualify((string) ($tool['name'] ?? ''), $this->registering)]);
                 }));
+                // A scope the hook already declared keeps the label it gave
+                // there, which the module could translate; one written in an
+                // attribute cannot be, and must not replace it.
+                $declared['scopes'] = array_filter($declared['scopes'], function ($label, $scope): bool {
+                    return !isset($this->scopes[self::qualifyScope((string) $scope, $this->registering)]);
+                }, ARRAY_FILTER_USE_BOTH);
                 $this->registerDeclared($declared);
             } catch (Throwable $e) {
                 // Same rule as for the hook: one broken module never takes the

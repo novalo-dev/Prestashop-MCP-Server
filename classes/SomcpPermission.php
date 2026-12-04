@@ -48,6 +48,34 @@ class SomcpPermission
     /** @var array<int, string> */
     private const ACTIONS = [self::VIEW, self::ADD, self::EDIT, self::DELETE];
 
+    /** @var array<string, true>|null the class names of the back office pages, read once */
+    private static $pages;
+
+    /**
+     * Whether the back office has a page of that name.
+     *
+     * Matched as employeeCan() matches it, letter for letter against the
+     * class names of the tab table, which Team > Permissions is built from: a
+     * right on a page the shop does not have is one no profile holds, super
+     * administrators included.
+     *
+     * @param string $controller
+     *
+     * @return bool
+     */
+    public static function pageExists(string $controller): bool
+    {
+        if (self::$pages === null) {
+            self::$pages = [];
+            $rows = Db::getInstance()->executeS('SELECT `class_name` FROM `' . _DB_PREFIX_ . 'tab`');
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                self::$pages[(string) $row['class_name']] = true;
+            }
+        }
+
+        return isset(self::$pages[$controller]);
+    }
+
     /**
      * Whether the account behind a token still exists, may still sign in, and
      * is allowed on the shop being acted upon.

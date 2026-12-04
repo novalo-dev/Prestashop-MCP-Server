@@ -422,6 +422,11 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**A module's tool asking for a page the shop does not have is no longer
+listed.** It used to appear on the Tools page and be refused to every
+employee, super administrators included, on every call. It is now left out,
+and the security log names the page, as it does for a prompt.
+
 **A product meta title is no longer cut at 128 characters without a word.**
 somcp_create_product and somcp_update_product took up to 255 characters, the
 size Product.php declares, while the column of the shop holds 128 from

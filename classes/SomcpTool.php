@@ -31,10 +31,10 @@ if (!defined('_PS_VERSION_')) {
 class SomcpTool
 {
     /**
-     * @var array<string, int|null> The bytes each text column holds, per
-     *                              table and field, read once per request
+     * @var array<string, string> The type of each column as SHOW COLUMNS gives
+     *                            it, per table and field, read once per request
      */
-    private static $textColumnBytes = [];
+    private static $columnTypes = [];
 
     /** @var string */
     private $name;
@@ -1021,10 +1021,16 @@ class SomcpTool
     }
 
     /**
-     * The size of a column as the object definition declares it, the number the
-     * back office refuses past, so a text a get returns is always short enough
-     * for its update and a future PrestaShop that resizes it is followed. The
-     * fallback only serves a definition that declares no size.
+     * The size a text field may take: the one its object definition declares,
+     * or the column's when that is smaller. Read rather than fixed, so a text a
+     * get returns is always short enough for its update and a future PrestaShop
+     * that resizes it is followed. The fallback only serves a definition that
+     * declares no size.
+     *
+     * The definition alone is not enough: Product declares 255 for its meta
+     * title on a varchar(128), from 8.0.0 to 9.2, and the core opens every
+     * connection with an empty sql_mode, so MySQL would cut the rest without a
+     * word and the tool would report a success.
      *
      * @param ObjectModel $probe
      * @param string $field
@@ -1034,9 +1040,40 @@ class SomcpTool
      */
     public static function columnSize(ObjectModel $probe, string $field, int $fallback): int
     {
-        return isset($probe::$definition['fields'][$field]['size'])
+        $size = isset($probe::$definition['fields'][$field]['size'])
             ? (int) $probe::$definition['fields'][$field]['size']
             : $fallback;
+        if (preg_match('/^(?:var)?char\((\d+)\)/', self::columnType($probe, $field), $match)) {
+            $size = min($size, (int) $match[1]);
+        }
+
+        return $size;
+    }
+
+    /**
+     * The type of the column behind a field, lowercase, empty when the column
+     * cannot be read.
+     *
+     * @param ObjectModel $probe
+     * @param string $field
+     *
+     * @return string
+     */
+    private static function columnType(ObjectModel $probe, string $field): string
+    {
+        $definition = $probe::$definition;
+        $table = (string) $definition['table'] . (!empty($definition['fields'][$field]['lang']) ? '_lang' : '');
+        $key = $table . '.' . $field;
+        if (!array_key_exists($key, self::$columnTypes)) {
+            // executeS rather than getRow, which appends a LIMIT that SHOW
+            // COLUMNS does not take.
+            $columns = Db::getInstance()->executeS(
+                'SHOW COLUMNS FROM `' . bqSQL(_DB_PREFIX_ . $table) . "` LIKE '" . pSQL($field) . "'"
+            );
+            self::$columnTypes[$key] = is_array($columns) && isset($columns[0]['Type']) ? strtolower((string) $columns[0]['Type']) : '';
+        }
+
+        return self::$columnTypes[$key];
     }
 
     /**
@@ -1064,34 +1101,23 @@ class SomcpTool
         if (!empty($definition['fields'][$field]['size'])) {
             return null;
         }
-        $table = (string) $definition['table'] . (!empty($definition['fields'][$field]['lang']) ? '_lang' : '');
-        $key = $table . '.' . $field;
-        if (!array_key_exists($key, self::$textColumnBytes)) {
-            // executeS rather than getRow, which appends a LIMIT that SHOW
-            // COLUMNS does not take.
-            $columns = Db::getInstance()->executeS(
-                'SHOW COLUMNS FROM `' . bqSQL(_DB_PREFIX_ . $table) . "` LIKE '" . pSQL($field) . "'"
-            );
-            $type = is_array($columns) && isset($columns[0]['Type']) ? strtolower((string) $columns[0]['Type']) : '';
-            $sizes = ['tinytext' => 255, 'text' => 65535, 'mediumtext' => 16777215, 'longtext' => 4294967295];
-            self::$textColumnBytes[$key] = $sizes[$type] ?? null;
-        }
-        $bytes = self::$textColumnBytes[$key];
+        $sizes = ['tinytext' => 255, 'text' => 65535, 'mediumtext' => 16777215, 'longtext' => 4294967295];
+        $bytes = $sizes[self::columnType($probe, $field)] ?? null;
 
         return $bytes !== null && strlen($text) > $bytes ? $bytes : null;
     }
 
     /**
      * The one rule every tool uses for a meta title or description: refused past
-     * the column size the shop stores (read from the object definition by the
-     * caller, so a text a get returns is always short enough for its update),
-     * advised past the recommended length a search result keeps. Returns false
+     * the size the shop stores (columnSize(), read by the caller, so a text a
+     * get returns is always short enough for its update), advised past the
+     * recommended length a search result keeps. Returns false
      * when the text was refused, so the caller skips the character check it would
      * otherwise run on a value already rejected.
      *
      * @param string $where the field and language, for the message
      * @param int $length the visible length already counted by the caller
-     * @param int $max the column size from the object definition
+     * @param int $max the size from columnSize()
      * @param int $recommended the length past which a search result cuts the text
      * @param array<int, string> $errors
      * @param array<int, string> $advice collected advice lines

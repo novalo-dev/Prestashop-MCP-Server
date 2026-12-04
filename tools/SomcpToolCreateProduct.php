@@ -478,7 +478,7 @@ class SomcpToolCreateProduct
                 'seo' => [
                     'type' => 'object',
                     'properties' => [
-                        'meta_title' => $text('Assistant. 255 at most; over 70 cut in search.'),
+                        'meta_title' => $text('Assistant. 128 at most; over 70 cut in search.'),
                         'meta_description' => $text('Assistant. 512 at most; over 160 cut in search.'),
                         'link_rewrite' => $text('Assistant. The friendly URL; generated from the name when left out.'),
                         'redirect_type' => [
@@ -2404,7 +2404,8 @@ class SomcpToolCreateProduct
     protected static function metaTexts(array $group, array $languages, Product $probe, array &$plan, array &$errors): void
     {
         // The fallbacks only serve a definition without a size; the size refused
-        // is the column's, the one the back office refuses past.
+        // is the one the column stores, 128 for the title whatever Product
+        // declares (columnSize()).
         $limits = ['meta_title' => 255, 'meta_description' => 512];
         foreach ($limits as $field => $fallback) {
             $max = SomcpTool::columnSize($probe, $field, $fallback);

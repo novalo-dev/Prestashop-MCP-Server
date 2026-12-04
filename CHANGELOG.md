@@ -405,6 +405,13 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**A product meta title is no longer cut at 128 characters without a word.**
+somcp_create_product and somcp_update_product took up to 255 characters, the
+size Product.php declares, while the column of the shop holds 128 from
+PrestaShop 8.0.0 to 9.2. A longer title was saved cut and the tool reported a
+success. A text is now refused past the smaller of the declared size and the
+size of its column, read from the shop, for every tool that checks one.
+
 **A picture sent by the assistant is taken again for the logos, carriers,
 languages, titles and stores.** These tools refused every file the assistant
 had sent to the shop, and only took a picture by its address.

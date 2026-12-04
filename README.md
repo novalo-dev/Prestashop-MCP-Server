@@ -40,6 +40,12 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
+**Tools written for PrestaShop's MCP server work here too.** A module that
+declares its tools with `#[PsMcpTool]`, for PrestaShop's own MCP server, now
+publishes them through O'So MCP Server as well, on PrestaShop 8 as on 9, with
+no change to the module and no need for that server. They keep the rights,
+switches and consent of every other tool. [Tools of other modules](#tools-of-other-modules).
+
 **Compact mode comes to O'So MCP Server.** Inspired by the MCP servers of
 [Cloudflare](https://blog.cloudflare.com/code-mode-mcp/) and
 [Azure](https://learn.microsoft.com/azure/developer/azure-mcp-server/concepts),
@@ -207,6 +213,23 @@ keeps the list of tools**, five minutes by default); the others, ChatGPT among
 them today, keep theirs until you refresh their tools in their own settings.
 The built-in assistant is not concerned: it already searches its tools itself.
 
+### Tools of other modules
+
+Another module can add its own tools. They carry its name, such as
+`mymodule-get_tracking`, and go through the same permissions, switches and
+checks as the others.
+
+- **Written for O'So MCP Server**, through its hook: see
+  [docs/EXTENDING.md](docs/EXTENDING.md).
+- **Written for PrestaShop's own MCP server**, with `#[PsMcpTool]`: published
+  as they are, without that server installed. A tool the module marked
+  read-only needs **Module Manager › view**, any other **Module Manager ›
+  edit**.
+
+A tool that asks for no permission of its own sits in **Module tools - read**
+or **Module tools - changes**: two groups you switch off like the others, and
+two lines of the consent page.
+
 ---
 
 ## 2. The chat built into your back office
@@ -289,7 +312,9 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   them such as **Orders - changes**, can be switched off for connected
   assistants, for the built-in assistant, or both. A group switched off also
   holds back the tools a later update adds to it. Changes are
-  flagged as such, which assistants use to ask you before making them.
+  flagged as such, which assistants use to ask you before making them. A tool
+  of another module that asks for no permission of its own sits in **Module
+  tools - read** or **Module tools - changes**, which you can switch off too.
 - **Every refusal is logged**, in a security log that never contains a token
   or a secret.
 - **Tested before every release.** Each version is installed and run on more
@@ -727,7 +752,9 @@ the page you are on first, and all of them from the **+** of its field.
 
 How the module works (OAuth, MCP, multistore), how to install it from the
 sources, how to publish tools from your own module, how to contribute and where
-help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md).
+help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md). Tools already declared for
+PrestaShop's MCP server need nothing more: see
+[docs/EXTENDING.md](docs/EXTENDING.md#already-declared-for-prestashops-mcp-server).
 
 ## Contributors
 

@@ -34,9 +34,23 @@ on 9, whether that server is installed or not (`SomcpPsMcpTools`).
 - A `PsMcpToolCallException` comes back to the assistant as your message; any
   other exception goes to the usual error path.
 
+```php
+#[PsMcpTool(
+    name: 'count_orders_by_status',
+    description: 'Count the orders of the shop that have a given status.',
+    annotations: new PsMcpToolAnnotations(readOnlyHint: true),
+    meta: ['somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status']]
+)]
+public function countOrdersByStatus(int $statusId): string
+```
+
+Published as `mymodule-count_orders_by_status`, it asks for `view` on the
+Modules page and the scope `mcp.mymodule.orders.read`. Without the `meta`
+line, the scope would be `mcp.declared.read`.
+
 The hooks below give you what an attribute cannot say: the page your tools
-belong to, scopes of your own, files, prompts. A tool declared both ways is
-published once, as the hook gave it.
+belong to, a translated label for your scopes, files, prompts. A tool declared
+both ways is published once, as the hook gave it.
 
 ---
 

@@ -89,7 +89,8 @@ once, in a few seconds, with your GitHub account.
   `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`,
   `mcp.declared.write`. Other
   modules
-  declare their own scopes rather than borrowing these.
+  declare their own scopes rather than borrowing these; a module's tool that
+  names none gets `mcp.declared.read` or `mcp.declared.write`.
 - **Back office rights** are checked on every call, against the employee's
   current profile, and the shop always comes from the token, never from the
   request.

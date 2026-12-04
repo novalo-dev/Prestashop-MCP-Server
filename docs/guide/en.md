@@ -79,6 +79,8 @@ Leave the other settings as they are.
 | Connected assistants ② | **Tools and prompts > Available tools > Connected assistants** | On or off for Claude, ChatGPT... |
 | Built-in assistant ③ | **Tools and prompts > Available tools > Built-in assistant** | On or off for the back office chat |
 
+Tools of other modules carry the module's name under **Published by**. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
+
 ### Compact mode {#compact}
 
 ![Tools and prompts > Settings > Compact list of tools](images/06-compact.png)

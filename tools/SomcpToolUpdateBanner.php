@@ -389,7 +389,7 @@ class SomcpToolUpdateBanner
         );
 
         $result = ['changed' => true, 'changes' => $changes, 'banner' => self::read($idShop, $idLang)];
-        if (is_array($info) && $name !== '' && ((int) $info[0] !== self::RECOMMENDED[0] || (int) $info[1] !== self::RECOMMENDED[1])) {
+        if (is_array($info) && ((int) $info[0] !== self::RECOMMENDED[0] || (int) $info[1] !== self::RECOMMENDED[1])) {
             $result['warning'] = 'The image is ' . (int) $info[0] . ' x ' . (int) $info[1] . ': the module recommends '
                 . self::RECOMMENDED[0] . ' x ' . self::RECOMMENDED[1] . ' for the default theme.';
         }

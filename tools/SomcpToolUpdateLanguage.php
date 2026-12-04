@@ -242,7 +242,7 @@ class SomcpToolUpdateLanguage
             }
             $errors[] = $field . ': worked out by the shop';
         }
-        if ($errors !== [] || $stored === null || $row === null) {
+        if ($errors !== [] || $stored === null) {
             return SomcpTool::refused('changed', $errors);
         }
 

@@ -226,7 +226,7 @@ class SomcpToolUpdateTranslation
         }
 
         $header = ['language' => $selection['language'], 'type' => $selection['type'], 'domain' => $domain];
-        if ($translation === $before['shop_translation'] || ($translation === null && $before['shop_translation'] === null)) {
+        if ($translation === $before['shop_translation']) {
             return SomcpTool::json(['changed' => false] + $header + ['translation' => $before]);
         }
 

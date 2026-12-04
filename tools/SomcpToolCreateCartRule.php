@@ -334,7 +334,7 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
             $customer = $idCustomer > 0 ? new Customer($idCustomer) : null;
             if ($idCustomer <= 0) {
                 $errors[] = SomcpTool::notAnIdentifier('id_customer');
-            } elseif ($customer === null || !Validate::isLoadedObject($customer) || (int) $customer->id_shop !== $idShop || (int) $customer->deleted === 1) {
+            } elseif (!Validate::isLoadedObject($customer) || (int) $customer->id_shop !== $idShop || (int) $customer->deleted === 1) {
                 $errors[] = SomcpTool::notFound('id_customer', 'customer', $idCustomer, 'somcp_search_customers');
             } else {
                 $fields['id_customer'] = $idCustomer;

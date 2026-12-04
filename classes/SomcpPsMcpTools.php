@@ -17,14 +17,13 @@
 declare(strict_types=1);
 
 /*
- * SomcpPsMcpTools - the tools other modules declared for PrestaShop's own MCP
- * server, served here too.
+ * SomcpPsMcpTools - the tools other modules declare with PHP attributes.
  *
  * A module that answers isMcpCompliant() marks methods of its src/ folder with
- * #[PsMcpTool]; ps_mcp_server scans that folder and publishes them. Hundreds of
- * modules already do it. This class reads the same declarations, so those
- * tools reach an assistant through this server as well - without the module
- * changing a line and without ps_mcp_server being installed.
+ * #[PsMcpTool]. This class reads those declarations, so the tools reach an
+ * assistant through this server without the module changing a line. The
+ * attribute classes are those of ps_mcp_server, which the shop need not have:
+ * compat/ stands in for the ones a declaration builds.
  *
  * It only translates: every declaration becomes the array a module would have
  * returned from actionSomcpRegisterTools, and goes through SomcpContract and

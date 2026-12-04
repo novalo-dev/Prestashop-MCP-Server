@@ -94,9 +94,9 @@ class SomcpToolRegistry
         // need the connection, which the merchant cannot switch off and the
         // consent screen never asks about: one that writes would reach any
         // assistant granted nothing else. It gets one of two scopes instead,
-        // the Viewer and Editor roles of PrestaShop's own server. This module
-        // gives them, here only, and a tool that names one itself has a scope
-        // of its own and is refused below like any other borrowing ours.
+        // one for reading and one for changes. This module gives them, here
+        // only: a tool that names one itself has a scope of its own and is
+        // refused below like any other borrowing ours.
         $given = [];
         if ($this->registering !== '' && array_diff($tool->getRequiredScopes(), [SomcpScope::ACCESS]) === []) {
             $given = [self::writes($tool) ? SomcpScope::DECLARED_WRITE : SomcpScope::DECLARED_READ];
@@ -648,8 +648,8 @@ class SomcpToolRegistry
     }
 
     /**
-     * Reads the tools modules declared for PrestaShop's own MCP server, with
-     * #[PsMcpTool] (SomcpPsMcpTools), after the hook: a module publishing a
+     * Reads the tools modules declare with the #[PsMcpTool] PHP attribute
+     * (SomcpPsMcpTools), after the hook: a module publishing a
      * tool both ways keeps the one it gave this server. A declaration naming
      * no scope gets one in register(), as a hook's tool does.
      */

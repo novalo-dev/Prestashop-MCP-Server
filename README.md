@@ -40,11 +40,10 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
-**Tools written for PrestaShop's MCP server work here too.** A module that
-declares its tools with `#[PsMcpTool]`, for PrestaShop's own MCP server, now
-publishes them through O'So MCP Server as well, on PrestaShop 8 as on 9, with
-no change to the module and no need for that server. They keep the rights,
-switches and consent of every other tool. [Tools of other modules](#tools-of-other-modules).
+**Tools declared with PHP attributes.** O'So MCP Server now reads the tools a
+module declares with the `#[PsMcpTool]` PHP attribute, on PrestaShop 8 as on 9,
+with no change to the module. They keep the rights, switches and consent of
+every other tool. [Tools of other modules](#tools-of-other-modules).
 
 **Compact mode comes to O'So MCP Server.** Inspired by the MCP servers of
 [Cloudflare](https://blog.cloudflare.com/code-mode-mcp/) and
@@ -219,12 +218,11 @@ Another module can add its own tools. They carry its name, such as
 `mymodule-get_tracking`, and go through the same permissions, switches and
 checks as the others.
 
-- **Written for O'So MCP Server**, through its hook: see
+- **Through the hook** of O'So MCP Server: see
   [docs/EXTENDING.md](docs/EXTENDING.md).
-- **Written for PrestaShop's own MCP server**, with `#[PsMcpTool]`: published
-  as they are, without that server installed. A tool the module marked
-  read-only needs **Module Manager › view**, any other **Module Manager ›
-  edit**.
+- **With PHP attributes** (`#[PsMcpTool]`): read and published as they are. A
+  tool the module marked read-only needs **Module Manager › view**, any other
+  **Module Manager › edit**.
 
 A tool that asks for no permission of its own sits in **Module tools - read**
 or **Module tools - changes**: two groups you switch off like the others, and
@@ -752,9 +750,9 @@ the page you are on first, and all of them from the **+** of its field.
 
 How the module works (OAuth, MCP, multistore), how to install it from the
 sources, how to publish tools from your own module, how to contribute and where
-help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md). Tools already declared for
-PrestaShop's MCP server need nothing more: see
-[docs/EXTENDING.md](docs/EXTENDING.md#already-declared-for-prestashops-mcp-server).
+help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md). Tools already declared with
+PHP attributes need nothing more: see
+[docs/EXTENDING.md](docs/EXTENDING.md#tools-declared-with-php-attributes).
 
 ## Contributors
 

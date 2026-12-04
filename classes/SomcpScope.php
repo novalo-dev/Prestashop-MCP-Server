@@ -104,12 +104,11 @@ class SomcpScope
     /**
      * @var string Running the read-only tools of other modules that name no
      *             scope of their own, through the hook or #[PsMcpTool]: the
-     *             registry gives them this one, as PrestaShop's own server
-     *             gives them to its Viewer role
+     *             registry gives them this one
      */
     public const DECLARED_READ = 'mcp.declared.read';
 
-    /** @var string Running the other tools of other modules that name no scope of their own, as the Editor role of PrestaShop's own server. */
+    /** @var string Running the other tools of other modules that name no scope of their own: those that change data. */
     public const DECLARED_WRITE = 'mcp.declared.write';
 
     /**

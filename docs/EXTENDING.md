@@ -13,14 +13,14 @@ in the assistant.
 
 ---
 
-## Already declared for PrestaShop's MCP server
+## Tools declared with PHP attributes
 
-A module that answers `isMcpCompliant()` and marks methods of its `src/`
-folder with `#[PsMcpTool]` has nothing to add: somcp reads those declarations
-the way PrestaShop's own MCP server does, and publishes them on PrestaShop 8 as
-on 9, whether that server is installed or not (`SomcpPsMcpTools`).
+A module that answers `isMcpCompliant()` and marks public methods of its `src/`
+folder with the `#[PsMcpTool]` PHP attribute has nothing to add: somcp reads
+those declarations and publishes them, on PrestaShop 8 as on 9
+(`SomcpPsMcpTools`).
 
-- The name is your module folder, a dash and the tool's name, as there.
+- The name is your module folder, a dash and the tool's name.
 - The input is your `#[PsMcpSchema]`, otherwise the method's parameters.
 - A declaration names no right of the back office, so the tool asks for the
   Modules page: `view` when its annotations say `readOnlyHint: true`, `edit`
@@ -133,9 +133,9 @@ refused and logged.
 Every tool and prompt you publish also requires `mcp.access`, the scope every
 token carries. somcp adds it for you.
 
-A tool naming no scope of its own gets one of two from somcp, like the Viewer
-and Editor roles of PrestaShop's server: `mcp.declared.read` when its
-permission is `view`, `mcp.declared.write` otherwise. Each is a group the
+A tool naming no scope of its own gets one of two from somcp:
+`mcp.declared.read` when its permission is `view`, `mcp.declared.write`
+otherwise. Each is a group the
 merchant can switch off and a line of the consent screen, shared with every
 other module that names none: declare your own to be told apart.
 
@@ -481,7 +481,9 @@ tool of yours needing that scope is held back, a tool you add to it in a later
 version included, and so is every prompt needing it; the scope is no longer
 offered on the consent screen. Declaring one scope per kind of access - reading
 your data apart from changing it - is what lets the merchant keep one and not
-the other.
+the other. A tool needing none of your scopes is listed under **Module tools -
+read** or **Module tools - changes**, groups shared with every other module that
+declares none.
 
 ---
 
@@ -494,5 +496,5 @@ the other.
    line naming your module.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
-4. `grep -rn "Somcp" --include=*.php` in your module only finds the two hook
-   names.
+4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
+   names, and the `somcp/scopes` key of an attribute's meta.

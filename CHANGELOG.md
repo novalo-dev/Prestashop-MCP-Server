@@ -18,10 +18,9 @@ are:
 
 ### Added
 
-**The tools modules declared for PrestaShop's MCP server.** A module that
-publishes tools for PrestaShop's own MCP server, with `#[PsMcpTool]`, now
-publishes them here too, without changing a line and without that server
-installed: on PrestaShop 8 as on 9. They carry the module's name like the
+**Tools declared with PHP attributes.** A module that declares its tools with
+the `#[PsMcpTool]` PHP attribute now publishes them here, without changing a
+line: on PrestaShop 8 as on 9. They carry the module's name like the
 others and have their switch in the settings. A module can name their
 permission in the declaration; otherwise they sit in Module tools - read or
 Module tools - changes, each group with its switch and its line on the consent

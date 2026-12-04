@@ -193,8 +193,8 @@ knows who it is serving. The name that module chose is prefixed with its folder
 two modules that both thought of `get_tracking` from cancelling each other out,
 and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
-stub. A module that declared tools for PrestaShop's own MCP server, with
-`#[PsMcpTool]`, gets them published the same way without a hook: a tool marked
+stub. A module that declares tools with the `#[PsMcpTool]` PHP attribute gets
+them published the same way without a hook: a tool marked
 `readOnlyHint` asks for view on the Modules page, any other for edit. A tool of
 another module naming no scope of its own, either way, gets
 `mcp.declared.read` when it only reads and `mcp.declared.write` otherwise.

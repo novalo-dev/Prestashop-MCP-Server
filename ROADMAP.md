@@ -3,7 +3,7 @@
 The foundations are in place: both eras of the MCP protocol, the OAuth 2.1
 server, back office permissions, multistore, file deposits, the contract that
 lets other modules publish tools and prompts, the reading of the tools they
-declared for PrestaShop's own MCP server, the assistant built into the back
+declare with PHP attributes, the assistant built into the back
 office, the relay to an assistant running on the merchant's own computer, and
 compact mode for assistants that cap the number of tools. What is listed here
 is the work that would make the module useful to many more shops.

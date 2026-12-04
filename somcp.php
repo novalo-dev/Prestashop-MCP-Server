@@ -91,6 +91,7 @@ class Somcp extends Module
         'SomcpPromptRegistry',
         'SomcpCompact',
         'SomcpContract',
+        'SomcpPsMcpTools',
         'SomcpDiagnostic',
         'SomcpUpdate',
         'SomcpContributors',

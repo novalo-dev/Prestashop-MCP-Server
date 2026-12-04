@@ -18,6 +18,14 @@ are:
 
 ### Added
 
+**The tools modules declared for PrestaShop's MCP server.** A module that
+publishes tools for PrestaShop's own MCP server, with `#[PsMcpTool]`, now
+publishes them here too, without changing a line and without that server
+installed: on PrestaShop 8 as on 9. They carry the module's name like the
+others, have their switch in the settings, and an employee needs the Modules
+page to run them: view for a tool the module marked read-only, edit for any
+other.
+
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do
 on Design > Positions: an assistant can now keep the slider on the home page

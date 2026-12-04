@@ -193,7 +193,9 @@ knows who it is serving. The name that module chose is prefixed with its folder
 two modules that both thought of `get_tracking` from cancelling each other out,
 and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
-stub.
+stub. A module that declared tools for PrestaShop's own MCP server, with
+`#[PsMcpTool]`, gets them published the same way without a hook: they ask for
+the Modules page, view for a tool marked `readOnlyHint`, edit for any other.
 
 **Permissions from other modules.** A module publishing tools of its own
 declares the permission that goes with them, in the same hook as the tools

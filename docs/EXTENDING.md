@@ -13,6 +13,28 @@ in the assistant.
 
 ---
 
+## Already declared for PrestaShop's MCP server
+
+A module that answers `isMcpCompliant()` and marks methods of its `src/`
+folder with `#[PsMcpTool]` has nothing to add: somcp reads those declarations
+the way PrestaShop's own MCP server does, and publishes them on PrestaShop 8 as
+on 9, whether that server is installed or not (`SomcpPsMcpTools`).
+
+- The name is your module folder, a dash and the tool's name, as there.
+- The input is your `#[PsMcpSchema]`, otherwise the method's parameters.
+- A declaration names no right of the back office, so the tool asks for the
+  Modules page: `view` when its annotations say `readOnlyHint: true`, `edit`
+  otherwise. Mark your reads, or employees with view rights only will not get
+  them.
+- A `PsMcpToolCallException` comes back to the assistant as your message; any
+  other exception goes to the usual error path.
+
+The hooks below give you what an attribute cannot say: the page your tools
+belong to, scopes of your own, files, prompts. A tool declared both ways is
+published once, as the hook gave it.
+
+---
+
 ## The one rule: return arrays, never call somcp
 
 Your module must not name a single class of somcp: no `SomcpTool`, no

@@ -176,7 +176,10 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `idempotentHint`) from one PrestaShop right.
 - `SomcpToolRegistry` loads the module's own tools, one file per tool in
   `tools/`, then fires `actionSomcpRegisterTools` module by module so each name
-  can be prefixed with the module that brought it. It repairs or refuses
+  can be prefixed with the module that brought it, then reads the
+  `#[PsMcpTool]` declarations of the modules that answer `isMcpCompliant()`
+  (`SomcpPsMcpTools`, a stand-in in `classes/compat/` for each class of
+  ps_mcp_server a declaration builds, so it works without that module). It repairs or refuses
   schemas so that one broken module cannot empty `tools/list` for everyone.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
   `prompts/<name>/prompt.md` + `prompt.json`, and from

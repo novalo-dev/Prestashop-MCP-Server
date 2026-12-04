@@ -67,6 +67,7 @@ class SomcpToolRegistry
             self::$instance = new self();
             self::$instance->registerCoreTools();
             self::$instance->collectFromModules();
+            self::$instance->collectFromAttributes();
         }
 
         return self::$instance;
@@ -622,6 +623,49 @@ class SomcpToolRegistry
                 // One broken module must not take the whole server down: the
                 // tools that did register still answer, and so do the modules
                 // called after this one.
+                SomcpLogger::log(
+                    'tool_registration_failed',
+                    SomcpLogger::OUTCOME_FAILURE,
+                    $this->registering . ': ' . Tools::substr($e->getMessage(), 0, 200)
+                );
+            }
+        }
+
+        $this->registering = '';
+    }
+
+    /**
+     * Reads the tools modules declared for PrestaShop's own MCP server, with
+     * #[PsMcpTool] (SomcpPsMcpTools), after the hook: a module publishing a
+     * tool both ways keeps the one it gave this server.
+     */
+    private function collectFromAttributes(): void
+    {
+        try {
+            $modules = SomcpPsMcpTools::modules();
+        } catch (Throwable $e) {
+            SomcpLogger::log('tool_registration_failed', SomcpLogger::OUTCOME_FAILURE, 'PsMcpTool: ' . Tools::substr($e->getMessage(), 0, 200));
+
+            return;
+        }
+
+        foreach ($modules as $module) {
+            $this->registering = (string) $module->name;
+
+            try {
+                $name = (string) $module->name;
+                // A tool the module also gave through the hook is already
+                // here. Declaring both ways is legitimate, so it is left out
+                // quietly rather than refused as a taken name on every request.
+                $this->registerDeclared(['tools' => array_values(array_filter(
+                    SomcpPsMcpTools::declarations($module),
+                    function (array $tool) use ($name): bool {
+                        return !isset($this->tools[self::qualify((string) ($tool['name'] ?? ''), $name)]);
+                    }
+                ))]);
+            } catch (Throwable $e) {
+                // Same rule as for the hook: one broken module never takes the
+                // other tools down.
                 SomcpLogger::log(
                     'tool_registration_failed',
                     SomcpLogger::OUTCOME_FAILURE,

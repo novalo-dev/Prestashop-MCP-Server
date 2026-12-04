@@ -121,7 +121,7 @@ class SomcpToolRegistry
                 'tool_scope_unknown',
                 SomcpLogger::OUTCOME_FAILURE,
                 $tool->getName() . ' asks for ' . implode(' ', $unknown)
-                    . ($this->registering === '' ? '' : ', a module can only require the scopes it declared with declareScope()')
+                    . ($this->registering === '' ? '' : ', a module can only require the scopes it declared')
             );
 
             return false;
@@ -208,7 +208,13 @@ class SomcpToolRegistry
             return '';
         }
 
-        $this->scopes[$full] = trim($label) === '' ? $full : trim($label);
+        // The first label given stays, whichever way it came: the hook is read
+        // before the attributes and is the one place a module can translate
+        // it. A name declared without a label shows until one is given.
+        $label = trim($label);
+        if (!isset($this->scopes[$full]) || ($this->scopes[$full] === $full && $label !== '')) {
+            $this->scopes[$full] = $label === '' ? $full : $label;
+        }
 
         return $full;
     }
@@ -674,12 +680,6 @@ class SomcpToolRegistry
                 $declared['tools'] = array_values(array_filter($declared['tools'], function (array $tool): bool {
                     return !isset($this->tools[self::qualify((string) ($tool['name'] ?? ''), $this->registering)]);
                 }));
-                // A scope the hook already declared keeps the label it gave
-                // there, which the module could translate; one written in an
-                // attribute cannot be, and must not replace it.
-                $declared['scopes'] = array_filter($declared['scopes'], function ($label, $scope): bool {
-                    return !isset($this->scopes[self::qualifyScope((string) $scope, $this->registering)]);
-                }, ARRAY_FILTER_USE_BOTH);
                 $this->registerDeclared($declared);
             } catch (Throwable $e) {
                 // Same rule as for the hook: one broken module never takes the
@@ -711,6 +711,14 @@ class SomcpToolRegistry
 
         foreach (SomcpContract::scopes($declared) as $scope => $label) {
             $this->declareScope($scope, $label);
+        }
+        // A tool may declare a scope on itself, as name to label, and another
+        // tool of the module cite it: every declaration is filed before the
+        // first tool is checked.
+        foreach (SomcpContract::entries($declared, 'tools') as $definition) {
+            foreach (is_array($definition) ? SomcpContract::declaredOn($definition) : [] as $scope => $label) {
+                $this->declareScope($scope, $label);
+            }
         }
 
         foreach (SomcpContract::entries($declared, 'tools') as $definition) {

@@ -218,16 +218,15 @@ Another module can add its own tools. They carry its name, such as
 `mymodule-get_tracking`, and go through the same permissions, switches and
 checks as the others.
 
-- **Through the hook** of O'So MCP Server: see
-  [docs/EXTENDING.md](docs/EXTENDING.md).
-- **With PHP attributes** (`#[PsMcpTool]`): read and published as they are. A
-  tool needs the right the module names for it, such as **Orders › edit**;
-  when it names none, **Module Manager › view** for a tool marked read-only,
-  **Module Manager › edit** for any other.
+- **Through the hook** of O'So MCP Server.
+- **With PHP attributes** (`#[PsMcpTool]`): read and published as they are.
 
-A tool that asks for no permission of its own sits in **Module tools - read**
-or **Module tools - changes**: two groups you switch off like the others, and
-two lines of the consent page.
+Both follow the same rules ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
+needs the right the module names for it, such as **Orders › edit**; when it
+names none, **Module Manager › view** for a tool marked read-only, **Module
+Manager › edit** for any other. A tool that asks for no permission of its own
+sits in **Module tools - read** or **Module tools - changes**: two groups you
+switch off like the others, and two lines of the consent page.
 
 ---
 

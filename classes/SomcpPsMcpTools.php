@@ -27,12 +27,10 @@ declare(strict_types=1);
  *
  * It only translates: every declaration becomes the array a module would have
  * returned from actionSomcpRegisterTools, and goes through SomcpContract and
- * the registry like any other, name, scopes and permission included. The
- * attribute has no place for a scope or a back office page: a module may name
- * them in the meta (META_SCOPES, META_PERMISSION), as the hook takes them. A
- * tool naming no scope gets one of the two the registry gives every tool of
- * a module that names none (SomcpToolRegistry::register()), and one naming no
- * page asks for the Modules page.
+ * the registry like any other: the attribute has no place for a scope or a
+ * back office right, so a module names them in the meta (META_SCOPES,
+ * META_PERMISSION) as the hook writes them, and SomcpContract applies the same
+ * rules to both, what happens when the module names none included.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -74,12 +72,6 @@ class SomcpPsMcpTools
      */
     public const META_PERMISSION = 'somcp/permission';
 
-    /**
-     * @var string The page a tool asks for when its meta names none: the one
-     *             an employee must be allowed to open to run a module at all
-     */
-    private const PAGE = 'AdminModulesSf';
-
     /** @var bool */
     private static $prepared = false;
 
@@ -118,12 +110,12 @@ class SomcpPsMcpTools
     }
 
     /**
-     * The tools of one module, and the scopes they name, in the shape a module
-     * returns from actionSomcpRegisterTools.
+     * The tools of one module, in the shape a module returns from
+     * actionSomcpRegisterTools.
      *
      * @param Module $module
      *
-     * @return array{scopes: array<string, string>, tools: array<int, array<string, mixed>>}
+     * @return array{tools: array<int, array<string, mixed>>}
      */
     public static function declarations(Module $module): array
     {
@@ -131,7 +123,7 @@ class SomcpPsMcpTools
 
         $folder = _PS_MODULE_DIR_ . $module->name . '/src';
         if (!is_dir($folder)) {
-            return ['scopes' => [], 'tools' => []];
+            return ['tools' => []];
         }
 
         $files = [];
@@ -144,7 +136,6 @@ class SomcpPsMcpTools
         // resolve the same way.
         sort($files);
 
-        $scopes = [];
         $declarations = [];
         foreach ($files as $path) {
             $source = (string) file_get_contents($path);
@@ -170,24 +161,12 @@ class SomcpPsMcpTools
                 }
 
                 foreach ($method->getAttributes(self::NS . 'Attributes\\PsMcpTool') as $attribute) {
-                    $declaration = self::declaration($method, $attribute, (string) $module->name);
-                    if ($declaration === null) {
-                        continue;
-                    }
-                    foreach ($declaration['scopes'] as $scope => $label) {
-                        // Two tools may name one scope, one of them with its
-                        // label: the label is kept whichever comes first.
-                        if (($scopes[$scope] ?? '') === '') {
-                            $scopes[$scope] = $label;
-                        }
-                    }
-                    $declaration['scopes'] = array_keys($declaration['scopes']);
-                    $declarations[] = $declaration;
+                    $declarations[] = self::declaration($method, $attribute);
                 }
             }
         }
 
-        return ['scopes' => $scopes, 'tools' => $declarations];
+        return ['tools' => $declarations];
     }
 
     /**
@@ -195,11 +174,10 @@ class SomcpPsMcpTools
      *
      * @param ReflectionMethod $method
      * @param ReflectionAttribute<object> $attribute
-     * @param string $module folder of the module, for the log
      *
-     * @return array{name: string, title: string|null, description: string, scopes: array<string, string>, input: array<string, mixed>, permission: mixed, handler: Closure}|null null when refused
+     * @return array<string, mixed>
      */
-    private static function declaration(ReflectionMethod $method, ReflectionAttribute $attribute, string $module): ?array
+    private static function declaration(ReflectionMethod $method, ReflectionAttribute $attribute): array
     {
         $arguments = self::named($attribute, ['name', 'title', 'description', 'annotations', 'icons', 'meta', 'outputSchema']);
 
@@ -212,41 +190,32 @@ class SomcpPsMcpTools
         }
 
         $annotations = $arguments['annotations'] ?? null;
-        $reads = is_object($annotations) && ($annotations->readOnlyHint ?? null) === true;
+        $readOnly = is_object($annotations) ? ($annotations->readOnlyHint ?? null) : null;
 
-        // The attribute has no place for a scope; its meta does, read under a
-        // key of this server's own, in the form the hook takes: names, or
-        // names to the label of the consent screen. Without it, the registry
-        // gives the tool one of its two scopes for modules.
-        $meta = $arguments['meta'] ?? null;
-        $named = is_array($meta) ? ($meta[self::META_SCOPES] ?? null) : null;
+        // The attribute has no place for a scope or a right; its meta does,
+        // read under keys of this server's own and handed on as the hook
+        // writes them, so SomcpContract applies one rule to both: scopes cited
+        // by name or declared as name to label, the right as [action, page],
+        // the read-only mark as the hook gives it.
+        $meta = is_array($arguments['meta'] ?? null) ? $arguments['meta'] : [];
+        $scopes = $meta[self::META_SCOPES] ?? [];
 
-        // The page goes the same way. Named, it is the right the tool needs,
-        // and SomcpContract checks it as it checks a hook's: the form, then
-        // that the shop has the page. A tool the module did not mark
-        // read-only cannot ask only to view: the right would let any reader
-        // change data, so it is refused rather than guessed.
-        $permission = is_array($meta) && array_key_exists(self::META_PERMISSION, $meta)
-            ? $meta[self::META_PERMISSION]
-            : [$reads ? SomcpPermission::VIEW : SomcpPermission::EDIT, self::PAGE];
-        if (!$reads && is_array($permission) && (array_values($permission)[0] ?? null) === SomcpPermission::VIEW) {
-            SomcpLogger::log('tool_declaration_refused', SomcpLogger::OUTCOME_FAILURE,
-                $module . ' ' . Tools::substr($name, 0, 64) . ': not marked read-only, its permission asks only to view');
-
-            return null;
-        }
-
-        return [
+        $declaration = [
             'name' => $name,
             'title' => is_string($arguments['title'] ?? null) ? $arguments['title'] : null,
             'description' => $description,
-            'scopes' => is_string($named) ? [$named => ''] : SomcpContract::scopes(['scopes' => $named]),
+            'scopes' => is_string($scopes) ? [$scopes] : $scopes,
+            'annotations' => ['readOnlyHint' => is_bool($readOnly) ? $readOnly : null],
             'input' => self::input($method),
-            'permission' => $permission,
             'handler' => static function (array $input) use ($method): array {
                 return self::call($method, $input);
             },
         ];
+        if (array_key_exists(self::META_PERMISSION, $meta)) {
+            $declaration['permission'] = $meta[self::META_PERMISSION];
+        }
+
+        return $declaration;
     }
 
     /**

@@ -22,22 +22,18 @@ those declarations and publishes them, on PrestaShop 8 as on 9
 
 - The name is your module folder, a dash and the tool's name.
 - The input is your `#[PsMcpSchema]`, otherwise the method's parameters.
-- The attribute has no place for the right of the back office either: name it
-  in its `meta`, under `somcp/permission`, as the hook takes it:
-  `meta: ['somcp/permission' => ['edit', 'AdminOrders']]`. It is checked as a
-  hook's is (see [`permission`](#permission-the-prestashop-right-and-what-the-assistant-is-told)),
-  and a tool not marked `readOnlyHint: true` that asks only for `view` is
-  refused. Name none, and the tool asks for the Modules page: `view` when its
-  annotations say `readOnlyHint: true`, `edit` otherwise, so an employee
-  allowed to change modules could run a tool that changes orders. Name the
-  page, and mark your reads.
-- The attribute has no place for a scope: name yours in its `meta`, under
-  `somcp/scopes`, as the hook takes them, names to labels or a bare list:
-  `meta: ['somcp/scopes' => ['orders.read' => 'Read the orders of this shop']]`.
-  A label written there is shown as written, since an attribute cannot call
-  `trans()`; a scope your hook already declared keeps the label the hook gave.
-  Name none, and the tool gets `mcp.declared.read` or `mcp.declared.write`, as
-  below.
+- The right goes the same way, under `somcp/permission`, exactly as a hook
+  tool's `permission`: `meta: ['somcp/permission' => ['edit', 'AdminOrders']]`.
+  The attribute's `readOnlyHint` plays the part of a hook tool's
+  `annotations`. Every rule of the [table](#anatomy-of-a-tool) applies:
+  without a right, the Modules page, so an employee allowed to change modules
+  could run a tool that changes orders. Name the page, and mark your reads.
+- The attribute has no place for a scope: write yours in its `meta`, under
+  `somcp/scopes`, exactly as a hook tool's `scopes` (see
+  [Scopes](#scopes-declare-your-own)): declared as name to label, or cited by
+  name. A label written there is shown as written, since an attribute cannot
+  call `trans()`; a scope your hook already declared keeps the label the hook
+  gave.
 - A `PsMcpToolCallException` comes back to the assistant as your message; any
   other exception goes to the usual error path.
 
@@ -130,6 +126,13 @@ screen. Short name on the left, label on the right. somcp qualifies the name
 with your folder (`mcp.mymodule.customers.read`). The label is what the
 merchant reads, so it goes through your translations.
 
+Declare it here, for the whole module, or on a tool, in that tool's `scopes`,
+written the same way: name to label. A tool's `scopes` may also just cite a
+name, `['customers.read']`; a name cited and declared nowhere is refused
+(`tool_scope_unknown`). Declared twice, a scope keeps the first label given:
+the hook is read before the attributes, so a label your hook translated is
+never replaced by one written in an attribute.
+
 Declare your own scopes rather than reusing somcp's (`mcp.access`,
 `mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`, `mcp.declared.write`). Someone who let an assistant read their
 orders has not let it read their customers, and the consent screen has to be
@@ -143,9 +146,9 @@ token carries. somcp adds it for you.
 
 A tool naming no scope of its own gets one of two from somcp:
 `mcp.declared.read` when its permission is `view`, `mcp.declared.write`
-otherwise. Each is a group the
-merchant can switch off and a line of the consent screen, shared with every
-other module that names none: declare your own to be told apart.
+otherwise. Each is a group the merchant can switch off and a line of the
+consent screen, shared with every other module that names none: declare your
+own to be told apart.
 
 ---
 
@@ -165,6 +168,7 @@ other module that names none: declare your own to be told apart.
     ],
     'scopes' => ['customers.read'],
     'permission' => ['view', 'AdminCustomers'],
+    'annotations' => ['readOnlyHint' => true],
     'handler' => [$this, 'somcpCountCustomers'],
 ]
 ```
@@ -176,8 +180,9 @@ other module that names none: declare your own to be told apart.
 | `handler` | yes | A public callable, usually `[$this, 'method']`. | The tool is refused. |
 | `title` | no | Short label, shown in the somcp settings and by some clients. Translated. | The name is used. |
 | `input` | no | JSON Schema of the arguments. Root `type: object`. | An object with no properties. |
-| `scopes` | no | Short names (`customers.read`) or full ones (`mcp.mymodule.customers.read`). They must be declared in `scopes`. | Only `mcp.access` is required. |
-| `permission` | no | `[action, tab]`, see below. | No back office right is checked, and no hint is given to the assistant. |
+| `scopes` | no | Names cited (`customers.read`, or `mcp.mymodule.customers.read`), or declared on the spot as name to label. A name cited must be declared somewhere. | `mcp.declared.read` when the permission is `view`, `mcp.declared.write` otherwise. |
+| `permission` | no | `[action, tab]`, see below. | The Modules page: `view` when `annotations` mark the tool read-only, `edit` otherwise. |
+| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. | The action of `permission` decides. |
 | `accepts_files` | no | `true` if the tool may ask the merchant for files. | Required for file deposits, see below. |
 
 A tool that breaks one of these rules is refused on its own and the reason goes

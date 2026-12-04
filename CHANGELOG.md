@@ -21,12 +21,10 @@ are:
 **Tools declared with PHP attributes.** A module that declares its tools with
 the `#[PsMcpTool]` PHP attribute now publishes them here, without changing a
 line: on PrestaShop 8 as on 9. They carry the module's name like the
-others and have their switch in the settings. A module can name their
-permission in the declaration; otherwise they sit in Module tools - read or
-Module tools - changes, each group with its switch and its line on the consent
-screen. An employee needs the right the module names for each, as for any
-other module's tool; when it names none, the Modules page: view for a tool the
-module marked read-only, edit for any other.
+others and have their switch in the settings, and follow the same rules as
+the tools a module publishes through the hook: the permission and the back
+office right the module names for each, or, when it names none, the groups
+Module tools - read and Module tools - changes and the Modules page.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do
@@ -341,6 +339,11 @@ always on, and the consent screen never asked about it. It now sits in Module
 tools - read or Module tools - changes, groups the merchant can switch off and
 that the consent screen asks about. An assistant connected before uses it again
 once the merchant connects it anew and accepts that group.
+
+**A module's tool that names no right of the back office needs the Modules
+page.** Such a tool used to be open to every employee who could connect an
+assistant, one that changes data included. An employee now needs Modules >
+view for a tool the module marked read-only, and Modules > edit for any other.
 
 **The favicon of the shop is changed from an assistant.** somcp_update_logos
 now takes the Favicon of Design > Theme & Logo too, as an .ico file given by

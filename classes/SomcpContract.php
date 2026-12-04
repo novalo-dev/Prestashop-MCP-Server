@@ -53,6 +53,12 @@ class SomcpContract
     private const PUBLIC_CONTEXT = ['id_shop', 'id_employee', 'id_lang', 'files'];
 
     /**
+     * @var string The page a tool naming no right asks for: the one an
+     *             employee must be allowed to open to run a module at all
+     */
+    private const DEFAULT_PAGE = 'AdminModulesSf';
+
+    /**
      * What one module returned from the hook.
      *
      * Hook::exec() is called with its array flag, which files each module's
@@ -152,7 +158,11 @@ class SomcpContract
             $input = self::withUploadReference($input);
         }
 
-        $scopes = self::qualifiedScopes($definition['scopes'] ?? [], $module);
+        // A scope is cited by its name, or declared on the spot as name to
+        // label; the registry has filed the labels already (declaredOn()), so
+        // only the names matter here.
+        $named = $definition['scopes'] ?? [];
+        $scopes = self::qualifiedScopes(is_array($named) ? self::scopeNames($named) : $named, $module);
         if ($scopes === null) {
             return self::refused('tool_declaration_refused', $module, $name, 'its scopes are not a list of names of its own');
         }
@@ -161,10 +171,32 @@ class SomcpContract
         // by any token at all, including one granted nothing.
         $scopes = array_values(array_unique(array_merge([SomcpScope::ACCESS], $scopes)));
 
-        $acts = self::acts($definition['permission'] ?? null);
-        if ($acts === null) {
+        // What the module says of the tool, when it says it: a tool marked
+        // read-only, or marked as changing data. Silence is neither.
+        $readOnly = $definition['annotations']['readOnlyHint'] ?? null;
+        $readOnly = is_bool($readOnly) ? $readOnly : null;
+
+        // A tool naming no right used to be open to every employee who could
+        // connect, one changing data included. It now asks for the Modules
+        // page, the one an employee needs to run a module at all: to view
+        // when the module marked it read-only, to edit otherwise.
+        $permission = $definition['permission'] ?? null;
+        if ($permission === null) {
+            $permission = [$readOnly === true ? SomcpPermission::VIEW : SomcpPermission::EDIT, self::DEFAULT_PAGE];
+        }
+
+        $acts = self::acts($permission);
+        if ($acts === null || $acts === []) {
             return self::refused('tool_declaration_refused', $module, $name,
                 'permission must be [action, tab] with action among ' . implode(', ', self::ACTIONS));
+        }
+        // The action decides what the assistant is told. A tool the module
+        // marked as changing data cannot ask only to view: any employee who
+        // may read that page could then change data, and a stronger right
+        // would be one the module never asked for.
+        if ($readOnly === false && ($acts['annotations']['readOnlyHint'] ?? false) === true) {
+            return self::refused('tool_declaration_refused', $module, $name,
+                'marked as changing data, its permission asks only to view');
         }
         $missing = self::missingPage($acts);
         if ($missing !== '') {
@@ -569,6 +601,43 @@ class SomcpContract
         $input['properties'] = $properties;
 
         return $input;
+    }
+
+    /**
+     * The scopes a module declares on its tools, name to label: those written
+     * as name to label, never the ones only cited by name.
+     *
+     * @param array<mixed> $definition one tool
+     *
+     * @return array<string, string>
+     */
+    public static function declaredOn(array $definition): array
+    {
+        $declared = [];
+        foreach (is_array($definition['scopes'] ?? null) ? $definition['scopes'] : [] as $scope => $label) {
+            if (is_string($scope) && is_string($label)) {
+                $declared[$scope] = $label;
+            }
+        }
+
+        return $declared;
+    }
+
+    /**
+     * The names in a tool's scopes, cited or declared.
+     *
+     * @param array<mixed> $scopes
+     *
+     * @return array<int, mixed>
+     */
+    private static function scopeNames(array $scopes): array
+    {
+        $names = [];
+        foreach ($scopes as $key => $value) {
+            $names[] = is_string($key) ? $key : $value;
+        }
+
+        return $names;
     }
 
     /**

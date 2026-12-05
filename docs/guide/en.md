@@ -267,10 +267,8 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 
 | Item | Path | What to do |
 |---|---|---|
-| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks novalo.fr once a day for the latest version, the contributors and our other modules. **No**: nothing is asked |
+| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks novalo.fr once a day for the latest version and the lists its pages show, such as the contributors. **No**: nothing is asked |
 | Check now ② | **Help and updates > Updates > Check now** | When a version is out: **Download the zip**, then [Installation](#installation) |
-
-Under the cards of **Shop Parameters > MCP server**, **Our other modules** shows the publisher's modules this shop does not have yet and that fit its version of PrestaShop. **See on Addons** opens the module's page there, **Ask a question** its contact form. A description too long for its card ends with an ellipsis: hover it to read the whole text. The section is not shown while **Check for new versions** is **No**.
 
 Uninstalling deletes every connected assistant and token.
 

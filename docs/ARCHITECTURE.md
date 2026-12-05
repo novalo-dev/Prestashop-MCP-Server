@@ -469,10 +469,10 @@ still attached to one of them.
 What the module reads about itself goes to `api1.novalo.fr`, never to GitHub
 directly, through one class, `SomcpNovalo`: the latest version and its notes
 (`SomcpUpdate`), the contributors and their pictures (`SomcpContributors`),
-and the publisher's other modules shown under the cards of the settings page
-(`SomcpOtherModules`). Each is asked at most once a day, only while an
-administrator has the page open, and nothing at all while **Check for new
-versions** is off: `SomcpNovalo::read()` checks the switch itself.
+and the other lists the settings pages show. Each is asked at most once a
+day, only while an administrator has the page open, and nothing at all while
+**Check for new versions** is off: `SomcpNovalo::read()` checks the switch
+itself.
 
 The links the module gives about itself - the sponsor page, the repository,
 the issues, a version's source, the download of the latest release - are

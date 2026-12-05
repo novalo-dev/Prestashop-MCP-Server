@@ -357,7 +357,7 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   or a secret.
 - **One outside call of its own, and you can stop it.** Once a day, while an
   administrator has its settings open, the module asks `api1.novalo.fr` for
-  its latest version, its contributors and the publisher's other modules.
+  its latest version and the lists its pages show, such as its contributors.
   novalo.fr then sees the shop's IP address and what the module sends with
   every call it makes: its version, the shop's name and the versions of
   PrestaShop and PHP. Nothing about customers or orders. **Help and updates >

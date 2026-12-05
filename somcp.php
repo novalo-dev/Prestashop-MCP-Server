@@ -516,6 +516,8 @@ class Somcp extends Module
                 'addFiles' => $this->l10n('Add files'),
                 'filesHint' => $this->l10n('Images, PDF and text'),
                 'prompts' => $this->l10n('Prompts'),
+                'optional' => $this->l10n('(optional)'),
+                'dropPrompt' => $this->l10n('Do not use this prompt'),
                 'toStart' => $this->l10n('To get started'),
                 'oneChange' => $this->l10n('1 change'),
                 'changes' => $this->l10n('%count% changes'),

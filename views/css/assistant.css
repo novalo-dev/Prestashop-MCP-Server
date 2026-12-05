@@ -1402,6 +1402,86 @@
     cursor: pointer;
 }
 
+/* The fields of a prompt picked, above the message: filled in, then sent
+   with it. */
+#somcp-chat .somcp-prompt-form {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 8px;
+    padding: 0 4px 10px;
+    border-bottom: 1px solid var(--somcp-line);
+}
+
+#somcp-chat .somcp-prompt-form[hidden] {
+    display: none;
+}
+
+#somcp-chat .somcp-prompt-form-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--somcp-ink);
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-prompt-form-head b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#somcp-chat .somcp-prompt-form-head button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--somcp-muted);
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-prompt-form label {
+    display: block;
+    margin: 6px 0 0;
+    color: var(--somcp-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+/* PrestaShop Edition Basic gives every text field of the back office its
+   own border, corners and hover and focus colours, with !important: the ones
+   it sets are held here the same way, so the fields keep the chat's look. */
+#somcp-chat .somcp-prompt-form input {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--somcp-line) !important;
+    border-radius: 8px !important;
+    background: var(--somcp-soft) !important;
+    box-shadow: none;
+    color: var(--somcp-ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+#somcp-chat .somcp-prompt-form input:hover {
+    border-color: #c9ced6 !important;
+}
+
+#somcp-chat .somcp-prompt-form input:focus {
+    border-color: var(--somcp-accent) !important;
+    outline: 0 !important;
+}
+
 /* Under the field: the warning, and what the month cost so far. */
 #somcp-chat .somcp-chat-foot {
     display: flex;

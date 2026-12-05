@@ -462,6 +462,11 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**A prompt started in the built-in assistant gets its details.** A prompt that
+needs details, such as the period of a report, left without them: the
+assistant had to ask again or guess. Its fields now open above the message
+when it is picked, and the required ones must be filled in before it is sent.
+
 **A module's tool asking for a page the shop does not have is no longer
 listed.** It used to appear on the Tools page and be refused to every
 employee, super administrators included, on every call. It is now left out,

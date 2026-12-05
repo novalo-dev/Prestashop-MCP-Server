@@ -660,9 +660,10 @@ class SomcpAssistantChat
      * and its menu draw them.
      *
      * Filtered like the tools the chat offers: a guide to changing order
-     * statuses is no suggestion for an employee who may not change one.
+     * statuses is no suggestion for an employee who may not change one. Its
+     * fields go with it, for the chat to ask for them before sending.
      *
-     * @return array<int, array{name:string, title:string, description:string, icon:string, controller:string}>
+     * @return array<int, array{name:string, title:string, description:string, icon:string, controller:string, arguments:array<int, array{name:string, description:string, required:bool}>}>
      */
     public function prompts(): array
     {
@@ -679,6 +680,7 @@ class SomcpAssistantChat
                 'description' => $prompt->getDescription(),
                 'icon' => $prompt->getIcon(),
                 'controller' => $prompt->getController(),
+                'arguments' => $prompt->getArguments(),
             ];
         }
 
@@ -692,16 +694,18 @@ class SomcpAssistantChat
      * added after the employee's words, in the same message, so the model
      * reads it at the moment it is needed and the conversations that never
      * use it do not pay for it. With nothing typed, the prompt's title stands
-     * for the employee's words.
+     * for the employee's words. Its fields come filled in from the chat, and
+     * reach the guide as they reach it for an MCP client.
      *
      * @param array<string, mixed> $thread
      * @param string $text
      * @param array<int, array{name:string, tmp_name:string, size:int, error:int}> $files attached from the employee's computer
      * @param string $promptName a prompt of prompts(), or empty
+     * @param array<mixed> $promptArguments the values of its fields, by name
      *
      * @return array<string, mixed> the conversation as the chat draws it
      */
-    public function send(array $thread, string $text, array $files = [], string $promptName = ''): array
+    public function send(array $thread, string $text, array $files = [], string $promptName = '', array $promptArguments = []): array
     {
         $text = trim($text);
         $guide = '';
@@ -710,11 +714,31 @@ class SomcpAssistantChat
             // off or out of this employee's rights since the chat drew it is
             // refused here too.
             $prompt = SomcpPromptRegistry::getInstance()->locate($promptName, $this->scopes(), (int) $this->employee->id);
-            $rendered = $prompt !== null ? $prompt->render([]) : null;
-            if ($prompt === null || $rendered === null) {
+            if ($prompt === null) {
                 return $this->view($thread, self::t('This prompt is not available.'));
             }
-            $guide = (string) ($rendered['messages'][0]['content']['text'] ?? '');
+            $given = [];
+            foreach ($promptArguments as $name => $value) {
+                if (is_string($name) && is_scalar($value)) {
+                    $given[$name] = (string) $value;
+                }
+            }
+            // The chat asks for them before sending: checked again here, as
+            // prompts/get does, for a request that did not come from it.
+            if ($prompt->missingArgument($given) !== '') {
+                return $this->view($thread, self::t('Fill in the fields this prompt needs.'));
+            }
+            $rendered = $prompt->render($given);
+            if ($rendered === null) {
+                return $this->view($thread, self::t('This prompt is not available.'));
+            }
+            // Every message, in order: a prompt a module writes may hold more
+            // than one, and the guide is the whole of it.
+            $texts = [];
+            foreach ($rendered['messages'] as $message) {
+                $texts[] = (string) ($message['content']['text'] ?? '');
+            }
+            $guide = trim(implode("\n\n", $texts));
             if ($text === '') {
                 $text = $prompt->getTitle();
             }

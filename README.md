@@ -740,7 +740,9 @@ that found it.
 changing an order status, checking stock, auditing SEO or getting recommended by
 AI assistants; each one is described in [docs/TOOLS.md](docs/TOOLS.md). The
 built-in assistant offers them too, each with its icon: those of
-the page you are on first, and all of them from the **+** of its field.
+the page you are on first, and all of them from the **+** of its field. A
+prompt that needs details, such as a period, opens its fields above the
+message before it is sent.
 
 ---
 

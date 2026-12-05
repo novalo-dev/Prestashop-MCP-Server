@@ -3537,6 +3537,21 @@
       <source>About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.</source>
       <target>Environ %spent% $, estimé d'après les prix publics de chaque fournisseur : un token ne coûte pas le même prix avec chaque modèle.</target>
     </trans-unit>
+    <!-- (optional) -->
+    <trans-unit id="f53d1cd25e03173ba9eaa4e493636769" resname="(optional)">
+      <source>(optional)</source>
+      <target>(facultatif)</target>
+    </trans-unit>
+    <!-- Do not use this prompt -->
+    <trans-unit id="879dd272d061d25776147c83fc59095f" resname="Do not use this prompt">
+      <source>Do not use this prompt</source>
+      <target>Ne pas utiliser ce prompt</target>
+    </trans-unit>
+    <!-- Fill in the fields this prompt needs. -->
+    <trans-unit id="9a28fb3d50c26291c295312269a79b41" resname="Fill in the fields this prompt needs.">
+      <source>Fill in the fields this prompt needs.</source>
+      <target>Remplissez les champs dont ce prompt a besoin.</target>
+    </trans-unit>
     <!-- This prompt is not available. -->
     <trans-unit id="2b1cf2c0709f388f368c31a09916e973" resname="This prompt is not available.">
       <source>This prompt is not available.</source>

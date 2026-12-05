@@ -128,6 +128,9 @@
     var foot;
     var fileInput;
     var fileList;
+    var promptForm;
+    // The prompt picked whose fields wait to be filled in, with their inputs.
+    var filling = null;
     var addMenu;
     var addButton;
     var promptList;
@@ -1533,6 +1536,8 @@
         body = el('div', 'somcp-chat-body');
 
         fileList = el('div', 'somcp-chat-files');
+        promptForm = el('div', 'somcp-prompt-form');
+        promptForm.hidden = true;
         fileInput = el('input');
         fileInput.type = 'file';
         fileInput.multiple = true;
@@ -1648,6 +1653,7 @@
         switchList.hidden = true;
         form.appendChild(addMenu);
         form.appendChild(pickMenu);
+        form.appendChild(promptForm);
         form.appendChild(fileList);
         form.appendChild(input);
         form.appendChild(switchList);
@@ -1726,9 +1732,76 @@
         fileList.hidden = pending.length === 0;
     }
 
+    // A prompt with fields opens them above the message instead of leaving at
+    // once: the employee fills them in and sends, and the values reach the
+    // guide as they do from any other assistant.
+    function choosePrompt(prompt) {
+        filling = { prompt: prompt, inputs: {} };
+        promptForm.innerHTML = '';
+        var head = el('div', 'somcp-prompt-form-head');
+        head.appendChild(icon(prompt.icon, 16));
+        head.appendChild(el('b', '', prompt.title));
+        var drop = iconButton('close', text.dropPrompt);
+        drop.addEventListener('click', function () {
+            dropPrompt();
+            input.focus();
+        });
+        head.appendChild(drop);
+        promptForm.appendChild(head);
+        var first = null;
+        prompt.arguments.forEach(function (argument, index) {
+            var field = el('input');
+            field.type = 'text';
+            field.id = 'somcp-prompt-field-' + index;
+            field.required = !!argument.required;
+            field.maxLength = 2000;
+            var label = el('label', '', argument.description || argument.name);
+            label.htmlFor = field.id;
+            if (!argument.required) {
+                label.appendChild(el('small', '', ' ' + text.optional));
+            }
+            promptForm.appendChild(label);
+            promptForm.appendChild(field);
+            filling.inputs[argument.name] = field;
+            first = first || field;
+        });
+        promptForm.hidden = false;
+        if (first) {
+            first.focus();
+        }
+    }
+
+    function dropPrompt() {
+        filling = null;
+        promptForm.innerHTML = '';
+        promptForm.hidden = true;
+    }
+
     // Sends what is in the field, with the files waiting. Given a prompt, its
     // guide goes with the message, and its title stands for an empty field.
     function submit(prompt) {
+        if (prompt && prompt.arguments && prompt.arguments.length) {
+            choosePrompt(prompt);
+            return;
+        }
+        var values = null;
+        if (!prompt && filling) {
+            var missing = null;
+            values = {};
+            Object.keys(filling.inputs).forEach(function (name) {
+                var field = filling.inputs[name];
+                values[name] = field.value.trim();
+                if (field.required && !values[name] && !missing) {
+                    missing = field;
+                }
+            });
+            // Enter in the message does not go through the form's own check.
+            if (missing) {
+                missing.reportValidity();
+                return;
+            }
+            prompt = filling.prompt;
+        }
         var message = input.value.trim();
         if (prompt) {
             message = message || prompt.title;
@@ -1762,6 +1835,10 @@
         var data = switchData(choice({ text: message, files: files }));
         if (prompt) {
             data.prompt = prompt.name;
+        }
+        if (values) {
+            data.prompt_args = JSON.stringify(values);
+            dropPrompt();
         }
         if (state.view.thread_id) {
             data.thread_id = state.view.thread_id;

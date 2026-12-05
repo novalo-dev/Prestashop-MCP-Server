@@ -194,8 +194,9 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   built-in chat from `PROMPT_ICONS` in `views/js/assistant.js`, and its back
   office page comes from the permission it requires. The chat lists the prompts
   the employee may use (`SomcpAssistantChat::prompts()`), suggests those of the
-  page open first, and sends a picked prompt's guide in the same message as the
-  employee's words, so only the conversations that use a guide pay for it.
+  page open first, asks for a picked prompt's fields above the message, and
+  sends its guide, rendered with them, in the same message as the employee's
+  words, so only the conversations that use a guide pay for it.
 - The built-in assistant does not send every tool to the model: with all of
   them described, a plain hello cost tens of thousands of tokens. Each step
   offers `somcp_ping`, the chat's own tools where they apply, the finder

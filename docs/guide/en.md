@@ -184,6 +184,10 @@ A chat at the top right of every back office page.
 
 **Assistant** ①, pick the shop ②, type your question and send ③.
 
+A prompt, picked from the suggestions or the **+** of the field, starts a usual
+job. When it needs details, such as a period, its fields open above your
+message: fill them in, then send. The ones marked optional can stay empty.
+
 > [!WARNING]
 > In development: may change or stop working, consumption can be high.
 

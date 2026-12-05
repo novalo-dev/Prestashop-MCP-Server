@@ -2799,6 +2799,12 @@ T = {
  "Environ %spent% $, estimé d'après les prix publics de chaque fournisseur : un token ne coûte pas le même prix avec chaque modèle.",
  "Unos %spent% $, estimado a partir de los precios públicos de cada proveedor: un token no cuesta lo mismo con cada modelo.",
  "Etwa %spent% $, geschätzt nach den öffentlichen Preisen jedes Anbieters: Ein Token kostet nicht bei jedem Modell gleich viel."),
+"(optional)": ("(facultatif)", "(opcional)", "(optional)"),
+"Do not use this prompt": ("Ne pas utiliser ce prompt", "No usar este prompt", "Diesen Prompt nicht verwenden"),
+"Fill in the fields this prompt needs.": (
+ "Remplissez les champs dont ce prompt a besoin.",
+ "Rellene los campos que necesita este prompt.",
+ "Füllen Sie die Felder aus, die dieser Prompt braucht."),
 "This prompt is not available.": (
  "Ce prompt n'est pas disponible.",
  "Este prompt no está disponible.",

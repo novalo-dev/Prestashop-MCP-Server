@@ -144,9 +144,9 @@ public function customerOverview(string $since = ''): string
 ```
 
 The description is the attribute's, otherwise the first line of the docblock.
-The built-in assistant has no form for the fields: it calls the method with
-none, a required one empty, and sends its first message as the guide, with the
-employee's own words.
+In the built-in assistant, the fields open above the message when the prompt is
+picked, and the method's messages, one after another, go with the employee's
+words as the guide.
 
 ### Translations
 
@@ -556,7 +556,7 @@ public function hookActionSomcpRegisterPrompts(array $params): array
 | `title` | no | Menu label. Translated. Defaults to the name. |
 | `scopes`, `permission` | no | Same as a tool. A merchant who may not use the tools does not see the prompt. |
 | `tools` | no | Published names of the tools the guide talks about, shown in the somcp settings. |
-| `arguments` | no | Fields the merchant can fill in: `name` (`[A-Za-z0-9_-]`, unique), `description` (translated), `required` (default `false`). |
+| `arguments` | no | Fields the merchant can fill in: `name` (`[A-Za-z0-9_-]`, unique), `description` (translated), `required` (default `false`). The built-in assistant shows them above the message, labelled with their description, and sends nothing until the required ones are filled in. |
 | `icon` | no | Name of the icon the built-in chat draws beside the prompt: `chart`, `search`, `truck`, `tag`, `box`, `person`, `page`, `rank`, `plug`, `puzzle`, `menu`, `refresh`, `bulb`, `cart` or `spark`. Any other name shows the chat's default icon. |
 
 ### Arguments are appended, never substituted

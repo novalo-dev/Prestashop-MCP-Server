@@ -59,12 +59,23 @@
             <div class="nv-cards somcp-modules">
                 {foreach from=$somcp_other_modules item=item}
                     <div class="nv-card somcp-module" data-somcp-module="{$item.name|escape:'html':'UTF-8'}">
-                        {if $item.logo}
-                            <img src="{$item.logo|escape:'html':'UTF-8'}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">
-                        {/if}
                         {* Cut to the size of the card: the whole text shows
                            on hover. *}
-                        <strong title="{$item.title|escape:'html':'UTF-8'}">{$item.title|escape:'html':'UTF-8'}</strong>
+                        <div class="somcp-module-head">
+                            {if $item.logo}
+                                <img src="{$item.logo|escape:'html':'UTF-8'}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">
+                            {/if}
+                            <div class="somcp-module-name">
+                                <strong title="{$item.title|escape:'html':'UTF-8'}">{$item.title|escape:'html':'UTF-8'}</strong>
+                                {if $item.min && $item.max}
+                                    <small class="text-muted">{l s='PrestaShop %min% to %max%' sprintf=['%min%' => ($item.min|escape:'html':'UTF-8'), '%max%' => ($item.max|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                                {elseif $item.min}
+                                    <small class="text-muted">{l s='PrestaShop %min% and later' sprintf=['%min%' => ($item.min|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                                {elseif $item.max}
+                                    <small class="text-muted">{l s='PrestaShop up to %max%' sprintf=['%max%' => ($item.max|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                                {/if}
+                            </div>
+                        </div>
                         <p class="text-muted" title="{$item.description|escape:'html':'UTF-8'}">{$item.description|escape:'html':'UTF-8'}</p>
                         <div class="somcp-module-actions">
                             {if $item.contact}

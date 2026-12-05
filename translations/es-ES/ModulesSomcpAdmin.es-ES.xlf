@@ -3177,6 +3177,21 @@
       <source>See on Addons</source>
       <target>Ver en Addons</target>
     </trans-unit>
+    <!-- PrestaShop %min% to %max% -->
+    <trans-unit id="cac00fe666f9616e3795def6c2bf0934" resname="PrestaShop %min% to %max%">
+      <source>PrestaShop %min% to %max%</source>
+      <target>PrestaShop %min% a %max%</target>
+    </trans-unit>
+    <!-- PrestaShop %min% and later -->
+    <trans-unit id="8170cf6993ef130f5fce81e810e04f2b" resname="PrestaShop %min% and later">
+      <source>PrestaShop %min% and later</source>
+      <target>PrestaShop %min% y posteriores</target>
+    </trans-unit>
+    <!-- PrestaShop up to %max% -->
+    <trans-unit id="077125272dbce48c9c9c29533f43e742" resname="PrestaShop up to %max%">
+      <source>PrestaShop up to %max%</source>
+      <target>PrestaShop hasta %max%</target>
+    </trans-unit>
     <!-- Ask a question -->
     <trans-unit id="69d9a05e751aa711e5f512b06fdaa6f2" resname="Ask a question">
       <source>Ask a question</source>

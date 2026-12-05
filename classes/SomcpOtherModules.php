@@ -65,7 +65,7 @@ class SomcpOtherModules
      *
      * @param bool $force ask the server now, as the Check now button does
      *
-     * @return array<int, array{name:string, title:string, description:string, logo:string, addons:string, contact:string}>
+     * @return array<int, array{name:string, title:string, description:string, logo:string, min:string, max:string, addons:string, contact:string}>
      */
     public static function all(bool $force = false): array
     {
@@ -223,7 +223,7 @@ class SomcpOtherModules
      *
      * @param array<int, array<string, mixed>> $modules
      *
-     * @return array<int, array{name:string, title:string, description:string, logo:string, addons:string, contact:string}>
+     * @return array<int, array{name:string, title:string, description:string, logo:string, min:string, max:string, addons:string, contact:string}>
      */
     private static function shown(array $modules): array
     {
@@ -247,6 +247,9 @@ class SomcpOtherModules
                 'title' => $title,
                 'description' => self::pick($module['description'], $iso),
                 'logo' => $module['logo'],
+                // Shown under the name, as checked above: digits and dots.
+                'min' => $module['min'],
+                'max' => $module['max'],
                 'addons' => $addons,
                 'contact' => self::pick($module['contact'], $iso),
             ];

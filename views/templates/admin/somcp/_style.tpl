@@ -589,9 +589,10 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 /* Our other modules, under the cards of the pages: the same grid, a card
    standing for a product - its logo, its name, what it does and the way to
-   its page on Addons, the buttons level at the foot of every card. Every
-   card is the same size: the name keeps to one line and what it does to
-   three, cut with an ellipsis. */
+   its page on Addons, the buttons level at the foot of every card. The name
+   and the versions of PrestaShop sit beside the logo. Every card is the
+   same size: the name keeps to one line and what it does to three, cut with
+   an ellipsis. */
 .somcp .somcp-modules-head {
     margin: 10px 0 20px;
 }
@@ -612,18 +613,38 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     gap: 0;
 }
 
-.somcp .somcp-module img {
+.somcp .somcp-module-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
     margin-bottom: 16px;
+}
+
+.somcp .somcp-module-head img {
+    flex: 0 0 56px;
     border-radius: 12px;
 }
 
-.somcp .somcp-module strong {
-    max-width: 100%;
-    margin-bottom: 8px;
+.somcp .somcp-module-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.somcp .somcp-module-name strong,
+.somcp .somcp-module-name small {
+    display: block;
     overflow: hidden;
-    font-size: 16px;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.somcp .somcp-module-name strong {
+    font-size: 16px;
+}
+
+.somcp .somcp-module-name small {
+    margin-top: 4px;
 }
 
 .somcp .somcp-module p {

@@ -184,7 +184,8 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   declaration builds, so it reads on any shop). Each declaration becomes the
   array the hook would have returned, its texts translated through the domain
   its meta names or the module's legacy files, and a method taking
-  `$somcpContext` is called as a hook handler. It repairs or refuses
+  `$somcpContext` is called as a hook handler. A module subscribed to the
+  hook is read through it alone, its attributes left to other servers. It repairs or refuses
   schemas so that one broken module cannot empty `tools/list` for everyone.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
   `prompts/<name>/prompt.md` + `prompt.json`, from

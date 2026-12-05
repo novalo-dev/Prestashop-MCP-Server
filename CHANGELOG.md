@@ -40,7 +40,8 @@ does: take files from the assistant and hand files back, show their titles and
 scopes in the merchant's language, from either of PrestaShop's translation
 systems, and work on the shop and for the employee of the call. Their
 parameters reach the assistant with their descriptions, allowed values and
-defaults.
+defaults. A module that also uses O'So MCP Server's hook is read through the
+hook alone, so the tools it declares for another server never show up here.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do

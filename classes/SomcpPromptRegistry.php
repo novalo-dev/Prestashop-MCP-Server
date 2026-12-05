@@ -273,9 +273,8 @@ class SomcpPromptRegistry
 
     /**
      * Reads the prompts modules declare with the #[PsMcpPrompt] PHP attribute
-     * (SomcpPsMcpTools), after the hook, as the tool registry does: a prompt
-     * a module gave both ways is the one its hook gave, left out here
-     * quietly rather than refused as a taken name on every request.
+     * (SomcpPsMcpTools), after the hook, as the tool registry does. A module
+     * subscribed to either hook is not read here at all.
      */
     private function collectFromAttributes(): void
     {
@@ -292,9 +291,6 @@ class SomcpPromptRegistry
 
             try {
                 foreach (SomcpPsMcpTools::declarations($module)['prompts'] as $definition) {
-                    if (isset($this->prompts[SomcpToolRegistry::qualify((string) ($definition['name'] ?? ''), $this->registering)])) {
-                        continue;
-                    }
                     $prompt = SomcpContract::prompt($definition, $this->registering);
                     if ($prompt !== null) {
                         $this->register($prompt);

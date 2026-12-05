@@ -129,6 +129,12 @@ class SomcpPsMcpTools
     /**
      * The active modules of this shop that declare tools that way.
      *
+     * A module subscribed to this server's hooks is left out: it says there
+     * what it publishes here, and its attributes are for other servers. A
+     * module may then give the official server tools this one does not want,
+     * such as its own file uploads, which this server's deposit replaces,
+     * without either set leaking into the other.
+     *
      * The main file is read before the module is built: building every module
      * of a shop to ask each the question would cost far more than the answer.
      *
@@ -136,10 +142,15 @@ class SomcpPsMcpTools
      */
     public static function modules(): array
     {
+        $idShop = (int) Somcp::legacyContext()->shop->id;
         $rows = Db::getInstance()->executeS(
             'SELECT m.`name` FROM `' . _DB_PREFIX_ . 'module` m'
             . ' INNER JOIN `' . _DB_PREFIX_ . 'module_shop` ms ON ms.`id_module` = m.`id_module`'
-            . ' WHERE m.`active` = 1 AND ms.`id_shop` = ' . (int) Somcp::legacyContext()->shop->id
+            . ' WHERE m.`active` = 1 AND ms.`id_shop` = ' . $idShop
+            . ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'hook_module` hm'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'hook` h ON h.`id_hook` = hm.`id_hook`'
+            . ' WHERE hm.`id_module` = m.`id_module` AND hm.`id_shop` = ' . $idShop
+            . " AND h.`name` IN ('" . pSQL(SomcpToolRegistry::HOOK_REGISTER) . "', '" . pSQL(SomcpPromptRegistry::HOOK_REGISTER) . "'))"
             . ' ORDER BY m.`name`'
         );
 

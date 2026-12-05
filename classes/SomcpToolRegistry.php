@@ -655,8 +655,8 @@ class SomcpToolRegistry
 
     /**
      * Reads the tools modules declare with the #[PsMcpTool] PHP attribute
-     * (SomcpPsMcpTools), after the hook: a module publishing a
-     * tool both ways keeps the one it gave this server. A declaration naming
+     * (SomcpPsMcpTools), after the hook. A module subscribed to the hook is
+     * not read here at all (SomcpPsMcpTools::modules()). A declaration naming
      * no scope gets one in register(), as a hook's tool does.
      */
     private function collectFromAttributes(): void
@@ -673,14 +673,7 @@ class SomcpToolRegistry
             $this->registering = (string) $module->name;
 
             try {
-                $declared = SomcpPsMcpTools::declarations($module);
-                // A tool the module also gave through the hook is already
-                // here. Declaring both ways is legitimate, so it is left out
-                // quietly rather than refused as a taken name on every request.
-                $declared['tools'] = array_values(array_filter($declared['tools'], function (array $tool): bool {
-                    return !isset($this->tools[self::qualify((string) ($tool['name'] ?? ''), $this->registering)]);
-                }));
-                $this->registerDeclared($declared);
+                $this->registerDeclared(SomcpPsMcpTools::declarations($module));
             } catch (Throwable $e) {
                 // Same rule as for the hook: one broken module never takes the
                 // other tools down.

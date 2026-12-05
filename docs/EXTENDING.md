@@ -65,7 +65,11 @@ Published as `mymodule-count_orders_by_status`, it asks for `view` on the
 Orders page and the scope `mcp.mymodule.orders.read`. Without the `meta`, it
 would ask for `view` on the Modules page and the scope `mcp.declared.read`.
 
-A tool or a prompt declared both ways is published once, as the hook gave it.
+A module subscribed to `actionSomcpRegisterTools` or
+`actionSomcpRegisterPrompts` is read through the hook alone: somcp leaves all
+its attributes to other servers. A module can so publish one set of tools here
+and another to the official server, such as uploads of its own where somcp
+has its deposit, without either set reaching the other.
 
 ### The context, files and what a tool answers
 
@@ -233,9 +237,7 @@ merchant reads, so it goes through your translations.
 Declare it here, for the whole module, or on a tool, in that tool's `scopes`,
 written the same way: name to label. A tool's `scopes` may also just cite a
 name, `['customers.read']`; a name cited and declared nowhere is refused
-(`tool_scope_unknown`). Declared twice, a scope keeps the first label given:
-the hook is read before the attributes, so a label your hook gave is never
-replaced by one an attribute gives.
+(`tool_scope_unknown`). Declared twice, a scope keeps the first label given.
 
 Declare your own scopes rather than reusing somcp's (`mcp.access`,
 `mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`, `mcp.declared.write`). Someone who let an assistant read their

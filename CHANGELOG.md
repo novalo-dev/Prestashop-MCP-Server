@@ -441,8 +441,9 @@ refuses an .ico file.
 
 **The Assistant button in blue, and a chat made for the phone.** The button
 of the header that opens the built-in assistant was orange with a chat
-bubble. It is now a soft blue with the spark of the chat's title, solid blue
-while the chat is open, and only its icon, centred, on a phone. On
+bubble. It is now a soft blue with the spark of the chat's title, smaller
+than before so it no longer stands taller than the icons of the bar, solid
+blue while the chat is open, and only its icon, centred, on a phone. On
 PrestaShop 8 with PrestaShop Edition Basic its words came out grey: no other
 module can restyle it any more. On a phone the chat now opens full screen,
 without the enlarge button, instead of a window with margins. A click on any

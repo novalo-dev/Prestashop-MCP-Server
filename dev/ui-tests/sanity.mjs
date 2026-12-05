@@ -152,7 +152,8 @@ if (signedIn) {
 
     await check('the settings open on one card per page', async () => {
         await follow(`a[href*="controller=${ITEM}"]`);
-        const cards = await page.locator('.nv-cards .nv-card').count();
+        // The cards of the pages only: other cards may share the page.
+        const cards = await page.locator('.nv-cards .nv-card[id^="somcp-card-"]').count();
         if (cards !== Object.keys(PAGES).length) {
             throw new Error(`${cards} cards for ${Object.keys(PAGES).length} pages`);
         }
@@ -166,68 +167,78 @@ if (signedIn) {
         });
     }
 
-    await check('search the tools', async () => {
+    // The tools of this module open in a window from its card, as a merchant
+    // reaches them: the card of this module is the one with no folder.
+    const toolWindow = '#somcp-tool-dialog';
+    const openTools = async () => {
         await openPane(PAGES.tools);
-        const panel = page.locator('#somcp-pane-tools .panel').first();
-        const search = panel.locator('[data-somcp-search]');
+        await page.locator('#somcp-pane-tools .somcp-publisher[data-somcp-publisher=""] [data-somcp-manage]').first().click();
+        await page.locator(toolWindow).waitFor({ state: 'visible', timeout: 15000 });
+    };
+    const searchTools = (text) => page.locator(`${toolWindow} [data-somcp-search]`).fill(text);
+    const saveTools = () => page.locator(`${toolWindow} button[name="submitSomcpSettings"]`);
+
+    await check('search the tools', async () => {
+        await openTools();
         // The tools show by group, a page at a time, and a search keeps the
         // groups it finds a tool in.
-        const groups = panel.locator('tbody[data-somcp-group]:not([hidden])');
-        const rows = panel.locator('tr[data-somcp-row]:not([hidden])');
+        const groups = page.locator(`${toolWindow} tbody[data-somcp-group]:not([hidden])`);
+        const rows = page.locator(`${toolWindow} tr[data-somcp-row]:not([hidden])`);
         if ((await groups.count()) === 0) {
             throw new Error('no group of tools shown before searching');
         }
-        await search.fill('somcp_ping');
+        await searchTools('somcp_ping');
         if ((await rows.count()) !== 1) {
             throw new Error(`searching somcp_ping kept ${await rows.count()} rows`);
         }
-        await search.fill('no-tool-has-this-name');
+        await searchTools('no-tool-has-this-name');
         if ((await rows.count()) !== 0) {
             throw new Error('a search matching nothing still shows rows');
         }
-        await search.fill('');
+        await searchTools('');
     });
 
     // The switch of the built-in assistant column, saved and read back, then
     // put back as it was so the shop ends the run as it started. Not
     // somcp_ping: it stays on and has no switch.
     await check('switch a tool for the built-in assistant and save', async () => {
-        const name = 'somcp_tool_chat[somcp_list_order_statuses]';
-        const toggle = () => page.locator(`input[name="${name}"]`);
-        const save = () => page.locator('#somcp-pane-tools button[name="submitSomcpSettings"]').first();
-        await openPane(PAGES.tools);
-        await page.locator('#somcp-pane-tools [data-somcp-search]').first().fill('somcp_list_order_statuses');
+        const toggle = () => page.locator('input[name="somcp_tool_chat[somcp_list_order_statuses]"]');
+        await openTools();
+        await searchTools('somcp_list_order_statuses');
         const was = await toggle().isChecked();
         await toggle().setChecked(!was);
-        await submitted(save());
+        await submitted(saveTools());
         await noPhpMessage();
         if ((await toggle().isChecked()) === was) {
             throw new Error('the switch did not keep its new position after saving');
         }
-        await page.locator('#somcp-pane-tools [data-somcp-search]').first().fill('somcp_list_order_statuses');
+        await openTools();
+        await searchTools('somcp_list_order_statuses');
         await toggle().setChecked(was);
-        await submitted(save());
+        await submitted(saveTools());
         if ((await toggle().isChecked()) !== was) {
             throw new Error('the switch could not be put back');
         }
     });
 
     // A whole group, by its scope, for the built-in assistant: saved, read
-    // back and put back as it was.
+    // back and put back as it was. A search on one of its tools brings the
+    // group's row on screen, whatever page it falls on.
     await check('switch a group of tools for the built-in assistant and save', async () => {
-        const name = 'somcp_scope_chat[mcp.orders.read]';
-        const toggle = () => page.locator(`input[name="${name}"]`);
-        const save = () => page.locator('#somcp-pane-tools button[name="submitSomcpSettings"]').first();
-        await openPane(PAGES.tools);
+        const toggle = () => page.locator('input[name="somcp_scope_chat[mcp.orders.read]"]');
+        await openTools();
+        await searchTools('somcp_search_orders');
         const was = await toggle().isChecked();
         await toggle().setChecked(!was);
-        await submitted(save());
+        await submitted(saveTools());
         await noPhpMessage();
         if ((await toggle().isChecked()) === was) {
             throw new Error('the group switch did not keep its new position after saving');
         }
+        await openTools();
+        await searchTools('somcp_search_orders');
         await toggle().setChecked(was);
-        await submitted(save());
+        await submitted(saveTools());
         if ((await toggle().isChecked()) !== was) {
             throw new Error('the group switch could not be put back');
         }

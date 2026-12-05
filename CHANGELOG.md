@@ -26,7 +26,18 @@ Connected assistants > Settings > Account for PrestaShop's MCP server, the
 first account of the shop until another is chosen, with its rights; None
 refuses them. A tool or a prompt switched off here for connected assistants is
 refused there as well, and a file comes as an address to fetch, since that
-server passes text only.
+server passes text only. On that server's page the six tools sit in one block,
+Compact mode, each with a one-line description: the rest of what the assistant
+needs to use them is in the description of their input, which the page does
+not show.
+
+**A card for each module on the Tools and prompts page.** Above the list of
+tools, and above the list of prompts, each module that publishes them has a
+card, as on PrestaShop's MCP server: its logo, its name, how many it publishes
+and Manage tools, or Manage prompts, which keeps the list to its rows. The
+switch of another module's card holds back all its tools, or all its prompts,
+at once, for both kinds of assistant; switched back on, each gets its own
+switches back. O'So MCP Server's own tools keep their group switches.
 
 **Our other modules.** Under the cards of the settings page, the publisher's
 other modules this shop does not have yet, each with its logo, its name and

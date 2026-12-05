@@ -1076,6 +1076,8 @@ class Somcp extends Module
             'somcp_issuer' => SomcpConfig::issuer(),
             'somcp_multistore' => Shop::isFeatureActive(),
             'somcp_tools' => $this->scopeGroups($tools),
+            'somcp_tool_modules' => $this->moduleCards($tools, SomcpConfig::TOOL_MODULES_OFF),
+            'somcp_prompt_modules' => $this->moduleCards($prompts, SomcpConfig::PROMPT_MODULES_OFF),
             // The shop's tools: the three of compact mode only reach them.
             'somcp_tools_count' => count(array_filter($tools, static function (array $row): bool {
                 return $row['fixed'] !== 'compact';
@@ -1305,9 +1307,12 @@ class Somcp extends Module
         $boxOf = [
             SomcpConfig::TOOLS_OFF_CHAT => SomcpConfig::TOOLS_OFF,
             SomcpConfig::PROMPTS_OFF_CHAT => SomcpConfig::PROMPTS_OFF,
-            // The group switches sit in the tools list, under its box.
+            // The group switches sit in the tools list, under its box, and so
+            // do the module switches of the cards above each list.
             SomcpConfig::SCOPES_OFF => SomcpConfig::TOOLS_OFF,
             SomcpConfig::SCOPES_OFF_CHAT => SomcpConfig::TOOLS_OFF,
+            SomcpConfig::TOOL_MODULES_OFF => SomcpConfig::TOOLS_OFF,
+            SomcpConfig::PROMPT_MODULES_OFF => SomcpConfig::PROMPTS_OFF,
         ];
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             // A field whose "own value" box is unchecked is not saved at all:
@@ -1376,11 +1381,19 @@ class Somcp extends Module
             SomcpConfig::set(SomcpConfig::TOOLS_OFF_CHAT, $this->readToolSwitches(true));
             SomcpConfig::set(SomcpConfig::SCOPES_OFF, $this->readScopeSwitches());
             SomcpConfig::set(SomcpConfig::SCOPES_OFF_CHAT, $this->readScopeSwitches(true));
+            SomcpConfig::set(SomcpConfig::TOOL_MODULES_OFF, $this->readModuleSwitches('somcp_tool_module', SomcpConfig::TOOL_MODULES_OFF, array_map(
+                [SomcpToolRegistry::getInstance(), 'moduleOf'],
+                array_keys(SomcpToolRegistry::getInstance()->all())
+            )));
         }
 
         if (isset($ownFields[SomcpConfig::PROMPTS_OFF])) {
             SomcpConfig::set(SomcpConfig::PROMPTS_OFF, $this->readPromptSwitches());
             SomcpConfig::set(SomcpConfig::PROMPTS_OFF_CHAT, $this->readPromptSwitches(true));
+            SomcpConfig::set(SomcpConfig::PROMPT_MODULES_OFF, $this->readModuleSwitches('somcp_prompt_module', SomcpConfig::PROMPT_MODULES_OFF, array_map(
+                [SomcpPromptRegistry::getInstance(), 'moduleOf'],
+                array_keys(SomcpPromptRegistry::getInstance()->all())
+            )));
         }
 
         if ($errors !== []) {
@@ -1464,24 +1477,60 @@ class Somcp extends Module
     }
 
     /**
+     * The modules whose tools, or prompts, the switches of the cards leave
+     * off, as the setting stores them.
+     *
+     * Same shape as the tool lists: which modules there are comes from the
+     * registry, and a module already off that is not loaded right now stays
+     * off, so enabling it again does not quietly switch its tools back on.
+     *
+     * @param string $field the posted switches, keyed by module folder
+     * @param string $key TOOL_MODULES_OFF or PROMPT_MODULES_OFF
+     * @param array<int, string> $folders the module of each tool or prompt loaded, empty for this module
+     *
+     * @return string
+     */
+    private function readModuleSwitches(string $field, string $key, array $folders): string
+    {
+        $ticked = Tools::getValue($field);
+        $ticked = is_array($ticked) ? $ticked : [];
+        $loaded = array_values(array_unique(array_filter($folders, static function (string $folder): bool {
+            return $folder !== '';
+        })));
+
+        $off = [];
+        foreach (SomcpScope::parse(SomcpConfig::get($key)) as $folder) {
+            if (!in_array($folder, $loaded, true)) {
+                $off[] = $folder;
+            }
+        }
+        foreach ($loaded as $folder) {
+            if (!isset($ticked[$folder])) {
+                $off[] = $folder;
+            }
+        }
+
+        return implode(' ', array_unique($off));
+    }
+
+    /**
      * Every prompt the shop could offer, and whether it is on here.
      *
      * @return array<int, array<string, mixed>>
      */
     private function promptList(): array
     {
-        $own = self::ownPromptNames();
         $list = [];
-        foreach (SomcpPromptRegistry::getInstance()->all() as $name => $prompt) {
-            $dash = strpos($name, '-');
+        $registry = SomcpPromptRegistry::getInstance();
+        foreach ($registry->all() as $name => $prompt) {
+            $folder = $registry->moduleOf($name);
 
             $list[] = [
                 'name' => $name,
                 'title' => $prompt->getTitle(),
                 'description' => $prompt->getDescription(),
-                // This module's own prompts hold dashes in their names too, so
-                // the module is only read off a name the registry qualified.
-                'module' => !in_array($name, $own, true) && $dash !== false ? self::moduleTitle(Tools::substr($name, 0, $dash)) : '',
+                'module' => $folder === '' ? '' : self::moduleTitle($folder),
+                'folder' => $folder,
                 'group' => SomcpScope::groupOf($prompt->getRequiredScopes()),
                 'on' => SomcpPromptRegistry::isSwitchedOn($name),
                 'chat' => SomcpPromptRegistry::isSwitchedOn($name, true),
@@ -1497,21 +1546,6 @@ class Somcp extends Module
         }
 
         return $list;
-    }
-
-    /**
-     * The names of the prompts shipped in this module's own prompts/ folder.
-     *
-     * @return array<int, string>
-     */
-    private static function ownPromptNames(): array
-    {
-        $names = [];
-        foreach (glob(_PS_MODULE_DIR_ . 'somcp/prompts/*', GLOB_ONLYDIR) ?: [] as $folder) {
-            $names[] = basename($folder);
-        }
-
-        return $names;
     }
 
     /**
@@ -1560,16 +1594,18 @@ class Somcp extends Module
     private function toolList(): array
     {
         $list = [];
-        foreach (SomcpToolRegistry::getInstance()->all() as $tool) {
+        $registry = SomcpToolRegistry::getInstance();
+        foreach ($registry->all() as $tool) {
             $name = $tool->getName();
-            $dash = strpos($name, '-');
+            $folder = $registry->moduleOf($name);
             $described = $tool->describe();
 
             $list[] = [
                 'name' => $name,
                 'title' => $described['title'],
                 'description' => $described['description'],
-                'module' => $dash === false ? '' : self::moduleTitle(Tools::substr($name, 0, $dash)),
+                'module' => $folder === '' ? '' : self::moduleTitle($folder),
+                'folder' => $folder,
                 'group' => SomcpScope::groupOf($tool->getRequiredScopes()),
                 'writes' => ($described['annotations']['readOnlyHint'] ?? true) === false,
                 // The row shows the tool's own switch: its group's switch sits
@@ -1592,6 +1628,7 @@ class Somcp extends Module
                 'title' => $tool['title'],
                 'description' => $tool['description'],
                 'module' => '',
+                'folder' => '',
                 'group' => SomcpScope::ACCESS,
                 'writes' => $tool['writes'],
                 'on' => SomcpCompact::enabled(),
@@ -1644,6 +1681,48 @@ class Somcp extends Module
         }
 
         return $list;
+    }
+
+    /**
+     * One card per module that publishes tools, or prompts, on this shop, as
+     * PrestaShop's MCP server shows its modules: this module first, then the
+     * others by name.
+     *
+     * @param array<int, array<string, mixed>> $rows toolList() or promptList()
+     * @param string $key TOOL_MODULES_OFF or PROMPT_MODULES_OFF
+     *
+     * @return array<int, array{folder: string, title: string, logo: string, count: int, on: bool}>
+     */
+    private function moduleCards(array $rows, string $key): array
+    {
+        $counts = [];
+        foreach ($rows as $row) {
+            // The three tools of compact mode are counted with the setting
+            // that gives them, as the badge of the list counts them.
+            if (($row['fixed'] ?? '') !== 'compact') {
+                $folder = (string) $row['folder'];
+                $counts[$folder] = ($counts[$folder] ?? 0) + 1;
+            }
+        }
+
+        $off = SomcpScope::parse(SomcpConfig::get($key));
+        $cards = [];
+        foreach ($counts as $folder => $count) {
+            $folder = (string) $folder;
+            $name = $folder === '' ? $this->name : $folder;
+            $cards[] = [
+                'folder' => $folder,
+                'title' => $folder === '' ? $this->displayName : self::moduleTitle($folder),
+                'logo' => is_file(_PS_MODULE_DIR_ . $name . '/logo.png') ? _MODULE_DIR_ . $name . '/logo.png' : '',
+                'count' => $count,
+                'on' => !in_array($folder, $off, true),
+            ];
+        }
+        usort($cards, static function (array $a, array $b): int {
+            return ($a['folder'] !== '') <=> ($b['folder'] !== '') ?: strcasecmp($a['title'], $b['title']);
+        });
+
+        return $cards;
     }
 
     /**

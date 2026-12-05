@@ -159,8 +159,11 @@ For `tools/call`:
   with the scopes missing, so the client can ask the merchant for more;
 - the employee must hold the tool's back office right (`SomcpPermission`), and
   on multistore be attached to the shop (`Employee::hasAuthOnShop()`);
-- the tool must not be switched off by the merchant, neither on its own nor
-  with its group: a scope switched off holds back every tool needing it;
+- the tool must not be switched off by the merchant, neither on its own, nor
+  with its group, nor with its module: a scope switched off holds back every
+  tool needing it, and the switch of a module's card every tool of that module
+  (`SomcpToolRegistry::moduleOff()`, the module each tool came from kept by
+  the registry, `moduleOf()`);
 - the handler runs with a context that carries the shop, the employee and the
   language. The shop always comes from the token, never from the arguments.
 
@@ -489,7 +492,8 @@ empty list refuses every public host), the profile allowed to grant
 access, the log, the tool list cache lifetime, the tools and prompts the
 merchant switched off, and the scopes switched off as whole groups - each of
 these three lists twice, once for the assistants connected over MCP and once
-for the built-in assistant.
+for the built-in assistant - and the modules whose tools or prompts are
+switched off from their card, for both at once.
 
 ---
 

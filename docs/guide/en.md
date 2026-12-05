@@ -79,6 +79,13 @@ Leave the other settings as they are.
 | Connected assistants ② | **Tools and prompts > Available tools > Connected assistants** | On or off for Claude, ChatGPT... |
 | Built-in assistant ③ | **Tools and prompts > Available tools > Built-in assistant** | On or off for the back office chat |
 
+Above each list, every module that publishes tools or prompts has a card: its logo, its name and how many it publishes.
+
+| On a card | What it does |
+|---|---|
+| **Manage tools** / **Manage prompts** | Keeps the list under the cards to that module's rows. **All modules**, beside the search, shows them all again |
+| The switch | Another module only: holds back all its tools (or prompts) at once, for connected assistants and the built-in assistant. Switched back on, each one follows its own switches again. Then **Save** |
+
 Tools of other modules carry the module's name under **Published by**. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
 
 A module that declares its tools and prompts for PrestaShop's own MCP server, with PHP attributes, is only listed once you have searched for it: click **Find compatible modules** under the list of tools. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module.

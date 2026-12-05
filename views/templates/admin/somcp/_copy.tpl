@@ -421,6 +421,10 @@
             var filtered = counter ? counter.getAttribute('data-somcp-filtered') || '' : '';
             var allRows = table.querySelectorAll('[data-somcp-row]').length;
             var page = 0;
+            // The module a card's button keeps the list to, null for all.
+            var module = null;
+            var allModules = panel ? panel.querySelector('[data-somcp-all-modules]') : null;
+            var cards = panel ? Array.prototype.slice.call(panel.querySelectorAll('[data-somcp-publisher]')) : [];
 
             var cellsOf = function (group, column) {
                 return Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row] [data-somcp-column="' + column + '"]'));
@@ -464,6 +468,7 @@
                 // Matched on the text the merchant reads - group, title, name,
                 // publisher - so a search finds what the row says.
                 var query = search ? search.value.trim().toLowerCase() : '';
+                var narrowed = query !== '' || module !== null;
                 var kept = [];
                 var matched = 0;
                 groups.forEach(function (group) {
@@ -471,9 +476,10 @@
                     var rows = Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row]'));
                     var whole = query !== '' && head.textContent.toLowerCase().indexOf(query) !== -1;
                     var hits = rows.filter(function (row) {
-                        return query === '' || whole || row.textContent.toLowerCase().indexOf(query) !== -1;
+                        return (module === null || row.getAttribute('data-somcp-module') === module)
+                            && (query === '' || whole || row.textContent.toLowerCase().indexOf(query) !== -1);
                     });
-                    if (query === '' || hits.length > 0) {
+                    if (!narrowed || hits.length > 0) {
                         kept.push({ group: group, rows: rows, hits: hits });
                         matched += hits.length;
                     } else {
@@ -514,13 +520,64 @@
                             .replace('%from%', first)
                             .replace('%to%', last)
                             .replace('%total%', matched)
-                            + (query !== '' && filtered !== '' ? ' ' + filtered.replace('%all%', allRows) : '');
+                            + (narrowed && filtered !== '' ? ' ' + filtered.replace('%all%', allRows) : '');
                     }
                     nav.querySelector('[data-somcp-page="-1"]').disabled = page === 0;
                     nav.querySelector('[data-somcp-page="1"]').disabled = page >= pages - 1;
-                    nav.hidden = matched <= size && query === '';
+                    nav.hidden = matched <= size && !narrowed;
                 }
             };
+
+            // A card's button keeps the list to the rows of its module, which
+            // stay in the form like every hidden row; All modules gives the
+            // whole list back.
+            var choose = function (folder) {
+                module = folder;
+                page = 0;
+                cards.forEach(function (card) {
+                    card.classList.toggle('is-active', module !== null && card.getAttribute('data-somcp-publisher') === module);
+                });
+                if (allModules) {
+                    allModules.hidden = module === null;
+                }
+                draw();
+            };
+            cards.forEach(function (card) {
+                var manage = card.querySelector('[data-somcp-manage]');
+                if (manage) {
+                    manage.addEventListener('click', function () {
+                        choose(card.getAttribute('data-somcp-publisher'));
+                        // Up to the search and All modules, below the head of
+                        // the page, which stays over the content.
+                        var target = allModules ? allModules.parentNode : table;
+                        var head = document.querySelector('#main .page-head');
+                        window.scrollTo({
+                            top: target.getBoundingClientRect().top + window.pageYOffset - (head ? head.getBoundingClientRect().bottom : 0) - 16,
+                            behavior: 'smooth'
+                        });
+                    });
+                }
+                // The switch of a module holds back all its rows, which keep
+                // their own switches, dimmed until it is on again.
+                var toggle = card.querySelector('.nv-toggle');
+                var dim = function () {
+                    var folder = card.getAttribute('data-somcp-publisher');
+                    table.querySelectorAll('[data-somcp-row]').forEach(function (row) {
+                        if (row.getAttribute('data-somcp-module') === folder) {
+                            row.classList.toggle('somcp-module-off', !toggle.checked);
+                        }
+                    });
+                };
+                if (toggle) {
+                    toggle.addEventListener('change', dim);
+                    dim();
+                }
+            });
+            if (allModules) {
+                allModules.addEventListener('click', function () {
+                    choose(null);
+                });
+            }
 
             if (nav) {
                 nav.querySelectorAll('[data-somcp-page]').forEach(function (button) {

@@ -49,6 +49,9 @@ class SomcpPromptRegistry
     /** @var array<string, SomcpPrompt> */
     private $prompts = [];
 
+    /** @var array<string, string> Folder of the module each prompt came from, empty for our own. */
+    private $from = [];
+
     /** @var string Folder of the module currently being called, empty for our own. */
     private $registering = '';
 
@@ -117,8 +120,35 @@ class SomcpPromptRegistry
         }
 
         $this->prompts[$name] = $name === $prompt->getName() ? $prompt : $prompt->renamed($name);
+        $this->from[$name] = $this->registering;
 
         return true;
+    }
+
+    /**
+     * The folder of the module a prompt came from, empty for this module's
+     * own and for a prompt not registered.
+     *
+     * @param string $name
+     *
+     * @return string
+     */
+    public function moduleOf(string $name): string
+    {
+        return $this->from[$name] ?? '';
+    }
+
+    /**
+     * Whether the merchant switched off every prompt of this module, with the
+     * switch of its card: for both kinds of assistant at once.
+     *
+     * @param string $module folder, empty for this module, which has no such switch
+     *
+     * @return bool
+     */
+    public static function moduleOff(string $module): bool
+    {
+        return $module !== '' && in_array($module, SomcpScope::parse(SomcpConfig::get(SomcpConfig::PROMPT_MODULES_OFF)), true);
     }
 
     /**
@@ -183,9 +213,9 @@ class SomcpPromptRegistry
     }
 
     /**
-     * Whether this prompt is offered on this shop: its own switch is on, and
-     * no scope it needs is switched off as a whole group - a guide to tools
-     * the assistant cannot use would only lead it astray.
+     * Whether this prompt is offered on this shop: its own switch is on, so
+     * is its module's, and no scope it needs is switched off as a whole group
+     * - a guide to tools the assistant cannot use would only lead it astray.
      *
      * @param string $name
      * @param bool $chat true for the built-in assistant, which has its own list
@@ -194,7 +224,7 @@ class SomcpPromptRegistry
      */
     public static function isEnabled(string $name, bool $chat = false): bool
     {
-        if (!self::isSwitchedOn($name, $chat)) {
+        if (!self::isSwitchedOn($name, $chat) || self::moduleOff(self::getInstance()->moduleOf($name))) {
             return false;
         }
         $prompt = self::getInstance()->get($name);

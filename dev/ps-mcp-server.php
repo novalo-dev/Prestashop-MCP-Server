@@ -153,6 +153,16 @@ foreach (SomcpCompact::offered() as $described) {
             unset($schema['properties'][$property]['type']);
         }
     }
+    // That server shows a tool's description on its page, under the title,
+    // where several lines of instructions read as a wall of text. The first
+    // sentence says what the tool does and stays there; the rest, what the
+    // assistant needs to use it well, goes in the description of its input,
+    // which the assistant reads with the parameters and the page does not show.
+    $description = (string) $described['description'];
+    if (preg_match('/^(.+?[.!?])\s+(?=[A-Z])(.+)$/s', $description, $sentences) === 1) {
+        $description = $sentences[1];
+        $schema['description'] = trim($sentences[2] . ' ' . (string) ($schema['description'] ?? ''));
+    }
     $properties = is_array($schema['properties'] ?? null) ? array_keys($schema['properties']) : [];
     foreach ($properties as $property) {
         if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $property) || $property === 'this') {
@@ -182,9 +192,11 @@ foreach (SomcpCompact::offered() as $described) {
         // PrestaShop 8 escapes what a module translates, PrestaShop 9 does
         // not: the text itself, on both.
         . '        title: ' . var_export(html_entity_decode((string) ($described['title'] ?? $name), ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
-        . '        description: ' . var_export((string) $described['description'], true) . ",\n"
+        . '        description: ' . var_export($description, true) . ",\n"
         . '        annotations: new PsMcpToolAnnotations(' . implode(', ', $hints) . "),\n"
-        . "        meta: ['category' => 'somcp']\n"
+        // One block on that server's page, under the name of the mode that
+        // gives these six tools. Written as every text here is, in English.
+        . "        meta: ['category' => 'Compact mode']\n"
         . '    )]' . "\n"
         . '    #[PsMcpSchema(definition: ' . somcpExport($schema, '    ') . ')]' . "\n"
         . '    public function ' . somcpMethod($name) . '(' . $parameters . '): string' . "\n"

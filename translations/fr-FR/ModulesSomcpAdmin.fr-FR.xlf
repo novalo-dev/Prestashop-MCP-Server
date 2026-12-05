@@ -877,10 +877,10 @@
       <source>Available tools</source>
       <target>Outils disponibles</target>
     </trans-unit>
-    <!-- What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. -->
-    <trans-unit id="44256e2cd73143e72f0fab9401586223" resname="What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.">
-      <source>What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.</source>
-      <target>Ce qu'un assistant peut demander à cette boutique, regroupé selon l'autorisation qu'un assistant reçoit pour cela. Choisissez, pour un groupe entier ou pour chaque outil, s'il est proposé aux assistants connectés en MCP, à l'assistant intégré, ou aux deux. Un groupe désactivé retient tous ses outils, y compris ceux qu'une mise à jour ajoutera, et le réactiver rend à chaque outil son propre interrupteur. Un outil désactivé dans une colonne n'y est proposé à personne, quels que soient les droits de son compte. Les outils publiés par un autre module portent le nom de ce module devant le leur.</target>
+    <!-- What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only. -->
+    <trans-unit id="4a9bf7cbf6acff049f5d7dbe08223929" resname="What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.">
+      <source>What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.</source>
+      <target>Ce qu'un assistant peut demander à cette boutique, regroupé selon l'autorisation qu'un assistant reçoit pour cela. Choisissez, pour un groupe entier ou pour chaque outil, s'il est proposé aux assistants connectés en MCP, à l'assistant intégré, ou aux deux. Un groupe désactivé retient tous ses outils, y compris ceux qu'une mise à jour ajoutera, et le réactiver rend à chaque outil son propre interrupteur. Un outil désactivé dans une colonne n'y est proposé à personne, quels que soient les droits de son compte. Les outils publiés par un autre module portent le nom de ce module devant le leur. Chaque module qui publie des outils a sa carte : l'interrupteur d'un autre module retient tous ses outils d'un coup, dans les deux colonnes, et Gérer les outils n'affiche que ses lignes.</target>
     </trans-unit>
     <!-- Search a tool -->
     <trans-unit id="58ebd9c24b715ba8b7ac6935cfcf38fd" resname="Search a tool">
@@ -2317,10 +2317,10 @@
       <source>No prompt is available on this shop.</source>
       <target>Aucun prompt n'est disponible sur cette boutique.</target>
     </trans-unit>
-    <!-- A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. -->
-    <trans-unit id="3da261436cabc3262a8384b98f37c8dc" resname="A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.">
-      <source>A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.</source>
-      <target>Un prompt est une tâche guidée que vous lancez vous-même depuis le menu de votre assistant. Il ne coûte rien tant que vous ne le choisissez pas, puis il donne à l'assistant les instructions pas à pas pour utiliser les outils. Un prompt publié par un autre module place les mots de ce module dans votre assistant, et c'est pourquoi vous pouvez désactiver chacun ici. Un prompt est aussi retenu là où un groupe des outils qu'il guide est désactivé.</target>
+    <!-- A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only. -->
+    <trans-unit id="622f27317f0adf4166aa4ed5821322c2" resname="A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.">
+      <source>A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.</source>
+      <target>Un prompt est une tâche guidée que vous lancez vous-même depuis le menu de votre assistant. Il ne coûte rien tant que vous ne le choisissez pas, puis il donne à l'assistant les instructions pas à pas pour utiliser les outils. Un prompt publié par un autre module place les mots de ce module dans votre assistant, et c'est pourquoi vous pouvez désactiver chacun ici. Un prompt est aussi retenu là où un groupe des outils qu'il guide est désactivé. Chaque module qui publie des prompts a sa carte : l'interrupteur d'un autre module retient tous ses prompts d'un coup, dans les deux colonnes, et Gérer les prompts n'affiche que ses lignes.</target>
     </trans-unit>
     <!-- Check the shop connection -->
     <trans-unit id="600ac574dbf4e7d18c54e8db5b8f113d" resname="Check the shop connection">
@@ -3611,6 +3611,41 @@
     <trans-unit id="b6c697a32c6365c6b9004024c4a618b8" resname="Compatible modules found: %modules%.">
       <source>Compatible modules found: %modules%.</source>
       <target>Modules compatibles trouvés : %modules%.</target>
+    </trans-unit>
+    <!-- Manage tools -->
+    <trans-unit id="4b95609e0343d4dd26bdfae111128a96" resname="Manage tools">
+      <source>Manage tools</source>
+      <target>Gérer les outils</target>
+    </trans-unit>
+    <!-- Manage prompts -->
+    <trans-unit id="763df731655bc3c8b981a2ee8b8eb6ac" resname="Manage prompts">
+      <source>Manage prompts</source>
+      <target>Gérer les prompts</target>
+    </trans-unit>
+    <!-- All modules -->
+    <trans-unit id="4ba24d91566786f5315acf453418dbb6" resname="All modules">
+      <source>All modules</source>
+      <target>Tous les modules</target>
+    </trans-unit>
+    <!-- Tools available: %count% -->
+    <trans-unit id="4e5ea8ab4f48e6ff85f1eeb02b29aff8" resname="Tools available: %count%">
+      <source>Tools available: %count%</source>
+      <target>Outils disponibles : %count%</target>
+    </trans-unit>
+    <!-- Prompts available: %count% -->
+    <trans-unit id="f7b5e76749c624d6e1464df1212e7a13" resname="Prompts available: %count%">
+      <source>Prompts available: %count%</source>
+      <target>Prompts disponibles : %count%</target>
+    </trans-unit>
+    <!-- Offer the tools of this module -->
+    <trans-unit id="c8dbc2ec1142aadfd8763b6f4ed0ffd9" resname="Offer the tools of this module">
+      <source>Offer the tools of this module</source>
+      <target>Proposer les outils de ce module</target>
+    </trans-unit>
+    <!-- Offer the prompts of this module -->
+    <trans-unit id="1383ec70057b0d9d438ae7896596af69" resname="Offer the prompts of this module">
+      <source>Offer the prompts of this module</source>
+      <target>Proposer les prompts de ce module</target>
     </trans-unit>
     <!-- Account for PrestaShop's MCP server -->
     <trans-unit id="05102b8944a702636fb8f6e038524f5e" resname="Account for PrestaShop&#x27;s MCP server">

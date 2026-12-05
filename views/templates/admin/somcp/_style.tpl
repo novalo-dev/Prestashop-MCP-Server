@@ -627,6 +627,90 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     line-height: 1.5;
 }
 
+/* The modules publishing tools or prompts, one card each, as PrestaShop's
+   MCP server draws its own: the logo, the name and what it publishes, the
+   switch on the right, the button under them. Lower than the cards of the
+   pages, being the head of a list. */
+.nv .nv-cards.somcp-publishers {
+    gap: 16px;
+    margin: 16px 0 24px;
+}
+
+.nv .nv-cards .nv-card.somcp-publisher {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
+    padding: 16px 20px;
+}
+
+/* The module the list is kept to. */
+.nv .nv-cards .nv-card.somcp-publisher.is-active {
+    border-color: #25b9d7;
+    box-shadow: 0 0 0 1px #25b9d7;
+}
+
+.somcp .somcp-publisher-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.somcp .somcp-publisher-head > img,
+.somcp .somcp-publisher-head > i {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.somcp .somcp-publisher-head > i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f3f4;
+    font-size: 18px;
+}
+
+.somcp .somcp-publisher-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.somcp .somcp-publisher-name strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.somcp .somcp-publisher-name small {
+    display: block;
+}
+
+.somcp .somcp-publisher-manage {
+    align-self: flex-start;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* The search of a list and All modules beside it, on one line. */
+.somcp .somcp-list-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+/* The rows of a module switched off on its card keep their own switches,
+   dimmed like those of a group switched off. */
+.somcp tr.somcp-module-off [data-somcp-column] {
+    opacity: .5;
+}
+
 /* Our other modules, under the cards of the pages: the same grid, a card
    standing for a product - its logo, its name, what it does and the way to
    its page on Addons, the buttons level at the foot of every card. The name

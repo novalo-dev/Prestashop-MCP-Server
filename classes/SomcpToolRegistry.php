@@ -47,6 +47,9 @@ class SomcpToolRegistry
     /** @var array<string, SomcpTool> */
     private $tools = [];
 
+    /** @var array<string, string> Folder of the module each tool came from, empty for our own. */
+    private $from = [];
+
     /** @var string Folder of the module currently being called, empty for our own tools. */
     private $registering = '';
 
@@ -169,6 +172,7 @@ class SomcpToolRegistry
         }
 
         $this->tools[$name] = $tool;
+        $this->from[$name] = $this->registering;
 
         return true;
     }
@@ -339,9 +343,22 @@ class SomcpToolRegistry
             return false;
         }
 
-        unset($this->tools[$name]);
+        unset($this->tools[$name], $this->from[$name]);
 
         return true;
+    }
+
+    /**
+     * The folder of the module a tool came from, empty for this module's own
+     * and for a tool not registered.
+     *
+     * @param string $name
+     *
+     * @return string
+     */
+    public function moduleOf(string $name): string
+    {
+        return $this->from[$name] ?? '';
     }
 
     /**
@@ -553,9 +570,10 @@ class SomcpToolRegistry
      * There is one list for the assistants connected over MCP and one for the
      * built-in assistant, which a merchant may want to trust with more.
      *
-     * A tool is offered only when its own switch is on and none of the scopes
-     * it needs is switched off as a whole group: the group switch also holds
-     * back a tool an update adds to it later.
+     * A tool is offered only when its own switch is on, so is the switch of
+     * its module's card, and none of the scopes it needs is switched off as a
+     * whole group: the group and module switches also hold back a tool an
+     * update adds later.
      *
      * @param string $name
      * @param bool $chat true for the built-in assistant
@@ -564,12 +582,25 @@ class SomcpToolRegistry
      */
     public static function isEnabled(string $name, bool $chat = false): bool
     {
-        if (!self::isSwitchedOn($name, $chat)) {
+        if (!self::isSwitchedOn($name, $chat) || self::moduleOff(self::getInstance()->moduleOf($name))) {
             return false;
         }
         $tool = self::getInstance()->get($name);
 
         return $tool === null || !SomcpScope::anyOff($tool->getRequiredScopes(), $chat);
+    }
+
+    /**
+     * Whether the merchant switched off every tool of this module, with the
+     * switch of its card: for both kinds of assistant at once.
+     *
+     * @param string $module folder, empty for this module, which has no such switch
+     *
+     * @return bool
+     */
+    public static function moduleOff(string $module): bool
+    {
+        return $module !== '' && in_array($module, SomcpScope::parse(SomcpConfig::get(SomcpConfig::TOOL_MODULES_OFF)), true);
     }
 
     /**

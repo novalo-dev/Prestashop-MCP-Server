@@ -189,16 +189,21 @@
            switches of both lists with the rest. *}
         <div class="somcp-pane" id="somcp-pane-tools" data-somcp-pane="tools" role="tabpanel"{if $somcp_pane !== 'tools'} hidden{/if}>
             <div class="panel">
-                <div class="panel-heading"><i class="icon-wrench"></i> {l s='Available tools' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_tools_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.' d='Modules.Somcp.Admin'}</span></span></div>
+                <div class="panel-heading"><i class="icon-wrench"></i> {l s='Available tools' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_tools_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.' d='Modules.Somcp.Admin'}</span></span></div>
                 {include file='./_inherit.tpl' field='SOMCP_TOOLS_OFF'}
+                {include file='./_publishers.tpl' cards=$somcp_tool_modules kind='tool'}
                 {if $somcp_tools}
                     {* No name: the search only filters the rows on screen and is
                        never posted with the settings. *}
-                    <div class="form-group nv-mt-s">
+                    <div class="form-group nv-mt-s somcp-list-search">
                         <input type="search" class="form-control fixed-width-xxl" data-somcp-search
                                placeholder="{l s='Search a tool' d='Modules.Somcp.Admin'}"
                                aria-label="{l s='Search a tool' d='Modules.Somcp.Admin'}"
                                data-somcp-none="{l s='No tool matches this search.' d='Modules.Somcp.Admin'}">
+                        {* Shown while a card's button keeps the list to one module. *}
+                        <button type="button" class="btn btn-default" data-somcp-all-modules hidden>
+                            <i class="icon-remove" aria-hidden="true"></i> {l s='All modules' d='Modules.Somcp.Admin'}
+                        </button>
                     </div>
                     {* The list of the charte: a row opens each group, its name in
                        bold, and holds its switches; each tool's name sits above
@@ -235,7 +240,7 @@
                                 {/if}
                             </tr>
                             {foreach from=$group.items item=tool}
-                                <tr data-somcp-row>
+                                <tr data-somcp-row data-somcp-module="{$tool.folder|escape:'html':'UTF-8'}">
                                     <td>
                                         <strong>{$tool.title|escape:'html':'UTF-8'}</strong>{if $tool.writes} <span class="label label-warning">{l s='Changes' d='Modules.Somcp.Admin'}</span>{/if}
                                         <small class="text-muted">{$tool.name|escape:'html':'UTF-8'}</small>
@@ -304,14 +309,19 @@
             </div>
 
             <div class="panel">
-                <div class="panel-heading"><i class="icon-comments"></i> {l s='Available prompts' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_prompts_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.' d='Modules.Somcp.Admin'}</span></span></div>
+                <div class="panel-heading"><i class="icon-comments"></i> {l s='Available prompts' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_prompts_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.' d='Modules.Somcp.Admin'}</span></span></div>
                 {include file='./_inherit.tpl' field='SOMCP_PROMPTS_OFF'}
+                {include file='./_publishers.tpl' cards=$somcp_prompt_modules kind='prompt'}
                 {if $somcp_prompts}
-                    <div class="form-group nv-mt-s">
+                    <div class="form-group nv-mt-s somcp-list-search">
                         <input type="search" class="form-control fixed-width-xxl" data-somcp-search
                                placeholder="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
                                aria-label="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
                                data-somcp-none="{l s='No prompt matches this search.' d='Modules.Somcp.Admin'}">
+                        {* Shown while a card's button keeps the list to one module. *}
+                        <button type="button" class="btn btn-default" data-somcp-all-modules hidden>
+                            <i class="icon-remove" aria-hidden="true"></i> {l s='All modules' d='Modules.Somcp.Admin'}
+                        </button>
                     </div>
                     <table class="table nv-list" data-somcp-grouped>
                         <thead>
@@ -342,7 +352,7 @@
                                 </td>
                             </tr>
                             {foreach from=$group.items item=prompt}
-                                <tr data-somcp-row data-somcp-needs="{$prompt.scopes|escape:'html':'UTF-8'}">
+                                <tr data-somcp-row data-somcp-module="{$prompt.folder|escape:'html':'UTF-8'}" data-somcp-needs="{$prompt.scopes|escape:'html':'UTF-8'}">
                                     <td>
                                         <strong title="{$prompt.description|escape:'html':'UTF-8'}">{$prompt.title|escape:'html':'UTF-8'}</strong>
                                         <small class="text-muted">{$prompt.name|escape:'html':'UTF-8'}</small>

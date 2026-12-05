@@ -227,7 +227,10 @@ checks as the others.
   The shop is never searched on its own: search again after installing or
   updating such a module.
 
-Both follow the same rules ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
+Each module that publishes tools or prompts has a card on the Tools and prompts
+page: how many it publishes, a button that keeps the list to them, and a switch
+that holds them all back at once. Both follow the same rules
+([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
 needs the right the module names for it, such as **Orders › edit**; when it
 names none, **Module Manager › view** for a tool marked read-only, **Module
 Manager › edit** for any other. A tool that asks for no permission of its own

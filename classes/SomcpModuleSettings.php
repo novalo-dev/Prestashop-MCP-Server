@@ -332,11 +332,13 @@ class SomcpModuleSettings
             }
             if ($switch['kind'] === 'prompt') {
                 return 'Prompt ' . $name . ' is ' . (SomcpPromptRegistry::isEnabled($name, $chat) ? 'on' : 'off') . $for . '.'
-                    . (SomcpPromptRegistry::isSwitchedOn($name, $chat) && !SomcpPromptRegistry::isEnabled($name, $chat) ? ' Its own switch is on, but a group it needs is off.' : '');
+                    . (SomcpPromptRegistry::isSwitchedOn($name, $chat) && !SomcpPromptRegistry::isEnabled($name, $chat) ? (SomcpPromptRegistry::moduleOff(SomcpPromptRegistry::getInstance()->moduleOf($name)) ? ' Its own switch is on, but the prompts of its module are switched off on the Tools and prompts page.' : ' Its own switch is on, but a group it needs is off.') : '');
             }
             $line = 'Tool ' . $name . ' is ' . (SomcpToolRegistry::isEnabled($name, $chat) ? 'on' : 'off') . $for . '.';
             if (SomcpToolRegistry::isSwitchedOn($name, $chat) && !SomcpToolRegistry::isEnabled($name, $chat)) {
-                $line .= ' Its own switch is on, but its group is off.';
+                $line .= SomcpToolRegistry::moduleOff(SomcpToolRegistry::getInstance()->moduleOf($name))
+                    ? ' Its own switch is on, but the tools of its module are switched off on the Tools and prompts page.'
+                    : ' Its own switch is on, but its group is off.';
             }
             if (!SomcpToolRegistry::isEnabled($name, $chat)) {
                 $using = [];

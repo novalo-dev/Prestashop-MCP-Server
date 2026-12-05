@@ -150,6 +150,20 @@ class SomcpConfig
 
     /** @var string Scopes switched off for the built-in assistant only. */
     public const SCOPES_OFF_CHAT = 'SOMCP_SCOPES_OFF_CHAT';
+
+    /**
+     * @var string Modules whose tools the merchant switched off, by folder,
+     *             space separated.
+     *
+     * Every tool of the module at once, for both kinds of assistant, the
+     * switch of its card on the Tools and prompts page. Kept apart from the
+     * tool lists for the reason the scopes are: switched back on, each tool
+     * of the module has the switches it had before.
+     */
+    public const TOOL_MODULES_OFF = 'SOMCP_TOOL_MODULES_OFF';
+
+    /** @var string Modules whose prompts the merchant switched off, as above. */
+    public const PROMPT_MODULES_OFF = 'SOMCP_PROMPT_MODULES_OFF';
     public const ADMIN_DIR = 'SOMCP_ADMIN_DIR';
 
     /**
@@ -235,6 +249,8 @@ class SomcpConfig
             self::PROMPTS_OFF_CHAT => '',
             self::SCOPES_OFF => '',
             self::SCOPES_OFF_CHAT => '',
+            self::TOOL_MODULES_OFF => '',
+            self::PROMPT_MODULES_OFF => '',
             self::ADMIN_DIR => '',
             // Left empty on purpose: the value is a secret, and a secret
             // written by seed() would be the same on every shop that installed

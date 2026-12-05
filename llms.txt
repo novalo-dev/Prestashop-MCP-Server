@@ -38,14 +38,16 @@ Key facts:
 - [Requirements](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Requirements): PrestaShop, PHP, HTTPS and URL requirements
 - [Installation](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Installation): upload the zip and open the settings
 - [Configuration](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Configuration): enable the server, copy the address, run the diagnostic
-- [Access and security](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Access-and-security): employees allowed, consent page, allowed return addresses
+- [Who may connect](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Who-may-connect): employees allowed, consent page, allowed return addresses
 - [Connect an assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant): where to paste the address in each assistant, sign-in, code and approval
 - [Employee rights](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Employee-rights): how Team > Permissions limits what an assistant can do
 - [Files](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Files): how a file reaches the shop and comes back from it, through the assistant or the deposit page
-- [Tools and prompts](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Tools-and-prompts): switching tools, groups and prompts on or off
+- [Security log](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Security-log): what the security log records and how long it keeps it
+- [Tools and prompts](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Tools-and-prompts): switching tools, groups and prompts on or off, and finding the compatible modules of the shop
 - [Built-in assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Built%E2%80%90in-assistant): the back office chat, providers, API keys, monthly cap and the team of agents
+- [PrestaShop's MCP server](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/PrestaShop%E2%80%99s-MCP-server): the tools and prompts of this module offered through PrestaShop's own MCP server module
 - [Troubleshooting](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Troubleshooting): common errors and their fixes
-- [Updates and support](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Updates-and-support): update checks and where to ask for help
+- [Updates and support](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Updates-and-support): update checks, and Need help?: where to report a problem and what to put in the message
 
 ## Reference
 

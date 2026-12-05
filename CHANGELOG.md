@@ -514,6 +514,12 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**Adding or changing a custom link of the main menu answers again.** When an
+assistant created or changed a custom link of the Main menu module, the link
+was saved and placed in the menu, but the request stopped on an error before
+the menu was refreshed on the shop and before the assistant got its answer.
+It now ends as it should, the menu refreshed at once.
+
 **The built-in assistant works whatever the name of the shop's tables.**
 PrestaShop's installer proposes a random prefix for the tables of the shop,
 which starts with a digit more than one time in four. On those shops the

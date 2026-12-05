@@ -398,19 +398,21 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
     }
 
     /**
-     * Loads the module's class for its custom links, which only the module
-     * itself requires.
+     * Loads the module's class for its custom links, by building the module.
+     * Its main file requires that class with a plain require: a class loaded
+     * here first stopped PHP on "Cannot declare class" as soon as the module
+     * was built, to empty its cache, and the link was created without an
+     * answer.
      *
      * @return bool whether the class can be called
      */
     protected static function linksClass(): bool
     {
-        $class = _PS_MODULE_DIR_ . SomcpToolListMenuLinks::MODULE . '/ps_menutoplinks.class.php';
-        if (!class_exists('Ps_MenuTopLinks') && is_file($class)) {
-            require_once $class;
+        if (!class_exists('Ps_MenuTopLinks', false)) {
+            Module::getInstanceByName(SomcpToolListMenuLinks::MODULE);
         }
 
-        return class_exists('Ps_MenuTopLinks');
+        return class_exists('Ps_MenuTopLinks', false);
     }
 
     /**

@@ -716,6 +716,40 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     opacity: .5;
 }
 
+/* The name of a group opens it. No tint on its row: the bold name and the
+   caret tell it from the tools, as in a list of the back office. */
+.somcp [data-somcp-head] > td:first-child {
+    cursor: pointer;
+}
+
+.somcp .somcp-group-caret {
+    padding: 0;
+    margin-right: 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+/* A size of its own, so the scope under the name lines up with the name
+   whatever size the back office gives its icons. */
+.somcp .somcp-group-caret .material-icons {
+    width: 18px;
+    font-size: 18px;
+}
+
+.somcp .somcp-group-caret[aria-expanded="false"] .material-icons {
+    transform: rotate(-90deg);
+}
+
+/* The scope under the name, aligned on the name rather than on the caret:
+   the caret's width and its margin. */
+.somcp [data-somcp-head] > td:first-child > small {
+    padding-left: 22px;
+}
+
 /* Our other modules, under the cards of the pages: their title and the line
    under it. */
 .somcp .somcp-modules-head {

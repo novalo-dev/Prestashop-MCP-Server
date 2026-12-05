@@ -997,6 +997,16 @@
       <source>Performance - changes</source>
       <target>Performance - changes</target>
     </trans-unit>
+    <!-- Show or hide the tools of this group -->
+    <trans-unit id="a04db081987b29ba77d7e998cab436a5" resname="Show or hide the tools of this group">
+      <source>Show or hide the tools of this group</source>
+      <target>Show or hide the tools of this group</target>
+    </trans-unit>
+    <!-- Show or hide the prompts of this group -->
+    <trans-unit id="3bdbe9b0473f2c7ab05be67394da4796" resname="Show or hide the prompts of this group">
+      <source>Show or hide the prompts of this group</source>
+      <target>Show or hide the prompts of this group</target>
+    </trans-unit>
     <!-- Always on -->
     <trans-unit id="c65304f1072ff7d3192beb0e3d78a828" resname="Always on">
       <source>Always on</source>

@@ -187,6 +187,14 @@ if (signedIn) {
         if ((await groups.count()) === 0) {
             throw new Error('no group of tools shown before searching');
         }
+        // The groups open folded, and the name of a group opens it.
+        if ((await rows.count()) !== 0) {
+            throw new Error(`the groups opened unfolded, ${await rows.count()} rows shown`);
+        }
+        await groups.first().locator('[data-somcp-head] strong').click();
+        if ((await rows.count()) === 0) {
+            throw new Error('a click on the name of a group did not open it');
+        }
         await searchTools('somcp_ping');
         if ((await rows.count()) !== 1) {
             throw new Error(`searching somcp_ping kept ${await rows.count()} rows`);

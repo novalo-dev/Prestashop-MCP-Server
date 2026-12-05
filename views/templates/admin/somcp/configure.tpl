@@ -212,9 +212,10 @@
                                            data-somcp-none="{l s='No tool matches this search.' d='Modules.Somcp.Admin'}">
                                 </div>
                                 {* The list of the charte: a row opens each group, its name in
-                                   bold, and holds its switches; each tool's name sits above
-                                   its code. A search or a page hides rows, never removes
-                                   them, so the switches of every row are still posted. *}
+                                   bold, and holds its switches; the groups open folded, so a
+                                   module's hundred tools read as a short list. Each tool's name
+                                   sits above its code. A search or a page hides rows, never
+                                   removes them, so the switches of every row are still posted. *}
                                 <table class="table nv-list" data-somcp-grouped>
                                     <thead>
                                     <tr>
@@ -227,7 +228,8 @@
                                         <tbody data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
                                         <tr data-somcp-head>
                                             <td>
-                                                <strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
+                                                <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="false"
+                                                        aria-label="{l s='Show or hide the tools of this group' d='Modules.Somcp.Admin'}"><i class="material-icons" aria-hidden="true">expand_more</i></button><strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
                                                 <small class="text-muted">{$group.scope|escape:'html':'UTF-8'}</small>
                                             </td>
                                             {if $group.switchable}
@@ -337,7 +339,8 @@
                                         <tbody data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
                                         <tr data-somcp-head>
                                             <td>
-                                                <strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
+                                                <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="false"
+                                                        aria-label="{l s='Show or hide the prompts of this group' d='Modules.Somcp.Admin'}"><i class="material-icons" aria-hidden="true">expand_more</i></button><strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
                                                 <small class="text-muted">{$group.scope|escape:'html':'UTF-8'}</small>
                                             </td>
                                             {* No name: these switch the rows below in one go

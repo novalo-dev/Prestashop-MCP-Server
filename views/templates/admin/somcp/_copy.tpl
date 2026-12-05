@@ -413,14 +413,17 @@
             var search = panel ? panel.querySelector('[data-somcp-search]') : null;
             var nothing = panel ? panel.querySelector('[data-somcp-nothing]') : null;
             var groups = Array.prototype.slice.call(table.querySelectorAll('tbody[data-somcp-group]'));
-            // Paged by rows, as a list of the back office is, a group cut by a
-            // page showing its heading again on the next one.
+            // Paged by the lines on screen, as a list of the back office is,
+            // a group cut by a page showing its heading again on the next one.
             var nav = panel ? panel.querySelector('[data-somcp-pager]') : null;
             var size = nav ? parseInt(nav.getAttribute('data-somcp-pager'), 10) || 30 : allRowsOf(table);
             var counter = nav ? nav.querySelector('.somcp-tools-count') : null;
             var range = counter ? counter.getAttribute('data-somcp-range') || '' : '';
             var filtered = counter ? counter.getAttribute('data-somcp-filtered') || '' : '';
             var page = 0;
+            // The groups the merchant opened; every other one shows its
+            // heading only.
+            var opened = {};
             // The module whose rows the window shows, set by the card that
             // opened it.
             var module = null;
@@ -466,7 +469,7 @@
                 });
             };
 
-            var draw = function () {
+            var draw = function (anchor) {
                 // Matched on the text the merchant reads - group, title, name,
                 // publisher - so a search finds what the row says.
                 var query = search ? search.value.trim().toLowerCase() : '';
@@ -485,7 +488,12 @@
                     if (badge) {
                         badge.textContent = mine.length;
                     }
-                    var whole = query !== '' && head.textContent.toLowerCase().indexOf(query) !== -1;
+                    // The group's name and scope only: the caret's icon is a
+                    // word too, which every group would match.
+                    var named = Array.prototype.map.call(head.querySelectorAll('td:first-child strong, td:first-child small'), function (part) {
+                        return part.textContent;
+                    }).join(' ').toLowerCase();
+                    var whole = query !== '' && named.indexOf(query) !== -1;
                     var hits = mine.filter(function (row) {
                         return query === '' || whole || row.textContent.toLowerCase().indexOf(query) !== -1;
                     });
@@ -501,23 +509,56 @@
                     }
                 });
 
-                var pages = Math.max(1, Math.ceil(matched / size));
-                page = Math.min(page, pages - 1);
-                var first = page * size + 1;
-                var last = Math.min((page + 1) * size, matched);
-                var at = 0;
+                // A folded group is one line, its heading; an open one a line
+                // per tool it shows. A search opens every group it finds a
+                // tool in, or the merchant would not see what matched.
+                var lines = [];
                 kept.forEach(function (entry) {
-                    var shown = 0;
-                    entry.rows.forEach(function (row) {
-                        var hit = entry.hits.indexOf(row) !== -1;
-                        var onPage = hit && at >= page * size && at < (page + 1) * size;
-                        if (hit) {
-                            at += 1;
+                    entry.unfolded = query !== '' || opened[entry.group.getAttribute('data-somcp-group')] === true;
+                    if (entry.unfolded) {
+                        entry.hits.forEach(function (row) {
+                            lines.push({ entry: entry, row: row, tools: 1 });
+                        });
+                    } else {
+                        lines.push({ entry: entry, row: null, tools: entry.hits.length });
+                    }
+                });
+                var pages = Math.max(1, Math.ceil(lines.length / size));
+                // The page of the group just opened or folded, so it stays
+                // in front of the merchant who clicked it.
+                if (anchor) {
+                    for (var i = 0; i < lines.length; i++) {
+                        if (lines[i].entry.group === anchor) {
+                            page = Math.floor(i / size);
+                            break;
                         }
-                        row.hidden = !onPage;
-                        shown += onPage ? 1 : 0;
+                    }
+                }
+                page = Math.min(page, pages - 1);
+                var onPage = lines.slice(page * size, (page + 1) * size);
+                // The tools a page holds, those of a folded group included.
+                var first = 1;
+                lines.slice(0, page * size).forEach(function (line) {
+                    first += line.tools;
+                });
+                var last = first - 1;
+                onPage.forEach(function (line) {
+                    last += line.tools;
+                });
+                kept.forEach(function (entry) {
+                    var shown = onPage.filter(function (line) {
+                        return line.entry === entry;
                     });
-                    entry.group.hidden = shown === 0;
+                    entry.rows.forEach(function (row) {
+                        row.hidden = !shown.some(function (line) {
+                            return line.row === row;
+                        });
+                    });
+                    entry.group.hidden = shown.length === 0;
+                    var caret = entry.group.querySelector('[data-somcp-expand]');
+                    if (caret) {
+                        caret.setAttribute('aria-expanded', entry.unfolded ? 'true' : 'false');
+                    }
                 });
 
                 if (nothing) {
@@ -534,15 +575,16 @@
                     }
                     nav.querySelector('[data-somcp-page="-1"]').disabled = page === 0;
                     nav.querySelector('[data-somcp-page="1"]').disabled = page >= pages - 1;
-                    nav.hidden = matched <= size && query === '';
+                    nav.hidden = lines.length <= size && query === '';
                 }
             };
 
             // A card's button opens the window on the rows of its module, from
-            // the first page and without a search.
+            // the first page, without a search and with its groups folded.
             var open = function (card) {
                 module = card.getAttribute('data-somcp-publisher');
                 page = 0;
+                opened = {};
                 if (search) {
                     search.value = '';
                 }
@@ -601,6 +643,23 @@
             }
 
             groups.forEach(function (group) {
+                // The whole name of a group opens it, the caret being the
+                // control a keyboard reaches; its click bubbles up here too.
+                var name = group.querySelector('[data-somcp-head] > td');
+                if (name) {
+                    name.addEventListener('click', function () {
+                        var key = group.getAttribute('data-somcp-group');
+                        var unfold = opened[key] !== true;
+                        // A click during a search leaves the search for the
+                        // whole list, with this group open where it sits.
+                        if (search && search.value.trim() !== '') {
+                            search.value = '';
+                            unfold = true;
+                        }
+                        opened[key] = unfold;
+                        draw(group);
+                    });
+                }
                 group.querySelectorAll('[data-somcp-all]').forEach(function (all) {
                     all.addEventListener('change', function () {
                         cellsOf(group, all.getAttribute('data-somcp-all')).forEach(function (cell) {

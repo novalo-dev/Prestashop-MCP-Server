@@ -77,7 +77,7 @@ The page shows a card for each module that publishes tools, then for each one th
 
 | Item | Path | What it does |
 |---|---|---|
-| Group ① | **Tools and prompts > Available tools > Manage tools > Orders - read** | The row in bold opens the group: its switches hold back every tool under it |
+| Group ① | **Tools and prompts > Available tools > Manage tools > Orders - read** | The groups open folded: click a name in bold to show its tools. The switches of the group hold back every tool under it |
 | Connected assistants ② | **Tools and prompts > Available tools > Manage tools > Connected assistants** | On or off for Claude, ChatGPT... |
 | Built-in assistant ③ | **Tools and prompts > Available tools > Manage tools > Built-in assistant** | On or off for the back office chat |
 

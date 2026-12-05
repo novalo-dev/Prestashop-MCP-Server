@@ -790,6 +790,14 @@ T = {
  "Performances - modifications",
  "Rendimiento - cambios",
  "Leistung - Änderungen"),
+"Show or hide the tools of this group": (
+ "Afficher ou masquer les outils de ce groupe",
+ "Mostrar u ocultar las herramientas de este grupo",
+ "Die Werkzeuge dieser Gruppe ein- oder ausblenden"),
+"Show or hide the prompts of this group": (
+ "Afficher ou masquer les prompts de ce groupe",
+ "Mostrar u ocultar los prompts de este grupo",
+ "Die Prompts dieser Gruppe ein- oder ausblenden"),
 "Always on": (
  "Toujours actif",
  "Siempre activo",

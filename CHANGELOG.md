@@ -427,9 +427,10 @@ switch of the security log sits in the Settings of the Security log page. A
 link to the old page opens Connected assistants.
 
 **The lists of tools and prompts read like a list of the back office.** Every
-group shows its tools, its name in bold with its switches on the same row, a
-tool that changes data marked Changes, and the list is paged thirty rows at a
-time, a group cut by a page showing its heading again. A tool or a prompt of
+group is one row, its name in bold with its switches on the same row, folded
+until a click on its name opens its tools; a search opens the groups it finds.
+A tool that changes data is marked Changes, and the list is paged thirty rows
+at a time, a group cut by a page showing its heading again. A tool or a prompt of
 another module names it as the module manager does, no longer by its technical
 name. The search still filters the list as you type.
 

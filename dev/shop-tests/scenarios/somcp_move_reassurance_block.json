@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the place the demo block already has changes nothing", "arguments": {"id_block": 1, "position": 1}, "expect": "ok", "contains": ["\"changed\": false", "The block is already at that place. Nothing was written."]},
+    {"why": "a place beyond the blocks of the module is refused, naming the range", "arguments": {"id_block": 1, "position": 9}, "expect": "error", "contains": ["Nothing was changed.", "- position: an integer from 1 to 3, the module having 3 blocks"]},
+    {"why": "the place is required, and nothing is written", "arguments": {"id_block": 1}, "expect": "error", "contains": ["Nothing was changed.", "- position: required"]},
+    {"why": "a block that does not exist is refused, pointing to the list", "arguments": {"id_block": 999999, "position": 1}, "expect": "error", "contains": ["Nothing was changed.", "id_block:", "999999", "somcp_list_reassurance_blocks"]}
+  ]
+}

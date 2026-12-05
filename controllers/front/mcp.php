@@ -376,8 +376,9 @@ class SomcpMcpModuleFrontController extends ModuleFrontController
 
         $result = $prompt->render($given);
         if ($result === null) {
-            // Readable when it was registered, so something changed on disk
-            // since. The detail goes to the log, not to the caller.
+            // A file readable when it was registered and changed on disk
+            // since, or a method that failed or wrote nothing a prompt can
+            // be. The detail goes to the log, not to the caller.
             SomcpLogger::log('prompt_unreadable', SomcpLogger::OUTCOME_FAILURE, $name, '', $idEmployee);
 
             return SomcpJsonRpc::error($id, SomcpJsonRpc::INTERNAL_ERROR, 'Prompt unavailable');

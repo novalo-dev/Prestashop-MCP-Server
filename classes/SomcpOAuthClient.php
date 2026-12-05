@@ -395,10 +395,11 @@ class SomcpOAuthClient
      * open to any application that registers.
      *
      * @param string $redirectUri
+     * @param int|null $idShop the shop whose list applies, the current one when null
      *
      * @return bool
      */
-    public static function redirectHostAllowed(string $redirectUri): bool
+    public static function redirectHostAllowed(string $redirectUri, ?int $idShop = null): bool
     {
         $parts = self::readAddress($redirectUri);
         if ($parts === null) {
@@ -412,7 +413,37 @@ class SomcpOAuthClient
             return true;
         }
 
-        return ($parts['scheme'] ?? '') === 'https' && in_array($host, self::allowedHosts(), true);
+        return ($parts['scheme'] ?? '') === 'https' && in_array($host, self::allowedHosts($idShop), true);
+    }
+
+    /**
+     * Whether every return address the client registered is still allowed.
+     *
+     * A host taken off the list ends the connections of the clients that
+     * named it, not only the next ones: the merchant took it off so that this
+     * application holds no access to the shop. Any one of its addresses
+     * counts, since a client may send a code to whichever it registered. A
+     * client without any address cannot have been given a connection
+     * properly, and is refused too.
+     *
+     * @param array<string, mixed> $client
+     * @param int|null $idShop the shop whose list applies, the current one when null
+     *
+     * @return bool
+     */
+    public static function addressesAllowed(array $client, ?int $idShop = null): bool
+    {
+        $registered = is_array($client['redirect_uris'] ?? null) ? $client['redirect_uris'] : [];
+        if ($registered === []) {
+            return false;
+        }
+        foreach ($registered as $uri) {
+            if (!self::redirectHostAllowed((string) $uri, $idShop)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -459,11 +490,13 @@ class SomcpOAuthClient
     }
 
     /**
+     * @param int|null $idShop the shop whose list applies, the current one when null
+     *
      * @return array<int, string>
      */
-    private static function allowedHosts(): array
+    private static function allowedHosts(?int $idShop = null): array
     {
-        $raw = SomcpConfig::get(SomcpConfig::REDIRECT_HOSTS);
+        $raw = SomcpConfig::get(SomcpConfig::REDIRECT_HOSTS, $idShop);
         if (trim($raw) === '') {
             return [];
         }

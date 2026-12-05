@@ -119,10 +119,7 @@ class SomcpToolUpdateThemeSetting
         }
 
         if ($errors !== []) {
-            return SomcpTool::text(
-                "Nothing was changed. Correct these and call again:\n- " . implode("\n- ", array_values(array_unique($errors))),
-                true
-            );
+            return SomcpTool::refused('changed', $errors);
         }
 
         $layouts = (array) $theme->getPageLayouts();

@@ -128,6 +128,9 @@
     var foot;
     var fileInput;
     var fileList;
+    var promptForm;
+    // The prompt picked whose fields wait to be filled in, with their inputs.
+    var filling = null;
     var addMenu;
     var addButton;
     var promptList;
@@ -1533,6 +1536,8 @@
         body = el('div', 'somcp-chat-body');
 
         fileList = el('div', 'somcp-chat-files');
+        promptForm = el('div', 'somcp-prompt-form');
+        promptForm.hidden = true;
         fileInput = el('input');
         fileInput.type = 'file';
         fileInput.multiple = true;
@@ -1648,6 +1653,7 @@
         switchList.hidden = true;
         form.appendChild(addMenu);
         form.appendChild(pickMenu);
+        form.appendChild(promptForm);
         form.appendChild(fileList);
         form.appendChild(input);
         form.appendChild(switchList);
@@ -1726,9 +1732,76 @@
         fileList.hidden = pending.length === 0;
     }
 
+    // A prompt with fields opens them above the message instead of leaving at
+    // once: the employee fills them in and sends, and the values reach the
+    // guide as they do from any other assistant.
+    function choosePrompt(prompt) {
+        filling = { prompt: prompt, inputs: {} };
+        promptForm.innerHTML = '';
+        var head = el('div', 'somcp-prompt-form-head');
+        head.appendChild(icon(prompt.icon, 16));
+        head.appendChild(el('b', '', prompt.title));
+        var drop = iconButton('close', text.dropPrompt);
+        drop.addEventListener('click', function () {
+            dropPrompt();
+            input.focus();
+        });
+        head.appendChild(drop);
+        promptForm.appendChild(head);
+        var first = null;
+        prompt.arguments.forEach(function (argument, index) {
+            var field = el('input');
+            field.type = 'text';
+            field.id = 'somcp-prompt-field-' + index;
+            field.required = !!argument.required;
+            field.maxLength = 2000;
+            var label = el('label', '', argument.description || argument.name);
+            label.htmlFor = field.id;
+            if (!argument.required) {
+                label.appendChild(el('small', '', ' ' + text.optional));
+            }
+            promptForm.appendChild(label);
+            promptForm.appendChild(field);
+            filling.inputs[argument.name] = field;
+            first = first || field;
+        });
+        promptForm.hidden = false;
+        if (first) {
+            first.focus();
+        }
+    }
+
+    function dropPrompt() {
+        filling = null;
+        promptForm.innerHTML = '';
+        promptForm.hidden = true;
+    }
+
     // Sends what is in the field, with the files waiting. Given a prompt, its
     // guide goes with the message, and its title stands for an empty field.
     function submit(prompt) {
+        if (prompt && prompt.arguments && prompt.arguments.length) {
+            choosePrompt(prompt);
+            return;
+        }
+        var values = null;
+        if (!prompt && filling) {
+            var missing = null;
+            values = {};
+            Object.keys(filling.inputs).forEach(function (name) {
+                var field = filling.inputs[name];
+                values[name] = field.value.trim();
+                if (field.required && !values[name] && !missing) {
+                    missing = field;
+                }
+            });
+            // Enter in the message does not go through the form's own check.
+            if (missing) {
+                missing.reportValidity();
+                return;
+            }
+            prompt = filling.prompt;
+        }
         var message = input.value.trim();
         if (prompt) {
             message = message || prompt.title;
@@ -1762,6 +1835,10 @@
         var data = switchData(choice({ text: message, files: files }));
         if (prompt) {
             data.prompt = prompt.name;
+        }
+        if (values) {
+            data.prompt_args = JSON.stringify(values);
+            dropPrompt();
         }
         if (state.view.thread_id) {
             data.thread_id = state.view.thread_id;
@@ -1822,6 +1899,31 @@
         }
     }
 
+    // The spark of the chat's title, as the icon of the button that opens it.
+    // Its two stars leave blank room in their 24 by 24 box, more on the left,
+    // which pushed the word off the middle of the button: the box is cut to
+    // the drawing, stroke included, so the padding and the gap of the button
+    // are the only room around it.
+    function buttonIcon() {
+        var svg = icon('spark', 18);
+        svg.setAttribute('viewBox', '3.95 2.1 19.4 19.4');
+        return svg;
+    }
+
+    // The chat opens over the page. Any other control of the header - the
+    // account, the notifications, the quick access, the search, the menu -
+    // asks for that room: a click on it closes the chat first. Listened to
+    // before the control itself, which may stop the click there.
+    function giveWayToHeader(event) {
+        var target = event.target;
+        if (!panel || panel.hidden || !(target instanceof Element)
+            || target.closest('#somcp-chat-button, #somcp-chat')
+            || !target.closest('#header_infos')) {
+            return;
+        }
+        toggle();
+    }
+
     // The button is printed by the server through the displayBackOfficeTop
     // hook, at the end of the header bar. It is moved right after "View my
     // shop", or after the shop list that replaces it on a multistore shop.
@@ -1850,6 +1952,10 @@
             } else if (holder && before && before.parentNode) {
                 before.parentNode.insertBefore(holder, before);
             }
+            var holderIcon = button.querySelector('.somcp-chat-icon');
+            if (holderIcon && !holderIcon.firstChild) {
+                holderIcon.appendChild(buttonIcon());
+            }
             button.setAttribute('aria-expanded', 'false');
             button.addEventListener('click', function (event) {
                 event.preventDefault();
@@ -1867,13 +1973,15 @@
         button.title = text.open;
         button.setAttribute('aria-label', text.open);
         button.setAttribute('aria-expanded', 'false');
-        button.appendChild(el('i', 'material-icons', 'forum'));
+        button.appendChild(buttonIcon());
         button.addEventListener('click', toggle);
         document.body.appendChild(button);
         if (wasOpen()) {
             toggle(null, true);
         }
     }
+
+    document.addEventListener('click', giveWayToHeader, true);
 
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', placeButton);

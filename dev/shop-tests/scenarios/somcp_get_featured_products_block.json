@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the featured products block of the demo shop: the module enabled, the Home category, not random (the number of products is 8 up to PrestaShop 9.0 and 4 from 9.1, so only its presence is checked)", "arguments": {}, "expect": "ok", "contains": ["\"module_active\": true", "\"products_to_display\": ", "\"id_category\": 2", "\"category_found\": true", "\"random\": false", "Change it with somcp_update_featured_products_block."]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

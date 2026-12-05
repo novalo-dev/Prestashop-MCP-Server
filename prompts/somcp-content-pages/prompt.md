@@ -15,6 +15,7 @@ hidden or moved at any time.
 - `somcp_create_cms_category`
 - `somcp_update_cms_category`
 - `somcp_delete_cms_page`
+- `somcp_delete_cms_category`
 
 ## Know which shop you are in
 
@@ -109,6 +110,23 @@ undone.
   first with `somcp_update_order_settings` (`terms_id_cms`).
 - Pass on the `warning`: a footer link block that still lists the page is
   changed in **Design > Link List**.
+
+## Deleting a page category
+
+`somcp_delete_cms_category` deletes one page category, by its
+`id_cms_category`, and cannot be undone. PrestaShop deletes with it every
+category under it and every page they hold.
+
+- Read it with `somcp_get_cms_category` and its pages with
+  `somcp_list_cms_pages` first, then name the category and **every page and
+  category that goes with it** to the merchant, and wait for their yes before
+  calling. When they want to keep the pages, move them to another category
+  with `somcp_update_cms_page` (`id_cms_category`) first; when they only want
+  it off the storefront, hide it with `somcp_update_cms_category`
+  (`active: false`) instead.
+- **Home** (1) cannot be deleted, and a category holding the page customers
+  accept at checkout is refused.
+- Pass on `deleted_pages`, `deleted_categories` and the `warning`.
 
 ## What the fields mean
 

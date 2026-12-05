@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the name is required, naming the tool that lists the themes, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "name: required - find it with somcp_get_theme"]},
+    {"why": "a theme the shop does not have is unknown, naming the tool that lists them", "arguments": {"name": "x"}, "expect": "error", "contains": ["name: no theme of this shop has the name x - find it with somcp_get_theme"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"name": "x", "force": true}, "expect": "error", "contains": ["- force: not a field of this tool", "- name: no theme of this shop"]}
+  ]
+}

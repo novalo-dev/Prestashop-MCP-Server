@@ -16,6 +16,637 @@ are:
 
 ## Unreleased
 
+## 2.1.1 - 2026-12-05
+
+### Added
+
+**Use the tools and prompts from PrestaShop's MCP server.** When the official
+MCP server of PrestaShop (ps_mcp_server) is installed, O'So MCP Server gives
+it six tools, the compact list, whose search and two runners reach every other
+tool, and its fourteen prompts. They act as the back office account chosen in
+Connected assistants > Settings > Account for PrestaShop's MCP server, the
+first account of the shop until another is chosen, with its rights; None
+refuses them. A tool or a prompt switched off here for connected assistants is
+refused there as well, and a file comes as an address to fetch, since that
+server passes text only. On that server's page the six tools sit in one block,
+Compact mode, each with a one-line description: the rest of what the assistant
+needs to use them is in the description of their input, which the page does
+not show.
+
+**A card for each module on the Tools and prompts page.** The page shows the
+modules that publish tools, and those that publish prompts, one card each, as
+PrestaShop's MCP server does: its logo, its name, how many it publishes and
+Manage tools, or Manage prompts, which opens its list in a window, with its
+search and a Save button. The long lists no longer fill the page. The switch
+of another module's card holds back all its tools, or all its prompts, at
+once, for both kinds of assistant; switched back on, each gets its own
+switches back. O'So MCP Server's own tools keep their group switches.
+
+**Our other modules.** Under the cards of the settings page, the publisher's
+other modules this shop does not have yet, one a line as in PrestaShop's
+module manager: the logo, then the name, the versions of PrestaShop it takes
+and what it does, then Ask a question and See on Addons one above the other.
+A longer description ends with an ellipsis after three lines, the whole text
+showing on hover. The list comes from novalo.fr, once a day at most, and is
+not shown while Check for new versions is off.
+
+**Write the security log in PrestaShop's logs too.** A switch in the settings
+of the Security log page sends each event to Advanced Parameters > Logs as
+well, with its result and the employee, never the detail of the line nor an
+IP address: PrestaShop never empties those logs. Off by default.
+
+**Tools and prompts declared with PHP attributes.** A module that declares its
+tools with the `#[PsMcpTool]` PHP attribute, or its prompts with
+`#[PsMcpPrompt]`, now publishes them here, without changing a line: on
+PrestaShop 8 as on 9. The shop is searched for such modules only when you
+click Find compatible modules, in the Settings of the Tools and prompts page,
+which then names them: a module installed or updated later shows after a new
+search, and none reaches your assistants before you have seen it. They carry
+the module's name like the others and have
+their switch in the settings, and follow the same rules as what a module
+publishes through the hook: the permission and the back office right the
+module names for each, or, when it names none, the groups Module tools - read
+and Module tools - changes and the Modules page. They can do all the hook
+does: take files from the assistant and hand files back, show their titles and
+scopes in the merchant's language, from either of PrestaShop's translation
+systems, and work on the shop and for the employee of the call. Their
+parameters reach the assistant with their descriptions, allowed values and
+defaults. A module that also uses O'So MCP Server's hook is read through the
+hook alone, so the tools it declares for another server never show up here.
+The others are read as PrestaShop's MCP server reads them: a module whose
+isMcpCompliant() comes from a parent class or a trait, and a tool declared on a
+static method or on a class another one extends, are read too.
+
+**Change the pages a module is hidden on.** The new tool
+somcp_update_module_exceptions does what the Exceptions of a module's row do
+on Design > Positions: an assistant can now keep the slider on the home page
+only, or hide a block from the checkout, for this shop only.
+
+**Hook a module.** The new tool somcp_hook_module does what Transplant a
+module does on Design > Positions: an assistant can now show a module's block
+at another place of the storefront, for this shop only, last of that place and
+hidden on the pages given, and put back a block taken off.
+
+**Unhook a module.** The new tool somcp_unhook_module does what Unhook does
+on a module's row of Design > Positions: an assistant can now take a block off
+one place of the storefront, for example the banner of the home page, for
+this shop only. The module stays installed and enabled.
+
+**Move a module in a hook.** The new tool somcp_move_module_position does what
+dragging a module within a hook does on Design > Positions: an assistant can
+now put the slider above or below the featured products of the home page, or
+reorder any other place of the storefront, and answers the new order.
+
+**List the module positions.** The new tool somcp_list_module_positions reads
+Design > Positions: each place of the storefront pages with the modules shown
+there, in their order, and the pages each module is hidden on. An assistant
+can now tell the merchant why a block shows where it does, by module or by
+part of the hook name.
+
+**List the shops.** The new tool somcp_list_shops lists the shop groups and
+shops of Advanced Parameters > Multistore that the connected employee may
+manage, with their root category, theme and storefront address, the one the
+connection reaches marked current. The shop of a menu entry is now found
+there, by its identifier, rather than in the text of the connection test.
+
+**Change the newsletter settings.** The new tool
+somcp_update_newsletter_settings does what Save does on the Settings panel of
+the Newsletter subscription module: an assistant can now switch the
+verification and confirmation e-mails, change or remove the welcome voucher
+code and write the conditions shown under the button, per language, without
+the back office. A code no cart rule of the shop has is written with a
+warning, since the welcome e-mail would send a voucher that does not work.
+
+**Read the newsletter settings.** The new tool somcp_get_newsletter_settings
+reads the Settings panel of the Newsletter subscription module, the
+newsletter block of the footer: the verification and confirmation e-mails,
+the welcome voucher code - and whether a cart rule of the shop really has
+that code - and the conditions shown under the button, without the back
+office. The subscribers are never read.
+
+**Reorder the footer link blocks.** The new tool somcp_move_link_block does
+what the drag and drop of a hook's table does on Design > Link List: an
+assistant can now change the order of the footer link columns without the
+back office.
+
+**Delete a footer link block.** The new tool somcp_delete_link_block does
+what Delete does on a row of Design > Link List: an assistant can now remove
+a block of footer links without the back office. A block other shops still
+show is only removed from the shop the assistant is connected to.
+
+**Change a footer link block.** The new tool somcp_update_link_block does
+what Edit then Save do on Design > Link List: an assistant can now rename a
+block of footer links, move it to another hook, or change the pages,
+categories and custom links it lists, without the back office. What is left
+out of the call is kept, and a block read with somcp_list_link_blocks can be
+given back as it is.
+
+**Add a footer link block.** The new tool somcp_create_link_block does what
+New block then Save do on Design > Link List: an assistant setting up a shop
+can now add a block of links to the footer - its name in each language, the
+hook it shows on, the content pages, product pages, static pages, categories
+and custom links it lists - without the back office.
+
+**Change the specials block.** The new tool somcp_update_specials_block does
+what Save does on the Specials block module: an assistant can now change how
+many of the products on sale the home page block shows, without the back
+office.
+
+**Read the specials block.** The new tool somcp_get_specials_block reads the
+Specials block module, the products on sale Classic and Hummingbird show on
+the home page: an assistant can now say how many products the block shows,
+and whether the module is enabled, without the back office.
+
+**Change the top-sellers block.** The new tool
+somcp_update_top_sellers_block does what Save does on the Top-sellers block
+module: an assistant can now change how many of the best-selling products the
+home page block shows, without the back office.
+
+**Read the top-sellers block.** The new tool somcp_get_top_sellers_block
+reads the Top-sellers block module, the best-selling products Classic and
+Hummingbird show on the home page: an assistant can now say how many products
+the block shows, and whether the module is enabled, without the back office.
+
+**Change the new products block.** The new tool
+somcp_update_new_products_block does what Save does on the New products block
+module: an assistant can now change how many of the latest products the home
+page block shows, without the back office. The number of days a product
+counts as new stays with the product settings, where it is already changed.
+
+**Read the new products block.** The new tool somcp_get_new_products_block
+reads the New products block module, the latest products Classic and
+Hummingbird show on the home page: an assistant can now say how many products
+the block shows and for how many days a product counts as new, without the
+back office.
+
+**Change the featured products block.** The new tool
+somcp_update_featured_products_block does what Save does on the Featured
+products module: an assistant can now change how many products the home page
+block shows, the category they come from and whether they come in a random
+order, without the back office. A category that does not exist in the shop
+is refused, where the module would leave the block empty.
+
+**Read the featured products block.** The new tool
+somcp_get_featured_products_block reads the Featured products module, the
+products Classic and Hummingbird show on the home page: an assistant can now
+say how many products the block shows, from which category, and whether in a
+random order, without the back office. It also tells when that category no
+longer exists in the shop, which leaves the block empty.
+
+**Change a reassurance block.** The new tool somcp_update_reassurance_block
+does what Edit then save do on a block of the Customer Reassurance module: an
+assistant can now change the picture, the title, the description or the link
+of a block of the product and cart pages, without the back office. What it
+does not give keeps its value, and a picture the block no longer uses is
+removed from the shop, which the module itself leaves behind.
+
+**Add a reassurance block.** The new tool somcp_create_reassurance_block
+does what the form of a new block of the Customer Reassurance module does: an
+assistant can now write the shop's own promises (free delivery, returns,
+secure payment) on the product and cart pages, with an icon of the module or
+the merchant's own picture and a link to a page or an address, without the
+back office. The block is added hidden until the merchant shows it.
+
+**Move a reassurance block.** The new tool somcp_move_reassurance_block
+does what the drag and drop of the Position column does on the blocks of the
+Customer Reassurance module: an assistant can now change the order of the
+blocks of the product and cart pages, without the back office. Asking for the
+place a block already has changes nothing.
+
+**Delete a reassurance block.** The new tool
+somcp_delete_reassurance_block does what Delete does on a block of the
+Customer Reassurance module: an assistant can now remove a block of the
+product and cart pages, with its texts and its uploaded picture, without the
+back office. It asks the merchant first, since a deleted block cannot be
+brought back.
+
+**Show or hide a reassurance block.** The new tool
+somcp_set_reassurance_block_active does what the Activated / Deactivated
+switch of a block of the Customer Reassurance module does: an assistant can
+now hide a block of the product and cart pages or show it again, without the
+back office. Asking twice for the same state changes nothing.
+
+**Change where the reassurance blocks show.** The new tool
+somcp_update_reassurance_settings does what the Display and Appearance tabs
+of the Customer Reassurance module do: an assistant can now place the blocks
+above or below the header or the footer, show them on the product and cart
+pages or not, and change their icon and text colours, without the back
+office. Only the fields given change.
+
+**List the reassurance blocks.** The new tool somcp_list_reassurance_blocks
+reads the Customer Reassurance module as its configuration page shows it: an
+assistant can now see the blocks shown on the product and cart pages, with
+their title, description, redirection, icon or uploaded picture and whether
+they are activated, along with the positions of the Display tab and the
+colours of the Appearance tab.
+
+**Move a home page slide.** The new tool somcp_move_slide does what the drag
+and drop of the Slides list of the Image slider module does: an assistant can
+now change the order the home page carousel shows its slides in, without the
+back office. The other slides move to make room, and the new order is given
+back.
+
+**Change a home page slide.** The new tool somcp_update_slide does what Edit
+then Save do on a row of the Slides list of the Image slider module: an
+assistant can now change the picture of a slide, its title, target address,
+caption and description, in one language or all of them, without the back
+office. What is not given keeps its value, and a picture a slide no longer
+shows is removed from the shop when no other slide uses it, where the module
+itself leaves it on the disk.
+
+**Add a home page slide.** The new tool somcp_create_slide does what Add new
+then Save do on the configuration page of the Image slider module: an
+assistant can now put the merchant's own picture, with its title, target
+address, caption and description in each language, at the end of the home
+page carousel without the back office. The slide is added hidden, as Add new
+shows it, unless the assistant is asked to show it straight away; a JPEG, PNG
+or GIF picture is taken, and a call refused for any reason adds nothing.
+
+**Delete a home page slide.** The new tool somcp_delete_slide does what Delete
+does on a row of the Slides list of the Image slider module: an assistant can
+now remove a slide from the home page carousel for good, its texts and the
+pictures that were uploaded for it, without the back office; the slides after
+it move up one place. A slide another shop shows too is left alone, since
+deleting it would remove it from that shop as well.
+
+**Enable or disable a home page slide.** The new tool somcp_set_slide_active
+does what the status button of the Slides list of the Image slider module
+does: an assistant can now take a slide off the home page, or put it back,
+without the back office and without deleting it. Nothing else of the slide is
+written, and a slide another shop shows too is said to change there as well.
+
+**Change the home page slider settings.** The new tool
+somcp_update_slider_settings does what Save does in the Settings panel of the
+Image slider module: an assistant can now change the speed of the carousel at
+the top of the home page, whether it pauses under the mouse and whether it
+starts again after the last slide, without the back office. Only the settings
+given are written, for the shop the assistant is connected to.
+
+**List the link blocks.** The new tool somcp_list_link_blocks lists the link
+blocks of Design > Link List, the footer links of the Classic and Hummingbird
+themes: each block with its name, hook, position and what it links to - CMS
+pages, product pages, static pages, categories and custom links. A page or
+category that no longer exists is answered as missing, so the merchant still
+sees what the block names: the storefront leaves a missing CMS page out, while
+a deleted category prints a dead link. When a deleted content page is still
+listed in a link block, the assistant is now told it can read the block with
+this tool. Thanks to @RanaKhan77, whose first contribution this is.
+
+**Read the home page slider.** The new tool somcp_list_slides reads the Image
+slider module, the carousel Classic and Hummingbird show at the top of the
+home page, as its configuration page shows it: an assistant can now see its
+settings and every slide, with its picture itself, title, where a click on it
+goes, caption, description, position and status, in each language.
+
+**Change the home page banner.** The new tool somcp_update_banner does what
+Save does on the configuration page of the Banner module: an assistant can now
+replace the picture of the home page, where a click on it goes and its
+description, in each language, without the back office. A picture still shown
+in another language is kept, where the module would delete it, and the
+picture the module installs is never removed.
+
+**Read the home page banner.** The new tool somcp_get_banner reads the Banner
+module, the picture with a link Classic and Hummingbird show on the home page,
+as its configuration page shows it: an assistant can now see the picture
+itself, where a click on it goes and its description, in each language.
+
+**Change the social media links.** The new tool somcp_update_social_links
+does what Save does on the configuration page of the Social media follow
+links module, for the networks given only: an assistant can now point the
+footer to the merchant's pages, in each language, without the back office.
+Each address is checked as the module checks it, and an empty one hides the
+network in that language.
+
+**Change the custom text block.** The new tool somcp_update_custom_text does
+what Save does on the configuration page of the Custom text block module: an
+assistant can now replace the free text of the home page, in each language,
+without the back office. The text is cleaned as a page content is, the other
+languages keep theirs, and the shop default language is never left empty.
+
+**Read the social media links.** The new tool somcp_get_social_links reads
+the addresses of the Social media follow links module, the network icons
+Classic and Hummingbird show in the footer, as its configuration page shows
+them: an assistant can now tell which networks the shop points to, in each
+language. The networks are those of the installed module, TikTok and Discord
+included when it offers them.
+
+**Read the custom text block.** The new tool somcp_get_custom_text reads the
+Text block of the Custom text block module, the free text Classic and
+Hummingbird show on the home page, as its configuration page shows it: an
+assistant can now see what the home page says there, in each language, and
+which languages have no text yet.
+
+**Delete a child theme.** The new tool somcp_delete_theme does what the
+delete button then Yes does on the card of a theme in Design > Theme & Logo,
+for a child of Classic or Hummingbird that no shop uses: a child theme made
+from an assistant can now be removed the same way, stylesheet included.
+Classic, Hummingbird, any other theme and a theme any shop of the
+installation uses are refused, which the back office does not check on a
+multistore installation.
+
+**Change the stylesheet of a child theme.** The new tool
+somcp_update_theme_css writes the stylesheet custom.css of a child of Classic
+or Hummingbird, the one the storefront loads over the parent's styles and the
+back office only reaches by FTP: how the shop looks can now be changed from an
+assistant. The whole file is given each time, the version it replaces is kept
+and one call puts it back. Imports and addresses outside the theme are
+refused, and no other file or theme is ever written.
+
+**Use a theme.** The new tool somcp_use_theme does what Use this theme then
+Yes does on a card of Design > Theme & Logo, for Classic, Hummingbird and
+their child themes: the child theme an assistant made can now be put in place
+without going to the back office. The modules, hooks and image sizes of the
+theme are applied as the back office applies them, and the answer says when
+the thumbnails need to be regenerated. Other themes stay with the back office.
+
+**Read the stylesheet of a child theme.** The new tool somcp_get_theme_css
+reads the stylesheet custom.css of a child of Classic or Hummingbird, the one
+the storefront loads over the theme's own and the back office only reaches by
+FTP: its content, its size, whether a previous version is kept and which shops
+use the theme. The stylesheet of any other theme is never read.
+
+**Create a child theme.** The new tool somcp_create_child_theme makes a child
+of Classic or Hummingbird, the step the tab Advanced Customization of
+Design > Theme & Logo explains how to do by hand. The child takes every
+template, image and script of its parent and has a stylesheet of its own,
+loaded over the parent's, so the look of the shop can change without touching
+the parent. The child is created, not put in place: the shop keeps its theme
+until you choose otherwise. Other themes are never written.
+
+**Delete a CMS page category.** The new tool somcp_delete_cms_category does
+what Delete does on a row of the list Categories of Design > Pages. PrestaShop
+deletes with the category every category under it and every page they hold:
+the assistant names them before asking for a yes, and the answer lists them.
+Home cannot be deleted, and a category holding the page customers accept at
+checkout is refused, as the deletion of a page refuses it. To keep its pages,
+move them to another category first; to take it off the storefront only, hide
+it instead.
+
+### Changed
+
+**Other modules' tools and prompts wait for Find compatible modules.** A
+module that publishes tools or prompts through O'So MCP Server's hooks used to
+be offered as soon as it was installed. It is now offered once Find compatible
+modules, in the Settings of the Tools and prompts page, has found it, like a
+module using PHP attributes: after this update, click it once to offer again
+the tools and prompts of the modules you already have. Diagnostic & Help has a
+line for it, Compatible modules, which names the modules found and the date of
+the search, and warns about each module installed or updated since, with a
+link to the button. A module that does not run on your version of PrestaShop
+is left out, ours as any other, and named beside the button: one whose
+versions do not cover the shop's, and one using the PHP attributes below
+PrestaShop 8.2, the first version PrestaShop's MCP server installs on.
+
+**Need help? replaces Share your feedback.** At the end of Help and updates,
+the panel now gathers the ways to an answer, as in the other modules of the
+publisher: Report a problem or an idea, the documentation of the version you
+have installed and the source code, what to say for a quick answer, a
+reminder that messages on GitHub are public, and a line to copy into your
+message with the versions of the module, of PrestaShop and of PHP.
+
+**The pages of the module look like PrestaShop's own module pages.** The head
+of the page is white over the grey of the back office, on PrestaShop 8 as on
+9: the name, O'So MCP Server for PrestaShop in your language, written in
+capitals, with the description of the module right under it. On PrestaShop 9
+the title was the name of the menu item, MCP server. The Help button is gone:
+it led to PrestaShop's documentation of a page it does not have. Support us
+stays at the top right, and the button at the end of each page, back to the
+cards, is now called Menu.
+
+**The module asks novalo.fr, not GitHub.** The latest version, the
+contributors and their pictures are read from api1.novalo.fr, which reads
+GitHub for every shop at once, and the links to the sponsor page, the source,
+the issues and the download of a release go through it. Nothing changes for
+you: once a day at most, only while the settings are open, and nothing at
+all with Check for new versions off.
+
+**Each page holds its own settings.** Access and security is no longer a page:
+who may connect an assistant, the consent page, the token lifetimes and the
+return addresses are the Settings of the Connected assistants page, and the
+switch of the security log sits in the Settings of the Security log page. A
+link to the old page opens Connected assistants.
+
+**The lists of tools and prompts read like a list of the back office.** Every
+group is one row, its name in bold with its switches on the same row, folded
+until a click on its name opens its tools; a search opens the groups it finds.
+A tool that changes data is marked Changes, and the list is paged thirty rows
+at a time, a group cut by a page showing its heading again. A tool or a prompt of
+another module names it as the module manager does, no longer by its technical
+name. The search still filters the list as you type.
+
+**A module's tool that asks for no permission of its own can be switched off
+with the others.** Such a tool used to sit in the Connection group, which is
+always on, and the consent screen never asked about it. It now sits in Module
+tools - read or Module tools - changes, groups the merchant can switch off and
+that the consent screen asks about. An assistant connected before uses it again
+once the merchant connects it anew and accepts that group.
+
+**A module's tool that names no right of the back office needs the Modules
+page.** Such a tool used to be open to every employee who could connect an
+assistant, one that changes data included. An employee now needs Modules >
+view for a tool the module marked read-only, and Modules > edit for any other.
+
+**The favicon of the shop is changed from an assistant.** somcp_update_logos
+now takes the Favicon of Design > Theme & Logo too, as an .ico file given by
+address or deposited, and writes it as Save does there; any other file is
+refused with the words of the screen. Every other picture of the shop still
+refuses an .ico file.
+
+**The Assistant button in blue, and a chat made for the phone.** The button
+of the header that opens the built-in assistant was orange with a chat
+bubble. It is now a soft blue with the spark of the chat's title, smaller
+than before so it no longer stands taller than the icons of the bar, solid
+blue while the chat is open, and only its icon, centred, on a phone. On
+PrestaShop 8 with PrestaShop Edition Basic its words came out grey: no other
+module can restyle it any more. On a phone the chat now opens full screen,
+without the enlarge button, instead of a window with margins. A click on any
+other control of the header (the account, the notifications, the quick
+access, the search, the menu) now closes the chat to make room, on a
+computer as on a phone.
+
+**The stylesheet of a child theme read and given back whole.** An assistant
+that read the stylesheet of a child theme with somcp_get_theme_css, then gave
+the answer back to somcp_update_theme_css with its rules changed, was refused
+on the theme and five figures of the read and had to rebuild the call by
+hand. The whole answer is now taken: the rules are written, and the rest is
+accepted as long as it is what the shop holds, as the other changes of the
+storefront already do.
+
+**A main menu custom link read in one language is given back as it is.**
+somcp_update_menu_link and somcp_add_menu_link now take language as the
+language a plain label and address are written in, as the page, banner and
+slide tools do. A link read in French with somcp_list_menu_links and given
+back with its language used to be refused on a shop with several languages,
+asking for one text per language; it is now written in that language only,
+and the answer comes in it too.
+
+**A refused main menu entry says nothing was created.** When
+somcp_add_menu_link cannot add an entry, its answer now says nothing was
+created, as every tool that creates, instead of nothing was changed, so an
+assistant no longer looks for an entry to change. The refusals of the menu
+links, the page layouts and the order documents are now all written by the
+same rule, and the same problem is never listed twice.
+
+**The module list and the best sellers say how many items the page holds.**
+somcp_list_modules and somcp_list_best_sellers now answer returned beside the
+total, as every other list read page by page, so an assistant knows when it
+has read the last page.
+
+**The page list and the SEO audits of the pages and brands answer count.**
+somcp_list_cms_pages, somcp_audit_cms_seo and somcp_audit_brand_seo now name
+the number of items they return count instead of total_count, as every other
+list read whole, so an assistant no longer looks for a next page these tools
+do not have.
+
+**List the modules of one category.** somcp_list_modules takes the Category
+filter of Modules > Module Manager (Administration, Payment, Theme modules,
+Other...), and every module tool now gives the category of each module, read
+from the shop as the screen files it.
+
+**See the modules still to configure.** The module list now shows the message
+of each module still to configure, as the tab Alerts of Modules > Module
+Manager does (a payment module waiting for its details, for example), and can
+list those modules only. Every module tool gives the same message.
+
+**A page of SEO & URLs read can be given back as it is.** An assistant that
+read the pages of Shop Parameters > Traffic & SEO and gave one back to change
+its texts was refused, and on a shop with several languages its texts too:
+each page now carries the language of its texts, its page name and address
+are taken as read, and only what changed is written.
+
+**The theme read names the parent of every theme.** somcp_get_theme gave the
+parent theme only for the theme in use: it now gives it for every installed
+theme too, so a child theme is told apart from the others in the list.
+
+**The built-in assistant runs on Neuron AI 4.1.29.** Nothing changes in how
+you use it.
+
+**Compact mode finds the right tool more often.** A request written as a
+sentence, or with an action and an object, now puts the tool it names first
+more often. The tools and the checks on every call are unchanged.
+
+**An assistant that cancels a paid order is told nothing was refunded.** As on
+the order page, moving a paid order to Canceled or Refunded only changes its
+status. somcp_set_order_status now says so in its answer and names the tools
+that do refund, so the assistant does not report the customer paid back and
+can go on with the refund.
+
+### Security
+
+**Narrowing who may connect ends the connections it no longer allows.** Taking
+a host off Connected assistants > Settings > Only allow these return
+addresses, or leaving a profile out of Employees allowed to connect an
+assistant, used to stop new connections only: the assistants already
+connected kept working. Those connections now end when you save, and leave the
+list of Connected assistants; one that slips through ends at its next call.
+Allowing the host or the profile again does not bring them back: the assistant
+connects again. Assistants on your own computer are not affected by the list
+of hosts.
+
+### Fixed
+
+**The Built-in assistant page shows the assistants the chat uses, multistore
+off.** A shop that added its assistants for all shops, or for a group, then
+turned multistore off, kept chatting with them while the page said there was
+no assistant: they could be neither changed nor removed. The page now lists
+them, and what you change there applies to them.
+
+**A stock change made by a connected assistant appears in Stock > Movements.**
+A quantity changed with somcp_set_stock_quantity, or given to
+somcp_create_product or somcp_update_product, by an assistant connected over
+MCP changed the stock but left no movement, and the quantity given to a
+product left its physical quantity behind. Each change now records the
+movement of the employee who connected the assistant, as one typed in the
+back office, and the physical quantity follows.
+
+**Changing a product on one shop of a multistore leaves the others alone.**
+somcp_update_product saved the whole product: the row the shops share took
+the price, status and visibility of the shop the assistant works on, even
+when the call changed something else, such as a reference. Only the fields
+of the call are written now.
+
+**The security log keeps its lines thirty days, not longer.** Old lines were
+removed only now and then when a new one was written, and never while the log
+was switched off: a quiet shop kept them, with the addresses in them, for
+months. They are now removed once a day, whether the log is on or off, and
+before the log is shown.
+
+**The diagnostic finds the authorization server document on a shop served on
+another port.** On a shop whose address carries a port, such as
+`https://shop.example:8443`, the diagnostic asked for that document without
+the port and could report it missing. It now asks the address with the port,
+where assistants look for it.
+
+**Exporting translations refuses the themes the screen does not offer.**
+somcp_export_translations refused classic only. Recent versions of
+PrestaShop leave hummingbird out of Export a language too, its wordings being
+the core's Front office: the tool now refuses the same themes as the screen
+of the shop's version, and points to Front office instead.
+
+**The word of the Assistant button sits in the middle.** The spark left more
+room on its left than the button's padding, so the button looked off-centre.
+The spark keeps its size, and both sides are now the same. The introduction of
+the diagnostic also reads "that shop's own addresses" in English.
+
+**Adding or changing a custom link of the main menu answers again.** When an
+assistant created or changed a custom link of the Main menu module, the link
+was saved and placed in the menu, but the request stopped on an error before
+the menu was refreshed on the shop and before the assistant got its answer.
+It now ends as it should, the menu refreshed at once.
+
+**The built-in assistant works whatever the name of the shop's tables.**
+PrestaShop's installer proposes a random prefix for the tables of the shop,
+which starts with a digit more than one time in four. On those shops the
+built-in assistant answered "Invalid table name" to every message, whatever
+the provider, and kept no conversation. It now works there like anywhere
+else.
+
+**A prompt in compact mode names its direct tools once.** The block that tells
+the assistant how to reach the tools of a prompt said twice which ones to call
+directly.
+
+**A prompt started in the built-in assistant gets its details.** A prompt that
+needs details, such as the period of a report, left without them: the
+assistant had to ask again or guess. Its fields now open above the message
+when it is picked, and the required ones must be filled in before it is sent.
+
+**A module's tool asking for a page the shop does not have is no longer
+listed.** It used to appear on the Tools page and be refused to every
+employee, super administrators included, on every call. It is now left out,
+and the security log names the page, as it does for a prompt.
+
+**A product meta title is no longer cut at 128 characters without a word.**
+somcp_create_product and somcp_update_product took up to 255 characters, the
+size Product.php declares, while the column of the shop holds 128 from
+PrestaShop 8.0.0 to 9.2. A longer title was saved cut and the tool reported a
+success. A text is now refused past the smaller of the declared size and the
+size of its column, read from the shop, for every tool that checks one.
+
+**A picture sent by the assistant is taken again for the logos, carriers,
+languages, titles and stores.** These tools refused every file the assistant
+had sent to the shop, and only took a picture by its address.
+
+**A language is installed with its translations.** Adding a language from an
+assistant with somcp_install_language_pack created the language, then stopped
+on an error (Call to a member function get() on null) before its translations
+were installed: the shop was left with a language that showed English texts.
+PrestaShop installs a pack with services of its back office, which the address
+an assistant talks to does not start; the tool now starts them for that action,
+as the translation tools already do. Importing a localization pack that brings
+a new currency failed the same way and is fixed with it. A language left
+without its translations is completed by calling the tool again.
+
+**A product photo is deleted with the services of the back office.** Removing
+a photo with somcp_update_product, or the photo a new product could not read
+with somcp_create_product, goes through a deletion that PrestaShop 8.1 and
+later runs with services of its back office, which the address an assistant
+talks to does not start. The tools now start them for that deletion, as the
+installation of a language pack does.
+
+**A module without a config.xml file can be upgraded from its archive.** The
+assistant refused it, saying the module answered with its old version, where
+Modules > Module Manager upgraded it.
+
 ## 2.1.0 - 2026-11-28
 
 ### Added

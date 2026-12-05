@@ -66,6 +66,22 @@ class SomcpConfig
     public const LOG_ENABLED = 'SOMCP_LOG_ENABLED';
 
     /**
+     * @var string Whether each line of the security log is also written in
+     *             PrestaShop's own logs. Off by default: PrestaShop never
+     *             empties them and its GDPR erase does not reach them
+     */
+    public const LOG_SHOP = 'SOMCP_LOG_SHOP';
+
+    /**
+     * @var string The account whose back office rights the tools act with
+     *             when PrestaShop's own MCP server calls them
+     *             (SomcpPsMcpServer): that server signs its users in by an
+     *             address of its own, which need not be an employee's. 0 for
+     *             none, and the tools are refused there
+     */
+    public const PS_MCP_EMPLOYEE = 'SOMCP_PS_MCP_EMPLOYEE';
+
+    /**
      * @var string How long a client may keep the list of tools, in seconds.
      *
      * The server is stateless, so it has no way of telling a client that the
@@ -134,6 +150,20 @@ class SomcpConfig
 
     /** @var string Scopes switched off for the built-in assistant only. */
     public const SCOPES_OFF_CHAT = 'SOMCP_SCOPES_OFF_CHAT';
+
+    /**
+     * @var string Modules whose tools the merchant switched off, by folder,
+     *             space separated.
+     *
+     * Every tool of the module at once, for both kinds of assistant, the
+     * switch of its card on the Tools and prompts page. Kept apart from the
+     * tool lists for the reason the scopes are: switched back on, each tool
+     * of the module has the switches it had before.
+     */
+    public const TOOL_MODULES_OFF = 'SOMCP_TOOL_MODULES_OFF';
+
+    /** @var string Modules whose prompts the merchant switched off, as above. */
+    public const PROMPT_MODULES_OFF = 'SOMCP_PROMPT_MODULES_OFF';
     public const ADMIN_DIR = 'SOMCP_ADMIN_DIR';
 
     /**
@@ -201,6 +231,10 @@ class SomcpConfig
             self::REDIRECT_HOSTS => SomcpOAuthClient::defaultHosts(),
             self::REQUIRED_PROFILE => '0',
             self::LOG_ENABLED => '1',
+            self::LOG_SHOP => '0',
+            // The account made when the shop was installed, as the merchant
+            // asked: the one a shop is sure to have from the start.
+            self::PS_MCP_EMPLOYEE => '1',
             // Five minutes: long enough that an assistant is not re-reading the
             // list on every question, short enough that a merchant who just
             // switched a tool off does not wait long for it to disappear.
@@ -215,6 +249,8 @@ class SomcpConfig
             self::PROMPTS_OFF_CHAT => '',
             self::SCOPES_OFF => '',
             self::SCOPES_OFF_CHAT => '',
+            self::TOOL_MODULES_OFF => '',
+            self::PROMPT_MODULES_OFF => '',
             self::ADMIN_DIR => '',
             // Left empty on purpose: the value is a secret, and a secret
             // written by seed() would be the same on every shop that installed
@@ -293,6 +329,7 @@ class SomcpConfig
             case self::CIMD_ENABLED:
             case self::DCR_ENABLED:
             case self::LOG_ENABLED:
+            case self::LOG_SHOP:
             case self::TOOLS_COMPACT:
                 return $raw === '1' ? '1' : '0';
             case self::ACCESS_TTL:
@@ -300,6 +337,7 @@ class SomcpConfig
             case self::REFRESH_TTL:
                 return (string) max(600, (int) $raw);
             case self::REQUIRED_PROFILE:
+            case self::PS_MCP_EMPLOYEE:
                 return (string) max(0, (int) $raw);
             case self::TOOLS_TTL:
                 // Bounds repeated here rather than trusted from the form: the
@@ -555,8 +593,11 @@ class SomcpConfig
     {
         $parts = parse_url(self::issuer($shop));
         $path = isset($parts['path']) ? trim((string) $parts['path'], '/') : '';
+        // The document lives at the root of the issuer's own origin: a shop
+        // served on another port than 443 serves it on that port too.
+        $port = isset($parts['port']) && (int) $parts['port'] !== 443 ? ':' . (int) $parts['port'] : '';
 
-        return 'https://' . ($parts['host'] ?? '') . '/.well-known/oauth-authorization-server'
+        return 'https://' . ($parts['host'] ?? '') . $port . '/.well-known/oauth-authorization-server'
             . ($path !== '' ? '/' . $path : '');
     }
 

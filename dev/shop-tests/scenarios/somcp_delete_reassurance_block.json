@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "id_block is required, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "id_block: required - find it with somcp_list_reassurance_blocks"]},
+    {"why": "a non-positive id_block is refused, naming the field", "arguments": {"id_block": 0}, "expect": "error", "contains": ["Nothing was deleted.", "id_block"]},
+    {"why": "a block that does not exist is refused, naming id_block and the read", "arguments": {"id_block": 999999}, "expect": "error", "contains": ["Nothing was deleted.", "id_block", "somcp_list_reassurance_blocks"]},
+    {"why": "an argument the tool does not take is refused, naming it, and the demo block 1 is kept", "arguments": {"id_block": 1, "x": 1}, "expect": "error", "contains": ["Nothing was deleted.", "- x: not a field of this tool"]}
+  ]
+}

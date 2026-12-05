@@ -84,7 +84,9 @@ The pieces, in `classes/`:
   `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`,
   `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`,
   `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`,
-  `mcp.sales.read`, `mcp.sales.write`.
+  `mcp.sales.read`, `mcp.sales.write`, and `mcp.declared.read` and
+  `mcp.declared.write`, which the registry gives the tools of other modules
+  that name no scope of their own.
 
 The employee signs in on the authorization page itself, a bare page of the
 shop front (`controllers/front/authorize.php`, `views/templates/front/authorize.tpl`)
@@ -157,8 +159,11 @@ For `tools/call`:
   with the scopes missing, so the client can ask the merchant for more;
 - the employee must hold the tool's back office right (`SomcpPermission`), and
   on multistore be attached to the shop (`Employee::hasAuthOnShop()`);
-- the tool must not be switched off by the merchant, neither on its own nor
-  with its group: a scope switched off holds back every tool needing it;
+- the tool must not be switched off by the merchant, neither on its own, nor
+  with its group, nor with its module: a scope switched off holds back every
+  tool needing it, and the switch of a module's card every tool of that module
+  (`SomcpToolRegistry::moduleOff()`, the module each tool came from kept by
+  the registry, `moduleOf()`);
 - the handler runs with a context that carries the shop, the employee and the
   language. The shop always comes from the token, never from the arguments.
 
@@ -176,16 +181,63 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `idempotentHint`) from one PrestaShop right.
 - `SomcpToolRegistry` loads the module's own tools, one file per tool in
   `tools/`, then fires `actionSomcpRegisterTools` module by module so each name
-  can be prefixed with the module that brought it. It repairs or refuses
-  schemas so that one broken module cannot empty `tools/list` for everyone.
+  can be prefixed with the module that brought it, then reads the tools the
+  modules answering `isMcpCompliant()` declare with the `#[PsMcpTool]` PHP
+  attribute. Only the modules the last search found, each the way it was
+  found, are fired or read: the shop is searched when the merchant clicks
+  Find compatible modules (`SomcpModuleSearch::run()`, its result in the
+  global configuration `SOMCP_COMPATIBLE_MODULES`), never on a request, and
+  the diagnostic names a module that publishes and that the last search did
+  not find (`SomcpModuleSearch::waiting()`). A module that does not run on
+  this version of PrestaShop is left out, by the search and again on every
+  request (`SomcpModuleSearch::runsHere()`): the versions it declares, read
+  with `Module::checkCompliancy()`, and for the attributes PrestaShop 8.2, the
+  oldest the official server installs on. Those are read as the
+  official server reads them: the method possibly
+  inherited or from a trait, inherited and static methods, `index.php` and
+  files over 500 KB left out (`SomcpPsMcpTools`; `classes/compat/` holds the
+  classes such a declaration builds, so it reads on any shop). A module's
+  main file is read as text first, so only one whose class can have the
+  method is built. Each declaration becomes the
+  array the hook would have returned, its texts translated through the domain
+  its meta names or the module's legacy files, and a method taking
+  `$somcpContext` is called as a hook handler. A module subscribed to the
+  hook is read through it alone, its attributes left to other servers. It
+  repairs or refuses schemas so that one broken module cannot empty
+  `tools/list` for everyone.
+- The other way round, PrestaShop's own MCP server (`ps_mcp_server`) reads
+  this module's tools from `src/PsMcpServer/` (`somcp.php` answers
+  `isMcpCompliant()`): the six of compact mode, whatever its setting, one
+  method marked `#[PsMcpTool]` each in `CompactTools`, written by
+  `dev/ps-mcp-server.php` from `SomcpCompact::offered()`. That server keeps
+  what it read until it discovers again, so it is only given what never
+  changes: the pinned tools, the search and the two runners, and the prompts
+  of `prompts/`, one method marked `#[PsMcpPrompt]` each in `Prompts`, written
+  by the same script. A prompt's method hands its arguments to
+  `SomcpPsMcpServer::prompt()`, which finds it with
+  `SomcpPromptRegistry::locate()` for the same account, as `prompts/get` does,
+  and puts `SomcpCompact::promptBlock()` first, since that server only lists
+  the tools of compact mode. A tool's method only
+  hands its arguments to `SomcpPsMcpServer::call()`, which acts as the account
+  of `SomcpConfig::PS_MCP_EMPLOYEE` (that server signs in users of its own,
+  who need not be employees; 0 refuses everything), through the same
+  `ShopGate` as compact mode on this module's endpoint: the connected
+  assistants' switches, then the account's back office rights. It runs a tool
+  as text only: a file goes by address (`text_only` in the context, read by
+  `SomcpDownload::handOver()`). That server registers the module on its own
+  install, enable and upgrade events, and on its first discovery when it is
+  installed second; nothing here reaches into it. `CompactTools` and `Prompts`
+  are never written by hand; CI checks that a shop writes them the same.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
-  `prompts/<name>/prompt.md` + `prompt.json`, and from
-  `actionSomcpRegisterPrompts`. A prompt also names its icon, drawn by the
+  `prompts/<name>/prompt.md` + `prompt.json`, from
+  `actionSomcpRegisterPrompts`, and from `#[PsMcpPrompt]`, whose method writes
+  the messages instead of a file. A prompt also names its icon, drawn by the
   built-in chat from `PROMPT_ICONS` in `views/js/assistant.js`, and its back
   office page comes from the permission it requires. The chat lists the prompts
   the employee may use (`SomcpAssistantChat::prompts()`), suggests those of the
-  page open first, and sends a picked prompt's guide in the same message as the
-  employee's words, so only the conversations that use a guide pay for it.
+  page open first, asks for a picked prompt's fields above the message, and
+  sends its guide, rendered with them, in the same message as the employee's
+  words, so only the conversations that use a guide pay for it.
 - The built-in assistant does not send every tool to the model: with all of
   them described, a plain hello cost tens of thousands of tokens. Each step
   offers `somcp_ping`, the chat's own tools where they apply, the finder
@@ -406,11 +458,33 @@ messages, runs) and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
-code or a secret.
+code or a secret. With **Also write in PrestaShop's logs** on, each event also
+goes to PrestaShop's own logs, as its name, its outcome and the employee only:
+PrestaShop never empties them and its GDPR erase does not reach them.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.
+
+---
+
+## The publisher's server
+
+What the module reads about itself goes to `api1.novalo.fr`, never to GitHub
+directly, through one class, `SomcpNovalo`: the latest version and its notes
+(`SomcpUpdate`), the contributors and their pictures (`SomcpContributors`),
+and the other lists the settings pages show. Each is asked at most once a
+day, only while an administrator has the page open, and nothing at all while
+**Check for new versions** is off: `SomcpNovalo::read()` checks the switch
+itself.
+
+The links the module gives about itself - the sponsor page, the repository,
+the issues, a version's source, the download of the latest release - are
+fixed addresses of that server (`SomcpNovalo::link()`), which redirects them.
+Where the code is hosted can then change on the server alone, and no address
+read from the network ever becomes a link of the back office. What comes back
+is cleaned field by field: plain text, a module's links kept only when they
+lead to PrestaShop Addons, its logo only when it is on the server.
 
 ---
 
@@ -424,7 +498,8 @@ empty list refuses every public host), the profile allowed to grant
 access, the log, the tool list cache lifetime, the tools and prompts the
 merchant switched off, and the scopes switched off as whole groups - each of
 these three lists twice, once for the assistants connected over MCP and once
-for the built-in assistant.
+for the built-in assistant - and the modules whose tools or prompts are
+switched off from their card, for both at once.
 
 ---
 

@@ -264,7 +264,7 @@ class SomcpToolUpdateCurrency
             $errors[] = 'conversion_rate, precision, active, name, symbol, format or restore_defaults: give at least '
                 . 'one field to change';
         }
-        if ($errors !== [] || $stored === null || $before === null) {
+        if ($errors !== [] || $stored === null) {
             return SomcpTool::refused('changed', $errors);
         }
 

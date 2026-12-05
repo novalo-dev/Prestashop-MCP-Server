@@ -38,11 +38,12 @@ if (!defined('_PS_VERSION_')) {
 }
 
 // Loaded here rather than left to the order the registry reads tools/ in: the
-// employee switch, the search result lengths and the translated field reader
-// below are theirs.
+// employee switch, the search result lengths, the translated field reader and
+// the address of a page below are theirs.
 require_once __DIR__ . '/SomcpToolCreateProduct.php';
 require_once __DIR__ . '/SomcpToolAuditProductSeo.php';
 require_once __DIR__ . '/SomcpToolUpdateCmsSeo.php';
+require_once __DIR__ . '/SomcpToolListMetaPages.php';
 
 class SomcpToolUpdateMetaPage
 {
@@ -70,6 +71,13 @@ class SomcpToolUpdateMetaPage
         'url_rewrite' => 'link_rewrite',
     ];
 
+    /**
+     * @var array<int, string> What somcp_list_meta_pages answers for a page
+     *                         and this tool does not set: taken as the list
+     *                         gives them, so an item can be given back whole
+     */
+    private const READ_ONLY = ['page', 'url', 'configurable'];
+
     /** The column's own size, the smaller of the two: varchar(254) on PrestaShop 8, 255 on 9. */
     private const URL_REWRITE_MAX = 254;
 
@@ -91,8 +99,8 @@ class SomcpToolUpdateMetaPage
                 . 'the languages filled, as the page form of Shop Parameters > Traffic & SEO does. Meta keywords exist on PrestaShop 8 only. Take id_meta from somcp_list_meta_pages, '
                 . 'never guess one, and show the merchant the new values first: a new Rewritten URL breaks the old '
                 . 'address. Pages whose configurable is false are refused; for a CMS page, use '
-                . 'somcp_update_cms_seo. One page per call. Not to be retried: if the answer is lost, read the page '
-                . 'again with somcp_list_meta_pages.',
+                . 'somcp_update_cms_seo. One page per call. Not to be retried: if the answer is lost, read it '
+                . 'with somcp_list_meta_pages, whose item given back whole changes nothing.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -105,6 +113,11 @@ class SomcpToolUpdateMetaPage
                         'description' => 'ISO codes of the languages to fill, among the active languages of the shop. '
                             . 'All of them by default. Every text must then be given in each of them.',
                         'items' => ['type' => 'string'],
+                    ],
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'As somcp_list_meta_pages returns it: the language its plain texts are in, '
+                            . 'filled alone when languages is left out.',
                     ],
                     'meta_title' => [
                         'type' => 'object',
@@ -132,6 +145,11 @@ class SomcpToolUpdateMetaPage
                             . 'unique in the shop. The home page has none.',
                         'additionalProperties' => ['type' => 'string'],
                     ],
+                    // Declared so a client that checks arguments against the
+                    // schema lets an item of the list through whole.
+                    'page' => ['description' => 'Read by somcp_list_meta_pages: taken only as the list gives it, so an item can be given back whole.'],
+                    'url' => ['description' => 'Read by somcp_list_meta_pages: taken only as the list gives it, so an item can be given back whole.'],
+                    'configurable' => ['description' => 'Read by somcp_list_meta_pages: taken only as the list gives it, so an item can be given back whole.'],
                 ],
                 'required' => ['id_meta'],
                 'additionalProperties' => false,
@@ -161,8 +179,9 @@ class SomcpToolUpdateMetaPage
         // every mistake.
         $idMeta = SomcpTool::id($arguments, 'id_meta');
         $meta = self::page($idMeta, $idShop);
+        $own = array_merge(['id_meta'], self::READ_ONLY);
         if ($meta === null || !(bool) $meta->configurable) {
-            $errors = self::fieldProblems($arguments, ['id_meta']);
+            $errors = self::fieldProblems($arguments, $own);
             if ($meta !== null) {
                 $errors[] = self::notConfigurable($meta);
             } else {
@@ -174,8 +193,12 @@ class SomcpToolUpdateMetaPage
             return SomcpTool::refused('changed', $errors);
         }
 
+        // The language an item of somcp_list_meta_pages carries fills its
+        // plain texts, as the other updates take the read they answer.
         $errors = [];
-        $plan = self::plan($arguments, $meta, $idShop, $errors, ['id_meta']);
+        $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
+        self::readOnly($arguments, $meta, $idShop, $errors);
+        $plan = self::plan($arguments, $meta, $idShop, $errors, $own);
         if ($errors !== []) {
             return SomcpTool::refused('changed', $errors);
         }
@@ -209,6 +232,52 @@ class SomcpToolUpdateMetaPage
     }
 
     /**
+     * Refuses page, url and configurable when they differ from the page as
+     * somcp_list_meta_pages reads it, in the language the item was read in:
+     * equal, they are an item given back and change nothing.
+     *
+     * @param array<string, mixed> $arguments
+     * @param Meta $meta a page Traffic & SEO lists
+     * @param int $idShop
+     * @param array<int, string> $errors
+     *
+     * @return void
+     */
+    private static function readOnly(array $arguments, Meta $meta, int $idShop, array &$errors): void
+    {
+        $given = array_intersect_key($arguments, array_flip(self::READ_ONLY));
+        if ($given === []) {
+            return;
+        }
+        $read = ['page' => (string) $meta->page, 'configurable' => (bool) $meta->configurable, 'url' => null];
+        if (array_key_exists('url', $given)) {
+            // The address the list gives, in the language of the item, the
+            // shop default when none is given, as the list reads it.
+            $language = SomcpTool::readLanguage(
+                array_key_exists('language', $arguments) ? ['language' => $arguments['language']] : [],
+                $idShop
+            );
+            if ($language === null) {
+                // The unknown language is already named by withLanguage():
+                // no address to compare the given one with.
+                unset($given['url']);
+            } else {
+                $read['url'] = SomcpToolListMetaPages::url(
+                    Somcp::legacyContext()->link ?? new Link(),
+                    $read['page'],
+                    $language[0],
+                    $idShop
+                );
+            }
+        }
+        foreach (self::READ_ONLY as $field) {
+            if (array_key_exists($field, $given) && $given[$field] !== $read[$field]) {
+                $errors[] = $field . ': read only';
+            }
+        }
+    }
+
+    /**
      * The misspelt fields, and the former names with the one to send now, in
      * place of the "not a field" line they would otherwise get.
      *
@@ -221,7 +290,7 @@ class SomcpToolUpdateMetaPage
     {
         return SomcpTool::unknownFields(
             $arguments,
-            array_merge($own, ['languages'], array_keys(self::TEXTS)),
+            array_merge($own, ['languages', 'language'], array_keys(self::TEXTS)),
             [],
             '',
             self::RENAMED

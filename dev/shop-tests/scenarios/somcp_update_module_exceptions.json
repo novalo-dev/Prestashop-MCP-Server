@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the hook, the module and the list are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "hook: required", "module: required", "exceptions: required"]},
+    {"why": "a hook the shop does not have is refused, naming the read", "arguments": {"hook": "displayNope", "module": "ps_banner", "exceptions": []}, "expect": "error", "contains": ["hook: no hook of this shop has the name displayNope - find it with somcp_list_module_positions"]},
+    {"why": "a module not on the hook is refused", "arguments": {"hook": "displayHome", "module": "ps_linklist", "exceptions": []}, "expect": "error", "contains": ["module: ps_linklist is not on displayHome - see somcp_list_module_positions"]},
+    {"why": "a page name that is not a file name is refused with the page's words", "arguments": {"hook": "displayHome", "module": "ps_banner", "exceptions": ["a/b"]}, "expect": "error", "contains": ["exceptions: No valid value for field exceptions has been defined."]},
+    {"why": "the demo has no exception on the banner of the home page: nothing is written", "arguments": {"hook": "displayHome", "module": "ps_banner", "exceptions": []}, "expect": "ok", "contains": ["\"changed\": false", "The module already has these exceptions on this hook. Nothing was written."]},
+    {"why": "an id_module is not a field of this tool", "arguments": {"id_module": 1, "hook": "displayHome", "module": "ps_banner", "exceptions": []}, "expect": "error", "contains": ["- id_module: not a field of this tool"]}
+  ]
+}

@@ -478,7 +478,7 @@ class SomcpToolCreateProduct
                 'seo' => [
                     'type' => 'object',
                     'properties' => [
-                        'meta_title' => $text('Assistant. 255 at most; over 70 cut in search.'),
+                        'meta_title' => $text('Assistant. 128 at most; over 70 cut in search.'),
                         'meta_description' => $text('Assistant. 512 at most; over 160 cut in search.'),
                         'link_rewrite' => $text('Assistant. The friendly URL; generated from the name when left out.'),
                         'redirect_type' => [
@@ -2404,7 +2404,8 @@ class SomcpToolCreateProduct
     protected static function metaTexts(array $group, array $languages, Product $probe, array &$plan, array &$errors): void
     {
         // The fallbacks only serve a definition without a size; the size refused
-        // is the column's, the one the back office refuses past.
+        // is the one the column stores, 128 for the title whatever Product
+        // declares (columnSize()).
         $limits = ['meta_title' => 255, 'meta_description' => 512];
         foreach ($limits as $field => $fallback) {
             $max = SomcpTool::columnSize($probe, $field, $fallback);
@@ -2695,13 +2696,17 @@ class SomcpToolCreateProduct
         self::writeSpecificPrices($idProduct, $plan, $combinationIds, $idShop);
 
         // Quantities last: each one records a stock movement, and a movement
-        // written before a later step failed would outlive the rollback.
-        if ($plan['stock']['quantity'] !== null) {
-            StockAvailable::setQuantity($idProduct, 0, $plan['stock']['quantity'], $idShop);
+        // written before a later step failed would outlive the rollback. They
+        // go the way of somcp_set_stock_quantity, so the movement and the
+        // physical quantity follow on the MCP endpoint too.
+        if ($plan['stock']['quantity'] !== null
+            && !SomcpToolSetStockQuantity::moveTo($idProduct, 0, $plan['stock']['quantity'], $idShop)) {
+            throw new RuntimeException('the shop refused the quantity');
         }
         foreach ($plan['combinations'] as $i => $combination) {
-            if ($combination['quantity'] !== null) {
-                StockAvailable::setQuantity($idProduct, $combinationIds[$i], $combination['quantity'], $idShop);
+            if ($combination['quantity'] !== null
+                && !SomcpToolSetStockQuantity::moveTo($idProduct, $combinationIds[$i], $combination['quantity'], $idShop)) {
+                throw new RuntimeException('the shop refused the quantity of a combination');
             }
         }
 
@@ -2999,7 +3004,14 @@ class SomcpToolCreateProduct
 
             $path = (string) $image->getPathForCreation();
             if ($path === '' || !ImageManager::resize($file, $path . '.jpg')) {
-                $image->delete();
+                // Deleting an image reads services of the back office's
+                // container from PrestaShop 8.1, which the endpoint does not have.
+                $restore = SomcpBackOffice::asBackOffice();
+                try {
+                    $image->delete();
+                } finally {
+                    $restore();
+                }
                 $refusal = 'the shop could not read it as an image';
 
                 return 0;

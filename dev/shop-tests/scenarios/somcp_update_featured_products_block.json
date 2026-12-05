@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {"why": "no field given is refused and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "Give at least one of products_to_display, id_category, random."]},
+    {"why": "a number of 0 is refused, naming the field", "arguments": {"products_to_display": 0}, "expect": "error", "contains": ["Nothing was changed.", "products_to_display: a whole number of products, 1 or more"]},
+    {"why": "a negative number is refused, naming the field", "arguments": {"products_to_display": -1}, "expect": "error", "contains": ["Nothing was changed.", "products_to_display: a whole number of products, 1 or more"]},
+    {"why": "a category the shop does not have is refused, pointing to the list of categories", "arguments": {"id_category": 999999}, "expect": "error", "contains": ["Nothing was changed.", "id_category: no category of this shop has the identifier 999999 - find it with somcp_list_categories"]},
+    {"why": "random that is not a boolean is refused, naming the field", "arguments": {"random": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "random: true or false"]},
+    {"why": "8 products set, whatever the version of PrestaShop put in its demo data (8 up to 9.0, 4 from 9.1)", "arguments": {"products_to_display": 8}, "expect": "ok", "contains": ["\"products_to_display\": 8"]},
+    {"why": "the values the block holds given back change nothing", "arguments": {"products_to_display": 8, "id_category": 2, "random": false}, "expect": "ok", "contains": ["\"changed\": false", "The featured products block already holds every value given. Nothing was written."]},
+    {"why": "the read given back as it is changes nothing", "arguments": {"module_active": true, "products_to_display": 8, "id_category": 2, "category_found": true, "random": false, "next": "Change it with somcp_update_featured_products_block."}, "expect": "ok", "contains": ["\"changed\": false"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

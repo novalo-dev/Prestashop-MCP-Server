@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given changes nothing", "arguments": {"id_block": 1}, "expect": "ok", "contains": ["\"changed\": false", "The block already holds every value given. Nothing was written."]},
+    {"why": "the switch has its own tool", "arguments": {"id_block": 1, "active": false}, "expect": "error", "contains": ["Nothing was changed.", "use somcp_set_reassurance_block_active"]},
+    {"why": "a block that does not exist is refused, pointing to the list", "arguments": {"id_block": 999999, "title": "x"}, "expect": "error", "contains": ["Nothing was changed.", "id_block:", "999999", "somcp_list_reassurance_blocks"]},
+    {"why": "the title cannot be emptied in the default language", "arguments": {"id_block": 1, "title": {"en": ""}}, "expect": "error", "contains": ["Nothing was changed.", "title (en)"]},
+    {"why": "id_block is required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "id_block: required - find it with somcp_list_reassurance_blocks"]}
+  ]
+}

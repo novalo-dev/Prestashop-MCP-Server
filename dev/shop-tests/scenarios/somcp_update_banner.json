@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given changes nothing, and nothing is written", "arguments": {}, "expect": "ok", "contains": ["\"changed\": false", "The banner already holds every value given. Nothing was written."]},
+    {"why": "a link that is not a full address is refused, naming the language, and nothing is written", "arguments": {"link": {"en": "javascript:x"}}, "expect": "error", "contains": ["Nothing was changed.", "link (en): a full address"]},
+    {"why": "markup in the description is refused, and nothing is written", "arguments": {"description": {"en": "<b>x</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "description (en): plain text, no tags"]},
+    {"why": "a worked-out field of the read that differs is refused", "arguments": {"image_width": 1}, "expect": "error", "contains": ["Nothing was changed.", "image_width: not changed by this tool"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

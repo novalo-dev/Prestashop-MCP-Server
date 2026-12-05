@@ -38,6 +38,7 @@ if (!defined('_PS_VERSION_')) {
 // menu as somcp_list_menu_links does.
 require_once __DIR__ . '/SomcpToolCreateProduct.php';
 require_once __DIR__ . '/SomcpToolListMenuLinks.php';
+require_once __DIR__ . '/SomcpToolUpdateCmsSeo.php';
 
 class SomcpToolAddMenuLink extends SomcpToolCreateProduct
 {
@@ -99,7 +100,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
                     'id_supplier' => $ids('type supplier: the supplier, from somcp_list_suppliers.'),
                     'id_link' => $ids('type link: an existing custom link, id_link of custom_links of '
                         . 'somcp_list_menu_links. Leave out to create a new one from label and url.'),
-                    'id_shop' => $ids('type shop: the shop, on a multistore installation, from the shops somcp_ping names.'),
+                    'id_shop' => $ids('type shop: the shop, on a multistore installation, from somcp_list_shops.'),
                     'languages' => [
                         'type' => 'array',
                         'items' => ['type' => 'string'],
@@ -133,8 +134,8 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
                     ],
                     'language' => [
                         'type' => 'string',
-                        'description' => 'ISO code of one of the shop\'s active languages for the labels of the '
-                            . 'answer. The shop default language when left out.',
+                        'description' => 'ISO code of one of the shop\'s active languages: the language a plain '
+                            . 'label and url are written in, and of the answer. The shop default language when left out.',
                     ],
                 ],
                 'required' => ['type'],
@@ -160,30 +161,33 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
         // The shop comes from the token, never from the caller.
         $idShop = Somcp::currentShopId();
 
-        $language = SomcpTool::readLanguage($arguments, $idShop);
-
         if (!SomcpToolListMenuLinks::moduleActive($idShop)) {
             return SomcpTool::text(
                 'The Main menu module (ps_mainmenu) is not installed or not enabled on this shop, so the '
-                    . 'storefront has no main menu from it. Nothing was changed.',
+                    . 'storefront has no main menu from it. Nothing was created.',
                 true
             );
         }
 
         $errors = [];
+        // For a new custom link the language of the answer is also the one a
+        // plain label and url are written in, as every write that takes back
+        // a read in one language; withLanguage() then lists an unknown one.
+        // Any other entry has no texts, and languages would be refused there.
+        if (($arguments['type'] ?? null) === 'link' && !array_key_exists('id_link', $arguments)) {
+            $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
+        }
+        $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.
-        if ($language === null) {
+        if ($language === null && $errors === []) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
-        // The language only serves to look the entry up: while the one given
-        // is wrong, the default one still finds the other mistakes.
+        // While the language given is wrong, the default one still looks the
+        // entry up and finds the other mistakes.
         $lookup = $language ?? SomcpTool::readLanguage([], $idShop);
         $plan = $lookup === null ? null : self::plan($arguments, $lookup[0], $idShop, $errors);
         if ($errors !== [] || $plan === null || $language === null) {
-            return SomcpTool::text(
-                "Nothing was changed. Correct these and call again:\n- " . implode("\n- ", array_values(array_unique($errors))),
-                true
-            );
+            return SomcpTool::refused('created', $errors);
         }
         [$idLang, $iso] = $language;
 
@@ -271,10 +275,10 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             // The module's own lookup names the object, so whatever it cannot
             // name would show nowhere on the storefront either.
             if (SomcpToolListMenuLinks::entry($item, $idLang, $idShop, $links) === null) {
-                // notFound() would word a shop "no shop of this shop", and no
-                // tool lists the shops but somcp_ping, which names them.
+                // notFound() would word a shop "no shop of this shop"; the
+                // shops are listed by somcp_list_shops.
                 $errors[] = $type === 'shop'
-                    ? 'id_shop: no shop of this installation has the identifier ' . $id . ' - find it with somcp_ping'
+                    ? 'id_shop: no shop of this installation has the identifier ' . $id . ' - find it with somcp_list_shops'
                     : SomcpTool::notFound((string) $idField, self::FOUND_IN[$type][0], $id, self::FOUND_IN[$type][1]);
             } elseif (in_array($item, $items, true)) {
                 // The screen no longer offers what is already selected.
@@ -394,19 +398,21 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
     }
 
     /**
-     * Loads the module's class for its custom links, which only the module
-     * itself requires.
+     * Loads the module's class for its custom links, by building the module.
+     * Its main file requires that class with a plain require: a class loaded
+     * here first stopped PHP on "Cannot declare class" as soon as the module
+     * was built, to empty its cache, and the link was created without an
+     * answer.
      *
      * @return bool whether the class can be called
      */
     protected static function linksClass(): bool
     {
-        $class = _PS_MODULE_DIR_ . SomcpToolListMenuLinks::MODULE . '/ps_menutoplinks.class.php';
-        if (!class_exists('Ps_MenuTopLinks') && is_file($class)) {
-            require_once $class;
+        if (!class_exists('Ps_MenuTopLinks', false)) {
+            Module::getInstanceByName(SomcpToolListMenuLinks::MODULE);
         }
 
-        return class_exists('Ps_MenuTopLinks');
+        return class_exists('Ps_MenuTopLinks', false);
     }
 
     /**

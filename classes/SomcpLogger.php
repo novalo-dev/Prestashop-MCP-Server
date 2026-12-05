@@ -38,8 +38,8 @@ class SomcpLogger
     /** @var int Days a log line is kept. */
     private const RETENTION_DAYS = 30;
 
-    /** @var int One write in this many triggers the purge of old lines. */
-    private const PURGE_CHANCE = 100;
+    /** @var string When the old lines were last removed, as a Unix time, for the whole installation. */
+    private const PURGED_AT = 'SOMCP_LOG_PURGED_AT';
 
     /**
      * Records an event.
@@ -58,6 +58,14 @@ class SomcpLogger
         int $idEmployee = 0,
     ): void {
         try {
+            // Before the switch: lines written while the journal was on
+            // still leave on time once it is off.
+            self::purgeIfDue();
+
+            // Two switches, two places: each writes only where it was asked to.
+            if (SomcpConfig::isOn(SomcpConfig::LOG_SHOP)) {
+                self::toShopLog($event, $outcome, $idEmployee);
+            }
             if (!SomcpConfig::isOn(SomcpConfig::LOG_ENABLED)) {
                 return;
             }
@@ -73,14 +81,36 @@ class SomcpLogger
                  . pSQL(Tools::substr(self::scrub($message), 0, 2000)) . "', '"
                  . pSQL(Tools::substr((string) Tools::getRemoteAddr(), 0, 45)) . "')"
             );
-
-            if (mt_rand(1, self::PURGE_CHANCE) === 1) {
-                self::purgeOld();
-            }
         } catch (Throwable $e) {
             // A journal that cannot be written must not break the flow it
             // was watching: an OAuth exchange is more useful than its trace.
         }
+    }
+
+    /**
+     * The same event in PrestaShop's own logs (Advanced Parameters > Logs).
+     *
+     * The event and its outcome, and the employee as PrestaShop records one,
+     * nothing else: PrestaShop never empties these logs and its GDPR erase
+     * does not reach them, while the message of a line may name what an
+     * employee typed, and the address is a visitor's. PrestaShop 9 keeps only
+     * the levels its minimum severity lets through, a setting of that page.
+     *
+     * @param string $event
+     * @param string $outcome
+     * @param int $idEmployee
+     */
+    private static function toShopLog(string $event, string $outcome, int $idEmployee): void
+    {
+        PrestaShopLogger::addLog(
+            'O\'So MCP Server: ' . Tools::substr($event, 0, 50) . ' (' . $outcome . ')',
+            $outcome === self::OUTCOME_FAILURE ? 2 : 1,
+            null,
+            'somcp',
+            null,
+            true,
+            $idEmployee > 0 ? $idEmployee : null
+        );
     }
 
     /**
@@ -92,6 +122,8 @@ class SomcpLogger
      */
     public static function recent(int $limit = 50): array
     {
+        self::purgeIfDue();
+
         // The multistore selector decides the scope: all shops, the shops of a
         // group, or one shop. An event still belongs to the shop it happened
         // on - the context only filters what is shown.
@@ -158,11 +190,32 @@ class SomcpLogger
         return (string) preg_replace($patterns, '$1[redacted]', $text);
     }
 
-    private static function purgeOld(): void
+    /**
+     * Removes the lines past the retention delay, at most once a day.
+     *
+     * Asked on every event, whether the journal is on or not, when the
+     * journal is shown and when a page of the back office opens. A purge
+     * that only came with a write, one time in a hundred, kept lines and the
+     * addresses in them for months on a quiet shop, and for good once the
+     * journal was switched off.
+     */
+    public static function purgeIfDue(): void
     {
+        if ((int) Configuration::getGlobalValue(self::PURGED_AT) > time() - 86400) {
+            return;
+        }
+        Configuration::updateGlobalValue(self::PURGED_AT, (string) time());
         Db::getInstance()->execute(
             'DELETE FROM `' . _DB_PREFIX_ . 'somcp_log`
              WHERE `date_add` < DATE_SUB(NOW(), INTERVAL ' . (int) self::RETENTION_DAYS . ' DAY)'
         );
+    }
+
+    /**
+     * Removes what the module stored outside its table, on uninstall.
+     */
+    public static function purge(): void
+    {
+        Configuration::deleteByName(self::PURGED_AT);
     }
 }

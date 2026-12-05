@@ -90,6 +90,19 @@ if (!Validate::isLoadedObject($employee)) {
     exit(1);
 }
 $context->employee = $employee;
+// Over MCP no employee sits in the legacy context: a tool acts as its account
+// only through SomcpToolCreateProduct::asEmployee(). A call that hands a
+// deposited file goes through this, so a tool that looks for the deposit
+// outside asEmployee() fails here as it would for a real assistant.
+$asMcp = static function (callable $call) use ($context) {
+    $kept = $context->employee;
+    $context->employee = null;
+    try {
+        return $call();
+    } finally {
+        $context->employee = $kept;
+    }
+};
 $context->shop = new Shop((int) Configuration::get('PS_SHOP_DEFAULT'));
 Shop::setContext(Shop::CONTEXT_SHOP, (int) $context->shop->id);
 $context->language = new Language((int) Configuration::get('PS_LANG_DEFAULT'));
@@ -208,6 +221,127 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
+// A stock change made where an assistant connected over MCP makes it. The
+// endpoint is a front controller with no kernel, and the core then skipped
+// the movement without a word: this script boots one, which hid it. The
+// kernel is put away for the call, and the movement must still be there.
+$stockTool = $registry->get('somcp_set_stock_quantity');
+if ($stockTool !== null) {
+    $movements = static function (): int {
+        return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'stock_mvt`', false);
+    };
+    $asEndpoint = static function (array $arguments) use ($stockTool, $context, $employee): string {
+        global $kernel;
+        $kept = $kernel;
+        $kernel = null;
+        PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        try {
+            $result = $stockTool->call($arguments, [
+                'id_shop' => (int) $context->shop->id, 'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id, 'id_client' => 0,
+                'scopes' => implode(' ', $stockTool->getRequiredScopes()),
+                'responses' => [], 'resumed' => [], 'capabilities' => [], 'arguments' => $arguments,
+            ]);
+        } finally {
+            $kernel = $kept;
+            PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        }
+
+        return (string) ($result['content'][0]['text'] ?? '');
+    };
+    ++$calls;
+    $before = $movements();
+    $text = $asEndpoint(['id_product' => 7, 'delta' => 1]);
+    if (strpos($text, '"changed": true') === false || $movements() !== $before + 1) {
+        $failures[] = 'somcp_set_stock_quantity (without a kernel, as on the MCP endpoint): expected one stock movement, got '
+            . ($movements() - $before) . ' - ' . substr($text, 0, 200);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_set_stock_quantity (a movement recorded without a kernel, as on the MCP endpoint)');
+    }
+    $asEndpoint(['id_product' => 7, 'delta' => -1]);
+}
+
+// Connected assistants > Settings holds for the connections already made: a
+// host taken off the return addresses, or a profile left out of the
+// employees allowed, ends them, and an assistant on the merchant's own
+// computer keeps going whatever the list says. Each one is a client, a
+// consent and a pair of tokens made here, then removed.
+$oauthCheck = static function (bool $ok, string $label) use (&$failures, &$calls): void {
+    ++$calls;
+    if (!$ok) {
+        $failures[] = 'connections no longer allowed: ' . $label;
+    } else {
+        printf("  %-6s %s\n", 'ok', 'connections no longer allowed: ' . $label);
+    }
+};
+$idShopNow = (int) $context->shop->id;
+$hostsWere = SomcpConfig::get(SomcpConfig::REDIRECT_HOSTS);
+$hostsOwn = Configuration::hasKey(SomcpConfig::REDIRECT_HOSTS, null, null, $idShopNow);
+$profileWere = SomcpConfig::get(SomcpConfig::REQUIRED_PROFILE);
+$profileOwn = Configuration::hasKey(SomcpConfig::REQUIRED_PROFILE, null, null, $idShopNow);
+$madeClients = [];
+$limited = permissionlessEmployee((int) $context->language->id);
+$connect = static function (string $redirectUri, int $idEmployee) use ($idShopNow, &$madeClients): array {
+    Db::getInstance()->insert('somcp_oauth_client', [
+        'id_shop' => $idShopNow,
+        'client_id' => pSQL('somcp-test-' . bin2hex(random_bytes(6))),
+        'client_name' => 'Shop test connection',
+        'redirect_uris' => pSQL((string) json_encode([$redirectUri])),
+    ]);
+    $idClient = (int) Db::getInstance()->Insert_ID();
+    $madeClients[] = $idClient;
+    SomcpOAuthServer::recordConsent($idClient, $idEmployee, '', $idShopNow);
+    $pair = SomcpOAuthToken::issuePair($idClient, $idEmployee, '', SomcpConfig::resourceUri(), bin2hex(random_bytes(8)));
+
+    return ['client' => $idClient, 'access' => (string) $pair['access_token'], 'refresh' => (string) $pair['refresh_token']];
+};
+$consented = static function (int $idClient): bool {
+    return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent` WHERE `id_client` = ' . $idClient, false) > 0;
+};
+try {
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, trim($hostsWere . ' hostcheck.somcp.test'));
+    SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, '0');
+    $public = $connect('https://hostcheck.somcp.test/callback', (int) $employee->id);
+    $local = $connect('http://127.0.0.1/callback', (int) $employee->id);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['row'] !== null, 'a connection on an allowed host works');
+
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, $hostsWere !== '' ? $hostsWere : SomcpConfig::NO_HOSTS);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['error'] === 'invalid_token', 'its host taken off, the next call is refused');
+    $oauthCheck(!$consented($public['client']), 'its host taken off, it leaves Connected assistants');
+    $oauthCheck(SomcpOAuthToken::refresh($public['refresh'], $public['client'])['error'] === 'invalid_grant', 'its host taken off, its tokens cannot be renewed');
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($local['access'], SomcpConfig::resourceUri())['row'] !== null && $consented($local['client']), 'an assistant on the merchant\'s computer keeps going');
+
+    if ($limited > 0) {
+        $staff = $connect('http://127.0.0.1/callback', $limited);
+        SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, (string) _PS_ADMIN_PROFILE_);
+        $ended = SomcpOAuthServer::endDisallowedConnections();
+        $oauthCheck($ended >= 1 && !$consented($staff['client']), 'a profile left out ends its employees\' connections when the settings are saved');
+        $oauthCheck(SomcpOAuthToken::refresh($staff['refresh'], $staff['client'])['error'] === 'invalid_grant', 'a profile left out, the tokens cannot be renewed');
+        $oauthCheck($consented($local['client']), 'a super administrator\'s connection stays');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'connections no longer allowed: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+} finally {
+    foreach ([[SomcpConfig::REDIRECT_HOSTS, $hostsWere, $hostsOwn], [SomcpConfig::REQUIRED_PROFILE, $profileWere, $profileOwn]] as [$key, $was, $own]) {
+        if (Shop::isFeatureActive() && !$own) {
+            Configuration::deleteFromContext($key);
+        } else {
+            SomcpConfig::set($key, $key === SomcpConfig::REDIRECT_HOSTS && $was === '' ? SomcpConfig::NO_HOSTS : $was);
+        }
+    }
+    foreach ($madeClients as $idClient) {
+        foreach (['somcp_oauth_access_token', 'somcp_oauth_refresh_token', 'somcp_oauth_consent', 'somcp_oauth_client'] as $table) {
+            Db::getInstance()->delete($table, '`id_client` = ' . (int) $idClient);
+        }
+    }
+    if ($limited > 0) {
+        $limitedEmployee = new Employee($limited);
+        $idLimitedProfile = (int) $limitedEmployee->id_profile;
+        $limitedEmployee->delete();
+        (new Profile($idLimitedProfile))->delete();
+    }
+}
+
 // A module archive deposited, then installed, as a merchant does it (#252):
 // the scenario of somcp_upload_module only covers its refusals. The archive
 // goes in the way any assistant puts a file on the shop, a deposit opened for
@@ -258,6 +392,349 @@ if ($upload !== null) {
             Tools::deleteDirectory(_PS_MODULE_DIR_ . $uploadName);
         }
     }
+}
+
+// A module without config.xml upgraded from its archive (#504). Without that
+// file the core includes the main file of every module it lists, so reading
+// the installed module before the new files land would declare the class of
+// the old version for the rest of the request. The module is installed by
+// another process for the same reason: installing it here would declare its
+// class in this one and hide what the tool does.
+$upgradeName = 'somcptestupgrade';
+$upgradeTool = $registry->get('somcp_upgrade_module');
+if ($upgradeTool !== null) {
+    ++$calls;
+    // The archive of the shop tests, less its config.xml.
+    $withoutConfig = static function (string $version) use ($upgradeName): string {
+        $file = (string) tempnam(sys_get_temp_dir(), 'somcp-upgrade');
+        file_put_contents($file, somcpTestModuleArchive($upgradeName, $version));
+        $zip = new ZipArchive();
+        $zip->open($file);
+        $zip->deleteName($upgradeName . '/config.xml');
+        $zip->close();
+        $bytes = (string) file_get_contents($file);
+        @unlink($file);
+
+        return $bytes;
+    };
+    // Not bin/console: its module manager clears the Symfony cache, which
+    // deletes the container this run keeps using (see test-module.php).
+    $console = static function (string $action) use ($psRoot, $upgradeName): string {
+        $output = [];
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+            . ' ' . escapeshellarg($action) . ' ' . escapeshellarg($upgradeName) . ' 2>&1', $output);
+
+        return implode("\n", $output);
+    };
+    $upgradeDir = _PS_MODULE_DIR_ . $upgradeName . '/';
+    try {
+        $first = (string) tempnam(sys_get_temp_dir(), 'somcp-upgrade');
+        file_put_contents($first, $withoutConfig('1.0.0'));
+        $zip = new ZipArchive();
+        $zip->open($first);
+        $zip->extractTo(_PS_MODULE_DIR_);
+        $zip->close();
+        @unlink($first);
+        $installLog = $console('install');
+        $before = (string) Db::getInstance()->getValue(
+            'SELECT `version` FROM `' . _DB_PREFIX_ . "module` WHERE `name` = '" . pSQL($upgradeName) . "'"
+        );
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $upgradeTool, SomcpUpload::ARG_REF);
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
+            $invitation,
+            'data',
+            'data:application/zip;base64,' . base64_encode($withoutConfig('1.0.1')),
+            $upgradeName . '.zip'
+        );
+        if ($before !== '1.0.0') {
+            $failures[] = 'somcp_upgrade_module (a module without config.xml): the test module was not installed - ' . $installLog;
+        } elseif ($entered !== '') {
+            $failures[] = 'somcp_upgrade_module (a module without config.xml): the archive was not deposited - ' . $entered;
+        } else {
+            $result = $upgradeTool->call([SomcpUpload::ARG_REF => $reference], [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $upgradeTool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => [SomcpUpload::ARG_REF => $reference],
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '');
+            }
+            $answer = json_decode(trim($text), true);
+            if (!empty($result['isError']) || !is_array($answer) || ($answer['upgraded'] ?? null) !== true
+                || ($answer['version_before'] ?? null) !== '1.0.0' || ($answer['version_after'] ?? null) !== '1.0.1') {
+                $failures[] = 'somcp_upgrade_module (a module without config.xml): expected 1.0.0 upgraded to 1.0.1 - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_upgrade_module (a module without config.xml, from its archive)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_upgrade_module (a module without config.xml): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $console('uninstall');
+        Tools::deleteDirectory($upgradeDir);
+    }
+}
+
+// Tools declared with attributes, read as PrestaShop's MCP server reads them:
+// isMcpCompliant() taken from a parent class, a method declared on an abstract
+// class and one on a class another extends, a static method, and index.php
+// left unread. The module is installed by another process, so its class is
+// first declared here by the reading itself (see test-module.php). It is only
+// read once Find compatible modules has searched for it, and only from
+// PrestaShop 8.2, the first version PrestaShop's MCP server installs on:
+// below it, the search leaves it out.
+$attrName = 'somcptestattr';
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
+$attrDir = _PS_MODULE_DIR_ . $attrName . '/';
+$attrTool = static function (string $class, string $body, string $extends = ''): string {
+    return "<?php\nnamespace SomcpTestAttr;\n\nuse PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n\n"
+        . ($extends === '' && strpos($class, 'Base') === 0 ? 'abstract ' : '') . 'class ' . $class
+        . ($extends !== '' ? ' extends ' . $extends : '') . "\n{\n" . $body . "}\n";
+};
+$attrFiles = [
+    $attrName . '.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nrequire_once __DIR__ . '/classes/SomcptestattrBase.php';\n\n"
+        . "spl_autoload_register(static function (string \$class): void {\n"
+        . "    if (strpos(\$class, 'SomcpTestAttr\\\\') === 0 && is_file(\$file = __DIR__ . '/src/' . substr(\$class, 14) . '.php')) {\n"
+        . "        require \$file;\n    }\n});\n\n"
+        . "class Somcptestattr extends SomcptestattrBase\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = 'somcptestattr';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n}\n",
+    'classes/SomcptestattrBase.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nabstract class SomcptestattrBase extends Module\n{\n"
+        . "    public function isMcpCompliant()\n    {\n        return true;\n    }\n}\n",
+    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.')]\n"
+        . "    public function inherited(): string\n    {\n        return 'inherited ' . static::class;\n    }\n"),
+    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.')]\n"
+        . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
+    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.')]\n"
+        . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
+    'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
+        . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
+];
+++$calls;
+try {
+    foreach ($attrFiles as $path => $content) {
+        @mkdir(dirname($attrDir . $path), 0755, true);
+        file_put_contents($attrDir . $path, $content);
+    }
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $attrName . ' 2>&1', $installLog);
+
+    $attrNames = static function (): array {
+        return array_map(static function (Module $module): string {
+            return (string) $module->name;
+        }, SomcpPsMcpTools::modules());
+    };
+    if (in_array($attrName, $attrNames(), true)) {
+        $failures[] = 'attributes: a module was read before Find compatible modules searched for it';
+    }
+    $attrModule = null;
+    $attrSearch = SomcpModuleSearch::run();
+    if (in_array($attrName, $attrSearch[SomcpModuleSearch::ATTRIBUTES], true)) {
+        foreach (SomcpPsMcpTools::modules() as $candidate) {
+            if ($candidate->name === $attrName) {
+                $attrModule = $candidate;
+            }
+        }
+    }
+    if (version_compare(_PS_VERSION_, SomcpModuleSearch::SERVER_MIN, '<')) {
+        if ($attrModule !== null || !in_array($attrName, $attrSearch[SomcpModuleSearch::LEFT_OUT], true)) {
+            $failures[] = 'attributes: below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ' a module declaring tools for its MCP server was not left out';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'attributes (left out below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ')');
+        }
+    } elseif ($attrModule === null) {
+        $failures[] = 'attributes: a module taking isMcpCompliant() from its parent class was not read - ' . implode(' ', $installLog);
+    } else {
+        $declared = array_column(SomcpPsMcpTools::declarations($attrModule)['tools'], null, 'name');
+        $names = array_keys($declared);
+        sort($names);
+        $expected = [
+            'inherited_tool' => [[], 'inherited SomcpTestAttr\\ChildTools'],
+            'parent_tool' => [[], 'parent SomcpTestAttr\\ParentTools'],
+            'static_tool' => [['times' => 3], 'static 3'],
+        ];
+        if ($names !== array_keys($expected)) {
+            $failures[] = 'attributes: expected the tools ' . implode(', ', array_keys($expected)) . ', each once, got ' . implode(', ', $names);
+        } else {
+            foreach ($expected as $tool => [$arguments, $answer]) {
+                $result = $declared[$tool]['handler']($arguments);
+                if (($result['text'] ?? null) !== $answer) {
+                    $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+        }
+    }
+} catch (Throwable $e) {
+    $failures[] = 'attributes: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' uninstall ' . $attrName . ' 2>&1');
+    Tools::deleteDirectory($attrDir);
+    if (!is_string($foundBefore)) {
+        SomcpModuleSearch::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
+    }
+}
+
+// A module publishing through the hook is not called before Find compatible
+// modules has found it: the diagnostic names it as waiting, and its tool
+// only reaches the list once searched for. One made for another version of
+// PrestaShop is left out, as a module declaring attributes would be.
+$hookName = 'somcptesthook';
+$hookDir = _PS_MODULE_DIR_ . $hookName . '/';
+$oldName = 'somcptestold';
+$oldDir = _PS_MODULE_DIR_ . $oldName . '/';
+// The main file of a test module subscribed to the tools hook, up to the
+// version of PrestaShop $max says, written as PHP.
+$hookModule = static function (string $name, string $max): string {
+    return "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+        . 'class ' . ucfirst($name) . " extends Module\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = '" . $name . "';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => " . $max . "];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp hook test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
+        . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('actionSomcpRegisterTools');\n    }\n\n"
+        . "    public function hookActionSomcpRegisterTools(array \$params): array\n    {\n"
+        . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
+        . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
+        . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n";
+};
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
+$freshRegistry = static function (): SomcpToolRegistry {
+    // PrestaShop keeps the modules of each hook for the whole request, read
+    // before the test module was installed by another process.
+    Cache::clean('hook_module_exec_list_*');
+    $instance = new ReflectionProperty(SomcpToolRegistry::class, 'instance');
+    $instance->setAccessible(true);
+    $instance->setValue(null, null);
+
+    return SomcpToolRegistry::getInstance();
+};
+++$calls;
+try {
+    @mkdir($hookDir, 0755, true);
+    @mkdir($oldDir, 0755, true);
+    file_put_contents($hookDir . $hookName . '.php', $hookModule($hookName, '_PS_VERSION_'));
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $hookName . ' 2>&1', $installLog);
+    $hookTool = SomcpToolRegistry::qualify('ping', $hookName);
+
+    SomcpModuleSearch::purge();
+    if (!in_array($hookName, SomcpModuleSearch::waiting(), true)) {
+        $failures[] = 'hook search: a module subscribed to the hook was not named as waiting for a search - ' . implode(' ', $installLog);
+    } elseif ($freshRegistry()->get($hookTool) !== null) {
+        $failures[] = 'hook search: a module subscribed to the hook was called before Find compatible modules searched for it';
+    } elseif (!in_array($hookName, SomcpModuleSearch::run()[SomcpModuleSearch::HOOK], true)) {
+        $failures[] = 'hook search: Find compatible modules did not find a module subscribed to the hook';
+    } elseif ($freshRegistry()->get($hookTool) === null || SomcpModuleSearch::waiting() !== []) {
+        $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
+    } else {
+        printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+
+        // The same module, as if made for another version of PrestaShop: it
+        // installs as it is, then says it only runs up to 1.7. Built for the
+        // first time in this process after that, it is left out of a search
+        // and never called.
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, '_PS_VERSION_'));
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+            . ' install ' . $oldName . ' 2>&1', $installLog);
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, "'1.7.8.11'"));
+        $oldSearch = SomcpModuleSearch::run();
+        if (in_array($oldName, $oldSearch[SomcpModuleSearch::HOOK], true) || !in_array($oldName, $oldSearch[SomcpModuleSearch::LEFT_OUT], true)
+            || $freshRegistry()->get(SomcpToolRegistry::qualify('ping', $oldName)) !== null || SomcpModuleSearch::waiting() !== []) {
+            $failures[] = 'hook search: a module that does not run on this version of PrestaShop was not left out - ' . implode(' ', $installLog);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'hook search (a module made for another version of PrestaShop is left out)');
+        }
+    }
+} catch (Throwable $e) {
+    $failures[] = 'hook search: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    foreach ([$hookName => $hookDir, $oldName => $oldDir] as $name => $dir) {
+        if (is_file($dir . $name . '.php')) {
+            // Uninstalled as a module that runs here, whatever the test left.
+            file_put_contents($dir . $name . '.php', $hookModule($name, '_PS_VERSION_'));
+            exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+                . ' uninstall ' . $name . ' 2>&1');
+        }
+        Tools::deleteDirectory($dir);
+    }
+    if (!is_string($foundBefore)) {
+        SomcpModuleSearch::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
+    }
+    $freshRegistry();
+}
+
+// The prompts as PrestaShop's MCP server runs them: each method of
+// src/PsMcpServer/Prompts.php, run as the account chosen for that server,
+// answers with the prompt of this module's endpoint, the tools named there
+// first. Switched off for connected assistants, or with no account chosen, it
+// is refused. Without that server, the refusal is a RuntimeException.
+$accountBefore = SomcpConfig::get(SomcpConfig::PS_MCP_EMPLOYEE);
+$promptsOffBefore = SomcpConfig::get(SomcpConfig::PROMPTS_OFF);
+try {
+    Somcp::dependencies();
+    $officialPrompts = new Novalo\Somcp\PsMcpServer\Prompts();
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    $promptMethods = array_filter((new ReflectionClass($officialPrompts))->getMethods(ReflectionMethod::IS_PUBLIC), static function (ReflectionMethod $method): bool {
+        return $method->getDeclaringClass()->getName() === Novalo\Somcp\PsMcpServer\Prompts::class;
+    });
+    $ownPrompts = glob(_PS_MODULE_DIR_ . 'somcp/prompts/*/prompt.json') ?: [];
+    if (count($promptMethods) !== count($ownPrompts)) {
+        $failures[] = 'official prompts: ' . count($promptMethods) . ' methods for ' . count($ownPrompts) . ' prompts';
+    }
+    $promptsOk = true;
+    foreach ($promptMethods as $method) {
+        ++$calls;
+        $messages = $method->invoke($officialPrompts);
+        if (!is_array($messages) || ($messages[0]['role'] ?? null) !== 'user' || !is_string($messages[0]['content'] ?? null)
+            || strpos($messages[0]['content'], 'somcp-' . SomcpCompact::SEARCH_TOOL) === false) {
+            $failures[] = 'official prompts: ' . $method->getName() . ' answered ' . Tools::substr((string) json_encode($messages), 0, 300);
+            $promptsOk = false;
+        }
+    }
+    $lookup = $officialPrompts->orderLookup('XKBKNABJK');
+    if (strpos($lookup[0]['content'], "- order: XKBKNABJK\n") === false) {
+        $failures[] = 'official prompts: the order given to orderLookup() is not in its answer';
+        $promptsOk = false;
+    }
+    foreach ([[SomcpConfig::PROMPTS_OFF, 'somcp-order-lookup', 'switched off'], [SomcpConfig::PS_MCP_EMPLOYEE, '0', 'with no account']] as [$key, $value, $case]) {
+        SomcpConfig::set($key, $value);
+        try {
+            $officialPrompts->orderLookup();
+            $failures[] = 'official prompts: answered ' . $case;
+            $promptsOk = false;
+        } catch (RuntimeException $e) {
+        }
+        SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
+        SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    }
+    if ($promptsOk) {
+        printf("  %-6s %s\n", 'ok', 'prompts for PrestaShop\'s MCP server (' . count($promptMethods) . ', refused switched off or with no account)');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'official prompts: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $accountBefore);
+    SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
 }
 
 // A product changed by its tags alone, then searched for: the index holds
@@ -1036,7 +1513,19 @@ if ($exportTranslations !== null) {
             printf("  %-6s %s\n", 'ok', 'somcp_export_translations (the e-mails of en, downloaded)');
         }
 
-        if (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true)) {
+        // The versions that list their core themes leave hummingbird out of
+        // Export a language, as the tool does; the others export it.
+        $coreThemes = PrestaShop\PrestaShop\Core\Addon\Theme\Theme::class . '::CORE_THEMES';
+        $hummingbirdIsCore = defined($coreThemes) && in_array('hummingbird', (array) constant($coreThemes), true);
+        if (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true) && $hummingbirdIsCore) {
+            $themePack = $exportCall(['language' => 'en', 'theme' => 'hummingbird']);
+            if (($themePack['exported'] ?? null) === true
+                || strpos(json_encode($themePack), 'the wordings of hummingbird are the core') === false) {
+                $failures[] = 'somcp_export_translations (the core theme hummingbird): expected refused - ' . json_encode($themePack);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_translations (the core theme hummingbird, refused as the screen leaves it out)');
+            }
+        } elseif (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true)) {
             $themePack = $exportCall(['language' => 'en', 'theme' => 'hummingbird']);
             if (($themePack['exported'] ?? null) !== true || ($themePack['parts'] ?? []) !== ['theme hummingbird']) {
                 $failures[] = 'somcp_export_translations (the theme hummingbird): expected exported - ' . json_encode($themePack);
@@ -1048,6 +1537,90 @@ if ($exportTranslations !== null) {
         }
     } catch (Throwable $e) {
         $failures[] = 'somcp_export_translations: ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
+// A page of SEO & URLs read and given back whole changes nothing (#505), in
+// the language it was read in, on a shop with one language as with several;
+// then its Page title is changed and put back, and a changed page name is
+// refused as read only. The contact page, id_meta 3, on every demo shop.
+$listMetaPages = $registry->get('somcp_list_meta_pages');
+$updateMetaPage = $registry->get('somcp_update_meta_page');
+if ($listMetaPages !== null && $updateMetaPage !== null) {
+    $calls += 5;
+    $metaCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text, 'isError' => !empty($result['isError'])];
+    };
+    $metaItem = null;
+    $restore = null;
+    try {
+        $listed = $metaCall($listMetaPages, []);
+        foreach ($listed['pages'] ?? [] as $item) {
+            if ((int) ($item['id_meta'] ?? 0) === 3) {
+                $metaItem = $item;
+            }
+        }
+        if ($metaItem === null) {
+            $failures[] = 'somcp_list_meta_pages (the contact page, id_meta 3): not listed - ' . json_encode($listed);
+        } else {
+            $iso = (string) $metaItem['language'];
+            $same = $metaCall($updateMetaPage, $metaItem);
+            if (($same['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_meta_page (an item of the list given back whole): expected no change - ' . json_encode($same);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (an item of the list given back whole, no change)');
+            }
+            $retitled = $metaItem;
+            $retitled['meta_title'] = 'Shop test contact';
+            $changed = $metaCall($updateMetaPage, $retitled);
+            if (!empty($changed['changed'])) {
+                $restore = $metaItem;
+            }
+            $fields = array_column($changed['changes'] ?? [], 'field');
+            if (empty($changed['changed']) || $fields !== ['meta_title (' . $iso . ')']) {
+                $failures[] = 'somcp_update_meta_page (the item with a new Page title): expected one change meta_title (' . $iso . ') - ' . json_encode($changed);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (the item with a new Page title, one change)');
+            }
+            $back = $metaCall($updateMetaPage, $metaItem);
+            if (empty($back['changed'])) {
+                $failures[] = 'somcp_update_meta_page (the item given back to put its title back): expected a change - ' . json_encode($back);
+            } else {
+                $restore = null;
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (the Page title put back)');
+            }
+            $moved = $metaItem;
+            $moved['page'] = 'index';
+            $refused = $metaCall($updateMetaPage, $moved);
+            if (empty($refused['isError']) || strpos((string) ($refused['error'] ?? ''), 'page: read only') === false) {
+                $failures[] = 'somcp_update_meta_page (the item with another page name): expected page: read only - ' . json_encode($refused);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (another page name refused as read only)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_meta_page (the item of the list given back): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($restore !== null) {
+            $metaCall($updateMetaPage, $restore);
+        }
     }
 }
 
@@ -1364,7 +1937,9 @@ if ($createStore !== null && $listStoresAgain !== null) {
             $entered = $invitation === null
                 ? 'no deposit could be opened'
                 : SomcpUpload::enter($invitation, 'data', 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'store.gif');
-            $pictured = $entered === '' ? $storeCall($updateStore, ['id_store' => $idNewStore, 'image' => ['upload_ref' => $reference]]) : [];
+            $pictured = $entered === '' ? $asMcp(static function () use ($storeCall, $updateStore, $idNewStore, $reference): array {
+                return $storeCall($updateStore, ['id_store' => $idNewStore, 'image' => ['upload_ref' => $reference]]);
+            }) : [];
             $fields = array_column(is_array($pictured['changes'] ?? null) ? $pictured['changes'] : [], 'field');
             if ($entered !== '' || ($pictured['changed'] ?? null) !== true || $fields !== ['image']
                 || ($pictured['image']['stored'] ?? null) !== true || empty($pictured['store']['image'])
@@ -2612,13 +3187,15 @@ if ($createLanguage !== null && $deleteLanguage !== null && isset($currencyCall)
         if ($entered !== '') {
             $failures[] = 'somcp_create_language (a test language): the images were not deposited - ' . $entered;
         } else {
-            [$result, $answer] = $currencyCall($createLanguage, [
-                'name' => 'Somcp test language',
-                'iso_code' => $testLangIso,
-                'language_code' => 'zz-zz',
-                'flag' => ['upload_ref' => $references['flag']],
-                'no_picture' => ['upload_ref' => $references['no_picture']],
-            ]);
+            [$result, $answer] = $asMcp(static function () use ($currencyCall, $createLanguage, $testLangIso, $references): array {
+                return $currencyCall($createLanguage, [
+                    'name' => 'Somcp test language',
+                    'iso_code' => $testLangIso,
+                    'language_code' => 'zz-zz',
+                    'flag' => ['upload_ref' => $references['flag']],
+                    'no_picture' => ['upload_ref' => $references['no_picture']],
+                ]);
+            });
             $idTestLang = (int) ($answer['id_lang'] ?? 0);
             if (($answer['created'] ?? null) !== true || ($answer['language']['iso_code'] ?? null) !== $testLangIso
                 || empty($answer['flag']['stored']) || empty($answer['no_picture']['stored'])) {
@@ -4170,7 +4747,9 @@ if ($getCarrier !== null && $updateCarrier !== null) {
                 'a GIF logo deposited, stored' => [['id_carrier' => 3, 'logo' => ['upload_ref' => $reference]], ['"changed": true', '"id_carrier": 3', '"field": "logo"', '"stored": true']],
             ];
             foreach ($steps as $why => [$arguments, $needles]) {
-                [$result, $text] = $carrierCall($updateCarrier, $arguments);
+                [$result, $text] = $asMcp(static function () use ($carrierCall, $updateCarrier, $arguments): array {
+                    return $carrierCall($updateCarrier, $arguments);
+                });
                 $missing = array_filter($needles, static function (string $needle) use ($text): bool {
                     return strpos($text, $needle) === false;
                 });
@@ -4485,12 +5064,15 @@ if ($createCmsPage !== null && $deleteCmsPage !== null) {
 // write nothing, since a category left behind would change what the other
 // calls read. Made with a name only, it gets its Friendly URL from the name,
 // is displayed and goes last of Home, one level under it; its name is then
-// changed by somcp_update_cms_category, and the core deletes it whatever
-// the tools did.
+// changed by somcp_update_cms_category, given one page with
+// somcp_create_cms_page, then deleted by somcp_delete_cms_category (#491),
+// which names that page among those deleted with it, and the core deletes it
+// whatever the tools did.
 $createCmsCategory = $registry->get('somcp_create_cms_category');
 $updateCmsCategory = $registry->get('somcp_update_cms_category');
+$deleteCmsCategory = $registry->get('somcp_delete_cms_category');
 if ($createCmsCategory !== null && $updateCmsCategory !== null) {
-    $calls += 2;
+    $calls += $deleteCmsCategory !== null ? ($createCmsPage !== null ? 5 : 4) : 2;
     $categoryCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
         $result = $tool->call($arguments, [
             'id_shop' => (int) $context->shop->id,
@@ -4544,6 +5126,45 @@ if ($createCmsCategory !== null && $updateCmsCategory !== null) {
                 $failures[] = 'somcp_update_cms_category (the category created is renamed): unexpected - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_cms_category (the category created is renamed)');
+            }
+        }
+        if ($idCategoryCreated > 1 && $deleteCmsCategory !== null) {
+            // One page in the category, so the answer is checked to name what
+            // the core deletes with it.
+            $idPageInCategory = 0;
+            if ($createCmsPage !== null) {
+                [$result, $text] = $categoryCall($createCmsPage, [
+                    'languages' => [$iso],
+                    'title' => [$iso => 'somcp test category page'],
+                    'id_cms_category' => $idCategoryCreated,
+                ]);
+                if (preg_match('/"id_cms": (\d+)/', $text, $match) === 1) {
+                    $idPageInCategory = (int) $match[1];
+                }
+                if (!empty($result['isError']) || $idPageInCategory <= 0) {
+                    $failures[] = 'somcp_create_cms_page (a page made in the category created): unexpected - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_create_cms_page (a page made in the category created)');
+                }
+            }
+            [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
+            $pagesNamed = $idPageInCategory > 0
+                ? preg_match('/"id_cms": ' . $idPageInCategory . ',\s*"title": "somcp test category page"/', $text) === 1
+                    && strpos($text, '1 page(s) were deleted with it.') !== false
+                : strpos($text, '"deleted_pages": []') !== false;
+            if (!empty($result['isError']) || strpos($text, '"deleted": true') === false
+                || strpos($text, '"id_cms_category": ' . $idCategoryCreated) === false
+                || !$pagesNamed
+                || strpos($text, 'Links to its address now lead to a page not found.') === false) {
+                $failures[] = 'somcp_delete_cms_category (the category created is deleted, its page named): unexpected - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (the category created is deleted, its page named)');
+            }
+            [$result, $text] = $categoryCall($deleteCmsCategory, ['id_cms_category' => $idCategoryCreated]);
+            if (empty($result['isError']) || strpos($text, 'no page category of this shop has the identifier ' . $idCategoryCreated) === false) {
+                $failures[] = 'somcp_delete_cms_category (a category deleted twice is unknown the second time): unexpected - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_cms_category (a category deleted twice is unknown the second time)');
             }
         }
     } catch (Throwable $e) {
@@ -4614,7 +5235,9 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
         } elseif ($entered !== '') {
             $failures[] = 'somcp_update_logos (a PNG mail logo): the PNG was not deposited - ' . $entered;
         } else {
-            [$result, $text] = $logoCall($updateLogos, ['mail' => ['upload_ref' => $reference]]);
+            [$result, $text] = $asMcp(static function () use ($logoCall, $updateLogos, $reference): array {
+                return $logoCall($updateLogos, ['mail' => ['upload_ref' => $reference]]);
+            });
             $written = array_values(array_diff(glob(_PS_IMG_DIR_ . 'logo_mail-*') ?: [], $filesBefore));
             if (!empty($result['isError']) || strpos($text, '"changed": true') === false || strpos($text, '"mail"') === false
                 || strpos($text, 'The e-mails now carry this logo instead of the header logo.') === false) {
@@ -4652,6 +5275,1938 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
         }
         Configuration::updateValue('PS_IMG_UPDATE_TIME', $timeBefore, false, $idShopGroup, $idShop);
         Configuration::resetStaticCache();
+    }
+}
+
+// The favicon changed and put back (#552): the JSON scenario cannot send an
+// icon nor read the files it leaves. A 16 by 16 icon made here becomes the
+// favicon of the shop, a PNG named .ico is refused at the deposit, then the
+// files and the rows of PS_FAVICON are put back as they were.
+if ($updateLogos !== null) {
+    $calls += 2;
+    $idShop = (int) $context->shop->id;
+    $idShopGroup = (int) Shop::getGroupFromShop($idShop);
+    $shopIcon = _PS_IMG_DIR_ . 'favicon-' . $idShop . '.ico';
+    $mainBefore = is_file(_PS_IMG_DIR_ . 'favicon.ico') ? (string) file_get_contents(_PS_IMG_DIR_ . 'favicon.ico') : null;
+    $shopBefore = is_file($shopIcon) ? (string) file_get_contents($shopIcon) : null;
+    $faviconRows = 'SELECT `id_configuration`, `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'PS_FAVICON\'';
+    $rowsBefore = [];
+    foreach (Db::getInstance()->executeS($faviconRows) ?: [] as $row) {
+        $rowsBefore[(int) $row['id_configuration']] = (string) $row['value'];
+    }
+    $iconCall = static function (array $arguments) use ($context, $employee, $updateLogos): array {
+        $result = $updateLogos->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateLogos->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    try {
+        // One 32-bit image: the icon directory, its entry, then the bitmap
+        // header (height doubled for the mask), the pixels and the mask.
+        $bitmap = pack('VVVvvVVVVVV', 40, 16, 32, 1, 32, 0, 16 * 16 * 4, 0, 0, 0, 0)
+            . str_repeat("\x00\x80\xFF\xFF", 16 * 16) . str_repeat("\0", 16 * 4);
+        $icon = pack('vvv', 0, 1, 1) . pack('CCCCvvVV', 16, 16, 0, 0, 1, 32, strlen($bitmap), 22) . $bitmap;
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateLogos, 'favicon');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/x-icon;base64,' . base64_encode($icon), 'favicon.ico');
+        if ($entered !== '') {
+            $failures[] = 'somcp_update_logos (an .ico favicon): the icon was not deposited - ' . $entered;
+        } else {
+            [$result, $text] = $asMcp(static function () use ($iconCall, $reference): array {
+                return $iconCall(['favicon' => ['upload_ref' => $reference]]);
+            });
+            Configuration::resetStaticCache();
+            // Multistore off, PrestaShop writes the setting of the shop and
+            // the global one in the same row, so PS_FAVICON ends on
+            // favicon.ico as the back office leaves it: what counts is that
+            // the file the shop serves under its setting is the new icon.
+            $served = (string) Configuration::get('PS_FAVICON', null, $idShopGroup, $idShop);
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || strpos($text, '"favicon"') === false
+                || !in_array($served, ['favicon-' . $idShop . '.ico', 'favicon.ico'], true)
+                || !is_file(_PS_IMG_DIR_ . $served) || (string) file_get_contents(_PS_IMG_DIR_ . $served) !== $icon
+                || !is_file($shopIcon) || (string) file_get_contents($shopIcon) !== $icon) {
+                $failures[] = 'somcp_update_logos (an .ico favicon): expected it written as the favicon of the shop - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_logos (an .ico favicon written)');
+            }
+        }
+        // A PNG under the name of an icon: the bytes decide, not the name.
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateLogos, 'favicon');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? ''
+            : SomcpUpload::enter($invitation, 'data', 'data:image/x-icon;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')), 'x.ico');
+        if ($entered === '') {
+            $failures[] = 'somcp_update_logos (a PNG named .ico): expected the deposit refused';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_logos (a PNG named .ico refused)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_logos (the favicon changed): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($mainBefore !== null) {
+            @file_put_contents(_PS_IMG_DIR_ . 'favicon.ico', $mainBefore);
+        }
+        if ($shopBefore !== null) {
+            @file_put_contents($shopIcon, $shopBefore);
+        } else {
+            @unlink($shopIcon);
+        }
+        foreach (Db::getInstance()->executeS($faviconRows) ?: [] as $row) {
+            $id = (int) $row['id_configuration'];
+            if (!isset($rowsBefore[$id])) {
+                Db::getInstance()->delete('configuration', '`id_configuration` = ' . $id);
+            } elseif ($rowsBefore[$id] !== (string) $row['value']) {
+                Db::getInstance()->update('configuration', ['value' => pSQL($rowsBefore[$id])], '`id_configuration` = ' . $id);
+            }
+        }
+        Configuration::resetStaticCache();
+    }
+}
+
+// A module moved within a hook (#554): the order of displayHome differs with
+// the theme a version installs, so the JSON scenario cannot name a move that
+// changes something. The last module of the hook goes first, then back to
+// its place, so the demo keeps its order.
+$moveModulePosition = $registry->get('somcp_move_module_position');
+if ($moveModulePosition !== null) {
+    $calls += 3;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id) : null;
+    $moveCall = static function (array $arguments) use ($context, $employee, $moveModulePosition): array {
+        $result = $moveModulePosition->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $moveModulePosition->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    if ($home === null || count($home['modules']) < 2) {
+        $failures[] = 'somcp_move_module_position: displayHome holds fewer than two modules on the demo shop';
+    } else {
+        $first = (string) $home['modules'][0]['name'];
+        $last = end($home['modules']);
+        $lastName = (string) $last['name'];
+        $count = count($home['modules']);
+        try {
+            [$result, $text] = $asMcp(static function () use ($moveCall, $first): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $first, 'position' => 1]);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": false') === false) {
+                $failures[] = 'somcp_move_module_position (the first module to its own place): expected nothing written - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (the same place changes nothing)');
+            }
+            [$result, $text] = $asMcp(static function () use ($moveCall, $lastName): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $lastName, 'position' => 1]);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id);
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false
+                || $after === null || (string) $after['modules'][0]['name'] !== $lastName
+                || (string) $after['modules'][1]['name'] !== $first || (int) $after['modules'][0]['position'] !== 1) {
+                $failures[] = 'somcp_move_module_position (the last module of displayHome first): expected it first - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (a module moved first)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_move_module_position (a module moved): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($moveCall, $lastName, $count): array {
+                return $moveCall(['hook' => 'displayHome', 'module' => $lastName, 'position' => $count]);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id);
+            if (!empty($result['isError']) || $back === null
+                || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_move_module_position (the module put back): expected the demo order again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_move_module_position (the module put back)');
+            }
+        }
+    }
+}
+
+// A module unhooked (#555): the JSON scenario cannot put a module back on its
+// hook. ps_banner is taken off displayHome and checked gone, then hooked again
+// for the shop and moved back to its place, so the demo keeps its home page.
+$unhookModule = $registry->get('somcp_unhook_module');
+if ($unhookModule !== null && $moveModulePosition !== null) {
+    $calls += 1;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+    $place = 0;
+    foreach ($home !== null ? $home['modules'] : [] as $entry) {
+        if ((string) $entry['name'] === 'ps_banner') {
+            $place = (int) $entry['position'];
+        }
+    }
+    if ($place === 0) {
+        $failures[] = 'somcp_unhook_module: ps_banner is not on displayHome on the demo shop';
+    } else {
+        $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+            $result = $tool->call($arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $tool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '') . "\n";
+            }
+
+            return [$result, $text];
+        };
+        try {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $unhookModule): array {
+                return $toolCall($unhookModule, ['hook' => 'displayHome', 'module' => 'ps_banner']);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            $left = $after !== null ? array_column($after['modules'], 'name') : [];
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || in_array('ps_banner', $left, true)) {
+                $failures[] = 'somcp_unhook_module (ps_banner off displayHome): expected it gone - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unhook_module (a module taken off its hook)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_unhook_module (a module taken off its hook): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            // The test's own cleanup: hooked again for this shop, which puts it
+            // last, then moved back to its place.
+            $banner = Module::getInstanceByName('ps_banner');
+            $again = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($banner instanceof Module && ($again === null || !in_array('ps_banner', array_column($again['modules'], 'name'), true))) {
+                $banner->registerHook('displayHome', [$idShopTest]);
+                Cache::clean('hook_module_list');
+            }
+            $asMcp(static function () use ($toolCall, $moveModulePosition, $place): array {
+                return $toolCall($moveModulePosition, ['hook' => 'displayHome', 'module' => 'ps_banner', 'position' => $place]);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($back === null || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_unhook_module (ps_banner put back): expected the demo order of displayHome again';
+            }
+        }
+    }
+}
+
+// A module hooked (#556): the JSON scenario cannot take a module off again.
+// ps_linklist, not on displayHome in the demo, is hooked there hidden on the
+// home page, checked last with that exception, then taken off with
+// somcp_unhook_module, so the demo keeps its home page.
+$hookModule = $registry->get('somcp_hook_module');
+if ($hookModule !== null && $unhookModule !== null) {
+    $calls += 2;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+    if ($home === null || in_array('ps_linklist', array_column($home['modules'], 'name'), true)) {
+        $failures[] = 'somcp_hook_module: displayHome is empty or already holds ps_linklist on the demo shop';
+    } else {
+        $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+            $result = $tool->call($arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $tool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+            $text = '';
+            foreach ($result['content'] ?? [] as $block) {
+                $text .= (string) ($block['text'] ?? '') . "\n";
+            }
+
+            return [$result, $text];
+        };
+        try {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $hookModule): array {
+                return $toolCall($hookModule, ['module' => 'ps_linklist', 'hook' => 'displayHome', 'exceptions' => ['index', ' index ', '']]);
+            });
+            $after = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            $last = $after !== null ? end($after['modules']) : false;
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || !is_array($last)
+                || (string) $last['name'] !== 'ps_linklist' || $last['exceptions'] !== ['index']) {
+                $failures[] = 'somcp_hook_module (ps_linklist on displayHome): expected it last, hidden on index - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_hook_module (a module hooked with an exception)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_hook_module (a module hooked): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($toolCall, $unhookModule): array {
+                return $toolCall($unhookModule, ['hook' => 'displayHome', 'module' => 'ps_linklist']);
+            });
+            $back = SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest);
+            if ($back === null || array_column($back['modules'], 'name') !== array_column($home['modules'], 'name')) {
+                $failures[] = 'somcp_hook_module (ps_linklist taken off): expected the demo order of displayHome again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_hook_module (the module taken off again)');
+            }
+        }
+    }
+}
+
+// The exceptions of a hooked module changed (#557): the JSON scenario cannot
+// put them back. ps_banner on displayHome is hidden on the category pages,
+// read back, then given [] again, so the demo keeps none.
+$updateModuleExceptions = $registry->get('somcp_update_module_exceptions');
+if ($updateModuleExceptions !== null) {
+    $calls += 2;
+    $idHome = (int) Hook::getIdByName('displayHome', false);
+    $idShopTest = (int) $context->shop->id;
+    $idLangTest = (int) $context->language->id;
+    $bannerPages = static function () use ($idHome, $idShopTest, $idLangTest): ?array {
+        $hook = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, $idShopTest, $idLangTest) : null;
+        foreach ($hook !== null ? $hook['modules'] : [] as $entry) {
+            if ((string) $entry['name'] === 'ps_banner') {
+                return $entry['exceptions'];
+            }
+        }
+
+        return null;
+    };
+    $exceptionsCall = static function (array $arguments) use ($context, $employee, $updateModuleExceptions): array {
+        $result = $updateModuleExceptions->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateModuleExceptions->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text];
+    };
+    if ($bannerPages() !== []) {
+        $failures[] = 'somcp_update_module_exceptions: ps_banner is not on displayHome without exceptions on the demo shop';
+    } else {
+        try {
+            [$result, $text] = $asMcp(static function () use ($exceptionsCall): array {
+                return $exceptionsCall(['hook' => 'displayHome', 'module' => 'ps_banner', 'exceptions' => ['category']]);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false || $bannerPages() !== ['category']) {
+                $failures[] = 'somcp_update_module_exceptions (ps_banner hidden on category): expected it stored - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_module_exceptions (a page added)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_update_module_exceptions (a page added): ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            [$result, $text] = $asMcp(static function () use ($exceptionsCall): array {
+                return $exceptionsCall(['hook' => 'displayHome', 'module' => 'ps_banner', 'exceptions' => []]);
+            });
+            if (!empty($result['isError']) || $bannerPages() !== []) {
+                $failures[] = 'somcp_update_module_exceptions (every page removed): expected none again - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_module_exceptions (every page removed)');
+            }
+        }
+    }
+}
+
+// A child theme created (#498): the JSON scenario cannot read the files a
+// call writes nor remove a theme folder. The child of Classic is made, its
+// configuration and its empty stylesheet checked, the theme read lists it with
+// its parent, its stylesheet is written and put back, it is put in place and
+// Classic again, then its folders are removed whatever happened.
+$createChild = $registry->get('somcp_create_child_theme');
+if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')) {
+    $calls += 2;
+    $childCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text, json_decode(trim($text), true)];
+    };
+    $childDir = _PS_ALL_THEMES_DIR_ . 'somcp-test-child/';
+    try {
+        [$result, $text] = $childCall($createChild, ['parent' => 'classic', 'name' => 'somcp-test-child']);
+        $yaml = is_file($childDir . 'config/theme.yml') ? Symfony\Component\Yaml\Yaml::parseFile($childDir . 'config/theme.yml') : [];
+        if (!empty($result['isError']) || strpos($text, '"created": true') === false || strpos($text, '"in_use": false') === false
+            || ($yaml['parent'] ?? null) !== 'classic' || ($yaml['assets']['use_parent_assets'] ?? null) !== true
+            || !is_file($childDir . 'assets/css/custom.css') || filesize($childDir . 'assets/css/custom.css') !== 0) {
+            $failures[] = 'somcp_create_child_theme (a child of classic): expected the child written with its parent and an empty custom.css - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_child_theme (a child of classic written)');
+        }
+        [$result, , $theme] = $childCall($getTheme, []);
+        $listed = null;
+        foreach ($theme['other_themes'] ?? [] as $other) {
+            if (($other['name'] ?? null) === 'somcp-test-child') {
+                $listed = $other;
+            }
+        }
+        if (!empty($result['isError']) || ($listed['parent'] ?? null) !== 'classic') {
+            $failures[] = 'somcp_create_child_theme (the theme read after): expected the child in other_themes with its parent - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_child_theme (somcp_get_theme lists the child with its parent)');
+        }
+        // The stylesheet of the child just made (#500): empty, nothing kept
+        // before it, not the theme of the shop.
+        $getThemeCss = $registry->get('somcp_get_theme_css');
+        if ($getThemeCss !== null) {
+            ++$calls;
+            [$result, , $css] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            if (!empty($result['isError']) || ($css['css'] ?? null) !== '' || ($css['bytes'] ?? null) !== 0
+                || ($css['previous_kept'] ?? null) !== false || ($css['in_use'] ?? null) !== false
+                || ($css['theme']['parent'] ?? null) !== 'classic' || ($css['max_bytes'] ?? null) !== 100000) {
+                $failures[] = 'somcp_get_theme_css (the child just made): expected an empty stylesheet, nothing kept, not in use - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the empty stylesheet of the child)');
+            }
+        }
+        // The stylesheet of the child written (#501): a first text, the same
+        // again as no change, an import and an outside address refused with
+        // the file left as it was, a second text, then the first put back.
+        $updateThemeCss = $registry->get('somcp_update_theme_css');
+        if ($updateThemeCss !== null && $getThemeCss !== null) {
+            $calls += 8;
+            $cssFile = $childDir . 'assets/css/custom.css';
+            // The whole read given back with its css changed (#548), as an
+            // assistant edits what it read.
+            [, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            [$result, , $written] = $childCall($updateThemeCss, array_merge(is_array($read) ? $read : [], ['css' => 'body{color:#111}']));
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['previous_bytes'] ?? null) !== 0
+                || strpos((string) ($written['warning'] ?? ''), 'is not the theme of this shop') === false
+                || file_get_contents($cssFile) !== 'body{color:#111}') {
+                $failures[] = 'somcp_update_theme_css (a first stylesheet): expected it written, the theme not in use - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (a first stylesheet written)');
+            }
+            [$result, , $written] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#111}']);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_theme_css (the same text): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the same text is no change)');
+            }
+            // The read given back whole, as it is: no change.
+            [, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            [$result, , $written] = $childCall($updateThemeCss, is_array($read) ? $read : []);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_theme_css (the whole read given back): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the whole read given back is no change)');
+            }
+            foreach (['@import url(x.css);' => '@import is not taken', 'a{background:url(https://example.com/x.png)}' => 'only an address inside the theme'] as $refused => $line) {
+                [$result, $text] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => $refused]);
+                if (empty($result['isError']) || strpos($text, $line) === false || file_get_contents($cssFile) !== 'body{color:#111}') {
+                    $failures[] = 'somcp_update_theme_css (' . $refused . '): expected it refused, the file unchanged - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (' . $refused . ' refused)');
+                }
+            }
+            [$result] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'css' => 'body{color:#222}']);
+            [$restored] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'restore_previous' => true]);
+            [, , $css] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+            if (!empty($result['isError']) || !empty($restored['isError']) || ($css['css'] ?? null) !== 'body{color:#111}'
+                || ($css['previous_kept'] ?? null) !== true) {
+                $failures[] = 'somcp_update_theme_css (restore_previous): expected the first stylesheet back - ' . excerpt($restored);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the previous stylesheet put back)');
+            }
+        }
+        // The child put in place (#499), then the theme of the shop again:
+        // the theme in use is no change, and the round trip only runs from
+        // Classic, whose child carries the same modules, hooks and image
+        // sizes, so it leaves the shop as it was (Hummingbird is the default
+        // theme from 9.1).
+        $useTheme = $registry->get('somcp_use_theme');
+        if ($useTheme !== null) {
+            $themeBefore = (string) $context->shop->theme_name;
+            ++$calls;
+            [$result, $text] = $childCall($useTheme, ['name' => $themeBefore]);
+            if (!empty($result['isError']) || strpos($text, '"changed": false') === false || strpos($text, 'is already the theme of this shop.') === false) {
+                $failures[] = 'somcp_use_theme (the theme in use): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the theme in use is no change)');
+            }
+            if ($themeBefore === 'classic') {
+                $calls += 2;
+                $themeOf = static function () use ($context): string {
+                    return (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
+                };
+                try {
+                    [$result, , $used] = $childCall($useTheme, ['name' => 'somcp-test-child']);
+                    if (!empty($result['isError']) || ($used['changed'] ?? null) !== true || ($used['theme']['name'] ?? null) !== 'somcp-test-child'
+                        || ($used['previous']['name'] ?? null) !== 'classic' || $themeOf() !== 'somcp-test-child') {
+                        $failures[] = 'somcp_use_theme (the child of classic): expected the child in place - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the child of classic put in place)');
+                    }
+                    // The child in use cannot be deleted (#506): the refusal
+                    // names the shop and the folder stays.
+                    $deleteTheme = $registry->get('somcp_delete_theme');
+                    if ($deleteTheme !== null && $themeOf() === 'somcp-test-child') {
+                        ++$calls;
+                        [$result, $text] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                        if (empty($result['isError']) || strpos($text, 'Nothing was deleted.') === false
+                            || strpos($text, 'is the theme of shop(s) ' . (int) $context->shop->id) === false || !is_dir($childDir)) {
+                            $failures[] = 'somcp_delete_theme (the child in use): expected a refusal naming the shop, the folder kept - ' . excerpt($result);
+                        } else {
+                            printf("  %-6s %s\n", 'error', 'somcp_delete_theme (the child in use, refused)');
+                        }
+                    }
+                } finally {
+                    [$result, , $used] = $childCall($useTheme, ['name' => 'classic']);
+                    if ($themeOf() !== 'classic') {
+                        $failures[] = 'somcp_use_theme (classic again): expected classic back in place - ' . excerpt($result);
+                        // Never leave the shop on a theme whose folder is
+                        // about to be removed.
+                        Db::getInstance()->update('shop', ['theme_name' => 'classic'], '`id_shop` = ' . (int) $context->shop->id);
+                        $context->shop->theme_name = 'classic';
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (classic put back in place)');
+                    }
+                }
+            }
+        }
+        // The child deleted (#506) once no shop uses it: Classic itself is
+        // refused, the child goes with its stylesheet, then it is unknown.
+        $deleteTheme = $registry->get('somcp_delete_theme');
+        if ($deleteTheme !== null) {
+            $calls += 3;
+            [$result, $text] = $childCall($deleteTheme, ['name' => 'classic']);
+            if (empty($result['isError']) || strpos($text, 'name: Classic is not a child theme') === false
+                || !is_dir(_PS_ALL_THEMES_DIR_ . 'classic/')) {
+                $failures[] = 'somcp_delete_theme (classic): expected a refusal, not a child theme - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'error', 'somcp_delete_theme (classic, refused)');
+            }
+            $usedBy = (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `theme_name` = \'somcp-test-child\'');
+            if ($usedBy === '') {
+                $cssBytes = is_file($childDir . 'assets/css/custom.css') ? (int) filesize($childDir . 'assets/css/custom.css') : 0;
+                [$result, , $deleted] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                clearstatcache();
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['theme']['parent'] ?? null) !== 'classic'
+                    || ($deleted['stylesheet_bytes'] ?? null) !== $cssBytes || ($cssBytes > 0) !== isset($deleted['warning']) || is_dir($childDir)) {
+                    $failures[] = 'somcp_delete_theme (the child no shop uses): expected it deleted with its folder - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme (the child no shop uses, deleted)');
+                }
+                [$result, $text] = $childCall($deleteTheme, ['name' => 'somcp-test-child']);
+                if (empty($result['isError']) || strpos($text, 'name: no theme of this shop has the name somcp-test-child - find it with somcp_get_theme') === false) {
+                    $failures[] = 'somcp_delete_theme (called again): expected the theme unknown - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'error', 'somcp_delete_theme (called again, unknown)');
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_child_theme (a child of classic): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        Tools::deleteDirectory($childDir);
+        Tools::deleteDirectory(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/');
+    }
+}
+
+// The social links (#509): the networks follow the installed module, whose
+// version differs between releases of PrestaShop, so TikTok is expected
+// exactly when the module's own list has it.
+$getSocialLinks = $registry->get('somcp_get_social_links');
+if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
+    ++$calls;
+    $result = $getSocialLinks->call([], [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getSocialLinks->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ]);
+    $social = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+    $hasTiktok = in_array('TIKTOK', (array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'), true);
+    $links = is_array($social['links'] ?? null) ? $social['links'] : [];
+    if (!empty($result['isError']) || array_key_exists('tiktok', $links) !== $hasTiktok
+        || count($links) !== count((array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'))) {
+        $failures[] = 'somcp_get_social_links (the networks of the module): expected one link per network of the installed module - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_social_links (' . ($hasTiktok ? 'tiktok listed' : 'no tiktok') . ', as the module)');
+    }
+}
+
+// One link block read alone (#542): the tools that create, change and
+// delete a block answer with SomcpToolListLinkBlocks::block(), so it gives the
+// block of the demo in the shape of the list, and nothing for an id the shop
+// does not show.
+if ($registry->get('somcp_list_link_blocks') !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    ++$calls;
+    try {
+        $idLangDefault = (int) Configuration::get('PS_LANG_DEFAULT');
+        $block = SomcpToolListLinkBlocks::block(2, $idLangDefault, (int) $context->shop->id);
+        if (!is_array($block) || $block['id_link_block'] !== 2 || $block['hook'] !== 'displayFooter'
+            || !is_array($block['cms']) || count($block['cms']) !== 5) {
+            $failures[] = 'somcp_list_link_blocks (block 2 read alone): expected id_link_block 2, hook displayFooter and '
+                . 'five cms rows, read ' . json_encode($block);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_link_blocks (block 2 read alone)');
+        }
+        $missing = SomcpToolListLinkBlocks::block(999999, $idLangDefault, (int) $context->shop->id);
+        if ($missing !== null) {
+            $failures[] = 'somcp_list_link_blocks (an unknown block read alone): expected null, read ' . json_encode($missing);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_link_blocks (an unknown block read alone)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_list_link_blocks (a block read alone): ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
+// A link block added (#543) and deleted (#545): the JSON scenario cannot
+// remove what it adds, so the block is added here, checked in the shape of
+// the read, deleted with somcp_delete_link_block, then deleted again, which
+// is refused. The finally removes its rows if the deletion did not, so the
+// demo keeps its two blocks, which are never touched.
+$createLinkBlock = $registry->get('somcp_create_link_block');
+$deleteLinkBlock = $registry->get('somcp_delete_link_block');
+if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    ++$calls;
+    $idNewBlock = 0;
+    try {
+        $result = $createLinkBlock->call([
+            'name' => 'Test',
+            'hook' => 'displayFooter',
+            'cms' => [1],
+            'static_pages' => ['contact'],
+            'custom_links' => [['title' => 'Blog', 'url' => 'https://example.com/blog']],
+            'language' => 'en',
+        ], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $createLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $created = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+        $idNewBlock = (int) ($created['id_link_block'] ?? 0);
+        $block = is_array($created['block'] ?? null) ? $created['block'] : [];
+        if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $idNewBlock <= 0
+            || ($block['position'] ?? null) !== 2 || ($block['hook'] ?? null) !== 'displayFooter'
+            || ($block['cms'][0]['id_cms'] ?? null) !== 1 || count((array) ($block['custom_links'] ?? [])) !== 1
+            || ($block['static_pages'][0]['page'] ?? null) !== 'contact') {
+            $failures[] = 'somcp_create_link_block (a block on the footer): expected it added at position 2 with page 1, '
+                . 'contact and one custom link - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_link_block (a block added on the footer at position 2)');
+        }
+        if ($deleteLinkBlock !== null && $idNewBlock > 0) {
+            $calls += 2;
+            $deleteCall = static function (array $arguments) use ($deleteLinkBlock, $context, $employee): array {
+                $result = $deleteLinkBlock->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $deleteLinkBlock->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            };
+            [$result, $answer] = $deleteCall(['id_link_block' => $idNewBlock]);
+            if (!empty($result['isError']) || ($answer['deleted'] ?? null) !== true
+                || ($answer['still_shown_by_shops'] ?? null) !== 0 || ($answer['block']['id_link_block'] ?? null) !== $idNewBlock
+                || SomcpToolListLinkBlocks::block($idNewBlock, (int) Configuration::get('PS_LANG_DEFAULT'), (int) $context->shop->id) !== null) {
+                $failures[] = 'somcp_delete_link_block (the block added): expected it deleted for good - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_link_block (the block added is deleted for good)');
+                [$result] = $deleteCall(['id_link_block' => $idNewBlock]);
+                $text = (string) ($result['content'][0]['text'] ?? '');
+                if (empty($result['isError']) || strpos($text, 'Nothing was deleted.') === false) {
+                    $failures[] = 'somcp_delete_link_block (deleted again): expected it refused as unknown - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_link_block (deleted again is refused)');
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idNewBlock > 0) {
+            Db::getInstance()->delete('link_block_shop', 'id_link_block = ' . $idNewBlock);
+            Db::getInstance()->delete('link_block_lang', 'id_link_block = ' . $idNewBlock);
+            Db::getInstance()->delete('link_block', 'id_link_block = ' . $idNewBlock);
+        }
+    }
+}
+
+// A link block changed and put back (#544): the JSON scenario cannot give a
+// read back nor put the demo name back, so block 1 is read, given back as it
+// is, renamed, and its read given back again in a finally.
+$updateLinkBlock = $registry->get('somcp_update_link_block');
+if ($updateLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    $calls += 2;
+    $linkCall = static function (array $arguments) use ($updateLinkBlock, $context, $employee): array {
+        $result = $updateLinkBlock->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $readBlock = SomcpToolListLinkBlocks::block(1, (int) Configuration::get('PS_LANG_DEFAULT'), (int) $context->shop->id);
+    try {
+        [$result, $answer] = $linkCall(is_array($readBlock) ? $readBlock : ['id_link_block' => 1]);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_link_block (block 1 given back as read): expected no change - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_link_block (block 1 given back as read is no change)');
+        }
+        [$result, $answer] = $linkCall(['id_link_block' => 1, 'name' => 'Products test', 'language' => 'en']);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['block']['name'] ?? null) !== 'Products test'
+            || ($answer['changed_fields'] ?? null) !== ['name'] || ($answer['block']['position'] ?? null) !== ($readBlock['position'] ?? null)) {
+            $failures[] = 'somcp_update_link_block (block 1 renamed): expected the name changed, the position kept - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_link_block (block 1 renamed, its position kept)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if (is_array($readBlock)) {
+            $linkCall($readBlock);
+        }
+    }
+}
+
+// A link block moved and put back (#546): the JSON scenario cannot put the
+// demo order back, so block 1 is moved after block 2, then back to the
+// first place, and the finally puts it back if a step failed.
+$moveLinkBlock = $registry->get('somcp_move_link_block');
+if ($moveLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
+    && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
+    $calls += 2;
+    $moveCall = static function (array $arguments) use ($moveLinkBlock, $context, $employee): array {
+        $result = $moveLinkBlock->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $moveLinkBlock->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $restored = false;
+    try {
+        [$result, $answer] = $moveCall(['id_link_block' => 1, 'position' => 1]);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true
+            || array_column((array) ($answer['blocks'] ?? []), 'id_link_block') !== [2, 1]) {
+            $failures[] = 'somcp_move_link_block (block 1 to the second place): expected blocks 2 then 1 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_link_block (block 1 moved after block 2)');
+        }
+        [$result, $answer] = $moveCall(['id_link_block' => 1, 'position' => 0]);
+        $restored = empty($result['isError']) && ($answer['changed'] ?? null) === true;
+        if (!$restored || array_column((array) ($answer['blocks'] ?? []), 'id_link_block') !== [1, 2]) {
+            $failures[] = 'somcp_move_link_block (block 1 back to the first place): expected blocks 1 then 2 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_link_block (block 1 back to the first place)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_link_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if (!$restored) {
+            Db::getInstance()->update('link_block_shop', ['position' => 0], 'id_link_block = 1 AND id_shop = ' . (int) $context->shop->id);
+            Db::getInstance()->update('link_block_shop', ['position' => 1], 'id_link_block = 2 AND id_shop = ' . (int) $context->shop->id);
+        }
+    }
+}
+
+// The newsletter settings changed (#550): the JSON scenario cannot give a
+// read back nor put the code back, so the read is given back as it is, a code
+// no cart rule has is written with its warning, and the code read first is
+// written back in a finally.
+$getNewsletter = $registry->get('somcp_get_newsletter_settings');
+$updateNewsletter = $registry->get('somcp_update_newsletter_settings');
+if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('ps_emailsubscription')) {
+    $newsletterCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $newsletterRead] = $newsletterCall($getNewsletter, []);
+    $demoVoucher = (string) ($newsletterRead['voucher_code'] ?? '');
+    try {
+        $calls += 2;
+        [$result, $same] = $newsletterCall($updateNewsletter, $newsletterRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_newsletter_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_newsletter_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $newsletterCall($updateNewsletter, ['voucher_code' => 'WELCOMETEST']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['voucher_code'] ?? null) !== 'WELCOMETEST'
+            || strpos((string) ($written['warning'] ?? ''), 'No cart rule has this code') !== 0) {
+            $failures[] = 'somcp_update_newsletter_settings (a code no cart rule has): expected it written with a warning - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_newsletter_settings (a code no cart rule has, written with a warning)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_newsletter_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $newsletterCall($updateNewsletter, ['voucher_code' => $demoVoucher]);
+    }
+}
+
+// The banner (#511): the JSON scenario cannot follow a download_ref, so the
+// picture offered is downloaded and checked as a picture of the type its name
+// says (a PNG or a JPEG, depending on the version of the demo), and with no link stored
+// the address the storefront opens is the home page.
+$getBanner = $registry->get('somcp_get_banner');
+if ($getBanner !== null && Module::isEnabled('ps_banner')) {
+    ++$calls;
+    try {
+        $result = $getBanner->call(['language' => 'en'], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $getBanner->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $banner = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+        $banner = is_array($banner) ? $banner : [];
+        $picture = is_array($banner['image'] ?? null) ? (string) ($banner['image'][SomcpDownload::ARG_REF] ?? '') : '';
+        if ($picture !== '') {
+            $query = SomcpDownload::query($picture);
+            $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                : 'refused';
+            $size = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            $types = ['png' => IMAGETYPE_PNG, 'jpg' => IMAGETYPE_JPEG, 'jpeg' => IMAGETYPE_JPEG, 'gif' => IMAGETYPE_GIF, 'webp' => IMAGETYPE_WEBP];
+            $extension = is_array($file) ? Tools::strtolower((string) pathinfo($file['name'], PATHINFO_EXTENSION)) : '';
+            if (!is_array($size) || !isset($types[$extension]) || $size[2] !== $types[$extension]) {
+                $failures[] = 'somcp_get_banner (the picture, downloaded): expected a picture of the type its name says - '
+                    . json_encode(is_array($file) ? ['name' => $file['name'], 'bytes' => strlen($file['bytes'])] : $file);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_banner (the picture, downloaded)');
+            }
+        } else {
+            $failures[] = 'somcp_get_banner (the picture): expected the demo picture as a download_ref - ' . excerpt($result);
+        }
+        $home = (string) (Somcp::legacyContext()->link ?? new Link())->getPageLink('index', null, (int) Language::getIdByIso('en'), null, false, (int) $context->shop->id);
+        if (($banner['link'] ?? null) === '' && ($banner['link_used'] ?? null) !== $home) {
+            $failures[] = 'somcp_get_banner (no link stored): expected the home page ' . $home . ' - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_get_banner (link_used, the home page without a link)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_get_banner: ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
+// The slider (#513): the JSON scenario cannot follow a download_ref, so the
+// picture of the first slide is downloaded and checked as a JPEG, the type of
+// the demo pictures.
+$listSlides = $registry->get('somcp_list_slides');
+if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
+    ++$calls;
+    try {
+        $result = $listSlides->call(['language' => 'en'], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $listSlides->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $slider = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+        $first = is_array($slider) && is_array($slider['slides'][0] ?? null) ? $slider['slides'][0] : [];
+        $picture = is_array($first['image'] ?? null) ? (string) ($first['image'][SomcpDownload::ARG_REF] ?? '') : '';
+        if ($picture !== '') {
+            $query = SomcpDownload::query($picture);
+            $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                : 'refused';
+            $size = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            if (!is_array($size) || $size[2] !== IMAGETYPE_JPEG) {
+                $failures[] = 'somcp_list_slides (the first picture, downloaded): expected a JPEG - '
+                    . json_encode(is_array($file) ? ['name' => $file['name'], 'bytes' => strlen($file['bytes'])] : $file);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_slides (the first picture, downloaded)');
+            }
+        } else {
+            $failures[] = 'somcp_list_slides (the first picture): expected the demo picture as a download_ref - ' . excerpt($result);
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_list_slides: ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
+// The slider settings changed (#518): the JSON scenario cannot read a write
+// back nor put the demo value back, so a speed is written, read again through
+// somcp_list_slides, and the demo speed written back in a finally.
+$updateSliderSettings = $registry->get('somcp_update_slider_settings');
+if ($listSlides !== null && $updateSliderSettings !== null && Module::isEnabled('ps_imageslider')) {
+    $sliderCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $sliderRead] = $sliderCall($listSlides, []);
+    $demoSpeed = (int) ($sliderRead['settings']['speed'] ?? 5000);
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($updateSliderSettings, ['speed' => 3000]);
+        [, $readAgain] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['speed'] ?? null) !== 3000 || ($readAgain['settings']['speed'] ?? null) !== 3000) {
+            $failures[] = 'somcp_update_slider_settings (the speed): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slider_settings (the speed, read again by somcp_list_slides)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slider_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSliderSettings, ['speed' => $demoSpeed]);
+    }
+}
+
+// A slide disabled and enabled again (#519): the JSON scenario cannot read a
+// write back nor put the demo slide back, so slide 3 is disabled, the enabled
+// slides read again, and the slide enabled again in a finally.
+$setSlideActive = $registry->get('somcp_set_slide_active');
+if ($listSlides !== null && $setSlideActive !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $written] = $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => false]);
+        [, $shown] = $sliderCall($listSlides, ['active' => true]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['active'] ?? null) !== false
+            || ($shown['count'] ?? null) !== 2) {
+            $failures[] = 'somcp_set_slide_active (slide 3 disabled): expected it written and two slides left on the home page - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_set_slide_active (slide 3 disabled, two slides left on the home page)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_set_slide_active: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($setSlideActive, ['id_slide' => 3, 'active' => true]);
+    }
+}
+
+// A slide deleted (#520): the JSON scenario never deletes a demo slide, so a
+// slide without a picture is added by SQL after the demo ones, deleted, and
+// the demo slides checked in their places. Its rows are removed in a finally
+// should the delete have failed.
+$deleteSlide = $registry->get('somcp_delete_slide');
+if ($listSlides !== null && $deleteSlide !== null && isset($sliderCall)) {
+    $db = Db::getInstance();
+    $idTestSlide = 0;
+    try {
+        if ($db->insert('homeslider_slides', ['position' => 4, 'active' => 1])) {
+            $idTestSlide = (int) $db->Insert_ID();
+            foreach (Language::getLanguages(false) as $language) {
+                $db->insert('homeslider_slides_lang', [
+                    'id_homeslider_slides' => $idTestSlide,
+                    'id_lang' => (int) $language['id_lang'],
+                    'title' => 'Test slide',
+                    'description' => '',
+                    'legend' => '',
+                    'url' => '',
+                    'image' => '',
+                ]);
+            }
+            $db->insert('homeslider', ['id_homeslider_slides' => $idTestSlide, 'id_shop' => (int) $context->shop->id]);
+        }
+        $calls += 2;
+        [$result, $deleted] = $sliderCall($deleteSlide, ['id_slide' => $idTestSlide]);
+        [, $left] = $sliderCall($listSlides, []);
+        $positions = [];
+        foreach ($left['slides'] ?? [] as $row) {
+            $positions[(int) $row['id_slide']] = (int) $row['position'];
+        }
+        if ($idTestSlide === 0 || !empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+            || ($deleted['id_slide'] ?? null) !== $idTestSlide || ($deleted['count'] ?? null) !== 3
+            || $positions !== [1 => 1, 2 => 2, 3 => 3]) {
+            $failures[] = 'somcp_delete_slide (a slide added after the demo ones): expected it deleted and the demo slides in their places - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_slide (a slide added after the demo ones, the demo slides in their places)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idTestSlide > 0) {
+            $db->delete('homeslider', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idTestSlide);
+            $db->delete('homeslider_slides', 'id_homeslider_slides = ' . $idTestSlide);
+        }
+    }
+}
+
+// A slide added (#521): the JSON scenario cannot send an image nor take the
+// slide away, so a PNG made here is deposited, added in English after the demo
+// slides, read back through its download_ref, and deleted in a finally, its
+// rows and its file removed should the delete fail, so the demo keeps three.
+$createSlide = $registry->get('somcp_create_slide');
+if ($listSlides !== null && $createSlide !== null && isset($sliderCall) && function_exists('imagepng')) {
+    $idNewSlide = 0;
+    $slideFolder = _PS_MODULE_DIR_ . 'ps_imageslider/images/';
+    $slideFiles = glob($slideFolder . '*') ?: [];
+    try {
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createSlide, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'slide.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_slide (a PNG slide): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too, as somcp_update_banner's
+            // test gives them: the deposit is redeemed for the call it was
+            // opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createSlide, $reference): array {
+                $arguments = [
+                    'image' => ['upload_ref' => $reference],
+                    'title' => 'Test',
+                    'url' => 'https://example.com',
+                    'language' => 'en',
+                ];
+                $result = $createSlide->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createSlide->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $idNewSlide = (int) ($created['id_slide'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['slide']['image'] ?? null) ? (string) ($created['slide']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $idNewSlide <= 0
+                || ($created['slide']['position'] ?? null) !== 4 || ($created['slide']['active'] ?? null) !== false
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_slide (a PNG slide in English): expected it added hidden at position 4 with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_slide (a PNG slide added hidden at position 4)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idNewSlide > 0) {
+            if ($deleteSlide !== null) {
+                $sliderCall($deleteSlide, ['id_slide' => $idNewSlide]);
+            }
+            Db::getInstance()->delete('homeslider', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides_lang', 'id_homeslider_slides = ' . $idNewSlide);
+            Db::getInstance()->delete('homeslider_slides', 'id_homeslider_slides = ' . $idNewSlide);
+        }
+        foreach (array_diff(glob($slideFolder . '*') ?: [], $slideFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
+// A slide changed and put back (#522): the JSON scenario cannot give a read
+// back nor put the demo title back, so the first slide of the read is given
+// back whole, its English title written, and Sample 1 written back in a
+// finally.
+$updateSlide = $registry->get('somcp_update_slide');
+if ($listSlides !== null && $updateSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [, $slidesRead] = $sliderCall($listSlides, ['language' => 'en']);
+        $firstSlide = is_array($slidesRead['slides'][0] ?? null) ? $slidesRead['slides'][0] : [];
+        [$result, $answer] = $sliderCall($updateSlide, $firstSlide + ['language' => 'en']);
+        if ($firstSlide === [] || !empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_slide (the first slide given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the first slide given back, nothing written)');
+        }
+        [$result, $answer] = $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Test', 'language' => 'en']);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['slide']['title'] ?? null) !== 'Test') {
+            $failures[] = 'somcp_update_slide (the English title): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_slide (the English title written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $sliderCall($updateSlide, ['id_slide' => 1, 'title' => 'Sample 1', 'language' => 'en']);
+    }
+}
+
+// A slide moved and put back (#523): the JSON scenario cannot read a write
+// back nor put the demo order back, so slide 3 is moved first, the list read
+// again, and the slide put back third in a finally.
+$moveSlide = $registry->get('somcp_move_slide');
+if ($listSlides !== null && $moveSlide !== null && isset($sliderCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 1]);
+        [, $reordered] = $sliderCall($listSlides, []);
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true || ($moved['order'] ?? null) !== [3, 1, 2]
+            || (int) ($reordered['slides'][0]['id_slide'] ?? 0) !== 3) {
+            $failures[] = 'somcp_move_slide (slide 3 moved first): expected the order 3, 1, 2 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_slide (slide 3 moved first, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_slide: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $sliderCall($moveSlide, ['id_slide' => 3, 'position' => 3]);
+        if (($back['order'] ?? null) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_slide (slide 3 put back third): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
+// The banner changed and put back (#512): the JSON scenario cannot send an
+// image nor read the files it leaves. The read is given back unchanged, then a
+// PNG made here is written in English alone: the other languages keep their
+// picture and its file. The rows of BANNER_IMG, the English file and the
+// test's file are put back as they were in a finally, so the demo shop keeps
+// its banner.
+$updateBanner = $registry->get('somcp_update_banner');
+if ($getBanner !== null && $updateBanner !== null && Module::isEnabled('ps_banner') && function_exists('imagepng')) {
+    $calls += 3;
+    $idShop = (int) $context->shop->id;
+    $idEn = (int) Language::getIdByIso('en');
+    $bannerFolder = _PS_MODULE_DIR_ . 'ps_banner/img/';
+    $bannerCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+
+        return [$result, $text, json_decode(trim($text), true)];
+    };
+    $bannerRows = 'SELECT c.`id_configuration`, cl.`id_lang`, cl.`value` FROM `' . _DB_PREFIX_ . 'configuration` c'
+        . ' LEFT JOIN `' . _DB_PREFIX_ . 'configuration_lang` cl ON cl.`id_configuration` = c.`id_configuration`'
+        . ' WHERE c.`name` = \'BANNER_IMG\'';
+    $rowsBefore = Db::getInstance()->executeS($bannerRows) ?: [];
+    $filesBefore = glob($bannerFolder . '*') ?: [];
+    $named = [];
+    foreach (Language::getIDs(false) as $id) {
+        $named[(int) $id] = basename((string) Configuration::get('BANNER_IMG', (int) $id, (int) Shop::getGroupFromShop($idShop), $idShop));
+    }
+    $enFile = ($named[$idEn] ?? '') !== '' && is_file($bannerFolder . $named[$idEn]) ? (string) file_get_contents($bannerFolder . $named[$idEn]) : null;
+    try {
+        [$result, , $read] = $bannerCall($getBanner, ['language' => 'en']);
+        [$result, $text] = $bannerCall($updateBanner, is_array($read) ? $read : []);
+        if (!empty($result['isError']) || strpos($text, '"changed": false') === false) {
+            $failures[] = 'somcp_update_banner (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_banner (the read given back, nothing written)');
+        }
+        $image = imagecreatetruecolor(40, 20);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $updateBanner, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'banner.png');
+        if ($entered !== '') {
+            $failures[] = 'somcp_update_banner (a PNG banner): the PNG was not deposited - ' . $entered;
+        } else {
+            [$result, $text] = $asMcp(static function () use ($bannerCall, $updateBanner, $reference): array {
+                return $bannerCall($updateBanner, ['image' => ['upload_ref' => $reference], 'language' => 'en']);
+            });
+            if (!empty($result['isError']) || strpos($text, '"changed": true') === false
+                || strpos($text, 'The image is 40 x 20: the module recommends 1110 x 214 for the default theme.') === false) {
+                $failures[] = 'somcp_update_banner (a PNG banner in English): expected it written, with the warning on its size - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_banner (a PNG banner written in English)');
+            }
+            Configuration::resetStaticCache();
+            $kept = true;
+            foreach ($named as $id => $file) {
+                if ($id === $idEn || $file === '') {
+                    continue;
+                }
+                $now = basename((string) Configuration::get('BANNER_IMG', $id, (int) Shop::getGroupFromShop($idShop), $idShop));
+                $kept = $kept && $now === $file && is_file($bannerFolder . $file);
+            }
+            if (!$kept) {
+                $failures[] = 'somcp_update_banner (the other languages): expected their picture and its file kept - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_banner (the other languages keep their picture)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_banner (the banner changed): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // The rows as they were: those the call added removed, the values of
+        // the others written back.
+        $ids = array_map('intval', array_column($rowsBefore, 'id_configuration'));
+        foreach (Db::getInstance()->executeS($bannerRows) ?: [] as $row) {
+            if (!in_array((int) $row['id_configuration'], $ids, true)) {
+                Db::getInstance()->delete('configuration_lang', '`id_configuration` = ' . (int) $row['id_configuration']);
+                Db::getInstance()->delete('configuration', '`id_configuration` = ' . (int) $row['id_configuration']);
+            }
+        }
+        foreach ($rowsBefore as $row) {
+            if ($row['id_lang'] !== null) {
+                Db::getInstance()->update(
+                    'configuration_lang',
+                    ['value' => pSQL((string) $row['value'])],
+                    '`id_configuration` = ' . (int) $row['id_configuration'] . ' AND `id_lang` = ' . (int) $row['id_lang']
+                );
+            }
+        }
+        if ($enFile !== null && !is_file($bannerFolder . $named[$idEn])) {
+            file_put_contents($bannerFolder . $named[$idEn], $enFile);
+        }
+        foreach (array_diff(glob($bannerFolder . '*') ?: [], $filesBefore) as $file) {
+            @unlink($file);
+        }
+        Configuration::resetStaticCache();
+    }
+}
+
+// The social links changed (#510): the JSON scenario cannot give a read back
+// nor put the empty footer back, so the read is given back unchanged, one
+// address is written and read again, and emptied again in a finally.
+$updateSocialLinks = $registry->get('somcp_update_social_links');
+if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
+    $socialCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $read] = $socialCall($getSocialLinks, ['language' => 'en']);
+    $demoFacebook = (string) ($read['links']['facebook'] ?? '');
+    try {
+        ++$calls;
+        [$result, $same] = $socialCall($updateSocialLinks, $read);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_social_links (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (the read given back, nothing written)');
+        }
+        ++$calls;
+        [$result, $written] = $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => 'https://www.facebook.com/somcp-test']]]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || !in_array('facebook', (array) ($written['links']['shown'] ?? []), true)
+            || ($written['links']['links']['facebook'] ?? null) !== 'https://www.facebook.com/somcp-test') {
+            $failures[] = 'somcp_update_social_links (one address): expected it written and shown - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (one address, shown in the footer)');
+        }
+        if (!in_array('TIKTOK', (array) constant('Ps_Socialfollow::SOCIAL_NETWORKS'), true)) {
+            ++$calls;
+            [$result] = $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['tiktok' => 'https://example.com']]);
+            $text = (string) ($result['content'][0]['text'] ?? '');
+            if (empty($result['isError']) || strpos($text, 'links.tiktok: not a network of this version of the module') === false) {
+                $failures[] = 'somcp_update_social_links (tiktok on a module without it): expected it refused - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'error', 'somcp_update_social_links (tiktok, not a network of this module)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_social_links: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => $demoFacebook]]]);
+    }
+}
+
+// The reassurance settings changed (#526): the JSON scenario cannot put the
+// demo colour back, so a text colour is written and read again, and the
+// stored one is written back in a finally. The demo icon colour is not the
+// same on every PrestaShop version, so the stored one is given back in the
+// other case to prove a colour is compared without regard to case.
+$updateReassurance = $registry->get('somcp_update_reassurance_settings');
+if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
+    $reassuranceCall = static function (array $arguments) use ($updateReassurance, $context, $employee): array {
+        $result = $updateReassurance->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateReassurance->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $reassuranceShop = (int) $context->shop->id;
+    $storedTextColor = (string) Configuration::get('PSR_TEXT_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    $storedIconColor = (string) Configuration::get('PSR_ICON_COLOR', null, (int) Shop::getGroupFromShop($reassuranceShop), $reassuranceShop);
+    try {
+        if ($storedIconColor !== '') {
+            ++$calls;
+            $otherCase = strtolower($storedIconColor) === $storedIconColor ? strtoupper($storedIconColor) : strtolower($storedIconColor);
+            [$result, $same] = $reassuranceCall(['icon_color' => $otherCase]);
+            if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['changes'] ?? null) !== []) {
+                $failures[] = 'somcp_update_reassurance_settings (the stored icon colour in the other case): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (the stored icon colour in the other case writes nothing)');
+            }
+        }
+        ++$calls;
+        [$result, $written] = $reassuranceCall(['text_color' => '#333333']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['settings']['text_color'] ?? null) !== '#333333') {
+            $failures[] = 'somcp_update_reassurance_settings (a text colour): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_settings (a text colour, read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_reassurance_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $reassuranceCall(['text_color' => $storedTextColor !== '' ? $storedTextColor : '#000000']);
+    }
+}
+
+// A reassurance block hidden and shown again (#527): the JSON scenario cannot
+// read a write back nor put the demo block back, so the last block of the
+// list is deactivated, the activated blocks read again, and the block
+// activated again in a finally.
+$listReassurance = $registry->get('somcp_list_reassurance_blocks');
+$setReassuranceActive = $registry->get('somcp_set_reassurance_block_active');
+if ($listReassurance !== null && $setReassuranceActive !== null && Module::isEnabled('blockreassurance')) {
+    $blockCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $shownBefore] = $blockCall($listReassurance, ['active' => true]);
+    $blocksBefore = is_array($shownBefore['blocks'] ?? null) ? $shownBefore['blocks'] : [];
+    $lastBlock = $blocksBefore !== [] ? end($blocksBefore) : null;
+    $idLastBlock = is_array($lastBlock) ? (int) ($lastBlock['id_block'] ?? 0) : 0;
+    $countBefore = (int) ($shownBefore['count'] ?? 0);
+    if ($idLastBlock > 0) {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => false]);
+            [, $shown] = $blockCall($listReassurance, ['active' => true]);
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['block']['active'] ?? null) !== false
+                || ($shown['count'] ?? null) !== $countBefore - 1) {
+                $failures[] = 'somcp_set_reassurance_block_active (the last block deactivated): expected it written and one block less on the storefront - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_set_reassurance_block_active (the last block deactivated, one block less on the storefront)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_set_reassurance_block_active: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            $blockCall($setReassuranceActive, ['id_block' => $idLastBlock, 'active' => true]);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (the activated blocks): expected at least one block - ' . json_encode($shownBefore);
+    }
+}
+
+// A reassurance block moved and put back (#529): the JSON scenario cannot
+// read a write back nor put the demo order back, so block 1 is moved to the
+// third place, the list read again, and the block put back first in a
+// finally.
+$moveReassurance = $registry->get('somcp_move_reassurance_block');
+if ($listReassurance !== null && $moveReassurance !== null && isset($blockCall)) {
+    try {
+        $calls += 2;
+        [$result, $moved] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 3]);
+        [, $reordered] = $blockCall($listReassurance, []);
+        $readOrder = array_map('intval', array_column(is_array($reordered['blocks'] ?? null) ? $reordered['blocks'] : [], 'id_block'));
+        if (!empty($result['isError']) || ($moved['changed'] ?? null) !== true
+            || array_map('intval', array_column(is_array($moved['blocks'] ?? null) ? $moved['blocks'] : [], 'id_block')) !== [2, 3, 1]
+            || $readOrder !== [2, 3, 1]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 moved third): expected the order 2, 3, 1 read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_move_reassurance_block (block 1 moved third, read again)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_move_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        ++$calls;
+        [$result, $back] = $blockCall($moveReassurance, ['id_block' => 1, 'position' => 1]);
+        if (array_map('intval', array_column(is_array($back['blocks'] ?? null) ? $back['blocks'] : [], 'id_block')) !== [1, 2, 3]) {
+            $failures[] = 'somcp_move_reassurance_block (block 1 put back first): expected the order 1, 2, 3 - ' . excerpt($result);
+        }
+    }
+}
+
+// Reassurance blocks added (#530): the JSON scenario cannot read a write back
+// nor take a block away, so a block with an icon of the module and a CMS
+// redirection is added in English, then one with a PNG made here and
+// deposited, read back through its download_ref; both are deleted in a
+// finally, their rows and the new file removed should the delete fail, so
+// the demo keeps its three blocks.
+$createReassurance = $registry->get('somcp_create_reassurance_block');
+$deleteReassurance = $registry->get('somcp_delete_reassurance_block');
+if ($createReassurance !== null && isset($blockCall) && function_exists('imagepng')) {
+    $newBlocks = [];
+    $blockFolder = _PS_MODULE_DIR_ . 'blockreassurance/views/img/img_perso/';
+    $blockFiles = glob($blockFolder . '*') ?: [];
+    try {
+        ++$calls;
+        [$result, $created] = $blockCall($createReassurance, [
+            'title' => 'Test',
+            'icon' => 'pack1/headset',
+            'link_type' => 'cms',
+            'id_cms' => 1,
+            'language' => 'en',
+        ]);
+        $newBlocks[] = (int) ($created['id_block'] ?? 0);
+        if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+            || ($created['block']['position'] ?? null) !== 4 || ($created['block']['active'] ?? null) !== false
+            || ($created['block']['icon'] ?? null) !== 'pack1/headset' || ($created['block']['link_type'] ?? null) !== 'cms'
+            || ($created['block']['id_cms'] ?? null) !== 1) {
+            $failures[] = 'somcp_create_reassurance_block (an icon and a CMS page): expected it added hidden at position 4 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (an icon and a CMS page, added hidden at position 4)');
+        }
+
+        $image = imagecreatetruecolor(40, 40);
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        imagedestroy($image);
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $createReassurance, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null
+            ? 'no deposit could be opened'
+            : SomcpUpload::enter($invitation, 'data', 'data:image/png;base64,' . base64_encode($png), 'block.png');
+        ++$calls;
+        if ($entered !== '') {
+            $failures[] = 'somcp_create_reassurance_block (a PNG picture): the PNG was not deposited - ' . $entered;
+        } else {
+            // The arguments in the context too: the deposit is redeemed for
+            // the call it was opened for.
+            [$result, $created] = $asMcp(static function () use ($context, $employee, $createReassurance, $reference): array {
+                $arguments = ['image' => ['upload_ref' => $reference], 'title' => 'Test', 'language' => 'en'];
+                $result = $createReassurance->call($arguments, [
+                    'id_shop' => (int) $context->shop->id,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $createReassurance->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+                return [$result, is_array($decoded) ? $decoded : []];
+            });
+            $newBlocks[] = (int) ($created['id_block'] ?? 0);
+            $picture = false;
+            $ref = is_array($created['block']['image'] ?? null) ? (string) ($created['block']['image'][SomcpDownload::ARG_REF] ?? '') : '';
+            if ($ref !== '') {
+                $query = SomcpDownload::query($ref);
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : null;
+                $picture = is_array($file) ? @getimagesizefromstring($file['bytes']) : false;
+            }
+            if (!empty($result['isError']) || ($created['created'] ?? null) !== true
+                || !is_array($picture) || $picture[2] !== IMAGETYPE_PNG) {
+                $failures[] = 'somcp_create_reassurance_block (a PNG picture): expected it added with a PNG picture - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_reassurance_block (a PNG picture, read back)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // The deletes are read (#541): a delete that answered deleted and
+        // left the row, or the other way round, would otherwise pass, since
+        // the clean-up below hides it.
+        $addedBlocks = array_values(array_filter($newBlocks));
+        if ($deleteReassurance !== null && $addedBlocks !== []) {
+            $deleteFailed = false;
+            $lastCount = null;
+            foreach ($addedBlocks as $idNewBlock) {
+                ++$calls;
+                try {
+                    [$result, $deleted] = $blockCall($deleteReassurance, ['id_block' => $idNewBlock]);
+                } catch (Throwable $e) {
+                    $failures[] = 'somcp_delete_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+                    $deleteFailed = true;
+                    continue;
+                }
+                $lastCount = $deleted['count'] ?? null;
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true
+                    || ($deleted['id_block'] ?? null) !== $idNewBlock) {
+                    $failures[] = 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test): expected it deleted - ' . excerpt($result);
+                    $deleteFailed = true;
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (block ' . $idNewBlock . ' added by the test, deleted)');
+                }
+            }
+            if (!$deleteFailed) {
+                ++$calls;
+                [$result, $listed] = $blockCall($listReassurance, []);
+                $listedIds = [];
+                foreach (is_array($listed['blocks'] ?? null) ? $listed['blocks'] : [] as $row) {
+                    $listedIds[] = (int) ($row['id_block'] ?? 0);
+                }
+                $leftFiles = array_diff(glob($blockFolder . '*') ?: [], $blockFiles);
+                if ($lastCount !== 3 || ($listed['count'] ?? null) !== 3 || array_intersect($addedBlocks, $listedIds) !== []
+                    || $leftFiles !== []) {
+                    $failures[] = 'somcp_delete_reassurance_block (both blocks deleted): expected the three demo blocks left and no picture of the test - count ' . var_export($lastCount, true) . ', files left ' . count($leftFiles) . ' - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_reassurance_block (both blocks deleted, the three demo blocks left, the PNG removed)');
+                }
+            }
+        }
+        // Kept after the checks: a failed delete still leaves the demo with
+        // its three blocks.
+        foreach (array_filter($newBlocks) as $idNewBlock) {
+            Db::getInstance()->delete('psreassurance_lang', 'id_psreassurance = ' . (int) $idNewBlock);
+            Db::getInstance()->delete('psreassurance', 'id_psreassurance = ' . (int) $idNewBlock);
+        }
+        foreach (array_diff(glob($blockFolder . '*') ?: [], $blockFiles) as $file) {
+            @unlink($file);
+        }
+    }
+}
+
+// The new products block changed (#536): the JSON scenario cannot read a
+// write back nor put the value back, and the module is not enabled on every
+// release, so a number other than the one read first is written (the demo
+// data of 9.1 and later already hold 4, which would change nothing), read
+// again through somcp_get_new_products_block, the read given back as it is
+// changes nothing, and the value read first is written back in a finally.
+$getNewProducts = $registry->get('somcp_get_new_products_block');
+$updateNewProducts = $registry->get('somcp_update_new_products_block');
+if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled('ps_newproducts')) {
+    $newProductsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $newProductsRead] = $newProductsCall($getNewProducts, []);
+    $demoNewProducts = (int) ($newProductsRead['products_to_display'] ?? 8);
+    $newProductsTarget = $demoNewProducts === 4 ? 5 : 4;
+    try {
+        $calls += 3;
+        [$result, $written] = $newProductsCall($updateNewProducts, ['products_to_display' => $newProductsTarget]);
+        [, $readAgain] = $newProductsCall($getNewProducts, []);
+        [$replay, $replayed] = $newProductsCall($updateNewProducts, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== $newProductsTarget || ($readAgain['products_to_display'] ?? null) !== $newProductsTarget) {
+            $failures[] = 'somcp_update_new_products_block (' . $newProductsTarget . ' products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_new_products_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_new_products_block (' . $newProductsTarget . ' products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_new_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $newProductsCall($updateNewProducts, ['products_to_display' => $demoNewProducts > 0 ? $demoNewProducts : 8]);
+    }
+}
+
+// The specials block changed (#540): the JSON scenario cannot read a write
+// back nor put the value back, and the demo data differ between releases, so
+// a number other than the one read first is written, read again through
+// somcp_get_specials_block, the read given back as it is changes nothing,
+// and the value read first is written back in a finally.
+$getSpecials = $registry->get('somcp_get_specials_block');
+$updateSpecials = $registry->get('somcp_update_specials_block');
+if ($getSpecials !== null && $updateSpecials !== null && Module::isEnabled('ps_specials')) {
+    $specialsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $specialsRead] = $specialsCall($getSpecials, []);
+    $demoSpecials = (int) ($specialsRead['products_to_display'] ?? 8);
+    $specialsTarget = $demoSpecials === 4 ? 5 : 4;
+    try {
+        $calls += 3;
+        [$result, $written] = $specialsCall($updateSpecials, ['products_to_display' => $specialsTarget]);
+        [, $readAgain] = $specialsCall($getSpecials, []);
+        [$replay, $replayed] = $specialsCall($updateSpecials, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== $specialsTarget || ($readAgain['products_to_display'] ?? null) !== $specialsTarget) {
+            $failures[] = 'somcp_update_specials_block (' . $specialsTarget . ' products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_specials_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_specials_block (' . $specialsTarget . ' products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_specials_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $specialsCall($updateSpecials, ['products_to_display' => $demoSpecials > 0 ? $demoSpecials : 8]);
+    }
+}
+
+// The top-sellers block changed (#538): the JSON scenario cannot read a write
+// back nor put the value back, and the demo data differ between releases, so
+// a number other than the one read first is written, read again through
+// somcp_get_top_sellers_block, the read given back as it is changes nothing,
+// and the value read first is written back in a finally.
+$getTopSellers = $registry->get('somcp_get_top_sellers_block');
+$updateTopSellers = $registry->get('somcp_update_top_sellers_block');
+if ($getTopSellers !== null && $updateTopSellers !== null && Module::isEnabled('ps_bestsellers')) {
+    $topSellersCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $topSellersRead] = $topSellersCall($getTopSellers, []);
+    $demoTopSellers = (int) ($topSellersRead['products_to_display'] ?? 8);
+    $topSellersTarget = $demoTopSellers === 4 ? 5 : 4;
+    try {
+        $calls += 3;
+        [$result, $written] = $topSellersCall($updateTopSellers, ['products_to_display' => $topSellersTarget]);
+        [, $readAgain] = $topSellersCall($getTopSellers, []);
+        [$replay, $replayed] = $topSellersCall($updateTopSellers, $readAgain);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== $topSellersTarget || ($readAgain['products_to_display'] ?? null) !== $topSellersTarget) {
+            $failures[] = 'somcp_update_top_sellers_block (' . $topSellersTarget . ' products): expected it written and read again - ' . excerpt($result);
+        } elseif (!empty($replay['isError']) || ($replayed['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_top_sellers_block (the read given back): expected no change - ' . excerpt($replay);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_top_sellers_block (' . $topSellersTarget . ' products, read again, the read given back changes nothing)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_top_sellers_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $topSellersCall($updateTopSellers, ['products_to_display' => $demoTopSellers > 0 ? $demoTopSellers : 8]);
+    }
+}
+
+// The featured products block changed (#534): the JSON scenario cannot read
+// a write back nor put the demo value back, so a number other than the one
+// read first is written (4 would change nothing on a block already at 4),
+// read again through somcp_get_featured_products_block, and the value read
+// first written back in a finally.
+$getFeatured = $registry->get('somcp_get_featured_products_block');
+$updateFeatured = $registry->get('somcp_update_featured_products_block');
+if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_featuredproducts')) {
+    $featuredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $featuredRead] = $featuredCall($getFeatured, []);
+    $demoFeatured = (int) ($featuredRead['products_to_display'] ?? 8);
+    $featuredTarget = $demoFeatured === 4 ? 5 : 4;
+    try {
+        $calls += 2;
+        [$result, $written] = $featuredCall($updateFeatured, ['products_to_display' => $featuredTarget]);
+        [, $readAgain] = $featuredCall($getFeatured, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['block']['products_to_display'] ?? null) !== $featuredTarget || ($readAgain['products_to_display'] ?? null) !== $featuredTarget) {
+            $failures[] = 'somcp_update_featured_products_block (' . $featuredTarget . ' products): expected it written and read again - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_featured_products_block (' . $featuredTarget . ' products, read again by somcp_get_featured_products_block)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_featured_products_block: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $featuredCall($updateFeatured, ['products_to_display' => $demoFeatured > 0 ? $demoFeatured : 8]);
+    }
+}
+
+// A reassurance block changed and put back (#531): the JSON scenario cannot
+// read a write back nor put the demo title back, so the English title of
+// block 1 is read, Secure payment written and read again, and the title read
+// first written back in a finally.
+$updateReassuranceBlock = $registry->get('somcp_update_reassurance_block');
+if ($listReassurance !== null && $updateReassuranceBlock !== null && isset($blockCall)) {
+    ++$calls;
+    [, $before] = $blockCall($listReassurance, ['language' => 'en']);
+    $firstTitle = '';
+    foreach (is_array($before['blocks'] ?? null) ? $before['blocks'] : [] as $row) {
+        if ((int) ($row['id_block'] ?? 0) === 1) {
+            $firstTitle = (string) ($row['title'] ?? '');
+        }
+    }
+    if ($firstTitle !== '') {
+        try {
+            $calls += 2;
+            [$result, $written] = $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => 'Secure payment', 'language' => 'en']);
+            [, $after] = $blockCall($listReassurance, ['language' => 'en']);
+            $readTitle = '';
+            foreach (is_array($after['blocks'] ?? null) ? $after['blocks'] : [] as $row) {
+                if ((int) ($row['id_block'] ?? 0) === 1) {
+                    $readTitle = (string) ($row['title'] ?? '');
+                }
+            }
+            if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || $readTitle !== 'Secure payment') {
+                $failures[] = 'somcp_update_reassurance_block (the English title of block 1): expected it written and read back - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_reassurance_block (the English title of block 1, read back)');
+            }
+        } catch (Throwable $e) {
+            $failures[] = 'somcp_update_reassurance_block: ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            ++$calls;
+            $blockCall($updateReassuranceBlock, ['id_block' => 1, 'title' => $firstTitle, 'language' => 'en']);
+        }
+    } else {
+        $failures[] = 'somcp_list_reassurance_blocks (block 1 in English): expected a title - ' . json_encode($before);
+    }
+}
+
+// The custom text block changed (#508): the JSON scenario cannot give a read
+// back nor put the demo text back, so the read is given back unchanged, a text
+// is written and read again, and the demo text is written back in a finally.
+$getCustomText = $registry->get('somcp_get_custom_text');
+$updateCustomText = $registry->get('somcp_update_custom_text');
+if ($getCustomText !== null && $updateCustomText !== null && Module::isEnabled('ps_customtext')) {
+    $textCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $read] = $textCall($getCustomText, ['language' => 'en']);
+    $demoText = (string) ($read['text'] ?? '');
+    try {
+        ++$calls;
+        [$result, $same] = $textCall($updateCustomText, $read);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_custom_text (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_custom_text (the read given back, nothing written)');
+        }
+        ++$calls;
+        [$result, $written] = $textCall($updateCustomText, ['languages' => ['en'], 'text' => ['en' => '<p>somcp test</p>']]);
+        ++$calls;
+        [, $again] = $textCall($getCustomText, ['language' => 'en']);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($again['text'] ?? null) !== '<p>somcp test</p>') {
+            $failures[] = 'somcp_update_custom_text (a new text): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_custom_text (a new text, read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_custom_text: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($demoText !== '') {
+            $textCall($updateCustomText, ['languages' => ['en'], 'text' => ['en' => $demoText]]);
+        }
     }
 }
 
@@ -5998,6 +8553,50 @@ if ($nobody === 0) {
     }
 }
 
+// The messages of the assistant under a table prefix that starts with a
+// digit, which PrestaShop's installer proposes more than one time in four:
+// Neuron AI's own store refuses the name, the module's writes, pages,
+// archives and clears there. "1e3" is also a number to MySQL unless quoted.
+++$calls;
+$digitTable = '1e3ab_somcp_assistant_message';
+$digitPdo = null;
+try {
+    $opener = new ReflectionMethod(SomcpAssistantChat::class, 'pdo');
+    $opener->setAccessible(true);
+    $digitPdo = $opener->invoke(null);
+    $digitPdo->exec('CREATE TABLE `' . $digitTable . '` LIKE `' . _DB_PREFIX_ . 'somcp_assistant_message`');
+    $libraryRefused = false;
+    try {
+        new NeuronAI\Chat\History\SQLMessageStore($digitPdo, $digitTable);
+    } catch (NeuronAI\Exceptions\ChatHistoryException $e) {
+        $libraryRefused = true;
+    }
+    $digitStore = new Novalo\Somcp\Assistant\MessageStore($digitPdo, $digitTable);
+    $second = new NeuronAI\Chat\Messages\UserMessage('second');
+    $digitStore->append('digit-thread', new NeuronAI\Chat\Messages\UserMessage('first'));
+    $digitStore->append('digit-thread', $second);
+    $seen = [
+        count($digitStore->loadAll('digit-thread')),
+        count($digitStore->loadAll('digit-thread', 10, (string) $second->getId())),
+    ];
+    $digitStore->archive('digit-thread', 1);
+    $seen[] = count($digitStore->loadActive('digit-thread'));
+    $digitStore->clear('digit-thread');
+    $seen[] = count($digitStore->loadAll('digit-thread'));
+    if ($seen !== [2, 1, 1, 0]) {
+        $failures[] = 'assistant messages under a prefix starting with a digit: expected 2, 1, 1, 0 messages, got ' . implode(', ', $seen);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'assistant messages under a prefix starting with a digit'
+            . ($libraryRefused ? ' (Neuron AI alone refuses it)' : ' (Neuron AI now takes it too)'));
+    }
+} catch (Throwable $e) {
+    $failures[] = 'assistant messages under a prefix starting with a digit: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    if ($digitPdo instanceof PDO) {
+        $digitPdo->exec('DROP TABLE IF EXISTS `' . $digitTable . '`');
+    }
+}
+
 // The built-in assistant, end to end, with Neuron AI's own fake provider: no
 // network, no key, but the real framework, the real tables and the real tools.
 // A read-only tool runs on the next step; a tool that changes the shop stops
@@ -6627,6 +9226,54 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     if ($idLocal > 0) {
         SomcpAssistant::delete($idLocal);
     }
+
+    // Multistore turned off after the assistants were added for all shops:
+    // the chat keeps them, so the settings page has to show them and let the
+    // merchant change or remove them, rather than an empty level of the shop.
+    $sharedCheck = static function (bool $ok, string $label) use (&$failures, &$assistantChecks): void {
+        ++$assistantChecks;
+        if (!$ok) {
+            $failures[] = 'assistants without multistore: ' . $label;
+        }
+    };
+    $multistoreWas = Configuration::getGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE');
+    $idShared = 0;
+    try {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', '0');
+        Shop::resetStaticCache();
+        $idShop = (int) $context->shop->id;
+        $idGroup = (int) Shop::getGroupFromShop($idShop, true);
+        // Only meaningful while nothing nearer than all shops has assistants.
+        if (SomcpAssistant::atLevel($idShop, 0) === [] && SomcpAssistant::atLevel(0, $idGroup) === []) {
+            Db::getInstance()->insert('somcp_assistant', [
+                'provider' => 'anthropic', 'api_key' => '', 'level' => 'custom', 'model' => 'claude-shop-test',
+                'role' => '', 'id_shop' => 0, 'id_shop_group' => 0, 'active' => 1, 'is_default' => 1,
+            ]);
+            $idShared = (int) Db::getInstance()->Insert_ID();
+            $ids = static function (array $rows): array {
+                return array_map('intval', array_column($rows, 'id_assistant'));
+            };
+            $state = SomcpAssistant::editedState();
+            $sharedCheck($state['own'] && $ids($state['assistants']) === $ids(SomcpAssistant::forShop($idShop)), 'the page does not list the assistants the chat uses');
+            $sharedCheck(in_array($idShared, $ids($state['assistants']), true), 'an assistant of all shops is missing from the page');
+            SomcpAssistant::delete($idShared);
+            $sharedCheck((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_assistant` = ' . $idShared, false) === 0, 'an assistant of all shops could not be removed');
+        } else {
+            printf("  %-6s %s\n", 'skip', 'assistants without multistore (this shop or its group has assistants)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'assistants without multistore: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    // Removed by the check above when it passes; never left behind when not.
+    if ($idShared > 0) {
+        Db::getInstance()->delete('somcp_assistant', '`id_assistant` = ' . $idShared);
+    }
+    if ($multistoreWas === false) {
+        Configuration::deleteByName('PS_MULTISHOP_FEATURE_ACTIVE');
+    } else {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', (string) $multistoreWas);
+    }
+    Shop::resetStaticCache();
 }
 
 echo "\n";

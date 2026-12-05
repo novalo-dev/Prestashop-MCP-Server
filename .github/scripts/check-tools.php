@@ -289,6 +289,27 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A list read page by page answers returned beside total_count and offset:
+// the assistant knows a page is the last one by comparing the two, and a list
+// without returned leaves it counting the items itself or asking for a page
+// that does not exist. A list read whole answers count.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    $source = (string) file_get_contents($file);
+    if (strpos($source, "'offset' => [") !== false && strpos($source, "'returned'") === false) {
+        $errors[] = 'tools/' . basename($file) . ': takes offset but answers no returned; a list read page by page answers returned, total_count and offset, as somcp_search_orders';
+    }
+    // total_count is the matches before limit: in a list read whole it sends
+    // the assistant looking for an offset the tool does not take.
+    if (strpos($source, "'total_count'") !== false && strpos($source, "'offset' => [") === false) {
+        $errors[] = 'tools/' . basename($file) . ': answers total_count but takes no offset; a list read whole answers count';
+    }
+    // A refusal written by hand reads the same until the shared envelope
+    // changes, then stays behind; the wording lives in classes/SomcpTool.php.
+    if (strpos($source, 'Correct these and call again') !== false) {
+        $errors[] = 'tools/' . basename($file) . ': writes its own refusal; build the refusal with SomcpTool::refused()';
+    }
+}
+
 foreach (array_keys($listed) as $tool) {
     if (!isset($shipped[$tool]) && !isset($chatOnly[$tool])) {
         $errors[] = "README.md: lists $tool, which the module does not ship";

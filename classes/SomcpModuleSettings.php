@@ -71,7 +71,8 @@ class SomcpModuleSettings
     {
         $config = 'Configuration';
         $tools = 'Tools and prompts';
-        $access = 'Access and security';
+        $access = 'Connected assistants';
+        $log = 'Security log';
         $builtin = 'Built-in assistant';
 
         return [
@@ -79,6 +80,7 @@ class SomcpModuleSettings
             SomcpConfig::TOOLS_TTL => ['tab' => $tools, 'label' => 'How long an assistant keeps the list of tools', 'kind' => 'seconds'],
             SomcpConfig::TOOLS_COMPACT => ['tab' => $tools, 'label' => 'Compact list of tools', 'kind' => 'switch'],
             SomcpConfig::REQUIRED_PROFILE => ['tab' => $access, 'label' => 'Employees allowed to connect an assistant', 'kind' => 'profile'],
+            SomcpConfig::PS_MCP_EMPLOYEE => ['tab' => $access, 'label' => 'Account for PrestaShop\'s MCP server', 'kind' => 'employee'],
             SomcpConfig::CONSENT_PAGE => ['tab' => $access, 'label' => 'Consent page', 'kind' => 'switch'],
             SomcpConfig::ACCESS_TTL => ['tab' => $access, 'label' => 'Access token lifetime (seconds)', 'kind' => 'seconds'],
             SomcpConfig::REFRESH_TTL => ['tab' => $access, 'label' => 'Refresh token lifetime (seconds)', 'kind' => 'seconds'],
@@ -86,7 +88,8 @@ class SomcpModuleSettings
             SomcpConfig::CIMD_ENABLED => ['tab' => $access, 'label' => 'Let applications identify themselves by address', 'kind' => 'switch'],
             SomcpConfig::DCR_ENABLED => ['tab' => $access, 'label' => 'Let applications register themselves', 'kind' => 'switch'],
             SomcpConfig::REDIRECT_HOSTS => ['tab' => $access, 'label' => 'Only allow these return addresses', 'kind' => 'text'],
-            SomcpConfig::LOG_ENABLED => ['tab' => $access, 'label' => 'Keep a security log', 'kind' => 'switch'],
+            SomcpConfig::LOG_ENABLED => ['tab' => $log, 'label' => 'Keep a security log', 'kind' => 'switch'],
+            SomcpConfig::LOG_SHOP => ['tab' => $log, 'label' => 'Also write in PrestaShop\'s logs', 'kind' => 'switch'],
             SomcpAssistant::PROFILE => ['tab' => $builtin, 'label' => 'Employees allowed to use the built-in assistant', 'kind' => 'profile'],
             SomcpAssistant::TOKEN_CAP => ['tab' => $builtin, 'label' => 'Monthly cap, all assistants', 'kind' => 'tokens'],
             SomcpAssistant::INSTRUCTIONS => ['tab' => $builtin, 'label' => 'Instructions for the shop', 'kind' => 'text'],
@@ -118,7 +121,9 @@ class SomcpModuleSettings
             ];
             $choices = self::choices($key, $idShop);
             if ($choices !== null) {
-                $setting['choices'] = $choices;
+                // An object whatever the keys: values 0, 1, 2 would otherwise
+                // reach the model as a list, their meaning lost.
+                $setting['choices'] = (object) $choices;
             }
             // On is not the same as working: said for the memory, so the model
             // never tells the employee a feature runs when it cannot.
@@ -221,6 +226,9 @@ class SomcpModuleSettings
         if ($kind === 'profile' && !SomcpConfig::profileExists(max(0, (int) $raw))) {
             return 'No such profile. Use 0 for every employee, or the id of a profile.';
         }
+        if ($kind === 'employee' && !SomcpPsMcpServer::mayChoose(max(0, (int) $raw))) {
+            return 'No active employee has this id. Use 0 for none, or the id of an active employee.';
+        }
         // The rules that tie two settings together, as the form holds them.
         if ($key === SomcpConfig::ACCESS_TTL || $key === SomcpConfig::REFRESH_TTL) {
             $value = (int) SomcpConfig::clean($key, $raw);
@@ -264,6 +272,11 @@ class SomcpModuleSettings
                 return self::memoryRefusal(SomcpAssistantMemory::save(SomcpAssistantMemory::on($idShop), $raw, '', true), $idShop);
             default:
                 SomcpConfig::set($key, SomcpConfig::clean($key, $raw));
+                if ($key === SomcpConfig::REDIRECT_HOSTS || $key === SomcpConfig::REQUIRED_PROFILE) {
+                    // As after the settings form: the connections this ends
+                    // leave the list at once.
+                    SomcpOAuthServer::endDisallowedConnections();
+                }
 
                 return '';
         }
@@ -324,11 +337,13 @@ class SomcpModuleSettings
             }
             if ($switch['kind'] === 'prompt') {
                 return 'Prompt ' . $name . ' is ' . (SomcpPromptRegistry::isEnabled($name, $chat) ? 'on' : 'off') . $for . '.'
-                    . (SomcpPromptRegistry::isSwitchedOn($name, $chat) && !SomcpPromptRegistry::isEnabled($name, $chat) ? ' Its own switch is on, but a group it needs is off.' : '');
+                    . (SomcpPromptRegistry::isSwitchedOn($name, $chat) && !SomcpPromptRegistry::isEnabled($name, $chat) ? (SomcpPromptRegistry::moduleOff(SomcpPromptRegistry::getInstance()->moduleOf($name)) ? ' Its own switch is on, but the prompts of its module are switched off on the Tools and prompts page.' : ' Its own switch is on, but a group it needs is off.') : '');
             }
             $line = 'Tool ' . $name . ' is ' . (SomcpToolRegistry::isEnabled($name, $chat) ? 'on' : 'off') . $for . '.';
             if (SomcpToolRegistry::isSwitchedOn($name, $chat) && !SomcpToolRegistry::isEnabled($name, $chat)) {
-                $line .= ' Its own switch is on, but its group is off.';
+                $line .= SomcpToolRegistry::moduleOff(SomcpToolRegistry::getInstance()->moduleOf($name))
+                    ? ' Its own switch is on, but the tools of its module are switched off on the Tools and prompts page.'
+                    : ' Its own switch is on, but its group is off.';
             }
             if (!SomcpToolRegistry::isEnabled($name, $chat)) {
                 $using = [];
@@ -481,6 +496,18 @@ class SomcpModuleSettings
 
             return (string) (int) $value;
         }
+        if ($kind === 'employee') {
+            if ((int) $value <= 0) {
+                return '0 (none: the tools are refused there)';
+            }
+            foreach (SomcpPsMcpServer::accounts() as $account) {
+                if ($account['id'] === (int) $value) {
+                    return (int) $value . ' (' . $account['name'] . ')';
+                }
+            }
+
+            return (int) $value . ' (no longer active: the tools are refused there)';
+        }
         if ($kind === 'tokens') {
             return (int) $value > 0 ? (string) (int) $value : '0 (no cap)';
         }
@@ -494,7 +521,8 @@ class SomcpModuleSettings
      * @param string $key
      * @param int $idShop
      *
-     * @return array<string, string>|null
+     * @return array<int|string, string>|null value to label; PHP keeps a
+     *                                        number as an int key
      */
     private static function choices(string $key, int $idShop): ?array
     {
@@ -505,6 +533,16 @@ class SomcpModuleSettings
             return array_map(static function (array $provider): string {
                 return $provider['label'];
             }, SomcpAssistantMemory::selectable($idShop));
+        }
+        if ($key === SomcpConfig::PS_MCP_EMPLOYEE) {
+            // Names only: the e-mail addresses of the staff have nothing to do
+            // with the model choosing an account.
+            $choices = ['0' => self::t('None: the tools and prompts are refused there')];
+            foreach (SomcpPsMcpServer::accounts() as $account) {
+                $choices[(string) $account['id']] = $account['name'];
+            }
+
+            return $choices;
         }
 
         return null;

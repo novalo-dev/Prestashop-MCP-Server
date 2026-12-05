@@ -74,6 +74,11 @@ class SomcpToolCreateMetaPage
                             . 'All of them by default. Every text given must then be given in each of them.',
                         'items' => ['type' => 'string'],
                     ],
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'As somcp_list_meta_pages returns it: the language its plain texts are in, '
+                            . 'filled alone when languages is left out.',
+                    ],
                     'meta_title' => [
                         'type' => 'object',
                         'description' => 'Assistant, approved by the merchant. The Page title, per ISO code: 128 '
@@ -130,6 +135,9 @@ class SomcpToolCreateMetaPage
         // with an empty one: what remains in the plan is what is written.
         $meta = new Meta();
         $meta->page = $page;
+        // A page read in one language is created with its plain texts in it,
+        // as somcp_update_meta_page takes the same item.
+        $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
         $plan = SomcpToolUpdateMetaPage::plan($arguments, $meta, $idShop, $errors, ['page']);
 
         // The languages the plan filled, read again for the fallback; their

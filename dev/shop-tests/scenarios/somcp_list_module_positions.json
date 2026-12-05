@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the home page hook with the image slider first, as on both demo shops", "arguments": {"hook": "displayHome"}, "expect": "ok", "contains": ["\"name\": \"displayHome\"", "\"name\": \"ps_imageslider\"", "\"position\": 1", "\"positionable\": true", "\"exceptions\"", "\"count\"", "\"next\""]},
+    {"why": "the hooks of one module only", "arguments": {"module": "ps_banner"}, "expect": "ok", "contains": ["\"name\": \"ps_banner\"", "\"name\": \"displayHome\""]},
+    {"why": "every hook, the non-positionable ones included", "arguments": {"all_hooks": true, "hook": "actionfrontcontrollersetmedia"}, "expect": "ok", "contains": ["\"positionable\": false"]},
+    {"why": "a module that is not installed is refused, naming the tool that lists them", "arguments": {"module": "nope"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- module: no module of this shop has the name nope - find it with somcp_list_modules"]},
+    {"why": "an all_hooks that is not a boolean is refused", "arguments": {"all_hooks": "yes"}, "expect": "error", "contains": ["- all_hooks: true or false"]},
+    {"why": "a field the tool does not take is refused", "arguments": {"x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]}
+  ]
+}

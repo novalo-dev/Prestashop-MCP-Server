@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given changes nothing", "arguments": {"id_slide": 1}, "expect": "ok", "contains": ["\"changed\": false", "The slide already holds every value given. Nothing was written."]},
+    {"why": "Enabled has its own tool, and nothing is written", "arguments": {"id_slide": 1, "active": false}, "expect": "error", "contains": ["Nothing was changed.", "- active: not changed by this tool - use somcp_set_slide_active"]},
+    {"why": "a slide that does not exist is refused, pointing to the list", "arguments": {"id_slide": 999999, "title": "x"}, "expect": "error", "contains": ["Nothing was changed.", "id_slide:", "999999", "somcp_list_slides"]},
+    {"why": "a target URL the module does not take is refused, naming the field and its language", "arguments": {"id_slide": 1, "url": {"en": "{not an address}"}}, "expect": "error", "contains": ["Nothing was changed.", "url (en): not an address the module takes"]},
+    {"why": "the slide is required", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "- id_slide: required - find it with somcp_list_slides"]}
+  ]
+}

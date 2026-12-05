@@ -38,8 +38,11 @@ class Somcp extends Module
     /** @var array<int, string> Hooks without which the module cannot work. */
     private const ESSENTIAL_HOOKS = ['moduleRoutes'];
 
+    /** @var string The hook that gives the settings pages their title on PrestaShop 9. */
+    public const TITLE_HOOK = 'actionAdminBreadcrumbModifier';
+
     /** @var array<int, string> Hooks the module works without, in a reduced way. */
-    private const OPTIONAL_HOOKS = ['displayBackOfficeHeader', 'displayBackOfficeTop'];
+    private const OPTIONAL_HOOKS = ['displayBackOfficeHeader', 'displayBackOfficeTop', self::TITLE_HOOK];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
     private const FLASH_KEY = 'somcp_flash';
@@ -54,12 +57,16 @@ class Somcp extends Module
     public const SETTINGS_ITEM = 'AdminSomcpSettings';
 
     /**
+     * Pages that are gone, to the page that now holds what they showed:
+     * Access and security became the settings of Connected assistants. A
+     * link written before still lands, and their menu entries are removed.
+     */
+    public const RETIRED_PAGES = ['access' => ['AdminSomcpAccess', 'assistants']];
+
+    /**
      * The pane the settings open on: one card per page, and no page shown.
      */
     public const HOME_PANE = 'home';
-
-    /** Where the "Support us" button leads. */
-    public const SPONSOR_URL = 'https://github.com/sponsors/novalo-dev';
 
     /** @var array<int, string> Classes loaded together, in dependency order. */
     private const CLASSES = [
@@ -67,6 +74,7 @@ class Somcp extends Module
         'SomcpRandom',
         'SomcpLogger',
         'SomcpHttp',
+        'SomcpNovalo',
         'SomcpScope',
         'SomcpPermission',
         'SomcpMetadata',
@@ -91,9 +99,13 @@ class Somcp extends Module
         'SomcpPromptRegistry',
         'SomcpCompact',
         'SomcpContract',
+        'SomcpPsMcpTools',
+        'SomcpModuleSearch',
+        'SomcpPsMcpServer',
         'SomcpDiagnostic',
         'SomcpUpdate',
         'SomcpContributors',
+        'SomcpOtherModules',
         'SomcpAssistant',
         'SomcpRelay',
         'SomcpAssistantMemory',
@@ -114,7 +126,7 @@ class Somcp extends Module
     {
         $this->name = 'somcp';
         $this->tab = 'administration';
-        $this->version = '2.1.0';
+        $this->version = '2.1.1';
         $this->author = 'Novalo';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -321,6 +333,53 @@ class Somcp extends Module
     }
 
     /**
+     * The title of the settings pages: the module's name, and what it is
+     * for, in the employee's language.
+     *
+     * @return string
+     */
+    public function pageTitle(): string
+    {
+        return $this->l10n('%name% for PrestaShop', ['%name%' => $this->displayName]);
+    }
+
+    /**
+     * The title of the settings pages on PrestaShop 9.
+     *
+     * There the header is drawn from the menu: its title is the name of the
+     * menu item, MCP server, whatever the page sets, and this hook is the one
+     * place a module may change it. The item keeps its short name in the menu.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function hookActionAdminBreadcrumbModifier(array $params): void
+    {
+        $tab = $params['breadcrumb']['tab'] ?? null;
+        if (!$this->context->controller instanceof SomcpSettingsController || !is_object($tab)
+            || !isset($tab->name, $tab->href, $tab->icon, $tab->attributes)) {
+            return;
+        }
+
+        // The class PrestaShop gave, built again: its fields are read-only.
+        $class = get_class($tab);
+        $params['breadcrumb']['tab'] = new $class($this->pageTitle(), $tab->href, $tab->icon, $tab->attributes);
+    }
+
+    /**
+     * Whether the official MCP server of PrestaShop (ps_mcp_server) reads the
+     * tools and prompts of this module: the six tools of compact mode and the
+     * prompts of prompts/ in src/PsMcpServer/, which run through
+     * SomcpPsMcpServer as the account chosen in the settings. This module
+     * never reads its own: SomcpPsMcpTools leaves it out.
+     *
+     * @return bool
+     */
+    public function isMcpCompliant(): bool
+    {
+        return true;
+    }
+
+    /**
      * @return bool
      */
     public function install(): bool
@@ -388,8 +447,11 @@ class Somcp extends Module
         SomcpConfig::purge();
         SomcpUpdate::purge();
         SomcpContributors::purge();
+        SomcpOtherModules::purge();
+        SomcpModuleSearch::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
+        SomcpLogger::purge();
 
         return parent::uninstall();
     }
@@ -442,6 +504,8 @@ class Somcp extends Module
     {
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
+        // A shop nothing calls any more still loses its old journal lines.
+        SomcpLogger::purgeIfDue();
 
         $employee = $this->context->employee;
         // Shown when at least one shop of the back office context has an
@@ -508,6 +572,8 @@ class Somcp extends Module
                 'addFiles' => $this->l10n('Add files'),
                 'filesHint' => $this->l10n('Images, PDF and text'),
                 'prompts' => $this->l10n('Prompts'),
+                'optional' => $this->l10n('(optional)'),
+                'dropPrompt' => $this->l10n('Do not use this prompt'),
                 'toStart' => $this->l10n('To get started'),
                 'oneChange' => $this->l10n('1 change'),
                 'changes' => $this->l10n('%count% changes'),
@@ -663,7 +729,6 @@ class Somcp extends Module
         return [
             'config' => ['AdminSomcpConfig', 'Configuration'],
             'tools' => ['AdminSomcpTools', 'Tools and prompts'],
-            'access' => ['AdminSomcpAccess', 'Access and security'],
             'assistants' => ['AdminSomcpConnected', 'Connected assistants'],
             'assistant' => ['AdminSomcpBuiltin', 'Built-in assistant'],
             'log' => ['AdminSomcpLog', 'Security log'],
@@ -682,8 +747,7 @@ class Somcp extends Module
         $lines = [
             'config' => ['icon-cogs', $this->l10n('Turn the server on, copy its address and check your setup.')],
             'tools' => ['icon-wrench', $this->l10n('The tools and prompts an assistant may use on this shop.')],
-            'access' => ['icon-lock', $this->l10n('Who may connect, how they sign in and what is kept.')],
-            'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, and how to disconnect one.')],
+            'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, who may connect one and how they sign in.')],
             'assistant' => ['icon-comments', $this->l10n('The assistant inside your back office and the models it uses.')],
             'log' => ['icon-list-alt', $this->l10n('What the assistants did on this shop, and when.')],
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
@@ -719,6 +783,7 @@ class Somcp extends Module
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
 
+        $pane = self::RETIRED_PAGES[$pane][1] ?? $pane;
         $this->settingsPane = isset(self::settingsPages()[$pane]) ? $pane : self::HOME_PANE;
 
         // A second chance for the deposits to be cleared. The purge otherwise
@@ -854,6 +919,15 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        if (Tools::isSubmit('submitSomcpDiscover')) {
+            $search = SomcpModuleSearch::run();
+            $found = array_unique(array_merge($search[SomcpModuleSearch::HOOK], $search[SomcpModuleSearch::ATTRIBUTES]));
+            $said = $found === []
+                ? $this->trans('No compatible module found.', [], 'Modules.Somcp.Admin')
+                : $this->trans('Compatible modules found: %modules%.', ['%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $found))], 'Modules.Somcp.Admin');
+            $this->flash(trim($said . ' ' . $this->leftOut($search[SomcpModuleSearch::LEFT_OUT])));
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpUpdateSwitch')) {
             SomcpUpdate::setOn(Tools::getValue(SomcpUpdate::CHECK) === '1');
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -861,11 +935,13 @@ class Somcp extends Module
         }
         if (Tools::isSubmit('submitSomcpUpdateCheck')) {
             $checked = SomcpUpdate::state($this->version, true);
-            // The same button refreshes the contributors: both come from
-            // GitHub, and a merchant pressing it expects the page up to date.
+            // The same button refreshes the contributors and the other
+            // modules: all come from the publisher's server, and a merchant
+            // pressing it expects the page up to date.
             SomcpContributors::all(true);
+            SomcpOtherModules::all(true);
             if ($checked['failed']) {
-                $this->flash($this->trans('GitHub could not be reached. Try again later.', [], 'Modules.Somcp.Admin'));
+                $this->flash($this->trans('novalo.fr could not be reached. Try again later.', [], 'Modules.Somcp.Admin'));
             } elseif ($checked['available']) {
                 $this->flash($this->trans('Version %version% is available.', ['%version%' => $checked['latest']], 'Modules.Somcp.Admin'));
             } else {
@@ -927,18 +1003,33 @@ class Somcp extends Module
         $this->context->smarty->assign([
             'somcp_form_action' => $this->selfUrl(),
             'somcp_pane' => $this->settingsPane,
+            // Under the name of every page, as PrestaShop's own module pages
+            // carry their own words.
+            'somcp_description' => $this->description,
             'somcp_cards' => $this->settingsCards(),
             'somcp_home_url' => $this->paneUrl(self::HOME_PANE),
-            'somcp_home_name' => $this->l10n('MCP server'),
+            'somcp_home_name' => $this->l10n('Menu'),
             'somcp_pane_name' => isset(self::settingsPages()[$this->settingsPane])
                 ? $this->l10n(self::settingsPages()[$this->settingsPane][1])
                 : '',
-            'somcp_sponsor_url' => self::SPONSOR_URL,
+            'somcp_sponsor_url' => SomcpNovalo::link('sponsor'),
             'somcp_name' => $this->displayName,
             'somcp_version' => $this->version,
-            'somcp_repository' => SomcpUpdate::REPOSITORY,
+            'somcp_links' => [
+                'repository' => SomcpNovalo::link('somcp-repository'),
+                'contributors' => SomcpNovalo::link('somcp-contributors'),
+                'contributing' => SomcpNovalo::link('somcp-contributing'),
+                'issues' => SomcpNovalo::link('somcp-issues'),
+                // The documentation of the installed version, as the
+                // built-in assistant points to it.
+                'documentation' => SomcpNovalo::link('somcp-readme', $this->version),
+            ],
+            'somcp_ps_version' => _PS_VERSION_,
+            'somcp_php_version' => PHP_VERSION,
             'somcp_update' => $update,
             'somcp_contributors' => $this->contributorsShown(),
+            // Read only for the cards page, the one place they show.
+            'somcp_other_modules' => $this->settingsPane === self::HOME_PANE ? SomcpOtherModules::all() : [],
             // The level the page edits - all shops, a group or a shop - and the
             // spending of every shop of it.
             'somcp_assistants' => array_map(static function (array $assistant): array {
@@ -979,9 +1070,11 @@ class Somcp extends Module
             'somcp_update_checked' => $update['checked'] > 0
                 ? date((string) $this->context->language->date_format_full, $update['checked'])
                 : '',
+            'somcp_compatible' => $this->compatibleModules(),
             'somcp_settings' => $this->currentSettings(),
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
+            'somcp_ps_mcp_accounts' => SomcpPsMcpServer::accounts(),
             'somcp_diagnostic' => $diagnostic,
             // One shop is diagnosed at a time: the checks are real HTTP calls,
             // and a merchant reads the result of a shop they chose.
@@ -992,6 +1085,8 @@ class Somcp extends Module
             'somcp_issuer' => SomcpConfig::issuer(),
             'somcp_multistore' => Shop::isFeatureActive(),
             'somcp_tools' => $this->scopeGroups($tools),
+            'somcp_tool_modules' => $this->moduleCards($tools, SomcpConfig::TOOL_MODULES_OFF),
+            'somcp_prompt_modules' => $this->moduleCards($prompts, SomcpConfig::PROMPT_MODULES_OFF),
             // The shop's tools: the three of compact mode only reach them.
             'somcp_tools_count' => count(array_filter($tools, static function (array $row): bool {
                 return $row['fixed'] !== 'compact';
@@ -1130,7 +1225,7 @@ class Somcp extends Module
             'assistant' => $assistant ?? ['id_assistant' => 0, 'model' => '', 'role' => '', 'active' => true, 'token_cap' => 0],
             'command' => $relay !== null && $relay['code'] !== '' ? 'oso pair ' . $shop . ' ' . $relay['code'] : '',
             'status_url' => $relay !== null ? $this->selfUrl(['somcp_relay_status' => (int) $relay['id_relay']]) : '',
-            'download' => SomcpRelay::DOWNLOAD_URL,
+            'download' => SomcpNovalo::link('relay-download'),
         ];
     }
 
@@ -1221,9 +1316,12 @@ class Somcp extends Module
         $boxOf = [
             SomcpConfig::TOOLS_OFF_CHAT => SomcpConfig::TOOLS_OFF,
             SomcpConfig::PROMPTS_OFF_CHAT => SomcpConfig::PROMPTS_OFF,
-            // The group switches sit in the tools list, under its box.
+            // The group switches sit in the tools list, under its box, and so
+            // do the module switches of the cards above each list.
             SomcpConfig::SCOPES_OFF => SomcpConfig::TOOLS_OFF,
             SomcpConfig::SCOPES_OFF_CHAT => SomcpConfig::TOOLS_OFF,
+            SomcpConfig::TOOL_MODULES_OFF => SomcpConfig::TOOLS_OFF,
+            SomcpConfig::PROMPT_MODULES_OFF => SomcpConfig::PROMPTS_OFF,
         ];
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             // A field whose "own value" box is unchecked is not saved at all:
@@ -1244,6 +1342,7 @@ class Somcp extends Module
             SomcpConfig::CIMD_ENABLED,
             SomcpConfig::DCR_ENABLED,
             SomcpConfig::LOG_ENABLED,
+            SomcpConfig::LOG_SHOP,
             SomcpConfig::TOOLS_COMPACT,
         ];
         // The rules that tie two settings together hold before anything is
@@ -1253,6 +1352,11 @@ class Somcp extends Module
             && !SomcpConfig::profileExists((int) Tools::getValue(SomcpConfig::REQUIRED_PROFILE))) {
             unset($ownFields[SomcpConfig::REQUIRED_PROFILE]);
             $errors[] = $this->trans('This profile does not exist: the employees allowed were not changed.', [], 'Modules.Somcp.Admin');
+        }
+        if (isset($ownFields[SomcpConfig::PS_MCP_EMPLOYEE])
+            && !SomcpPsMcpServer::mayChoose(max(0, (int) Tools::getValue(SomcpConfig::PS_MCP_EMPLOYEE)))) {
+            unset($ownFields[SomcpConfig::PS_MCP_EMPLOYEE]);
+            $errors[] = $this->trans('This account is not an active employee: the account for PrestaShop\'s MCP server was not changed.', [], 'Modules.Somcp.Admin');
         }
         $access = isset($ownFields[SomcpConfig::ACCESS_TTL])
             ? (int) SomcpConfig::clean(SomcpConfig::ACCESS_TTL, (string) Tools::getValue(SomcpConfig::ACCESS_TTL))
@@ -1271,6 +1375,7 @@ class Somcp extends Module
             SomcpConfig::ACCESS_TTL,
             SomcpConfig::REFRESH_TTL,
             SomcpConfig::REQUIRED_PROFILE,
+            SomcpConfig::PS_MCP_EMPLOYEE,
             SomcpConfig::TOOLS_TTL,
             SomcpConfig::REDIRECT_HOSTS,
         ]);
@@ -1285,19 +1390,34 @@ class Somcp extends Module
             SomcpConfig::set(SomcpConfig::TOOLS_OFF_CHAT, $this->readToolSwitches(true));
             SomcpConfig::set(SomcpConfig::SCOPES_OFF, $this->readScopeSwitches());
             SomcpConfig::set(SomcpConfig::SCOPES_OFF_CHAT, $this->readScopeSwitches(true));
+            SomcpConfig::set(SomcpConfig::TOOL_MODULES_OFF, $this->readModuleSwitches('somcp_tool_module', SomcpConfig::TOOL_MODULES_OFF, array_map(
+                [SomcpToolRegistry::getInstance(), 'moduleOf'],
+                array_keys(SomcpToolRegistry::getInstance()->all())
+            )));
         }
 
         if (isset($ownFields[SomcpConfig::PROMPTS_OFF])) {
             SomcpConfig::set(SomcpConfig::PROMPTS_OFF, $this->readPromptSwitches());
             SomcpConfig::set(SomcpConfig::PROMPTS_OFF_CHAT, $this->readPromptSwitches(true));
+            SomcpConfig::set(SomcpConfig::PROMPT_MODULES_OFF, $this->readModuleSwitches('somcp_prompt_module', SomcpConfig::PROMPT_MODULES_OFF, array_map(
+                [SomcpPromptRegistry::getInstance(), 'moduleOf'],
+                array_keys(SomcpPromptRegistry::getInstance()->all())
+            )));
         }
 
+        // A host taken off the list or a profile no longer allowed ends the
+        // connections made through it now, so the list shows what is left.
+        $ended = SomcpOAuthServer::endDisallowedConnections();
+        $endedLine = $ended > 0
+            ? ' ' . $this->trans('Connections ended, as their application or their employee is no longer allowed: %count%.', ['%count%' => $ended], 'Modules.Somcp.Admin')
+            : '';
+
         if ($errors !== []) {
-            $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
+            $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin') . $endedLine, true);
 
             return;
         }
-        $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+        $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin') . $endedLine);
     }
 
     /**
@@ -1373,24 +1493,60 @@ class Somcp extends Module
     }
 
     /**
+     * The modules whose tools, or prompts, the switches of the cards leave
+     * off, as the setting stores them.
+     *
+     * Same shape as the tool lists: which modules there are comes from the
+     * registry, and a module already off that is not loaded right now stays
+     * off, so enabling it again does not quietly switch its tools back on.
+     *
+     * @param string $field the posted switches, keyed by module folder
+     * @param string $key TOOL_MODULES_OFF or PROMPT_MODULES_OFF
+     * @param array<int, string> $folders the module of each tool or prompt loaded, empty for this module
+     *
+     * @return string
+     */
+    private function readModuleSwitches(string $field, string $key, array $folders): string
+    {
+        $ticked = Tools::getValue($field);
+        $ticked = is_array($ticked) ? $ticked : [];
+        $loaded = array_values(array_unique(array_filter($folders, static function (string $folder): bool {
+            return $folder !== '';
+        })));
+
+        $off = [];
+        foreach (SomcpScope::parse(SomcpConfig::get($key)) as $folder) {
+            if (!in_array($folder, $loaded, true)) {
+                $off[] = $folder;
+            }
+        }
+        foreach ($loaded as $folder) {
+            if (!isset($ticked[$folder])) {
+                $off[] = $folder;
+            }
+        }
+
+        return implode(' ', array_unique($off));
+    }
+
+    /**
      * Every prompt the shop could offer, and whether it is on here.
      *
      * @return array<int, array<string, mixed>>
      */
     private function promptList(): array
     {
-        $own = self::ownPromptNames();
         $list = [];
-        foreach (SomcpPromptRegistry::getInstance()->all() as $name => $prompt) {
-            $dash = strpos($name, '-');
+        $registry = SomcpPromptRegistry::getInstance();
+        foreach ($registry->all() as $name => $prompt) {
+            $folder = $registry->moduleOf($name);
 
             $list[] = [
                 'name' => $name,
                 'title' => $prompt->getTitle(),
                 'description' => $prompt->getDescription(),
-                // This module's own prompts hold dashes in their names too, so
-                // the module is only read off a name the registry qualified.
-                'module' => !in_array($name, $own, true) && $dash !== false ? Tools::substr($name, 0, $dash) : '',
+                'module' => $folder === '' ? '' : self::moduleTitle($folder),
+                'folder' => $folder,
                 'group' => SomcpScope::groupOf($prompt->getRequiredScopes()),
                 'on' => SomcpPromptRegistry::isSwitchedOn($name),
                 'chat' => SomcpPromptRegistry::isSwitchedOn($name, true),
@@ -1409,18 +1565,64 @@ class Somcp extends Module
     }
 
     /**
-     * The names of the prompts shipped in this module's own prompts/ folder.
+     * A module as the merchant knows it from the module manager: its name in
+     * the language of the back office, not the folder in front of its tools.
+     * A module that no longer loads keeps its folder, the one name left.
      *
-     * @return array<int, string>
+     * @param string $folder the technical name of the module
      */
-    private static function ownPromptNames(): array
+    public static function moduleTitle(string $folder): string
     {
-        $names = [];
-        foreach (glob(_PS_MODULE_DIR_ . 'somcp/prompts/*', GLOB_ONLYDIR) ?: [] as $folder) {
-            $names[] = basename($folder);
+        $module = Module::getInstanceByName($folder);
+        $title = $module instanceof Module ? trim((string) $module->displayName) : '';
+
+        return $title !== '' ? $title : $folder;
+    }
+
+    /**
+     * What the last search of Find compatible modules found, as the sentence
+     * the Tools and prompts page and the diagnostic show. Written whole here:
+     * a module name passed to the translation tag of a template would be
+     * escaped twice.
+     *
+     * @return string
+     */
+    public function compatibleModules(): string
+    {
+        $found = SomcpModuleSearch::found();
+        if ($found === null) {
+            return $this->l10n('No search yet.');
+        }
+        $date = date((string) $this->context->language->date_format_full, $found['at']);
+        // A module may publish both ways: it is named once.
+        $names = array_unique(array_merge($found[SomcpModuleSearch::HOOK], $found[SomcpModuleSearch::ATTRIBUTES]));
+        $said = $names === []
+            ? $this->l10n('No compatible module. Last search: %date%.', ['%date%' => $date])
+            : $this->l10n('Compatible modules: %modules%. Last search: %date%.', [
+                '%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $names)),
+                '%date%' => $date,
+            ]);
+
+        return trim($said . ' ' . $this->leftOut($found[SomcpModuleSearch::LEFT_OUT]));
+    }
+
+    /**
+     * The modules a search left out, as they do not run on this version of
+     * PrestaShop (SomcpModuleSearch::runsHere()), or nothing.
+     *
+     * @param array<int, string> $names their folders
+     *
+     * @return string
+     */
+    public function leftOut(array $names): string
+    {
+        if ($names === []) {
+            return '';
         }
 
-        return $names;
+        return $this->l10n('Left out, as they do not run on this version of PrestaShop: %modules%.', [
+            '%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $names)),
+        ]);
     }
 
     /**
@@ -1435,16 +1637,18 @@ class Somcp extends Module
     private function toolList(): array
     {
         $list = [];
-        foreach (SomcpToolRegistry::getInstance()->all() as $tool) {
+        $registry = SomcpToolRegistry::getInstance();
+        foreach ($registry->all() as $tool) {
             $name = $tool->getName();
-            $dash = strpos($name, '-');
+            $folder = $registry->moduleOf($name);
             $described = $tool->describe();
 
             $list[] = [
                 'name' => $name,
                 'title' => $described['title'],
                 'description' => $described['description'],
-                'module' => $dash === false ? '' : Tools::substr($name, 0, $dash),
+                'module' => $folder === '' ? '' : self::moduleTitle($folder),
+                'folder' => $folder,
                 'group' => SomcpScope::groupOf($tool->getRequiredScopes()),
                 'writes' => ($described['annotations']['readOnlyHint'] ?? true) === false,
                 // The row shows the tool's own switch: its group's switch sits
@@ -1467,6 +1671,7 @@ class Somcp extends Module
                 'title' => $tool['title'],
                 'description' => $tool['description'],
                 'module' => '',
+                'folder' => '',
                 'group' => SomcpScope::ACCESS,
                 'writes' => $tool['writes'],
                 'on' => SomcpCompact::enabled(),
@@ -1519,6 +1724,48 @@ class Somcp extends Module
         }
 
         return $list;
+    }
+
+    /**
+     * One card per module that publishes tools, or prompts, on this shop, as
+     * PrestaShop's MCP server shows its modules: this module first, then the
+     * others by name.
+     *
+     * @param array<int, array<string, mixed>> $rows toolList() or promptList()
+     * @param string $key TOOL_MODULES_OFF or PROMPT_MODULES_OFF
+     *
+     * @return array<int, array{folder: string, title: string, logo: string, count: int, on: bool}>
+     */
+    private function moduleCards(array $rows, string $key): array
+    {
+        $counts = [];
+        foreach ($rows as $row) {
+            // The three tools of compact mode are counted with the setting
+            // that gives them, as the badge of the list counts them.
+            if (($row['fixed'] ?? '') !== 'compact') {
+                $folder = (string) $row['folder'];
+                $counts[$folder] = ($counts[$folder] ?? 0) + 1;
+            }
+        }
+
+        $off = SomcpScope::parse(SomcpConfig::get($key));
+        $cards = [];
+        foreach ($counts as $folder => $count) {
+            $folder = (string) $folder;
+            $name = $folder === '' ? $this->name : $folder;
+            $cards[] = [
+                'folder' => $folder,
+                'title' => $folder === '' ? $this->displayName : self::moduleTitle($folder),
+                'logo' => is_file(_PS_MODULE_DIR_ . $name . '/logo.png') ? _MODULE_DIR_ . $name . '/logo.png' : '',
+                'count' => $count,
+                'on' => !in_array($folder, $off, true),
+            ];
+        }
+        usort($cards, static function (array $a, array $b): int {
+            return ($a['folder'] !== '') <=> ($b['folder'] !== '') ?: strcasecmp($a['title'], $b['title']);
+        });
+
+        return $cards;
     }
 
     /**
@@ -1873,6 +2120,14 @@ class Somcp extends Module
         if ($idLegacy > 0) {
             (new Tab($idLegacy))->delete();
         }
+        // A page merged into another keeps no entry: Team > Permissions would
+        // list it, and opening it would find no controller.
+        foreach (self::RETIRED_PAGES as [$controller]) {
+            $idRetired = (int) Tab::getIdFromClassName($controller);
+            if ($idRetired > 0) {
+                (new Tab($idRetired))->delete();
+            }
+        }
 
         return true;
     }
@@ -1999,6 +2254,7 @@ class Somcp extends Module
         // The pages before their menu item, so none is left orphaned.
         $controllers = array_merge(
             array_column(self::settingsPages(), 0),
+            array_column(self::RETIRED_PAGES, 0),
             [self::SETTINGS_ITEM, self::LEGACY_PARENT],
             self::hiddenTabs()
         );

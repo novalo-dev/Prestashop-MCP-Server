@@ -102,13 +102,23 @@ class SomcpScope
     public const SALES_WRITE = 'mcp.sales.write';
 
     /**
+     * @var string Running the read-only tools of other modules that name no
+     *             scope of their own, through the hook or #[PsMcpTool]: the
+     *             registry gives them this one
+     */
+    public const DECLARED_READ = 'mcp.declared.read';
+
+    /** @var string Running the other tools of other modules that name no scope of their own: those that change data. */
+    public const DECLARED_WRITE = 'mcp.declared.write';
+
+    /**
      * The scopes this module owns.
      *
      * @return array<int, string>
      */
     public static function core(): array
     {
-        return [self::ACCESS, self::ORDERS_READ, self::ORDERS_WRITE, self::CATALOG_READ, self::CATALOG_WRITE, self::STOCK_READ, self::STOCK_WRITE, self::CUSTOMERS_READ, self::CUSTOMERS_WRITE, self::SEO_READ, self::SEO_WRITE, self::STATS_READ, self::CONTENT_READ, self::CONTENT_WRITE, self::MODULES_READ, self::MODULES_WRITE, self::MODULES_UPLOAD, self::APPEARANCE_READ, self::APPEARANCE_WRITE, self::SYSTEM_READ, self::SYSTEM_WRITE, self::SALES_READ, self::SALES_WRITE];
+        return [self::ACCESS, self::ORDERS_READ, self::ORDERS_WRITE, self::CATALOG_READ, self::CATALOG_WRITE, self::STOCK_READ, self::STOCK_WRITE, self::CUSTOMERS_READ, self::CUSTOMERS_WRITE, self::SEO_READ, self::SEO_WRITE, self::STATS_READ, self::CONTENT_READ, self::CONTENT_WRITE, self::MODULES_READ, self::MODULES_WRITE, self::MODULES_UPLOAD, self::APPEARANCE_READ, self::APPEARANCE_WRITE, self::SYSTEM_READ, self::SYSTEM_WRITE, self::SALES_READ, self::SALES_WRITE, self::DECLARED_READ, self::DECLARED_WRITE];
     }
 
     /**
@@ -316,6 +326,10 @@ class SomcpScope
                 return $module->l10n('Sales - read');
             case self::SALES_WRITE:
                 return $module->l10n('Sales - changes');
+            case self::DECLARED_READ:
+                return $module->l10n('Module tools - read');
+            case self::DECLARED_WRITE:
+                return $module->l10n('Module tools - changes');
             default:
                 // Another module's scope comes with the label it declared,
                 // already in the merchant's language.
@@ -440,6 +454,10 @@ class SomcpScope
                 return $module->l10n('Read abandoned carts, searches, product views and promotions');
             case self::SALES_WRITE:
                 return $module->l10n('Create and change cart rules and catalogue price rules');
+            case self::DECLARED_READ:
+                return $module->l10n('Use the read-only tools other modules of this shop provide');
+            case self::DECLARED_WRITE:
+                return $module->l10n('Use the tools other modules of this shop provide to change data, which runs their own code');
             case self::ACCESS:
                 return $module->l10n(
                     'Connect to this shop, see the list of available tools, and read your account details'

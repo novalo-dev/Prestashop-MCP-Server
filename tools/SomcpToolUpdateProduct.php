@@ -1842,6 +1842,31 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
     }
 
     /**
+     * The fields a partial update of the product writes, as ObjectModel reads them.
+     *
+     * A text is marked for the languages it carries. Product::update() sets
+     * the type of a product made virtual itself, so that field goes with it.
+     *
+     * @param array<string, mixed> $values the product fields of the call
+     *
+     * @return array<string, bool|array<int, bool>>
+     */
+    private static function fieldsToUpdate(array $values): array
+    {
+        $fields = [];
+        foreach ($values as $field => $value) {
+            $fields[$field] = is_array($value) && !empty(Product::$definition['fields'][$field]['lang'])
+                ? array_fill_keys(array_map('intval', array_keys($value)), true)
+                : true;
+        }
+        if (isset($fields['is_virtual'])) {
+            $fields['product_type'] = true;
+        }
+
+        return $fields;
+    }
+
+    /**
      * Writes everything but the images, or throws with what failed.
      *
      * @param Product $product
@@ -1863,6 +1888,10 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             // The shop of the token only: product_shop and product_lang of
             // the other shops keep their own values.
             $product->id_shop_list = [$idShop];
+            // The fields of the call only, as the core's product repository
+            // saves: a full update also writes the product row, which the
+            // shops share, with this shop's price, status and visibility.
+            $product->setFieldsToUpdate(self::fieldsToUpdate($plan['product']));
             if (!$product->update()) {
                 throw new RuntimeException('the shop refused the product itself');
             }
@@ -1942,13 +1971,17 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         }
 
         // Quantities last, as at creation: each one records a stock movement,
-        // which nothing undoes.
-        if ($plan['stock']['quantity'] !== null) {
-            StockAvailable::setQuantity($idProduct, 0, $plan['stock']['quantity'], $idShop);
+        // which nothing undoes. They go the way of somcp_set_stock_quantity,
+        // so the movement and the physical quantity follow on the MCP
+        // endpoint too.
+        if ($plan['stock']['quantity'] !== null
+            && !SomcpToolSetStockQuantity::moveTo($idProduct, 0, $plan['stock']['quantity'], $idShop)) {
+            throw new RuntimeException('the shop refused the quantity');
         }
         foreach ($plan['combinations']['items'] as $i => $combination) {
-            if ($combination['quantity'] !== null) {
-                StockAvailable::setQuantity($idProduct, $combinationIds[$i], $combination['quantity'], $idShop);
+            if ($combination['quantity'] !== null
+                && !SomcpToolSetStockQuantity::moveTo($idProduct, $combinationIds[$i], $combination['quantity'], $idShop)) {
+                throw new RuntimeException('the shop refused the quantity of a combination');
             }
         }
 
@@ -2405,15 +2438,25 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         $idProduct = (int) $product->id;
         $report = [];
 
-        foreach ($images['remove'] as $id) {
+        // Deleting an image reads services of the back office's container
+        // from PrestaShop 8.1, which the MCP endpoint does not have. The
+        // kernel is only booted when there is an image to delete.
+        if ($images['remove'] !== []) {
+            $restore = SomcpBackOffice::asBackOffice();
             try {
-                $image = new Image($id);
-                $image->id_shop_list = [$idShop];
-                $done = $image->delete();
-            } catch (Throwable $e) {
-                $done = false;
+                foreach ($images['remove'] as $id) {
+                    try {
+                        $image = new Image($id);
+                        $image->id_shop_list = [$idShop];
+                        $done = $image->delete();
+                    } catch (Throwable $e) {
+                        $done = false;
+                    }
+                    $report[] = $done ? ['id_image' => $id, 'removed' => true] : ['id_image' => $id, 'refused' => 'the shop could not delete it'];
+                }
+            } finally {
+                $restore();
             }
-            $report[] = $done ? ['id_image' => $id, 'removed' => true] : ['id_image' => $id, 'refused' => 'the shop could not delete it'];
         }
 
         $order = array_map('intval', array_column(Db::getInstance()->executeS(

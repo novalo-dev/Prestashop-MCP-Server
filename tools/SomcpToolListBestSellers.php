@@ -232,6 +232,7 @@ class SomcpToolListBestSellers
             'currency' => (string) $currency->iso_code,
             'language' => $iso,
             'products' => $products,
+            'returned' => count($products),
             'total_count' => $total,
             'offset' => $offset,
         ]);

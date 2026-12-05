@@ -14,7 +14,8 @@
     "somcp_update_cms_page",
     "somcp_create_cms_category",
     "somcp_update_cms_category",
-    "somcp_delete_cms_page"
+    "somcp_delete_cms_page",
+    "somcp_delete_cms_category"
   ],
   "controller": "AdminCmsContent",
   "action": "view",

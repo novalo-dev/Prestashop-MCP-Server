@@ -158,12 +158,19 @@ class SomcpToolUpgradeModule extends SomcpToolUploadModule
                 return SomcpTool::refused('upgraded', $problems);
             }
 
-            $before = SomcpModules::read($name, $idShop);
-            if ($before === null || !$before['installed']) {
+            // The installed version comes from the database alone. Reading the
+            // module through the core here (SomcpModules::read()) includes its
+            // main file whenever no fresh config file says need_instance 0:
+            // the class of the old version would then be declared for the
+            // rest of the request, and unfit() would see the old version
+            // after the new files are placed.
+            $states = SomcpModules::states($idShop);
+            $state = $states[Tools::strtolower($name)] ?? null;
+            if ($state === null) {
                 return SomcpTool::refused('upgraded', ['upload_ref: ' . $name . ' is on the shop but not installed;'
                     . ' it is installed with somcp_install_module, not upgraded']);
             }
-            $installed = (string) $before['version_installed'];
+            $installed = $state['version'];
             $version = self::versionIn($archive, $name);
             if ($version === '') {
                 return SomcpTool::refused('upgraded', ['upload_ref: the archive says no version (config.xml or'

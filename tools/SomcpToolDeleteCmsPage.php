@@ -150,8 +150,7 @@ class SomcpToolDeleteCmsPage
         $warnings = [];
         $blocks = self::linkBlocks($idCms);
         if ($blocks !== []) {
-            $warnings[] = 'The footer link block(s) ' . implode(', ', $blocks) . ' still list this page: change them '
-                . 'in Design > Link List.';
+            $warnings[] = self::linkBlocksWarning($blocks);
         }
         if (self::otherShops($idCms) > 0) {
             $warnings[] = 'The page stays in the other shops it belongs to.';
@@ -170,14 +169,15 @@ class SomcpToolDeleteCmsPage
      * Whether the checkout asks customers to accept this page.
      *
      * Only while Terms and conditions is on: with it off, the page named by
-     * PS_CONDITIONS_CMS_ID is shown nowhere and can go.
+     * PS_CONDITIONS_CMS_ID is shown nowhere and can go. Public so the
+     * deletion of a page category refuses the same page.
      *
      * @param int $idCms
      * @param int $idShop
      *
      * @return bool
      */
-    private static function isTermsPage(int $idCms, int $idShop): bool
+    public static function isTermsPage(int $idCms, int $idShop): bool
     {
         $idShopGroup = (int) Shop::getGroupFromShop($idShop);
 
@@ -189,13 +189,14 @@ class SomcpToolDeleteCmsPage
      * The link blocks of ps_linklist that still name the page.
      *
      * The module keeps the pages of a block in a JSON list and does not hook
-     * the deletion of a page, so the block goes on naming it.
+     * the deletion of a page, so the block goes on naming it. Public so the
+     * deletion of a page category warns about the pages it takes.
      *
      * @param int $idCms
      *
      * @return array<int, int>
      */
-    private static function linkBlocks(int $idCms): array
+    public static function linkBlocks(int $idCms): array
     {
         if (!Module::isInstalled('ps_linklist')) {
             return [];
@@ -219,6 +220,20 @@ class SomcpToolDeleteCmsPage
         }
 
         return $blocks;
+    }
+
+    /**
+     * The warning about link blocks left naming deleted pages, in the same
+     * words for a page and for the pages of a category.
+     *
+     * @param array<int, int> $blocks
+     *
+     * @return string
+     */
+    public static function linkBlocksWarning(array $blocks): string
+    {
+        return 'The footer link block(s) ' . implode(', ', $blocks) . ' still list this page: read them with '
+            . 'somcp_list_link_blocks and change them in Design > Link List.';
     }
 
     /**

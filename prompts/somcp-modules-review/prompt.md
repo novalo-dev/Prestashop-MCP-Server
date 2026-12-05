@@ -28,9 +28,11 @@ shop that answered.
 
 1. **List the modules** with `somcp_list_modules`. When the merchant names a
    module, pass part of its name as `query`; when they ask about the enabled,
-   disabled, installed or uninstalled ones, pass `status`. Read the next page
-   with `offset` while `total_count` says there is more, before saying that
-   is all.
+   disabled, installed or uninstalled ones, or those still to configure
+   (`to_configure`, the tab **Alerts**), pass `status`; for one category of
+   the **Category** filter (Payment, Theme modules...), pass `category`.
+   Read the next page with `offset` while `total_count` says there is more,
+   before saying that is all.
 2. **Pick the module the merchant means** by its `name`, the technical name
    every module tool takes. When several modules match, show them with their
    display name and author and ask which one.
@@ -54,8 +56,14 @@ shop that answered.
 - `hooks` lists where the module runs on this shop, as **Design > Positions**
   shows it: each hook's `name` and the module's `position` in it. It is empty
   when the module is not installed or disabled on this shop.
-- The marketplace's **Upgrade available** and categories are not returned:
-  they come from the PrestaShop marketplace, not from the shop.
+- `category` is the module's parent category in the **Category** filter, in
+  English as the shop stores it: **Theme modules** for a module the theme
+  uses, otherwise the category of its type, otherwise **Other**.
+- `warning` is the message the tab **Alerts** shows for a module still to
+  configure, such as a payment module without its details; `null` when it
+  has nothing to configure. `status: "to_configure"` lists only those.
+- The marketplace's **Upgrade available** is not returned: it comes from the
+  PrestaShop marketplace, not from the shop.
 
 ## Installing a module
 

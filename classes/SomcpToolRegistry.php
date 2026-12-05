@@ -47,6 +47,9 @@ class SomcpToolRegistry
     /** @var array<string, SomcpTool> */
     private $tools = [];
 
+    /** @var array<string, string> Folder of the module each tool came from, empty for our own. */
+    private $from = [];
+
     /** @var string Folder of the module currently being called, empty for our own tools. */
     private $registering = '';
 
@@ -67,6 +70,7 @@ class SomcpToolRegistry
             self::$instance = new self();
             self::$instance->registerCoreTools();
             self::$instance->collectFromModules();
+            self::$instance->collectFromAttributes();
         }
 
         return self::$instance;
@@ -89,6 +93,19 @@ class SomcpToolRegistry
      */
     public function register(SomcpTool $tool): bool
     {
+        // A tool of another module asking for no scope of its own would only
+        // need the connection, which the merchant cannot switch off and the
+        // consent screen never asks about: one that writes would reach any
+        // assistant granted nothing else. It gets one of two scopes instead,
+        // one for reading and one for changes. This module gives them, here
+        // only: a tool that names one itself has a scope of its own and is
+        // refused below like any other borrowing ours.
+        $given = [];
+        if ($this->registering !== '' && array_diff($tool->getRequiredScopes(), [SomcpScope::ACCESS]) === []) {
+            $given = [self::writes($tool) ? SomcpScope::DECLARED_WRITE : SomcpScope::DECLARED_READ];
+            $tool = $tool->withScope($given[0]);
+        }
+
         // Checked before the name, and loudly: a tool asking for a permission
         // the server does not know is one the merchant can never grant, so it
         // would sit in the listing reaching nothing. It used to be accepted and
@@ -100,14 +117,14 @@ class SomcpToolRegistry
         // exactly what declareScope() refuses when the name is declared.
         $allowed = $this->registering === ''
             ? array_merge(SomcpScope::core(), array_keys($this->scopes))
-            : array_merge([SomcpScope::ACCESS], $this->scopesOf($this->registering));
+            : array_merge([SomcpScope::ACCESS], $this->scopesOf($this->registering), $given);
         $unknown = array_diff($tool->getRequiredScopes(), $allowed);
         if ($unknown !== []) {
             SomcpLogger::log(
                 'tool_scope_unknown',
                 SomcpLogger::OUTCOME_FAILURE,
                 $tool->getName() . ' asks for ' . implode(' ', $unknown)
-                    . ($this->registering === '' ? '' : ', a module can only require the scopes it declared with declareScope()')
+                    . ($this->registering === '' ? '' : ', a module can only require the scopes it declared')
             );
 
             return false;
@@ -155,6 +172,7 @@ class SomcpToolRegistry
         }
 
         $this->tools[$name] = $tool;
+        $this->from[$name] = $this->registering;
 
         return true;
     }
@@ -194,7 +212,13 @@ class SomcpToolRegistry
             return '';
         }
 
-        $this->scopes[$full] = trim($label) === '' ? $full : trim($label);
+        // The first label given stays, whichever way it came: the hook is read
+        // before the attributes and is the one place a module can translate
+        // it. A name declared without a label shows until one is given.
+        $label = trim($label);
+        if (!isset($this->scopes[$full]) || ($this->scopes[$full] === $full && $label !== '')) {
+            $this->scopes[$full] = $label === '' ? $full : $label;
+        }
 
         return $full;
     }
@@ -319,9 +343,22 @@ class SomcpToolRegistry
             return false;
         }
 
-        unset($this->tools[$name]);
+        unset($this->tools[$name], $this->from[$name]);
 
         return true;
+    }
+
+    /**
+     * The folder of the module a tool came from, empty for this module's own
+     * and for a tool not registered.
+     *
+     * @param string $name
+     *
+     * @return string
+     */
+    public function moduleOf(string $name): string
+    {
+        return $this->from[$name] ?? '';
     }
 
     /**
@@ -533,9 +570,10 @@ class SomcpToolRegistry
      * There is one list for the assistants connected over MCP and one for the
      * built-in assistant, which a merchant may want to trust with more.
      *
-     * A tool is offered only when its own switch is on and none of the scopes
-     * it needs is switched off as a whole group: the group switch also holds
-     * back a tool an update adds to it later.
+     * A tool is offered only when its own switch is on, so is the switch of
+     * its module's card, and none of the scopes it needs is switched off as a
+     * whole group: the group and module switches also hold back a tool an
+     * update adds later.
      *
      * @param string $name
      * @param bool $chat true for the built-in assistant
@@ -544,12 +582,25 @@ class SomcpToolRegistry
      */
     public static function isEnabled(string $name, bool $chat = false): bool
     {
-        if (!self::isSwitchedOn($name, $chat)) {
+        if (!self::isSwitchedOn($name, $chat) || self::moduleOff(self::getInstance()->moduleOf($name))) {
             return false;
         }
         $tool = self::getInstance()->get($name);
 
         return $tool === null || !SomcpScope::anyOff($tool->getRequiredScopes(), $chat);
+    }
+
+    /**
+     * Whether the merchant switched off every tool of this module, with the
+     * switch of its card: for both kinds of assistant at once.
+     *
+     * @param string $module folder, empty for this module, which has no such switch
+     *
+     * @return bool
+     */
+    public static function moduleOff(string $module): bool
+    {
+        return $module !== '' && in_array($module, SomcpScope::parse(SomcpConfig::get(SomcpConfig::TOOL_MODULES_OFF)), true);
     }
 
     /**
@@ -599,7 +650,8 @@ class SomcpToolRegistry
      * names it is handed. PrestaShop's own dispatcher still does the calling -
      * Hook::exec takes the module to run as its third argument - so a module
      * that is disabled, or not enabled for this shop, is skipped by the core
-     * exactly as it would be otherwise.
+     * exactly as it would be otherwise. Only the modules the last search of
+     * Find compatible modules found are called (SomcpModuleSearch).
      */
     private function collectFromModules(): void
     {
@@ -610,6 +662,11 @@ class SomcpToolRegistry
 
         foreach ($registered as $entry) {
             $this->registering = (string) ($entry['module'] ?? '');
+            // Only a module the last search of Find compatible modules named:
+            // a module subscribing to the hook since waits for the merchant.
+            if (!SomcpModuleSearch::allows($this->registering, SomcpModuleSearch::HOOK)) {
+                continue;
+            }
 
             try {
                 // The array flag is what keeps a returned declaration: without
@@ -622,6 +679,42 @@ class SomcpToolRegistry
                 // One broken module must not take the whole server down: the
                 // tools that did register still answer, and so do the modules
                 // called after this one.
+                SomcpLogger::log(
+                    'tool_registration_failed',
+                    SomcpLogger::OUTCOME_FAILURE,
+                    $this->registering . ': ' . Tools::substr($e->getMessage(), 0, 200)
+                );
+            }
+        }
+
+        $this->registering = '';
+    }
+
+    /**
+     * Reads the tools modules declare with the #[PsMcpTool] PHP attribute
+     * (SomcpPsMcpTools), after the hook: those the last search of Find
+     * compatible modules found (SomcpModuleSearch). A module subscribed to the
+     * hook is not read here at all (SomcpPsMcpTools::modules()). A declaration naming
+     * no scope gets one in register(), as a hook's tool does.
+     */
+    private function collectFromAttributes(): void
+    {
+        try {
+            $modules = SomcpPsMcpTools::modules();
+        } catch (Throwable $e) {
+            SomcpLogger::log('tool_registration_failed', SomcpLogger::OUTCOME_FAILURE, 'PsMcpTool: ' . Tools::substr($e->getMessage(), 0, 200));
+
+            return;
+        }
+
+        foreach ($modules as $module) {
+            $this->registering = (string) $module->name;
+
+            try {
+                $this->registerDeclared(SomcpPsMcpTools::declarations($module));
+            } catch (Throwable $e) {
+                // Same rule as for the hook: one broken module never takes the
+                // other tools down.
                 SomcpLogger::log(
                     'tool_registration_failed',
                     SomcpLogger::OUTCOME_FAILURE,
@@ -649,6 +742,14 @@ class SomcpToolRegistry
 
         foreach (SomcpContract::scopes($declared) as $scope => $label) {
             $this->declareScope($scope, $label);
+        }
+        // A tool may declare a scope on itself, as name to label, and another
+        // tool of the module cite it: every declaration is filed before the
+        // first tool is checked.
+        foreach (SomcpContract::entries($declared, 'tools') as $definition) {
+            foreach (is_array($definition) ? SomcpContract::declaredOn($definition) : [] as $scope => $label) {
+                $this->declareScope($scope, $label);
+            }
         }
 
         foreach (SomcpContract::entries($declared, 'tools') as $definition) {

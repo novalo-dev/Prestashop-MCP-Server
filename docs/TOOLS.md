@@ -103,8 +103,14 @@ is taken where the write takes their identifiers, and the schema says so: the
 `groups` of `somcp_get_category` go back to the category writes as they are.
 
 **Paging.** `limit` defaults to 20 and caps at 100, `offset` for the rest. Every
-list returns `total_count`, so an assistant knows there is more instead of
-concluding from one page.
+list read page by page returns `returned` (the items of this page),
+`total_count` (the items matching, before `limit`) and `offset`, as
+`somcp_search_orders`, so an assistant compares the first two to know there is
+more instead of concluding from one page. The Tools and prompts check refuses a
+tool that takes `offset` without answering `returned`. A list read whole (no
+`offset`) answers `count`, the items it returns, never `total_count`, which
+would send the assistant looking for an `offset` the tool does not take; the
+check refuses that too.
 
 **Errors.** A call refused before anything is read or written answers one
 error text, built by `SomcpTool::refused()`: a first line saying what did not
@@ -187,7 +193,13 @@ knows who it is serving. The name that module chose is prefixed with its folder
 two modules that both thought of `get_tracking` from cancelling each other out,
 and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
-stub.
+stub. A module that declares tools with the `#[PsMcpTool]` PHP attribute gets
+them published the same way without a hook, its `meta` holding under
+`somcp/scopes` and `somcp/permission` what a hook tool writes under `scopes`
+and `permission`. Either way, one rule: a tool naming no right asks for view
+on the Modules page when marked read-only and for edit otherwise, and a tool
+naming no scope gets `mcp.declared.read` when it only reads and
+`mcp.declared.write` otherwise.
 
 **Permissions from other modules.** A module publishing tools of its own
 declares the permission that goes with them, in the same hook as the tools
@@ -598,7 +610,9 @@ and expiry are never returned: the page does not show them.
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`
 
 **Does** - changes the status of one order, with every effect the shop attaches
-to that status: the customer email, the stock movement, the invoice, the refund.
+to that status: the customer email, the stock movement, the invoice. No status
+pays a customer back: a paid order cancelled or marked refunded is refunded with
+`somcp_issue_standard_refund` or `somcp_issue_partial_refund`.
 
 **Do not use for** - reading what the statuses are (→
 `somcp_list_order_statuses`, which must be called first), or changing several
@@ -613,7 +627,9 @@ orders in one call, which it refuses by design.
 | `status_id` | integer | yes | from `somcp_list_order_statuses`, never guessed |
 
 **Returns** - `changed`, `order`, `previous_status` and `status` (each
-`status_id`, `name`), `status_sends_email`, `email_sent`, `warning`, `changed_by_employee_id`. When the
+`status_id`, `name`), `status_sends_email`, `email_sent`, `warning`, `changed_by_employee_id`,
+and `refund` when a paid order was cancelled or marked refunded, saying that
+nothing was paid back and which tool does it. When the
 order already has that status: `changed: false` with a `reason`, and nothing
 happens.
 
@@ -5721,7 +5737,7 @@ is handed over as a `download_ref`, kept 15 minutes.
 |---|---|---|---|---|
 | `language` | **Language** | string | yes | the ISO code of an installed language of the shop of the token, as `somcp_list_languages` answers `iso_code`; another: `SomcpTool::notFound('language', 'language', <code>, 'somcp_list_languages', 'iso_code')`; missing: `language: required` |
 | `core` | **PrestaShop translations** (boxes **Back office**, **Front office**, **Email**, **Other**) | array of strings | no | any of `back_office`, `front_office`, `email`, `other`, sent to the core as `back`, `front`, `mails`, `others`; `email` adds `mails_body`, as the screen does; another value: `core[<i>]: one of back_office, front_office, email, other` |
-| `theme` | **Theme translations** | string | no | the name of an installed theme other than `classic` (`somcp_get_theme`, `name`); `classic`: `theme: the wordings of classic are the core's Front office - give front_office in core`, as `ExportCataloguesType::excludeDefaultThemeFromChoices()` leaves it out; another: `SomcpTool::notFound('theme', 'theme', <name>, 'somcp_get_theme', 'name')` |
+| `theme` | **Theme translations** | string | no | the name of an installed theme other than the core's own (`somcp_get_theme`, `name`); a core theme: `theme: the wordings of <name> are the core's Front office - give front_office in core`, as `ExportCataloguesType` leaves it out - `ThemeProviderDefinition::DEFAULT_THEME_NAME` (classic) up to 9.0, every theme of `Theme::CORE_THEMES` (classic, hummingbird) where the core lists them; another: `SomcpTool::notFound('theme', 'theme', <name>, 'somcp_get_theme', 'name')` |
 | `module` | **Installed module translations** | string | no | the technical name of an installed module, compared without case (`somcp_list_modules`, `name`); another: `SomcpTool::notFound('module', 'installed module', <name>, 'somcp_list_modules', 'name')` |
 
 None of `core`, `theme`, `module` given, or `core: []` alone: `core, theme or
@@ -6108,6 +6124,53 @@ A stored number outside the lists (an old shop): the code and the label are
 same keys, the same choices, the same help. The tab differs elsewhere (8.0.1
 has **Enable SSL on all pages** and **Main Shop Activity**), and those fields
 are not read.
+
+#### `somcp_list_shops`
+**State**: written · [issue #551](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/551)
+**Nature**: `acts(VIEW, 'AdminShopGroup')` · **Scope**: `mcp.catalog.read`
+
+**Does** - lists the shops of the installation as **Advanced Parameters >
+Multistore** shows them: the shop groups, and in each group its shops with
+the columns of the shop list. Gives every `id_shop` a tool takes (the `shop`
+item of `somcp_add_menu_link`) as a field. Read only.
+
+**Do not use for** - whether the connection works and which shop answered
+(→ `somcp_ping`); the theme of the shop (→ `somcp_get_theme`). A token
+reaches one shop: the others are named, never read nor written.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's languages, for the root category names; the shop default when left out; `SomcpTool::readLanguage()`, refused with `SomcpTool::languageProblem()` |
+
+Any other key through `SomcpTool::unknownFields()`, in the envelope `Nothing
+was read. Correct these and call again:`. The list is read whole: no filter,
+no page.
+
+**Returns**
+
+| Key | On screen | Value |
+|---|---|---|
+| `multistore` | **Enable Multistore** | `Shop::isFeatureActive()`; off is not an error, the one shop is answered |
+| `default_shop` | **Default shop** / **Default store** | `PS_SHOP_DEFAULT` |
+| `groups[]` | the group list | sorted by `id_shop_group`: `id_shop_group`, `name` (**Shop group name**), `share_customers` (**Share customers**), `share_quantities` (**Share available quantities for sale**), `share_orders` (**Share orders**), `active`, `shops[]` |
+| `shops[]` | the shop list | sorted by `id_shop`: `id_shop` (**Shop ID**), `name` (**Shop name**), `active`, `id_category` and `category` (**Root category**, its name in the language read), `theme` (`theme_name`, the `name` of `somcp_get_theme`), `url` (**Main URL for this shop**: `https://` + `domain_ssl` when `PS_SSL_ENABLED` is on for that shop, `http://` + `domain` otherwise, then `physical_uri` and `virtual_uri`), `current` (`true` for the token's shop) |
+| `count` | - | the shops answered |
+| `note` | - | `This connection reaches the shop marked current only. The other shops are given for the tools that take an id_shop.` |
+
+Only the shops `Shop::getShops(false)` gives that the employee of the token
+may manage (`Employee::hasAuthOnShop()`), as `somcp_ping` keeps them; a group
+none of whose shops is kept is left out.
+
+**Notes**
+- Read through `Db::executeS()` on `shop`, `shop_group`, `shop_url` (`main = 1`) and `category_lang` for the language and the shop, as `AdminShopController::renderList()` joins them; deleted shops and groups left out.
+- Nothing of the back office (no admin folder, no back-office address) is answered.
+- The page is not shown while **Enable Multistore** is off; the tool answers anyway.
+
+**Differences between 8.0.1 and 9.0.0** - the screen says **Shop** on 8.0.1
+and **Store** on 9.0.0 in **Store name**, **Name of the store group** and
+**Default store**; the columns and the answer are the same.
 
 #### `somcp_update_general_settings`
 **State**: written · [issue #386](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/386)
@@ -7363,7 +7426,9 @@ shop finds: a document of an order (`somcp_get_order_document`), a product
 photo or the file of a virtual product (`somcp_get_product`,
 `somcp_search_products`), a category image (`somcp_get_category`), a brand or
 supplier logo, an attribute texture, an order status icon, a carrier logo, a
-logo of the shop (`somcp_get_theme`), an attachment (`somcp_list_attachments`)
+logo of the shop (`somcp_get_theme`), the home page banner
+(`somcp_get_banner`), a slide of the home page slider (`somcp_list_slides`), a picture of a
+reassurance block (`somcp_list_reassurance_blocks`), an attachment (`somcp_list_attachments`)
 - attached to the answer when it is 4 MiB or less, an image as an `image`
 block the client shows and the model sees, any other file as an embedded
 `resource`, and nothing else: no address is given beside it, so the assistant
@@ -7594,7 +7659,7 @@ The products and the categories they are sorted into: texts, prices, combination
 - Fields: `meta_title`, `meta_description`, `link_rewrite`, `redirect_type`, `id_type_redirected`, `meta_keywords` where the column exists (PrestaShop 8; on 9 the field is refused with a clear message, not dropped silently), and `tags`.
 - `tags` is the product's tags (the Étiquettes field), a comma separated list per language, written with `Tag::addTags()` to the shop's own tag field - a different field from `meta_keywords`, and kept on every PrestaShop version. Each tag is 32 characters at most and may not hold `< > = # { }`; a longer or refused one fails the call rather than being cut. The shop creates the tags it does not have yet and links them.
 - `link_rewrite` left out: generated from the name in each language with `Tools::str2url()`. Given: passed through `Tools::str2url()`, then refused if `Validate::isLinkRewrite()` fails. Never empty in any language.
-- `meta_title` 255 characters at most and `meta_description` 512 at most, the sizes of `Product::$definition` that the back office refuses past: longer is refused, never cut. Past 70 characters for the title and 160 for the description, a search result cuts it: `seo_warnings` says so, without refusing (`SomcpTool::seoTextLength()`, the rule every SEO write shares).
+- `meta_title` 128 characters at most and `meta_description` 512 at most, the sizes the columns store (`SomcpTool::columnSize()`: `Product::$definition` declares 255 for the title, on a `varchar(128)` from 8.0.0 to 9.2, where the core's empty `sql_mode` would cut the rest without a word): longer is refused, never cut. Past 70 characters for the title and 160 for the description, a search result cuts it: `seo_warnings` says so, without refusing (`SomcpTool::seoTextLength()`, the rule every SEO write shares).
 - `redirect_type` is what an inactive product does: the values of `RedirectType` in the running version (PrestaShop 9 adds `default`, `200-displayed`, `404-displayed`, `410-displayed`). A `301-product` or `302-product` needs an existing `id_type_redirected` product, a category redirect an existing category. Left out: the shop default.
 - The answer carries `seo_warnings`, per language: no `meta_title` or no `meta_description` (the storefront then falls back on the name), a `meta_title` past 70 characters or a `meta_description` past 160, with its length (`meta_title is 85 characters: past 70, a search result cuts it`, the sentence of `SomcpTool::metaLengthAdvice()` every SEO write gives), a `link_rewrite` or a `meta_title` already used by another product in that language. Warnings never block the creation.
 
@@ -9119,7 +9184,7 @@ Same labels, module versions (`statsforecast` 2.0.4, `statssales` 2.1.0) and que
 | `limit` | integer | no | 20 by default, 100 at most |
 | `offset` | integer | no | 0 by default |
 
-**Returns** - `date_from` / `date_to` (as received), `currency` (ISO code of the default currency, the one every amount is in), `language` (ISO code the names are in), `products[]` with `id_product`, `reference` (**Reference**), `name` (**Name**), `quantity_sold` (**Quantity sold**), `average_price_tax_excl` (**Price sold**), `revenue_tax_excl` (**Sales**), `quantity_sold_per_day` (**Quantity sold in a day**, 2 decimals), `page_views` (**Page views**), `quantity` (**Available quantity for sale**), `active` (**Active**), then `total_count` and `offset`. Amounts are rounded to 2 decimals.
+**Returns** - `date_from` / `date_to` (as received), `currency` (ISO code of the default currency, the one every amount is in), `language` (ISO code the names are in), `products[]` with `id_product`, `reference` (**Reference**), `name` (**Name**), `quantity_sold` (**Quantity sold**), `average_price_tax_excl` (**Price sold**), `revenue_tax_excl` (**Sales**), `quantity_sold_per_day` (**Quantity sold in a day**, 2 decimals), `page_views` (**Page views**), `quantity` (**Available quantity for sale**), `active` (**Active**), then `returned`, `total_count` (products matching, before `limit`) and `offset`. Amounts are rounded to 2 decimals.
 
 **Errors** - every problem at once, nothing read, each under "Nothing was read. Correct these and call again:": a field the tool does not take (`<field>: not a field of this tool`), a missing or malformed date (`date_from: a date, YYYY-MM-DD`), `date_to` before `date_from` (`date_to: a date not before date_from`), an unknown `sort` (`sort: one of sales, ...`), an out-of-range `limit` (`limit: a whole number from 1 to 100`) or `offset` (`offset: a whole number, 0 at least`), an unknown `language` (`language: not one of the shop's languages, which are en, fr - leave language out for the shop default`). An empty period is not an error: `products` is empty, `total_count` is `0`.
 
@@ -9155,7 +9220,7 @@ The CMS pages of the storefront.
 
 No paging: a shop has a few dozen pages at most, and every matching page is returned.
 
-**Returns** - `pages[]` with `id_cms` (**ID**, the identifier `somcp_update_cms_seo` and `somcp_audit_cms_seo` take), `link_rewrite` (**URL**), `title` (**Title**, column `meta_title`), `meta_title` (**Meta title**, column `head_seo_title`, empty string when not set), `position` (**Position**, from 0 as in the other tools; the screen shows it from 1), `active` (**Displayed**), `id_cms_category`, `url` (the page's address on the storefront); `categories[]`, every category of the shop, root included, with `id_cms_category`, `name`, `description`, `id_parent` (`0` for the root), `position` (from 0), `active`, `pages_count` (pages directly in it); then `total_count` (pages returned) and `language` (ISO code the texts are in). Pages sorted by category then position, categories by `id_parent` then position.
+**Returns** - `pages[]` with `id_cms` (**ID**, the identifier `somcp_update_cms_seo` and `somcp_audit_cms_seo` take), `link_rewrite` (**URL**), `title` (**Title**, column `meta_title`), `meta_title` (**Meta title**, column `head_seo_title`, empty string when not set), `position` (**Position**, from 0 as in the other tools; the screen shows it from 1), `active` (**Displayed**), `id_cms_category`, `url` (the page's address on the storefront); `categories[]`, every category of the shop, root included, with `id_cms_category`, `name`, `description`, `id_parent` (`0` for the root), `position` (from 0), `active`, `pages_count` (pages directly in it); then `count` (pages returned) and `language` (ISO code the texts are in). Pages sorted by category then position, categories by `id_parent` then position.
 
 **Errors** - every problem at once, nothing read, each under "Nothing was read. Correct these and call again:": a field the tool does not take (`<field>: not a field of this tool`); an `id_cms_category` that is not a whole number above 0: `id_cms_category: a whole number above 0` (`"3"` is read as 3); an unknown one: `id_cms_category: no page category of this shop has the identifier <id> - find it with somcp_list_cms_pages`, whose `categories[]`, called without the filter, list them; a non-boolean `active`: `active: true or false`; a non-string `title`: `title: a string, part of the page Title`; an `id_cms` that is not a whole number above 0: `id_cms: a whole number above 0`; a non-string `link_rewrite`: `link_rewrite: a string, part of the page URL`; a non-string `meta_title`: `meta_title: a string, part of the page Meta title`; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages. No page matching is not an error: `pages` is empty.
 
@@ -9273,13 +9338,39 @@ Every field `somcp_update_cms_seo` takes (`meta_title`, `meta_description`, `lin
 
 **Differences between 8.0.1 and 9.0.0** - `meta_keywords` on 8.0.1 only; 64 characters for **Name** and **Friendly URL** on 8.0.1, 128 on 9.0.0.
 
+#### `somcp_delete_cms_category`
+**State**: written · [issue #491](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/491)
+**Nature**: `acts(DELETE, 'AdminCmsContent')` · **Scope**: `mcp.content.write`
+
+**Does** - deletes one page category of **Design > Pages**, as the row action **Delete** of the list **Categories** does: `CMSCategory::delete()` deletes with it **every category under it and every page they hold** (`deleteCMS()` then `deleteLite()`, `cleanPositions()` of each parent). The tool names them before the deletion and in its answer.
+
+**Do not use for** - hiding a category (→ `somcp_update_cms_category`, `active` false); moving its pages elsewhere first (→ `somcp_update_cms_page`, `id_cms_category`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_cms_category` | integer | yes | the three lines of `somcp_get_cms_category` (`SomcpToolGetCmsCategory::lookup()`); **1** refused: `id_cms_category: Home cannot be deleted`, as `CMSCategory::delete()` returns false for it; refused when a page it would delete is the terms page while **Terms and conditions** is on (`SomcpToolDeleteCmsPage::isTermsPage()`, on every page of the category and of the categories under it): `id_cms_category: it holds the page customers accept at checkout - choose another one first with somcp_update_order_settings (terms_id_cms)` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Errors** - in the envelope `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`), every problem at once. A failed deletion: `The page category could not be deleted: <reason>.`, logged `cms_category_delete_failed`.
+
+**Then** - the category read first with `SomcpToolGetCmsCategory::cmsCategory()` in the default language, with the categories under it (by `id_parent`, at any depth, as `CMSCategory::recursiveDelete()` finds them) and the pages they hold (`cms.id_cms_category`); then `CMSCategory::delete()`, the core's own deletion, never rows deleted by hand. Logged `cms_category_deleted` with the `id_cms_category` and the counts only.
+
+**Returns** - `deleted: true`, `id_cms_category`, `category` (what it was, as `somcp_get_cms_category` answers it), `deleted_categories` (`id_cms_category`, `name`), `deleted_pages` (`id_cms`, `title`: the page's **Title**, as `somcp_list_cms_pages` names it), both read in the language of `category` (the shop's default language), and `warning`, each sentence when it applies: pages deleted with it, `<n> page(s) were deleted with it.`; a link block of `ps_linklist` named one of them, the sentence of `somcp_delete_cms_page`, `The footer link block(s) <ids> still list this page: read them with somcp_list_link_blocks and change them in Design > Link List.`; always, `Links to its address now lead to a page not found.`
+
+**Notes** - changes the shop and cannot be undone: the assistant asks first, naming the category and **the pages and categories that go with it**. Not replayable: a second call answers the category unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none (`CMSCategory::delete()` the same, 9.0.0 lines 267-285, 8.0.1 lines 268-286).
+
 #### `somcp_create_cms_page`
 **State**: written · [issue #486](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/486)
 **Nature**: `acts(ADD, 'AdminCmsContent')` · **Scope**: `mcp.content.write`
 
 **Does** - creates a page of **Design > Pages**, as **Add new page** then **Save** do: its **Page category**, **Title**, **Page content**, **Displayed**, and in the same call its **Meta title**, **Meta description**, **Meta keywords** (8.0.1 only), **Friendly URL** and **Indexation by search engines**, per language for the texts.
 
-**Do not use for** - changing a page (→ `somcp_update_cms_page`, `somcp_update_cms_seo`); a page category (capability noted for later).
+**Do not use for** - changing a page (→ `somcp_update_cms_page`, `somcp_update_cms_seo`); a page category (→ `somcp_create_cms_category`).
 
 **Parameters**
 
@@ -9358,7 +9449,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Then** - the page read first with `SomcpToolGetCmsPage::cmsPage()` in the default language, then `CMS::delete()` for the shop of the token (`id_shop_list`), the core's own deletion, never rows deleted by hand. Logged `cms_page_deleted` with the `id_cms` only. The terms page is refused although the back office deletes it, because the checkout would then ask customers to accept a page that no longer exists: another page is chosen first with `somcp_update_order_settings` (`terms_id_cms`), then this one is deleted.
 
-**Returns** - `deleted: true`, `id_cms`, `page` (what it was, as `somcp_get_cms_page` answers it), and `warning`, each sentence when it applies: a link block of `ps_linklist` names the page in its `cms` list (the module does not update it when a page is deleted), `The footer link block(s) <ids> still list this page: change them in Design > Link List.`; the page still belongs to another shop, `The page stays in the other shops it belongs to.`; always, `Links to its address now lead to a page not found.`
+**Returns** - `deleted: true`, `id_cms`, `page` (what it was, as `somcp_get_cms_page` answers it), and `warning`, each sentence when it applies: a link block of `ps_linklist` names the page in its `cms` list (the module does not update it when a page is deleted), `The footer link block(s) <ids> still list this page: read them with somcp_list_link_blocks and change them in Design > Link List.`; the page still belongs to another shop, `The page stays in the other shops it belongs to.`; always, `Links to its address now lead to a page not found.`
 
 **Notes** - changes the shop and cannot be undone: the assistant asks first, naming the page and its Title. Not replayable: a second call answers the page unknown.
 
@@ -9374,7 +9465,7 @@ The modules present on the shop, their state and version.
 **State**: written · [issue #25](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/25)
 **Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.modules.read`
 
-**Does** - lists the modules of the token's shop as **Modules > Module Manager** shows them, installed or only on disk: name, version on disk and installed, author, description, installed or not, enabled or not, enabled on mobile or not, and whether the files on disk are newer than the installed version.
+**Does** - lists the modules of the token's shop as **Modules > Module Manager** shows them, installed or only on disk: name, version on disk and installed, author, description, category, installed or not, enabled or not, enabled on mobile or not, whether the files on disk are newer than the installed version, and the message of a module still to configure (the tab **Alerts**).
 
 **Do not use for** - one module's details and hooks (→ `somcp_get_module`), installing (→ `somcp_install_module`), enabling or disabling (→ `somcp_set_module_active`).
 
@@ -9382,17 +9473,18 @@ The modules present on the shop, their state and version.
 
 | Name | Type | Required | Role |
 |---|---|---|---|
-| `status` | string | no | the **Status** filter: `enabled`, `disabled` (installed but disabled), `installed`, `uninstalled` (on disk only); every module when left out (**Show all modules**). Any other value refused, naming the accepted ones |
+| `status` | string | no | the **Status** filter: `enabled`, `disabled` (installed but disabled), `installed`, `uninstalled` (on disk only), or `to_configure` (the modules the tab **Alerts** lists, "**<n> modules to configure**": those with a `warning`); every module when left out (**Show all modules**). Any other value refused, naming the accepted ones |
+| `category` | string | no | the **Category** filter: the English name of a parent category (`Administration`, `Design & Navigation`, `Payment`, ..., `Theme modules`, `Other`), compared without case; every module when left out (**All categories**). Any other name refused with `SomcpTool::oneOf('category', <the names>)` |
 | `query` | string | no | part of the technical name or of the display name (the search field), compared without case |
 | `limit` / `offset` | integer | no | 20 by default, 100 at most |
 
-**Returns** - per module, sorted by `display_name`: `name` (technical name, the module's folder, the identifier `somcp_get_module`, `somcp_install_module` and `somcp_set_module_active` take); `display_name` (card title, in the language of the request); `version` (version of the files on disk); `version_installed` (`module.version`, `null` when not installed); `needs_upgrade` (`true` when the files on disk are newer than `version_installed`, the core's rule of `Module::needUpgrade()`); `author` ("by ..."); `description` (card text); `installed` (boolean); `active` (**Enabled** / **Disabled** on the token's shop, from `module_shop`, `false` when not installed); `active_on_mobile` (**Enable Mobile** / **Disable Mobile**, from bit 4 of `module_shop.enable_device`, `null` when not installed). Then `total_count` (modules matching, before `limit`) and `offset`.
+**Returns** - per module, sorted by `display_name`: `name` (technical name, the module's folder, the identifier `somcp_get_module`, `somcp_install_module` and `somcp_set_module_active` take); `display_name` (card title, in the language of the request); `version` (version of the files on disk); `version_installed` (`module.version`, `null` when not installed); `needs_upgrade` (`true` when the files on disk are newer than `version_installed`, the core's rule of `Module::needUpgrade()`); `author` ("by ..."); `description` (card text); `category` (the English name of its parent category in the **Category** filter, by `SomcpModules::category()`, see Notes); `installed` (boolean); `active` (**Enabled** / **Disabled** on the token's shop, from `module_shop`, `false` when not installed); `active_on_mobile` (**Enable Mobile** / **Disable Mobile**, from bit 4 of `module_shop.enable_device`, `null` when not installed); `warning` (the message of its card in the tab **Alerts**, see Notes, `null` when it has none). Then `returned` (modules on this page), `total_count` (modules matching, before `limit`) and `offset`.
 
-**Errors** - in the shared envelope, every problem at once, nothing read: a field the tool does not take (`<field>: not a field of this tool`), an unknown `status`, a non-string `query`, an out-of-range `limit` or `offset`, each naming the field. No module matching: not an error, `modules` is empty.
+**Errors** - in the shared envelope, every problem at once, nothing read: a field the tool does not take (`<field>: not a field of this tool`), an unknown `status`, an unknown `category` (naming the accepted ones), a non-string `query`, an out-of-range `limit` or `offset`, each naming the field. No module matching: not an error, `modules` is empty.
 
-**Notes** - read from the shop only: what is on disk through `Module::getModulesOnDisk(true)` (each module's `config.xml` or class), the state from `module` and `module_shop` for the token's shop, never the global context's. The marketplace's **Upgrade available**, its categories (**Category** filter) and **Recently used** need a network call or are not stored by the shop: not returned. Stays on the legacy `Module` class, present on both versions. `somcp` lists itself like any other module. `id_module` is never returned: the name is the identifier everywhere.
+**Notes** - read from the shop only: what is on disk through `Module::getModulesOnDisk(true)` (each module's `config.xml` or class), the state from `module` and `module_shop` for the token's shop, never the global context's. The marketplace's **Upgrade available** needs a network call and **Recently used** is not stored by the shop: not returned. The categories are read from the shop, as the core's `CategoriesProvider` does on both versions: the parent categories of `app/config/addons/categories.yml` sorted by `order`, then **Theme modules** and **Other**. A module is **Theme modules** when the theme of the token's shop asks for it (`Theme::getModulesToEnable()`: `to_enable` and the modules it hooks), otherwise the parent category one of whose child categories has the module's `tab`, otherwise **Other**; the marketplace's own category of a module (`categoryParentEnglishName`, which `ps_mbo` can fill) is left out, so a count of the screen may differ by a few modules. Stays on the legacy `Module` class, present on both versions. `somcp` lists itself like any other module. `id_module` is never returned: the name is the identifier everywhere. `warning` follows the core's rule for the tab **Alerts** (`ModuleRepository::getMustBeConfiguredModules()`), in `SomcpModules::row()` for every tool that answers a module: a module installed and enabled on the token's shop, with a configuration page (`is_configurable`, a `getContent()`), whose instance loads (`Module::getInstanceByName()`, what it prints dropped) and carries a non-empty `warning`, cleaned of tags and trimmed; `null` otherwise, and for a module that throws while loading. Read from the instance, since `getModulesOnDisk()` leaves `warning` empty on an entry it built from `config.xml`. The tab **Updates** is not returned: its versions come from the marketplace over the network.
 
-**Differences between 8.0.1 and 9.0.0** - the bulk actions differ (**Enable Mobile** / **Disable Mobile** on 8.0.1, **Delete** on 9.0.0) and the per-module action is **Upgrade** on 8.0.1, **Update** on 9.0.0; nothing the tool reads changes, `enable_device` is in `module_shop` on both.
+**Differences between 8.0.1 and 9.0.0** - the tab **Alerts** is titled **Module notifications** on 8.0.1 and **Module alerts** on 9.0.0, with the same rule; the bulk actions differ (**Enable Mobile** / **Disable Mobile** on 8.0.1, **Delete** on 9.0.0) and the per-module action is **Upgrade** on 8.0.1, **Update** on 9.0.0; nothing the tool reads changes, `enable_device` is in `module_shop` on both.
 
 #### `somcp_get_module`
 **State**: written · [issue #26](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/26)
@@ -9408,11 +9500,11 @@ The modules present on the shop, their state and version.
 |---|---|---|---|
 | `name` | string | yes | technical name, the module's folder, exactly as `modules[].name` of `somcp_list_modules`; compared without case |
 
-**Returns** - the same fields, same names and same rules as one entry of `modules[]` in `somcp_list_modules`: `name`, `display_name` (card title), `version` (files on disk), `version_installed` (`null` when not installed), `needs_upgrade`, `author`, `description`, `installed`, `active` (on the token's shop, `false` when not installed), `active_on_mobile` (`null` when not installed). Plus `hooks[]`: the hooks the module is attached to on the token's shop, each with `name` (`hook.name`) and `position` (`hook_module.position`, as stored), sorted by hook name; empty when the module is not installed or not enabled on this shop.
+**Returns** - the same fields, same names and same rules as one entry of `modules[]` in `somcp_list_modules`: `name`, `display_name` (card title), `version` (files on disk), `version_installed` (`null` when not installed), `needs_upgrade`, `author`, `description`, `category` (same rule, `SomcpModules::category()`), `installed`, `active` (on the token's shop, `false` when not installed), `active_on_mobile` (`null` when not installed), `warning` (same rule, the message of the tab **Alerts**, `null` when none). Plus `hooks[]`: the hooks the module is attached to on the token's shop, each with `name` (`hook.name`) and `position` (`hook_module.position`, as stored), sorted by hook name; empty when the module is not installed or not enabled on this shop.
 
 **Errors** - in the shared envelope, every problem at once, nothing read: a field the tool does not take (`<field>: not a field of this tool`); a missing, empty or non-string `name`, naming the field. A `name` neither on disk nor in `module`: `name: no module of this shop has the technical name <name> - find it with somcp_list_modules` (`SomcpTool::notFound()`).
 
-**Notes** - read from the shop only, as `somcp_list_modules`, through the same row builder (`SomcpModules`): the files through `Module::getModulesOnDisk(true)`, the state from `module`, `module_shop` and `hook_module` for the token's shop, never the global context's. A module installed whose folder is gone is returned from the database alone, with an empty `version`. `id_module` is never returned: the name is the identifier everywhere. **Upgrade available**, **Category** and **Recently used** are not returned, for the reasons given in `somcp_list_modules`.
+**Notes** - read from the shop only, as `somcp_list_modules`, through the same row builder (`SomcpModules`): the files through `Module::getModulesOnDisk(true)`, the state from `module`, `module_shop` and `hook_module` for the token's shop, never the global context's. A module installed whose folder is gone is returned from the database alone, with an empty `version`. `id_module` is never returned: the name is the identifier everywhere. **Upgrade available** and **Recently used** are not returned, for the reasons given in `somcp_list_modules`.
 
 **Differences between 8.0.1 and 9.0.0** - the upgrade action reads **Upgrade** on 8.0.1, **Update** on 9.0.0, and the mobile actions are bulk actions on 8.0.1 only; nothing the tool reads changes, `module`, `module_shop` and `hook_module` have the same columns.
 
@@ -9430,7 +9522,7 @@ The modules present on the shop, their state and version.
 |---|---|---|---|
 | `name` | string | yes | technical name, the module's folder, exactly as `modules[].name` of `somcp_list_modules` (`status: "uninstalled"` lists the candidates); compared without case |
 
-**Returns** - the fields of `somcp_get_module` read back after the install, through the same function (`SomcpModules::read()`): `name`, `display_name`, `version`, `version_installed`, `needs_upgrade`, `author`, `description`, `installed`, `active`, `active_on_mobile`, `hooks[]`.
+**Returns** - the fields of `somcp_get_module` read back after the install, through the same function (`SomcpModules::read()`): `name`, `display_name`, `version`, `version_installed`, `needs_upgrade`, `author`, `description`, `category`, `installed`, `active`, `active_on_mobile`, `warning`, `hooks[]`.
 
 **Errors** - in the shared envelope, every problem at once, under "Nothing was installed. Correct these and call again:":
 - a field the tool does not take (`<field>: not a field of this tool`); a missing, empty or non-string `name`, naming the field;
@@ -9493,7 +9585,7 @@ No `url`: a link read anywhere would become code running on the shop. No `name`:
 | `upload_ref` | **Upload a module** | string | one of the two | a `.zip` already on the shop: attached to the chat, or from `somcp_upload_file` with `for` set to `somcp_upgrade_module` (kind `archive`, never by `url`) |
 | `name` | **Upgrade** on the module's card | string | one of the two | the technical name of a module whose files on disk are newer than its installed version (`needs_upgrade` in `somcp_get_module`) |
 
-**Then** - with `upload_ref`: the archive passes the checks of `somcp_upload_module` (`SomcpToolUploadModule::check()`, shared), except that `modules/<name>` must exist under that exact name; the module must be installed on the token's shop, and the version the archive declares, read without running it (`<version>` of `config.xml`, else `$this->version` of `<name>.php`), must be higher than the installed one. The current folder is moved aside into the work folder and the new one moved in, each in one rename. With `name`: the module must be installed and its files newer than the installed version.
+**Then** - with `upload_ref`: the archive passes the checks of `somcp_upload_module` (`SomcpToolUploadModule::check()`, shared), except that `modules/<name>` must exist under that exact name; the module must be installed on the token's shop, and the version the archive declares, read without running it (`<version>` of `config.xml`, else `$this->version` of `<name>.php`), must be higher than the installed one; the installed version is read from the database alone (`SomcpModules::states()`), so no file of the old version is loaded before the new ones are in place. The current folder is moved aside into the work folder and the new one moved in, each in one rename. With `name`: the module must be installed and its files newer than the installed version.
 
 Then the new files are checked as the back office checks a module before installing it, since the core's `ModuleManager::upgrade()` checks none of it: the module loads and answers with the expected version, `Module::checkCompliancy()` (its `ps_versions_compliancy`), and each of its `dependencies` installed. With an archive, any of these failing puts the previous folder back. Then `ModuleManager::upgrade($name, $source)`, through `SomcpModules::throughCore()` in the back office's container, which runs `Module::initUpgradeModule()`, the module's `upgrade/upgrade-X.Y.Z.php` scripts and `upgradeModuleVersion()`. `$source` is the archive when there is one: without it, `ps_distributionapiclient` downloads the module from PrestaShop's servers on `actionBeforeUpgradeModule`, over the files the merchant sent. With `name` there is no source, as with the back office's **Upgrade** button: a module PrestaShop distributes itself may then be downloaded in its latest version, as there.
 
@@ -9535,7 +9627,7 @@ Then the new files are checked as the back office checks a module before install
 
 At least one of `active` and `active_on_mobile` is given; both may be given in one call (`active: true, active_on_mobile: false` brings back a module that was off on mobile).
 
-**Returns** - the fields of `somcp_get_module` read back after the change, through the same function (`SomcpModules::read()`): `name`, `display_name`, `version`, `version_installed`, `needs_upgrade`, `author`, `description`, `installed`, `active`, `active_on_mobile`, `hooks[]`; plus `changed`: each field written with `from` and `to` (`{"active": {"from": true, "to": false}}`).
+**Returns** - the fields of `somcp_get_module` read back after the change, through the same function (`SomcpModules::read()`): `name`, `display_name`, `version`, `version_installed`, `needs_upgrade`, `author`, `description`, `category`, `installed`, `active`, `active_on_mobile`, `warning`, `hooks[]`; plus `changed`: each field written with `from` and `to` (`{"active": {"from": true, "to": false}}`).
 
 **Errors** - in the shared envelope, under "Nothing was changed. Correct these and call again:", the mistakes of the call all at once, then the state of the module once they are corrected:
 - a field the tool does not take (`<field>: not a field of this tool`), a missing, empty or non-string `name`, a non-boolean `active` / `active_on_mobile`, neither given, or `active_on_mobile` on PrestaShop 9 (`active_on_mobile: not on PrestaShop <version>, which has no mobile switch for modules; leave the field out`): each naming the field;
@@ -9600,16 +9692,16 @@ Same labels, configuration key, prefixes, tables and columns on 8.0.1 (`ps_mainm
 |---|---|---|---|
 | `type` | enum | yes | the group of **Available items**: `category`, `product`, `cms_page`, `cms_category`, `all_brands`, `brand`, `all_suppliers`, `supplier`, `link`, `shop` - the values of `entries[].type` of `somcp_list_menu_links` |
 | `id_category`, `id_product`, `id_cms`, `id_cms_category`, `id_manufacturer`, `id_supplier`, `id_link`, `id_shop` | integer | the one of `type` | the object, under the name its list tool gives it; none for `all_brands` / `all_suppliers`; an identifier that does not go with `type` is refused; `id_link` left out with `link` creates a new custom link |
-| `languages` | array of ISO codes | no | new custom link only: the languages filled, among the shop's active languages, all of them by default |
+| `languages` | array of ISO codes | no | new custom link only: the languages filled, among the shop's active languages, `language` alone when only it is given, all of them by default |
 | `label` | object keyed by ISO code | new custom link | **Label**, the text of the entry; not empty in every language filled; a language left out gets the default language's text; 128 characters at most |
 | `url` | object keyed by ISO code | new custom link | **Link**, same rule as `label`; an absolute `http` / `https` address or a path starting with `/`, checked with `Validate::isUrl()`; 128 characters at most |
 | `new_window` | boolean | no | **New window**, new custom link only; `false` by default, as the form |
 | `position` | integer | no | **Change position**: 1 for the first entry; at the end when left out; above the number of entries plus one is refused |
-| `language` | string | no | ISO code of one of the shop's active languages for the labels of the answer, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
+| `language` | string | no | ISO code of one of the shop's active languages, as `somcp_list_menu_links` returns it: the language of the answer and, for a new custom link, the one its plain `label` and `url` are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`), through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_banner`; an unknown one is refused once, among the other problems of the call, with `SomcpTool::languageProblem()`; the shop default when left out |
 
 **Returns** - `added`: the new entry in the shape of `entries[]` of `somcp_list_menu_links` (`position`, `item`, `type`, the identifier, `label`, `url`, `new_window`); `created_link`: `true` when a custom link was created, its `id_link` in `added`; `entries`: the whole menu read back after the save; `language`.
 
-**Errors** - one message per refused field, nothing written: `ps_mainmenu` not installed or not enabled on the token's shop; the identifier of `type` left out (`<field>: required with type <type>`) or not a whole number above 0 (`<field>: a whole number above 0`, a string of digits taken as the number); an object that does not exist, a custom link of another shop included (`<field>: no <thing> of this shop has the identifier <id> - find it with <tool>`, with the list tool its row names; for a shop, `id_shop: no shop of this installation has the identifier <id> - find it with somcp_ping`); an entry already in the menu, which the screen no longer offers in **Available items**; `id_link` given with `label`, `url`, `new_window` or `languages`; an empty `label` or `url`, an invalid `url`, a text over 128 characters, `position` out of range, a `languages` code the shop does not have; an unknown argument; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, the entry being looked up in the shop default meanwhile.
+**Errors** - one message per refused field, nothing written: `ps_mainmenu` not installed or not enabled on the token's shop; the identifier of `type` left out (`<field>: required with type <type>`) or not a whole number above 0 (`<field>: a whole number above 0`, a string of digits taken as the number); an object that does not exist, a custom link of another shop included (`<field>: no <thing> of this shop has the identifier <id> - find it with <tool>`, with the list tool its row names; for a shop, `id_shop: no shop of this installation has the identifier <id> - find it with somcp_list_shops`); an entry already in the menu, which the screen no longer offers in **Available items**; `id_link` given with `label`, `url`, `new_window` or `languages`; an empty `label` or `url`, an invalid `url`, a text over 128 characters, `position` out of range, a `languages` code the shop does not have; an unknown argument; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, the entry being looked up in the shop default meanwhile. Every problem at once under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); the module not installed or not enabled answers alone, ending on `Nothing was created.`
 
 **Notes** - writes the list the way **Save** does: `MOD_BLOCKTOPMENU_ITEMS` read as `somcp_list_menu_links` reads it, the code inserted at its place, the codes reported in `skipped` kept where they are, then `Configuration::updateValue(..., false, $idShopGroup, $idShop)` for the token's shop only, never the global row. A new custom link goes through the module's `Ps_MenuTopLinks::add()` with the token's `id_shop`, one row per language, before the list is written; the module itself accepts an empty label and link, so the tool checks them. The module's cache is then emptied through its public `hookActionCategoryUpdate()`, so the storefront shows the change at once. Not replayable: on a lost answer, read `somcp_list_menu_links`.
 
@@ -9628,11 +9720,11 @@ Same panels, labels, configuration key, tables and submit code on 8.0.1 (`ps_mai
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `id_link` | integer | yes | **Link ID**, the custom link, from `custom_links[].id_link` of `somcp_list_menu_links`; a link of another shop is refused as unknown |
-| `languages` | array of ISO codes | no | the languages being filled, among the shop's active languages, all of them by default; the other languages keep their texts |
+| `languages` | array of ISO codes | no | the languages being filled, among the shop's active languages, `language` alone when only it is given, all of them by default; the other languages keep their texts |
 | `label` | object keyed by ISO code | no | **Label**; a plain string accepted when one language is filled; given, required and not empty in every language filled; 128 characters at most |
 | `url` | object keyed by ISO code | no | **Link**, same rule as `label`; an absolute `http` / `https` address or a path starting with `/`, checked with `Validate::isUrl()`; 128 characters at most |
 | `new_window` | boolean | no | **New window** |
-| `language` | string | no | ISO code of one of the shop's active languages for the labels of the answer, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
+| `language` | string | no | ISO code of one of the shop's active languages, as `somcp_list_menu_links` returns it: the language of the answer and the one a plain `label` and `url` are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`), through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_banner`, so a link of `custom_links[]` read in one language is given back as it is; an unknown one is refused once, among the other problems of the call, with `SomcpTool::languageProblem()`; the shop default when left out |
 | `in_menu` | boolean | no | as `custom_links[]` of `somcp_list_menu_links` returns it, accepted unchanged so a row read there can be given back whole; a different value is refused: `true` for a link out of the menu as `in_menu: not changed by this tool - put the link in the menu with somcp_add_menu_link`, `false` for a link in the menu as `in_menu: not changed by this tool - taking a link out of the menu is done in Modules > Module Manager > Main menu > Configure` |
 | `translated` | boolean | no | as `custom_links[]` returns it for the language read (the one filled when a single one is, otherwise `language`), accepted unchanged, a different value refused as worked out by the shop; `false` with the default-language `label` / `url` the list showed leaves that language as it is: no change |
 
@@ -9645,6 +9737,915 @@ At least one of `label`, `url`, `new_window` is required.
 **Notes** - reads the link raw from `linksmenutop` and `linksmenutop_lang` (`id_shop` 0 or the token's shop; `Ps_MenuTopLinks::getLinkLang()` escapes the texts for display), merges what is given, then calls the module's `Ps_MenuTopLinks::update()` with the full texts of every language that has a row and the link's own `id_shop`, so a link shared by every shop stays shared. `update()` only runs `UPDATE`: a language filled that has no `linksmenutop_lang` row (installed after the link was created) gets one first, with the columns of `Ps_MenuTopLinks::add()`. The link is read back to confirm the write, then the module's cache is emptied through its public `hookActionCategoryUpdate()`, as `somcp_add_menu_link`. The link's place in the menu never changes. On a lost answer, read `somcp_list_menu_links` and compare before calling again.
 
 Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 9.0.0 (2.3.4).
+
+#### `somcp_list_link_blocks`
+**State**: written · [issue #502](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/502)
+**Nature**: `acts(VIEW, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.read`, as `somcp_get_theme`
+
+**Does** - lists the link blocks of **Design > Link List** (the `ps_linklist` module, the footer links of the Classic and Hummingbird themes), as the list shows them - one table per hook, titled with the hook and its count - and what each block links to as its form **Edit the link block** shows it. The read the tools that create, change and delete a block are given back from, and the read that tells what `somcp_delete_cms_page` and `somcp_delete_cms_category` warn about.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the social links (→ `somcp_get_social_links`); to add a block use `somcp_create_link_block`; to change a block use `somcp_update_link_block`; to change the order use `somcp_move_link_block`; to delete a block use `somcp_delete_link_block`.
+
+**Parameters**
+
+| Name | Type | Rule |
+|---|---|---|
+| `language` | string | the ISO code of an active language for `name` and the custom links, as `somcp_list_menu_links` takes it (`SomcpTool::readLanguage()`); the shop default when left out; a code the shop does not have is refused with `SomcpTool::languageProblem()` |
+| `hook` | string | optional filter: a hook name (`displayFooter`), every hook whose name starts with `display` as the form's **Hook** offers them (`HookChoiceProvider`); a hook with no block answers an empty list; a name that is no display hook of the shop: `SomcpTool::notFound('hook', 'display hook', <name>, 'somcp_list_link_blocks', 'name')`. Left out, every hook that has blocks |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_linklist` installed and enabled for the shop of the token, as `somcp_list_menu_links` answers it for `ps_mainmenu`; `false` with `blocks: []` otherwise); `blocks[]`, in the list's order (by hook name, then `link_block_shop.position` of the token's shop), each with `id_link_block` (**ID**), `name` (**Name of the block**, in the language read), `hook` (the hook name) and `id_hook`, `position` (from 0, for the shop of the token), `cms[]` (`id_cms` and `title`, the meta title in the language read, as `somcp_list_cms_pages` names it; `active`), `product_pages[]` and `static_pages[]` (`page`, the meta page name as `somcp_list_meta_pages` gives it, and `title`), `categories[]` (`id_category` and `name`), `custom_links[]` (`title`, `url`, in the language read); `count`; `language`. The `[false]` placeholders are never answered: an empty group is `[]`. A page or category the block names that no longer exists is answered with `title` null and `missing: true`, so the merchant still sees what the block names: the storefront leaves a missing CMS page out, while a deleted category still prints its link.
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. Blocks not associated with the shop of the token (`link_block_shop`) are left out. The storefront order of the links (`LinkBlockPresenter::makeLinks()`): pages, product pages, static pages, custom links, categories; a disabled CMS page is left out by the storefront, and `active` says so.
+
+**Differences between 8.0.1 and 9.0.0** - the page `registration` is offered on 9.0.0 only; **Best sales** / **Best sellers** is the title of the same page `best-sales`; `id_hook` differs (42 / 49): give `hook` by name.
+
+#### `somcp_create_link_block`
+**State**: written · [issue #543](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/543)
+**Nature**: `acts(ADD, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_create_slide`
+
+**Does** - adds a link block to **Design > Link List** (the `ps_linklist` module, the footer link columns of Classic and Hummingbird), what **New block** then **Save** do: **Name of the block** per language, **Hook**, **Content pages**, **Product pages**, **Categories**, **Static content** and **Custom content** (a title and a URL per language).
+
+**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); to change a block use `somcp_update_link_block`; the main menu (→ `somcp_add_menu_link`); the social links (→ `somcp_update_social_links`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Rule |
+|---|---|---|---|---|
+| `name` | **Name of the block** | object or string | yes, in the default language | per language keyed by ISO code, or a plain string with `language`; 40 characters at most (`name (<iso>): 40 characters at most`), plain text; a language left out or empty takes the default language's, as the page's `prepareData()` does; empty in the default language: `name (<iso>): required in the shop's default language, as the page asks` |
+| `hook` | **Hook** | string | yes | a display hook by name, as `somcp_list_link_blocks` answers it (`hook`), never an id; otherwise `SomcpTool::notFound('hook', 'display hook', ..., 'somcp_list_link_blocks', 'name')` |
+| `cms` | **Content pages** | array | no | `id_cms` values of the shop, or the `cms` entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_cms_pages`; stored as strings, as the form stores them |
+| `product_pages` | **Product pages** | array | no | among `prices-drop`, `new-products`, `best-sales`, or the entries of the read: `product_pages: one of ...` |
+| `static_pages` | **Static content** | array | no | among `contact`, `sitemap`, `stores`, `authentication`, `my-account`, and `registration` where the shop has its meta page (9.0.0), or the entries of the read: `static_pages: one of <the list of this shop>` |
+| `categories` | **Categories** | array | no | `id_category` values of the shop, or the entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_categories` |
+| `custom_links` | **Custom content** | array of objects | no | each `{"title", "url"}`, each per ISO code or a plain string with `language`; both required in the default language (`custom_links[<i>].title (<iso>): required in the shop's default language, as the page asks`); a language left out takes the default language's; `url` trimmed, `Validate::isUrl()`: `custom_links[<i>].url (<iso>): not an address the module takes` |
+| `language` | | string | no | the language of the plain strings (`SomcpTool::readLanguage()`); the shop default when left out |
+
+A block of `somcp_list_link_blocks` is taken as it is: its entries are read by their identifier alone. The fields the shop gives (`id_link_block`, `id_hook`, `position`): `<key>: not taken when adding a block - the shop gives it`. Any other key through `SomcpTool::unknownFields()`. Duplicates in a list are written once.
+
+**Returns** - `created: true`, `id_link_block`, `block` (through `SomcpToolListLinkBlocks::block()`, in the language of the call or the shop default), `next`: `See the footer with somcp_list_link_blocks.`
+
+**Errors** - every problem at once, nothing created, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`); `ps_linklist` not installed or not enabled on the token's shop: `ps_linklist is not installed or not enabled on this shop - see somcp_get_module`. A failed write: `The block could not be added: <step>. Read the blocks with somcp_list_link_blocks before calling again.`, logged `link_block_add_failed`.
+
+**Notes** - changes the storefront at once (the module has no switch per block): the assistant shows the block and asks first. Not replayable: each call adds a block. The module writes its blocks with a query builder and no object (`LinkBlockRepository::create()`), so the tool makes the same insertions in one transaction, for the token's shop only: `link_block` (`id_hook`, `content`, each group the list of what was ticked or `[false]`), `link_block_lang` for every language of the shop (`name`, `custom_content` the JSON list of `{"title", "url"}`, `NULL` without custom links), `link_block_shop` (`position` after the blocks of the same hook in the shop, from 0). Then the module is hooked on the hook when it is not yet (`registerHook()`) and its template cache emptied (`clearCache()`). `fields()`, `registerHook()` and `clearCache()` are public for `somcp_update_link_block`. Success logged `link_block_added` with the identifier, the hook and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - `registration` in **Static content** on 9.0.0 only (its meta page); the hook id of `displayFooter` (42 / 49), never asked.
+
+#### `somcp_update_link_block`
+**State**: written · [issue #544](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/544)
+**Nature**: `acts(EDIT, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_update_slide`
+
+**Does** - changes one link block of **Design > Link List** (`ps_linklist`), what **Edit** then **Save** do on the form **Edit the link block**: the same fields as **New block**.
+
+**Do not use for** - adding a block (→ `somcp_create_link_block`); reading the blocks (→ `somcp_list_link_blocks`); changing its place in the hook (→ `somcp_move_link_block`); the main menu (→ `somcp_update_menu_link`).
+
+**Parameters**
+
+`id_link_block` (required): the `id_link_block` of `somcp_list_link_blocks`; unknown or not shown by the token's shop (no `link_block_shop` row): `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')`.
+
+Then every field of `somcp_create_link_block` (`name`, `hook`, `cms`, `product_pages`, `static_pages`, `categories`, `custom_links`, `language`), each optional, with the same rules and messages through `SomcpToolCreateLinkBlock::fields()` with the block's stored values as `$current`: a field left out keeps its stored value; a list given replaces the whole group, `[]` empties it (stored `[false]`); `name` or the title or URL of a custom link given in some languages only: the other languages keep their stored text (a custom link by its place in the list). The answer of `somcp_list_link_blocks` for this block is taken back as it is: `id_hook` and `position` accepted when they equal the stored ones (`id_hook: give hook by name`, `position: not changed by this tool - use somcp_move_link_block`), and a page or category the block names that is gone since (`missing: true`) kept as stored.
+
+**Then** - nothing differs from the stored values: no write, `changed: false`, `reason`: `The block already holds every value given. Nothing was written.` Otherwise, in one transaction, as `LinkBlockRepository::update()`: `link_block` (`id_hook`, `content`), then the `link_block_lang` row of every language of the shop, updated, or inserted when missing; the position is never changed, even when the hook changes. Then `registerHook()` when the hook changed, and `clearCache()`. Logged `link_block_updated` with the identifier and the field names written.
+
+**Returns** - `changed: true`, `block` (`SomcpToolListLinkBlocks::block()`, in the language of the call or the shop default), `changed_fields`; `warning` when other shops show the block (`link_block` and `link_block_lang` have no shop column): `This block is shown by <n> other shops: the change shows on them too.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`); `ps_linklist` not installed or not enabled, as `somcp_create_link_block`. A failed write: `The block could not be changed: <step>. Read it with somcp_list_link_blocks before calling again.`, logged `link_block_update_failed`.
+
+**Notes** - changes the storefront at once: the assistant shows the change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - those of `somcp_create_link_block` (`registration` on 9.0.0 only).
+
+#### `somcp_move_link_block`
+**State**: written · [issue #546](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/546)
+**Nature**: `acts(EDIT, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_move_slide`
+
+**Does** - moves one link block within its hook on **Design > Link List** (`ps_linklist`), what the drag and drop of a hook's table does: the order of the footer columns.
+
+**Do not use for** - changing what a block holds (→ `somcp_update_link_block`); moving a block to another hook (→ `somcp_update_link_block`, `hook`); reading the blocks (→ `somcp_list_link_blocks`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Rule |
+|---|---|---|---|---|
+| `id_link_block` | the row | integer | yes | from `somcp_list_link_blocks`; unknown or not shown by the token's shop: `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')` |
+| `position` | the place in the hook's table | integer | yes | the new place **as `somcp_list_link_blocks` answers `position`**: 0 for the first block of the hook, up to the number of blocks of the hook minus one; out of range: `position: from 0 to <n-1>, the blocks of <hook>` |
+
+`position` keeps the numbering of the read (0 first), unlike the 1-first of `somcp_move_slide`: the read answers `position` as stored, and a value read is given back as it is. Any other key through `SomcpTool::unknownFields()`. `ps_linklist` not installed or not enabled: refused as `somcp_create_link_block`.
+
+**Then** - the blocks of the same hook in the token's shop, in the order of the read (`SomcpToolListLinkBlocks::ofHook()`: `position`, then `id_link_block`); the block taken out and put back at `position`. The same order as now: no write, `changed: false`, `reason`: `The block is already at this place. Nothing was written.` Otherwise, through `SomcpToolCreateProduct::asEmployee()`, in one transaction, every block of the hook numbered 0, 1, 2... in `link_block_shop` for the token's shop only, as `LinkBlockRepository::updatePositions()` does (which also closes the gaps a deletion left); then `SomcpToolCreateLinkBlock::clearCache()`. Success logged `link_block_moved` with the identifier, the hook and the position.
+
+**Returns** - `changed: true`, `id_link_block`, `position`, `blocks`: the hook's blocks in their new order, each `id_link_block`, `name` (shop default language) and `position`.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`). A failed write: `The blocks could not be moved. Read them with somcp_list_link_blocks before calling again.`, logged `link_block_move_failed`.
+
+**Notes** - changes the storefront at once: the assistant tells the merchant the new order and asks first. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none. Demo data: blocks 1 (**Products**) and 2 (**Our company**) on `displayFooter`, positions 0 and 1 in shop 1.
+
+#### `somcp_delete_link_block`
+**State**: written · [issue #545](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/545)
+**Nature**: `acts(DELETE, 'AdminLinkWidget')` · **Scope**: `mcp.appearance.write`, as `somcp_delete_slide`
+
+**Does** - deletes one link block of **Design > Link List** (`ps_linklist`), what **Delete** does on its row of the list.
+
+**Do not use for** - reading the blocks (→ `somcp_list_link_blocks`); changing a block (→ `somcp_update_link_block`); the main menu (→ `somcp_list_menu_links`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_link_block` | the row | integer | yes | the `id_link_block` of `somcp_list_link_blocks`; unknown or not shown by the token's shop: `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')` |
+
+Any other key through `SomcpTool::unknownFields()`. `ps_linklist` not installed or not enabled on the token's shop: refused as `somcp_create_link_block`.
+
+**Then** - the block read first with `SomcpToolListLinkBlocks::block()` (shop default language), for the answer. As `LinkBlockRepository::delete()`, through `SomcpToolCreateProduct::asEmployee()`, in one transaction: when the token's shop is the only one showing the block, its rows of `link_block_shop`, `link_block_lang` and `link_block` are deleted; otherwise only its `link_block_shop` row for the token's shop. The positions of the blocks after it are not renumbered, as the module leaves them. Then `SomcpToolCreateLinkBlock::clearCache()`. Success logged `link_block_deleted` with the identifier and the hook.
+
+**Returns** - `deleted: true`, `id_link_block`, `block` (as read before the deletion), `still_shown_by_shops` (the number of other shops that still show the block, 0 when it is gone for good).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`). A failed step: `The block could not be deleted: <step>. Read the blocks with somcp_list_link_blocks before calling again.`, logged `link_block_delete_failed`.
+
+**Notes** - cannot be undone: the assistant shows the block (`somcp_list_link_blocks`) and asks first. Not replayable: called again, the block is unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none (`ps_linklist` 5.0.5 / 7.0.1, the same code).
+
+#### `somcp_get_banner`
+**State**: written · [issue #511](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/511)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Banner** module (`ps_banner`), the picture with a link Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it, in one language: **Banner image**, **Banner Link** and **Banner description**.
+
+**Do not use for** - changing the banner (→ `somcp_update_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the logos of the shop (→ `somcp_get_theme`); the main menu (→ `somcp_list_menu_links`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `language` (the ISO code the values are in); `module_active` (`ps_banner` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `image` (**Banner image**): `SomcpDownload::offer('banner_image', <id_lang>, $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or the file is missing from `modules/ps_banner/img/`; `image_width` and `image_height` (`getimagesize()`, what the storefront prints, `null` without a file); `link` (**Banner Link**, as stored, `''` when empty); `link_used` (the address the storefront opens: the home page of the language when `link` is empty, `http://` put before a link without a scheme, the module's rule); `description` (**Banner description**, as stored); `next`: `Change it with somcp_update_banner.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same (`''` and `null` when the keys are gone).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. Values read for the token's shop (`Configuration::get('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', $idLang, $idShopGroup, $idShop)`), never the global context's. The file of the kind `banner_image` is found by `SomcpDownload::bannerImage()`: the id is an `id_lang` of the installation, the stored name taken through `basename()` under `modules/ps_banner/img/`.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
+
+#### `somcp_update_banner`
+**State**: written · [issue #512](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/512)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Banner** module (`ps_banner`), what **Save** does on its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**): **Banner image**, **Banner Link** and **Banner description**, per language.
+
+**Do not use for** - reading the banner (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_update_custom_text`); the logos of the shop (→ `somcp_update_logos`).
+
+**Parameters**
+
+All optional; none given, or only what the shop holds: `changed: false`.
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `image` | **Banner image** | object | `SomcpUpload::schema()`, read with `SomcpUpload::argument()`; JPEG, PNG, GIF or WebP, 4 000 000 bytes at most (the module's limit), fetched with `SomcpUpload::receive()` and checked with `SomcpUpload::checkImage()` before anything is written; one image for every language written. The `download_ref` of the read given back alone is no change (`SomcpUpload::same($given, 'banner_image', <id_lang>)` for each language written). A different picture per language: one call per language with `language` |
+| `link` | **Banner Link** | object or string | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`) or a plain string with `language`; trimmed; `''` sends the banner to the home page; otherwise an address starting with `https://` or `http://` and passing `Validate::isAbsoluteUrl()`: `link (<iso>): a full address, such as https://example.com/sale - the storefront would put http:// before anything else`; the stored value given back is no change |
+| `description` | **Banner description** | object or string | per language, as `link`; plain text (it is the `alt` of the image): `description (<iso>): plain text, no tags` when it holds `<` or `>`; 255 characters at most: `description (<iso>): 255 characters at most, <n> given` |
+| `languages`, `language` | | array, string | as `somcp_update_cms_category` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`): the languages written, all active languages by default, `language` of a read given back filled alone; the other languages keep their values |
+
+The fields the read works out (`module_active`, `image_width`, `image_height`, `link_used`, `next`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field and language written (`field`, `language`, `old`, `new`; for `image` the file names); `banner`, as `somcp_get_banner` answers it, in the first language written; `warning` when the image written is not 1110 by 214 pixels: `The image is <w> x <h>: the module recommends 1110 x 214 for the default theme.`. Nothing differs from what is stored: no write, `changed: false` and `reason`: `The banner already holds every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_banner` not installed or not enabled on the token's shop (`ps_banner is not installed or not enabled on this shop - see somcp_get_module`); an image refused or not reachable (`image: <reason>`); a bad `link` or `description`; a language the shop does not have; a worked-out field that differs; an unknown argument. In demo mode, as `somcp_update_logos`: `This shop runs in demo mode, where the banner cannot be changed. Nothing was changed.` A failed step: `The banner could not be changed: <step>. Read it with somcp_get_banner before calling again.`, the new file removed when the configuration was not written, logged `banner_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant shows the new image, link and description and asks first. Replayable: the same values again change nothing. In this order, so that a refused image changes nothing: the image received to a temporary file inside `SomcpToolCreateProduct::asEmployee()`, checked, then copied into `modules/ps_banner/img/` under `md5_file(<file>) . '.' . <extension of its type>` (a name built from the content, never from a name the call or a deposit gives), the folder created when missing; then `Configuration::updateValue('BANNER_IMG' | 'BANNER_LINK' | 'BANNER_DESC', <every language, the stored values of the others kept>, false, $idShopGroup, $idShop)` for the keys that change, with the token's shop; then the file a language no longer shows deleted only when no language of any shop still names it (`configuration_lang` rows of `BANNER_IMG`) and it is not the demo's `sale70.png`, where the module's Save deletes it even when another language still shows it; then the template cache emptied through the module's own `_clearCache('module:ps_banner/ps_banner.tpl')`. Success logged `banner_updated` with the field names and ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same module (`ps_banner` 2.1.2), keys and page.
+
+#### `somcp_list_slides`
+**State**: written · [issue #513](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/513)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Image slider** module (`ps_imageslider`), the carousel Classic and Hummingbird show at the top of the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the **Settings** panel (**Speed**, **Pause on hover**, **Loop forever**) and the **Slides list**, each slide with its image, title, target URL, caption, description, position and status.
+
+**Do not use for** - the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the main menu (→ `somcp_list_menu_links`); to change the settings use `somcp_update_slider_settings`; to enable or disable a slide use `somcp_set_slide_active`; to delete a slide use `somcp_delete_slide`; to add a slide use `somcp_create_slide`; to change a slide use `somcp_update_slide`; to change the order use `somcp_move_slide`.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+| `active` | boolean | no | `true` the enabled slides only (what the storefront shows), `false` the disabled ones; every slide when left out; read with `SomcpTool::statusFilter()`, `active: true or false` otherwise |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_imageslider` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the texts are in); `settings`: `speed` (**Speed**, milliseconds, integer), `pause_on_hover` (**Pause on hover**, boolean), `loop` (**Loop forever**, boolean); `slides[]`, sorted by `position` then `id_slide`: `id_slide` (`id_homeslider_slides`, the `#<id>` of the list), `position`, `active` (**Enabled**), `title` (**Title**), `url` (**Target URL**, as stored) and `url_used` (what the storefront opens, the rule of the installed module: `http://` put before a link without a scheme with 3.1 (`updateUrl()`), `//` before a domain and the shop's address before anything else with 3.2 (`validateUrl()`); empty and anchors as they are), `legend` (**Caption**), `description` (**Description**, the stored HTML as is), `image` (**Image**: `SomcpDownload::offer('slide_image', '<id_slide>-<id_lang>', $idShop)`, a `download_ref` for `somcp_download_file`, `null` when the language has no file or it is missing), `image_width`, `image_height` (`getimagesize()`, `null` without a file), `shared` (`true` when another shop shows the slide too); `count`, the slides answered. Not installed or not enabled: not an error, `module_active: false`, `settings` read all the same, `slides` empty when the module is not installed (its tables are only read when `Module::isInstalled()` says so).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages); a non-boolean `active` (`active: true or false`).
+
+**Notes** - read only, replayable. The query reads `homeslider`, `homeslider_slides` and `homeslider_slides_lang` for the token's shop and `id_lang`, as the module's `getSlides()` does but with the slides that have no picture in that language, as the list shows them; never through the module's widget, which takes the context's shop and language and builds addresses. The settings are read for the token's shop (`Configuration::get('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', null, $idShopGroup, $idShop)`). The file of the kind `slide_image` is found by `SomcpDownload::slideImage()`: the id is `<id_slide>-<id_lang>`, the slide must belong to the shop (`homeslider`), the stored name taken through `basename()` under `modules/ps_imageslider/images/`. The `id_slide` are those the slide writes will take.
+
+**Differences between 8.0.1 and 9.0.0** - **Target URL** is required on 8.0.1 only (a matter for the writes); the demo URL differs, and so does the rule of `url_used` (module 3.1.1 on 8.0.1, 3.2.1 on 9.0.0).
+
+#### `somcp_create_slide`
+**State**: written · [issue #521](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/521)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds a slide to the **Image slider** module (`ps_imageslider`), what **Add new** then **Save** does on its configuration page (**Modules > Module Manager**, **Configure**): **Image**, **Title**, **Target URL**, **Caption**, **Description** per language, and **Enabled**, after the other slides.
+
+**Do not use for** - changing a slide, or giving it a picture per language (→ `somcp_update_slide`); showing or hiding a slide (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`); the banner of the home page (→ `somcp_update_banner`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `image` | **Image** | object | yes | `SomcpUpload::schema()`, read with `SomcpUpload::argument()`; one picture for every language written; JPEG, PNG or GIF only, the module's rule: `image: a JPEG, PNG or GIF picture - the Image slider does not take <type>`; `SomcpUpload::IMAGE_MAX_BYTES`; fetched with `SomcpUpload::receive()` and checked with `SomcpUpload::checkImage()` before anything is written; missing: `image: required - a JPEG, PNG or GIF picture by url or upload_ref` |
+| `title` | **Title** | object or string | no | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`) or a plain string with `language`; plain text: `title (<iso>): plain text, no tags`; 255 characters at most: `title (<iso>): 255 characters at most, <n> given` |
+| `url` | **Target URL** | object or string | 8.0.1: for the default language | as `title`; trimmed; 255 at most; `Validate::isUrl()`: `url (<iso>): not an address the module takes`; required for the default language when `Ps_HomeSlide::$definition['fields']['url']['required']` says so: `url (<iso>): required by this version of the module for the default language` |
+| `legend` | **Caption** | object or string | no | as `title` |
+| `description` | **Description** | object or string | no | as `title`, rich text through `SomcpToolCreateProduct::html()`, 4000 characters at most |
+| `active` | **Enabled** | boolean | no | `false` when left out, as **Add new** shows **No**; `active: true or false` otherwise |
+| `languages`, `language` | | array, string | no | as `somcp_update_banner` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`): the languages written, all active languages by default; a language not written gets empty texts and no picture, as **Save** leaves an empty field |
+
+The fields the read works out (`id_slide`, `position`, `url_used`, `image_width`, `image_height`, `shared`): `<key>: not taken when adding a slide - the shop gives it`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `created: true`, `id_slide`, `slide` (as `somcp_list_slides` answers it, in the first language written, `SomcpToolListSlides::slide()`), `next`: `Show it on the home page with somcp_set_slide_active.` when `active` is `false`.
+
+**Errors** - every problem at once, nothing created, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); the fields as above; a language the shop does not have; an unknown argument. In demo mode: `This shop runs in demo mode, where a slide cannot be added. Nothing was changed.` A failed step: `The slide could not be added: <step>. Read the slides with somcp_list_slides before calling again.`, the picture written removed, logged `slide_add_failed`.
+
+**Notes** - changes the home page of the storefront once enabled: the assistant shows the picture and the texts and asks first. Not replayable: each call adds a slide. In this order, so that a refused image adds nothing: the image received to a temporary file inside `SomcpToolCreateProduct::asEmployee()` and checked; written by `ImageManager::resize($file, 'modules/ps_imageslider/images/' . $name, null, null, <extension>)` as the module does, `$name` built by the tool from `sha1_file()` and a random part, never from a name the call or a deposit gives, never holding `sample` (so `Ps_HomeSlide::delete()` removes it with the slide), and one file per slide since the module deletes a slide's files without asking whether another slide uses them; then the new object through `SomcpToolListSlides::homeSlide(0)`, `position` from the module's `getNextPosition()`, `active`, the texts and `image` for every language of the shop (`Language::getLanguages(false)`, the ones not written empty), `validateFieldsLang()`, `add()` (which links the slide to the token's shop in `homeslider`); then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). Success logged `slide_added` with the identifier and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - **Target URL** of the default language required on 8.0.1 only (`ps_imageslider` 3.1.1), read from the module's definition; nothing else (3.2.1 on 9.0.0).
+
+#### `somcp_update_slide`
+**State**: written · [issue #522](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/522)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes one slide of the **Image slider** module (`ps_imageslider`), what **Edit** then **Save** does on a row of its **Slides list** (**Modules > Module Manager**, **Configure**): **Image**, **Title**, **Target URL**, **Caption** and **Description**, per language. **Enabled** has its own tool, as the list has its own button.
+
+**Do not use for** - adding a slide (→ `somcp_create_slide`); showing or hiding one (→ `somcp_set_slide_active`); deleting one (→ `somcp_delete_slide`); reading the slides (→ `somcp_list_slides`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')` (`SomcpToolListSlides::slide()`) |
+| `image` | **Image** | object | no | as `somcp_create_slide`, received and checked by its `receiveImage()`, written by its `storeImage()`; one picture for every language written; the `download_ref` of the read given back alone is no change (`SomcpUpload::same($given, 'slide_image', '<id_slide>-<id_lang>')` for each language written) |
+| `title`, `url`, `legend`, `description` | **Title**, **Target URL**, **Caption**, **Description** | object or string | no | as `somcp_create_slide`, through its `plan()`: the text the slide already holds is no change and is not checked again; `url` may not be emptied in the default language when the installed module marks it `required` (8.0.1): `url (<iso>): required by this version of the module for the default language` |
+| `languages`, `language` | | array, string | no | as `somcp_update_banner`: the languages written, all active languages by default, `language` of a read given back filled alone; the other languages, and the fields not given, keep what they hold |
+
+`active`: given back as read, no change; different, `active: not changed by this tool - use somcp_set_slide_active`. The fields the read works out (`position`, `url_used`, `image_width`, `image_height`, `shared`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`. So a slide of `somcp_list_slides` is given back whole as it is, with the `language` it was read in.
+
+**Returns** - `changed`; `changes`, one per field and language written (`field`, `language`, `old`, `new`; for `image` the file names); `slide`, as `somcp_list_slides` answers it, in the first language written; `warning` for a slide another shop shows too: `This slide is shown by another shop too: the change shows there as well.` Nothing differs from what is stored: no write, `changed: false` and `reason`: `The slide already holds every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`); the fields as above; a language the shop does not have; an unknown argument. In demo mode: `This shop runs in demo mode, where a slide cannot be changed. Nothing was changed.` A failed step: `The slide could not be changed: <step>. Read it with somcp_list_slides before calling again.`, the new file removed when the slide was not written, logged `slide_update_failed`.
+
+**Notes** - changes the home page of the storefront: the assistant shows what changes and asks first. Replayable: the same values again change nothing. A slide another shop shows too changes there as well, as in the back office: its texts and pictures are one object. In this order: the picture, when given and not the same, received to a temporary file inside `SomcpToolCreateProduct::asEmployee()`, checked and written as `somcp_create_slide` does; then the module's object (`SomcpToolListSlides::homeSlide($idSlide)`), the fields given replaced for the languages written and the others kept as loaded, `validateFieldsLang()`, `update()`; then the picture a language no longer shows removed only when no row of `homeslider_slides_lang` still names it and its name does not hold `sample` (the rule of `Ps_HomeSlide::delete()`), where the module's Save leaves it on the disk; then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). Success logged `slide_updated` with the identifier, the field names and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - **Target URL** of the default language required on 8.0.1 only (`ps_imageslider` 3.1.1), read from the module's definition; nothing else (3.2.1 on 9.0.0).
+
+#### `somcp_update_slider_settings`
+**State**: written · [issue #518](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/518)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Image slider** module (`ps_imageslider`), what its **Save** does on the module's configuration page (**Modules > Module Manager**, **Configure**): **Speed**, **Pause on hover** and **Loop forever** of the carousel Classic and Hummingbird show at the top of the home page, for the fields given only.
+
+**Do not use for** - reading the settings and the slides (→ `somcp_list_slides`); the banner of the home page (→ `somcp_update_banner`); the custom text block of the home page (→ `somcp_update_custom_text`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `speed` | **Speed** | integer | no | milliseconds, 0 or more; a negative or non-integer value: `speed: a whole number of milliseconds, 0 or more` (the module takes any integer, but a negative duration has no meaning on the storefront) |
+| `pause_on_hover` | **Pause on hover** | boolean | no | `pause_on_hover: true or false` otherwise |
+| `loop` | **Loop forever** | boolean | no | `loop: true or false` otherwise |
+
+The names are those of `settings` in `somcp_list_slides`, so `settings` read there is given back as it is. At least one of the three, otherwise `Give at least one of speed, pause_on_hover, loop.`; the fields not given keep their value (where **Save** posts all three). Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field written (`field`, `old`, `new`); `settings`, as `somcp_list_slides` answers them (`speed`, `pause_on_hover`, `loop`). Nothing differs from what is stored: no write, `changed: false` and `reason`: `The slider settings already hold every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read); no field given; a negative or non-integer `speed`; a non-boolean `pause_on_hover` or `loop`; an unknown argument. A failed write: `The slider settings could not be changed. Read them with somcp_list_slides before calling again.`, logged `slider_settings_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant says what will change and asks first. Replayable: the same values again change nothing. The current values are read by the rule of the read (`SomcpToolListSlides::setting()`: `Configuration::get($key, null, $idShopGroup, $idShop)`); for each field that changes only, `Configuration::updateValue('HOMESLIDER_SPEED' | 'HOMESLIDER_PAUSE_ON_HOVER' | 'HOMESLIDER_WRAP', (int) <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group, as the page in a single shop context; then the module's own `clearCache()`, as its **Save** does. Success logged `slider_settings_updated` with the field names written. `HOMESLIDER_PAUSE`, `HOMESLIDER_LOOP` and `HOMESLIDER_WIDTH`, left over from the old `homeslider` module and shown nowhere, are never written.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what **Save** writes (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_set_slide_active`
+**State**: written · [issue #519](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/519)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - enables or disables one slide of the **Image slider** module (`ps_imageslider`), what the status button (**Enabled** / **Disabled**) does on a row of its **Slides list** (**Modules > Module Manager**, **Configure**): a disabled slide stays in the list and leaves the home page. Nothing else of the slide changes.
+
+**Do not use for** - reading the slides (→ `somcp_list_slides`); the settings of the carousel (→ `somcp_update_slider_settings`); the banner of the home page (→ `somcp_update_banner`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')` |
+| `active` | **Enabled** / **Disabled** | boolean | yes | `true` to show it on the home page, `false` to hide it; missing: `active: required`; not a boolean: `active: true or false` |
+
+The button flips the state; the tool takes the state wanted, as `somcp_set_manufacturer_active`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `id_slide`, `active`, the keys of `somcp_set_manufacturer_active`; already in that state: no write, `changed: false` and `reason`: `The slide is already enabled. Nothing was written.` or `The slide is already disabled. Nothing was written.`; `warning` for a slide another shop shows too (`shared: true` in the read): `This slide is shown by another shop too: the change shows there as well.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` or `active` as above; an unknown argument. A failed write: `Enabled could not be changed. Read the slides with somcp_list_slides before calling again.`, logged `slide_status_failed`.
+
+**Notes** - changes the storefront's home page: the assistant says which slide and asks first. Replayable: the same state again changes nothing. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`, the row the list gives for the token's shop, `null` when the shop does not show it). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide`): `active` set, `setFieldsToUpdate(['active' => true])` so the texts as loaded are not written back over a change made since, `update()`, then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). `active` is one column of `homeslider_slides` for every shop that shows the slide, as in the back office. Success logged `slide_status_changed` with the identifier and the new state.
+
+**Differences between 8.0.1 and 9.0.0** - none in what the button does (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_delete_slide`
+**State**: written · [issue #520](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/520)
+**Nature**: `acts(DELETE, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes one slide of the **Image slider** module (`ps_imageslider`), what **Delete** does on a row of its **Slides list** (**Modules > Module Manager**, **Configure**): the slide, its texts and its pictures; the slides after it move up one position.
+
+**Do not use for** - hiding a slide while keeping it (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`); the settings of the carousel (→ `somcp_update_slider_settings`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')`; a slide another shop shows too (`shared: true` in the read): `id_slide: this slide is shown by another shop too, and deleting it would remove it there - delete it from the back office, which removes it from every shop` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_slide`, `slide` (the row of `somcp_list_slides` as it was, in the shop default language, without `image`, whose file is gone and whose `download_ref` no longer answers), `count` (the slides the shop has left, `SomcpToolListSlides::count()`).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` as above; an unknown argument. A failed delete: `The slide could not be deleted: <reason>. Read the slides with somcp_list_slides before calling again.`, logged `slide_delete_failed`.
+
+**Notes** - cannot be undone (a picture that was uploaded is removed): the assistant shows the slide and asks first. Not replayable: called again, the slide is unknown. The slide is found by the read's own rule (`SomcpToolListSlides::slide()`), then deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListSlides::homeSlide()`, `Ps_HomeSlide::delete()`): the picture of each language removed from `modules/ps_imageslider/images/` except the demo files (a name holding `sample`), every slide of the shop placed after it moved up one position, its `homeslider` rows, then its `homeslider_slides` and `homeslider_slides_lang` rows; then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). A slide another shop shows too is refused: the module would remove it from every shop, which this tool never does from the token of one shop, as `somcp_delete_theme`. Success logged `slide_deleted` with the identifier only.
+
+**Differences between 8.0.1 and 9.0.0** - none in what **Delete** does (`ps_imageslider` 3.1.1 and 3.2.1).
+
+#### `somcp_move_slide`
+**State**: written · [issue #523](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/523)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one slide of the **Image slider** module (`ps_imageslider`) to another place in the carousel, what the drag and drop of its **Slides list** does (**Modules > Module Manager**, **Configure**): the home page shows the slides in this order.
+
+**Do not use for** - changing a slide (→ `somcp_update_slide`); showing or hiding one (→ `somcp_set_slide_active`); reading the slides (→ `somcp_list_slides`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_slide` | `#<id>` of the list | integer | yes | the slide to move, the `id_slide` of `somcp_list_slides`; missing: `id_slide: required - find it with somcp_list_slides`; not a positive integer: `SomcpTool::notAnIdentifier('id_slide')`; not a slide of the token's shop: `SomcpTool::notFound('id_slide', 'slide', <id>, 'somcp_list_slides')` |
+| `position` | its place in **Slides list** | integer | yes | 1 for the first, as `somcp_add_menu_link` takes `position`; from 1 to the number of slides of the shop: `position: an integer from 1 to <n>, the slider having <n> slides`; missing: `position: required` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `id_slide`, `position` (the new place), `order` (the `id_slide` of the shop's slides in the new order); on no change `reason`: `The slide is already at that place. Nothing was written.`; `warning` when a slide of the list is shown by another shop too: `A slide of this list is shown by another shop too: its order changes there as well.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `ps_imageslider` not installed or not enabled on the token's shop (`ps_imageslider is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_slide` or `position` as above; an unknown argument. A failed write: `The slides could not be moved. Read them with somcp_list_slides before calling again.`, logged `slide_move_failed`.
+
+**Notes** - changes the home page of the storefront: the assistant says the new order and asks first. Replayable: the same place again changes nothing. The slides of the shop are read in the list's order (`SomcpToolListSlides::slides()`, every status, by `position` then `id_slide`), the slide taken out and put back at `position`, then, inside `SomcpToolCreateProduct::asEmployee()`, for each slide whose number changes, `Db::getInstance()->update('homeslider_slides', ['position' => <its place, from 1>], 'id_homeslider_slides = ' . <id>)`: the write of the module's drag and drop, which has no object method, numbered from 1 as the demo and `getNextPosition()` keep it, and only for the slides of the token's shop. Then the module's `clearCache()` (`SomcpToolListSlides::clearCache()`). `position` is one column for every shop that shows a slide, as in the back office. Success logged `slide_moved` with the identifier, the old and the new place.
+
+**Differences between 8.0.1 and 9.0.0** - the page posts to a different address (`ajax_ps_imageslider.php` with 3.1.1 on 8.0.1, `AdminConfigureSlidesController` with 3.2.1 on 9.0.0) and numbers from 0; the column written is the same, and the tool writes it itself on both.
+
+#### `somcp_get_custom_text`
+**State**: written · [issue #507](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/507)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Text block** of the **Custom text block** module (`ps_customtext`), the block of free text Classic and Hummingbird show on the home page, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the pages of **Design > Pages** (→ `somcp_list_cms_pages`); changing the text (→ `somcp_update_custom_text`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_customtext` installed and enabled on the token's shop, the rule of `SomcpToolListMenuLinks::moduleActive()` with this module's name); `id_info` (the block of the token's shop, `CustomText::getCustomTextIdByShop()`, `null` when it has none); `language` (the ISO code the text is in) and `text` (**Text block**, the stored HTML as is, `''` when empty); `empty_languages` (the ISO codes of the active languages whose text is empty); `next`: `Change it with somcp_update_custom_text.`. Not installed, not enabled, or no block for the shop: not an error, `module_active` and `id_info` say it and `text` is `''`.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. Through the module's own `CustomText` class (`modules/ps_customtext/classes/CustomText.php`, loaded by `SomcpToolGetCustomText::block()`), with the token's shop as `id_shop`, never the global context's; with the module not installed or not enabled, its tables are not read. Tables `info`, `info_shop` and `info_lang` (`text` per shop and language). The field **Shop association** of the page is never shown, since the page always sends `id_info`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or the tables (`ps_customtext` 4.2.0 and 4.2.1); the storefront of 8.0.1 always shows the block 1, that of 9.0.0 the block of the shop (the same on a single shop).
+
+#### `somcp_update_custom_text`
+**State**: written · [issue #508](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/508)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Text block** of the **Custom text block** module (`ps_customtext`), what **Save** does on its configuration page (**Modules > Module Manager**, **Configure**): the free text Classic and Hummingbird show on the home page, per language.
+
+**Do not use for** - reading the text (→ `somcp_get_custom_text`); the pages of **Design > Pages** (→ `somcp_update_cms_page`); the main menu (→ `somcp_update_menu_link`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `text` | **Text block** | object or string | yes | per language, keyed by ISO code (`SomcpToolCreateProduct::texts()`), or a plain string with `language` as a read of `somcp_get_custom_text` gives it (`SomcpToolUpdateCmsSeo::withLanguage()`); each text cleaned by `SomcpToolCreateProduct::html()`, the rule of the **Page content** of a page (scripts, event attributes, forms refused, iframes unless the shop allows them); the default language never left empty: `text: required in the default language <iso>`, as **Please fill out all fields.** |
+| `languages`, `language` | | array, string | no | as `somcp_update_cms_category`: the languages written; the other languages keep their text |
+
+The fields the read works out (`module_active`, `id_info`, `empty_languages`, `next`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `id_info`; `changes`, one per language written (`language`, `old_length`, `new_length`: the lengths, never the texts); `custom_text`, the block as `somcp_get_custom_text` answers it, in the first language written. Nothing differs from what is stored (each text compared as given, then after cleaning, a read given back included): no write, `changed: false` and `reason`: `The custom text block already holds this text. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_customtext` not installed or not enabled on the token's shop (`ps_customtext is not installed or not enabled on this shop - see somcp_get_module`); the shop has no block (`This shop has no custom text block - reset the module Custom text block from Modules > Module Manager`; the tool never creates a row of `info`); `text` left out; a text refused by the HTML rule (`text (<iso>): ...`); the default language left empty; a language the shop does not have; a worked-out field that differs; an unknown argument. A failed save: `The custom text block could not be changed: <reason>. Read it with somcp_get_custom_text before calling again.`, logged `custom_text_update_failed`.
+
+**Notes** - changes the storefront's home page: the assistant shows the new text and asks first. Replayable. Through the module's own `CustomText` class (`SomcpToolGetCustomText::block()`), with the token's shop in the context (`Shop::setContext(Shop::CONTEXT_SHOP, $idShop)`, the previous context put back after), the languages given set and the others kept as stored, `validateFieldsLang(false)` then `save()`; then the template cache of the block emptied through the module's own `_clearCache()`, as its Save does. Success logged `custom_text_updated` with the `id_info` and the ISO codes written, never the text. On a multistore installation only the token's shop is written: the back office's **Shop association** is never shown on this page.
+
+**Differences between 8.0.1 and 9.0.0** - the iframe check of 9.0.0's module (4.2.1) is the rule of `SomcpToolCreateProduct::html()` on both; nothing else differs.
+
+#### `somcp_get_social_links`
+**State**: written · [issue #509](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/509)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the links of the **Social media follow links** module (`ps_socialfollow`), the network icons Classic and Hummingbird show in the footer, as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows them, in one language: **Facebook URL**, **Twitter URL**, **RSS URL**, **YouTube URL**, **Pinterest URL:**, **Vimeo URL:**, **Instagram URL:**, **LinkedIn URL:**, and **TikTok URL:** and **Discord URL:** when the module has them.
+
+**Do not use for** - the main menu (→ `somcp_list_menu_links`); the custom text block of the home page (→ `somcp_get_custom_text`); changing the links (→ `somcp_update_social_links`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_socialfollow` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the links are in); `links`, an object with one key per network of the installed module, in its order, lowercase (`facebook`, `twitter`, `rss`, `youtube`, `pinterest`, `vimeo`, `instagram`, `linkedin`, then `tiktok` and `discord` when the module has them), each the stored address in `language` for the token's shop (`Configuration::get('BLOCKSOCIAL_<NETWORK>', $idLang, $idShopGroup, $idShop)`), `''` when empty; `shown`, the keys whose address is not empty, the networks the footer shows in that language; `next`: `Change them with somcp_update_social_links.`. Not installed or not enabled: not an error, `module_active: false` and `links` read all the same (absent keys read `''`); the module missing from the disk: `links` is `{}`.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages).
+
+**Notes** - read only, replayable. The networks come from the module's own constant `Ps_Socialfollow::SOCIAL_NETWORKS` (`SomcpToolGetSocialLinks::networks()`), never from a list of the tool's, so a later version of the module brings its new fields. A value an old version of the module stored without languages is answered by the core for every language, as the page shows it, and never rewritten.
+
+**Differences between 8.0.1 and 9.0.0** - the module of 9.0.0 (2.3.2) adds **TikTok URL:** and **Discord URL:**, absent from 8.0.1 (2.2.0): the answer has the networks of the installed module.
+
+#### `somcp_update_social_links`
+**State**: written · [issue #510](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/510)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the links of the **Social media follow links** module (`ps_socialfollow`), what **Save** does on its configuration page (**Modules > Module Manager**, **Configure**): the addresses of the networks Classic and Hummingbird show in the footer, per language, for the networks given only.
+
+**Do not use for** - reading the links (→ `somcp_get_social_links`); the custom text block of the home page (→ `somcp_update_custom_text`); the main menu (→ `somcp_update_menu_link`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `links` | **Facebook URL** ... **Discord URL:** | object | yes | one key per network to change, the keys of `links` of `somcp_get_social_links` (`SomcpToolGetSocialLinks::networks()`); a key the installed module does not have: `links.<key>: not a network of this version of the module - one of <keys>`. Each value is an address per language keyed by ISO code (`SomcpToolCreateProduct::texts()`), or a plain string with `language` as the read gives it (`SomcpToolUpdateCmsSeo::withLanguage()`) |
+| `languages`, `language` | | array, string | no | as `somcp_update_cms_category`: the languages written; the other languages, and the networks not given, keep their address |
+
+Each address trimmed; `''` removes the network from the footer in that language; any other value checked by the module's own rule, Symfony's `Url` constraint: `links.<key> (<iso>): not a valid address - give the full address, such as https://www.facebook.com/yourpage`. A value that is not a string: `links.<key> (<iso>): a text`. The fields the read works out (`module_active`, `shown`, `next`): given back as read, no change; different, `<key>: not changed by this tool`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per address written (`network`, `language`, `old`, `new`: the addresses, public on the storefront); `links`, as `somcp_get_social_links` answers them, in the first language written. Nothing differs from what is stored (a read given back included): no write, `changed: false` and `reason`: `The social media links already hold every address given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`: `ps_socialfollow` not installed or not enabled on the token's shop (`ps_socialfollow is not installed or not enabled on this shop - see somcp_get_module`); a multistore installation outside a single shop context (`The social media links are changed only in single shop context`, as the page); `links` left out or not an object; an unknown network; an invalid address; a language the shop does not have; a worked-out field that differs; an unknown argument. A failed write: `The social media links could not be changed. Read them with somcp_get_social_links before calling again.`, logged `social_links_update_failed`.
+
+**Notes** - changes the storefront's footer: the assistant shows the addresses and asks first. Replayable. For each network given, the stored value of every language is read first (`SomcpToolGetSocialLinks::stored()`, an old value without languages taken as the value of each language), the languages given replaced, then `Configuration::updateValue('BLOCKSOCIAL_<NETWORK>', <per id_lang>, false, $idShopGroup, $idShop)` with the token's shop; then the template cache emptied as the module does (`_clearCache('*')`). Only the networks given are written, where **Save** writes every field of the page. Success logged `social_links_updated` with the network keys and ISO codes written, never the addresses.
+
+**Differences between 8.0.1 and 9.0.0** - `tiktok` and `discord` exist on 9.0.0 (2.3.2) only, refused on 8.0.1 by the rule above; nothing else differs.
+
+#### `somcp_list_reassurance_blocks`
+**State**: written · [issue #525](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/525)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Customer Reassurance** module (`blockreassurance`), the row of reassurance blocks (security, delivery, returns) Classic shows on the product and cart pages, as its configuration page (**Modules > Module Manager**, **Configure**) shows it, in one language: the blocks of the tab **Content** with their image, title, description and redirection, the positions of the tab **Display** and the colours of the tab **Appearance**.
+
+**Do not use for** - the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`); the custom text block of the home page (→ `somcp_get_custom_text`); the social media links (→ `somcp_get_social_links`); to change the positions or the colours use `somcp_update_reassurance_settings`; to show or hide a block use `somcp_set_reassurance_block_active`; to delete a block use `somcp_delete_reassurance_block`; to change the order use `somcp_move_reassurance_block`; to add a block use `somcp_create_reassurance_block`; to change a block use `somcp_update_reassurance_block`.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, for the texts; refused otherwise with `SomcpTool::languageProblem()` among the other problems of the call; the shop default when left out (`SomcpTool::readLanguage()`) |
+| `active` | boolean | no | `true` the activated blocks only (what the storefront shows), `false` the deactivated ones; every block when left out; read with `SomcpTool::statusFilter()`, `active: true or false` otherwise |
+
+Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`blockreassurance` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `language` (the ISO code the texts are in); `settings`, read for the token's shop (`Configuration::get($key, null, $idShopGroup, $idShop)`, `SomcpToolListReassuranceBlocks::setting()`): `header` (**Header position on all pages**: `above_header` for 2, `below_header` for 1, `none` otherwise, `PSR_HOOK_HEADER`), `footer` (**Footer position on all pages**: `above_footer`, `below_footer`, `none`, `PSR_HOOK_FOOTER`), `product_page` (**Specific position for product page**: `main_column` for exactly 1, the storefront's rule, `none` otherwise, `PSR_HOOK_PRODUCT`), `cart_page` (**Specific position for cart page**, the same, `PSR_HOOK_CHECKOUT`), `icon_color` (**Icon color**, `PSR_ICON_COLOR`) and `text_color` (**Text color**, `PSR_TEXT_COLOR`), as stored; `blocks[]`, sorted by `position` then `id_block`: `id_block` (`id_psreassurance`), `position`, `active` (the switch **Activated** / **Deactivated**), `title` (**Title**), `description` (**Description**), `link_type` (**Redirection**: `none` for 0 or `NULL`, `cms` for 1, `url` for 2), `id_cms` (the CMS page, as `somcp_list_cms_pages` gives it, `null` unless `cms`), `url` (the stored link of the language, the address the storefront opens), `icon` (the module's icon, `<set>/<name>` such as `pack2/security`, from the end of the stored path, whether it starts with a base URI or, from version 6 of the module, with `reassurance/` itself; `null` when none), `image` (an uploaded picture: `SomcpDownload::offer('reassurance_icon', '<id_block>', $idShop)`, a `download_ref` for `somcp_download_file`, `null` without one), `image_width`, `image_height` (`getimagesize()`, `null` without a file or for an SVG); `count`, the blocks answered (the list is read whole); `icons`, the names the picker **Modify icon** offers, `<set>/<name>`, read from the installed module's `views/templates/admin/tabs/content/config_elements/reassurance_block.tpl` and kept when the file exists under `views/img/reassurance/` (36 on both test shops); `shared_by_all_shops`, `true` when the installation has more than one shop: the module's tables have no shop column, so every shop shows the same blocks. Not installed or not enabled: not an error, `module_active: false`, `settings` read all the same, `blocks` and `icons` empty when the module is not installed (its tables are read only when `Module::isInstalled()` says so).
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`); an unknown `language` (`SomcpTool::languageProblem()`, with the shop's languages); a non-boolean `active` (`active: true or false`).
+
+**Notes** - read only, replayable. The query joins `psreassurance` and `psreassurance_lang` for `id_lang`, as the module's `ReassuranceActivity::getAllBlock()` does, never through the module's widget, which takes the context's language and builds addresses. The file of the kind `reassurance_icon` is found by `SomcpDownload::reassuranceIcon()`: the id is the block, the stored `custom_icon` taken through `basename()` under `modules/blockreassurance/views/img/img_perso/`. For the writes, the same file holds `block()` (one entry of `blocks`), `activity()` (the module's `ReassuranceActivity`, its class loaded as the module loads it), `icons()`, `sharedByAllShops()` (the rule of `shared_by_all_shops`) and `clearCache()` (the cache of the widget template `blockreassurance.tpl`, which the module never empties itself, cleared as the core's `Module::_clearCache()` does, nothing when `PS_SMARTY_CLEAR_CACHE` is `never`).
+
+**Differences between 8.0.1 and 9.0.0** - the stored icon path carries the shop's base URI (`/modules/` on 8.0.1, `/ecommerce1/modules/` on 9.0.0), which the reading of `icon` ignores; module 5.1.1 on 8.0.1, 5.1.4 on 9.0.0; nothing else the read returns changes.
+
+#### `somcp_update_reassurance_settings`
+**State**: written · [issue #526](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/526)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the tabs **Display** and **Appearance** of the **Customer Reassurance** module (`blockreassurance`): where the reassurance blocks show on every page (header, footer), on the product page and on the cart page, and their two colours, for the fields given only.
+
+**Do not use for** - reading the settings and the blocks (→ `somcp_list_reassurance_blocks`); the settings of the home page slider (→ `somcp_update_slider_settings`).
+
+**Parameters**
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `header` | **Header position on all pages** | string | `above_header` (2), `below_header` (1) or `none` (0); `PSR_HOOK_HEADER` |
+| `footer` | **Footer position on all pages** | string | `above_footer` (2), `below_footer` (1) or `none` (0); `PSR_HOOK_FOOTER` |
+| `product_page` | **Specific position for product page** | string | `main_column` (1) or `none` (0); `PSR_HOOK_PRODUCT` |
+| `cart_page` | **Specific position for cart page** | string | `main_column` (1) or `none` (0); `PSR_HOOK_CHECKOUT` |
+| `icon_color` | **Icon color** | string | a hex code such as `#F19D76`; `PSR_ICON_COLOR` |
+| `text_color` | **Text color** | string | a hex code; `PSR_TEXT_COLOR` |
+
+The names and values are those of `settings` in `somcp_list_reassurance_blocks`, so `settings` read there is given back as it is. Each field alone, at least one, otherwise `Give at least one of header, footer, product_page, cart_page, icon_color, text_color.`; where **Save** of **Customize Module Design** posts both colours, the colour not given keeps its value. A wrong position: `<field>: one of <values>`. A colour through `SomcpToolCreateFeature::hexColor()`, the check of every colour of the module's tools: `<field>: a hex code such as #E84C3D`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`; `changes`, one per field written (`field`, `old`, `new`); `settings`, as `somcp_list_reassurance_blocks` answers them, read again after the write. Nothing differs from what is stored: no write, `changed: false` and `reason`: `The reassurance settings already hold every value given. Nothing was written.` A colour is compared without regard to case, so `#f19d76` against a stored `#F19D76` writes nothing.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read); no field given; a wrong value; an unknown argument. In demo mode, as `somcp_update_banner`: `This shop runs in demo mode, where the reassurance settings cannot be changed. Nothing was changed.` A failed write: `The settings could not be saved: <key>. Read them with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_settings_failed`.
+
+**Notes** - changes the storefront of the token's shop: the assistant says what will move and asks first. Replayable: the same call twice writes once. The current values are read by `SomcpToolListReassuranceBlocks::setting()`, the one the read answers; each changed key is written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop only, as `somcp_update_slider_settings` does, a colour stored as `hexColor()` gives it (trimmed); then `SomcpToolListReassuranceBlocks::clearCache()`, since the module's own saves (`AdminBlockListingController::displayAjaxSavePositionByHook()` and `displayAjaxSaveColor()`) never empty the cache of its widget. Success logged `reassurance_settings_updated` with the keys changed.
+
+**Differences between 8.0.1 and 9.0.0** - none for the tool: the page of 9.0.0 only adds a check of the key name, which the tool never needs.
+
+#### `somcp_set_reassurance_block_active`
+**State**: written · [issue #527](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/527)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - shows or hides one block of the **Customer Reassurance** module (`blockreassurance`), what the switch **Activated** / **Deactivated** of the panel **Block Content** does (**Modules > Module Manager**, **Configure**): a deactivated block stays in the list and leaves the storefront. Nothing else of the block changes.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); the positions and colours of the module (→ `somcp_update_reassurance_settings`); a home page slide (→ `somcp_set_slide_active`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `active` | **Activated** / **Deactivated** | boolean | yes | `true` to show it on the storefront, `false` to hide it; missing: `active: required`; not a boolean: `active: true or false` |
+
+The page sends the current state and the module writes the opposite (`AdminBlockListingController::displayAjaxChangeBlockStatus()`); the tool takes the state wanted, so a call replayed does not undo itself. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `block` (as `somcp_list_reassurance_blocks` answers it, read again after the write, in the shop default language); already in that state: no write, `changed: false` and `reason`: `The block is already activated. Nothing was written.` or `The block is already deactivated. Nothing was written.`; `warning` when `shared_by_all_shops` is true: `The reassurance blocks are the same on every shop of this installation: this block is <shown|hidden> on all of them.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` or `active` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be changed. Nothing was changed.` A failed write: `The block could not be changed. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_status_failed`.
+
+**Notes** - changes the storefront: the assistant says which block and asks first. Replayable: the same state again changes nothing. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Written inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`): `status` set, `setFieldsToUpdate(['status' => true, 'date_upd' => true])` so the texts as loaded are not written back over a change made since, `update()`, then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's switch never does. Success logged `reassurance_block_status` with the identifier and the new state.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same method and table on both (module 5.1.1 and 5.1.4).
+
+#### `somcp_delete_reassurance_block`
+**State**: written · [issue #528](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/528)
+**Nature**: `acts(DELETE, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes one block of the **Customer Reassurance** module (`blockreassurance`), what **Delete** then the confirmation **Are you sure?** do on a row of the panel **Block Content** (**Modules > Module Manager**, **Configure**): the block, its texts in every language and its uploaded picture. The other blocks keep their positions, as the module leaves them.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); hiding a block while keeping it (→ `somcp_set_reassurance_block_active`); a home page slide (→ `somcp_delete_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+
+Refused as well when `shared_by_all_shops` is true: `id_block: the reassurance blocks are the same on every shop of this installation, and a shop's token never deletes for the others`, as `somcp_delete_slide` refuses a slide another shop shows. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_block`, `title` (in the shop default language, read before the delete), `count` (the blocks left, as `somcp_list_reassurance_blocks` counts them).
+
+**Errors** - every problem at once, nothing deleted, under `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be deleted. Nothing was changed.` A failed delete: `The block could not be deleted. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_delete_failed`.
+
+**Notes** - changes the storefront and cannot be undone: the assistant shows the block and asks first. Not replayable: a second call answers that the block does not exist. The block is found by the read's own rule (`SomcpToolListReassuranceBlocks::block()`). Deleted inside `SomcpToolCreateProduct::asEmployee()` through the module's own object (`SomcpToolListReassuranceBlocks::activity()`, `ReassuranceActivity`, whose `delete()` removes the row and its language rows), as `AdminBlockListingController::displayAjaxDeleteBlock()` does; then the uploaded picture, found by `SomcpDownload::reassuranceIcon()` (`basename()` of `custom_icon` under `modules/blockreassurance/views/img/img_perso/`), removed when no block left names the same file; a picture of the module's own set (`icon`) is never removed; positions left as they are; then `SomcpToolListReassuranceBlocks::clearCache()`, which the module's Delete never does. Success logged `reassurance_block_deleted` with the identifier.
+
+**Differences between 8.0.1 and 9.0.0** - how the module finds the picture to remove (8.0.1 by the stored `custom_icon` path from the shop root, 9.0.0 by its `basename()` under `img_perso/`); the tool uses one rule (`basename()`) on both.
+
+#### `somcp_move_reassurance_block`
+**State**: written · [issue #529](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/529)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one block of the **Customer Reassurance** module (`blockreassurance`) to another place in the row, what the drag and drop of the column **Position** of the panel **Block Content** does (**Modules > Module Manager**, **Configure**).
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); showing or hiding a block (→ `somcp_set_reassurance_block_active`); a home page slide (→ `somcp_move_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `position` | **Position** | integer | yes | the place wanted, 1 for the first, the `position` the read answers, as `somcp_move_slide` takes it; missing: `position: required`; outside 1 to the number of blocks: `position: an integer from 1 to <n>, the module having <n> blocks` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `blocks[]` (`id_block`, `position`, `title` in the shop default language, read again after a write), and `warning` when `shared_by_all_shops` is true: `The reassurance blocks are the same on every shop of this installation: the new order shows on all of them.` Already in place with the blocks numbered 1 to n: `changed: false` and `reason`: `The block is already at that place. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); `id_block` and `position` as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be moved. Nothing was changed.` A failed write: `The blocks could not be moved: <block>. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_move_failed`.
+
+**Notes** - changes the storefront; replayable. The blocks are the read's, in its order (`SomcpToolListReassuranceBlocks::blocks()`, `position` then `id_block`); the block is taken out and put back at `position`, and every block whose number changes is written inside `SomcpToolCreateProduct::asEmployee()` as `AdminBlockListingController::displayAjaxUpdatePosition()` does, the object having no method for it: `Db::getInstance()->update('psreassurance', ['position' => <n>], 'id_psreassurance = <id>')`, the only direct write of this tool, numbering from 1, which also closes the gaps a delete leaves. Then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Success logged `reassurance_block_moved` with the identifier, the old and the new place.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same method and column on both (module 5.1.1 and 5.1.4).
+
+#### `somcp_create_reassurance_block`
+**State**: written · [issue #530](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/530)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds a block to the **Customer Reassurance** module (`blockreassurance`), what the add button of the panel **Block Content** then the form **Reassurance Block** and its save do (**Modules > Module Manager**, **Configure**): **Image** (an icon of the module's set, or the merchant's own picture), **Title** and **Description (optional)** per language, **Redirection** (**None**, **CMS page**, **URL**). The block goes after the others, **Deactivated** unless asked otherwise.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); showing a block (→ `somcp_set_reassurance_block_active`); a home page slide (→ `somcp_create_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `icon` | **Modify icon** | string | no | one of `icons` of `somcp_list_reassurance_blocks` (`SomcpToolListReassuranceBlocks::icons()`), such as `pack2/carrier`; another: `icon: not an icon of the module - see icons in somcp_list_reassurance_blocks`; stored as the module stores it, `<img_path>reassurance/<set>/<name>.svg` with the module's own `img_path` |
+| `image` | **or upload file** | object | no | `SomcpUpload::schema()`, by `url` or `upload_ref`; JPEG, PNG or GIF (`image: a JPEG, PNG or GIF picture - the reassurance block does not take <type>`), `SomcpUpload::IMAGE_MAX_BYTES`; received with `SomcpUpload::receive()` and checked with `SomcpUpload::checkImage()` before anything is written. With `icon`: `icon: give icon or image, not both`; neither: a block without a picture, as **Select none** |
+| `title` | **Title** | object or string | yes, in the default language | per language keyed by ISO code (`SomcpToolCreateProduct::texts()`) or a plain string with `language`; plain text (`<path>: plain text, no tags`), 100 characters at most, the counter of the screen; missing in the default language: `title (<iso>): required in the shop's default language, as the page asks` |
+| `description` | **Description (optional)** | object or string | no | as `title`, 100 characters at most |
+| `link_type` | **Redirection** | string | no | `none` (default), `cms` or `url`; another: `link_type: none, cms or url` |
+| `id_cms` | **CMS Page** | integer | with `cms` | a CMS page of the token's shop (`somcp_list_cms_pages`); missing: `id_cms: required with link_type cms - find it with somcp_list_cms_pages`; unknown: `SomcpTool::notFound('id_cms', 'CMS page', <id>, 'somcp_list_cms_pages')`; with another `link_type`: `id_cms: only with link_type cms` |
+| `url` | **URL** | object or string | with `url`, in the default language | as `title`; trimmed, 255 characters at most, `Validate::isUrl()`: `url (<iso>): not an address the module takes`; missing in the default language: `url (<iso>): required with link_type url in the shop's default language`; with another `link_type`: `url: only with link_type url` |
+| `active` | the switch | boolean | no | `false` when left out, as the module adds a block deactivated |
+| `languages`, `language` | | array, string | no | as `somcp_create_slide` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`); a language not written gets empty texts, as the form leaves an empty field |
+
+The fields the read works out (`id_block`, `position`, `image_width`, `image_height`): `<key>: not taken when adding a block - the shop gives it`. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `created: true`, `id_block`, `block` (as `somcp_list_reassurance_blocks` answers it, in the first language written), `next` (`Show it on the storefront with somcp_set_reassurance_block_active.`) when `active` is false, and `warning` when the module already had 3 blocks or more (`The module recommends 3 blocks at most.`, the page's own line) or when `shared_by_all_shops` is true (`The reassurance blocks are the same on every shop of this installation: this block shows on all of them.`).
+
+**Errors** - every problem at once, nothing written, under `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); the fields as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be added. Nothing was changed.` A failed step: `The block could not be added: <step>. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_add_failed`.
+
+**Notes** - changes the storefront once activated: the assistant shows the texts and the picture and asks first. Not replayable: each call adds a block. Written inside `SomcpToolCreateProduct::asEmployee()`, in this order so that a refused picture adds nothing: the picture received to a temporary file and checked; copied as received (the module keeps an upload without re-encoding it) into `modules/blockreassurance/views/img/img_perso/` under a name the tool builds from its content and a random part, never from a name the call or a deposit gives, `custom_icon` `<img_path_perso>/<name>` and `icon` empty; then the module's object (`SomcpToolListReassuranceBlocks::activity(0)`) filled as `AdminBlockListingController::displayAjaxSaveBlockContent()` does: `handleBlockValues()` with the texts of every active language, `position` the highest plus one (1 when there is none), `status`, `icon`, `custom_icon`, `date_add`, `date_upd`, `validateFieldsLang()` then `add()`; the file removed when the block is not added; then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Success logged `reassurance_block_added` with the identifier and the ISO codes, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - the stored paths carry the shop's base URI, which the module's own `img_path` and `img_path_perso` give; nothing else.
+
+#### `somcp_update_reassurance_block`
+**State**: written · [issue #531](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/531)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes one block of the **Customer Reassurance** module (`blockreassurance`), what **Edit** then the save of the form **Reassurance Block** do on the panel **Block Content** (**Modules > Module Manager**, **Configure**): the picture, the texts per language and the redirection; what is not given keeps its value.
+
+**Do not use for** - reading the blocks (→ `somcp_list_reassurance_blocks`); showing or hiding a block (→ `somcp_set_reassurance_block_active`); its place (→ `somcp_move_reassurance_block`); a home page slide (→ `somcp_update_slide`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_block` | the row | integer | yes | the block, the `id_block` of `somcp_list_reassurance_blocks`; missing: `id_block: required - find it with somcp_list_reassurance_blocks`; not a positive integer: `SomcpTool::notAnIdentifier('id_block')`; unknown: `SomcpTool::notFound('id_block', 'block', <id>, 'somcp_list_reassurance_blocks')` |
+| `icon` | **Modify icon** | string or null | no | as `somcp_create_reassurance_block`; `null` with no `image`: the picture removed, as **Select none** |
+| `image` | **or upload file** | object | no | as `somcp_create_reassurance_block`; the `download_ref` the read answered, given back: unchanged (`SomcpUpload::same()`) |
+| `title`, `description` | **Title**, **Description (optional)** | object or string | no | as `somcp_create_reassurance_block`; `title` given empty in the default language: refused as on creation |
+| `link_type` | **Redirection** | string | no | as `somcp_create_reassurance_block`; changed to `url` without a `url` in the default language, or to `cms` without `id_cms`: refused naming the missing field; changed to `none`: the links emptied and `id_cms` set to 0 |
+| `id_cms`, `url` | **CMS Page**, **URL** | integer, object or string | no | as `somcp_create_reassurance_block`; a block on a CMS page keeps its page when `id_cms` is left out; the address of a CMS page the read answers in `url`, given back, is no change |
+| `languages`, `language` | | array, string | no | as `somcp_update_slide`; a language not written keeps its texts |
+
+`active`: `active: not changed by this tool - use somcp_set_reassurance_block_active` unless given back as read; the fields the read works out (`position`, `image_width`, `image_height`): `<key>: not taken - the shop gives it` unless given back as read, so a block of the list given back whole changes nothing. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `changed`, `changes[]` (`field`, `language`, `null` for a field of every language), `block` (as `somcp_list_reassurance_blocks` answers it, read again, in the first language written), and `warning` when `shared_by_all_shops` is true (`The reassurance blocks are the same on every shop of this installation: this change shows on all of them.`). Nothing different: `changed: false`, `reason`: `The block already holds every value given. Nothing was written.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`): `blockreassurance` not installed or not enabled on the token's shop (`blockreassurance is not installed or not enabled on this shop - see somcp_get_module`, the rule of the read); the fields as above; an unknown argument; demo mode (`_PS_MODE_DEMO_`), as `somcp_update_banner`: `This shop runs in demo mode, where a block cannot be changed. Nothing was changed.` A failed step: `The block could not be changed: <step>. Read the blocks with somcp_list_reassurance_blocks before calling again.`, logged `reassurance_block_update_failed`.
+
+**Notes** - changes the storefront: the assistant shows the new texts and asks first. Replayable: the same call twice writes once. Every field is checked by the functions of `somcp_create_reassurance_block` (`cms()`, `plan()`, `receiveImage()`), and the picture written by its `storeImage()`. Inside `SomcpToolCreateProduct::asEmployee()`: the picture received and checked, copied under a new name, then the module's object (`SomcpToolListReassuranceBlocks::activity()`) given `handleBlockValues()` with every active language, the texts not given kept as stored, then `icon` and `custom_icon`, `date_upd` (`date_add` kept, which the module's save rewrites by a slip), `validateFieldsLang()` and `update()`. An uploaded picture the block no longer names is removed when no other block names it (`SomcpToolDeleteReassuranceBlock::pictureStillUsed()`), the module leaving it on the disk; a picture of the module's set is never removed. Then `SomcpToolListReassuranceBlocks::clearCache()`, which the module never does. Logged `reassurance_block_updated` with the fields and ISO codes changed, never the texts.
+
+**Differences between 8.0.1 and 9.0.0** - as `somcp_create_reassurance_block`: only the base URI in the stored paths.
+
+#### `somcp_get_featured_products_block`
+**State**: written · [issue #533](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/533)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Featured products** module (`ps_featuredproducts`), the products of one category Classic and Hummingbird show on the home page (hooked on `displayHome` and `displayOrderConfirmation2`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Number of products to be displayed**, **Category from which to pick products to be displayed** and **Randomly display featured products**.
+
+**Do not use for** - to change it use `somcp_update_featured_products_block`; the products of the category itself (→ `somcp_get_category`, `somcp_list_categories`); the home page slider (→ `somcp_list_slides`); the banner of the home page (→ `somcp_get_banner`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_featuredproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Number of products to be displayed**, integer, `HOME_FEATURED_NBR`); `id_category` (**Category from which to pick products to be displayed**, `HOME_FEATURED_CAT`, the id `somcp_list_categories` and `somcp_get_category` take); `category_found` (whether that category is a category of the token's shop, `SomcpToolUpdateCategory::existingCategory()`: `false` when it was deleted or belongs to another shop, and the block then shows nothing, since the module never checks it); `random` (**Randomly display featured products**, boolean, `HOME_FEATURED_RANDOMIZE`); `next`: `Change it with somcp_update_featured_products_block.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. Each value read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 2.1.2 on 8.0.1, 2.1.5 on 9.0.0). Demo data, the same on both: 8 products, category 2 (**Home**), not random.
+
+#### `somcp_update_featured_products_block`
+**State**: written · [issue #534](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/534)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Featured products** module (`ps_featuredproducts`), what **Save** (`submitHomeFeatured`) does on its configuration page (**Modules > Module Manager**, **Configure**): the products of one category Classic and Hummingbird show on the home page.
+
+**Do not use for** - reading the block (→ `somcp_get_featured_products_block`); the products of the category (→ `somcp_get_category`); hiding the block, which is disabling its module (→ `somcp_set_module_active`).
+
+**Parameters**
+
+All optional, at least one: otherwise `Give at least one of products_to_display, id_category, random.`. The fields not given keep their value (where **Save** posts all of them).
+
+| Name | On screen | Type | Role |
+|---|---|---|---|
+| `products_to_display` | **Number of products to be displayed** | integer | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module) |
+| `id_category` | **Category from which to pick products to be displayed** | integer | a category of the token's shop, from `somcp_list_categories`: `SomcpTool::id()`, `SomcpTool::notAnIdentifier('id_category')`, and `SomcpTool::notFound('id_category', 'category', <id>, 'somcp_list_categories')` when `SomcpToolUpdateCategory::existingCategory()` answers `null` (the module itself only checks an integer above 0) |
+| `random` | **Randomly display featured products** | boolean | `random: true or false` otherwise |
+
+The answer of `somcp_get_featured_products_block` is given back as it is: `module_active`, `category_found` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_featured_products_block, not written`. Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_featuredproducts` not installed or not enabled on the token's shop (`ps_featuredproducts is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetFeaturedProductsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The featured products block already holds every value given. Nothing was written.` Otherwise, for each field that changes only, `products_to_display` to `HOME_FEATURED_NBR`, `id_category` to `HOME_FEATURED_CAT`, `random` to `HOME_FEATURED_RANDOMIZE` (`1` or `0`), with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The featured products block could not be changed. Read it with somcp_get_featured_products_block before calling again.`, logged `featured_products_block_update_failed`; success logged `featured_products_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_featured_products_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes.
+
+#### `somcp_get_new_products_block`
+**State**: written · [issue #535](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/535)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **New products block** module (`ps_newproducts`), the latest products of the shop Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display** and **Number of days for which the product is considered 'new'**.
+
+**Do not use for** - changing it (→ `somcp_update_new_products_block`); changing the number of days, the core setting of **Shop Parameters > Product Settings** the page also shows (→ `somcp_update_product_settings`, `new_product_days`); the featured products block (→ `somcp_get_featured_products_block`); the home page slider (→ `somcp_list_slides`).
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_newproducts` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `NEW_PRODUCTS_NBR`); `new_product_days` (**Number of days for which the product is considered 'new'**, integer, `PS_NB_DAYS_NEW_PRODUCT`, the value and name `somcp_get_product_settings` answers, taken from its reading `SomcpToolGetProductSettings::settings()`); `next`: `Change it with somcp_update_new_products_block.`. Not installed or not enabled: not an error, `module_active: false` and the values read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page writes **Number of days** too, but the key is a core setting with its own tool: the update of this block does not write it. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.4 on 9.0.0; 9.0.0 refuses 0 days on this page, 8.0.1 does not). Demo data, the same on both: 8 products, 20 days.
+
+#### `somcp_update_new_products_block`
+**State**: written · [issue #536](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/536)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **New products block** module (`ps_newproducts`), what its **Save** (`submitBlockNewProducts`) does on the module's configuration page: the latest products of the shop on the home page.
+
+**Do not use for** - the number of days a product counts as new (→ `somcp_update_product_settings`, `new_product_days`); hiding the block (→ `somcp_set_module_active`); the featured products block (→ `somcp_update_featured_products_block`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `products_to_display` | **Products to display** | integer | yes | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module); left out: `Give products_to_display.` |
+
+The answer of `somcp_get_new_products_block` is given back as it is: `module_active` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_new_products_block, not written`; `new_product_days` is accepted and ignored when it holds the value read now, refused otherwise with `new_product_days: change it with somcp_update_product_settings` (one key, one writer, one rule: this module on 9.0.0 refuses 0 days where the core setting takes it). Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_newproducts` not installed or not enabled on the token's shop (`ps_newproducts is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetNewProductsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The new products block already holds every value given. Nothing was written.` Otherwise `products_to_display` to `NEW_PRODUCTS_NBR`, with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The new products block could not be changed. Read it with somcp_get_new_products_block before calling again.`, logged `new_products_block_update_failed`; success logged `new_products_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_new_products_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the module's own checks differ, see `somcp_get_new_products_block`; the tool applies one rule on both).
+
+#### `somcp_get_top_sellers_block`
+**State**: written · [issue #537](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/537)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Top-sellers block** module (`ps_bestsellers`), the best-selling products of the shop Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display**.
+
+**Do not use for** - which products sell best and how much (→ `somcp_list_best_sellers`); the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); hiding the block (→ `somcp_set_module_active`); to change it use `somcp_update_top_sellers_block`.
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_bestsellers` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `PS_BLOCK_BESTSELLERS_TO_DISPLAY`); `next`: `Change it with somcp_update_top_sellers_block.`. Not installed or not enabled: not an error, `module_active: false` and the value read all the same. `PS_BLOCK_BESTSELLERS_DISPLAY`, left over from the old `blockbestsellers` module, is shown nowhere and never written: not answered.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** writes `(int)` of what is posted with no check on either version (an empty field stores 0 and the block shows nothing). `somcp_update_top_sellers_block` takes this answer back as it is. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.3 on 8.0.1, 1.0.6 on 9.0.0). Demo data, the same on both: 8 products, global.
+
+#### `somcp_update_top_sellers_block`
+**State**: written · [issue #538](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/538)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Top-sellers block** module (`ps_bestsellers`), what its **Save** (`submitBestSellers`) does on the module's configuration page: the best-selling products of the shop on the home page.
+
+**Do not use for** - which products sell best and how much (→ `somcp_list_best_sellers`); hiding the block (→ `somcp_set_module_active`); the new products block (→ `somcp_update_new_products_block`); the featured products block (→ `somcp_update_featured_products_block`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `products_to_display` | **Products to display** | integer | yes | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module); left out: `Give products_to_display.` |
+
+The answer of `somcp_get_top_sellers_block` is given back as it is: `module_active` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_top_sellers_block, not written`. Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_bestsellers` not installed or not enabled on the token's shop (`ps_bestsellers is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetTopSellersBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The top-sellers block already holds every value given. Nothing was written.` Otherwise `products_to_display` to `PS_BLOCK_BESTSELLERS_TO_DISPLAY`, with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The top-sellers block could not be changed. Read it with somcp_get_top_sellers_block before calling again.`, logged `top_sellers_block_update_failed`; success logged `top_sellers_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_top_sellers_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the page's own **Save** writes the number posted with no check on either version; the tool applies the rule of the other home page product blocks on both).
+
+#### `somcp_get_specials_block`
+**State**: written · [issue #539](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/539)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the **Specials block** module (`ps_specials`), the products on sale (with a specific price) Classic and Hummingbird show on the home page (hooked on `displayHome`), as its configuration page (**Modules > Module Manager**, **Configure**, panel **Settings**) shows it: **Products to display**.
+
+**Do not use for** - the featured products block (→ `somcp_get_featured_products_block`); the new products block (→ `somcp_get_new_products_block`); the top-sellers block (→ `somcp_get_top_sellers_block`); hiding the block (→ `somcp_set_module_active`); to change it use `somcp_update_specials_block`.
+
+**Parameters**
+
+None. Unknown arguments through `SomcpTool::unknownFields()`.
+
+**Returns** - `module_active` (`ps_specials` installed and enabled on the token's shop, `SomcpToolListMenuLinks::moduleActive()` with this module's name); `products_to_display` (**Products to display**, integer, `BLOCKSPECIALS_SPECIALS_NBR`); `next`: `Change it with somcp_update_specials_block.`. Not installed or not enabled: not an error, `module_active: false` and the value read all the same.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:` (`SomcpTool::refused('read', $problems)`): a field the tool does not take (`<field>: not a field of this tool`).
+
+**Notes** - read only, replayable. `products_to_display` read for the token's shop through `SomcpToolListSlides::setting()` (`Configuration::get($key, null, $idShopGroup, $idShop)`, a missing key read as `''`), then cast. The page's **Save** (`submitSpecials`) refuses a number that is not above 0 on 9.0.0 ("The number of products is invalid. Please enter a positive number.") and stores `(int)` of what is posted with no check on 8.0.1. `somcp_update_specials_block` takes this answer back as it is. The four home page product blocks of Classic and Hummingbird (featured, new, best-selling and on-sale products) are four modules; they take the number of products under the same name, `products_to_display`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the page or in what is read (module 1.0.1 on 8.0.1, 1.0.2 on 9.0.0, the check of **Save** above apart). Demo data, the same on both: 8 products, global.
+
+#### `somcp_update_specials_block`
+**State**: written · [issue #540](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/540)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the **Settings** panel of the **Specials block** module (`ps_specials`), what its **Save** (`submitSpecials`) does on the module's configuration page: the products on sale (with a specific price) on the home page.
+
+**Do not use for** - hiding the block (→ `somcp_set_module_active`); the top-sellers block (→ `somcp_update_top_sellers_block`); the new products block (→ `somcp_update_new_products_block`); the featured products block (→ `somcp_update_featured_products_block`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `products_to_display` | **Products to display** | integer | yes | 1 or more; otherwise `products_to_display: a whole number of products, 1 or more` (0 leaves the block empty: to hide it, disable the module); left out: `Give products_to_display.` |
+
+The answer of `somcp_get_specials_block` is given back as it is: `module_active` and `next` are accepted when they hold the value the read answers now, refused otherwise with `<field>: worked out by somcp_get_specials_block, not written`. Any other key through `SomcpTool::unknownFields()`. Refused too, with the other problems: `ps_specials` not installed or not enabled on the token's shop (`ps_specials is not installed or not enabled on this shop - see somcp_get_module`, `SomcpToolListMenuLinks::moduleActive()`, the rule of the read).
+
+**Writing** - the current values through `SomcpToolGetSpecialsBlock::block($idShop)`. Nothing differs: no write, `changed: false`, `reason`: `The specials block already holds every value given. Nothing was written.` Otherwise `products_to_display` to `BLOCKSPECIALS_SPECIALS_NBR`, with `Configuration::updateValue(<key>, <value>, false, $idShopGroup, $idShop)` for the token's shop, never the global value nor the other shops of the group (the decision of `somcp_update_slider_settings`: a token is one shop); then the module's `_clearCache('*')`, as **Save** does. A failed write: `The specials block could not be changed. Read it with somcp_get_specials_block before calling again.`, logged `specials_block_update_failed`; success logged `specials_block_updated` with the field names written.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), and `block`, the block as `somcp_get_specials_block` answers it after the write.
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`).
+
+**Notes** - changes the home page of the storefront: the assistant says what will change and asks first. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the panel or in what the tool writes (the page's own **Save** refuses a number not above 0 on 9.0.0 and stores any number on 8.0.1; the tool applies the rule of the other home page product blocks on both).
+
+#### `somcp_get_newsletter_settings`
+**State**: written · [issue #549](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/549)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` · **Scope**: `mcp.appearance.read`, as `somcp_get_banner`
+
+**Does** - reads the **Settings** panel of the **Newsletter subscription** module (`ps_emailsubscription`), the newsletter block of the footer of Classic and Hummingbird, as its configuration page shows it (**Modules > Module Manager**, **Configure**): the two e-mail switches, the **Welcome voucher code** and the **Newsletter conditions** in one language.
+
+**Do not use for** - changing them (→ `somcp_update_newsletter_settings`); the subscribers (**Newsletter registrations**, personal data, never read here); the footer link blocks (→ `somcp_list_link_blocks`).
+
+**The panel** (8.0.1 and 9.0.0)
+
+| On screen | Key (`configuration`) | Answered as |
+|---|---|---|
+| **Would you like to send a verification email after subscription?** | `NW_VERIFICATION_EMAIL` | `verification_email`, boolean |
+| **Would you like to send a confirmation email after subscription?** | `NW_CONFIRMATION_EMAIL` | `confirmation_email`, boolean |
+| **Welcome voucher code** | `NW_VOUCHER_CODE` | `voucher_code`, `''` for none |
+| **Newsletter conditions** (one per language) | `NW_CONDITIONS` | `conditions`, `''` when empty |
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's languages, for **Newsletter conditions**; the shop default when left out; `SomcpTool::readLanguage()`, refused with `SomcpTool::languageProblem()` as `somcp_get_banner` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `language` (the ISO code read); `module_active` (`SomcpToolListMenuLinks::moduleActive($idShop, 'ps_emailsubscription')`; not enabled is not an error, the values stay stored); `verification_email`, `confirmation_email`; `voucher_code`; `voucher_exists`: whether a cart rule the shop can use has that code (`SomcpToolListCartRules::inShop()`), `null` when the code is empty - the module e-mails the code as text without checking it, so a code no cart rule has sends the customer a voucher that does not work; `conditions`. Every value read for the token's shop (`SomcpToolListSlides::setting()` for the three single values, `SomcpToolGetBanner::stored()` for the conditions), never the global context's, through the public `SomcpToolGetNewsletterSettings::settings(int $idShop, int $idLang)`, for the update; `next`: `Change them with somcp_update_newsletter_settings.`
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. The subscribers of the module are not read here.
+
+**Differences between 8.0.1 and 9.0.0** - on 8.0.1 (`ps_emailsubscription` 2.7.0) the three single keys do not exist until the first **Save**: read as false, false and empty, as the page shows them; on 9.0.0 (2.8.2) they exist, `0`, `0` and NULL.
+
+#### `somcp_update_newsletter_settings`
+**State**: written · [issue #550](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/550)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` · **Scope**: `mcp.appearance.write`, as `somcp_update_banner`
+
+**Does** - changes the **Settings** panel of the **Newsletter subscription** module (`ps_emailsubscription`), what its **Save** does on the module's configuration page, for the fields given only: the verification and confirmation e-mails, the **Welcome voucher code** and the **Newsletter conditions** per language.
+
+**Do not use for** - reading them (→ `somcp_get_newsletter_settings`); creating the cart rule of the code (→ `somcp_create_cart_rule`); the subscribers (never read nor changed).
+
+**What Save does** (`Ps_Emailsubscription::getContent()` on `submitUpdate`) - `NW_CONFIRMATION_EMAIL` and `NW_VERIFICATION_EMAIL` stored as `1` or `0` (written `(bool)` by 2.7.0 on 8.0.1, `(int)` by 2.8.2 on 9.0.0, the same in the table); `NW_CONDITIONS` with every language (`html` true); `NW_VOUCHER_CODE` refused with **The voucher code is invalid.** when not empty and not `Validate::isDiscountName()`. No cache emptied.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `verification_email` | **Would you like to send a verification email after subscription?** | boolean | no | `verification_email: true or false` |
+| `confirmation_email` | **Would you like to send a confirmation email after subscription?** | boolean | no | as above |
+| `voucher_code` | **Welcome voucher code** | string | no | trimmed; `''` removes it (**Leave blank to disable by default.**); `Validate::isDiscountName()`, the module's rule (3 to 32 characters, none of `! < > , ; ? = + ( ) @ " ° { } _ $ % :`): `voucher_code: The voucher code is invalid.` |
+| `conditions` | **Newsletter conditions** | object or string | no | per language keyed by ISO code, or a plain string with `language`, through `SomcpToolCreateProduct::texts()` as `description` of `somcp_update_banner`; plain text, the storefront prints it escaped: `conditions (<iso>): plain text - the storefront shows tags as they are`; `''` empties a language |
+| `languages`, `language` | | array, string | no | as `somcp_update_banner` (`SomcpToolUpdateCmsSeo::withLanguage()`, `SomcpToolCreateProduct::languages()`) |
+
+The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_active`, `voucher_exists` and `next` are accepted unchanged only, as `somcp_update_custom_text` (`<field>: not changed by this tool`). Any other key through `SomcpTool::unknownFields()`. Refused, with the other problems: `ps_emailsubscription is not installed or not enabled on this shop - see somcp_get_module` (`SomcpToolListMenuLinks::moduleActive()`).
+
+**Writing** - the current values through `SomcpToolGetNewsletterSettings::settings()`. Nothing differs: no write, `changed: false`, `reason`: `The newsletter settings already hold every value given. Nothing was written.` Otherwise each field that changes with `Configuration::updateValue()` for the **token's shop**, as `somcp_update_slider_settings` (the module itself writes the global value): the switches as `1` / `0`, the code through `pSQL()` as the module, the conditions with every language and its stored value, the ones given replaced, `html` true. Through `SomcpToolCreateProduct::asEmployee()`. A failed write: `The newsletter settings could not be changed. Read them with somcp_get_newsletter_settings before calling again.`, logged `newsletter_settings_update_failed`; success logged `newsletter_settings_updated` with the field names, never the texts nor the code.
+
+**Returns** - `changed`; `changes` (`field`, `language` for the conditions, `old`, `new`), as every update tool; `settings`: the answer of `somcp_get_newsletter_settings` in the language of the call, `language` included; `warning` when the code stored is not empty and `voucher_exists` is false: `No cart rule has this code: the welcome e-mail will send a code that does not work. Create it with somcp_create_cart_rule.`
+
+**Errors** - every problem at once, nothing written, under `Nothing was changed. Correct these and call again:`.
+
+**Notes** - the switches change the e-mails sent to new subscribers, the conditions the storefront at once: the assistant shows the change and asks first. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none for the tool: 8.0.1 starts without the three single keys, the first write creates them.
 
 #### `somcp_get_theme`
 **State**: written · [issue #32](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/32)
@@ -9660,13 +10661,274 @@ Same panel, labels, message, tables and code on 8.0.1 (`ps_mainmenu` 2.3.1) and 
 |---|---|---|---|
 | `language` | string | no | ISO code of one of the shop's active languages, for the page titles and descriptions; refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
 
-**Returns** - `theme` (**My current theme**) with `name` (technical name, `classic`), `display_name` (`Classic`), `version` (**Version**), `author` (**Designed by**), `parent` (the parent theme of a child theme, `null` otherwise); `other_themes[]`, the other cards of **My theme for ... shop**, with `name`, `display_name`, `version`, `author`, for information only; `logos` with `header` (**Header logo**), `mail` (**Mail logo**), `invoice` (**Invoice logo**), `favicon` (**Favicon**), a `download_ref` each, `null` when unset or when the file is missing, and `mail_uses_header` / `invoice_uses_header`, `true` when that logo is `null` and the shop prints the header logo instead; `default_layout`, the layout key of a page without its own setting; `available_layouts[]` (the options of **Layout**) with `layout` (key, `layout-full-width`, ...), `name` (**Full Width**), `description`; `pages[]` (rows of **Choose layouts**, in the screen's order) with `page` (the meta page name, the same value as `somcp_list_meta_pages`), `title` (**Page**, the page name when the title is empty, as the screen), `description` (**Description**), `layout` (**Layout**, the key), `uses_default` (`true` when the page has no setting of its own); `language` (ISO code the texts are in).
+**Returns** - `theme` (**My current theme**) with `name` (technical name, `classic`), `display_name` (`Classic`), `version` (**Version**), `author` (**Designed by**), `parent` (the parent theme of a child theme, `null` otherwise); `other_themes[]`, the other cards of **My theme for ... shop**, with `name`, `display_name`, `version`, `author`, `parent`, for information only; `logos` with `header` (**Header logo**), `mail` (**Mail logo**), `invoice` (**Invoice logo**), `favicon` (**Favicon**), a `download_ref` each, `null` when unset or when the file is missing, and `mail_uses_header` / `invoice_uses_header`, `true` when that logo is `null` and the shop prints the header logo instead; `default_layout`, the layout key of a page without its own setting; `available_layouts[]` (the options of **Layout**) with `layout` (key, `layout-full-width`, ...), `name` (**Full Width**), `description`; `pages[]` (rows of **Choose layouts**, in the screen's order) with `page` (the meta page name, the same value as `somcp_list_meta_pages`), `title` (**Page**, the page name when the title is empty, as the screen), `description` (**Description**), `layout` (**Layout**, the key), `uses_default` (`true` when the page has no setting of its own); `language` (ISO code the texts are in).
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, **Use this theme**, theme deletion, **Add new theme**, **Export current theme** and the two `ps_themecusto` tabs are not part of this tool.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
+
+#### `somcp_list_module_positions`
+**State**: written · [issue #553](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/553)
+**Nature**: `acts(VIEW, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.read`
+
+**Does** - lists the hooks of **Design > Positions** with the modules hooked
+on each, in their order, for the token's shop, as the page shows them: what
+decides which block shows where on the storefront and in which order. Read
+only.
+
+**Do not use for** - the modules themselves, installed or not (→
+`somcp_list_modules`); the settings of one block (→ its own tool); moving a
+module within a hook (→ `somcp_move_module_position`); hooking a module (→
+`somcp_hook_module`); unhooking a module (→ `somcp_unhook_module`); its
+exceptions (→ `somcp_update_module_exceptions`). The status of a hook comes in
+its own issue.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `module` | **Show** | string | no | technical name of a module, as `somcp_list_modules` answers `name`: only the hooks holding it, and only it in each; unknown: `SomcpTool::notFound('module', 'module', <name>, 'somcp_list_modules', 'name')` |
+| `hook` | **Search for a hook** | string | no | part of the hook name, case-insensitive |
+| `all_hooks` | **Display non-positionable hooks** | boolean | no | `false` by default: only the hooks `Hook::isDisplayHookName()` accepts (a name starting with `display`, `displayHeader` and `header` excepted); `true`: every hook; anything else: `all_hooks: true or false` |
+
+Any other key through `SomcpTool::unknownFields()`, every problem at once in
+the envelope `Nothing was read. Correct these and call again:`. The list is
+read whole: no page.
+
+**Returns**
+
+- `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
+- `count`: the hooks answered;
+- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions.`
+
+The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
+answers one entry of `hooks`, for the writes.
+
+**Notes**
+- Read in one query on `hook_module` joined to `hook` and `module` for the token's shop (`Somcp::currentShopId()`), as `Hook::getHookModuleList()` does but never through it: it reads the context's shop and keeps its result for the request. Only the modules `Module::getInstanceById()` loads, as the page. Exceptions in a second query on `hook_module_exceptions` for the same shop.
+- Only the hooks with at least one module of the token's shop are listed, as the page.
+- Read only, replayable.
+
+**Differences between 8.0.1 and 9.0.0** - the page title (**Positions** /
+**Module positions**); on 9.0.0 the **Show** filter is applied in the page by
+its script, on 8.0.1 by the server: the same result for the tool. 9.0.0 has
+more hooks and modules.
+
+#### `somcp_hook_module`
+**State**: written · [issue #556](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/556)
+**Nature**: `acts(ADD, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - hooks one module on one hook on **Design > Positions**, what
+**Transplant a module** then **Save** does: the module's block shows at that
+place of the storefront, at the end of the hook's list, except on the pages
+given.
+
+**Do not use for** - reading the positions (→ `somcp_list_module_positions`);
+moving a module within a hook (→ `somcp_move_module_position`); taking it off
+(→ `somcp_unhook_module`); changing the exceptions of a module already hooked,
+the **edit** of a row (→ `somcp_update_module_exceptions`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `module` | **Module** | string | yes | technical name, as `somcp_list_modules` answers `name`; not installed: `SomcpTool::notFound('module', 'module', <name>, 'somcp_list_modules', 'name')` |
+| `hook` | **Transplant to** (8.0.1) / **Hook to** (9.0.0) | string | yes | the hook's name, as `somcp_list_module_positions` answers it, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')`; already holding the module for the token's shop: `hook: This module has already been transplanted to this hook.`; not hookable (`$module->isHookableOn()` false): `hook: This module cannot be transplanted to this hook.`; not positionable (`Hook::isDisplayHookName()` false): `hook: <name> is not a place of the storefront - only the positionable hooks are changed here`, the rule of `somcp_unhook_module` |
+| `exceptions` | **Exceptions** | array of strings | no | the page names the module is hidden on, as the read answers `exceptions`; each `Validate::isFileName()`, else `exceptions: No valid value for field exceptions has been defined.`; trimmed, empty and duplicate values dropped |
+
+Any other key through `SomcpTool::unknownFields()`. Given by name, as
+`somcp_move_module_position`. The public
+`SomcpToolHookModule::pages($value)` checks a list of exceptions for the
+other tools of the page.
+
+**Writing** - through `SomcpToolCreateProduct::asEmployee()`:
+`Module::getInstanceByName()`, then `$module->registerHook($hookName,
+[$idShop])` (the module at the end of the hook's list) and, when `exceptions`
+is not empty, `$module->registerExceptions($idHook, $exceptions, [$idShop])`,
+for the **token's shop** only, then `Cache::clean('hook_module_list')`.
+Either failing: `The module could not be hooked. Read the hook with
+somcp_list_module_positions before calling again.`, logged
+`module_hook_failed`; success logged `module_hooked` with the hook, the module
+and the number of exceptions (never their names). Not replayable: called
+again, it is refused as already transplanted.
+
+**Returns** - `changed: true`, `hook`, `module`, `position` (where it landed,
+the last), `modules`: the hook's modules in order, each `name`,
+`display_name`, `position` (from `SomcpToolListModulePositions::hook()`), and
+`warning` when the module is disabled on the shop (`module_shop` has no row
+for it): `The module is disabled on this shop: its block shows once it is
+enabled with somcp_set_module_active.`
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once.
+
+**Notes** - the storefront changes at once: show the merchant where the block
+will appear and ask first.
+
+**Differences between 8.0.1 and 9.0.0** - the label **Transplant to** /
+**Hook to**; nothing else in the code. `ps_linklist` is not on `displayHome`
+on either demo shop.
+
+#### `somcp_update_module_exceptions`
+**State**: written · [issue #557](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/557)
+**Nature**: `acts(ADD, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - changes the pages a hooked module is hidden on, on **Design >
+Positions**, what **edit** of a module's row then **Save** does for its
+**Exceptions**: for example the slider kept on the home page only, or a block
+hidden from the checkout.
+
+**Do not use for** - reading the exceptions (→ `somcp_list_module_positions`);
+moving a module to another hook, which the edit form also offers (→
+`somcp_hook_module` then `somcp_unhook_module`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; not on the hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+| `exceptions` | **Exceptions** | array of strings | yes | the whole new list, as the read answers it; `[]` removes every exception; each `Validate::isFileName()`, else `exceptions: No valid value for field exceptions has been defined.` (the page's words); trimmed, empty and duplicate values dropped, by `SomcpToolHookModule::pages()` |
+
+Any other key through `SomcpTool::unknownFields()`. Not limited to the
+positionable hooks: an exception only hides a block on a page, it never stops a
+module working, and the read answers the exceptions of every hook with
+`all_hooks`.
+
+**Writing** - the list given compared with the read's `exceptions`, sorted:
+the same, no write, `changed: false`, `reason`: `The module already has these
+exceptions on this hook. Nothing was written.` Otherwise, through
+`SomcpToolCreateProduct::asEmployee()`, `$module->editExceptions($idHook,
+[$idShop => $exceptions])` for the **token's shop** only, which deletes the
+rows of `hook_module_exceptions` and writes the new ones, then
+`Cache::clean('hook_module_list')`. False: `The exceptions could not be
+changed. Read the hook with somcp_list_module_positions before calling
+again.`, logged `module_exceptions_update_failed`; success logged
+`module_exceptions_updated` with the hook, the module and the number of
+exceptions. Replayable.
+
+**Returns** - `changed: true`, `hook`, `module`, `exceptions` (as stored
+after, read back), `added` and `removed` (the page names that changed).
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once.
+
+**Notes** - the storefront changes at once: show the merchant on which pages
+the block will show or not, and ask first. A page name the shop does not know
+is accepted, as the screen accepts it (the **CUSTOM** part of its list): it
+hides nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. No exception on
+`displayHome` on either demo shop.
+
+#### `somcp_move_module_position`
+**State**: written · [issue #554](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/554)
+**Nature**: `acts(EDIT, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - moves one module within a hook on **Design > Positions**, what the
+drag and drop of a module in a hook's list does: the order in which the blocks
+of a hook show on the storefront (for example the slider above or below the
+featured products on the home page).
+
+**Do not use for** - reading the positions (→ `somcp_list_module_positions`);
+hooking a module (→ `somcp_hook_module`); unhooking a module (→
+`somcp_unhook_module`); its exceptions (→ `somcp_update_module_exceptions`);
+the status of a hook, which comes in its own issue.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; a module not on this hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+| `position` | the place in the hook's list | integer | yes | the new place as the read answers `position`: 1 for the first, up to the number of modules of the hook; out of range: `position: from 1 to <n>, the modules of <hook>` |
+
+Hook and module are given by name, not by `id_hook` / `id_module`: the screen
+shows names, and the names are the same on every installation where the ids
+are not. `position` keeps the numbering of the read, 1 first, as `hook_module`
+stores it.
+
+**Writing** - the modules of the hook for the token's shop, in the order of
+the read; the module taken out and put back at `position`. Same order: no
+write, `changed: false`, `reason`: `The module is already at this place.
+Nothing was written.` Otherwise, in one transaction, every module of the hook
+numbered again 1, 2, 3... in `hook_module` for `id_hook` and the token's shop
+only, rather than through `Module::updatePosition()`, which reads the shops of
+the context and moves by one step; numbering again also closes the gaps an
+unhook left, and a row the read leaves out (a module whose files are gone)
+keeps its order after the others. Then `Cache::clean('hook_module_list')`.
+Through `SomcpToolCreateProduct::asEmployee()`. A failed step: `The modules
+could not be moved. Read them with somcp_list_module_positions before calling
+again.`, logged `module_position_move_failed`; success logged
+`module_position_moved` with the hook, the module and the position.
+
+**Returns** - `changed: true`, `hook`, `module`, `position`, and `modules`:
+the hook's modules in their new order, each `name`, `display_name`,
+`position` (from `SomcpToolListModulePositions::hook()`).
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once; any other key through `SomcpTool::unknownFields()`.
+
+**Notes** - changes the storefront at once: show the merchant the new order
+and ask first. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. `displayHome`
+holds `ps_imageslider` 1 to `ps_bestsellers` 7 on both demo shops.
+
+#### `somcp_unhook_module`
+**State**: written · [issue #555](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/555)
+**Nature**: `acts(DELETE, 'AdminModulesPositions')` · **Scope**: `mcp.appearance.write`
+
+**Does** - takes one module off one hook on **Design > Positions**, what
+**Unhook** of a module's row does: its block no longer shows at that place of
+the storefront, the module itself stays installed and enabled.
+
+**Do not use for** - reading the positions (→ `somcp_list_module_positions`);
+moving a module within a hook (→ `somcp_move_module_position`); uninstalling
+or disabling a module (→ the module tools).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `hook` | the hook's name | string | yes | as `somcp_list_module_positions` answers `name`, exact; unknown: `SomcpTool::notFound('hook', 'hook', <name>, 'somcp_list_module_positions', 'name')`; not positionable (`Hook::isDisplayHookName()` false): `hook: <name> is not a place of the storefront - only the positionable hooks are changed here` |
+| `module` | the module's row | string | yes | technical name, as the read answers `modules[].name`; a module not on this hook for the token's shop: `module: <name> is not on <hook> - see somcp_list_module_positions` |
+
+Given by name, as `somcp_move_module_position`. Only the positionable hooks,
+those **Display non-positionable hooks** hides: the screen allows the others,
+but an action hook is how a module works (its orders, its payments, its
+e-mails), not where a block shows, and taking a module off one silently
+breaks it.
+
+**Writing** - through `SomcpToolCreateProduct::asEmployee()`:
+`Module::getInstanceById()`, then `$module->unregisterHook($idHook,
+[$idShop])` and `$module->unregisterExceptions($idHook, [$idShop])` for the
+**token's shop** only (the bulk form of the legacy page passes no shop and
+unhooks every shop: not followed), then `Cache::clean('hook_module_list')`.
+`Hook::unregisterHook()` runs `actionModuleUnRegisterHookBefore` / `After`
+and numbers the remaining modules again. Either returning false: `The module
+could not be taken off the hook. Read the hook with
+somcp_list_module_positions before calling again.`, logged
+`module_unhook_failed`; success logged `module_unhooked` with the hook and the
+module. Not replayable: called again, it is refused as not on the hook.
+
+**Returns** - `changed: true`, `hook`, `module`, `modules`: the modules left
+on the hook with their positions, each `name`, `display_name`, `position`
+(from `SomcpToolListModulePositions::hook()`, `[]` when none), and `warning`
+when the installation has several shops: `The module stays on this hook in
+the other shops.`
+
+**Errors** - `SomcpTool::refused('changed', $problems)`, every problem at
+once; any other key through `SomcpTool::unknownFields()`.
+
+**Notes** - the storefront changes at once: show the merchant what disappears
+from which page and ask first. To put it back: `somcp_hook_module`, then
+`somcp_move_module_position`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the code. `displayHome`
+holds `ps_banner` at position 3 on both demo shops.
 
 #### `somcp_update_theme_setting`
 **State**: written · [issue #33](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/33)
@@ -9674,7 +10936,7 @@ Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (instal
 
 **Does** - sets the layout of one page of the theme of the token's shop, as one row of **Design > Theme & Logo > Choose layouts** followed by **Save** does. Every other page keeps its setting.
 
-**Do not use for** - installing or switching themes; changing a logo (→ `somcp_update_logos`); the meta title or URL of a page (→ `somcp_update_meta_page`); reading the layouts (→ `somcp_get_theme`).
+**Do not use for** - installing themes; switching themes (**Use this theme** → `somcp_use_theme`); changing a logo (→ `somcp_update_logos`); the meta title or URL of a page (→ `somcp_update_meta_page`); reading the layouts (→ `somcp_get_theme`).
 
 **Parameters**
 
@@ -9695,9 +10957,9 @@ Same form, field names and four layouts on Classic on 8.0.1 (2.0.6) and 9.0.0 (3
 **State**: written · [issue #483](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/483)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
 
-**Does** - changes the logos of the panel **Logo** of **Design > Theme & Logo**, as choosing a file then **Save** does there: the **Header logo**, the **Mail logo** and the **Invoice logo**, each by `url` or `upload_ref`, as every image of the module is given. They are the `logos` `somcp_get_theme` reads (a `download_ref` each), so a read given back changes nothing.
+**Does** - changes the logos of the panel **Logo** of **Design > Theme & Logo**, as choosing a file then **Save** does there: the **Header logo**, the **Mail logo**, the **Invoice logo** and the **Favicon**, each by `url` or `upload_ref`, as every image of the module is given. They are the `logos` `somcp_get_theme` reads (a `download_ref` each), so a read given back changes nothing.
 
-**Do not use for** - the logo of a carrier (→ `somcp_update_carrier`), of a brand or a supplier (→ their own tools); the **Favicon**, which takes an `.ico` file, a type the module never takes in (`SomcpUpload::typeOf()`), and an **SVG** header logo: both stay with the back office (decision of 2026-11-28).
+**Do not use for** - the logo of a carrier (→ `somcp_update_carrier`), of a brand or a supplier (→ their own tools); an **SVG** header logo, which stays with the back office (decision of 2026-11-28).
 
 **Parameters** - all optional; none given, or only what the shop holds: `changed: false`.
 
@@ -9706,18 +10968,151 @@ Same form, field names and four layouts on Classic on 8.0.1 (2.0.6) and 9.0.0 (3
 | `header` | **Header logo** | object | `SomcpUpload::schema()`, read with `SomcpUpload::argument()`; JPEG, PNG, GIF or WebP; its own `download_ref` given back alone is no change (`SomcpUpload::same($given, 'shop_logo', 'header')`) |
 | `mail` | **Mail logo** | object | as `header`, of the mail logo; `null` given back as read is no change |
 | `invoice` | **Invoice logo** | object | as `header`, of the invoice logo; `null` given back as read is no change |
+| `favicon` | **Favicon** | object | `SomcpUpload::schema()`, declared with `files: ['favicon' => SomcpUpload::favicon()]`: an `.ico` file only, its first four bytes `00 00 01 00` (stricter than the back office, which reads the name only); fetched with `SomcpUpload::receive()` and checked with `SomcpUpload::identify()`, never resized; its own `download_ref` given back is no change (`SomcpUpload::same($given, 'shop_logo', 'favicon')`) |
 
-`favicon`, `mail_uses_header` and `invoice_uses_header` given back as read are taken out; `favicon` with a `url` or an `upload_ref`: `favicon: an .ico file, changed in Design > Theme & Logo only`; `mail_uses_header` or `invoice_uses_header` that differs: `worked out by the shop, so it is not written here` (`SomcpTool::unknownFields()` with them in `$computed`). Any other key through `SomcpTool::unknownFields()`.
+`mail_uses_header` and `invoice_uses_header` given back as read are taken out; `mail_uses_header` or `invoice_uses_header` that differs: `worked out by the shop, so it is not written here` (`SomcpTool::unknownFields()` with them in `$computed`). Any other key through `SomcpTool::unknownFields()`.
 
-**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem at once: an image refused or not reachable (`<field>: <reason>`, fetched through `SomcpUpload::fetchImage()` before anything is written, so no logo changes while another is refused), `favicon` given, an unknown argument. In demo mode, as the back office: `This shop runs in demo mode, where the logos cannot be changed. Nothing was changed.` A failure while writing: `SomcpToolUpdateGeneralSettings::failed($saved, '<field> could not be saved', ...)`, `The logos could not be changed: ...`, naming the logos already saved and `somcp_get_theme`, logged `logos_update_failed`.
+**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem at once: an image refused or not reachable (`<field>: <reason>`, fetched through `SomcpUpload::fetchImage()` before anything is written, so no logo changes while another is refused), a favicon that is not an icon (`favicon: not an .ico file - Image format not recognized, allowed formats are: .ico`, the words of the screen after the dash), an unknown argument. In demo mode, as the back office: `This shop runs in demo mode, where the logos cannot be changed. Nothing was changed.` A failure while writing: `SomcpToolUpdateGeneralSettings::failed($saved, '<field> could not be saved', ...)`, `The logos could not be changed: ...`, naming the logos already saved and `somcp_get_theme`, logged `logos_update_failed`.
 
-**Then** - `LogoUploader::update()` takes its file through `move_uploaded_file()`, which refuses a file the module already holds, so the tool writes the same files itself: `PS_IMG_UPDATE_TIME` set to the time of the call for the shop of the token, as `UploadLogosHandler::handle()` does on both versions, so the new files get new names; then, in the order of the screen, for each logo given, the files written in `img/` under the name of `LogoUploader::getLogoName()` (`logo`, `logo_mail` or `logo_invoice`, `-`, the time, the shop number once there are several shops), one per format of `SomcpToolCreateProduct::imageFormats()` (the JPEG always, and the formats of `PS_IMAGE_FORMAT` on 8.1 and later, as `ImageFormatConfiguration::getGenerationFormats()`), by `ImageManager::resize()`; `PS_LOGO`, `PS_LOGO_MAIL` or `PS_LOGO_INVOICE` updated for the shop of the token with the `.jpg` name; the old file removed unless another row of `configuration` (another shop, its group or the whole installation) still names it, the rule of `LogoUploader::update()`; for the header, `SHOP_LOGO_WIDTH` and `SHOP_LOGO_HEIGHT` from `getimagesize()` of the new file, as `updateHeader()` does. Logged `logos_updated` with the names of the logos changed.
+**Then** - `LogoUploader::update()` takes its file through `move_uploaded_file()`, which refuses a file the module already holds, so the tool writes the same files itself: `PS_IMG_UPDATE_TIME` set to the time of the call for the shop of the token, as `UploadLogosHandler::handle()` does on both versions, so the new files get new names; then, in the order of the screen, for each logo given, the files written in `img/` under the name of `LogoUploader::getLogoName()` (`logo`, `logo_mail` or `logo_invoice`, `-`, the time, the shop number once there are several shops), one per format of `SomcpToolCreateProduct::imageFormats()` (the JPEG always, and the formats of `PS_IMAGE_FORMAT` on 8.1 and later, as `ImageFormatConfiguration::getGenerationFormats()`), by `ImageManager::resize()`; `PS_LOGO`, `PS_LOGO_MAIL` or `PS_LOGO_INVOICE` updated for the shop of the token with the `.jpg` name; the old file removed unless another row of `configuration` (another shop, its group or the whole installation) still names it, the rule of `LogoUploader::update()`; for the header, `SHOP_LOGO_WIDTH` and `SHOP_LOGO_HEIGHT` from `getimagesize()` of the new file, as `updateHeader()` does. The favicon last, as `LogoUploader::updateFavicon()` writes it on both versions: copied to `img/favicon.ico` when the token's shop is `PS_SHOP_DEFAULT`, copied to `img/favicon-<id_shop>.ico`, `PS_FAVICON` set to that name for the shop of the token and to `favicon.ico` for the whole installation; the new `PS_IMG_UPDATE_TIME` is what the storefront adds to its address, so browsers do not keep the old icon. Logged `logos_updated` with the names of the logos changed.
 
-**Returns** - `changed`, `changes` (the names of the logos written), `logos` (as `somcp_get_theme` answers them, after the write, through the public `SomcpToolGetTheme::logos()`), and `warning`, each sentence when it applies: `mail` or `invoice` written while the header logo stood in for it, `The <e-mails / invoices> now carry this logo instead of the header logo.`; the shop one of several, `The logos changed for this shop only.`
+**Returns** - `changed`, `changes` (the names of the logos written), `logos` (as `somcp_get_theme` answers them, after the write, through the public `SomcpToolGetTheme::logos()`), and `warning`, each sentence when it applies: `mail` or `invoice` written while the header logo stood in for it, `The <e-mails / invoices> now carry this logo instead of the header logo.`; the shop one of several, `The logos changed for this shop only.`, followed, when the favicon was written for a shop that is not the default shop, by `The favicon of the default shop is unchanged.`
 
 **Notes** - changes the shop: the assistant asks first, showing the image. Replayable: the read given back changes nothing.
 
 **Differences between 8.0.1 and 9.0.0** - 9.0.0 writes one file per format of **Image Settings**, 8.0.1 one `.jpg`; the rest is the same.
+
+#### `somcp_create_child_theme`
+**State**: written · [issue #498](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/498)
+**Nature**: `acts(ADD, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - creates a **child theme** of **Classic** or **Hummingbird**, the step the tab **Advanced Customization** of **Design > Theme & Logo** explains how to do by hand: the child takes every template, image and script of its parent, and the storefront loads its own `assets/css/custom.css` over the parent's styles. The child is created, not used.
+
+**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`); deleting a child theme (→ `somcp_delete_theme`); any other theme: a theme bought or made by the merchant, a template, a parent theme or a script stay with the back office.
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `parent` | the parent's card | string | yes | `classic` or `hummingbird` (`somcp_get_theme`, `name`), its folder in `themes/` with its own `parent` empty; missing: `parent: required - classic or hummingbird`; another installed theme: `parent: only Classic and Hummingbird take a child theme through the module`; not installed: `SomcpTool::notFound('parent', 'theme', <name>, 'somcp_get_theme', 'name')`; `meta.compatibility.from` above the shop's version: `parent: <display name> needs PrestaShop <from> or later` |
+| `name` | - | string | yes | the technical name and the folder: `^[a-z0-9][a-z0-9_-]{0,63}$`, otherwise `name: lower-case letters, digits, - and _ only, 64 characters at most`; a folder of `themes/` with that name whatever the case, and `classic`, `hummingbird`, `_libraries`: `name: a theme named <name> already exists - pick another name` |
+| `display_name` | the name in bold on the card | string | no | 1 to 64 characters, no `<` `>`, otherwise `display_name: 1 to 64 characters, without < or >`; the parent's `display_name` followed by ` child` when left out (`Classic child`) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - under `_PS_ALL_THEMES_DIR_<name>/`, nothing outside it: `config/theme.yml`, the parent's read with `Symfony\Component\Yaml\Yaml::parseFile()` with `name`, `display_name`, `version` `1.0.0`, `author.name` (the **Shop name** of the token's shop), `parent` and `assets.use_parent_assets: true` set and every other key kept as the parent has it (`meta`, `global_settings`, `theme_settings`, `dependencies`), written with `Yaml::dump($data, 6, 2)`; an empty `assets/css/custom.css`; a copy of the parent's `preview.png`. The theme is then read back through `SomcpToolGetTheme::repository()->getInstanceByName()` and checked with the core's `ThemeValidator::isValid()`, built as `ThemeManagerBuilder::build()` builds it. Nothing is enabled, no configuration is written.
+
+**Errors** - in the envelope `Nothing was created. Correct these and call again:` (`SomcpTool::refused('created', $problems)`), every problem of the call at once; the validator's errors, each as `theme: <error>`, the folder removed; a write that fails: `The child theme could not be written on the server. Nothing was created.`, the folder removed. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was created.`
+
+**Returns** - `created: true`, `theme` with `name`, `display_name`, `version`, `author`, `parent` (the shape of `somcp_get_theme`, through the public `SomcpToolGetTheme::describe()`), `in_use: false`, and `next`: `Use it with somcp_use_theme, then write its stylesheet with somcp_update_theme_css.`
+
+**Notes** - changes the shop: the assistant says first which theme is copied and under which name. Not replayable: a second call answers that the name exists. The folder `themes/` is shared by every shop of a multistore installation: the child appears in the list of each, and each shop chooses its own theme. The rule "Classic, Hummingbird or a child of one of them" is the public `SomcpToolCreateChildTheme::official()`, for the tools that put a theme in place or write its stylesheet.
+
+**Differences between 8.0.1 and 9.0.0** - only Classic ships with 8.0.1; Hummingbird needs PrestaShop 8.1.0 or later (`meta.compatibility.from`). The same validator and the same asset lookup on both.
+
+#### `somcp_use_theme`
+**State**: written · [issue #499](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/499)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - does what **Use this theme** then **Yes** does on a card of **Design > Theme & Logo**, for the token's shop, and only for **Classic**, **Hummingbird** and their child themes (`SomcpToolCreateChildTheme::official()`). Its main use: putting in place the child theme made with `somcp_create_child_theme`.
+
+**Do not use for** - making a child (→ `somcp_create_child_theme`); the layout of a page (→ `somcp_update_theme_setting`); any other theme, a theme bought or made by the merchant, which stays with the back office.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `name` | string | yes | the technical name of an installed theme, as `somcp_get_theme` gives it (`theme.name`, `other_themes[].name`); missing: `name: required - find it with somcp_get_theme`; not installed: `SomcpTool::notFound('name', 'theme', <name>, 'somcp_get_theme', 'name')`; installed but neither Classic, Hummingbird nor one of their children: `name: only Classic, Hummingbird and their child themes are put in place through the module - use the back office for this one`; `meta.compatibility.from` above the shop's version: `name: <display name> needs PrestaShop <from> or later` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - the theme already in use: nothing written, `changed: false`, `reason`: `<display name> is already the theme of this shop.` Otherwise, inside `SomcpBackOffice::asBackOffice()` (the module manager `enable()` builds reads services of the back office's container) and with the token's employee in the context (`SomcpToolCreateProduct::asEmployee()`): `ThemeManagerBuilder::build()` for the token's shop, then `ThemeManager::enable($name)`, so the core's own right check and `ThemeValidator::isValid()` apply, then the theme's custom hooks, configuration, modules to disable, enable and reset, image types and hooked modules, `shop.theme_name` and `config/themes/<name>/shop<id>.json`, as `EnableThemeHandler::handle()`; on `false`, the first error of `getErrors($name)`; then `Tools::clearSmartyCache()` and `Media::clearCache()`. A multistore context with more than one shop is refused, as the handler refuses it (`Themes can be changed only in single shop context`).
+
+**Returns** - `changed: true`, `previous` and `theme` (each `name`, `display_name`, `version`, `author`, `parent`, the shape of `somcp_get_theme` through `SomcpToolGetTheme::describe()`; `previous` `null` when the theme left cannot be read), and `warning`, each sentence when it applies: always `The modules and hooks of <display name> were applied: check the storefront and the positions of Design > Positions.`; when `global_settings.image_types` of the new theme differ from the previous one's, `The image sizes changed: regenerate the thumbnails on Design > Image Settings.`
+
+**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem of the call at once; the validator's error or an exception of the core, as `name: <display name> - <error>`. In demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.`
+
+**Notes** - changes the whole storefront and the modules hooked: the assistant asks first, naming the theme that leaves and the one that comes, and reads back the warning. Replayable: a second call answers `changed: false`. A child of Classic carries the modules, hooks and image sizes of Classic, so switching between them leaves the rest of the shop as it was.
+
+**Differences between 8.0.1 and 9.0.0** - Hummingbird is not installed on 8.0.1 (it needs 8.1.0). 9.0.0 also accepts an API client with the scope `theme_write` in `enable()`: the module always passes an employee.
+
+#### `somcp_get_theme_css`
+**State**: written · [issue #500](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/500)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the stylesheet `assets/css/custom.css` of a **child theme of Classic or Hummingbird**, the one the storefront loads over the theme's own (`theme-custom`, registered by `FrontController::setMedia()`, media `all`, priority 1000, looked for in the theme in use then in its parent) and the one file of a theme the module writes. The back office has no screen for it: the tab **Advanced Customization** of **Design > Theme & Logo** sends the merchant to FTP.
+
+**Do not use for** - the theme itself, its layouts and logos (→ `somcp_get_theme`); making a child (→ `somcp_create_child_theme`); writing the stylesheet (→ `somcp_update_theme_css`); the stylesheet of any other theme, or any other file of a theme, which are never read.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme of Classic or Hummingbird (`somcp_get_theme`, `name`); the theme of the token's shop when left out; not installed: `SomcpTool::notFound('theme', 'theme', <name>, 'somcp_get_theme', 'name')`; a theme that is not such a child (Classic and Hummingbird included): `theme: only the child themes of Classic and Hummingbird have a stylesheet the module reads - make one with somcp_create_child_theme`; not a non-empty string: `theme: the technical name of a theme, as the name field of somcp_get_theme` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `theme` (`name`, `display_name`, `version`, `author`, `parent`, the shape of `somcp_get_theme` through `SomcpToolGetTheme::describe()`), `css` (the content of `themes/<name>/assets/css/custom.css`, `""` when the file is missing or empty), `bytes`, `max_bytes` (100 000, `SomcpToolGetThemeCss::MAX_BYTES`, the largest stylesheet the module writes), `previous_kept` (`true` when `assets/css/custom.previous.css` exists, the version kept before the last write), `in_use` (`true` when it is the theme of the token's shop), `shops` (the identifiers of the shops whose `shop.theme_name` is this theme: the file is shared by all of them). A file that is not valid UTF-8 is answered `css: null` with `warning: The stylesheet is not text the module can read.`
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. The theme is found by comparing the name with the installed themes of `ThemeRepository::getList()` (`SomcpToolGetThemeCss::theme()`, public for `somcp_update_theme_css`, as `shops()`; the answer is built by `SomcpToolGetThemeCss::answer()`, which the update compares the read given back with), and the path is built from the theme's name as the repository returns it, never from the argument. Which themes are taken is `SomcpToolCreateChildTheme::official()`, a child only.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same asset lookup on both. Neither Classic (8.0.1) nor Hummingbird (9.0.0) ships a `custom.css`; only Classic is installed on 8.0.1.
+
+#### `somcp_update_theme_css`
+**State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes the stylesheet `assets/css/custom.css` of a **child theme of Classic or Hummingbird**, the one way an assistant changes how the storefront looks: PrestaShop loads it over the parent's `theme.css` (priority 1000 against 50). The whole file is given each time; the version it replaces is kept and can be put back. The back office has no screen for this file (**Advanced Customization** sends the merchant to FTP).
+
+**Do not use for** - reading the stylesheet (→ `somcp_get_theme_css`); making a child (→ `somcp_create_child_theme`); putting it in place (→ `somcp_use_theme`); any other file of a theme, a template, a script or another theme, which are never written.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | a child theme of Classic or Hummingbird, the lookup and the refusals of `somcp_get_theme_css` (`SomcpToolGetThemeCss::theme()`); missing: `theme: required - find it with somcp_get_theme`; or the `theme` object the read answers (`SomcpToolGetThemeCss::givenBack()`): its `name` names the theme, every other key compared with `SomcpToolGetTheme::describe()` of that theme and refused when it differs, `theme.<key>: not changed by this tool` |
+| `css` | string | unless `restore_previous` | the whole new content of the file; missing: `css: required - the whole new stylesheet, or restore_previous: true`; not a string: `css: the whole stylesheet as text`; with `restore_previous: true`: `css: give css or restore_previous, not both`; the rules below |
+| `restore_previous` | boolean | no | `true` puts back `custom.previous.css` and keeps the current file as the new previous one (a second call undoes the first); none kept: `restore_previous: no earlier version is kept for this theme`; not a boolean: `restore_previous: true or false` |
+
+Rules on `css`, each its own line, all checked before anything is written (`SomcpToolUpdateThemeCss::problems()`), on the text with its CSS escapes decoded: at most `SomcpToolGetThemeCss::MAX_BYTES` (100 000) bytes, `css: <n> bytes, 100000 at most`; valid UTF-8, `css: not valid UTF-8 text`; no `@import`, whatever its case, `css: @import is not taken - put the rules in this file`; every `url(...)` relative to the theme (no scheme such as `https:` or `data:`, no leading `//`, `/` or `\`), `css: url(<value>) - only an address inside the theme, such as url(../img/x.png)`, the value cut to 80 characters; no `<`, `css: no < in a stylesheet`. The answer of `somcp_get_theme_css` is given back as it is: its worked-out fields `bytes`, `max_bytes`, `previous_kept`, `in_use`, `shops` and `warning` are accepted when they equal the read made again (`SomcpToolGetThemeCss::answer()`, `bytes` that of the stored file, not of the `css` given), each refused otherwise, `<field>: not changed by this tool`, as `somcp_update_custom_text` does; with no theme to read, every one given is refused. Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - the `css` given equal to the file (a read given back): nothing written, `changed: false`, `reason`: `The stylesheet already holds this text.` Otherwise, under `themes/<name>/assets/css/` only, the path built from the name the repository returns (`SomcpToolGetThemeCss::directory()`): the folder created when missing; the new text and the text it replaces each written to a temporary file of that folder, then renamed over `custom.previous.css` and `custom.css`, so the storefront never loads half a file; then `Media::clearCache()` when `PS_CSS_THEME_CACHE` is on. Logged `theme_css_updated`.
+
+**Returns** - `changed`, `theme` (`name`, `display_name`, `parent`), `bytes`, `previous_bytes`, `restored` (`true` for `restore_previous`), `previous_kept: true`, and `warning`, each sentence when it applies: the theme is not the one of the token's shop, `<display name> is not the theme of this shop: the change shows once it is put in place with somcp_use_theme.`; other shops use it (`SomcpToolGetThemeCss::shops()`), `Shops <ids> use this theme too: they show the change as well.`
+
+**Errors** - in the envelope `Nothing was changed. Correct these and call again:` (`SomcpTool::refused('changed', $problems)`), every problem at once; demo mode, as the back office: `This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.`; a write that fails: `The stylesheet could not be changed: the file could not be written on the server, it was left as it was. Read them with somcp_get_theme_css before calling again.` (`SomcpToolUpdateGeneralSettings::failed()`), logged `theme_css_update_failed`.
+
+**Notes** - changes how the storefront looks: the assistant shows the rules it will write and asks first. Replayable: the same `css` again answers `changed: false`. `somcp_get_theme_css` reads what this tool wrote, and its `css` given back here is no change.
+
+**Differences between 8.0.1 and 9.0.0** - none in the file; the combined CSS is on on the 9.0.0 test shop only.
+
+#### `somcp_delete_theme`
+**State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - deletes a **child theme of Classic or Hummingbird** that no shop uses, what the delete button then **Yes** of **Delete this theme?** do on the card of a theme not in use in **Design > Theme & Logo**. With `somcp_create_child_theme`, `somcp_use_theme` and `somcp_update_theme_css`, an assistant can undo a child theme it made, without the back office.
+
+**Do not use for** - Classic, Hummingbird or any other theme, which stay with the back office; a theme a shop uses (put another in place first → `somcp_use_theme`); emptying a stylesheet (→ `somcp_update_theme_css`).
+
+**Parameters**
+
+| Name | On screen | Type | Rule |
+|---|---|---|---|
+| `name` | the card of the theme | string | required: `name: required - find it with somcp_get_theme`; compared with the installed themes only (the lookup of `somcp_use_theme`, `SomcpToolGetTheme::repository()->getList()`), never used as a path: `SomcpTool::notFound('name', 'theme', <name>, 'somcp_get_theme', 'name')` |
+
+Then, each its own line, all checked before anything is removed: Classic, Hummingbird, a theme with no `parent` or a child of another theme (`SomcpToolCreateChildTheme::official()` false): `name: <display name> is not a child theme - only the child themes of Classic and Hummingbird are deleted through the module`; a theme some shop uses (`SomcpToolGetThemeCss::shops()`, every shop of the installation, not only the token's): `name: <display name> is the theme of shop(s) <ids> - put another theme in place with somcp_use_theme first`. Any other key through `SomcpTool::unknownFields()`. Demo mode: `This shop runs in demo mode, where the theme cannot be changed. Nothing was deleted.`, as `somcp_use_theme`.
+
+**Then** - inside `SomcpToolCreateProduct::asEmployee()` and `SomcpBackOffice::asBackOffice()`, as `somcp_use_theme` builds its manager: `ThemeManagerBuilder::build()->uninstall($name)`, so the core's right check and removal of `themes/<name>/` apply unchanged. `false`, or the folder still there after the call: `The theme could not be deleted: <reason>.` as an error, a message of the core with `_PS_ROOT_DIR_` taken out, logged `theme_delete_failed`. Success logged `theme_deleted` with the theme's name. `config/themes/<name>/` is left as the core leaves it: `ThemeManager::enable()` deletes its file before reading a theme again.
+
+**Returns** - `deleted: true`, `theme` (`SomcpToolGetTheme::describe()`: `name`, `display_name`, `version`, `author`, `parent`), `stylesheet_bytes` (the size of its `assets/css/custom.css` before the deletion, 0 when there was none) and, when `stylesheet_bytes` is above 0, `warning`: `Its stylesheet and the version kept before it are deleted with it.`
+
+**Errors** - in the envelope `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`), every problem at once.
+
+**Notes** - changes the shop and cannot be undone: the assistant asks first, naming the theme and saying its stylesheet goes with it. Not replayable: a second call answers the theme unknown. The core's `ThemeManager::uninstall()` does not check the theme is unused, and the back office only hides the button on the theme of the shop of the context: the folder `themes/` is shared by every shop, which is why the tool refuses a theme any shop uses.
+
+**Differences between 8.0.1 and 9.0.0** - none in what the tool does; 9.0.0 also lets an Admin API client delete a theme, which does not concern the module.
 
 ### System
 
@@ -9878,7 +11273,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code; every language when left out |
 
-**Returns** - `pages`, one entry per page and language: `id_cms`, `title` (the page title, column `meta_title`), `meta_title` (the Meta title, column `head_seo_title`), `seo_title` (the one search engines read), `language`, `active`, `issues` (each a `check` from the list below and the `value` at fault). Plus `total_count`, `counts` per check and `languages` audited.
+**Returns** - `pages`, one entry per page and language: `id_cms`, `title` (the page title, column `meta_title`), `meta_title` (the Meta title, column `head_seo_title`), `seo_title` (the one search engines read), `language`, `active`, `issues` (each a `check` from the list below and the `value` at fault). Plus `count` (entries returned), `counts` per check and `languages` audited.
 
 **Notes**
 - Checks: `meta_title_too_long`, `meta_title_duplicate`, `meta_description_missing`, `meta_description_short` (under 70 characters), `meta_description_long` (over 160), `content_short` (under 150 words), `link_rewrite_duplicate`, `not_indexable` (the page's `indexation` flag is off).
@@ -9901,7 +11296,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code; every language when left out |
 
-**Returns** - `brands`, one entry per brand and language: `id_manufacturer`, `name`, `language`, `active`, `products_count`, `issues` (each a `check` from the list below and the `value` at fault). Plus `total_count`, `counts` per check and `languages` audited.
+**Returns** - `brands`, one entry per brand and language: `id_manufacturer`, `name`, `language`, `active`, `products_count`, `issues` (each a `check` from the list below and the `value` at fault). Plus `count` (entries returned), `counts` per check and `languages` audited.
 
 **Notes**
 - Checks: `meta_title_missing`, `meta_title_too_long` (over 70 characters), `meta_description_missing`, `meta_description_short` (under 70 characters), `meta_description_long` (over 160), `description_missing`, `no_logo`, `inactive_with_products`. The limits are those of `somcp_audit_product_seo`, `somcp_audit_category_seo` and `somcp_audit_cms_seo` (`SomcpTool::META_TITLE_RECOMMENDED`, `SomcpToolAuditProductSeo::DESCRIPTION_MIN`, `SomcpTool::metaDescriptionRecommended()`); the `value` of the three length checks is the text at fault.
@@ -9957,7 +11352,7 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `language` | string | no | ISO code of one of the shop's active languages, refused otherwise; the shop default when left out; given back as `language` in the answer |
 
-**Returns** - `pages`, per page: `id_meta`, `page` (the controller name), `meta_title` (the **Page title**), `meta_description` (the **Meta description**), `meta_keywords` (the **Meta keywords**, PrestaShop 8 only, `null` on 9), `link_rewrite` (the **Rewritten URL**), `url`, `configurable`. Plus `count`, the `language` read, and `addable_pages`: the pages **Add new page** offers in its **Page name** list (`Meta::getPages(true)`: the front controllers of the core and of the modules that have no row yet), each `{"page": "<value>", "label": "<the label of the list>"}` (`<module> - <controller>` for a module page), sorted by `page`, the values `somcp_create_meta_page` takes.
+**Returns** - `pages`, per page: `id_meta`, `page` (the controller name), `meta_title` (the **Page title**), `meta_description` (the **Meta description**), `meta_keywords` (the **Meta keywords**, PrestaShop 8 only, `null` on 9), `link_rewrite` (the **Rewritten URL**), `url`, `configurable`, `language` (the ISO code its texts are in, the same as the answer's, so one item given back to `somcp_update_meta_page` carries it). Plus `count`, the `language` read, and `addable_pages`: the pages **Add new page** offers in its **Page name** list (`Meta::getPages(true)`: the front controllers of the core and of the modules that have no row yet), each `{"page": "<value>", "label": "<the label of the list>"}` (`<module> - <controller>` for a module page), sorted by `page`, the values `somcp_create_meta_page` takes.
 
 **Notes**
 - Read from `meta` and `meta_lang` of the token's shop, as the Traffic & SEO page lists them, in one query, without paging: a shop has a few dozen pages.
@@ -9979,15 +11374,17 @@ What search engines read of the shop: titles, descriptions, URLs and their setti
 |---|---|---|---|
 | `id_meta` | integer | yes | from `somcp_list_meta_pages` |
 | `languages` | array | no | ISO codes being filled, among the shop's active languages, all of them by default; each text below is then given in each of them |
+| `language` | string | no | as `somcp_list_meta_pages` returns it on each item: the language its plain texts are in, filled alone when `languages` is left out, one of `languages` otherwise (`language: not one of languages`); an unknown one: `SomcpTool::languageProblem()`, through `SomcpToolUpdateCmsSeo::withLanguage()` as `somcp_update_cms_category` |
 | `meta_title` | object | no | per ISO code; the form's **Page title**; 128 characters at most (the column); past 70, a search result cuts it, said in `seo_warnings`; an empty text removes it |
 | `meta_description` | object | no | per ISO code; the form's **Meta description**; 255 characters at most (the column), a warning over 160 |
 | `meta_keywords` | object | no | per ISO code; the form's **Meta keywords**, PrestaShop 8 only (on 9 a text is refused, `meta_keywords: not on PrestaShop <version>, which has no Meta keywords field; leave the field out`, and the `null` of the read is ignored); 255 characters at most, an empty text removes them |
 | `link_rewrite` | object | no | per ISO code; the form's **Rewritten URL**; checked as typed with `Validate::isLinkRewrite()` (which follows `PS_ALLOW_ACCENTED_CHARS_URL`), never rewritten; 254 characters at most (`varchar(254)` on PrestaShop 8); required in the shop default language, may be empty in the others; refused if another page of the shop already uses it in that language |
+| `page`, `url`, `configurable` | | no | read only: read by `somcp_list_meta_pages`, taken only as the list gives them (in the item's `language`), so an item can be given back whole; any other value: `<field>: read only` |
 
 **Returns** - `changed`, `id_meta`; when something changed, `changes` (each a `field` named with its language, `meta_title (fr)`, then the `old` and `new` value, as every update tool records them), `seo_warnings` (per ISO code) and `page` (`id_meta`, `page`, and per language changed its `meta_title`, `meta_description`, `meta_keywords` (`null` on PrestaShop 9) and `link_rewrite`, read back from the shop). A call that changes nothing answers `changed: false` with a `reason`.
 
 **Notes**
-- The text fields have the names every SEO tool uses and `somcp_list_meta_pages` returns, but the list gives them flat in one language, with `page`, `url` and `configurable`, which this tool does not take: to write, give each field as one object keyed by ISO code.
+- An item of `somcp_list_meta_pages` given back as it is changes nothing: its plain texts are in its `language`, `page`, `url` and `configurable` are read only.
 - Written through the `Meta` object, after `validateFields()` and `validateFieldsLang()`, with `id_shop_list` set to the shop of the token: `meta_lang` is per shop, and the other shops keep their texts. The texts are taken as the catalogue write tools take them (`languages`, then each text keyed by ISO code, with the same errors); a text equal to what the page holds is left out, and any other field is refused.
 - The pages whose `configurable` is false (the product, category and CMS templates, some module pages) are refused: their texts come from each product, category or page, and the back office does not list them.
 - Errors, every one in the same answer under "Nothing was changed. Correct these and call again:": an `id_meta` that is not a whole number above 0, an unknown page (`id_meta: no page of this shop has the identifier <n> - find it with somcp_list_meta_pages`), a page that is not `configurable` (`id_meta: the page <page> takes its texts from each product, category or CMS page ...`), each reported with any field the tool does not take; a former name is refused with the one to send (`title: renamed meta_title`, `description: renamed meta_description`, `keywords: renamed meta_keywords`, `url_rewrite: renamed link_rewrite`); then the problems of each value.
@@ -10013,6 +11410,7 @@ product, a category or a CMS page (→ their own tools).
 |---|---|---|---|
 | `page` | **Page name** | string | required (`page: required - take one of addable_pages of somcp_list_meta_pages`); one of the values of `Meta::getPages(true)`, given as `addable_pages` by `somcp_list_meta_pages` (`page: not a page that can be added - take one of addable_pages of somcp_list_meta_pages`); a page that already has a row: `page: <page> already has its page - change it with somcp_update_meta_page (id_meta <id>)` |
 | `languages` | | array | as `somcp_update_meta_page` |
+| `language` | | string | as `somcp_update_meta_page`: the language plain texts are in, filled alone when `languages` is left out |
 | `meta_title` | **Page title** | object | per ISO code, the rules of `somcp_update_meta_page` |
 | `meta_description` | **Meta description** | object | per ISO code, the same |
 | `meta_keywords` | **Meta keywords** | object | PrestaShop 8 only (`SomcpToolUpdateMetaPage::hasKeywords()`), the same |

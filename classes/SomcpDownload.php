@@ -82,6 +82,9 @@ class SomcpDownload
         'category_thumbnail' => ['reader' => 'somcp_get_category'],
         'category_thumbnail_image' => ['reader' => 'somcp_get_category'],
         'shop_logo' => ['reader' => 'somcp_get_theme'],
+        'banner_image' => ['reader' => 'somcp_get_banner'],
+        'slide_image' => ['reader' => 'somcp_list_slides'],
+        'reassurance_icon' => ['reader' => 'somcp_list_reassurance_blocks'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
     ];
 
@@ -409,8 +412,8 @@ class SomcpDownload
      * Attached, the file is all the answer gives: an address beside it is what
      * an assistant hands the merchant instead of reading the file. The
      * addresses are only for a file that cannot travel here, and for the
-     * built-in chat, which passes the model the text of an answer and nothing
-     * else.
+     * built-in chat and the official server, which pass on the text of an
+     * answer and nothing else.
      *
      * @param array{bytes:string, name:string, mime:string} $file the type read from the bytes
      * @param array<string, mixed> $context of the tool call
@@ -428,8 +431,12 @@ class SomcpDownload
         $bytes = $file['bytes'];
         $about = ['file' => $file['name'], 'mime_type' => $file['mime'], 'bytes' => strlen($bytes)];
         $label = $kind !== '' ? $kind . ' ' . $id : $file['name'];
+        $tooLarge = strlen($bytes) > self::INLINE_MAX;
 
-        if (strlen($bytes) > self::INLINE_MAX || $chat) {
+        // A caller that passes on the text of an answer and nothing else (the
+        // official server, SomcpPsMcpServer) gets the address an assistant
+        // fetches, as a file too large to attach does.
+        if ($tooLarge || $chat || ($context['text_only'] ?? false) === true) {
             $page = null;
             if ($kind !== '') {
                 $link = self::link($kind, $id, $idEmployee, Somcp::currentShopId());
@@ -457,8 +464,9 @@ class SomcpDownload
                 'page' => $page,
                 'then' => $chat
                     ? 'Give the merchant ' . ($page !== null ? 'the page, which opens the file in their own signed-in back office only.' : 'url, which opens the file until expires_at.')
-                    : 'The file is too large to hand over here. Fetch it yourself from url when you can make an HTTP'
-                        . ' request; give the merchant ' . ($page !== null ? 'the page' : 'url') . ' only when you cannot.',
+                    : ($tooLarge ? 'The file is too large to hand over here.' : 'The file cannot be attached here.')
+                        . ' Fetch it yourself from url when you can make an HTTP request; give the merchant '
+                        . ($page !== null ? 'the page' : 'url') . ' only when you cannot.',
             ]);
         }
 
@@ -680,6 +688,42 @@ class SomcpDownload
                 $path = _PS_IMG_DIR_ . $file;
                 $name = $file;
                 break;
+            case 'banner_image':
+                // The id is a language of the installation, the file the
+                // name the Banner module stored for it on this shop.
+                if (!in_array($number, array_map('intval', Language::getIDs(false)), true)) {
+                    return null;
+                }
+                $file = self::bannerImage($idShop ?? Somcp::currentShopId(), $number);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                break;
+            case 'slide_image':
+                // The slide and the language of its picture, 3-1: the Image
+                // slider keeps one file per language of a slide.
+                if (preg_match('/^([0-9]+)-([0-9]+)$/', $id, $match) !== 1) {
+                    return null;
+                }
+                $number = (int) $match[1];
+                $file = self::slideImage($number, (int) $match[2]);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                $shopTable = 'homeslider';
+                $shopKey = 'id_homeslider_slides';
+                break;
+            case 'reassurance_icon':
+                // The blocks of the Customer Reassurance module have no shop:
+                // every shop of the installation shows the same.
+                $file = self::reassuranceIcon($number);
+                if ($file === null) {
+                    return null;
+                }
+                $path = $file;
+                break;
             case 'translation_export':
                 // The name the module made when it kept the pack (keepExport()),
                 // checked before it becomes a path.
@@ -710,6 +754,91 @@ class SomcpDownload
         }
 
         return ['path' => $path, 'name' => $name];
+    }
+
+    /**
+     * The picture of the Banner module (ps_banner) in one language for a
+     * shop, or null when that language has none or the file is missing.
+     * Here rather than in somcp_get_banner, since the file behind a
+     * banner_image reference is found from it when the tool is not loaded.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return string|null
+     */
+    public static function bannerImage(int $idShop, int $idLang): ?string
+    {
+        $value = Configuration::get('BANNER_IMG', $idLang, (int) Shop::getGroupFromShop($idShop), $idShop);
+        // basename() keeps a stored value inside the module's img/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'ps_banner/img/' . $file;
+
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * The picture of a slide of the Image slider module (ps_imageslider) in
+     * one language, or null when that language has none, the file is missing
+     * or the module is not installed. Here rather than in somcp_list_slides,
+     * since the file behind a slide_image reference is found from it when the
+     * tool is not loaded.
+     *
+     * @param int $idSlide
+     * @param int $idLang
+     *
+     * @return string|null
+     */
+    public static function slideImage(int $idSlide, int $idLang): ?string
+    {
+        // Without the module its tables may not exist.
+        if ($idSlide <= 0 || $idLang <= 0 || !Module::isInstalled('ps_imageslider')) {
+            return null;
+        }
+        $value = Db::getInstance()->getValue(
+            'SELECT `image` FROM `' . _DB_PREFIX_ . 'homeslider_slides_lang` WHERE `id_homeslider_slides` = ' . $idSlide . ' AND `id_lang` = ' . $idLang
+        );
+        // basename() keeps a stored value inside the module's images/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'ps_imageslider/images/' . $file;
+
+        return is_file($path) ? $path : null;
+    }
+
+    /**
+     * The picture uploaded for a block of the Customer Reassurance module
+     * (blockreassurance), or null when the block has none, the file is
+     * missing or the module is not installed. Here rather than in
+     * somcp_list_reassurance_blocks, since the file behind a reassurance_icon
+     * reference is found from it when the tool is not loaded.
+     *
+     * @param int $idBlock
+     *
+     * @return string|null
+     */
+    public static function reassuranceIcon(int $idBlock): ?string
+    {
+        // Without the module its tables may not exist.
+        if ($idBlock <= 0 || !Module::isInstalled('blockreassurance')) {
+            return null;
+        }
+        $value = Db::getInstance()->getValue(
+            'SELECT `custom_icon` FROM `' . _DB_PREFIX_ . 'psreassurance` WHERE `id_psreassurance` = ' . $idBlock
+        );
+        // basename() keeps a stored value inside the module's img_perso/ folder.
+        $file = is_string($value) ? basename($value) : '';
+        if ($file === '' || $file === '.' || $file === '..') {
+            return null;
+        }
+        $path = _PS_MODULE_DIR_ . 'blockreassurance/views/img/img_perso/' . $file;
+
+        return is_file($path) ? $path : null;
     }
 
     /**

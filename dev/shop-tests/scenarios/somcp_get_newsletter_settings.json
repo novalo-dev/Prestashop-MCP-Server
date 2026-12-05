@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the settings in the shop default: every key answered (the demo values differ between versions, so only their presence is checked)", "arguments": {}, "expect": "ok", "contains": ["\"language\": \"en\"", "\"module_active\"", "\"verification_email\"", "\"confirmation_email\"", "\"voucher_code\"", "\"voucher_exists\"", "\"conditions\""]},
+    {"why": "a language the shop does not have is refused, naming the field, and nothing is read", "arguments": {"language": "zz"}, "expect": "error", "contains": ["Nothing was read.", "language: not one of the shop's languages"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"lang": "en"}, "expect": "error", "contains": ["Nothing was read.", "- lang: not a field of this tool"]}
+  ]
+}

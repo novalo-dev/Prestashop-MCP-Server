@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the Text block is required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "text: required"]},
+    {"why": "a script in the text is refused, and nothing is written", "arguments": {"languages": ["en"], "text": {"en": "<script>x</script>"}}, "expect": "error", "contains": ["Nothing was changed.", "text"]},
+    {"why": "the shop default language is never left empty, as the module's Please fill out all fields", "arguments": {"languages": ["en"], "text": {"en": ""}}, "expect": "error", "contains": ["Nothing was changed.", "text: required in the default language en"]},
+    {"why": "a worked-out field of the read that differs is refused", "arguments": {"languages": ["en"], "text": "a", "id_info": 2}, "expect": "error", "contains": ["Nothing was changed.", "id_info: not changed by this tool"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"languages": ["en"], "text": "a", "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
+  ]
+}

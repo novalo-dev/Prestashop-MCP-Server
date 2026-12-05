@@ -163,67 +163,71 @@ class SomcpToolCreateStore extends SomcpToolCreateSupplier
             return SomcpTool::refused('created', $errors);
         }
 
-        $store = new Store();
-        $languages = $plan['languages'];
-        $values = array_diff_key($plan, ['languages' => true, 'texts' => true, 'hours' => true, 'image' => true]);
-        foreach (['address2', 'note'] as $field) {
-            // Left out, it is empty in every language, as the form leaves it.
-            $plan['texts'][$field] = $plan['texts'][$field] ?? [];
-        }
-        $hours = $plan['hours'] ?? [];
-        $encoded = [];
-        foreach ($languages['all'] as $idLang) {
-            $week = $hours[$idLang] ?? ($hours[$languages['fallback']] ?? self::week([]));
-            $encoded[$idLang] = (string) json_encode($week);
-        }
-        self::fill($store, $values + self::completeTexts($plan['texts'], $languages) + ['hours' => $encoded]);
-        // The shop of the token only, never the context's list, as
-        // somcp_create_contact does.
-        $store->id_shop_list = [$idShop];
-
-        try {
-            $done = (bool) $store->add();
-            $failure = $done ? '' : 'PrestaShop refused to save it';
-        } catch (Throwable $e) {
-            $done = false;
-            $failure = $e->getMessage();
-        }
-        if (!$done) {
-            SomcpLogger::log('store_create_failed', SomcpLogger::OUTCOME_FAILURE, Tools::substr($failure, 0, 500), '', $idEmployee);
-
-            return SomcpTool::text('The store could not be created: ' . $failure . '.', true);
-        }
-        $idStore = (int) $store->id;
-
-        // The picture needs the id_store for its name, so it comes after the
-        // row; one the shop refuses takes the store away again, so a failed
-        // call leaves nothing to clean up.
-        if (isset($plan['image'])) {
-            $image = self::storePicture($idStore, $plan['image']);
-            if (!empty($image['refused'])) {
-                $store->delete();
-                SomcpLogger::log('store_create_failed', SomcpLogger::OUTCOME_FAILURE, 'the picture: ' . $image['refused'], '', $idEmployee);
-
-                return SomcpTool::text('The store could not be created: the picture ' . $image['refused'] . '.', true);
+        // Written as the account behind the token: a picture it deposited is
+        // only found for the employee who deposited it.
+        return self::asEmployee($idEmployee, static function () use ($plan, $idShop, $idEmployee): array {
+            $store = new Store();
+            $languages = $plan['languages'];
+            $values = array_diff_key($plan, ['languages' => true, 'texts' => true, 'hours' => true, 'image' => true]);
+            foreach (['address2', 'note'] as $field) {
+                // Left out, it is empty in every language, as the form leaves it.
+                $plan['texts'][$field] = $plan['texts'][$field] ?? [];
             }
-        }
-        // The identifier only: the rest is an address.
-        SomcpLogger::log('store_created', SomcpLogger::OUTCOME_SUCCESS, 'store ' . $idStore
-            . (isset($plan['image']) ? ' with its picture' : ''), '', $idEmployee);
+            $hours = $plan['hours'] ?? [];
+            $encoded = [];
+            foreach ($languages['all'] as $idLang) {
+                $week = $hours[$idLang] ?? ($hours[$languages['fallback']] ?? self::week([]));
+                $encoded[$idLang] = (string) json_encode($week);
+            }
+            self::fill($store, $values + self::completeTexts($plan['texts'], $languages) + ['hours' => $encoded]);
+            // The shop of the token only, never the context's list, as
+            // somcp_create_contact does.
+            $store->id_shop_list = [$idShop];
 
-        $idLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
-        $result = [
-            'created' => true,
-            // Read back rather than echoed: what the assistant shows is what
-            // the shop stored.
-            'store' => SomcpToolListStores::read($idStore, $idLang, $idShop),
-            'language' => (string) Language::getIsoById($idLang),
-        ];
-        if (Shop::isFeatureActive() && count(Shop::getShops(false, null, true)) > 1) {
-            $result['warning'] = 'The store was created for this shop only.';
-        }
+            try {
+                $done = (bool) $store->add();
+                $failure = $done ? '' : 'PrestaShop refused to save it';
+            } catch (Throwable $e) {
+                $done = false;
+                $failure = $e->getMessage();
+            }
+            if (!$done) {
+                SomcpLogger::log('store_create_failed', SomcpLogger::OUTCOME_FAILURE, Tools::substr($failure, 0, 500), '', $idEmployee);
 
-        return SomcpTool::json($result);
+                return SomcpTool::text('The store could not be created: ' . $failure . '.', true);
+            }
+            $idStore = (int) $store->id;
+
+            // The picture needs the id_store for its name, so it comes after the
+            // row; one the shop refuses takes the store away again, so a failed
+            // call leaves nothing to clean up.
+            if (isset($plan['image'])) {
+                $image = self::storePicture($idStore, $plan['image']);
+                if (!empty($image['refused'])) {
+                    $store->delete();
+                    SomcpLogger::log('store_create_failed', SomcpLogger::OUTCOME_FAILURE, 'the picture: ' . $image['refused'], '', $idEmployee);
+
+                    return SomcpTool::text('The store could not be created: the picture ' . $image['refused'] . '.', true);
+                }
+            }
+            // The identifier only: the rest is an address.
+            SomcpLogger::log('store_created', SomcpLogger::OUTCOME_SUCCESS, 'store ' . $idStore
+                . (isset($plan['image']) ? ' with its picture' : ''), '', $idEmployee);
+
+            $idLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+            $result = [
+                'created' => true,
+                // Read back rather than echoed: what the assistant shows is what
+                // the shop stored.
+                'store' => SomcpToolListStores::read($idStore, $idLang, $idShop),
+                'language' => (string) Language::getIsoById($idLang),
+            ];
+            if (Shop::isFeatureActive() && count(Shop::getShops(false, null, true)) > 1) {
+                $result['warning'] = 'The store was created for this shop only.';
+            }
+
+            return SomcpTool::json($result);
+        });
     }
 
     /**

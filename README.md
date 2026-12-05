@@ -28,7 +28,7 @@ Free and open source - PrestaShop 8.0 to 9.x - English, French, Spanish, German
 
 </div>
 
-https://github.com/user-attachments/assets/3ed9d7ce-a317-4ec7-bf12-03241dd6544f
+https://github.com/user-attachments/assets/2ba1cb2f-3f8d-4e60-a617-c4fbdbe8dbc3
 
 Ask your AI assistant to find an order, change a status, check your stock or
 audit a product page, and it does it in your back office - with the rights of
@@ -40,13 +40,20 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
-**Compact mode comes to O'So MCP Server.** Inspired by the MCP servers of
-[Cloudflare](https://blog.cloudflare.com/code-mode-mcp/) and
-[Azure](https://learn.microsoft.com/azure/developer/azure-mcp-server/concepts),
-which put thousands of operations within an assistant's reach without listing
-them all: connected assistants receive six tools instead of the whole list,
-search the one they need, then run it - with the same permissions and the same
-checks. [Compact mode](#compact-mode).
+**Tools and prompts declared with PHP attributes.** O'So MCP Server now reads
+the tools and prompts a module declares with the `#[PsMcpTool]` and
+`#[PsMcpPrompt]` PHP attributes, on PrestaShop 8 as on 9, with no change to the
+module, once **Find compatible modules** has found it. They keep the rights,
+switches and consent of every other tool, and do all the hook does: files in
+and out, titles in the merchant's language, the shop and employee of the call.
+[Tools of other modules](#tools-of-other-modules).
+
+**Compatible with PrestaShop's MCP server.** With the official MCP server of
+PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
+Server are reached through it too: six tools, the compact list, that search and
+run all the others, and its prompts, as the back office account chosen in the
+settings.
+[With PrestaShop's MCP server](#with-prestashops-mcp-server).
 
 ---
 
@@ -125,8 +132,8 @@ to it and works with [the shop's tools](#tools).
 
 ### Connect an assistant
 
-1. In the **Access and security** tab, turn on **Consent page** - it is off
-   unless you are connecting an assistant.
+1. In **Connected assistants > Settings**, turn on **Consent page** - it is
+   off unless you are connecting an assistant.
 2. Copy **the address to give to your assistant** - it looks like
    `https://your-shop.example/module/somcp/mcp` - and paste it into Claude,
    ChatGPT or another assistant
@@ -207,6 +214,63 @@ keeps the list of tools**, five minutes by default); the others, ChatGPT among
 them today, keep theirs until you refresh their tools in their own settings.
 The built-in assistant is not concerned: it already searches its tools itself.
 
+### Tools of other modules
+
+Another module can add its own tools. They carry its name, such as
+`mymodule-get_tracking`, and go through the same permissions, switches and
+checks as the others.
+
+- **Through the hook** of O'So MCP Server.
+- **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
+  PrestaShop's own MCP server reads them, and published as they are.
+
+Either way, a module is only read once **Find compatible modules** (Tools and
+prompts > Settings) has found it: the shop is never searched on its own.
+Search again after installing or updating such a module; the diagnostic names
+any module waiting for a search. A module is left out on a version of
+PrestaShop its `ps_versions_compliancy` does not cover, and one using the PHP
+attributes below PrestaShop 8.2, the first version PrestaShop's MCP server
+installs on.
+
+Each module that publishes tools or prompts has a card on the Tools and prompts
+page: how many it publishes, a button that opens their list in a window, and a
+switch that holds them all back at once. Both follow the same rules
+([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
+needs the right the module names for it, such as **Orders › edit**; when it
+names none, **Module Manager › view** for a tool marked read-only, **Module
+Manager › edit** for any other. A tool that asks for no permission of its own
+sits in **Module tools - read** or **Module tools - changes**: two groups you
+switch off like the others, and two lines of the consent page.
+
+### With PrestaShop's MCP server
+
+The official MCP server of PrestaShop (`ps_mcp_server`) lists the tools of the
+modules it finds. O'So MCP Server gives it six, the compact list whatever the
+setting of this module: `somcp_ping`, `somcp_upload_file`,
+`somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool` and
+`somcp_run_write_tool`, named there `somcp-somcp_ping` and so on. The search
+and the two runners reach every other tool, so what that server keeps never
+goes stale when a tool or a switch changes here. It is given the prompts of
+this module too, under the same names as here (`somcp-order-lookup`...): each
+starts by telling the assistant how to reach its tools through the runners.
+
+- **One account.** That server signs in users of its own, who need not be
+  employees. The tools act as the back office account chosen in **Connected
+  assistants > Settings > Account for PrestaShop's MCP server**, the first
+  account of the shop until another is chosen, with its permissions. **None**
+  refuses them all.
+- **The same switches.** A tool or a prompt switched off here for connected
+  assistants is refused there too, and so is a prompt whose tools the account
+  may not use. The line of O'So MCP Server in that module switches them all on
+  or off at once, and its viewer role only runs the five read-only tools.
+- **Files by address.** That server passes text only: a file comes as an
+  address the assistant fetches within 15 minutes, never attached. A step that
+  asks you to fill in a form is not available there.
+- **In any order.** That server registers the module when it is installed,
+  enabled or updated after it, and finds it on its first discovery when it
+  comes second. If O'So MCP Server is missing from its list, **Developer
+  options** of that module runs the discovery again.
+
 ---
 
 ## 2. The chat built into your back office
@@ -283,15 +347,24 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   OAuth 2.1, and every connection can be withdrawn in one click from the
   module.
 - **A connection takes your password and a code by e-mail**, on a page that
-  stays closed - the shop's "page not found" - until you open it in **Access
-  and security > Consent page**.
+  stays closed - the shop's "page not found" - until you open it in **Connected
+  assistants > Settings > Consent page**.
 - **You choose what is offered.** Each tool and prompt, or a whole group of
   them such as **Orders - changes**, can be switched off for connected
   assistants, for the built-in assistant, or both. A group switched off also
   holds back the tools a later update adds to it. Changes are
-  flagged as such, which assistants use to ask you before making them.
+  flagged as such, which assistants use to ask you before making them. A tool
+  of another module that asks for no permission of its own sits in **Module
+  tools - read** or **Module tools - changes**, which you can switch off too.
 - **Every refusal is logged**, in a security log that never contains a token
   or a secret.
+- **One outside call of its own, and you can stop it.** Once a day, while an
+  administrator has its settings open, the module asks `api1.novalo.fr` for
+  its latest version and the lists its pages show, such as its contributors.
+  novalo.fr then sees the shop's IP address and what the module sends with
+  every call it makes: its version, the shop's name and the versions of
+  PrestaShop and PHP. Nothing about customers or orders. **Help and updates >
+  Check for new versions: No** stops it.
 - **Tested before every release.** Each version is installed and run on more
   than 30 PrestaShop versions (more than 70 PrestaShop and PHP combinations),
   attacked by more than 35 security tests on a live shop and driven through the
@@ -501,6 +574,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_localization_settings` | ✎ Change the localization settings | Localization › edit |
 | `somcp_import_localization_pack` | ✎ Import a localization pack | Localization › edit |
 | `somcp_get_general_settings` | ● Read the general settings | General › view |
+| `somcp_list_shops` | ● List shops | Multistore › view |
 | `somcp_update_general_settings` | ✎ Change the general settings | General › edit |
 | `somcp_get_maintenance_settings` | ● Read the maintenance settings | Maintenance › view |
 | `somcp_update_maintenance_settings` | ✎ Change the maintenance settings | Maintenance › edit |
@@ -562,6 +636,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_cms_category` | ● Read a CMS page category | Pages › view |
 | `somcp_create_cms_category` | ✎ Create a CMS page category | Pages › add |
 | `somcp_update_cms_category` | ✎ Update a CMS page category | Pages › edit |
+| `somcp_delete_cms_category` | ✎ Delete a CMS page category | Pages › delete |
 
 ### 🧩 Modules
 
@@ -581,9 +656,54 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_list_menu_links` | ● List main menu entries | Module Manager › view |
 | `somcp_add_menu_link` | ✎ Add a main menu entry | Module Manager › edit |
 | `somcp_update_menu_link` | ✎ Change a main menu custom link | Module Manager › edit |
+| `somcp_list_link_blocks` | ● List the link blocks | Link List › view |
+| `somcp_create_link_block` | ✎ Add a link block | Link List › add |
+| `somcp_update_link_block` | ✎ Change a link block | Link List › edit |
+| `somcp_move_link_block` | ✎ Move a link block | Link List › edit |
+| `somcp_delete_link_block` | ✎ Delete a link block | Link List › delete |
+| `somcp_get_banner` | ● Get the home page banner | Module Manager › view |
+| `somcp_update_banner` | ✎ Change the home page banner | Module Manager › edit |
+| `somcp_list_slides` | ● List the home page slides | Module Manager › view |
+| `somcp_create_slide` | ✎ Add a home page slide | Module Manager › edit |
+| `somcp_update_slide` | ✎ Change a home page slide | Module Manager › edit |
+| `somcp_update_slider_settings` | ✎ Change the home page slider settings | Module Manager › edit |
+| `somcp_set_slide_active` | ✎ Enable or disable a home page slide | Module Manager › edit |
+| `somcp_delete_slide` | ✎ Delete a home page slide | Module Manager › delete |
+| `somcp_move_slide` | ✎ Move a home page slide | Module Manager › edit |
+| `somcp_get_custom_text` | ● Get the custom text block | Module Manager › view |
+| `somcp_update_custom_text` | ✎ Change the custom text block | Module Manager › edit |
+| `somcp_get_social_links` | ● Get the social media links | Module Manager › view |
+| `somcp_update_social_links` | ✎ Change the social media links | Module Manager › edit |
+| `somcp_list_reassurance_blocks` | ● List the reassurance blocks | Module Manager › view |
+| `somcp_update_reassurance_settings` | ✎ Change the reassurance display | Module Manager › edit |
+| `somcp_set_reassurance_block_active` | ✎ Show or hide a reassurance block | Module Manager › edit |
+| `somcp_delete_reassurance_block` | ✎ Delete a reassurance block | Module Manager › delete |
+| `somcp_move_reassurance_block` | ✎ Move a reassurance block | Module Manager › edit |
+| `somcp_create_reassurance_block` | ✎ Add a reassurance block | Module Manager › edit |
+| `somcp_update_reassurance_block` | ✎ Change a reassurance block | Module Manager › edit |
+| `somcp_get_featured_products_block` | ● Get the featured products block | Module Manager › view |
+| `somcp_update_featured_products_block` | ✎ Change the featured products block | Module Manager › edit |
+| `somcp_get_new_products_block` | ● Get the new products block | Module Manager › view |
+| `somcp_update_new_products_block` | ✎ Change the new products block | Module Manager › edit |
+| `somcp_get_top_sellers_block` | ● Get the top-sellers block | Module Manager › view |
+| `somcp_update_top_sellers_block` | ✎ Change the top-sellers block | Module Manager › edit |
+| `somcp_get_specials_block` | ● Get the specials block | Module Manager › view |
+| `somcp_update_specials_block` | ✎ Change the specials block | Module Manager › edit |
+| `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
+| `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
+| `somcp_list_module_positions` | ● List module positions | Positions › view |
+| `somcp_move_module_position` | ✎ Move a module in a hook | Positions › edit |
+| `somcp_hook_module` | ✎ Hook a module | Positions › add |
+| `somcp_unhook_module` | ✎ Unhook a module | Positions › delete |
+| `somcp_update_module_exceptions` | ✎ Change the pages a module is hidden on | Positions › add |
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |
+| `somcp_create_child_theme` | ✎ Create a child theme | Theme & Logo › add |
+| `somcp_use_theme` | ✎ Use a theme | Theme & Logo › edit |
+| `somcp_get_theme_css` | ● Read the stylesheet of a child theme | Theme & Logo › view |
+| `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme` | ✎ Delete a child theme | Theme & Logo › delete |
 
 ### ⚙️ System
 
@@ -660,7 +780,9 @@ that found it.
 changing an order status, checking stock, auditing SEO or getting recommended by
 AI assistants; each one is described in [docs/TOOLS.md](docs/TOOLS.md). The
 built-in assistant offers them too, each with its icon: those of
-the page you are on first, and all of them from the **+** of its field.
+the page you are on first, and all of them from the **+** of its field. A
+prompt that needs details, such as a period, opens its fields above the
+message before it is sent.
 
 ---
 
@@ -680,14 +802,17 @@ the page you are on first, and all of them from the **+** of its field.
 
 How the module works (OAuth, MCP, multistore), how to install it from the
 sources, how to publish tools from your own module, how to contribute and where
-help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md).
+help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md). Tools already declared with
+PHP attributes need nothing more: see
+[docs/EXTENDING.md](docs/EXTENDING.md#tools-and-prompts-declared-with-php-attributes).
 
 ## Contributors
 
 Everyone who helped build the module, the top contributor in the middle. The
 names and the counts are read from GitHub each time this page is shown, so
 they are always up to date. The settings page of the module shows the same
-list, read from GitHub, under **Help and updates > Meet our contributors**.
+list, which it reads once a day from novalo.fr, under **Help and updates >
+Meet our contributors**.
 
 <div align="center">
 <table>

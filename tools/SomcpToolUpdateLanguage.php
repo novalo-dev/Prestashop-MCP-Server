@@ -242,7 +242,7 @@ class SomcpToolUpdateLanguage
             }
             $errors[] = $field . ': worked out by the shop';
         }
-        if ($errors !== [] || $stored === null || $row === null) {
+        if ($errors !== [] || $stored === null) {
             return SomcpTool::refused('changed', $errors);
         }
 
@@ -255,7 +255,11 @@ class SomcpToolUpdateLanguage
             ]);
         }
 
-        return self::apply($idShop, $idLang, $idEmployee, $default, $row, $set, $changes, ['flag' => $flag, 'no_picture' => $noPicture]);
+        // The pictures are fetched as the account behind the token: a file it
+        // deposited is only found for the employee who deposited it.
+        return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($idShop, $idLang, $idEmployee, $default, $row, $set, $changes, $flag, $noPicture): array {
+            return self::apply($idShop, $idLang, $idEmployee, $default, $row, $set, $changes, ['flag' => $flag, 'no_picture' => $noPicture]);
+        });
     }
 
     /**

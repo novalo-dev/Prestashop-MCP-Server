@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the picture is required, and nothing is created", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "- image: required"]},
+    {"why": "a title with tags is refused, naming the field and its language", "arguments": {"image": {"url": "https://example.com/a.png"}, "title": {"en": "<script>x</script>"}}, "expect": "error", "contains": ["Nothing was created.", "title (en): plain text, no tags"]},
+    {"why": "a target URL the module does not take is refused, naming the field and its language", "arguments": {"image": {"url": "https://example.com/a.png"}, "url": {"en": "{not an address}"}}, "expect": "error", "contains": ["Nothing was created.", "url (en): not an address the module takes"]},
+    {"why": "the position is the shop's to give, and nothing is created", "arguments": {"image": {"url": "https://example.com/a.png"}, "position": 1}, "expect": "error", "contains": ["Nothing was created.", "- position: not taken when adding a slide - the shop gives it"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"image": {"url": "https://example.com/a.png"}, "x": 1}, "expect": "error", "contains": ["Nothing was created.", "- x: not a field of this tool"]}
+  ]
+}

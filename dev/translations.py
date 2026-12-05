@@ -41,6 +41,10 @@ T = {
  "Le journal a été vidé.",
  "El registro se ha vaciado.",
  "Das Protokoll wurde geleert."),
+"Connections ended, as their application or their employee is no longer allowed: %count%.": (
+ "Connexions terminées, car leur application ou leur employé n'est plus autorisé : %count%.",
+ "Conexiones terminadas, porque su aplicación o su empleado ya no está permitido: %count%.",
+ "Beendete Verbindungen, da ihre Anwendung oder ihr Mitarbeiter nicht mehr erlaubt ist: %count%."),
 "Settings saved.": (
  "Réglages enregistrés.",
  "Ajustes guardados.",
@@ -101,10 +105,10 @@ T = {
  "La page où un employé se connecte et autorise un nouvel assistant. Activez-la le temps d'en connecter un, puis désactivez-la : les assistants déjà connectés continuent de fonctionner, et tant qu'elle est désactivée, un lien que quelqu'un vous envoie ne mène nulle part.",
  "La página en la que un empleado inicia sesión y autoriza a un nuevo asistente. Actívela mientras conecta uno y desactívela después: los asistentes ya conectados siguen funcionando y, mientras esté desactivada, un enlace que alguien le envíe no lleva a ninguna parte.",
  "Die Seite, auf der sich ein Mitarbeiter anmeldet und einen neuen Assistenten freigibt. Schalten Sie sie ein, während Sie einen verbinden, und danach wieder aus: Bereits verbundene Assistenten funktionieren weiter, und solange sie aus ist, führt ein Link, den Ihnen jemand schickt, ins Leere."),
-"Switched off: no new assistant can be connected, and this address is the shop's \"page not found\". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.": (
- "Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Accès et sécurité le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.",
- "Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Acceso y seguridad mientras conecta uno. Los asistentes ya conectados siguen funcionando.",
- "Ausgeschaltet: Es kann kein neuer Assistent verbunden werden, und diese Adresse zeigt die Seite „nicht gefunden“ des Shops. Schalten Sie die Freigabeseite unter Zugang und Sicherheit ein, während Sie einen verbinden. Bereits verbundene Assistenten funktionieren weiter."),
+"Switched off: no new assistant can be connected, and this address is the shop's \"page not found\". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.": (
+ "Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Assistants connectés le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.",
+ "Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Asistentes conectados mientras conecta uno. Los asistentes ya conectados siguen funcionando.",
+ "Ausgeschaltet: Es kann kein neuer Assistent verbunden werden, und diese Adresse zeigt die Seite „nicht gefunden“ des Shops. Schalten Sie die Freigabeseite unter Verbundene Assistenten ein, während Sie einen verbinden. Bereits verbundene Assistenten funktionieren weiter."),
 "Your code to connect an assistant": (
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",
@@ -461,7 +465,7 @@ T = {
  "Cette boutique est en maintenance. Les assistants se connectent et fonctionnent quand même : l'adresse MCP est la vôtre, pas celle de vos visiteurs. Désactivez le serveur MCP ci-dessus si vous voulez le fermer aussi.",
  "Esta tienda está en mantenimiento. Los asistentes se conectan y funcionan igualmente: la dirección MCP es suya, no de sus visitantes. Desactive el servidor MCP arriba si quiere cerrarlo también.",
  "Dieser Shop ist im Wartungsmodus. Assistenten verbinden sich und arbeiten weiterhin: Die MCP-Adresse gehört Ihnen, nicht Ihren Besuchern. Schalten Sie den MCP-Server oben ab, wenn Sie ihn ebenfalls schließen möchten."),
-"Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.": (
+"Checks one shop the way an assistant would: it calls that shop's own addresses from the outside and reports what comes back.": (
  "Contrôle une boutique comme le ferait un assistant : les adresses propres à cette boutique sont appelées depuis l'extérieur et le résultat est affiché.",
  "Comprueba una tienda como lo haría un asistente: llama a las direcciones propias de esa tienda desde fuera y muestra lo que responden.",
  "Prüft einen Shop so, wie es ein Assistent tun würde: Die eigenen Adressen dieses Shops werden von außen aufgerufen und das Ergebnis wird angezeigt."),
@@ -525,10 +529,10 @@ T = {
  "Tous les employés",
  "Cualquier empleado",
  "Alle Mitarbeiter"),
-"An assistant never gets more rights than the employee who connected it.": (
- "Un assistant n'obtient jamais plus de droits que l'employé qui l'a connecté.",
- "Un asistente nunca obtiene más permisos que el empleado que lo conectó.",
- "Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat."),
+"An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.": (
+ "Un assistant n'obtient jamais plus de droits que l'employé qui l'a connecté. Exclure un profil met fin aux connexions faites par ses employés.",
+ "Un asistente nunca obtiene más permisos que el empleado que lo conectó. Excluir un perfil pone fin a las conexiones que hicieron sus empleados.",
+ "Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat. Wird ein Profil ausgeschlossen, enden die Verbindungen seiner Mitarbeiter."),
 "OAuth 2.1": (
  "OAuth 2.1",
  "OAuth 2.1",
@@ -593,10 +597,10 @@ T = {
  "N'autoriser que ces adresses de retour",
  "Permitir solo estas direcciones de retorno",
  "Nur diese Rückleitungsadressen zulassen"),
-"Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.": (
- "Saisissez un nom de domaine, par exemple claude.ai, puis appuyez sur Entrée. Seuls ces domaines peuvent recevoir une connexion, et une liste vide les refuse tous. Les assistants de bureau et les agents de code passent par votre propre ordinateur et sont toujours autorisés ; un n8n auto-hébergé demande d'ajouter son propre nom de domaine.",
- "Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.",
- "Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden."),
+"Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.": (
+ "Saisissez un nom de domaine, par exemple claude.ai, puis appuyez sur Entrée. Seuls ces domaines peuvent recevoir une connexion, et une liste vide les refuse tous. Retirer un domaine met fin aux connexions des applications qui l'utilisent. Les assistants de bureau et les agents de code passent par votre propre ordinateur et sont toujours autorisés ; un n8n auto-hébergé demande d'ajouter son propre nom de domaine.",
+ "Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Quitar un dominio pone fin a las conexiones de las aplicaciones que lo usan. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.",
+ "Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Wird ein Host entfernt, enden die Verbindungen der Anwendungen, die ihn nutzen. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden."),
 "After the update, reconnect your assistants so that their access includes the new permissions.": (
  "Après la mise à jour, reconnectez vos assistants pour que leur accès inclue les nouvelles permissions.",
  "Después de la actualización, vuelva a conectar sus asistentes para que su acceso incluya los nuevos permisos.",
@@ -694,10 +698,10 @@ T = {
  "Outils disponibles",
  "Herramientas disponibles",
  "Verfügbare Werkzeuge"),
-"What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.": (
- "Ce qu'un assistant peut demander à cette boutique, regroupé selon l'autorisation qu'un assistant reçoit pour cela. Choisissez, pour un groupe entier ou pour chaque outil, s'il est proposé aux assistants connectés en MCP, à l'assistant intégré, ou aux deux. Un groupe désactivé retient tous ses outils, y compris ceux qu'une mise à jour ajoutera, et le réactiver rend à chaque outil son propre interrupteur. Un outil désactivé dans une colonne n'y est proposé à personne, quels que soient les droits de son compte. Les outils publiés par un autre module portent le nom de ce module devant le leur.",
- "Lo que un asistente puede pedir a esta tienda, agrupado según el permiso que recibe un asistente para ello. Elija, para un grupo entero o para cada herramienta, si se ofrece a los asistentes conectados por MCP, al asistente integrado o a ambos. Un grupo desactivado retiene todas sus herramientas, incluidas las que añada una actualización, y volver a activarlo devuelve a cada herramienta su propio interruptor. Una herramienta desactivada en una columna no se ofrece allí a nadie, sean cuales sean los permisos de su cuenta. Las herramientas publicadas por otro módulo llevan delante el nombre de ese módulo.",
- "Was ein Assistent von diesem Shop verlangen darf, gruppiert nach der Berechtigung, die ein Assistent dafür erhält. Wählen Sie für eine ganze Gruppe oder für jedes Werkzeug, ob es den über MCP verbundenen Assistenten, dem integrierten Assistenten oder beiden angeboten wird. Eine ausgeschaltete Gruppe hält alle ihre Werkzeuge zurück, auch die, die ein Update später hinzufügt, und das erneute Einschalten gibt jedem Werkzeug seinen eigenen Schalter zurück. Ein in einer Spalte ausgeschaltetes Werkzeug wird dort niemandem angeboten, unabhängig von den Rechten seines Kontos. Werkzeuge anderer Module tragen deren Modulnamen vor dem eigenen."),
+"What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.": (
+ "Ce qu'un assistant peut demander à cette boutique, regroupé selon l'autorisation qu'un assistant reçoit pour cela. Choisissez, pour un groupe entier ou pour chaque outil, s'il est proposé aux assistants connectés en MCP, à l'assistant intégré, ou aux deux. Un groupe désactivé retient tous ses outils, y compris ceux qu'une mise à jour ajoutera, et le réactiver rend à chaque outil son propre interrupteur. Un outil désactivé dans une colonne n'y est proposé à personne, quels que soient les droits de son compte. Les outils publiés par un autre module portent le nom de ce module devant le leur. Chaque module qui publie des outils a sa carte : l'interrupteur d'un autre module retient tous ses outils d'un coup, dans les deux colonnes, et Gérer les outils n'affiche que ses lignes.",
+ "Lo que un asistente puede pedir a esta tienda, agrupado según el permiso que recibe un asistente para ello. Elija, para un grupo entero o para cada herramienta, si se ofrece a los asistentes conectados por MCP, al asistente integrado o a ambos. Un grupo desactivado retiene todas sus herramientas, incluidas las que añada una actualización, y volver a activarlo devuelve a cada herramienta su propio interruptor. Una herramienta desactivada en una columna no se ofrece allí a nadie, sean cuales sean los permisos de su cuenta. Las herramientas publicadas por otro módulo llevan delante el nombre de ese módulo. Cada módulo que publica herramientas tiene su tarjeta: el interruptor de otro módulo retiene todas sus herramientas a la vez, en las dos columnas, y Gestionar las herramientas solo muestra sus filas.",
+ "Was ein Assistent von diesem Shop verlangen darf, gruppiert nach der Berechtigung, die ein Assistent dafür erhält. Wählen Sie für eine ganze Gruppe oder für jedes Werkzeug, ob es den über MCP verbundenen Assistenten, dem integrierten Assistenten oder beiden angeboten wird. Eine ausgeschaltete Gruppe hält alle ihre Werkzeuge zurück, auch die, die ein Update später hinzufügt, und das erneute Einschalten gibt jedem Werkzeug seinen eigenen Schalter zurück. Ein in einer Spalte ausgeschaltetes Werkzeug wird dort niemandem angeboten, unabhängig von den Rechten seines Kontos. Werkzeuge anderer Module tragen deren Modulnamen vor dem eigenen. Jedes Modul, das Werkzeuge veröffentlicht, hat eine Karte: Der Schalter eines anderen Moduls hält alle seine Werkzeuge auf einmal zurück, in beiden Spalten, und Werkzeuge verwalten zeigt nur seine Zeilen."),
 "Search a tool": (
  "Rechercher un outil",
  "Buscar una herramienta",
@@ -786,10 +790,6 @@ T = {
  "Performances - modifications",
  "Rendimiento - cambios",
  "Leistung - Änderungen"),
-"%on% of %total% on": (
- "%on% sur %total% activés",
- "%on% de %total% activados",
- "%on% von %total% an"),
 "Show or hide the tools of this group": (
  "Afficher ou masquer les outils de ce groupe",
  "Mostrar u ocultar las herramientas de este grupo",
@@ -830,14 +830,18 @@ T = {
  "Outil",
  "Herramienta",
  "Werkzeug"),
-"Published by": (
- "Publié par",
- "Publicado por",
- "Veröffentlicht von"),
-"changes data": (
- "modifie des données",
- "modifica datos",
- "ändert Daten"),
+"Changes": (
+ "Modifie",
+ "Modifica",
+ "Ändert"),
+"Also write in PrestaShop's logs": (
+ "Écrire aussi dans les journaux de PrestaShop",
+ "Escribir también en los registros de PrestaShop",
+ "Auch in die Protokolle von PrestaShop schreiben"),
+"Each event also goes to Advanced Parameters > Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.": (
+ "Chaque événement va aussi dans Paramètres avancés > Logs, avec son résultat et l'employé : jamais le détail de la ligne ni une adresse IP. PrestaShop ne vide jamais ces journaux.",
+ "Cada evento va también a Parámetros avanzados > Registros, con su resultado y el empleado: nunca el detalle de la línea ni una dirección IP. PrestaShop nunca vacía esos registros.",
+ "Jedes Ereignis geht auch nach Erweiterte Einstellungen > Log-Dateien, mit seinem Ergebnis und dem Mitarbeiter: nie das Detail der Zeile oder eine IP-Adresse. PrestaShop leert diese Protokolle nie."),
 "This module": (
  "Ce module",
  "Este módulo",
@@ -1130,6 +1134,14 @@ T = {
  "Lister les taxes",
  "Listar los impuestos",
  "Steuern auflisten"),
+"List module positions": (
+ "Lister les positions des modules",
+ "Listar las posiciones de los módulos",
+ "Modulpositionen auflisten"),
+"List shops": (
+ "Lister les boutiques",
+ "Listar las tiendas",
+ "Shops auflisten"),
 "List languages": (
  "Lister les langues",
  "Listar los idiomas",
@@ -1730,6 +1742,10 @@ T = {
  "Créer une catégorie de pages CMS",
  "Crear una categoría de páginas CMS",
  "Eine CMS-Seitenkategorie erstellen"),
+"Delete a CMS page category": (
+ "Supprimer une catégorie de pages CMS",
+ "Eliminar una categoría de páginas CMS",
+ "Eine CMS-Seitenkategorie löschen"),
 "Read how the shop appears to search engines: titles, descriptions, URLs, robots.txt, sitemap and public pages": (
  "Lire comment la boutique apparaît aux moteurs de recherche : titres, descriptions, URL, robots.txt, sitemap et pages publiques",
  "Leer cómo aparece la tienda en los buscadores: títulos, descripciones, URL, robots.txt, sitemap y páginas públicas",
@@ -1838,10 +1854,10 @@ T = {
  "Aucun prompt n'est disponible sur cette boutique.",
  "No hay ningún prompt disponible en esta tienda.",
  "Auf diesem Shop ist kein Prompt verfügbar."),
-"A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.": (
- "Un prompt est une tâche guidée que vous lancez vous-même depuis le menu de votre assistant. Il ne coûte rien tant que vous ne le choisissez pas, puis il donne à l'assistant les instructions pas à pas pour utiliser les outils. Un prompt publié par un autre module place les mots de ce module dans votre assistant, et c'est pourquoi vous pouvez désactiver chacun ici. Un prompt est aussi retenu là où un groupe des outils qu'il guide est désactivé.",
- "Un prompt es una tarea guiada que usted mismo inicia desde el menú de su asistente. No cuesta nada mientras no lo elija; después da al asistente las instrucciones paso a paso para usar las herramientas. Un prompt publicado por otro módulo coloca las palabras de ese módulo en su asistente, y por eso puede desactivar cada uno aquí. Un prompt también queda retenido allí donde un grupo de las herramientas que guía está desactivado.",
- "Ein Prompt ist eine geführte Aufgabe, die Sie selbst aus dem Menü Ihres Assistenten starten. Er kostet nichts, solange Sie ihn nicht auswählen, und gibt dem Assistenten dann Schritt-für-Schritt-Anweisungen zur Nutzung der Werkzeuge. Ein von einem anderen Modul veröffentlichter Prompt legt die Worte dieses Moduls in Ihren Assistenten, weshalb Sie jeden einzelnen hier ausschalten können. Ein Prompt wird auch dort zurückgehalten, wo eine Gruppe der Werkzeuge, die er anleitet, ausgeschaltet ist."),
+"A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.": (
+ "Un prompt est une tâche guidée que vous lancez vous-même depuis le menu de votre assistant. Il ne coûte rien tant que vous ne le choisissez pas, puis il donne à l'assistant les instructions pas à pas pour utiliser les outils. Un prompt publié par un autre module place les mots de ce module dans votre assistant, et c'est pourquoi vous pouvez désactiver chacun ici. Un prompt est aussi retenu là où un groupe des outils qu'il guide est désactivé. Chaque module qui publie des prompts a sa carte : l'interrupteur d'un autre module retient tous ses prompts d'un coup, dans les deux colonnes, et Gérer les prompts n'affiche que ses lignes.",
+ "Un prompt es una tarea guiada que usted mismo inicia desde el menú de su asistente. No cuesta nada mientras no lo elija; después da al asistente las instrucciones paso a paso para usar las herramientas. Un prompt publicado por otro módulo coloca las palabras de ese módulo en su asistente, y por eso puede desactivar cada uno aquí. Un prompt también queda retenido allí donde un grupo de las herramientas que guía está desactivado. Cada módulo que publica prompts tiene su tarjeta: el interruptor de otro módulo retiene todos sus prompts a la vez, en las dos columnas, y Gestionar los prompts solo muestra sus filas.",
+ "Ein Prompt ist eine geführte Aufgabe, die Sie selbst aus dem Menü Ihres Assistenten starten. Er kostet nichts, solange Sie ihn nicht auswählen, und gibt dem Assistenten dann Schritt-für-Schritt-Anweisungen zur Nutzung der Werkzeuge. Ein von einem anderen Modul veröffentlichter Prompt legt die Worte dieses Moduls in Ihren Assistenten, weshalb Sie jeden einzelnen hier ausschalten können. Ein Prompt wird auch dort zurückgehalten, wo eine Gruppe der Werkzeuge, die er anleitet, ausgeschaltet ist. Jedes Modul, das Prompts veröffentlicht, hat eine Karte: Der Schalter eines anderen Moduls hält alle seine Prompts auf einmal zurück, in beiden Spalten, und Prompts verwalten zeigt nur seine Zeilen."),
 "Check the shop connection": (
  "Vérifier la connexion à la boutique",
  "Comprobar la conexión con la tienda",
@@ -1922,6 +1938,50 @@ T = {
  "Lister les entrées du menu principal",
  "Listar las entradas del menú principal",
  "Einträge des Hauptmenüs auflisten"),
+"List the link blocks": (
+ "Lister les blocs de liens",
+ "Listar los bloques de enlaces",
+ "Blöcke der Linkliste auflisten"),
+"Add a link block": (
+ "Ajouter un bloc de liens",
+ "Añadir un bloque de enlaces",
+ "Einen Block der Linkliste hinzufügen"),
+"Change a link block": (
+ "Modifier un bloc de liens",
+ "Modificar un bloque de enlaces",
+ "Einen Block der Linkliste ändern"),
+"Read the newsletter settings": (
+ "Lire les réglages de la newsletter",
+ "Leer los ajustes del boletín",
+ "Newsletter-Einstellungen lesen"),
+"Change the newsletter settings": (
+ "Modifier les réglages de la newsletter",
+ "Cambiar los ajustes del boletín",
+ "Newsletter-Einstellungen ändern"),
+"Change the pages a module is hidden on": (
+ "Modifier les pages où un module est masqué",
+ "Cambiar las páginas en las que se oculta un módulo",
+ "Seiten ändern, auf denen ein Modul ausgeblendet ist"),
+"Hook a module": (
+ "Greffer un module",
+ "Enganchar un módulo",
+ "Ein Modul einhängen"),
+"Unhook a module": (
+ "Décrocher un module",
+ "Desenganchar un módulo",
+ "Ein Modul aushängen"),
+"Move a module in a hook": (
+ "Déplacer un module dans un point d'accroche",
+ "Mover un módulo en un hook",
+ "Ein Modul in einem Hook verschieben"),
+"Move a link block": (
+ "Déplacer un bloc de liens",
+ "Mover un bloque de enlaces",
+ "Einen Block der Linkliste verschieben"),
+"Delete a link block": (
+ "Supprimer un bloc de liens",
+ "Eliminar un bloque de enlaces",
+ "Einen Block der Linkliste löschen"),
 "Read the performance settings": (
  "Lire les paramètres de performances",
  "Leer los ajustes de rendimiento",
@@ -1962,6 +2022,118 @@ T = {
  "Modifier un lien personnalisé du menu principal",
  "Modificar un enlace personalizado del menú principal",
  "Einen eigenen Link des Hauptmenüs ändern"),
+"Get the custom text block": (
+ "Lire le bloc de texte personnalisé",
+ "Leer el bloque de texto personalizado",
+ "Den benutzerdefinierten Textblock lesen"),
+"Change the custom text block": (
+ "Modifier le bloc de texte personnalisé",
+ "Modificar el bloque de texto personalizado",
+ "Den benutzerdefinierten Textblock ändern"),
+"Get the social media links": (
+ "Lire les liens des réseaux sociaux",
+ "Leer los enlaces de redes sociales",
+ "Die Links zu sozialen Netzwerken lesen"),
+"Change the featured products block": (
+ "Modifier le bloc des produits phares",
+ "Modificar el bloque de productos destacados",
+ "Den Block der empfohlenen Produkte ändern"),
+"Get the featured products block": (
+ "Lire le bloc des produits phares",
+ "Leer el bloque de productos destacados",
+ "Den Block der empfohlenen Produkte lesen"),
+"Change the new products block": (
+ "Modifier le bloc des nouveaux produits",
+ "Modificar el bloque de productos nuevos",
+ "Den Block der neuen Produkte ändern"),
+"Get the new products block": (
+ "Lire le bloc des nouveaux produits",
+ "Leer el bloque de productos nuevos",
+ "Den Block der neuen Produkte lesen"),
+"Change the top-sellers block": (
+ "Modifier le bloc des meilleures ventes",
+ "Modificar el bloque de los más vendidos",
+ "Den Block der Bestseller ändern"),
+"Change the specials block": (
+ "Modifier le bloc des promotions",
+ "Modificar el bloque de promociones",
+ "Den Block der Sonderangebote ändern"),
+"Get the specials block": (
+ "Lire le bloc des promotions",
+ "Leer el bloque de promociones",
+ "Den Block der Sonderangebote lesen"),
+"Get the top-sellers block": (
+ "Lire le bloc des meilleures ventes",
+ "Leer el bloque de los más vendidos",
+ "Den Block der Bestseller lesen"),
+"Get the home page banner": (
+ "Lire la bannière de la page d'accueil",
+ "Leer el banner de la página de inicio",
+ "Das Banner der Startseite lesen"),
+"Show or hide a reassurance block": (
+ "Afficher ou masquer un bloc de réassurance",
+ "Mostrar u ocultar un bloque de confianza",
+ "Einen Vertrauensblock ein- oder ausblenden"),
+"Delete a reassurance block": (
+ "Supprimer un bloc de réassurance",
+ "Eliminar un bloque de confianza",
+ "Einen Vertrauensblock löschen"),
+"Move a reassurance block": (
+ "Déplacer un bloc de réassurance",
+ "Mover un bloque de confianza",
+ "Einen Vertrauensblock verschieben"),
+"Add a reassurance block": (
+ "Ajouter un bloc de réassurance",
+ "Añadir un bloque de confianza",
+ "Einen Vertrauensblock hinzufügen"),
+"Change a reassurance block": (
+ "Modifier un bloc de réassurance",
+ "Cambiar un bloque de confianza",
+ "Einen Vertrauensblock ändern"),
+"Change the reassurance display": (
+ "Modifier l'affichage de la réassurance",
+ "Cambiar la visualización de los bloques de confianza",
+ "Die Anzeige der Vertrauensblöcke ändern"),
+"List the reassurance blocks": (
+ "Lister les blocs de réassurance",
+ "Listar los bloques de confianza",
+ "Die Vertrauensblöcke auflisten"),
+"List the home page slides": (
+ "Lister les diapositives de la page d'accueil",
+ "Listar las diapositivas de la página de inicio",
+ "Die Folien der Startseite auflisten"),
+"Change the home page banner": (
+ "Modifier la bannière de la page d'accueil",
+ "Modificar el banner de la página de inicio",
+ "Das Banner der Startseite ändern"),
+"Change the home page slider settings": (
+ "Modifier les réglages du carrousel de la page d'accueil",
+ "Modificar los ajustes del carrusel de la página de inicio",
+ "Die Einstellungen des Startseiten-Sliders ändern"),
+"Enable or disable a home page slide": (
+ "Activer ou désactiver une diapositive de la page d'accueil",
+ "Activar o desactivar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite aktivieren oder deaktivieren"),
+"Add a home page slide": (
+ "Ajouter une diapositive à la page d'accueil",
+ "Añadir una diapositiva a la página de inicio",
+ "Der Startseite eine Folie hinzufügen"),
+"Change a home page slide": (
+ "Modifier une diapositive de la page d'accueil",
+ "Modificar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite ändern"),
+"Move a home page slide": (
+ "Déplacer une diapositive de la page d'accueil",
+ "Mover una diapositiva de la página de inicio",
+ "Eine Folie der Startseite verschieben"),
+"Delete a home page slide": (
+ "Supprimer une diapositive de la page d'accueil",
+ "Eliminar una diapositiva de la página de inicio",
+ "Eine Folie der Startseite löschen"),
+"Change the social media links": (
+ "Modifier les liens des réseaux sociaux",
+ "Modificar los enlaces de redes sociales",
+ "Die Links zu sozialen Netzwerken ändern"),
 "Change how the storefront looks: add entries and custom links to its main menu, change those links, and the layout of its pages": (
  "Modifier l'apparence de la boutique : ajouter des entrées et des liens personnalisés à son menu principal, modifier ces liens, et la mise en page de ses pages",
  "Cambiar el aspecto de la tienda: añadir entradas y enlaces personalizados a su menú principal, modificar esos enlaces, y el diseño de sus páginas",
@@ -1970,6 +2142,26 @@ T = {
  "Modifier les logos de la boutique",
  "Cambiar los logotipos de la tienda",
  "Die Logos des Shops ändern"),
+"Create a child theme": (
+ "Créer un thème enfant",
+ "Crear un tema hijo",
+ "Ein Child-Theme erstellen"),
+"Use a theme": (
+ "Utiliser un thème",
+ "Usar un tema",
+ "Ein Theme verwenden"),
+"Change the stylesheet of a child theme": (
+ "Modifier la feuille de style d'un thème enfant",
+ "Cambiar la hoja de estilo de un tema hijo",
+ "Das Stylesheet eines Child-Themes ändern"),
+"Delete a child theme": (
+ "Supprimer un thème enfant",
+ "Eliminar un tema hijo",
+ "Ein Child-Theme löschen"),
+"Read the stylesheet of a child theme": (
+ "Lire la feuille de style d'un thème enfant",
+ "Leer la hoja de estilo de un tema hijo",
+ "Das Stylesheet eines Child-Themes lesen"),
 "Change the layout of a page": (
  "Modifier la mise en page d'une page",
  "Cambiar el diseño de una página",
@@ -2199,22 +2391,10 @@ T = {
  "Outils et prompts",
  "Herramientas y prompts",
  "Tools und Prompts"),
-"Access and security": (
- "Accès et sécurité",
- "Acceso y seguridad",
- "Zugang und Sicherheit"),
 "OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.": (
  "OAuth 2.1 : chaque connexion est validée par un employé, et un assistant n'obtient jamais plus de droits que cet employé.",
  "OAuth 2.1: cada conexión la aprueba un empleado, y un asistente nunca obtiene más derechos que ese empleado.",
  "OAuth 2.1: Jede Verbindung wird von einem Mitarbeiter freigegeben, und ein Assistent erhält nie mehr Rechte als dieser Mitarbeiter."),
-"Share your feedback": (
- "Donnez votre avis",
- "Danos tu opinión",
- "Ihr Feedback"),
-"A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.": (
- "Un bug, une idée, un outil qui vous manque ? Le module est développé en open source sur GitHub : dites-le-nous là-bas.",
- "¿Un error, una idea, una herramienta que echa en falta? El módulo se desarrolla en abierto en GitHub: cuéntenoslo allí.",
- "Ein Fehler, eine Idee, ein fehlendes Tool? Das Modul wird offen auf GitHub entwickelt: Sagen Sie es uns dort."),
 "Meet our contributors": (
  "Découvrez nos contributeurs",
  "Conozca a nuestros colaboradores",
@@ -2251,10 +2431,6 @@ T = {
  "Contributeurs %from% à %to% sur %total%",
  "Colaboradores %from% a %to% de %total%",
  "Mitwirkende %from% bis %to% von %total%"),
-"Give feedback": (
- "Donner mon avis",
- "Dar mi opinión",
- "Feedback geben"),
 "Source code": (
  "Code source",
  "Código fuente",
@@ -2275,10 +2451,10 @@ T = {
  "Dernière version",
  "Última versión",
  "Neueste Version"),
-"Unknown: GitHub could not be reached.": (
- "Inconnue : GitHub n'a pas pu être joint.",
- "Desconocida: no se ha podido contactar con GitHub.",
- "Unbekannt: GitHub war nicht erreichbar."),
+"Unknown: novalo.fr could not be reached.": (
+ "Inconnue : novalo.fr n'a pas pu être joint.",
+ "Desconocida: no se ha podido contactar con novalo.fr.",
+ "Unbekannt: novalo.fr war nicht erreichbar."),
 "Checked on %date%": (
  "Vérifié le %date%",
  "Comprobado el %date%",
@@ -2287,10 +2463,10 @@ T = {
  "Rechercher les nouvelles versions",
  "Buscar nuevas versiones",
  "Nach neuen Versionen suchen"),
-"Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.": (
- "Une fois par jour, lorsque vous ouvrez cette page, le module demande à GitHub la dernière version publiée. Rien n'est téléchargé ni installé sans vous.",
- "Una vez al día, mientras tiene esta página abierta, el módulo consulta a GitHub la última versión publicada. No se descarga ni se instala nada sin usted.",
- "Einmal am Tag, während Sie diese Seite geöffnet haben, fragt das Modul GitHub nach der neuesten veröffentlichten Version. Ohne Sie wird nichts heruntergeladen oder installiert."),
+"Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.": (
+ "Une fois par jour, lorsque vous ouvrez cette page, le module demande à novalo.fr la dernière version publiée, les contributeurs et nos autres modules. Rien n'est téléchargé ni installé sans vous. Désactivé, rien n'est demandé à novalo.fr.",
+ "Una vez al día, mientras tiene esta página abierta, el módulo consulta a novalo.fr la última versión publicada, los colaboradores y nuestros otros módulos. No se descarga ni se instala nada sin usted. Desactivado, no se consulta nada a novalo.fr.",
+ "Einmal am Tag, während Sie diese Seite geöffnet haben, fragt das Modul novalo.fr nach der neuesten veröffentlichten Version, den Mitwirkenden und unseren anderen Modulen. Ohne Sie wird nichts heruntergeladen oder installiert. Ausgeschaltet wird novalo.fr nichts gefragt."),
 "Check now": (
  "Vérifier maintenant",
  "Comprobar ahora",
@@ -2327,10 +2503,17 @@ T = {
  "Vous avez la dernière version.",
  "Tiene la última versión.",
  "Sie haben die neueste Version."),
-"GitHub could not be reached. Try again later.": (
- "GitHub n'a pas pu être joint. Réessayez plus tard.",
- "No se ha podido contactar con GitHub. Inténtelo más tarde.",
- "GitHub war nicht erreichbar. Versuchen Sie es später erneut."),
+"novalo.fr could not be reached. Try again later.": (
+ "novalo.fr n'a pas pu être joint. Réessayez plus tard.",
+ "No se ha podido contactar con novalo.fr. Inténtelo más tarde.",
+ "novalo.fr war nicht erreichbar. Versuchen Sie es später erneut."),
+"Our other modules": ("Nos autres modules", "Nuestros otros módulos", "Unsere anderen Module"),
+"Available on PrestaShop Addons": ("Disponibles sur PrestaShop Addons", "Disponibles en PrestaShop Addons", "Erhältlich auf PrestaShop Addons"),
+"See on Addons": ("Voir sur Addons", "Ver en Addons", "Auf Addons ansehen"),
+"PrestaShop %min% to %max%": ("PrestaShop %min% à %max%", "PrestaShop %min% a %max%", "PrestaShop %min% bis %max%"),
+"PrestaShop %min% and later": ("PrestaShop %min% et suivantes", "PrestaShop %min% y posteriores", "PrestaShop %min% und neuer"),
+"PrestaShop up to %max%": ("PrestaShop jusqu'à %max%", "PrestaShop hasta %max%", "PrestaShop bis %max%"),
+"Ask a question": ("Poser une question", "Hacer una pregunta", "Eine Frage stellen"),
 "Built-in assistant": (
  "Assistant intégré",
  "Asistente integrado",
@@ -2615,6 +2798,92 @@ T = {
  "Environ %spent% $, estimé d'après les prix publics de chaque fournisseur : un token ne coûte pas le même prix avec chaque modèle.",
  "Unos %spent% $, estimado a partir de los precios públicos de cada proveedor: un token no cuesta lo mismo con cada modelo.",
  "Etwa %spent% $, geschätzt nach den öffentlichen Preisen jedes Anbieters: Ein Token kostet nicht bei jedem Modell gleich viel."),
+"(optional)": ("(facultatif)", "(opcional)", "(optional)"),
+"Do not use this prompt": ("Ne pas utiliser ce prompt", "No usar este prompt", "Diesen Prompt nicht verwenden"),
+"Fill in the fields this prompt needs.": (
+ "Remplissez les champs dont ce prompt a besoin.",
+ "Rellene los campos que necesita este prompt.",
+ "Füllen Sie die Felder aus, die dieser Prompt braucht."),
+"%name% for PrestaShop": ("%name% pour PrestaShop", "%name% para PrestaShop", "%name% für PrestaShop"),
+"Menu": ("Menu", "Menú", "Menü"),
+"Find compatible modules": ("Trouver les modules compatibles", "Buscar módulos compatibles", "Kompatible Module suchen"),
+"Compatible modules": ("Modules compatibles", "Módulos compatibles", "Kompatible Module"),
+"Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module.": (
+ "D'autres modules peuvent publier des outils et des prompts ici, par les hooks de ce module ou avec les attributs PHP du serveur MCP de PrestaShop. Aucun n'est proposé avant que vous l'ayez recherché : relancez la recherche après avoir installé ou mis à jour un tel module.",
+ "Otros módulos pueden publicar herramientas y prompts aquí, mediante los hooks de este módulo o con los atributos PHP del servidor MCP de PrestaShop. Ninguno se ofrece antes de que lo haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.",
+ "Andere Module können hier Werkzeuge und Prompts veröffentlichen, über die Hooks dieses Moduls oder mit den PHP-Attributen des MCP-Servers von PrestaShop. Keines wird angeboten, bevor Sie danach gesucht haben: Suchen Sie erneut, nachdem Sie ein solches Modul installiert oder aktualisiert haben."),
+"These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.": (
+ "Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.",
+ "Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.",
+ "Diese Module veröffentlichen Werkzeuge oder Prompts, die erst angeboten werden, wenn Kompatible Module suchen sie gefunden hat: %modules%."),
+"Need help?": ("Besoin d'aide ?", "¿Necesita ayuda?", "Brauchen Sie Hilfe?"),
+"Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.": (
+ "La plupart des questions trouvent leur réponse dans la documentation. Pour un bug, une idée ou un outil qui vous manque, écrivez-nous sur GitHub, où le module est développé en open source.",
+ "La mayoría de las preguntas tienen respuesta en la documentación. Para un error, una idea o una herramienta que le falte, escríbanos en GitHub, donde el módulo se desarrolla en abierto.",
+ "Die meisten Fragen beantwortet die Dokumentation. Für einen Fehler, eine Idee oder ein fehlendes Werkzeug schreiben Sie uns auf GitHub, wo das Modul offen entwickelt wird."),
+"Report a problem or an idea": ("Signaler un problème ou une idée", "Informar de un problema o una idea", "Ein Problem oder eine Idee melden"),
+"Documentation": ("Documentation", "Documentación", "Dokumentation"),
+"Getting an answer faster": ("Obtenir une réponse plus vite", "Obtener una respuesta más rápida", "Schneller eine Antwort bekommen"),
+"Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:": (
+ "La plupart des cas se règlent en un seul échange quand le message est assez précis. Indiquez-nous ce que vous pouvez parmi :",
+ "La mayoría de los casos se resuelven en un solo intercambio cuando el mensaje es bastante preciso. Indíquenos lo que pueda de lo siguiente:",
+ "Die meisten Fälle sind mit einem einzigen Austausch erledigt, wenn die Nachricht präzise genug ist. Nennen Sie uns, was Sie können:"),
+"The page you were on and what you did.": ("La page sur laquelle vous étiez et ce que vous avez fait.", "La página en la que estaba y lo que hizo.", "Die Seite, auf der Sie waren, und was Sie getan haben."),
+"What you expected, and what happened instead.": ("Ce que vous attendiez, et ce qui s'est passé à la place.", "Lo que esperaba y lo que ocurrió en su lugar.", "Was Sie erwartet haben und was stattdessen geschah."),
+"The exact wording of the error message, or a screenshot.": ("Le texte exact du message d'erreur, ou une capture d'écran.", "El texto exacto del mensaje de error, o una captura de pantalla.", "Den genauen Wortlaut der Fehlermeldung oder ein Bildschirmfoto."),
+"Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.": (
+ "Les messages sur GitHub sont publics : n'y collez jamais une clé, un mot de passe, l'adresse de votre back-office ni les coordonnées d'un client.",
+ "Los mensajes en GitHub son públicos: no pegue nunca una clave, una contraseña, la dirección de su back office ni los datos de un cliente.",
+ "Nachrichten auf GitHub sind öffentlich: Fügen Sie nie einen Schlüssel, ein Passwort, die Adresse Ihres Back-Office oder die Daten eines Kunden ein."),
+"Copy the line below into your message: it answers half the questions we would otherwise have to ask.": (
+ "Copiez la ligne ci-dessous dans votre message : elle répond à la moitié des questions que nous aurions à vous poser.",
+ "Copie la línea de abajo en su mensaje: responde a la mitad de las preguntas que tendríamos que hacerle.",
+ "Kopieren Sie die Zeile unten in Ihre Nachricht: Sie beantwortet die Hälfte der Fragen, die wir sonst stellen müssten."),
+"Left out, as they do not run on this version of PrestaShop: %modules%.": (
+ "Écartés, car ils ne fonctionnent pas sur cette version de PrestaShop : %modules%.",
+ "Descartados, porque no funcionan en esta versión de PrestaShop: %modules%.",
+ "Ausgelassen, da sie mit dieser PrestaShop-Version nicht laufen: %modules%."),
+"No other module publishes tools or prompts on this shop.": (
+ "Aucun autre module ne publie d'outils ou de prompts sur cette boutique.",
+ "Ningún otro módulo publica herramientas ni prompts en esta tienda.",
+ "Kein anderes Modul veröffentlicht Werkzeuge oder Prompts in diesem Shop."),
+"No search yet.": ("Aucune recherche pour l'instant.", "Todavía no se ha buscado.", "Noch nicht gesucht."),
+"Compatible modules: %modules%. Last search: %date%.": (
+ "Modules compatibles : %modules%. Dernière recherche : %date%.",
+ "Módulos compatibles: %modules%. Última búsqueda: %date%.",
+ "Kompatible Module: %modules%. Letzte Suche: %date%."),
+"No compatible module. Last search: %date%.": (
+ "Aucun module compatible. Dernière recherche : %date%.",
+ "Ningún módulo compatible. Última búsqueda: %date%.",
+ "Kein kompatibles Modul. Letzte Suche: %date%."),
+"No compatible module found.": ("Aucun module compatible trouvé.", "No se ha encontrado ningún módulo compatible.", "Kein kompatibles Modul gefunden."),
+"Compatible modules found: %modules%.": ("Modules compatibles trouvés : %modules%.", "Módulos compatibles encontrados: %modules%.", "Kompatible Module gefunden: %modules%."),
+"Manage tools": ("Gérer les outils", "Gestionar las herramientas", "Werkzeuge verwalten"),
+"Manage prompts": ("Gérer les prompts", "Gestionar los prompts", "Prompts verwalten"),
+"Tools available: %count%": ("Outils disponibles : %count%", "Herramientas disponibles: %count%", "Verfügbare Werkzeuge: %count%"),
+"Prompts available: %count%": ("Prompts disponibles : %count%", "Prompts disponibles: %count%", "Verfügbare Prompts: %count%"),
+"Offer the tools of this module": ("Proposer les outils de ce module", "Ofrecer las herramientas de este módulo", "Die Werkzeuge dieses Moduls anbieten"),
+"Offer the prompts of this module": ("Proposer les prompts de ce module", "Ofrecer los prompts de este módulo", "Die Prompts dieses Moduls anbieten"),
+"Account for PrestaShop's MCP server": (
+ "Compte pour le serveur MCP de PrestaShop",
+ "Cuenta para el servidor MCP de PrestaShop",
+ "Konto für den MCP-Server von PrestaShop"),
+"The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.": (
+ "Le module serveur MCP de PrestaShop (ps_mcp_server) propose aussi les outils et les prompts de ce module, les outils en mode compact. Ils y agissent avec les droits du back-office de ce compte, et les interrupteurs des assistants connectés s'appliquent.",
+ "El módulo servidor MCP de PrestaShop (ps_mcp_server) también ofrece las herramientas y los prompts de este módulo, las herramientas en modo compacto. Actúan allí con los permisos del back office de esta cuenta, y se aplican los interruptores de los asistentes conectados.",
+ "Das MCP-Server-Modul von PrestaShop (ps_mcp_server) bietet die Werkzeuge und Prompts dieses Moduls ebenfalls an, die Werkzeuge im kompakten Modus. Sie handeln dort mit den Back-Office-Rechten dieses Kontos, und die Schalter der verbundenen Assistenten gelten."),
+"None: the tools and prompts are refused there": (
+ "Aucun : les outils et les prompts y sont refusés",
+ "Ninguna: las herramientas y los prompts se rechazan allí",
+ "Keines: Die Werkzeuge und Prompts werden dort abgelehnt"),
+"The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.": (
+ "Le compte choisi n'est plus actif : les outils et les prompts y sont refusés tant qu'un autre n'est pas choisi.",
+ "La cuenta elegida ya no está activa: las herramientas y los prompts se rechazan allí hasta que se elija otra.",
+ "Das gewählte Konto ist nicht mehr aktiv: Die Werkzeuge und Prompts werden dort abgelehnt, bis ein anderes gewählt wird."),
+"This account is not an active employee: the account for PrestaShop's MCP server was not changed.": (
+ "Ce compte n'est pas un employé actif : le compte pour le serveur MCP de PrestaShop n'a pas été changé.",
+ "Esta cuenta no es un empleado activo: la cuenta para el servidor MCP de PrestaShop no se ha cambiado.",
+ "Dieses Konto ist kein aktiver Mitarbeiter: Das Konto für den MCP-Server von PrestaShop wurde nicht geändert."),
 "This prompt is not available.": (
  "Ce prompt n'est pas disponible.",
  "Este prompt no está disponible.",
@@ -3155,6 +3424,22 @@ T = {
  "Créer et modifier les règles panier et les règles de prix catalogue",
  "Crear y modificar las reglas de carrito y las reglas de precios del catálogo",
  "Warenkorbregeln und Katalogpreisregeln erstellen und ändern"),
+"Module tools - read": (
+ "Outils des modules - lecture",
+ "Herramientas de los módulos - lectura",
+ "Werkzeuge der Module - lesen"),
+"Module tools - changes": (
+ "Outils des modules - modifications",
+ "Herramientas de los módulos - cambios",
+ "Werkzeuge der Module - Änderungen"),
+"Use the read-only tools other modules of this shop provide": (
+ "Utiliser les outils en lecture seule des autres modules de cette boutique",
+ "Usar las herramientas de solo lectura de los demás módulos de esta tienda",
+ "Die nur lesenden Werkzeuge anderer Module dieses Shops nutzen"),
+"Use the tools other modules of this shop provide to change data, which runs their own code": (
+ "Utiliser les outils des autres modules de cette boutique qui modifient des données, ce qui exécute leur propre code",
+ "Usar las herramientas de los demás módulos de esta tienda que modifican datos, lo que ejecuta su propio código",
+ "Die Werkzeuge anderer Module dieses Shops nutzen, die Daten ändern, wobei ihr eigener Code ausgeführt wird"),
 "Boost sales": (
  "Booster les ventes",
  "Impulsar las ventas",
@@ -3175,14 +3460,10 @@ T = {
  "Les outils et les prompts qu'un assistant peut utiliser sur cette boutique.",
  "Las herramientas y los prompts que un asistente puede usar en esta tienda.",
  "Die Tools und Prompts, die ein Assistent in diesem Shop nutzen darf."),
-"Who may connect, how they sign in and what is kept.": (
- "Qui peut se connecter, comment, et ce qui est conservé.",
- "Quién puede conectarse, cómo, y qué se conserva.",
- "Wer sich verbinden darf, wie, und was aufbewahrt wird."),
-"The assistants connected to this shop, and how to disconnect one.": (
- "Les assistants connectés à cette boutique, et comment en déconnecter un.",
- "Los asistentes conectados a esta tienda, y cómo desconectar uno.",
- "Die mit diesem Shop verbundenen Assistenten, und wie man einen trennt."),
+"The assistants connected to this shop, who may connect one and how they sign in.": (
+ "Les assistants connectés à cette boutique, qui peut en connecter un et comment.",
+ "Los asistentes conectados a esta tienda, quién puede conectar uno y cómo.",
+ "Die mit diesem Shop verbundenen Assistenten, wer einen verbinden darf und wie."),
 "The assistant inside your back office and the models it uses.": (
  "L'assistant de votre back-office et les modèles qu'il utilise.",
  "El asistente de su back office y los modelos que utiliza.",

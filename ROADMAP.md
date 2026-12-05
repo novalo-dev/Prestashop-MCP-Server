@@ -2,9 +2,11 @@
 
 The foundations are in place: both eras of the MCP protocol, the OAuth 2.1
 server, back office permissions, multistore, file deposits, the contract that
-lets other modules publish tools and prompts, the assistant built into the back
-office, the relay to an assistant running on the merchant's own computer, and
-compact mode for assistants that cap the number of tools. What is listed here
+lets other modules publish tools and prompts, the reading of the tools they
+declare with PHP attributes, the assistant built into the back
+office, the relay to an assistant running on the merchant's own computer,
+compact mode for assistants that cap the number of tools, and its six tools
+and its prompts given to PrestaShop's own MCP server. What is listed here
 is the work that would make the module useful to many more shops.
 
 Each item can be taken on its own. Comment on the matching issue, or open one,
@@ -28,6 +30,7 @@ merchant does it:
   deleted, with the localization settings; a language's translations are
   installed from PrestaShop, read and changed wording by wording and exported
   as a pack.
+  The shops of the installation and their groups are read.
   Taxes, tax rules and the tax
   options are done.
 - **Shipping and payment preferences**: a carrier is read, created, changed
@@ -40,14 +43,25 @@ merchant does it:
   deleted, the search engines are read, added, changed and deleted, and the
   schema of URLs, Accented URL, the canonical redirect and the attributes in
   the product meta title are read and changed.
-- **Appearance**: the logos of the shop are read and changed. Next, the
-  `custom.css` of a child theme of Classic or Hummingbird, never the parent
-  theme or its templates, and the native modules of the storefront those
-  themes show - the slider, the home texts, the footer links, the newsletter
-  block and the like.
-- **Pages**: the pages of **Design > Pages** are read, created, changed and
-  deleted, and their categories read, created and changed; deleting a
-  category comes next.
+- **Appearance**: the logos of the shop are read and changed, a child theme
+  of Classic or Hummingbird is created, put in place and deleted, and its
+  `custom.css` is read and changed, never the parent theme or its templates.
+  Of the native modules of the storefront those themes show, the custom text
+  block of the home page, the social media links of the footer and the
+  banner of the home page are read and changed, the slides of the home page
+  slider are read, added, changed, moved, enabled, disabled and deleted, and
+  its settings changed, and the reassurance blocks of the product and cart
+  pages are read, added, changed, shown, hidden, moved and deleted, with
+  their positions and colours changed, the featured products block of the
+  home page, its new products block, its top-sellers block and its specials
+  block are read and changed, and the link blocks of the footer are read,
+  added, changed, moved and deleted, and the settings of the newsletter
+  block are read and changed, and the module positions of **Design >
+  Positions** are read, a module is hooked, moved within its hook and
+  unhooked, and the pages it is hidden on are changed; next, the other blocks
+  of the theme.
+- **Pages**: the pages of **Design > Pages** and their categories are read,
+  created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the
   SMTP password and the DKIM key staying with the merchant; the order, customer
   and product settings are read and changed, with the customer groups, also

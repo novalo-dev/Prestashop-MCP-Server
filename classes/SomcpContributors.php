@@ -19,17 +19,17 @@ declare(strict_types=1);
 /*
  * SomcpContributors - the people who built the module, for the settings page.
  *
- * The list is GitHub's own count of commits on the published code, so it
- * follows the repository without a new release: someone whose first pull
- * request is released shows up, and a new profile picture shows at once,
- * because the picture is GitHub's address for that account, not a copy.
+ * The list is GitHub's own count of commits on the published code, handed on
+ * by the publisher's server (SomcpNovalo), so it follows the repository
+ * without a new release: someone whose first pull request is released shows
+ * up, and a new profile picture shows within the day.
  *
  * It goes through the same door as the update check: asked at most once a
  * day, only while an administrator has the page open, and not at all when
  * the merchant switched the check off - pictures included, since the browser
- * would fetch those from GitHub. A shop that cannot reach GitHub, or chose
- * not to, falls back on contributors.json, written into the module at each
- * release.
+ * would fetch those from the server. A shop that cannot reach the server, or
+ * chose not to, falls back on contributors.json, written into the module at
+ * each release.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -41,9 +41,7 @@ class SomcpContributors
     /** @var string Last answer, as JSON. */
     public const CACHE = 'SOMCP_CONTRIBUTORS_CACHE';
 
-    private const URL = 'https://api.github.com/repos/novalo-dev/Prestashop-MCP-Server/contributors?per_page=100';
-
-    /** @var string Shipped with the module, for a shop that cannot reach GitHub. */
+    /** @var string Shipped with the module, for a shop that cannot reach the server. */
     private const FALLBACK = 'contributors.json';
 
     /** @var int Seconds between two automatic reads, the same as the update check. */
@@ -52,7 +50,7 @@ class SomcpContributors
     /**
      * Who to thank, the most active first.
      *
-     * @param bool $force ask GitHub now, as the Check now button does for updates
+     * @param bool $force ask the server now, as the Check now button does for updates
      *
      * @return array<int, array{login:string, profile:string, avatar:string, contributions:int, percent:float}>
      */
@@ -69,7 +67,7 @@ class SomcpContributors
         }
 
         // An empty answer is a failed one: the repository has at least its
-        // author, so nobody to thank means GitHub was not reached.
+        // author, so nobody to thank means the server was not reached.
         if ($people === []) {
             $people = self::fallback();
         }
@@ -103,13 +101,9 @@ class SomcpContributors
      */
     private static function ask(): array
     {
-        $response = SomcpHttp::fetch(self::URL, true, ['Accept: application/vnd.github+json']);
-        if ($response['status'] !== 200) {
-            return [];
-        }
-        $decoded = json_decode($response['body'], true);
+        $decoded = SomcpNovalo::read('somcp/contributors');
 
-        return is_array($decoded) ? self::clean($decoded) : [];
+        return $decoded !== null ? self::clean($decoded) : [];
     }
 
     /**
@@ -162,8 +156,8 @@ class SomcpContributors
      *
      * @param array<int, array{login:string, id:int, contributions:int}> $people
      * @param bool $pictures false when the merchant asked the module not to
-     *                       call GitHub: the browser would still fetch the
-     *                       pictures from it
+     *                       call out: the browser would still fetch the
+     *                       pictures from the server
      *
      * @return array<int, array{login:string, profile:string, avatar:string, contributions:int, percent:float}>
      */
@@ -179,10 +173,10 @@ class SomcpContributors
             $percent = $total > 0 ? 100 * $person['contributions'] / $total : 0.0;
             $shares[] = [
                 'login' => $person['login'],
-                'profile' => 'https://github.com/' . $person['login'],
-                // The address GitHub keeps current for the account: a picture
-                // changed on GitHub changes here without anything stored.
-                'avatar' => $pictures ? 'https://avatars.githubusercontent.com/u/' . $person['id'] . '?s=96' : '',
+                'profile' => SomcpNovalo::link('github', $person['login']),
+                // Built from the account number alone, which carries nothing
+                // else: the server keeps a copy of the picture GitHub shows.
+                'avatar' => $pictures ? SomcpNovalo::url('somcp/avatars/' . $person['id']) : '',
                 'contributions' => $person['contributions'],
                 // One decimal below 10 so a first contribution never reads 0.
                 'percent' => round($percent, $percent < 10 ? 1 : 0),

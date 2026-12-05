@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the block of the demo shop in the shop default, the module installed and enabled", "arguments": {}, "expect": "ok", "contains": ["\"module_active\": true", "\"id_info\": 1", "\"language\": \"en\"", "Custom Text Block"]},
+    {"why": "the same block when the language is named", "arguments": {"language": "en"}, "expect": "ok", "contains": ["\"module_active\": true", "\"id_info\": 1", "\"language\": \"en\"", "Custom Text Block"]},
+    {"why": "a language the shop does not have is refused, naming the field, and nothing is read", "arguments": {"language": "xx"}, "expect": "error", "contains": ["Nothing was read.", "language: not one of the shop's languages"]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

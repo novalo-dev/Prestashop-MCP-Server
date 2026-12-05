@@ -143,16 +143,20 @@ class SomcpToolUpdateTitle
 
         $file = '';
         try {
-            if (isset($plan['image'])) {
-                // Fetched before anything is written: a picture the shop
-                // cannot receive must not leave a half-changed title.
-                $refusal = SomcpToolUpdateLanguage::fetch($plan['image'], $file);
-                if ($refusal !== '') {
-                    return SomcpTool::refused('changed', ['image: ' . $refusal]);
+            // Fetched as the account behind the token: a file it deposited
+            // is only found for the employee who deposited it.
+            return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($plan, &$file, $idGender, $names, $genderChanged, $changes, $idShop, $idEmployee): array {
+                if (isset($plan['image'])) {
+                    // Fetched before anything is written: a picture the shop
+                    // cannot receive must not leave a half-changed title.
+                    $refusal = SomcpToolUpdateLanguage::fetch($plan['image'], $file);
+                    if ($refusal !== '') {
+                        return SomcpTool::refused('changed', ['image: ' . $refusal]);
+                    }
                 }
-            }
 
-            return self::write($idGender, $names, $genderChanged ? $plan['type'] : null, $file, $plan, $changes, $idShop, $idEmployee);
+                return self::write($idGender, $names, $genderChanged ? $plan['type'] : null, $file, $plan, $changes, $idShop, $idEmployee);
+            });
         } finally {
             if ($file !== '') {
                 @unlink($file);

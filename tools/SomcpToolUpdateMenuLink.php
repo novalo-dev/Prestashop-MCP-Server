@@ -65,7 +65,8 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
             'Changes one custom link of the storefront\'s main menu, as Edit then Update in the Link list of '
                 . 'the Main menu module (ps_mainmenu): its label, url and new_window. Take id_link from '
                 . 'custom_links of somcp_list_menu_links, never guessed. Only what is given changes; with '
-                . 'languages left out every language is filled, so pass languages to change one. Nothing is '
+                . 'languages and language left out every language is filled; language alone fills that one. '
+                . 'Nothing is '
                 . 'written unless the whole call is valid. It never moves the entry. Use somcp_add_menu_link '
                 . 'to add an entry, somcp_list_menu_links to read. One link per call. Do not retry on a lost '
                 . 'answer: read somcp_list_menu_links first.',
@@ -104,8 +105,8 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
                     ],
                     'language' => [
                         'type' => 'string',
-                        'description' => 'ISO code of one of the shop\'s active languages for the labels of the '
-                            . 'answer. The shop default language when left out.',
+                        'description' => 'ISO code of one of the shop\'s active languages: the language a plain '
+                            . 'label and url are written in, and of the answer. The shop default language when left out.',
                     ],
                     'in_menu' => [
                         'type' => 'boolean',
@@ -142,8 +143,6 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
         // The shop comes from the token, never from the caller.
         $idShop = Somcp::currentShopId();
 
-        $language = SomcpTool::readLanguage($arguments, $idShop);
-
         if (!SomcpToolListMenuLinks::moduleActive($idShop)) {
             return SomcpTool::text(
                 'The Main menu module (ps_mainmenu) is not installed or not enabled on this shop, so the '
@@ -153,19 +152,18 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
         }
 
         $errors = [];
-        // Listed with the call's other mistakes, so it is corrected in one go.
-        if ($language === null) {
-            $errors[] = SomcpTool::languageProblem($idShop);
-        }
-        // The language only serves to look the entry up: while the one given
-        // is wrong, the default one still finds the other mistakes.
+        // The language of the answer is also the one a plain label and url
+        // are written in, as every write that takes back a read in one
+        // language: a link read in one language is given back as it is. An
+        // unknown language is listed there, with the call's other mistakes.
+        $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
+        $language = SomcpTool::readLanguage($arguments, $idShop);
+        // While the language given is wrong, the default one still looks the
+        // entry up and finds the other mistakes.
         $lookup = $language ?? SomcpTool::readLanguage([], $idShop);
         $plan = $lookup === null ? null : self::planUpdate($arguments, $lookup[0], $idShop, $errors);
         if ($errors !== [] || $plan === null || $language === null) {
-            return SomcpTool::text(
-                "Nothing was changed. Correct these and call again:\n- " . implode("\n- ", array_values(array_unique($errors))),
-                true
-            );
+            return SomcpTool::refused('changed', $errors);
         }
         [$idLang, $iso] = $language;
 

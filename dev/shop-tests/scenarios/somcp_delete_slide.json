@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the slide is required, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "- id_slide: required - find it with somcp_list_slides"]},
+    {"why": "an identifier that is not positive is refused, naming the field", "arguments": {"id_slide": 0}, "expect": "error", "contains": ["Nothing was deleted.", "id_slide"]},
+    {"why": "a slide that does not exist is refused, pointing to the list", "arguments": {"id_slide": 999999}, "expect": "error", "contains": ["Nothing was deleted.", "id_slide:", "999999", "somcp_list_slides"]},
+    {"why": "an argument the tool does not take is refused, naming it, and the demo slide stays", "arguments": {"id_slide": 1, "x": 1}, "expect": "error", "contains": ["Nothing was deleted.", "- x: not a field of this tool"]}
+  ]
+}

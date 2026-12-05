@@ -141,19 +141,22 @@ class SomcpToolListMenuLinks
     }
 
     /**
-     * Whether the Main menu module is installed and enabled on the shop.
+     * Whether the Main menu module, or the storefront module named, is
+     * installed and enabled on the shop.
      *
      * module_shop for the given shop: Module::isEnabled() answers for the
      * shop of the global context. Without the module its tables may not
      * exist, so the callers read and write nothing.
      *
      * @param int $idShop
+     * @param string $module technical name of the module, this tool's when
+     *                       left out; shared with the other storefront modules
      *
      * @return bool
      */
-    public static function moduleActive(int $idShop): bool
+    public static function moduleActive(int $idShop, string $module = self::MODULE): bool
     {
-        $state = SomcpModules::states($idShop)[self::MODULE] ?? null;
+        $state = SomcpModules::states($idShop)[$module] ?? null;
 
         return $state !== null && $state['enable_device'] !== null;
     }

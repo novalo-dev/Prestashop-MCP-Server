@@ -86,8 +86,9 @@ class SomcpToolExportTranslations
                     ],
                     'theme' => [
                         'type' => 'string',
-                        'description' => 'Theme translations: the name of an installed theme other than classic, as '
-                            . 'somcp_get_theme answers name. The wordings of classic are the core\'s Front office.',
+                        'description' => 'Theme translations: an installed theme, as somcp_get_theme answers name, '
+                            . 'other than a core theme (classic, and hummingbird where the screen leaves it out), '
+                            . 'whose wordings are the core\'s.',
                     ],
                     'module' => [
                         'type' => 'string',
@@ -259,9 +260,8 @@ class SomcpToolExportTranslations
     private static function theme($value, array &$problems): string
     {
         $name = is_string($value) ? trim($value) : '';
-        if ($name === 'classic') {
-            // ExportCataloguesType leaves it out: its wordings are the core's.
-            $problems[] = 'theme: the wordings of classic are the core\'s Front office - give front_office in core';
+        if ($name !== '' && in_array($name, self::coreThemes(), true)) {
+            $problems[] = 'theme: the wordings of ' . $name . ' are the core\'s Front office - give front_office in core';
 
             return '';
         }
@@ -272,6 +272,34 @@ class SomcpToolExportTranslations
         }
 
         return $name;
+    }
+
+    /**
+     * The themes the screen's export form leaves out, their wordings being
+     * the core's.
+     *
+     * ExportCataloguesType drops the default theme of the translations,
+     * classic, up to 9.0, and every theme of Theme::CORE_THEMES (classic and
+     * hummingbird) once the core lists them: read from the core, so the tool
+     * refuses what the screen does not offer on each version.
+     *
+     * @return array<int, string>
+     */
+    private static function coreThemes(): array
+    {
+        $listed = PrestaShop\PrestaShop\Core\Addon\Theme\Theme::class . '::CORE_THEMES';
+        if (defined($listed)) {
+            // Read through its name, as PrestaShop 8 has no such constant:
+            // each analysis of a version then sees the same code.
+            $themes = [];
+            foreach ((array) constant($listed) as $theme) {
+                $themes[] = (string) $theme;
+            }
+
+            return $themes;
+        }
+
+        return [(string) PrestaShop\PrestaShop\Core\Translation\Storage\Provider\Definition\ThemeProviderDefinition::DEFAULT_THEME_NAME];
     }
 
     /**

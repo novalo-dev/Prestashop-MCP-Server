@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the link blocks of the demo shop, two on the footer, with everything each links to", "arguments": {}, "expect": "ok", "contains": ["\"name\": \"Products\"", "\"name\": \"Our company\"", "\"hook\": \"displayFooter\"", "\"prices-drop\"", "\"id_cms\": 1", "\"contact\"", "\"count\": 2", "\"language\": \"en\""]},
+    {"why": "the blocks of one hook given by name", "arguments": {"hook": "displayFooter"}, "expect": "ok", "contains": ["\"name\": \"Products\"", "\"name\": \"Our company\"", "\"count\": 2"]},
+    {"why": "a hook with no block answers an empty list", "arguments": {"hook": "displayNav"}, "expect": "ok", "contains": ["\"blocks\": []", "\"count\": 0"]},
+    {"why": "a name that is no display hook of the shop", "arguments": {"hook": "nothing"}, "expect": "error", "contains": ["Nothing was read.", "hook: no display hook of this shop has the name nothing - find it with somcp_list_link_blocks"]},
+    {"why": "an unknown field", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

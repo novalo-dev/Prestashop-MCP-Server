@@ -124,10 +124,17 @@ class SomcpToolInstallLanguagePack
         $before = (int) Language::getIdByIso($iso, true);
         // As LanguagePackInstaller calls it: a fresh install for a language
         // the shop does not have, an update of the translations otherwise.
+        // Installing a pack reads services of the back office's container (the
+        // translator, the command bus that writes the e-mails), which the MCP
+        // endpoint does not have: without it the language was created and
+        // the request ended on "get() on null" before its translations.
+        $restore = SomcpBackOffice::asBackOffice();
         try {
             $done = Language::downloadAndInstallLanguagePack($iso, _PS_VERSION_, null, $before === 0);
         } catch (Throwable $e) {
             $done = [$e->getMessage()];
+        } finally {
+            $restore();
         }
         $errors = [];
         if ($done === false) {

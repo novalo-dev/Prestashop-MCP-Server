@@ -47,6 +47,14 @@ class SomcpModules
     private const DEVICE_MOBILE = 4;
 
     /**
+     * The two categories the core adds after those of its file, under the
+     * English names the Category filter of Module Manager shows.
+     */
+    public const CATEGORY_THEME = 'Theme modules';
+
+    public const CATEGORY_OTHER = 'Other';
+
+    /**
      * What the core finds on disk, each module's config.xml or class.
      *
      * @return array<int, object>
@@ -106,10 +114,11 @@ class SomcpModules
      *
      * @param object $item an entry of onDisk()
      * @param array{id_module: int, version: string, enable_device: int|null}|null $state
+     * @param string $category the module's category, from category()
      *
      * @return array<string, mixed>
      */
-    public static function row($item, ?array $state): array
+    public static function row($item, ?array $state, string $category = self::CATEGORY_OTHER): array
     {
         $name = (string) ($item->name ?? '');
         $installed = $state !== null;
@@ -127,10 +136,56 @@ class SomcpModules
             'needs_upgrade' => $installedVersion !== null && $version !== '' && version_compare($version, $installedVersion, '>'),
             'author' => (string) ($item->author ?? ''),
             'description' => (string) ($item->description ?? ''),
+            'category' => $category,
             'installed' => $installed,
             'active' => $device !== null,
             'active_on_mobile' => $installed ? $device !== null && ($device & self::DEVICE_MOBILE) !== 0 : null,
+            'warning' => $device !== null ? self::warning($item) : null,
         ];
+    }
+
+    /**
+     * The message the tab Alerts of Module Manager shows for a module still
+     * to configure, or null when it has none, by the core's rule
+     * (ModuleRepository::getMustBeConfiguredModules()): a configuration page,
+     * enabled on the shop (the caller's part), an instance that loads, and a
+     * warning not empty.
+     *
+     * Read from the module's instance: getModulesOnDisk() leaves warning
+     * empty on an entry it built from config.xml.
+     *
+     * @param object $item an entry of onDisk(), of a module enabled on the shop
+     *
+     * @return string|null
+     */
+    private static function warning($item): ?string
+    {
+        $name = (string) ($item->name ?? '');
+        if ($name === '' || (int) ($item->is_configurable ?? 0) !== 1) {
+            return null;
+        }
+        // A module may print while it loads, which would break the JSON of
+        // the answer, as in onDisk(); one that throws has no valid instance
+        // for the core either, so it has no message.
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $module = Module::getInstanceByName($name);
+        } catch (Throwable $e) {
+            $module = false;
+        } finally {
+            while (ob_get_level() > $level) {
+                ob_end_clean();
+            }
+        }
+        if (!$module instanceof Module || !method_exists($module, 'getContent')) {
+            return null;
+        }
+        // The module's own text, which the card prints: its tags are not
+        // part of the message.
+        $warning = trim(strip_tags((string) $module->warning));
+
+        return $warning !== '' ? $warning : null;
     }
 
     /**
@@ -170,7 +225,11 @@ class SomcpModules
             $found = (object) ['name' => (string) $stored];
         }
 
-        $module = self::row($found, $state);
+        $module = self::row(
+            $found,
+            $state,
+            self::category($found, self::themeModules(), self::categories())
+        );
         // A module disabled here keeps its rows in hook_module, but none of
         // its hooks runs on this shop: the screen and the tool show none.
         $module['hooks'] = $state !== null && $module['active']
@@ -178,6 +237,115 @@ class SomcpModules
             : [];
 
         return $module;
+    }
+
+    /**
+     * The parent categories of the Category filter of Module Manager, in the
+     * order of the screen, each with the tabs of its child categories.
+     *
+     * The core reads them from its own file, not from the marketplace, on
+     * PrestaShop 8 and 9 alike (CategoriesProvider): the same file, sorted by
+     * order as sortCategories() does, then Theme modules and Other added
+     * after them as initializeCategories() does. Read once per call by the
+     * tool and passed to category(), rather than once per module.
+     *
+     * @return array<string, array<int, string>> English name => tabs
+     */
+    public static function categories(): array
+    {
+        $file = _PS_ROOT_DIR_ . '/app/config/addons/categories.yml';
+        $listing = [];
+        try {
+            $data = is_file($file) ? Symfony\Component\Yaml\Yaml::parseFile($file) : [];
+            $listing = $data['prestashop']['addons']['categories'] ?? [];
+        } catch (Throwable $e) {
+            // An unreadable file leaves every module under Other, as the
+            // core does when no category matches.
+            $listing = [];
+        }
+        if (!is_array($listing)) {
+            $listing = [];
+        }
+        $listing = array_filter($listing, 'is_array');
+        uasort($listing, static function (array $a, array $b): int {
+            return ($a['order'] ?? 0) <=> ($b['order'] ?? 0);
+        });
+
+        $categories = [];
+        foreach ($listing as $parent) {
+            $name = (string) ($parent['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $tabs = [];
+            foreach (is_array($parent['categories'] ?? null) ? $parent['categories'] : [] as $child) {
+                if (is_array($child) && isset($child['tab']) && is_string($child['tab'])) {
+                    $tabs[] = $child['tab'];
+                }
+            }
+            $categories[$name] = $tabs;
+        }
+        $categories[self::CATEGORY_THEME] = [];
+        $categories[self::CATEGORY_OTHER] = [];
+
+        return $categories;
+    }
+
+    /**
+     * The modules the theme of the token's shop asks for, lower-cased: the
+     * core files them under Theme modules before looking at their tab.
+     *
+     * The list is the core's own getModulesToEnable(), the modules of
+     * to_enable and those its theme hooks, so it is the one the screen uses.
+     *
+     * @return array<int, string>
+     */
+    public static function themeModules(): array
+    {
+        // The registry loads every tool, but the module tools also answer
+        // through read() after a write: the theme reader is loaded here
+        // rather than left to the order tools/ is read in.
+        require_once __DIR__ . '/../tools/SomcpToolGetTheme.php';
+        $theme = SomcpToolGetTheme::shopTheme();
+        $modules = $theme !== null ? $theme->getModulesToEnable() : [];
+
+        return is_array($modules)
+            ? array_values(array_map(static function ($name): string {
+                return Tools::strtolower((string) $name);
+            }, array_filter($modules, 'is_string')))
+            : [];
+    }
+
+    /**
+     * The category of one module, by the core's rule without the
+     * marketplace's own step (findModuleCategory()): Theme modules for a
+     * module the theme enables, otherwise the parent category one of whose
+     * child categories has the module's tab, otherwise Other.
+     *
+     * Shared by somcp_list_modules and somcp_get_module, so a module has the
+     * same category in both.
+     *
+     * @param object $module an entry of onDisk()
+     * @param array<int, string> $themeModules from themeModules()
+     * @param array<string, array<int, string>> $categories from categories()
+     *
+     * @return string
+     */
+    public static function category(object $module, array $themeModules, array $categories): string
+    {
+        if (in_array(Tools::strtolower((string) ($module->name ?? '')), $themeModules, true)) {
+            return self::CATEGORY_THEME;
+        }
+        $tab = (string) ($module->tab ?? '');
+        if ($tab !== '') {
+            foreach ($categories as $name => $tabs) {
+                if (in_array($tab, $tabs, true)) {
+                    return (string) $name;
+                }
+            }
+        }
+
+        return self::CATEGORY_OTHER;
     }
 
     /**

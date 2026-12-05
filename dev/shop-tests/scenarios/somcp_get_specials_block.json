@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the specials block of the demo shop, its two values answered (only their presence is checked, as for the other home page product blocks: their demo data changed with PrestaShop 9.1, and the module is not checked enabled on every release)", "arguments": {}, "expect": "ok", "contains": ["\"module_active\": ", "\"products_to_display\": "]},
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

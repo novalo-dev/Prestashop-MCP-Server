@@ -466,6 +466,9 @@ $hookName = 'somcptesthook';
 $hookDir = _PS_MODULE_DIR_ . $hookName . '/';
 $foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
 $freshRegistry = static function (): SomcpToolRegistry {
+    // PrestaShop keeps the modules of each hook for the whole request, read
+    // before the test module was installed by another process.
+    Cache::clean('hook_module_exec_list_*');
     $instance = new ReflectionProperty(SomcpToolRegistry::class, 'instance');
     $instance->setAccessible(true);
     $instance->setValue(null, null);

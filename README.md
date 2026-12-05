@@ -219,8 +219,8 @@ Another module can add its own tools. They carry its name, such as
 checks as the others.
 
 - **Through the hook** of O'So MCP Server.
-- **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read and
-  published as they are.
+- **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
+  PrestaShop's own MCP server reads them, and published as they are.
 
 Both follow the same rules ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
 needs the right the module names for it, such as **Orders › edit**; when it

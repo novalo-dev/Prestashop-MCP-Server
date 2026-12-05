@@ -227,7 +227,7 @@ class SomcpOtherModules
      */
     private static function shown(array $modules): array
     {
-        $language = Context::getContext()->language;
+        $language = Somcp::legacyContext()->language;
         $iso = $language instanceof Language ? (string) $language->iso_code : 'en';
 
         $cards = [];

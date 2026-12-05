@@ -577,6 +577,12 @@ another port.** On a shop whose address carries a port, such as
 the port and could report it missing. It now asks the address with the port,
 where assistants look for it.
 
+**Exporting translations refuses the themes the screen does not offer.**
+somcp_export_translations refused classic only. Recent versions of
+PrestaShop leave hummingbird out of Export a language too, its wordings being
+the core's Front office: the tool now refuses the same themes as the screen
+of the shop's version, and points to Front office instead.
+
 **The word of the Assistant button sits in the middle.** The spark left more
 room on its left than the button's padding, so the button looked off-centre.
 The spark keeps its size, and both sides are now the same. The introduction of

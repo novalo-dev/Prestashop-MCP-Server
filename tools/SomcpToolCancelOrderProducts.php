@@ -21,7 +21,6 @@ use PrestaShop\PrestaShop\Adapter\Order\CommandHandler\CancelOrderProductHandler
 use PrestaShop\PrestaShop\Core\Domain\Order\Command\CancelOrderProductCommand;
 use PrestaShop\PrestaShop\Core\Domain\Order\Exception\InvalidCancelProductException;
 use PrestaShop\PrestaShop\Core\Domain\Order\Exception\InvalidOrderStateException;
-use Psr\Log\AbstractLogger;
 
 /*
  * somcp_cancel_order_products - the Cancel products button of the order page:
@@ -195,21 +194,11 @@ class SomcpToolCancelOrderProducts
         $stateBefore = (int) $order->current_state;
 
         // The handler only logs a warning when the customer email of the
-        // Canceled status fails: kept here so the answer can say it.
-        $logger = new class extends AbstractLogger {
-            /** @var bool */
-            public $warned = false;
-
-            /**
-             * @param mixed $level
-             * @param string|Stringable $message
-             * @param array<mixed> $context
-             */
-            public function log($level, $message, array $context = []): void
-            {
-                $this->warned = true;
-            }
-        };
+        // Canceled status fails: kept here so the answer can say it. Loaded
+        // when a cancel runs only: the class extends the core's PSR logger,
+        // which reading the tool's definition must not need.
+        require_once __DIR__ . '/../classes/SomcpCoreLogger.php';
+        $logger = new SomcpCoreLogger();
 
         try {
             $handler = new CancelOrderProductHandler(
@@ -243,9 +232,9 @@ class SomcpToolCancelOrderProducts
 
         SomcpLogger::log(
             'order_cancel_products',
-            $logger->warned ? SomcpLogger::OUTCOME_FAILURE : SomcpLogger::OUTCOME_SUCCESS,
+            $logger->warned() ? SomcpLogger::OUTCOME_FAILURE : SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', ' . count($lines) . ' line(s)' . ($cancelled ? ', order cancelled' : '')
-                . ($logger->warned ? ', email failed' : ''),
+                . ($logger->warned() ? ', email failed' : ''),
             '',
             $idEmployee
         );
@@ -266,7 +255,7 @@ class SomcpToolCancelOrderProducts
                 'id' => (int) $order->current_state,
                 'name' => Validate::isLoadedObject($state) ? (string) $state->name : '',
             ],
-            'warning' => $cancelled && $logger->warned
+            'warning' => $cancelled && $logger->warned()
                 ? 'The order was cancelled but the customer email could not be sent. Do not repeat this call: '
                     . 'the change is already recorded.'
                 : null,

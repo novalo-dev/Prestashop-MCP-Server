@@ -1513,7 +1513,19 @@ if ($exportTranslations !== null) {
             printf("  %-6s %s\n", 'ok', 'somcp_export_translations (the e-mails of en, downloaded)');
         }
 
-        if (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true)) {
+        // The versions that list their core themes leave hummingbird out of
+        // Export a language, as the tool does; the others export it.
+        $coreThemes = PrestaShop\PrestaShop\Core\Addon\Theme\Theme::class . '::CORE_THEMES';
+        $hummingbirdIsCore = defined($coreThemes) && in_array('hummingbird', (array) constant($coreThemes), true);
+        if (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true) && $hummingbirdIsCore) {
+            $themePack = $exportCall(['language' => 'en', 'theme' => 'hummingbird']);
+            if (($themePack['exported'] ?? null) === true
+                || strpos(json_encode($themePack), 'the wordings of hummingbird are the core') === false) {
+                $failures[] = 'somcp_export_translations (the core theme hummingbird): expected refused - ' . json_encode($themePack);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_translations (the core theme hummingbird, refused as the screen leaves it out)');
+            }
+        } elseif (in_array('hummingbird', SomcpToolExportTranslations::installedThemes(), true)) {
             $themePack = $exportCall(['language' => 'en', 'theme' => 'hummingbird']);
             if (($themePack['exported'] ?? null) !== true || ($themePack['parts'] ?? []) !== ['theme hummingbird']) {
                 $failures[] = 'somcp_export_translations (the theme hummingbird): expected exported - ' . json_encode($themePack);

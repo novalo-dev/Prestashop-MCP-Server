@@ -362,6 +362,86 @@ if ($upgradeTool !== null) {
     }
 }
 
+// Tools declared with attributes, read as PrestaShop's MCP server reads them:
+// isMcpCompliant() taken from a parent class, a method declared on an abstract
+// class and one on a class another extends, a static method, and index.php
+// left unread. The module is installed by another process, so its class is
+// first declared here by the reading itself (see test-module.php).
+$attrName = 'somcptestattr';
+$attrDir = _PS_MODULE_DIR_ . $attrName . '/';
+$attrTool = static function (string $class, string $body, string $extends = ''): string {
+    return "<?php\nnamespace SomcpTestAttr;\n\nuse PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n\n"
+        . ($extends === '' && strpos($class, 'Base') === 0 ? 'abstract ' : '') . 'class ' . $class
+        . ($extends !== '' ? ' extends ' . $extends : '') . "\n{\n" . $body . "}\n";
+};
+$attrFiles = [
+    $attrName . '.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nrequire_once __DIR__ . '/classes/SomcptestattrBase.php';\n\n"
+        . "spl_autoload_register(static function (string \$class): void {\n"
+        . "    if (strpos(\$class, 'SomcpTestAttr\\\\') === 0 && is_file(\$file = __DIR__ . '/src/' . substr(\$class, 14) . '.php')) {\n"
+        . "        require \$file;\n    }\n});\n\n"
+        . "class Somcptestattr extends SomcptestattrBase\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = 'somcptestattr';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n}\n",
+    'classes/SomcptestattrBase.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nabstract class SomcptestattrBase extends Module\n{\n"
+        . "    public function isMcpCompliant()\n    {\n        return true;\n    }\n}\n",
+    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.')]\n"
+        . "    public function inherited(): string\n    {\n        return 'inherited ' . static::class;\n    }\n"),
+    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.')]\n"
+        . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
+    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.')]\n"
+        . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
+    'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
+        . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
+];
+++$calls;
+try {
+    foreach ($attrFiles as $path => $content) {
+        @mkdir(dirname($attrDir . $path), 0755, true);
+        file_put_contents($attrDir . $path, $content);
+    }
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $attrName . ' 2>&1', $installLog);
+
+    $attrModule = null;
+    foreach (SomcpPsMcpTools::modules() as $candidate) {
+        if ($candidate->name === $attrName) {
+            $attrModule = $candidate;
+        }
+    }
+    if ($attrModule === null) {
+        $failures[] = 'attributes: a module taking isMcpCompliant() from its parent class was not read - ' . implode(' ', $installLog);
+    } else {
+        $declared = array_column(SomcpPsMcpTools::declarations($attrModule)['tools'], null, 'name');
+        $names = array_keys($declared);
+        sort($names);
+        $expected = [
+            'inherited_tool' => [[], 'inherited SomcpTestAttr\\ChildTools'],
+            'parent_tool' => [[], 'parent SomcpTestAttr\\ParentTools'],
+            'static_tool' => [['times' => 3], 'static 3'],
+        ];
+        if ($names !== array_keys($expected)) {
+            $failures[] = 'attributes: expected the tools ' . implode(', ', array_keys($expected)) . ', each once, got ' . implode(', ', $names);
+        } else {
+            foreach ($expected as $tool => [$arguments, $answer]) {
+                $result = $declared[$tool]['handler']($arguments);
+                if (($result['text'] ?? null) !== $answer) {
+                    $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+        }
+    }
+} catch (Throwable $e) {
+    $failures[] = 'attributes: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' uninstall ' . $attrName . ' 2>&1');
+    Tools::deleteDirectory($attrDir);
+}
+
 // A product changed by its tags alone, then searched for: the index holds
 // the tags, categories, features and combinations as well as the texts, and
 // the scenarios only read the tool's answer, never the index. The tag is new,

@@ -18,7 +18,9 @@ in the assistant.
 A module that answers `isMcpCompliant()` and marks public methods of its `src/`
 folder with the `#[PsMcpTool]` or `#[PsMcpPrompt]` PHP attribute has nothing to
 add: somcp reads those declarations and publishes them, on PrestaShop 8 as on 9
-(`SomcpPsMcpTools`). An attribute does everything the hooks below do. What it
+(`SomcpPsMcpTools`). It reads them as PrestaShop's own MCP server does:
+`isMcpCompliant()` may come from a parent class or a trait, inherited and
+static methods count, and `index.php` and files over 500 KB are not read. An attribute does everything the hooks below do. What it
 has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
 the hook sections apply as written.
 

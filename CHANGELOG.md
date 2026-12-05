@@ -51,6 +51,9 @@ systems, and work on the shop and for the employee of the call. Their
 parameters reach the assistant with their descriptions, allowed values and
 defaults. A module that also uses O'So MCP Server's hook is read through the
 hook alone, so the tools it declares for another server never show up here.
+The others are read as PrestaShop's MCP server reads them: a module whose
+isMcpCompliant() comes from a parent class or a trait, and a tool declared on a
+static method or on a class another one extends, are read too.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do

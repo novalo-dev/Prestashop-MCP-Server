@@ -116,6 +116,16 @@ class SomcpPsMcpTools
     /** @var array<string, string> PHP types as JSON Schema names them. */
     private const TYPES = ['int' => 'integer', 'float' => 'number', 'string' => 'string', 'bool' => 'boolean', 'array' => 'array'];
 
+    /**
+     * @var array<int, string> PrestaShop's own classes a module's main class
+     *                         extends, in lower case: none of them has
+     *                         isMcpCompliant()
+     */
+    private const MODULE_BASES = ['module', 'paymentmodule', 'carriermodule', 'modulegraph', 'modulegraphengine', 'modulegrid', 'modulegridengine', 'stockmanagermodule', 'taxmanagermodule'];
+
+    /** @var int Bytes: the official server reads no bigger file of src/. */
+    private const LARGEST = 512000;
+
     /** @var bool */
     private static $prepared = false;
 
@@ -135,8 +145,11 @@ class SomcpPsMcpTools
      * such as its own file uploads, which this server's deposit replaces,
      * without either set leaking into the other.
      *
-     * The main file is read before the module is built: building every module
-     * of a shop to ask each the question would cost far more than the answer.
+     * The module is asked as the official server asks it, the method possibly
+     * taken from a parent class or a trait. Its main file is read first:
+     * building every module of a shop to ask each the question would cost far
+     * more than the answer, so only one whose class can have the method is
+     * built.
      *
      * @return array<int, Module>
      */
@@ -158,12 +171,12 @@ class SomcpPsMcpTools
         foreach (is_array($rows) ? $rows : [] as $row) {
             $name = (string) $row['name'];
             $main = _PS_MODULE_DIR_ . $name . '/' . $name . '.php';
-            if ($name === 'somcp' || !is_file($main) || strpos((string) file_get_contents($main), 'isMcpCompliant') === false) {
+            if ($name === 'somcp' || !is_file($main) || !self::mayBeCompliant((string) file_get_contents($main), $name)) {
                 continue;
             }
 
             $module = Module::getInstanceByName($name);
-            if ($module instanceof Module && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant() === true) {
+            if ($module instanceof Module && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant()) {
                 $modules[] = $module;
             }
         }
@@ -206,7 +219,10 @@ class SomcpPsMcpTools
 
         $files = [];
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($folder, FilesystemIterator::SKIP_DOTS)) as $file) {
-            if ($file instanceof SplFileInfo && $file->getExtension() === 'php') {
+            // The files the official server reads: index.php only guards a
+            // folder, and a larger file is not read.
+            if ($file instanceof SplFileInfo && $file->getExtension() === 'php' && $file->getFilename() !== 'index.php'
+                && $file->getSize() <= self::LARGEST) {
                 $files[] = $file->getPathname();
             }
         }
@@ -216,6 +232,7 @@ class SomcpPsMcpTools
 
         $tools = [];
         $prompts = [];
+        $seen = [];
         foreach ($files as $path) {
             $source = (string) file_get_contents($path);
             // Read the text before loading the class: a file that never names
@@ -234,19 +251,29 @@ class SomcpPsMcpTools
                 continue;
             }
 
+            // Every public method, inherited and static ones included, as the
+            // official server reads them. A method two classes of the folder
+            // share is read once, from the first file that shows it.
             foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
-                if ($method->isStatic() || $method->getDeclaringClass()->getName() !== $class) {
+                $declaring = $method->getDeclaringClass();
+                $key = $declaring->getName() . '::' . $method->getName();
+                if (isset($seen[$key])) {
                     continue;
                 }
+                $seen[$key] = true;
+                // The official server builds the class that declares the
+                // method; an abstract one cannot be built, and the class read
+                // runs the same method.
+                $on = $declaring->isInstantiable() ? $declaring : $reflection;
 
                 foreach ($method->getAttributes(self::NS . 'Attributes\\PsMcpTool') as $attribute) {
-                    $tool = self::declaration($module, $method, $attribute);
+                    $tool = self::declaration($module, $method, $attribute, $on);
                     if ($tool !== null) {
                         $tools[] = $tool;
                     }
                 }
                 foreach ($method->getAttributes(self::NS . 'Attributes\\PsMcpPrompt') as $attribute) {
-                    $prompts[] = self::prompt($module, $method, $attribute);
+                    $prompts[] = self::prompt($module, $method, $attribute, $on);
                 }
             }
         }
@@ -260,10 +287,11 @@ class SomcpPsMcpTools
      * @param Module $module
      * @param ReflectionMethod $method
      * @param ReflectionAttribute<object> $attribute
+     * @param ReflectionClass<object> $on the class the method runs on
      *
      * @return array<string, mixed>|null null when the declaration contradicts itself
      */
-    private static function declaration(Module $module, ReflectionMethod $method, ReflectionAttribute $attribute): ?array
+    private static function declaration(Module $module, ReflectionMethod $method, ReflectionAttribute $attribute, ReflectionClass $on): ?array
     {
         $arguments = self::named($attribute, ['name', 'title', 'description', 'annotations', 'icons', 'meta', 'outputSchema']);
 
@@ -309,8 +337,8 @@ class SomcpPsMcpTools
             'scopes' => self::scopes($meta[self::META_SCOPES] ?? [], $translate),
             'annotations' => ['readOnlyHint' => is_bool($readOnly) ? $readOnly : null],
             'input' => self::input($method),
-            'handler' => static function (array $input, array $given = []) use ($method, $context): array {
-                return self::call($method, $input, $given, $context);
+            'handler' => static function (array $input, array $given = []) use ($method, $on, $context): array {
+                return self::call($method, $on, $input, $given, $context);
             },
         ];
         if (array_key_exists(self::META_PERMISSION, $meta)) {
@@ -331,10 +359,11 @@ class SomcpPsMcpTools
      * @param Module $module
      * @param ReflectionMethod $method
      * @param ReflectionAttribute<object> $attribute
+     * @param ReflectionClass<object> $on the class the method runs on
      *
      * @return array<string, mixed>
      */
-    private static function prompt(Module $module, ReflectionMethod $method, ReflectionAttribute $attribute): array
+    private static function prompt(Module $module, ReflectionMethod $method, ReflectionAttribute $attribute, ReflectionClass $on): array
     {
         $arguments = self::named($attribute, ['name', 'title', 'description', 'icons', 'meta']);
         $meta = is_array($arguments['meta'] ?? null) ? $arguments['meta'] : [];
@@ -374,8 +403,8 @@ class SomcpPsMcpTools
             'arguments' => $fields,
             'tools' => is_array($meta[self::META_TOOLS] ?? null) ? $meta[self::META_TOOLS] : [],
             'icon' => is_string($meta[self::META_ICON] ?? null) ? $meta[self::META_ICON] : '',
-            'handler' => static function (array $given) use ($method) {
-                return self::write($method, $given);
+            'handler' => static function (array $given) use ($method, $on) {
+                return self::write($method, $on, $given);
             },
         ];
         if (array_key_exists(self::META_PERMISSION, $meta)) {
@@ -444,7 +473,7 @@ class SomcpPsMcpTools
                 return $text;
             }
             if ($domain !== '') {
-                return (string) Context::getContext()->getTranslator()->trans($text, [], $domain);
+                return (string) Somcp::legacyContext()->getTranslator()->trans($text, [], $domain);
             }
 
             // Not escaped: what comes back is a text, escaped by the template
@@ -632,13 +661,14 @@ class SomcpPsMcpTools
      * answer back in the shape SomcpContract::translate() reads.
      *
      * @param ReflectionMethod $method
+     * @param ReflectionClass<object> $on the class it runs on
      * @param array<string, mixed> $input
      * @param array<string, mixed> $given the context SomcpContract hands a handler
      * @param bool $context whether the method takes it, and answers as a handler
      *
      * @return array<string, mixed>
      */
-    private static function call(ReflectionMethod $method, array $input, array $given, bool $context): array
+    private static function call(ReflectionMethod $method, ReflectionClass $on, array $input, array $given, bool $context): array
     {
         $values = [];
         foreach ($method->getParameters() as $parameter) {
@@ -655,7 +685,8 @@ class SomcpPsMcpTools
         }
 
         try {
-            $result = $method->invokeArgs(self::instance($method->getDeclaringClass()), $values);
+            // A static method needs no object, so none is built for it.
+            $result = $method->invokeArgs($method->isStatic() ? null : self::instance($on), $values);
         } catch (Throwable $e) {
             // The message of the official exception is the one the module
             // wrote for the assistant; anything else goes to the usual error
@@ -691,11 +722,12 @@ class SomcpPsMcpTools
      * hands back what it wrote, for SomcpPrompt to read as messages.
      *
      * @param ReflectionMethod $method
+     * @param ReflectionClass<object> $on the class it runs on
      * @param array<string, mixed> $given
      *
      * @return mixed
      */
-    private static function write(ReflectionMethod $method, array $given)
+    private static function write(ReflectionMethod $method, ReflectionClass $on, array $given)
     {
         $values = [];
         foreach ($method->getParameters() as $parameter) {
@@ -712,7 +744,7 @@ class SomcpPsMcpTools
             }
         }
 
-        return $method->invokeArgs(self::instance($method->getDeclaringClass()), $values);
+        return $method->invokeArgs($method->isStatic() ? null : self::instance($on), $values);
     }
 
     /**
@@ -769,6 +801,37 @@ class SomcpPsMcpTools
         }
 
         return $class->newInstance();
+    }
+
+    /**
+     * Whether a module's main class can answer isMcpCompliant(): its file
+     * names the method, or the class takes methods from a parent other than
+     * PrestaShop's own module classes or from a trait. Read as text, which
+     * costs far less than building the module; a word read in a comment only
+     * costs building that one.
+     *
+     * @param string $source the module's main file
+     * @param string $name the module's name, which its class bears
+     *
+     * @return bool
+     */
+    private static function mayBeCompliant(string $source, string $name): bool
+    {
+        // A method name is not case-sensitive in PHP.
+        if (stripos($source, 'isMcpCompliant') !== false) {
+            return true;
+        }
+        if (preg_match('/\bclass\s+' . preg_quote($name, '/') . '\b([^{]*)\{/i', $source, $class, PREG_OFFSET_CAPTURE) !== 1) {
+            return false;
+        }
+        if (preg_match('/\bextends\s+\\\\?([A-Za-z_][A-Za-z0-9_\\\\]*)/', $class[1][0], $parent) === 1
+            && !in_array(strtolower($parent[1]), self::MODULE_BASES, true)) {
+            return true;
+        }
+
+        // A trait: a use statement after the class opens, which a closure's
+        // use, followed by a parenthesis, is not.
+        return preg_match('/\buse\s+\\\\?[A-Za-z_][A-Za-z0-9_\\\\]*\s*[;,{]/', substr($source, $class[0][1])) === 1;
     }
 
     /**

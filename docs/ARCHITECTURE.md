@@ -180,7 +180,7 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `tools/`, then fires `actionSomcpRegisterTools` module by module so each name
   can be prefixed with the module that brought it, then reads the tools the
   modules answering `isMcpCompliant()` declare with the `#[PsMcpTool]` PHP
-  attribute (`SomcpPsMcpTools`; `classes/compat/` holds the classes such a
+  attribute, as the official server reads them (`SomcpPsMcpTools`; `classes/compat/` holds the classes such a
   declaration builds, so it reads on any shop). Each declaration becomes the
   array the hook would have returned, its texts translated through the domain
   its meta names or the module's legacy files, and a method taking

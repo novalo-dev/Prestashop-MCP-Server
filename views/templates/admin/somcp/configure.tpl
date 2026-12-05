@@ -62,13 +62,15 @@
                         {if $item.logo}
                             <img src="{$item.logo|escape:'html':'UTF-8'}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">
                         {/if}
-                        <strong>{$item.title|escape:'html':'UTF-8'}</strong>
-                        <p class="text-muted">{$item.description|escape:'html':'UTF-8'}</p>
+                        {* Cut to the size of the card: the whole text shows
+                           on hover. *}
+                        <strong title="{$item.title|escape:'html':'UTF-8'}">{$item.title|escape:'html':'UTF-8'}</strong>
+                        <p class="text-muted" title="{$item.description|escape:'html':'UTF-8'}">{$item.description|escape:'html':'UTF-8'}</p>
                         <div class="somcp-module-actions">
-                            <a class="btn btn-default" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='See on PrestaShop Addons' d='Modules.Somcp.Admin'}</a>
                             {if $item.contact}
-                                <a class="btn btn-link" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='Ask a question' d='Modules.Somcp.Admin'}</a>
+                                <a class="btn btn-default" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='Ask a question' d='Modules.Somcp.Admin'}</a>
                             {/if}
+                            <a class="btn btn-primary" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='See on Addons' d='Modules.Somcp.Admin'}</a>
                         </div>
                     </div>
                 {/foreach}

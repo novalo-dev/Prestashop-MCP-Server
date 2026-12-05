@@ -589,7 +589,9 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 /* Our other modules, under the cards of the pages: the same grid, a card
    standing for a product - its logo, its name, what it does and the way to
-   its page on Addons, the buttons level at the foot of every card. */
+   its page on Addons, the buttons level at the foot of every card. Every
+   card is the same size: the name keeps to one line and what it does to
+   three, cut with an ellipsis. */
 .somcp .somcp-modules-head {
     margin: 10px 0 20px;
 }
@@ -616,19 +618,40 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 .somcp .somcp-module strong {
+    max-width: 100%;
     margin-bottom: 8px;
+    overflow: hidden;
     font-size: 16px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .somcp .somcp-module p {
+    display: -webkit-box;
     flex: 1;
     margin: 0 0 20px;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
 }
 
+/* Both buttons on one line, the way to Addons on the right; a card too
+   narrow for both puts it under the other rather than cut a word. */
 .somcp .somcp-module-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
+    width: 100%;
+}
+
+.somcp .somcp-module-actions .btn {
+    white-space: nowrap;
+}
+
+.somcp .somcp-module-actions .btn-primary {
+    margin-left: auto;
 }
 
 /* Meet our contributors: one row that never wraps - the top contributor,

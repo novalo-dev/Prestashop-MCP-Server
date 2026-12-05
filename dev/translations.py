@@ -2513,7 +2513,7 @@ T = {
  "novalo.fr war nicht erreichbar. Versuchen Sie es später erneut."),
 "Our other modules": ("Nos autres modules", "Nuestros otros módulos", "Unsere anderen Module"),
 "Available on PrestaShop Addons": ("Disponibles sur PrestaShop Addons", "Disponibles en PrestaShop Addons", "Erhältlich auf PrestaShop Addons"),
-"See on PrestaShop Addons": ("Voir sur PrestaShop Addons", "Ver en PrestaShop Addons", "Auf PrestaShop Addons ansehen"),
+"See on Addons": ("Voir sur Addons", "Ver en Addons", "Auf Addons ansehen"),
 "Ask a question": ("Poser une question", "Hacer una pregunta", "Eine Frage stellen"),
 "Built-in assistant": (
  "Assistant intégré",

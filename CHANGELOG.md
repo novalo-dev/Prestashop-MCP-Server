@@ -29,7 +29,9 @@ to fetch, since that server passes text only.
 
 **Our other modules.** Under the cards of the settings page, the publisher's
 other modules this shop does not have yet, each with its logo, what it does
-and its page on PrestaShop Addons. The list comes from novalo.fr, once a day
+and two buttons on one line, Ask a question and See on Addons. Every card is
+the same size: a longer description ends with an ellipsis, the whole text
+showing on hover. The list comes from novalo.fr, once a day
 at most, and is not shown while Check for new versions is off.
 
 **Write the security log in PrestaShop's logs too.** A switch in the settings

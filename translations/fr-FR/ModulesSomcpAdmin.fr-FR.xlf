@@ -3172,10 +3172,10 @@
       <source>Available on PrestaShop Addons</source>
       <target>Disponibles sur PrestaShop Addons</target>
     </trans-unit>
-    <!-- See on PrestaShop Addons -->
-    <trans-unit id="028693cc2d660e5d3606f39970d0f2c0" resname="See on PrestaShop Addons">
-      <source>See on PrestaShop Addons</source>
-      <target>Voir sur PrestaShop Addons</target>
+    <!-- See on Addons -->
+    <trans-unit id="8eddb11ecb7cd8a5958c7917b1b8e2f2" resname="See on Addons">
+      <source>See on Addons</source>
+      <target>Voir sur Addons</target>
     </trans-unit>
     <!-- Ask a question -->
     <trans-unit id="69d9a05e751aa711e5f512b06fdaa6f2" resname="Ask a question">

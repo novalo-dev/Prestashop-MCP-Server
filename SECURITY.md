@@ -43,6 +43,9 @@ Include what you can of:
 - The contract other modules use (`SomcpContract`) and the reading of their
   `#[PsMcpTool]` and `#[PsMcpPrompt]` declarations (`SomcpPsMcpTools`), where
   either could let a module or a request reach more than it declared.
+- The tools offered to PrestaShop's own MCP server (`SomcpPsMcpServer`,
+  `src/PsMcpServer/`), where a user of that server could act as an employee
+  they are not, or beyond that employee's rights.
 
 ## Out of scope
 

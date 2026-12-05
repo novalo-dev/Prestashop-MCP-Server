@@ -245,6 +245,15 @@ jobs:
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: Call every tool
         run: php module/dev/shop-tests/run.php shop
+      # src/PsMcpServer/ is how the official MCP server of PrestaShop reads
+      # the tools: written by dev/ps-mcp-server.php from the tools themselves.
+      # A tool changed without running it again would describe to that
+      # server what the tool no longer does. The same files on every release:
+      # a pair that writes them differently fails here. Runs even when a tool
+      # call failed above, so a run reports both.
+      - name: Tools for the official MCP server up to date
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: php module/dev/ps-mcp-server.php shop --check
       # Read from the sources of this PrestaShop: the methods of the core that
       # take a service from the back office's container without checking it,
       # which the MCP endpoint does not have. A tool must call them inside

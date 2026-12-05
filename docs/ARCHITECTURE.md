@@ -185,7 +185,18 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   array the hook would have returned, its texts translated through the domain
   its meta names or the module's legacy files, and a method taking
   `$somcpContext` is called as a hook handler. A module subscribed to the
-  hook is read through it alone, its attributes left to other servers. It repairs or refuses
+  hook is read through it alone, its attributes left to other servers.
+- The other way round, PrestaShop's own MCP server (`ps_mcp_server`) reads
+  this module's tools from `src/PsMcpServer/`: one class per group of tools,
+  one method marked `#[PsMcpTool]` per tool, written by
+  `dev/ps-mcp-server.php` from what each tool describes (`somcp.php` answers
+  `isMcpCompliant()`). A method only hands its arguments to
+  `SomcpPsMcpServer::call()`, which takes the employee from the e-mail address
+  that server signed in, applies the connected assistants' switches and the
+  employee's back office rights, and runs the tool as text only: a file goes
+  by address (`text_only` in the context, read by `SomcpDownload::handOver()`).
+  The classes are never written by hand; CI checks that every tool has its
+  method and that a shop writes them the same. It repairs or refuses
   schemas so that one broken module cannot empty `tools/list` for everyone.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
   `prompts/<name>/prompt.md` + `prompt.json`, from

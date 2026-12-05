@@ -18,6 +18,15 @@ are:
 
 ### Added
 
+**Use the tools from PrestaShop's MCP server.** When the official MCP server of
+PrestaShop (ps_mcp_server) is installed, it now lists every tool of O'So MCP
+Server too, under this module, where one switch turns them all on or off. A
+tool acts there with the back office rights of the employee who has the e-mail
+address that server signed in, and refuses a user who is no employee of the
+shop. A tool switched off here for connected assistants is refused there as
+well, and a file comes as an address to fetch, since that server passes text
+only.
+
 **Our other modules.** Under the cards of the settings page, the publisher's
 other modules this shop does not have yet, each with its logo, what it does
 and its page on PrestaShop Addons. The list comes from novalo.fr, once a day

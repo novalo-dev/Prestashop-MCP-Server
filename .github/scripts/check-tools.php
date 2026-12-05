@@ -34,6 +34,9 @@ declare(strict_types=1);
  * hedging the link, and every write must name a read that shows its outcome.
  * Their texts stay within the description budget, but for a listed few.
  *
+ * Each tool also has its method in src/PsMcpServer/, the door of the official
+ * MCP server of PrestaShop, and no method names a tool that is gone.
+ *
  * llms.txt states how many tools and prompts the module ships, for the
  * assistants that read it; the numbers are counted here, so they can never
  * go stale: --write puts the counts in, and the check fails on a stale one.
@@ -321,6 +324,30 @@ foreach ($entries as $tool => $entry) {
     }
 }
 
+// 10. The official MCP server of PrestaShop reads each tool from a method of
+// src/PsMcpServer/, written by dev/ps-mcp-server.php from the tool itself. A
+// tool without its method is missing from that server; a method without its
+// tool fails on every call. Whether each method still matches its tool is
+// checked by the Integration workflow, which has a shop to read the tools in.
+$official = [];
+foreach (glob($root . '/src/PsMcpServer/*.php') ?: [] as $file) {
+    if (preg_match_all("/^\\s*name: '(somcp_[a-z0-9_]+)',\\s*$/m", (string) file_get_contents($file), $m)) {
+        foreach ($m[1] as $tool) {
+            $official[$tool] = 'src/PsMcpServer/' . basename($file);
+        }
+    }
+}
+foreach (array_keys($shipped) as $tool) {
+    if (!isset($official[$tool])) {
+        $errors[] = "src/PsMcpServer: no method for $tool; run php dev/ps-mcp-server.php <shop> and commit what it writes";
+    }
+}
+foreach ($official as $tool => $where) {
+    if (!isset($shipped[$tool])) {
+        $errors[] = "$where: a method for $tool, which the module does not ship; run php dev/ps-mcp-server.php <shop> and commit what it writes";
+    }
+}
+
 // The counts, as llms.txt states them and the badges show them.
 $counts = [
     'shop tools' => count($shipped),
@@ -363,7 +390,7 @@ if ($errors !== []) {
 }
 
 printf(
-    "Tools OK: %d shipped, each in README.md, docs/TOOLS.md, SomcpScope, CHANGELOG.md and a prompt, linked to existing tools only; %d more specified; %d prompts; counts in llms.txt up to date.\n",
+    "Tools OK: %d shipped, each in README.md, docs/TOOLS.md, SomcpScope, CHANGELOG.md, a prompt and src/PsMcpServer, linked to existing tools only; %d more specified; %d prompts; counts in llms.txt up to date.\n",
     count($shipped),
     count($entries) - count($shipped),
     $counts['prompts']

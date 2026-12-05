@@ -545,6 +545,29 @@ class SomcpTool
     }
 
     /**
+     * The text of a tool result, for a caller that reads text only: the
+     * built-in assistant, and the official server's clients.
+     *
+     * @param array<string, mixed> $result a CallToolResult
+     *
+     * @return string
+     */
+    public static function resultText(array $result): string
+    {
+        $parts = [];
+        foreach ((array) ($result['content'] ?? []) as $block) {
+            if (is_array($block) && ($block['type'] ?? '') === 'text') {
+                $parts[] = (string) $block['text'];
+            }
+        }
+        if ($parts === [] && isset($result['structuredContent'])) {
+            $parts[] = (string) json_encode($result['structuredContent']);
+        }
+
+        return implode("\n", $parts);
+    }
+
+    /**
      * Wraps data as JSON inside the text content a tool result must have.
      *
      * Not structuredContent: that one requires the tool to declare an

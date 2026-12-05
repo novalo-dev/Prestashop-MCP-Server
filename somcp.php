@@ -97,6 +97,7 @@ class Somcp extends Module
         'SomcpCompact',
         'SomcpContract',
         'SomcpPsMcpTools',
+        'SomcpPsMcpServer',
         'SomcpDiagnostic',
         'SomcpUpdate',
         'SomcpContributors',
@@ -325,6 +326,19 @@ class Somcp extends Module
     public function l10n(string $source, array $params = []): string
     {
         return $this->trans($source, $params, 'Modules.Somcp.Admin');
+    }
+
+    /**
+     * Whether the official MCP server of PrestaShop (ps_mcp_server) reads the
+     * tools of this module: the methods of src/PsMcpServer/, which run each
+     * tool through SomcpPsMcpServer, with the rights of the employee its user
+     * is. This module never reads its own: SomcpPsMcpTools leaves it out.
+     *
+     * @return bool
+     */
+    public function isMcpCompliant(): bool
+    {
+        return true;
     }
 
     /**

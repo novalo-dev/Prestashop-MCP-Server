@@ -212,6 +212,20 @@ Where to get an API key:
 | Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
 | Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
 
+## PrestaShop's MCP server {#official}
+
+With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools of O'So MCP Server are offered there too, under **O'So MCP Server**.
+
+1. In that module, allow the e-mail address of an employee of the shop.
+2. Connect the assistant to that module, as its own settings explain.
+3. The tools act with the rights of that employee, as in **Employee rights**. An address that is no employee of the shop gets nothing.
+
+| What | Where | Note |
+|---|---|---|
+| All the tools at once | The line of O'So MCP Server in that module | On or off |
+| One tool | **Tools and prompts > Available tools > Connected assistants** | Switched off here, refused there too |
+| Files | - | Given as an address valid 15 minutes, never attached |
+
 ## Troubleshooting {#troubleshooting}
 
 | Problem | Fix |

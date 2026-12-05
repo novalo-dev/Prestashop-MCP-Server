@@ -1518,7 +1518,7 @@ class SomcpAssistantChat
             return ['error' => 'This step needs the employee to answer a form, which the built-in assistant cannot show yet. Suggest doing it from an assistant connected over MCP, or in the back office.'];
         }
 
-        $text = self::resultText($result);
+        $text = SomcpTool::resultText($result);
 
         return !empty($result['isError']) ? ['error' => $text !== '' ? $text : 'The tool failed.'] : ['result' => $text];
     }
@@ -2772,28 +2772,6 @@ class SomcpAssistantChat
         }
 
         return array_values($sources);
-    }
-
-    /**
-     * The text of a tool result, for the model.
-     *
-     * @param array<string, mixed> $result a CallToolResult
-     *
-     * @return string
-     */
-    private static function resultText(array $result): string
-    {
-        $parts = [];
-        foreach ((array) ($result['content'] ?? []) as $block) {
-            if (is_array($block) && ($block['type'] ?? '') === 'text') {
-                $parts[] = (string) $block['text'];
-            }
-        }
-        if ($parts === [] && isset($result['structuredContent'])) {
-            $parts[] = (string) json_encode($result['structuredContent']);
-        }
-
-        return implode("\n", $parts);
     }
 
     /**

@@ -47,13 +47,11 @@ module. They keep the rights, switches and consent of every other tool, and do
 all the hook does: files in and out, titles in the merchant's language, the
 shop and employee of the call. [Tools of other modules](#tools-of-other-modules).
 
-**Compact mode comes to O'So MCP Server.** Inspired by the MCP servers of
-[Cloudflare](https://blog.cloudflare.com/code-mode-mcp/) and
-[Azure](https://learn.microsoft.com/azure/developer/azure-mcp-server/concepts),
-which put thousands of operations within an assistant's reach without listing
-them all: connected assistants receive six tools instead of the whole list,
-search the one they need, then run it - with the same permissions and the same
-checks. [Compact mode](#compact-mode).
+**Compatible with PrestaShop's MCP server.** Every tool of O'So MCP Server is
+also offered through the official MCP server of PrestaShop (`ps_mcp_server`),
+listed under O'So MCP Server, which switches them all on or off at once. Each
+one acts there with the rights of the employee the server signed in, exactly as
+here. [With PrestaShop's MCP server](#with-prestashops-mcp-server).
 
 ---
 
@@ -230,6 +228,23 @@ names none, **Module Manager › view** for a tool marked read-only, **Module
 Manager › edit** for any other. A tool that asks for no permission of its own
 sits in **Module tools - read** or **Module tools - changes**: two groups you
 switch off like the others, and two lines of the consent page.
+
+### With PrestaShop's MCP server
+
+The official MCP server of PrestaShop (`ps_mcp_server`) lists the tools of the
+modules it finds, O'So MCP Server's included: with both modules installed,
+every tool of this module is there, under its name (`somcp-somcp_get_order`),
+and the line of O'So MCP Server switches them all on or off at once.
+
+- **The same rights.** That server signs its users in by their e-mail address.
+  A tool of O'So MCP Server acts as the active employee of the shop who has
+  that address, with that employee's permissions, and refuses a user who is no
+  employee of the shop.
+- **The same switches.** A tool switched off here for connected assistants is
+  refused there too.
+- **Files by address.** That server passes text only: a file comes as an
+  address the assistant fetches within 15 minutes, never attached. A step that
+  asks you to fill in a form is not available there.
 
 ---
 

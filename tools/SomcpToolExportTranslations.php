@@ -289,7 +289,14 @@ class SomcpToolExportTranslations
     {
         $listed = PrestaShop\PrestaShop\Core\Addon\Theme\Theme::class . '::CORE_THEMES';
         if (defined($listed)) {
-            return array_values(array_map('strval', (array) constant($listed)));
+            // Read through its name, as PrestaShop 8 has no such constant:
+            // each analysis of a version then sees the same code.
+            $themes = [];
+            foreach ((array) constant($listed) as $theme) {
+                $themes[] = (string) $theme;
+            }
+
+            return $themes;
         }
 
         return [(string) PrestaShop\PrestaShop\Core\Translation\Storage\Provider\Definition\ThemeProviderDefinition::DEFAULT_THEME_NAME];

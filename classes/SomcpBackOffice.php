@@ -82,12 +82,13 @@ class SomcpBackOffice
      * it can never disagree.
      *
      * @param int $idProfile
+     * @param int|null $idShop the shop whose setting applies, the current one when null
      *
      * @return bool
      */
-    public static function mayGrant(int $idProfile): bool
+    public static function mayGrant(int $idProfile, ?int $idShop = null): bool
     {
-        $required = SomcpConfig::getInt(SomcpConfig::REQUIRED_PROFILE);
+        $required = SomcpConfig::getInt(SomcpConfig::REQUIRED_PROFILE, $idShop);
         if ($required <= 0) {
             return true;
         }

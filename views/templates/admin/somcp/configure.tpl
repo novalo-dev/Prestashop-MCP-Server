@@ -512,7 +512,7 @@
             <div class="panel-heading"><i class="icon-cogs"></i> {l s='Settings' d='Modules.Somcp.Admin'}</div>
             <div class="form-horizontal">
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Employees allowed to connect an assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='An assistant never gets more rights than the employee who connected it.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Employees allowed to connect an assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_REQUIRED_PROFILE' form='somcp-settings'}
                         <select form="somcp-settings" name="SOMCP_REQUIRED_PROFILE" class="form-control fixed-width-xl">
@@ -628,7 +628,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Only allow these return addresses' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Only allow these return addresses' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_REDIRECT_HOSTS' form='somcp-settings'}
                         {* A plain field the script turns into tags, like the tags of a

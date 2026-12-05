@@ -261,6 +261,87 @@ if ($stockTool !== null) {
     $asEndpoint(['id_product' => 7, 'delta' => -1]);
 }
 
+// Connected assistants > Settings holds for the connections already made: a
+// host taken off the return addresses, or a profile left out of the
+// employees allowed, ends them, and an assistant on the merchant's own
+// computer keeps going whatever the list says. Each one is a client, a
+// consent and a pair of tokens made here, then removed.
+$oauthCheck = static function (bool $ok, string $label) use (&$failures, &$calls): void {
+    ++$calls;
+    if (!$ok) {
+        $failures[] = 'connections no longer allowed: ' . $label;
+    } else {
+        printf("  %-6s %s\n", 'ok', 'connections no longer allowed: ' . $label);
+    }
+};
+$idShopNow = (int) $context->shop->id;
+$hostsWere = SomcpConfig::get(SomcpConfig::REDIRECT_HOSTS);
+$hostsOwn = Configuration::hasKey(SomcpConfig::REDIRECT_HOSTS, null, null, $idShopNow);
+$profileWere = SomcpConfig::get(SomcpConfig::REQUIRED_PROFILE);
+$profileOwn = Configuration::hasKey(SomcpConfig::REQUIRED_PROFILE, null, null, $idShopNow);
+$madeClients = [];
+$limited = permissionlessEmployee((int) $context->language->id);
+$connect = static function (string $redirectUri, int $idEmployee) use ($idShopNow, &$madeClients): array {
+    Db::getInstance()->insert('somcp_oauth_client', [
+        'id_shop' => $idShopNow,
+        'client_id' => pSQL('somcp-test-' . bin2hex(random_bytes(6))),
+        'client_name' => 'Shop test connection',
+        'redirect_uris' => pSQL((string) json_encode([$redirectUri])),
+    ]);
+    $idClient = (int) Db::getInstance()->Insert_ID();
+    $madeClients[] = $idClient;
+    SomcpOAuthServer::recordConsent($idClient, $idEmployee, '', $idShopNow);
+    $pair = SomcpOAuthToken::issuePair($idClient, $idEmployee, '', SomcpConfig::resourceUri(), bin2hex(random_bytes(8)));
+
+    return ['client' => $idClient, 'access' => (string) $pair['access_token'], 'refresh' => (string) $pair['refresh_token']];
+};
+$consented = static function (int $idClient): bool {
+    return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent` WHERE `id_client` = ' . $idClient, false) > 0;
+};
+try {
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, trim($hostsWere . ' hostcheck.somcp.test'));
+    SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, '0');
+    $public = $connect('https://hostcheck.somcp.test/callback', (int) $employee->id);
+    $local = $connect('http://127.0.0.1/callback', (int) $employee->id);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['row'] !== null, 'a connection on an allowed host works');
+
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, $hostsWere !== '' ? $hostsWere : SomcpConfig::NO_HOSTS);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['error'] === 'invalid_token', 'its host taken off, the next call is refused');
+    $oauthCheck(!$consented($public['client']), 'its host taken off, it leaves Connected assistants');
+    $oauthCheck(SomcpOAuthToken::refresh($public['refresh'], $public['client'])['error'] === 'invalid_grant', 'its host taken off, its tokens cannot be renewed');
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($local['access'], SomcpConfig::resourceUri())['row'] !== null && $consented($local['client']), 'an assistant on the merchant\'s computer keeps going');
+
+    if ($limited > 0) {
+        $staff = $connect('http://127.0.0.1/callback', $limited);
+        SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, (string) _PS_ADMIN_PROFILE_);
+        $ended = SomcpOAuthServer::endDisallowedConnections();
+        $oauthCheck($ended >= 1 && !$consented($staff['client']), 'a profile left out ends its employees\' connections when the settings are saved');
+        $oauthCheck(SomcpOAuthToken::refresh($staff['refresh'], $staff['client'])['error'] === 'invalid_grant', 'a profile left out, the tokens cannot be renewed');
+        $oauthCheck($consented($local['client']), 'a super administrator\'s connection stays');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'connections no longer allowed: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+} finally {
+    foreach ([[SomcpConfig::REDIRECT_HOSTS, $hostsWere, $hostsOwn], [SomcpConfig::REQUIRED_PROFILE, $profileWere, $profileOwn]] as [$key, $was, $own]) {
+        if (Shop::isFeatureActive() && !$own) {
+            Configuration::deleteFromContext($key);
+        } else {
+            SomcpConfig::set($key, $key === SomcpConfig::REDIRECT_HOSTS && $was === '' ? SomcpConfig::NO_HOSTS : $was);
+        }
+    }
+    foreach ($madeClients as $idClient) {
+        foreach (['somcp_oauth_access_token', 'somcp_oauth_refresh_token', 'somcp_oauth_consent', 'somcp_oauth_client'] as $table) {
+            Db::getInstance()->delete($table, '`id_client` = ' . (int) $idClient);
+        }
+    }
+    if ($limited > 0) {
+        $limitedEmployee = new Employee($limited);
+        $idLimitedProfile = (int) $limitedEmployee->id_profile;
+        $limitedEmployee->delete();
+        (new Profile($idLimitedProfile))->delete();
+    }
+}
+
 // A module archive deposited, then installed, as a merchant does it (#252):
 // the scenario of somcp_upload_module only covers its refusals. The archive
 // goes in the way any assistant puts a file on the shop, a deposit opened for

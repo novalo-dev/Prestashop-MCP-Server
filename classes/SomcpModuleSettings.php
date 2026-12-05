@@ -272,6 +272,11 @@ class SomcpModuleSettings
                 return self::memoryRefusal(SomcpAssistantMemory::save(SomcpAssistantMemory::on($idShop), $raw, '', true), $idShop);
             default:
                 SomcpConfig::set($key, SomcpConfig::clean($key, $raw));
+                if ($key === SomcpConfig::REDIRECT_HOSTS || $key === SomcpConfig::REQUIRED_PROFILE) {
+                    // As after the settings form: the connections this ends
+                    // leave the list at once.
+                    SomcpOAuthServer::endDisallowedConnections();
+                }
 
                 return '';
         }

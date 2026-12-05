@@ -42,6 +42,11 @@
       <source>The log has been emptied.</source>
       <target>Das Protokoll wurde geleert.</target>
     </trans-unit>
+    <!-- Connections ended, as their application or their employee is no longer allowed: %count%. -->
+    <trans-unit id="6421cb4bff43c5bf927c482b6a1f13c4" resname="Connections ended, as their application or their employee is no longer allowed: %count%.">
+      <source>Connections ended, as their application or their employee is no longer allowed: %count%.</source>
+      <target>Beendete Verbindungen, da ihre Anwendung oder ihr Mitarbeiter nicht mehr erlaubt ist: %count%.</target>
+    </trans-unit>
     <!-- Settings saved. -->
     <trans-unit id="9a7e58ee13cb727cb7c4acc68f4cafe5" resname="Settings saved.">
       <source>Settings saved.</source>
@@ -647,10 +652,10 @@
       <source>Any employee</source>
       <target>Alle Mitarbeiter</target>
     </trans-unit>
-    <!-- An assistant never gets more rights than the employee who connected it. -->
-    <trans-unit id="da840da7763336ac18ce0f3d3305c49d" resname="An assistant never gets more rights than the employee who connected it.">
-      <source>An assistant never gets more rights than the employee who connected it.</source>
-      <target>Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat.</target>
+    <!-- An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made. -->
+    <trans-unit id="18058cd43b14d2ada0357ea1718edc66" resname="An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.">
+      <source>An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.</source>
+      <target>Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat. Wird ein Profil ausgeschlossen, enden die Verbindungen seiner Mitarbeiter.</target>
     </trans-unit>
     <!-- OAuth 2.1 -->
     <trans-unit id="66ea2a089dc6885b7e59627915b43a57" resname="OAuth 2.1">
@@ -732,10 +737,10 @@
       <source>Only allow these return addresses</source>
       <target>Nur diese Rückleitungsadressen zulassen</target>
     </trans-unit>
-    <!-- Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added. -->
-    <trans-unit id="7bb97209b8e425ccb8553f115213bf31" resname="Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.">
-      <source>Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.</source>
-      <target>Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden.</target>
+    <!-- Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added. -->
+    <trans-unit id="5f748666b1a2030690087c3ba3533fc2" resname="Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.">
+      <source>Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.</source>
+      <target>Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Wird ein Host entfernt, enden die Verbindungen der Anwendungen, die ihn nutzen. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden.</target>
     </trans-unit>
     <!-- After the update, reconnect your assistants so that their access includes the new permissions. -->
     <trans-unit id="8f877834ba5aff2460d728d322ee9fac" resname="After the update, reconnect your assistants so that their access includes the new permissions.">

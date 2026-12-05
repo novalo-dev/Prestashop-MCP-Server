@@ -524,6 +524,18 @@ you use it.
 sentence, or with an action and an object, now puts the tool it names first
 more often. The tools and the checks on every call are unchanged.
 
+### Security
+
+**Narrowing who may connect ends the connections it no longer allows.** Taking
+a host off Connected assistants > Settings > Only allow these return
+addresses, or leaving a profile out of Employees allowed to connect an
+assistant, used to stop new connections only: the assistants already
+connected kept working. Those connections now end when you save, and leave the
+list of Connected assistants; one that slips through ends at its next call.
+Allowing the host or the profile again does not bring them back: the assistant
+connects again. Assistants on your own computer are not affected by the list
+of hosts.
+
 ### Fixed
 
 **The Built-in assistant page shows the assistants the chat uses, multistore

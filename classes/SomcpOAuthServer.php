@@ -92,7 +92,7 @@ class SomcpOAuthServer
 
             return $refuse('invalid_request', 'redirect_uri is not registered', false);
         }
-        if (!SomcpOAuthClient::redirectHostAllowed($redirectUri)) {
+        if (!SomcpOAuthClient::redirectHostAllowed($redirectUri) || !SomcpOAuthClient::addressesAllowed($client)) {
             return $refuse('access_denied', 'the return address is not on the list of allowed hosts', false, [], true);
         }
 
@@ -437,20 +437,127 @@ class SomcpOAuthServer
             return;
         }
 
-        SomcpOAuthToken::revokeGrant(
-            (int) $row['id_client'],
-            (int) $row['id_employee'],
-            (int) $row['id_shop']
-        );
-        Db::getInstance()->execute(
-            'DELETE FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent` WHERE `id_consent` = ' . (int) $idConsent
-        );
+        self::forget((int) $row['id_client'], (int) $row['id_employee'], (int) $row['id_shop']);
         SomcpLogger::log(
             'consent_withdrawn',
             SomcpLogger::OUTCOME_SUCCESS,
             '',
             '',
             (int) $row['id_employee']
+        );
+    }
+
+    /**
+     * Why a connection may no longer go on, or an empty string while it may.
+     *
+     * The settings of Connected assistants hold for the connections already
+     * made, not only for the next ones: a return address taken off the list
+     * of allowed hosts, or a profile no longer allowed to connect an
+     * assistant, ends them. Asked on every call of an assistant, when it
+     * renews its tokens, when it trades its code for them, and after the
+     * settings are saved. Read with the settings of the connection's shop.
+     *
+     * @param array<string, mixed>|null $client null when the client is gone
+     * @param int $idEmployee
+     * @param int $idShop
+     *
+     * @return string return_address, employee, or empty
+     */
+    public static function connectionRefusal(?array $client, int $idEmployee, int $idShop): string
+    {
+        if ($client === null || !SomcpOAuthClient::addressesAllowed($client, $idShop)) {
+            return 'return_address';
+        }
+        $idProfile = (int) Db::getInstance()->getValue(
+            'SELECT `id_profile` FROM `' . _DB_PREFIX_ . 'employee` WHERE `id_employee` = ' . $idEmployee,
+            false
+        );
+
+        return SomcpBackOffice::mayGrant($idProfile, $idShop) ? '' : 'employee';
+    }
+
+    /**
+     * Whether a connection may go on, ending it when it may not.
+     *
+     * @param int $idClient
+     * @param int $idEmployee
+     * @param int $idShop
+     *
+     * @return bool
+     */
+    public static function keeps(int $idClient, int $idEmployee, int $idShop): bool
+    {
+        $reason = self::connectionRefusal(SomcpOAuthClient::findById($idClient), $idEmployee, $idShop);
+        if ($reason === '') {
+            return true;
+        }
+        self::endConnection($idClient, $idEmployee, $idShop, $reason);
+
+        return false;
+    }
+
+    /**
+     * Ends every connection the settings no longer allow, on every shop.
+     *
+     * Run after the settings that decide it are saved, so the list of
+     * Connected assistants shows at once what is left; the check on each call
+     * would end the others only when their assistant next calls.
+     *
+     * @return int how many connections were ended
+     */
+    public static function endDisallowedConnections(): int
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT `id_client`, `id_employee`, `id_shop` FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent`',
+            true,
+            false
+        );
+        $ended = 0;
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (!self::keeps((int) $row['id_client'], (int) $row['id_employee'], (int) $row['id_shop'])) {
+                ++$ended;
+            }
+        }
+
+        return $ended;
+    }
+
+    /**
+     * Ends a connection the settings no longer allow: its tokens stop working
+     * and it leaves the list of Connected assistants. Allowing the host or
+     * the profile again does not bring it back: the assistant connects again.
+     *
+     * @param int $idClient
+     * @param int $idEmployee
+     * @param int $idShop
+     * @param string $reason return_address or employee
+     */
+    private static function endConnection(int $idClient, int $idEmployee, int $idShop, string $reason): void
+    {
+        self::forget($idClient, $idEmployee, $idShop);
+        $client = SomcpOAuthClient::findById($idClient);
+        SomcpLogger::log(
+            'connection_ended',
+            SomcpLogger::OUTCOME_INFO,
+            $reason === 'employee' ? 'the employee\'s profile may no longer connect an assistant' : 'a return address of the application is no longer allowed',
+            $client !== null ? (string) $client['client_id'] : '',
+            $idEmployee
+        );
+    }
+
+    /**
+     * Revokes the tokens of a connection and removes its consent.
+     *
+     * @param int $idClient
+     * @param int $idEmployee
+     * @param int $idShop
+     */
+    private static function forget(int $idClient, int $idEmployee, int $idShop): void
+    {
+        SomcpOAuthToken::revokeGrant($idClient, $idEmployee, $idShop);
+        Db::getInstance()->execute(
+            'DELETE FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent`'
+            . ' WHERE `id_client` = ' . $idClient . ' AND `id_employee` = ' . $idEmployee . ' AND `id_shop` = ' . $idShop
         );
     }
 
@@ -594,6 +701,12 @@ class SomcpOAuthServer
             );
 
             return $error('invalid_grant', 'the code verifier does not match');
+        }
+
+        if (!self::keeps((int) $row['id_client'], (int) $row['id_employee'], (int) $row['id_shop'])) {
+            SomcpOAuthToken::claimCode($row);
+
+            return $error('invalid_grant', 'this connection is no longer allowed');
         }
 
         $body = SomcpOAuthToken::issuePair(

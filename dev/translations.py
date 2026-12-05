@@ -41,6 +41,10 @@ T = {
  "Le journal a été vidé.",
  "El registro se ha vaciado.",
  "Das Protokoll wurde geleert."),
+"Connections ended, as their application or their employee is no longer allowed: %count%.": (
+ "Connexions terminées, car leur application ou leur employé n'est plus autorisé : %count%.",
+ "Conexiones terminadas, porque su aplicación o su empleado ya no está permitido: %count%.",
+ "Beendete Verbindungen, da ihre Anwendung oder ihr Mitarbeiter nicht mehr erlaubt ist: %count%."),
 "Settings saved.": (
  "Réglages enregistrés.",
  "Ajustes guardados.",
@@ -525,10 +529,10 @@ T = {
  "Tous les employés",
  "Cualquier empleado",
  "Alle Mitarbeiter"),
-"An assistant never gets more rights than the employee who connected it.": (
- "Un assistant n'obtient jamais plus de droits que l'employé qui l'a connecté.",
- "Un asistente nunca obtiene más permisos que el empleado que lo conectó.",
- "Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat."),
+"An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.": (
+ "Un assistant n'obtient jamais plus de droits que l'employé qui l'a connecté. Exclure un profil met fin aux connexions faites par ses employés.",
+ "Un asistente nunca obtiene más permisos que el empleado que lo conectó. Excluir un perfil pone fin a las conexiones que hicieron sus empleados.",
+ "Ein Assistent erhält nie mehr Rechte als der Mitarbeiter, der ihn verbunden hat. Wird ein Profil ausgeschlossen, enden die Verbindungen seiner Mitarbeiter."),
 "OAuth 2.1": (
  "OAuth 2.1",
  "OAuth 2.1",
@@ -593,10 +597,10 @@ T = {
  "N'autoriser que ces adresses de retour",
  "Permitir solo estas direcciones de retorno",
  "Nur diese Rückleitungsadressen zulassen"),
-"Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.": (
- "Saisissez un nom de domaine, par exemple claude.ai, puis appuyez sur Entrée. Seuls ces domaines peuvent recevoir une connexion, et une liste vide les refuse tous. Les assistants de bureau et les agents de code passent par votre propre ordinateur et sont toujours autorisés ; un n8n auto-hébergé demande d'ajouter son propre nom de domaine.",
- "Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.",
- "Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden."),
+"Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.": (
+ "Saisissez un nom de domaine, par exemple claude.ai, puis appuyez sur Entrée. Seuls ces domaines peuvent recevoir une connexion, et une liste vide les refuse tous. Retirer un domaine met fin aux connexions des applications qui l'utilisent. Les assistants de bureau et les agents de code passent par votre propre ordinateur et sont toujours autorisés ; un n8n auto-hébergé demande d'ajouter son propre nom de domaine.",
+ "Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Quitar un dominio pone fin a las conexiones de las aplicaciones que lo usan. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.",
+ "Geben Sie einen Hostnamen ein, zum Beispiel claude.ai, und drücken Sie Enter. Nur diese Hosts können eine Verbindung erhalten, und eine leere Liste lehnt alle ab. Wird ein Host entfernt, enden die Verbindungen der Anwendungen, die ihn nutzen. Desktop-Assistenten und Coding-Agenten laufen über Ihren eigenen Rechner und sind immer erlaubt; für ein selbst gehostetes n8n muss sein eigener Hostname hinzugefügt werden."),
 "After the update, reconnect your assistants so that their access includes the new permissions.": (
  "Après la mise à jour, reconnectez vos assistants pour que leur accès inclue les nouvelles permissions.",
  "Después de la actualización, vuelva a conectar sus asistentes para que su acceso incluya los nuevos permisos.",

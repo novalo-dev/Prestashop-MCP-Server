@@ -1405,12 +1405,19 @@ class Somcp extends Module
             )));
         }
 
+        // A host taken off the list or a profile no longer allowed ends the
+        // connections made through it now, so the list shows what is left.
+        $ended = SomcpOAuthServer::endDisallowedConnections();
+        $endedLine = $ended > 0
+            ? ' ' . $this->trans('Connections ended, as their application or their employee is no longer allowed: %count%.', ['%count%' => $ended], 'Modules.Somcp.Admin')
+            : '';
+
         if ($errors !== []) {
-            $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
+            $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin') . $endedLine, true);
 
             return;
         }
-        $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+        $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin') . $endedLine);
     }
 
     /**

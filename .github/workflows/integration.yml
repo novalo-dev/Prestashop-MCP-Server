@@ -245,6 +245,16 @@ jobs:
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: Call every tool
         run: php module/dev/shop-tests/run.php shop
+      # src/PsMcpServer/CompactTools.php and Prompts.php are how the official
+      # MCP server of PrestaShop reads the six tools of compact mode and the
+      # prompts: written by dev/ps-mcp-server.php from what they describe.
+      # Changed without running it again, they would describe to that server
+      # what they no longer do. The same files on every release: a pair that
+      # writes them differently fails here. Runs even when a tool call failed
+      # above, so a run reports both.
+      - name: Tools for the official MCP server up to date
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: php module/dev/ps-mcp-server.php shop --check
       # Read from the sources of this PrestaShop: the methods of the core that
       # take a service from the back office's container without checking it,
       # which the MCP endpoint does not have. A tool must call them inside
@@ -275,7 +285,11 @@ jobs:
           exit 1
       - name: Attack the module's addresses
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
-        run: php module/dev/shop-tests/attacks.php shop http://localhost zap-token
+        run: |
+          # A request that answered nothing leaves its trace in the server's
+          # log only: its PHP messages and the answers in 5xx are shown.
+          php module/dev/shop-tests/attacks.php shop http://localhost zap-token \
+            || { grep -E 'PHP |\[5[0-9]{2}\]|Segmentation|signal' server.log | tail -n 40; exit 1; }
       - name: ZAP active scan
         if: ${{ !cancelled() && steps.serve.outcome == 'success' }}
         env:

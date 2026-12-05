@@ -38,9 +38,6 @@ if (!defined('_PS_VERSION_')) {
 
 class SomcpRelay
 {
-    /** @var string Where the merchant downloads the relay. */
-    public const DOWNLOAD_URL = 'https://github.com/novalo-dev/Somcp-Relay/releases/latest';
-
     /** @var int Seconds a pairing code stays valid. */
     public const CODE_SECONDS = 600;
 

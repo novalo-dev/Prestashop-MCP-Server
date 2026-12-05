@@ -16,7 +16,66 @@ are:
 
 ## Unreleased
 
+## 2.1.1 - 2026-12-05
+
 ### Added
+
+**Use the tools and prompts from PrestaShop's MCP server.** When the official
+MCP server of PrestaShop (ps_mcp_server) is installed, O'So MCP Server gives
+it six tools, the compact list, whose search and two runners reach every other
+tool, and its fourteen prompts. They act as the back office account chosen in
+Connected assistants > Settings > Account for PrestaShop's MCP server, the
+first account of the shop until another is chosen, with its rights; None
+refuses them. A tool or a prompt switched off here for connected assistants is
+refused there as well, and a file comes as an address to fetch, since that
+server passes text only. On that server's page the six tools sit in one block,
+Compact mode, each with a one-line description: the rest of what the assistant
+needs to use them is in the description of their input, which the page does
+not show.
+
+**A card for each module on the Tools and prompts page.** The page shows the
+modules that publish tools, and those that publish prompts, one card each, as
+PrestaShop's MCP server does: its logo, its name, how many it publishes and
+Manage tools, or Manage prompts, which opens its list in a window, with its
+search and a Save button. The long lists no longer fill the page. The switch
+of another module's card holds back all its tools, or all its prompts, at
+once, for both kinds of assistant; switched back on, each gets its own
+switches back. O'So MCP Server's own tools keep their group switches.
+
+**Our other modules.** Under the cards of the settings page, the publisher's
+other modules this shop does not have yet, one a line as in PrestaShop's
+module manager: the logo, then the name, the versions of PrestaShop it takes
+and what it does, then Ask a question and See on Addons one above the other.
+A longer description ends with an ellipsis after three lines, the whole text
+showing on hover. The list comes from novalo.fr, once a day at most, and is
+not shown while Check for new versions is off.
+
+**Write the security log in PrestaShop's logs too.** A switch in the settings
+of the Security log page sends each event to Advanced Parameters > Logs as
+well, with its result and the employee, never the detail of the line nor an
+IP address: PrestaShop never empties those logs. Off by default.
+
+**Tools and prompts declared with PHP attributes.** A module that declares its
+tools with the `#[PsMcpTool]` PHP attribute, or its prompts with
+`#[PsMcpPrompt]`, now publishes them here, without changing a line: on
+PrestaShop 8 as on 9. The shop is searched for such modules only when you
+click Find compatible modules, in the Settings of the Tools and prompts page,
+which then names them: a module installed or updated later shows after a new
+search, and none reaches your assistants before you have seen it. They carry
+the module's name like the others and have
+their switch in the settings, and follow the same rules as what a module
+publishes through the hook: the permission and the back office right the
+module names for each, or, when it names none, the groups Module tools - read
+and Module tools - changes and the Modules page. They can do all the hook
+does: take files from the assistant and hand files back, show their titles and
+scopes in the merchant's language, from either of PrestaShop's translation
+systems, and work on the shop and for the employee of the call. Their
+parameters reach the assistant with their descriptions, allowed values and
+defaults. A module that also uses O'So MCP Server's hook is read through the
+hook alone, so the tools it declares for another server never show up here.
+The others are read as PrestaShop's MCP server reads them: a module whose
+isMcpCompliant() comes from a parent class or a trait, and a tool declared on a
+static method or on a class another one extends, are read too.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do
@@ -325,6 +384,68 @@ it instead.
 
 ### Changed
 
+**Other modules' tools and prompts wait for Find compatible modules.** A
+module that publishes tools or prompts through O'So MCP Server's hooks used to
+be offered as soon as it was installed. It is now offered once Find compatible
+modules, in the Settings of the Tools and prompts page, has found it, like a
+module using PHP attributes: after this update, click it once to offer again
+the tools and prompts of the modules you already have. Diagnostic & Help has a
+line for it, Compatible modules, which names the modules found and the date of
+the search, and warns about each module installed or updated since, with a
+link to the button. A module that does not run on your version of PrestaShop
+is left out, ours as any other, and named beside the button: one whose
+versions do not cover the shop's, and one using the PHP attributes below
+PrestaShop 8.2, the first version PrestaShop's MCP server installs on.
+
+**Need help? replaces Share your feedback.** At the end of Help and updates,
+the panel now gathers the ways to an answer, as in the other modules of the
+publisher: Report a problem or an idea, the documentation of the version you
+have installed and the source code, what to say for a quick answer, a
+reminder that messages on GitHub are public, and a line to copy into your
+message with the versions of the module, of PrestaShop and of PHP.
+
+**The pages of the module look like PrestaShop's own module pages.** The head
+of the page is white over the grey of the back office, on PrestaShop 8 as on
+9: the name, O'So MCP Server for PrestaShop in your language, written in
+capitals, with the description of the module right under it. On PrestaShop 9
+the title was the name of the menu item, MCP server. The Help button is gone:
+it led to PrestaShop's documentation of a page it does not have. Support us
+stays at the top right, and the button at the end of each page, back to the
+cards, is now called Menu.
+
+**The module asks novalo.fr, not GitHub.** The latest version, the
+contributors and their pictures are read from api1.novalo.fr, which reads
+GitHub for every shop at once, and the links to the sponsor page, the source,
+the issues and the download of a release go through it. Nothing changes for
+you: once a day at most, only while the settings are open, and nothing at
+all with Check for new versions off.
+
+**Each page holds its own settings.** Access and security is no longer a page:
+who may connect an assistant, the consent page, the token lifetimes and the
+return addresses are the Settings of the Connected assistants page, and the
+switch of the security log sits in the Settings of the Security log page. A
+link to the old page opens Connected assistants.
+
+**The lists of tools and prompts read like a list of the back office.** Every
+group is one row, its name in bold with its switches on the same row, folded
+until a click on its name opens its tools; a search opens the groups it finds.
+A tool that changes data is marked Changes, and the list is paged thirty rows
+at a time, a group cut by a page showing its heading again. A tool or a prompt of
+another module names it as the module manager does, no longer by its technical
+name. The search still filters the list as you type.
+
+**A module's tool that asks for no permission of its own can be switched off
+with the others.** Such a tool used to sit in the Connection group, which is
+always on, and the consent screen never asked about it. It now sits in Module
+tools - read or Module tools - changes, groups the merchant can switch off and
+that the consent screen asks about. An assistant connected before uses it again
+once the merchant connects it anew and accepts that group.
+
+**A module's tool that names no right of the back office needs the Modules
+page.** Such a tool used to be open to every employee who could connect an
+assistant, one that changes data included. An employee now needs Modules >
+view for a tool the module marked read-only, and Modules > edit for any other.
+
 **The favicon of the shop is changed from an assistant.** somcp_update_logos
 now takes the Favicon of Design > Theme & Logo too, as an .ico file given by
 address or deposited, and writes it as Save does there; any other file is
@@ -333,8 +454,9 @@ refuses an .ico file.
 
 **The Assistant button in blue, and a chat made for the phone.** The button
 of the header that opens the built-in assistant was orange with a chat
-bubble. It is now a soft blue with the spark of the chat's title, solid blue
-while the chat is open, and only its icon, centred, on a phone. On
+bubble. It is now a soft blue with the spark of the chat's title, smaller
+than before so it no longer stands taller than the icons of the bar, solid
+blue while the chat is open, and only its icon, centred, on a phone. On
 PrestaShop 8 with PrestaShop Edition Basic its words came out grey: no other
 module can restyle it any more. On a phone the chat now opens full screen,
 without the enlarge button, instead of a window with margins. A click on any
@@ -403,7 +525,89 @@ you use it.
 sentence, or with an action and an object, now puts the tool it names first
 more often. The tools and the checks on every call are unchanged.
 
+**An assistant that cancels a paid order is told nothing was refunded.** As on
+the order page, moving a paid order to Canceled or Refunded only changes its
+status. somcp_set_order_status now says so in its answer and names the tools
+that do refund, so the assistant does not report the customer paid back and
+can go on with the refund.
+
+### Security
+
+**Narrowing who may connect ends the connections it no longer allows.** Taking
+a host off Connected assistants > Settings > Only allow these return
+addresses, or leaving a profile out of Employees allowed to connect an
+assistant, used to stop new connections only: the assistants already
+connected kept working. Those connections now end when you save, and leave the
+list of Connected assistants; one that slips through ends at its next call.
+Allowing the host or the profile again does not bring them back: the assistant
+connects again. Assistants on your own computer are not affected by the list
+of hosts.
+
 ### Fixed
+
+**The Built-in assistant page shows the assistants the chat uses, multistore
+off.** A shop that added its assistants for all shops, or for a group, then
+turned multistore off, kept chatting with them while the page said there was
+no assistant: they could be neither changed nor removed. The page now lists
+them, and what you change there applies to them.
+
+**A stock change made by a connected assistant appears in Stock > Movements.**
+A quantity changed with somcp_set_stock_quantity, or given to
+somcp_create_product or somcp_update_product, by an assistant connected over
+MCP changed the stock but left no movement, and the quantity given to a
+product left its physical quantity behind. Each change now records the
+movement of the employee who connected the assistant, as one typed in the
+back office, and the physical quantity follows.
+
+**Changing a product on one shop of a multistore leaves the others alone.**
+somcp_update_product saved the whole product: the row the shops share took
+the price, status and visibility of the shop the assistant works on, even
+when the call changed something else, such as a reference. Only the fields
+of the call are written now.
+
+**The security log keeps its lines thirty days, not longer.** Old lines were
+removed only now and then when a new one was written, and never while the log
+was switched off: a quiet shop kept them, with the addresses in them, for
+months. They are now removed once a day, whether the log is on or off, and
+before the log is shown.
+
+**The diagnostic finds the authorization server document on a shop served on
+another port.** On a shop whose address carries a port, such as
+`https://shop.example:8443`, the diagnostic asked for that document without
+the port and could report it missing. It now asks the address with the port,
+where assistants look for it.
+
+**The word of the Assistant button sits in the middle.** The spark left more
+room on its left than the button's padding, so the button looked off-centre.
+The spark keeps its size, and both sides are now the same. The introduction of
+the diagnostic also reads "that shop's own addresses" in English.
+
+**Adding or changing a custom link of the main menu answers again.** When an
+assistant created or changed a custom link of the Main menu module, the link
+was saved and placed in the menu, but the request stopped on an error before
+the menu was refreshed on the shop and before the assistant got its answer.
+It now ends as it should, the menu refreshed at once.
+
+**The built-in assistant works whatever the name of the shop's tables.**
+PrestaShop's installer proposes a random prefix for the tables of the shop,
+which starts with a digit more than one time in four. On those shops the
+built-in assistant answered "Invalid table name" to every message, whatever
+the provider, and kept no conversation. It now works there like anywhere
+else.
+
+**A prompt in compact mode names its direct tools once.** The block that tells
+the assistant how to reach the tools of a prompt said twice which ones to call
+directly.
+
+**A prompt started in the built-in assistant gets its details.** A prompt that
+needs details, such as the period of a report, left without them: the
+assistant had to ask again or guess. Its fields now open above the message
+when it is picked, and the required ones must be filled in before it is sent.
+
+**A module's tool asking for a page the shop does not have is no longer
+listed.** It used to appear on the Tools page and be refused to every
+employee, super administrators included, on every call. It is now left out,
+and the security log names the page, as it does for a prompt.
 
 **A product meta title is no longer cut at 128 characters without a word.**
 somcp_create_product and somcp_update_product took up to 255 characters, the

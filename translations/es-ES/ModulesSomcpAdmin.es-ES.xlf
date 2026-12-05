@@ -42,6 +42,11 @@
       <source>The log has been emptied.</source>
       <target>El registro se ha vaciado.</target>
     </trans-unit>
+    <!-- Connections ended, as their application or their employee is no longer allowed: %count%. -->
+    <trans-unit id="6421cb4bff43c5bf927c482b6a1f13c4" resname="Connections ended, as their application or their employee is no longer allowed: %count%.">
+      <source>Connections ended, as their application or their employee is no longer allowed: %count%.</source>
+      <target>Conexiones terminadas, porque su aplicación o su empleado ya no está permitido: %count%.</target>
+    </trans-unit>
     <!-- Settings saved. -->
     <trans-unit id="9a7e58ee13cb727cb7c4acc68f4cafe5" resname="Settings saved.">
       <source>Settings saved.</source>
@@ -117,10 +122,10 @@
       <source>The page where an employee signs in and approves a new assistant. Turn it on while you connect one, then off again: the assistants already connected keep working, and while it is off a link someone sends you leads nowhere.</source>
       <target>La página en la que un empleado inicia sesión y autoriza a un nuevo asistente. Actívela mientras conecta uno y desactívela después: los asistentes ya conectados siguen funcionando y, mientras esté desactivada, un enlace que alguien le envíe no lleva a ninguna parte.</target>
     </trans-unit>
-    <!-- Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working. -->
-    <trans-unit id="c277c375da058044eeb86f6fc49bdc6b" resname="Switched off: no new assistant can be connected, and this address is the shop&#x27;s &quot;page not found&quot;. Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.">
-      <source>Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.</source>
-      <target>Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Acceso y seguridad mientras conecta uno. Los asistentes ya conectados siguen funcionando.</target>
+    <!-- Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working. -->
+    <trans-unit id="92fe042e301c8663896e78204c8bf811" resname="Switched off: no new assistant can be connected, and this address is the shop&#x27;s &quot;page not found&quot;. Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.">
+      <source>Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.</source>
+      <target>Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Asistentes conectados mientras conecta uno. Los asistentes ya conectados siguen funcionando.</target>
     </trans-unit>
     <!-- Your code to connect an assistant -->
     <trans-unit id="38e04f8425a9307a5e3169fdd561cc27" resname="Your code to connect an assistant">
@@ -567,9 +572,9 @@
       <source>This shop is in maintenance. Assistants still connect and work: the MCP address belongs to you, not to your visitors. Turn off the MCP server above if you want it closed too.</source>
       <target>Esta tienda está en mantenimiento. Los asistentes se conectan y funcionan igualmente: la dirección MCP es suya, no de sus visitantes. Desactive el servidor MCP arriba si quiere cerrarlo también.</target>
     </trans-unit>
-    <!-- Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back. -->
-    <trans-unit id="53558ed1363ff3490f769b59aa81f773" resname="Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.">
-      <source>Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.</source>
+    <!-- Checks one shop the way an assistant would: it calls that shop's own addresses from the outside and reports what comes back. -->
+    <trans-unit id="ee8ec17605d1b2a90bba4689f787f571" resname="Checks one shop the way an assistant would: it calls that shop&#x27;s own addresses from the outside and reports what comes back.">
+      <source>Checks one shop the way an assistant would: it calls that shop's own addresses from the outside and reports what comes back.</source>
       <target>Comprueba una tienda como lo haría un asistente: llama a las direcciones propias de esa tienda desde fuera y muestra lo que responden.</target>
     </trans-unit>
     <!-- Run the diagnostic -->
@@ -647,10 +652,10 @@
       <source>Any employee</source>
       <target>Cualquier empleado</target>
     </trans-unit>
-    <!-- An assistant never gets more rights than the employee who connected it. -->
-    <trans-unit id="da840da7763336ac18ce0f3d3305c49d" resname="An assistant never gets more rights than the employee who connected it.">
-      <source>An assistant never gets more rights than the employee who connected it.</source>
-      <target>Un asistente nunca obtiene más permisos que el empleado que lo conectó.</target>
+    <!-- An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made. -->
+    <trans-unit id="18058cd43b14d2ada0357ea1718edc66" resname="An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.">
+      <source>An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.</source>
+      <target>Un asistente nunca obtiene más permisos que el empleado que lo conectó. Excluir un perfil pone fin a las conexiones que hicieron sus empleados.</target>
     </trans-unit>
     <!-- OAuth 2.1 -->
     <trans-unit id="66ea2a089dc6885b7e59627915b43a57" resname="OAuth 2.1">
@@ -732,10 +737,10 @@
       <source>Only allow these return addresses</source>
       <target>Permitir solo estas direcciones de retorno</target>
     </trans-unit>
-    <!-- Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added. -->
-    <trans-unit id="7bb97209b8e425ccb8553f115213bf31" resname="Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.">
-      <source>Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.</source>
-      <target>Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.</target>
+    <!-- Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added. -->
+    <trans-unit id="5f748666b1a2030690087c3ba3533fc2" resname="Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.">
+      <source>Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.</source>
+      <target>Escriba un nombre de dominio, por ejemplo claude.ai, y pulse Intro. Solo estos dominios pueden recibir una conexión, y una lista vacía los rechaza todos. Quitar un dominio pone fin a las conexiones de las aplicaciones que lo usan. Los asistentes de escritorio y los agentes de código usan su propio ordenador y siempre están permitidos; un n8n autoalojado necesita que se añada su propio nombre de dominio.</target>
     </trans-unit>
     <!-- After the update, reconnect your assistants so that their access includes the new permissions. -->
     <trans-unit id="8f877834ba5aff2460d728d322ee9fac" resname="After the update, reconnect your assistants so that their access includes the new permissions.">
@@ -877,10 +882,10 @@
       <source>Available tools</source>
       <target>Herramientas disponibles</target>
     </trans-unit>
-    <!-- What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. -->
-    <trans-unit id="44256e2cd73143e72f0fab9401586223" resname="What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.">
-      <source>What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.</source>
-      <target>Lo que un asistente puede pedir a esta tienda, agrupado según el permiso que recibe un asistente para ello. Elija, para un grupo entero o para cada herramienta, si se ofrece a los asistentes conectados por MCP, al asistente integrado o a ambos. Un grupo desactivado retiene todas sus herramientas, incluidas las que añada una actualización, y volver a activarlo devuelve a cada herramienta su propio interruptor. Una herramienta desactivada en una columna no se ofrece allí a nadie, sean cuales sean los permisos de su cuenta. Las herramientas publicadas por otro módulo llevan delante el nombre de ese módulo.</target>
+    <!-- What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only. -->
+    <trans-unit id="4a9bf7cbf6acff049f5d7dbe08223929" resname="What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.">
+      <source>What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.</source>
+      <target>Lo que un asistente puede pedir a esta tienda, agrupado según el permiso que recibe un asistente para ello. Elija, para un grupo entero o para cada herramienta, si se ofrece a los asistentes conectados por MCP, al asistente integrado o a ambos. Un grupo desactivado retiene todas sus herramientas, incluidas las que añada una actualización, y volver a activarlo devuelve a cada herramienta su propio interruptor. Una herramienta desactivada en una columna no se ofrece allí a nadie, sean cuales sean los permisos de su cuenta. Las herramientas publicadas por otro módulo llevan delante el nombre de ese módulo. Cada módulo que publica herramientas tiene su tarjeta: el interruptor de otro módulo retiene todas sus herramientas a la vez, en las dos columnas, y Gestionar las herramientas solo muestra sus filas.</target>
     </trans-unit>
     <!-- Search a tool -->
     <trans-unit id="58ebd9c24b715ba8b7ac6935cfcf38fd" resname="Search a tool">
@@ -992,11 +997,6 @@
       <source>Performance - changes</source>
       <target>Rendimiento - cambios</target>
     </trans-unit>
-    <!-- %on% of %total% on -->
-    <trans-unit id="b5775754e124a41ae07a00f47743a1ca" resname="%on% of %total% on">
-      <source>%on% of %total% on</source>
-      <target>%on% de %total% activados</target>
-    </trans-unit>
     <!-- Show or hide the tools of this group -->
     <trans-unit id="a04db081987b29ba77d7e998cab436a5" resname="Show or hide the tools of this group">
       <source>Show or hide the tools of this group</source>
@@ -1047,15 +1047,20 @@
       <source>Tool</source>
       <target>Herramienta</target>
     </trans-unit>
-    <!-- Published by -->
-    <trans-unit id="22b8bc009caba3214ef7ca0834a36827" resname="Published by">
-      <source>Published by</source>
-      <target>Publicado por</target>
+    <!-- Changes -->
+    <trans-unit id="c112bb3542e98308d12d5ecb10a67abc" resname="Changes">
+      <source>Changes</source>
+      <target>Modifica</target>
     </trans-unit>
-    <!-- changes data -->
-    <trans-unit id="0ec85581b40327e913499b0b66e3f6ce" resname="changes data">
-      <source>changes data</source>
-      <target>modifica datos</target>
+    <!-- Also write in PrestaShop's logs -->
+    <trans-unit id="44d58d5b51431b25a15d7a310988173b" resname="Also write in PrestaShop&#x27;s logs">
+      <source>Also write in PrestaShop's logs</source>
+      <target>Escribir también en los registros de PrestaShop</target>
+    </trans-unit>
+    <!-- Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs. -->
+    <trans-unit id="3685942cb66e4f45180c3c0c3ecbb96d" resname="Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.">
+      <source>Each event also goes to Advanced Parameters &gt; Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.</source>
+      <target>Cada evento va también a Parámetros avanzados &gt; Registros, con su resultado y el empleado: nunca el detalle de la línea ni una dirección IP. PrestaShop nunca vacía esos registros.</target>
     </trans-unit>
     <!-- This module -->
     <trans-unit id="06c30a6fd25b6b0c535792db107cc8ce" resname="This module">
@@ -2322,10 +2327,10 @@
       <source>No prompt is available on this shop.</source>
       <target>No hay ningún prompt disponible en esta tienda.</target>
     </trans-unit>
-    <!-- A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. -->
-    <trans-unit id="3da261436cabc3262a8384b98f37c8dc" resname="A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.">
-      <source>A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.</source>
-      <target>Un prompt es una tarea guiada que usted mismo inicia desde el menú de su asistente. No cuesta nada mientras no lo elija; después da al asistente las instrucciones paso a paso para usar las herramientas. Un prompt publicado por otro módulo coloca las palabras de ese módulo en su asistente, y por eso puede desactivar cada uno aquí. Un prompt también queda retenido allí donde un grupo de las herramientas que guía está desactivado.</target>
+    <!-- A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only. -->
+    <trans-unit id="622f27317f0adf4166aa4ed5821322c2" resname="A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.">
+      <source>A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.</source>
+      <target>Un prompt es una tarea guiada que usted mismo inicia desde el menú de su asistente. No cuesta nada mientras no lo elija; después da al asistente las instrucciones paso a paso para usar las herramientas. Un prompt publicado por otro módulo coloca las palabras de ese módulo en su asistente, y por eso puede desactivar cada uno aquí. Un prompt también queda retenido allí donde un grupo de las herramientas que guía está desactivado. Cada módulo que publica prompts tiene su tarjeta: el interruptor de otro módulo retiene todos sus prompts a la vez, en las dos columnas, y Gestionar los prompts solo muestra sus filas.</target>
     </trans-unit>
     <!-- Check the shop connection -->
     <trans-unit id="600ac574dbf4e7d18c54e8db5b8f113d" resname="Check the shop connection">
@@ -3007,25 +3012,10 @@
       <source>Tools and prompts</source>
       <target>Herramientas y prompts</target>
     </trans-unit>
-    <!-- Access and security -->
-    <trans-unit id="2d3cc64e2f702a214b7b98245fa79085" resname="Access and security">
-      <source>Access and security</source>
-      <target>Acceso y seguridad</target>
-    </trans-unit>
     <!-- OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee. -->
     <trans-unit id="d60c9065831129716f609a874c67e82a" resname="OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.">
       <source>OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.</source>
       <target>OAuth 2.1: cada conexión la aprueba un empleado, y un asistente nunca obtiene más derechos que ese empleado.</target>
-    </trans-unit>
-    <!-- Share your feedback -->
-    <trans-unit id="e45a0b7b6ab5f712cb7569ac3a5d9375" resname="Share your feedback">
-      <source>Share your feedback</source>
-      <target>Danos tu opinión</target>
-    </trans-unit>
-    <!-- A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there. -->
-    <trans-unit id="25deeea8a69cd485a62f83b3cea97fa6" resname="A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.">
-      <source>A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.</source>
-      <target>¿Un error, una idea, una herramienta que echa en falta? El módulo se desarrolla en abierto en GitHub: cuéntenoslo allí.</target>
     </trans-unit>
     <!-- Meet our contributors -->
     <trans-unit id="57b3a908eb9c5dde170fa005060fa564" resname="Meet our contributors">
@@ -3072,11 +3062,6 @@
       <source>Contributors %from% to %to% of %total%</source>
       <target>Colaboradores %from% a %to% de %total%</target>
     </trans-unit>
-    <!-- Give feedback -->
-    <trans-unit id="70aaba87e569caaf0a02a08c79916a85" resname="Give feedback">
-      <source>Give feedback</source>
-      <target>Dar mi opinión</target>
-    </trans-unit>
     <!-- Source code -->
     <trans-unit id="a98df7359ac52361af81fa897d556a6a" resname="Source code">
       <source>Source code</source>
@@ -3102,10 +3087,10 @@
       <source>Latest version</source>
       <target>Última versión</target>
     </trans-unit>
-    <!-- Unknown: GitHub could not be reached. -->
-    <trans-unit id="b52b1137f78f5c1ea0abeaca5741ff5f" resname="Unknown: GitHub could not be reached.">
-      <source>Unknown: GitHub could not be reached.</source>
-      <target>Desconocida: no se ha podido contactar con GitHub.</target>
+    <!-- Unknown: novalo.fr could not be reached. -->
+    <trans-unit id="1208a9f7b63b55e434e971a68b996654" resname="Unknown: novalo.fr could not be reached.">
+      <source>Unknown: novalo.fr could not be reached.</source>
+      <target>Desconocida: no se ha podido contactar con novalo.fr.</target>
     </trans-unit>
     <!-- Checked on %date% -->
     <trans-unit id="c4218fc240cd8faefc25f1508067730c" resname="Checked on %date%">
@@ -3117,10 +3102,10 @@
       <source>Check for new versions</source>
       <target>Buscar nuevas versiones</target>
     </trans-unit>
-    <!-- Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you. -->
-    <trans-unit id="d134110250c958e754f1c91ffa6655d8" resname="Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.">
-      <source>Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.</source>
-      <target>Una vez al día, mientras tiene esta página abierta, el módulo consulta a GitHub la última versión publicada. No se descarga ni se instala nada sin usted.</target>
+    <!-- Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr. -->
+    <trans-unit id="9acb2ff20670abb5de9664210bc2dc09" resname="Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.">
+      <source>Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.</source>
+      <target>Una vez al día, mientras tiene esta página abierta, el módulo consulta a novalo.fr la última versión publicada, los colaboradores y nuestros otros módulos. No se descarga ni se instala nada sin usted. Desactivado, no se consulta nada a novalo.fr.</target>
     </trans-unit>
     <!-- Check now -->
     <trans-unit id="2c872e677f8b5831f20a66c65e7f8966" resname="Check now">
@@ -3167,10 +3152,45 @@
       <source>You have the latest version.</source>
       <target>Tiene la última versión.</target>
     </trans-unit>
-    <!-- GitHub could not be reached. Try again later. -->
-    <trans-unit id="3a7ca167574392411556624991549e2e" resname="GitHub could not be reached. Try again later.">
-      <source>GitHub could not be reached. Try again later.</source>
-      <target>No se ha podido contactar con GitHub. Inténtelo más tarde.</target>
+    <!-- novalo.fr could not be reached. Try again later. -->
+    <trans-unit id="0f313006cb906aac2137319e0f8450b2" resname="novalo.fr could not be reached. Try again later.">
+      <source>novalo.fr could not be reached. Try again later.</source>
+      <target>No se ha podido contactar con novalo.fr. Inténtelo más tarde.</target>
+    </trans-unit>
+    <!-- Our other modules -->
+    <trans-unit id="c5f969d8739356b1ba1f7db7d4a3bda6" resname="Our other modules">
+      <source>Our other modules</source>
+      <target>Nuestros otros módulos</target>
+    </trans-unit>
+    <!-- Available on PrestaShop Addons -->
+    <trans-unit id="d7eeb2224752cc1244680c99928010b8" resname="Available on PrestaShop Addons">
+      <source>Available on PrestaShop Addons</source>
+      <target>Disponibles en PrestaShop Addons</target>
+    </trans-unit>
+    <!-- See on Addons -->
+    <trans-unit id="8eddb11ecb7cd8a5958c7917b1b8e2f2" resname="See on Addons">
+      <source>See on Addons</source>
+      <target>Ver en Addons</target>
+    </trans-unit>
+    <!-- PrestaShop %min% to %max% -->
+    <trans-unit id="cac00fe666f9616e3795def6c2bf0934" resname="PrestaShop %min% to %max%">
+      <source>PrestaShop %min% to %max%</source>
+      <target>PrestaShop %min% a %max%</target>
+    </trans-unit>
+    <!-- PrestaShop %min% and later -->
+    <trans-unit id="8170cf6993ef130f5fce81e810e04f2b" resname="PrestaShop %min% and later">
+      <source>PrestaShop %min% and later</source>
+      <target>PrestaShop %min% y posteriores</target>
+    </trans-unit>
+    <!-- PrestaShop up to %max% -->
+    <trans-unit id="077125272dbce48c9c9c29533f43e742" resname="PrestaShop up to %max%">
+      <source>PrestaShop up to %max%</source>
+      <target>PrestaShop hasta %max%</target>
+    </trans-unit>
+    <!-- Ask a question -->
+    <trans-unit id="69d9a05e751aa711e5f512b06fdaa6f2" resname="Ask a question">
+      <source>Ask a question</source>
+      <target>Hacer una pregunta</target>
     </trans-unit>
     <!-- Built-in assistant -->
     <trans-unit id="c27bb80ef4449445971f7928c2e519b3" resname="Built-in assistant">
@@ -3526,6 +3546,196 @@
     <trans-unit id="e88aa44df2748a747bb1e82124fee88d" resname="About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.">
       <source>About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.</source>
       <target>Unos %spent% $, estimado a partir de los precios públicos de cada proveedor: un token no cuesta lo mismo con cada modelo.</target>
+    </trans-unit>
+    <!-- (optional) -->
+    <trans-unit id="f53d1cd25e03173ba9eaa4e493636769" resname="(optional)">
+      <source>(optional)</source>
+      <target>(opcional)</target>
+    </trans-unit>
+    <!-- Do not use this prompt -->
+    <trans-unit id="879dd272d061d25776147c83fc59095f" resname="Do not use this prompt">
+      <source>Do not use this prompt</source>
+      <target>No usar este prompt</target>
+    </trans-unit>
+    <!-- Fill in the fields this prompt needs. -->
+    <trans-unit id="9a28fb3d50c26291c295312269a79b41" resname="Fill in the fields this prompt needs.">
+      <source>Fill in the fields this prompt needs.</source>
+      <target>Rellene los campos que necesita este prompt.</target>
+    </trans-unit>
+    <!-- %name% for PrestaShop -->
+    <trans-unit id="3de5bad103638e319a9d295ebd816444" resname="%name% for PrestaShop">
+      <source>%name% for PrestaShop</source>
+      <target>%name% para PrestaShop</target>
+    </trans-unit>
+    <!-- Menu -->
+    <trans-unit id="b61541208db7fa7dba42c85224405911" resname="Menu">
+      <source>Menu</source>
+      <target>Menú</target>
+    </trans-unit>
+    <!-- Find compatible modules -->
+    <trans-unit id="abdcc57ad995f11afb0f05b7d30d0c1d" resname="Find compatible modules">
+      <source>Find compatible modules</source>
+      <target>Buscar módulos compatibles</target>
+    </trans-unit>
+    <!-- Compatible modules -->
+    <trans-unit id="7af5a3903903471e9f28a665e2969ebf" resname="Compatible modules">
+      <source>Compatible modules</source>
+      <target>Módulos compatibles</target>
+    </trans-unit>
+    <!-- Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module. -->
+    <trans-unit id="445e9fe47591c9bd7906deefe9314180" resname="Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop&#x27;s MCP server. None is offered before you have searched for it: search again after installing or updating such a module.">
+      <source>Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module.</source>
+      <target>Otros módulos pueden publicar herramientas y prompts aquí, mediante los hooks de este módulo o con los atributos PHP del servidor MCP de PrestaShop. Ninguno se ofrece antes de que lo haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.</target>
+    </trans-unit>
+    <!-- These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%. -->
+    <trans-unit id="583595049503892dcff8ec68be17c889" resname="These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.">
+      <source>These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.</source>
+      <target>Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.</target>
+    </trans-unit>
+    <!-- Need help? -->
+    <trans-unit id="4bd9ef088a14b5f6fd9ef86e6f33037f" resname="Need help?">
+      <source>Need help?</source>
+      <target>¿Necesita ayuda?</target>
+    </trans-unit>
+    <!-- Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open. -->
+    <trans-unit id="7e0d413faa8e8493c52835a63ee253de" resname="Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.">
+      <source>Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.</source>
+      <target>La mayoría de las preguntas tienen respuesta en la documentación. Para un error, una idea o una herramienta que le falte, escríbanos en GitHub, donde el módulo se desarrolla en abierto.</target>
+    </trans-unit>
+    <!-- Report a problem or an idea -->
+    <trans-unit id="8b4452b9c51ea24732636a74e9d9be21" resname="Report a problem or an idea">
+      <source>Report a problem or an idea</source>
+      <target>Informar de un problema o una idea</target>
+    </trans-unit>
+    <!-- Documentation -->
+    <trans-unit id="5b6cf869265c13af8566f192b4ab3d2a" resname="Documentation">
+      <source>Documentation</source>
+      <target>Documentación</target>
+    </trans-unit>
+    <!-- Getting an answer faster -->
+    <trans-unit id="177a56ed587d310dc2e990d94a847f24" resname="Getting an answer faster">
+      <source>Getting an answer faster</source>
+      <target>Obtener una respuesta más rápida</target>
+    </trans-unit>
+    <!-- Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following: -->
+    <trans-unit id="fa18719b2e0c62e67f6ffa49f5cf8f1d" resname="Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:">
+      <source>Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:</source>
+      <target>La mayoría de los casos se resuelven en un solo intercambio cuando el mensaje es bastante preciso. Indíquenos lo que pueda de lo siguiente:</target>
+    </trans-unit>
+    <!-- The page you were on and what you did. -->
+    <trans-unit id="77a9447b7d4bd49dbf2084d9926632a6" resname="The page you were on and what you did.">
+      <source>The page you were on and what you did.</source>
+      <target>La página en la que estaba y lo que hizo.</target>
+    </trans-unit>
+    <!-- What you expected, and what happened instead. -->
+    <trans-unit id="61f9e8fde77f282adaa542c1a2f848d0" resname="What you expected, and what happened instead.">
+      <source>What you expected, and what happened instead.</source>
+      <target>Lo que esperaba y lo que ocurrió en su lugar.</target>
+    </trans-unit>
+    <!-- The exact wording of the error message, or a screenshot. -->
+    <trans-unit id="9adfa163a35e5f0fa68cd45dd50ca185" resname="The exact wording of the error message, or a screenshot.">
+      <source>The exact wording of the error message, or a screenshot.</source>
+      <target>El texto exacto del mensaje de error, o una captura de pantalla.</target>
+    </trans-unit>
+    <!-- Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer. -->
+    <trans-unit id="a4627e0fd7835668b149581c9547b5de" resname="Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.">
+      <source>Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.</source>
+      <target>Los mensajes en GitHub son públicos: no pegue nunca una clave, una contraseña, la dirección de su back office ni los datos de un cliente.</target>
+    </trans-unit>
+    <!-- Copy the line below into your message: it answers half the questions we would otherwise have to ask. -->
+    <trans-unit id="b413ae339754310be2ce80331c92f069" resname="Copy the line below into your message: it answers half the questions we would otherwise have to ask.">
+      <source>Copy the line below into your message: it answers half the questions we would otherwise have to ask.</source>
+      <target>Copie la línea de abajo en su mensaje: responde a la mitad de las preguntas que tendríamos que hacerle.</target>
+    </trans-unit>
+    <!-- Left out, as they do not run on this version of PrestaShop: %modules%. -->
+    <trans-unit id="4276dd940a75e4b9e7d22e3f5902498f" resname="Left out, as they do not run on this version of PrestaShop: %modules%.">
+      <source>Left out, as they do not run on this version of PrestaShop: %modules%.</source>
+      <target>Descartados, porque no funcionan en esta versión de PrestaShop: %modules%.</target>
+    </trans-unit>
+    <!-- No other module publishes tools or prompts on this shop. -->
+    <trans-unit id="3c83ad2bba60fd123441025d03905850" resname="No other module publishes tools or prompts on this shop.">
+      <source>No other module publishes tools or prompts on this shop.</source>
+      <target>Ningún otro módulo publica herramientas ni prompts en esta tienda.</target>
+    </trans-unit>
+    <!-- No search yet. -->
+    <trans-unit id="85fd99df351fa07ab3af6c2129246725" resname="No search yet.">
+      <source>No search yet.</source>
+      <target>Todavía no se ha buscado.</target>
+    </trans-unit>
+    <!-- Compatible modules: %modules%. Last search: %date%. -->
+    <trans-unit id="4b4845c3510bced325ec290dfc6cef25" resname="Compatible modules: %modules%. Last search: %date%.">
+      <source>Compatible modules: %modules%. Last search: %date%.</source>
+      <target>Módulos compatibles: %modules%. Última búsqueda: %date%.</target>
+    </trans-unit>
+    <!-- No compatible module. Last search: %date%. -->
+    <trans-unit id="8b15ba904f88f851ade10852495142c4" resname="No compatible module. Last search: %date%.">
+      <source>No compatible module. Last search: %date%.</source>
+      <target>Ningún módulo compatible. Última búsqueda: %date%.</target>
+    </trans-unit>
+    <!-- No compatible module found. -->
+    <trans-unit id="c6c27afd407774d6d8f5f24bafba405b" resname="No compatible module found.">
+      <source>No compatible module found.</source>
+      <target>No se ha encontrado ningún módulo compatible.</target>
+    </trans-unit>
+    <!-- Compatible modules found: %modules%. -->
+    <trans-unit id="b6c697a32c6365c6b9004024c4a618b8" resname="Compatible modules found: %modules%.">
+      <source>Compatible modules found: %modules%.</source>
+      <target>Módulos compatibles encontrados: %modules%.</target>
+    </trans-unit>
+    <!-- Manage tools -->
+    <trans-unit id="4b95609e0343d4dd26bdfae111128a96" resname="Manage tools">
+      <source>Manage tools</source>
+      <target>Gestionar las herramientas</target>
+    </trans-unit>
+    <!-- Manage prompts -->
+    <trans-unit id="763df731655bc3c8b981a2ee8b8eb6ac" resname="Manage prompts">
+      <source>Manage prompts</source>
+      <target>Gestionar los prompts</target>
+    </trans-unit>
+    <!-- Tools available: %count% -->
+    <trans-unit id="4e5ea8ab4f48e6ff85f1eeb02b29aff8" resname="Tools available: %count%">
+      <source>Tools available: %count%</source>
+      <target>Herramientas disponibles: %count%</target>
+    </trans-unit>
+    <!-- Prompts available: %count% -->
+    <trans-unit id="f7b5e76749c624d6e1464df1212e7a13" resname="Prompts available: %count%">
+      <source>Prompts available: %count%</source>
+      <target>Prompts disponibles: %count%</target>
+    </trans-unit>
+    <!-- Offer the tools of this module -->
+    <trans-unit id="c8dbc2ec1142aadfd8763b6f4ed0ffd9" resname="Offer the tools of this module">
+      <source>Offer the tools of this module</source>
+      <target>Ofrecer las herramientas de este módulo</target>
+    </trans-unit>
+    <!-- Offer the prompts of this module -->
+    <trans-unit id="1383ec70057b0d9d438ae7896596af69" resname="Offer the prompts of this module">
+      <source>Offer the prompts of this module</source>
+      <target>Ofrecer los prompts de este módulo</target>
+    </trans-unit>
+    <!-- Account for PrestaShop's MCP server -->
+    <trans-unit id="05102b8944a702636fb8f6e038524f5e" resname="Account for PrestaShop&#x27;s MCP server">
+      <source>Account for PrestaShop's MCP server</source>
+      <target>Cuenta para el servidor MCP de PrestaShop</target>
+    </trans-unit>
+    <!-- The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply. -->
+    <trans-unit id="f1f5f58e4076c382a17baa6f36bdc7d6" resname="The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.">
+      <source>The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</source>
+      <target>El módulo servidor MCP de PrestaShop (ps_mcp_server) también ofrece las herramientas y los prompts de este módulo, las herramientas en modo compacto. Actúan allí con los permisos del back office de esta cuenta, y se aplican los interruptores de los asistentes conectados.</target>
+    </trans-unit>
+    <!-- None: the tools and prompts are refused there -->
+    <trans-unit id="9bd250616a3dc568bfa0cb80f73d2a74" resname="None: the tools and prompts are refused there">
+      <source>None: the tools and prompts are refused there</source>
+      <target>Ninguna: las herramientas y los prompts se rechazan allí</target>
+    </trans-unit>
+    <!-- The account chosen is no longer active: the tools and prompts are refused there until another one is chosen. -->
+    <trans-unit id="c80fc8f15a8bf4dd01ba85eb6416493b" resname="The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.">
+      <source>The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.</source>
+      <target>La cuenta elegida ya no está activa: las herramientas y los prompts se rechazan allí hasta que se elija otra.</target>
+    </trans-unit>
+    <!-- This account is not an active employee: the account for PrestaShop's MCP server was not changed. -->
+    <trans-unit id="9f10fc620f7445b576c6a21ee5080790" resname="This account is not an active employee: the account for PrestaShop&#x27;s MCP server was not changed.">
+      <source>This account is not an active employee: the account for PrestaShop's MCP server was not changed.</source>
+      <target>Esta cuenta no es un empleado activo: la cuenta para el servidor MCP de PrestaShop no se ha cambiado.</target>
     </trans-unit>
     <!-- This prompt is not available. -->
     <trans-unit id="2b1cf2c0709f388f368c31a09916e973" resname="This prompt is not available.">
@@ -4202,6 +4412,26 @@
       <source>Create and change cart rules and catalogue price rules</source>
       <target>Crear y modificar las reglas de carrito y las reglas de precios del catálogo</target>
     </trans-unit>
+    <!-- Module tools - read -->
+    <trans-unit id="1f63daf499efe4297a1f55005d78491e" resname="Module tools - read">
+      <source>Module tools - read</source>
+      <target>Herramientas de los módulos - lectura</target>
+    </trans-unit>
+    <!-- Module tools - changes -->
+    <trans-unit id="c76633929e940de8b8a8ad7997196dc7" resname="Module tools - changes">
+      <source>Module tools - changes</source>
+      <target>Herramientas de los módulos - cambios</target>
+    </trans-unit>
+    <!-- Use the read-only tools other modules of this shop provide -->
+    <trans-unit id="3c27d4b517261fe097850e873835f03f" resname="Use the read-only tools other modules of this shop provide">
+      <source>Use the read-only tools other modules of this shop provide</source>
+      <target>Usar las herramientas de solo lectura de los demás módulos de esta tienda</target>
+    </trans-unit>
+    <!-- Use the tools other modules of this shop provide to change data, which runs their own code -->
+    <trans-unit id="d4a5f37c229bd7d23fd7b70d857ae13d" resname="Use the tools other modules of this shop provide to change data, which runs their own code">
+      <source>Use the tools other modules of this shop provide to change data, which runs their own code</source>
+      <target>Usar las herramientas de los demás módulos de esta tienda que modifican datos, lo que ejecuta su propio código</target>
+    </trans-unit>
     <!-- Boost sales -->
     <trans-unit id="8c883385a642028c9366bb087618b216" resname="Boost sales">
       <source>Boost sales</source>
@@ -4227,15 +4457,10 @@
       <source>The tools and prompts an assistant may use on this shop.</source>
       <target>Las herramientas y los prompts que un asistente puede usar en esta tienda.</target>
     </trans-unit>
-    <!-- Who may connect, how they sign in and what is kept. -->
-    <trans-unit id="95d64dc1de0b1d703b3ea680ceea040e" resname="Who may connect, how they sign in and what is kept.">
-      <source>Who may connect, how they sign in and what is kept.</source>
-      <target>Quién puede conectarse, cómo, y qué se conserva.</target>
-    </trans-unit>
-    <!-- The assistants connected to this shop, and how to disconnect one. -->
-    <trans-unit id="3294c19e81890be0de710d5a85e7d716" resname="The assistants connected to this shop, and how to disconnect one.">
-      <source>The assistants connected to this shop, and how to disconnect one.</source>
-      <target>Los asistentes conectados a esta tienda, y cómo desconectar uno.</target>
+    <!-- The assistants connected to this shop, who may connect one and how they sign in. -->
+    <trans-unit id="f86ee5a46d12dede4aeb612809c1c5b7" resname="The assistants connected to this shop, who may connect one and how they sign in.">
+      <source>The assistants connected to this shop, who may connect one and how they sign in.</source>
+      <target>Los asistentes conectados a esta tienda, quién puede conectar uno y cómo.</target>
     </trans-unit>
     <!-- The assistant inside your back office and the models it uses. -->
     <trans-unit id="c4552e1bba3fd731dd7068baad0afcb8" resname="The assistant inside your back office and the models it uses.">

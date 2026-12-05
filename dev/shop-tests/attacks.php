@@ -298,7 +298,11 @@ $see = static function (string $what, bool $held, array $response) use (&$failur
     ++$checks;
     printf("  %s  %s\n", $held ? 'ok   ' : 'FAIL ', $what);
     if (!$held) {
-        $failures[] = $what . ': ' . substr($response['body'], 0, 300);
+        // An answer with no body says nothing by itself: its status tells a
+        // crash of the server from a refusal.
+        $failures[] = $what . ': ' . ($response['body'] !== ''
+            ? substr($response['body'], 0, 300)
+            : 'HTTP ' . (int) ($response['status'] ?? 0) . ', no body');
     }
 };
 $said = static function (array $response): string {

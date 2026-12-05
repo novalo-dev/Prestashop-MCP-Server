@@ -154,7 +154,14 @@ class AdminSomcpAssistantController extends ModuleAdminController
                 // The switches travel with every message: set before the first
                 // one, the conversation does not exist yet to keep them.
                 $thread = $chat->setSwitches($thread, self::switches());
-                $this->answer($chat, $chat->send($thread, (string) Tools::getValue('text'), self::uploadedFiles(), (string) Tools::getValue('prompt')));
+                $arguments = json_decode((string) Tools::getValue('prompt_args'), true);
+                $this->answer($chat, $chat->send(
+                    $thread,
+                    (string) Tools::getValue('text'),
+                    self::uploadedFiles(),
+                    (string) Tools::getValue('prompt'),
+                    is_array($arguments) ? $arguments : []
+                ));
                 break;
             case 'step':
                 if ($thread !== null) {

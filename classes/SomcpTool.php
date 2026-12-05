@@ -407,6 +407,24 @@ class SomcpTool
     }
 
     /**
+     * The same tool, asking one scope more.
+     *
+     * For a tool of another module that names no scope of its own: the
+     * registry gives it one, and a copy keeps that apart from what was built.
+     *
+     * @param string $scope
+     *
+     * @return SomcpTool
+     */
+    public function withScope(string $scope): SomcpTool
+    {
+        $copy = clone $this;
+        $copy->requiredScopes = array_values(array_unique(array_merge($this->requiredScopes, [$scope])));
+
+        return $copy;
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getRequiredScopes(): array
@@ -524,6 +542,29 @@ class SomcpTool
     public static function isInputRequired(array $result): bool
     {
         return ($result[self::INPUT_REQUIRED] ?? false) === true;
+    }
+
+    /**
+     * The text of a tool result, for a caller that reads text only: the
+     * built-in assistant, and the official server's clients.
+     *
+     * @param array<string, mixed> $result a CallToolResult
+     *
+     * @return string
+     */
+    public static function resultText(array $result): string
+    {
+        $parts = [];
+        foreach ((array) ($result['content'] ?? []) as $block) {
+            if (is_array($block) && ($block['type'] ?? '') === 'text') {
+                $parts[] = (string) $block['text'];
+            }
+        }
+        if ($parts === [] && isset($result['structuredContent'])) {
+            $parts[] = (string) json_encode($result['structuredContent']);
+        }
+
+        return implode("\n", $parts);
     }
 
     /**

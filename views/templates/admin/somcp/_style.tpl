@@ -81,13 +81,19 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     color: #db61a2;
 }
 
-/* The update window can list a hundred points: the list scrolls, the title
-   and the buttons stay in view. */
+/* The update window can list a hundred points, and the window of a module
+   its hundred tools: the body scrolls, the title and the buttons stay in
+   view. */
 .somcp .somcp-update-dialog {
     width: 640px;
 }
 
-.somcp .somcp-update-dialog .modal-body {
+.somcp .somcp-list-dialog {
+    width: 960px;
+}
+
+.somcp .somcp-update-dialog .modal-body,
+.somcp .somcp-list-dialog .modal-body {
     max-height: calc(100vh - 220px);
     overflow-y: auto;
 }
@@ -462,112 +468,6 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin: 0 8px 0 0;
 }
 
-/* The list of tools, paged five at a time rather than scrolled: a shop with a
-   few modules would otherwise have a list long enough to push the Save button
-   off the screen. The wrapper stays for the horizontal overflow on a narrow
-   screen - and the table keeps its own display, because display:block on a
-   table makes it shrink to its content instead of filling the panel. */
-.somcp .somcp-tools-scroll {
-    margin-top: 10px;
-    overflow-x: auto;
-}
-
-.somcp .somcp-tools {
-    width: 100%;
-    margin-bottom: 0;
-}
-
-.somcp .somcp-tools code {
-    font-size: 11px;
-}
-
-.somcp .somcp-tools td,
-.somcp .somcp-tools th {
-    vertical-align: middle;
-}
-
-/* The two switch columns take what their heading needs and no more, so the
-   width goes to the tool name, which is the longest thing in the row. */
-.somcp .somcp-tools .somcp-tool-on {
-    text-align: center;
-}
-
-/* The grouped lists keep their columns where they are while groups fold,
-   unfold and page: fixed widths, and headings on one line. */
-.somcp .somcp-tools[data-somcp-grouped] {
-    table-layout: fixed;
-}
-
-.somcp .somcp-tools[data-somcp-grouped] th {
-    white-space: nowrap;
-}
-
-.somcp .somcp-tools[data-somcp-grouped] td {
-    overflow-wrap: anywhere;
-}
-
-.somcp .somcp-tools .somcp-col-publisher {
-    width: 170px;
-}
-
-.somcp .somcp-tools .somcp-col-switch {
-    width: 190px;
-}
-
-/* Above each list, the width of a search field rather than of the panel. */
-.somcp .somcp-tools-search {
-    max-width: 340px;
-    margin-top: 10px;
-}
-
-
-/* A switch half on: some of the prompts of a group, not all. */
-.somcp .nv-toggle:indeterminate {
-    background: #fbc02d;
-}
-
-.somcp .nv-toggle:indeterminate::before {
-    left: 10px;
-}
-
-
-.somcp .somcp-group-caret {
-    padding: 0;
-    margin-right: 4px;
-    border: 0;
-    background: none;
-    color: #25b9d7;
-    line-height: 1;
-    vertical-align: middle;
-    cursor: pointer;
-}
-
-.somcp .somcp-group-caret[aria-expanded="false"] .material-icons {
-    transform: rotate(-90deg);
-}
-
-.somcp .somcp-group-count,
-.somcp .somcp-held {
-    display: block;
-    margin-top: 2px;
-    font-size: 11px;
-    color: #6c868e;
-}
-
-/* A group switched off in a column: its tools keep their own switch, shown
-   faded since none of them is offered there until the group is back on. */
-.somcp .somcp-off-on [data-somcp-row] [data-somcp-column="on"] .nv-toggle,
-.somcp .somcp-off-chat [data-somcp-row] [data-somcp-column="chat"] .nv-toggle,
-.somcp .somcp-is-held .nv-toggle,
-.somcp .somcp-off-on .nv-group-row [data-somcp-all="on"],
-.somcp .somcp-off-chat .nv-group-row [data-somcp-all="chat"] {
-    opacity: .35;
-}
-
-.somcp .somcp-tools-none {
-    margin-top: 10px;
-}
-
 /* Buttons under a list, on the right: the tool paging, and the button that
    adds an assistant. The paging stays hidden until the script takes over, so
    a page without JavaScript shows the whole list rather than two dead
@@ -693,6 +593,259 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin-right: 4px;
 }
 
+/* The head of the page as PrestaShop's own module pages draw theirs: the
+   name in capitals, then the words of the module, in one white band over the
+   grey of the page. The head is fixed and as high as PrestaShop makes it, so
+   the words cannot go in it: they are a band of their own, pulled up under
+   it, which takes over its line. */
+#main .page-head {
+    border-bottom: 0;
+}
+
+/* The grey of the page shows on PrestaShop 8 too, which paints the space of
+   a page white like its head. */
+#main {
+    background-color: transparent;
+}
+
+#main .page-head .page-title {
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+/* PrestaShop's Help button leads to its documentation of this page, which
+   it does not have. */
+#main .page-head li:has(> .btn-help),
+#main .page-head .btn-help {
+    display: none;
+}
+
+.somcp .somcp-intro {
+    margin: -24px 0 24px;
+    padding: 8px 0 16px;
+    background-color: #fff;
+    /* The white and its line reach both edges of the page without moving
+       anything: the padding around the page is not the same on PrestaShop 8
+       and 9, and a shadow is drawn outside the layout. */
+    box-shadow: 0 -100vmax 0 100vmax #fff, 0 1px 0 100vmax #ddd;
+    clip-path: inset(0 -100vmax -1px);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* The modules publishing tools or prompts, one card each, as PrestaShop's
+   MCP server draws its own: the logo, the name and what it publishes, the
+   switch on the right, the button under them. Lower than the cards of the
+   pages, being the head of a list. */
+.nv .nv-cards.somcp-publishers {
+    gap: 16px;
+    margin: 16px 0 24px;
+}
+
+.nv .nv-cards .nv-card.somcp-publisher {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 0;
+    padding: 16px 20px;
+}
+
+.somcp .somcp-publisher-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.somcp .somcp-publisher-head > img,
+.somcp .somcp-publisher-head > i {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.somcp .somcp-publisher-head > i {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #f1f3f4;
+    font-size: 18px;
+}
+
+.somcp .somcp-publisher-name {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.somcp .somcp-publisher-name strong {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.somcp .somcp-publisher-name small {
+    display: block;
+}
+
+.somcp .somcp-publisher-manage {
+    align-self: flex-start;
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+}
+
+/* Need help?: its buttons on one line, wrapping on a phone, and the line to
+   copy no wider than what it holds. */
+.somcp .somcp-help-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
+.somcp .somcp-help-context {
+    max-width: 640px;
+}
+
+/* The rows of a module switched off on its card keep their own switches,
+   dimmed like those of a group switched off. */
+.somcp tr.somcp-module-off [data-somcp-column] {
+    opacity: .5;
+}
+
+/* The name of a group opens it. No tint on its row: the bold name and the
+   caret tell it from the tools, as in a list of the back office. */
+.somcp [data-somcp-head] > td:first-child {
+    cursor: pointer;
+}
+
+.somcp .somcp-group-caret {
+    padding: 0;
+    margin-right: 4px;
+    border: 0;
+    background: none;
+    color: inherit;
+    line-height: 1;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+/* A size of its own, so the scope under the name lines up with the name
+   whatever size the back office gives its icons. */
+.somcp .somcp-group-caret .material-icons {
+    width: 18px;
+    font-size: 18px;
+}
+
+.somcp .somcp-group-caret[aria-expanded="false"] .material-icons {
+    transform: rotate(-90deg);
+}
+
+/* The scope under the name, aligned on the name rather than on the caret:
+   the caret's width and its margin. */
+.somcp [data-somcp-head] > td:first-child > small {
+    padding-left: 22px;
+}
+
+/* Our other modules, under the cards of the pages: their title and the line
+   under it. */
+.somcp .somcp-modules-head {
+    margin: 10px 0 20px;
+}
+
+.somcp .somcp-modules-head h2 {
+    margin: 0 0 4px;
+    font-size: 22px;
+    font-weight: 600;
+}
+
+.somcp .somcp-modules-head p {
+    margin: 0;
+}
+
+/* One module a line, in three columns as the module manager lists them: the
+   logo, the name with what it does, the two buttons one above the other,
+   each as wide as the wider. On a phone the buttons go under, side by side. */
+.somcp .somcp-modules {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 30px;
+}
+
+.somcp .somcp-module {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    border: 1px solid #d3d8db;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.somcp .somcp-module > img,
+.somcp .somcp-module-logo {
+    width: 56px;
+    height: 56px;
+    border-radius: 12px;
+}
+
+.somcp .somcp-module-logo {
+    display: block;
+    background: #f1f3f4;
+}
+
+.somcp .somcp-module-text strong,
+.somcp .somcp-module-text small {
+    display: block;
+}
+
+.somcp .somcp-module-text strong {
+    font-size: 16px;
+}
+
+.somcp .somcp-module-text small {
+    margin-top: 2px;
+}
+
+.somcp .somcp-module-text p {
+    display: -webkit-box;
+    margin: 6px 0 0;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+}
+
+.somcp .somcp-module-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    /* The buttons of every line in one column, whatever each module has. */
+    min-width: 180px;
+}
+
+.somcp .somcp-module-actions .btn {
+    white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+    .somcp .somcp-module {
+        grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    .somcp .somcp-module-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+}
+
 /* Meet our contributors: one row that never wraps - the top contributor,
    then a page of six, then the link to everyone past seven. Every card has
    the width of the top one, so a count and a share each keep to one line. */
@@ -799,12 +952,5 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 .somcp .somcp-contributors-bar .somcp-tools-nav {
     margin-top: 0;
-}
-
-/* A tool that changes something, marked where the merchant decides whether to
-   offer it at all. */
-.somcp .somcp-writes {
-    background: #fbc02d;
-    color: #333;
 }
 </style>

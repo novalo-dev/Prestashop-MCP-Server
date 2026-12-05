@@ -221,6 +221,127 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
+// A stock change made where an assistant connected over MCP makes it. The
+// endpoint is a front controller with no kernel, and the core then skipped
+// the movement without a word: this script boots one, which hid it. The
+// kernel is put away for the call, and the movement must still be there.
+$stockTool = $registry->get('somcp_set_stock_quantity');
+if ($stockTool !== null) {
+    $movements = static function (): int {
+        return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'stock_mvt`', false);
+    };
+    $asEndpoint = static function (array $arguments) use ($stockTool, $context, $employee): string {
+        global $kernel;
+        $kept = $kernel;
+        $kernel = null;
+        PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        try {
+            $result = $stockTool->call($arguments, [
+                'id_shop' => (int) $context->shop->id, 'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id, 'id_client' => 0,
+                'scopes' => implode(' ', $stockTool->getRequiredScopes()),
+                'responses' => [], 'resumed' => [], 'capabilities' => [], 'arguments' => $arguments,
+            ]);
+        } finally {
+            $kernel = $kept;
+            PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        }
+
+        return (string) ($result['content'][0]['text'] ?? '');
+    };
+    ++$calls;
+    $before = $movements();
+    $text = $asEndpoint(['id_product' => 7, 'delta' => 1]);
+    if (strpos($text, '"changed": true') === false || $movements() !== $before + 1) {
+        $failures[] = 'somcp_set_stock_quantity (without a kernel, as on the MCP endpoint): expected one stock movement, got '
+            . ($movements() - $before) . ' - ' . substr($text, 0, 200);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_set_stock_quantity (a movement recorded without a kernel, as on the MCP endpoint)');
+    }
+    $asEndpoint(['id_product' => 7, 'delta' => -1]);
+}
+
+// Connected assistants > Settings holds for the connections already made: a
+// host taken off the return addresses, or a profile left out of the
+// employees allowed, ends them, and an assistant on the merchant's own
+// computer keeps going whatever the list says. Each one is a client, a
+// consent and a pair of tokens made here, then removed.
+$oauthCheck = static function (bool $ok, string $label) use (&$failures, &$calls): void {
+    ++$calls;
+    if (!$ok) {
+        $failures[] = 'connections no longer allowed: ' . $label;
+    } else {
+        printf("  %-6s %s\n", 'ok', 'connections no longer allowed: ' . $label);
+    }
+};
+$idShopNow = (int) $context->shop->id;
+$hostsWere = SomcpConfig::get(SomcpConfig::REDIRECT_HOSTS);
+$hostsOwn = Configuration::hasKey(SomcpConfig::REDIRECT_HOSTS, null, null, $idShopNow);
+$profileWere = SomcpConfig::get(SomcpConfig::REQUIRED_PROFILE);
+$profileOwn = Configuration::hasKey(SomcpConfig::REQUIRED_PROFILE, null, null, $idShopNow);
+$madeClients = [];
+$limited = permissionlessEmployee((int) $context->language->id);
+$connect = static function (string $redirectUri, int $idEmployee) use ($idShopNow, &$madeClients): array {
+    Db::getInstance()->insert('somcp_oauth_client', [
+        'id_shop' => $idShopNow,
+        'client_id' => pSQL('somcp-test-' . bin2hex(random_bytes(6))),
+        'client_name' => 'Shop test connection',
+        'redirect_uris' => pSQL((string) json_encode([$redirectUri])),
+    ]);
+    $idClient = (int) Db::getInstance()->Insert_ID();
+    $madeClients[] = $idClient;
+    SomcpOAuthServer::recordConsent($idClient, $idEmployee, '', $idShopNow);
+    $pair = SomcpOAuthToken::issuePair($idClient, $idEmployee, '', SomcpConfig::resourceUri(), bin2hex(random_bytes(8)));
+
+    return ['client' => $idClient, 'access' => (string) $pair['access_token'], 'refresh' => (string) $pair['refresh_token']];
+};
+$consented = static function (int $idClient): bool {
+    return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_oauth_consent` WHERE `id_client` = ' . $idClient, false) > 0;
+};
+try {
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, trim($hostsWere . ' hostcheck.somcp.test'));
+    SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, '0');
+    $public = $connect('https://hostcheck.somcp.test/callback', (int) $employee->id);
+    $local = $connect('http://127.0.0.1/callback', (int) $employee->id);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['row'] !== null, 'a connection on an allowed host works');
+
+    SomcpConfig::set(SomcpConfig::REDIRECT_HOSTS, $hostsWere !== '' ? $hostsWere : SomcpConfig::NO_HOSTS);
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($public['access'], SomcpConfig::resourceUri())['error'] === 'invalid_token', 'its host taken off, the next call is refused');
+    $oauthCheck(!$consented($public['client']), 'its host taken off, it leaves Connected assistants');
+    $oauthCheck(SomcpOAuthToken::refresh($public['refresh'], $public['client'])['error'] === 'invalid_grant', 'its host taken off, its tokens cannot be renewed');
+    $oauthCheck(SomcpOAuthToken::validateAccessToken($local['access'], SomcpConfig::resourceUri())['row'] !== null && $consented($local['client']), 'an assistant on the merchant\'s computer keeps going');
+
+    if ($limited > 0) {
+        $staff = $connect('http://127.0.0.1/callback', $limited);
+        SomcpConfig::set(SomcpConfig::REQUIRED_PROFILE, (string) _PS_ADMIN_PROFILE_);
+        $ended = SomcpOAuthServer::endDisallowedConnections();
+        $oauthCheck($ended >= 1 && !$consented($staff['client']), 'a profile left out ends its employees\' connections when the settings are saved');
+        $oauthCheck(SomcpOAuthToken::refresh($staff['refresh'], $staff['client'])['error'] === 'invalid_grant', 'a profile left out, the tokens cannot be renewed');
+        $oauthCheck($consented($local['client']), 'a super administrator\'s connection stays');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'connections no longer allowed: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+} finally {
+    foreach ([[SomcpConfig::REDIRECT_HOSTS, $hostsWere, $hostsOwn], [SomcpConfig::REQUIRED_PROFILE, $profileWere, $profileOwn]] as [$key, $was, $own]) {
+        if (Shop::isFeatureActive() && !$own) {
+            Configuration::deleteFromContext($key);
+        } else {
+            SomcpConfig::set($key, $key === SomcpConfig::REDIRECT_HOSTS && $was === '' ? SomcpConfig::NO_HOSTS : $was);
+        }
+    }
+    foreach ($madeClients as $idClient) {
+        foreach (['somcp_oauth_access_token', 'somcp_oauth_refresh_token', 'somcp_oauth_consent', 'somcp_oauth_client'] as $table) {
+            Db::getInstance()->delete($table, '`id_client` = ' . (int) $idClient);
+        }
+    }
+    if ($limited > 0) {
+        $limitedEmployee = new Employee($limited);
+        $idLimitedProfile = (int) $limitedEmployee->id_profile;
+        $limitedEmployee->delete();
+        (new Profile($idLimitedProfile))->delete();
+    }
+}
+
 // A module archive deposited, then installed, as a merchant does it (#252):
 // the scenario of somcp_upload_module only covers its refusals. The archive
 // goes in the way any assistant puts a file on the shop, a deposit opened for
@@ -360,6 +481,260 @@ if ($upgradeTool !== null) {
         $console('uninstall');
         Tools::deleteDirectory($upgradeDir);
     }
+}
+
+// Tools declared with attributes, read as PrestaShop's MCP server reads them:
+// isMcpCompliant() taken from a parent class, a method declared on an abstract
+// class and one on a class another extends, a static method, and index.php
+// left unread. The module is installed by another process, so its class is
+// first declared here by the reading itself (see test-module.php). It is only
+// read once Find compatible modules has searched for it, and only from
+// PrestaShop 8.2, the first version PrestaShop's MCP server installs on:
+// below it, the search leaves it out.
+$attrName = 'somcptestattr';
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
+$attrDir = _PS_MODULE_DIR_ . $attrName . '/';
+$attrTool = static function (string $class, string $body, string $extends = ''): string {
+    return "<?php\nnamespace SomcpTestAttr;\n\nuse PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n\n"
+        . ($extends === '' && strpos($class, 'Base') === 0 ? 'abstract ' : '') . 'class ' . $class
+        . ($extends !== '' ? ' extends ' . $extends : '') . "\n{\n" . $body . "}\n";
+};
+$attrFiles = [
+    $attrName . '.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nrequire_once __DIR__ . '/classes/SomcptestattrBase.php';\n\n"
+        . "spl_autoload_register(static function (string \$class): void {\n"
+        . "    if (strpos(\$class, 'SomcpTestAttr\\\\') === 0 && is_file(\$file = __DIR__ . '/src/' . substr(\$class, 14) . '.php')) {\n"
+        . "        require \$file;\n    }\n});\n\n"
+        . "class Somcptestattr extends SomcptestattrBase\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = 'somcptestattr';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n}\n",
+    'classes/SomcptestattrBase.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nabstract class SomcptestattrBase extends Module\n{\n"
+        . "    public function isMcpCompliant()\n    {\n        return true;\n    }\n}\n",
+    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.')]\n"
+        . "    public function inherited(): string\n    {\n        return 'inherited ' . static::class;\n    }\n"),
+    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.')]\n"
+        . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
+    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.')]\n"
+        . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
+    'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
+        . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
+];
+++$calls;
+try {
+    foreach ($attrFiles as $path => $content) {
+        @mkdir(dirname($attrDir . $path), 0755, true);
+        file_put_contents($attrDir . $path, $content);
+    }
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $attrName . ' 2>&1', $installLog);
+
+    $attrNames = static function (): array {
+        return array_map(static function (Module $module): string {
+            return (string) $module->name;
+        }, SomcpPsMcpTools::modules());
+    };
+    if (in_array($attrName, $attrNames(), true)) {
+        $failures[] = 'attributes: a module was read before Find compatible modules searched for it';
+    }
+    $attrModule = null;
+    $attrSearch = SomcpModuleSearch::run();
+    if (in_array($attrName, $attrSearch[SomcpModuleSearch::ATTRIBUTES], true)) {
+        foreach (SomcpPsMcpTools::modules() as $candidate) {
+            if ($candidate->name === $attrName) {
+                $attrModule = $candidate;
+            }
+        }
+    }
+    if (version_compare(_PS_VERSION_, SomcpModuleSearch::SERVER_MIN, '<')) {
+        if ($attrModule !== null || !in_array($attrName, $attrSearch[SomcpModuleSearch::LEFT_OUT], true)) {
+            $failures[] = 'attributes: below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ' a module declaring tools for its MCP server was not left out';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'attributes (left out below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ')');
+        }
+    } elseif ($attrModule === null) {
+        $failures[] = 'attributes: a module taking isMcpCompliant() from its parent class was not read - ' . implode(' ', $installLog);
+    } else {
+        $declared = array_column(SomcpPsMcpTools::declarations($attrModule)['tools'], null, 'name');
+        $names = array_keys($declared);
+        sort($names);
+        $expected = [
+            'inherited_tool' => [[], 'inherited SomcpTestAttr\\ChildTools'],
+            'parent_tool' => [[], 'parent SomcpTestAttr\\ParentTools'],
+            'static_tool' => [['times' => 3], 'static 3'],
+        ];
+        if ($names !== array_keys($expected)) {
+            $failures[] = 'attributes: expected the tools ' . implode(', ', array_keys($expected)) . ', each once, got ' . implode(', ', $names);
+        } else {
+            foreach ($expected as $tool => [$arguments, $answer]) {
+                $result = $declared[$tool]['handler']($arguments);
+                if (($result['text'] ?? null) !== $answer) {
+                    $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+        }
+    }
+} catch (Throwable $e) {
+    $failures[] = 'attributes: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' uninstall ' . $attrName . ' 2>&1');
+    Tools::deleteDirectory($attrDir);
+    if (!is_string($foundBefore)) {
+        SomcpModuleSearch::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
+    }
+}
+
+// A module publishing through the hook is not called before Find compatible
+// modules has found it: the diagnostic names it as waiting, and its tool
+// only reaches the list once searched for. One made for another version of
+// PrestaShop is left out, as a module declaring attributes would be.
+$hookName = 'somcptesthook';
+$hookDir = _PS_MODULE_DIR_ . $hookName . '/';
+$oldName = 'somcptestold';
+$oldDir = _PS_MODULE_DIR_ . $oldName . '/';
+// The main file of a test module subscribed to the tools hook, up to the
+// version of PrestaShop $max says, written as PHP.
+$hookModule = static function (string $name, string $max): string {
+    return "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+        . 'class ' . ucfirst($name) . " extends Module\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = '" . $name . "';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => " . $max . "];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp hook test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
+        . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('actionSomcpRegisterTools');\n    }\n\n"
+        . "    public function hookActionSomcpRegisterTools(array \$params): array\n    {\n"
+        . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
+        . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
+        . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n";
+};
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
+$freshRegistry = static function (): SomcpToolRegistry {
+    // PrestaShop keeps the modules of each hook for the whole request, read
+    // before the test module was installed by another process.
+    Cache::clean('hook_module_exec_list_*');
+    $instance = new ReflectionProperty(SomcpToolRegistry::class, 'instance');
+    $instance->setAccessible(true);
+    $instance->setValue(null, null);
+
+    return SomcpToolRegistry::getInstance();
+};
+++$calls;
+try {
+    @mkdir($hookDir, 0755, true);
+    @mkdir($oldDir, 0755, true);
+    file_put_contents($hookDir . $hookName . '.php', $hookModule($hookName, '_PS_VERSION_'));
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $hookName . ' 2>&1', $installLog);
+    $hookTool = SomcpToolRegistry::qualify('ping', $hookName);
+
+    SomcpModuleSearch::purge();
+    if (!in_array($hookName, SomcpModuleSearch::waiting(), true)) {
+        $failures[] = 'hook search: a module subscribed to the hook was not named as waiting for a search - ' . implode(' ', $installLog);
+    } elseif ($freshRegistry()->get($hookTool) !== null) {
+        $failures[] = 'hook search: a module subscribed to the hook was called before Find compatible modules searched for it';
+    } elseif (!in_array($hookName, SomcpModuleSearch::run()[SomcpModuleSearch::HOOK], true)) {
+        $failures[] = 'hook search: Find compatible modules did not find a module subscribed to the hook';
+    } elseif ($freshRegistry()->get($hookTool) === null || SomcpModuleSearch::waiting() !== []) {
+        $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
+    } else {
+        printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+
+        // The same module, as if made for another version of PrestaShop: it
+        // installs as it is, then says it only runs up to 1.7. Built for the
+        // first time in this process after that, it is left out of a search
+        // and never called.
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, '_PS_VERSION_'));
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+            . ' install ' . $oldName . ' 2>&1', $installLog);
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, "'1.7.8.11'"));
+        $oldSearch = SomcpModuleSearch::run();
+        if (in_array($oldName, $oldSearch[SomcpModuleSearch::HOOK], true) || !in_array($oldName, $oldSearch[SomcpModuleSearch::LEFT_OUT], true)
+            || $freshRegistry()->get(SomcpToolRegistry::qualify('ping', $oldName)) !== null || SomcpModuleSearch::waiting() !== []) {
+            $failures[] = 'hook search: a module that does not run on this version of PrestaShop was not left out - ' . implode(' ', $installLog);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'hook search (a module made for another version of PrestaShop is left out)');
+        }
+    }
+} catch (Throwable $e) {
+    $failures[] = 'hook search: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    foreach ([$hookName => $hookDir, $oldName => $oldDir] as $name => $dir) {
+        if (is_file($dir . $name . '.php')) {
+            // Uninstalled as a module that runs here, whatever the test left.
+            file_put_contents($dir . $name . '.php', $hookModule($name, '_PS_VERSION_'));
+            exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+                . ' uninstall ' . $name . ' 2>&1');
+        }
+        Tools::deleteDirectory($dir);
+    }
+    if (!is_string($foundBefore)) {
+        SomcpModuleSearch::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
+    }
+    $freshRegistry();
+}
+
+// The prompts as PrestaShop's MCP server runs them: each method of
+// src/PsMcpServer/Prompts.php, run as the account chosen for that server,
+// answers with the prompt of this module's endpoint, the tools named there
+// first. Switched off for connected assistants, or with no account chosen, it
+// is refused. Without that server, the refusal is a RuntimeException.
+$accountBefore = SomcpConfig::get(SomcpConfig::PS_MCP_EMPLOYEE);
+$promptsOffBefore = SomcpConfig::get(SomcpConfig::PROMPTS_OFF);
+try {
+    Somcp::dependencies();
+    $officialPrompts = new Novalo\Somcp\PsMcpServer\Prompts();
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    $promptMethods = array_filter((new ReflectionClass($officialPrompts))->getMethods(ReflectionMethod::IS_PUBLIC), static function (ReflectionMethod $method): bool {
+        return $method->getDeclaringClass()->getName() === Novalo\Somcp\PsMcpServer\Prompts::class;
+    });
+    $ownPrompts = glob(_PS_MODULE_DIR_ . 'somcp/prompts/*/prompt.json') ?: [];
+    if (count($promptMethods) !== count($ownPrompts)) {
+        $failures[] = 'official prompts: ' . count($promptMethods) . ' methods for ' . count($ownPrompts) . ' prompts';
+    }
+    $promptsOk = true;
+    foreach ($promptMethods as $method) {
+        ++$calls;
+        $messages = $method->invoke($officialPrompts);
+        if (!is_array($messages) || ($messages[0]['role'] ?? null) !== 'user' || !is_string($messages[0]['content'] ?? null)
+            || strpos($messages[0]['content'], 'somcp-' . SomcpCompact::SEARCH_TOOL) === false) {
+            $failures[] = 'official prompts: ' . $method->getName() . ' answered ' . Tools::substr((string) json_encode($messages), 0, 300);
+            $promptsOk = false;
+        }
+    }
+    $lookup = $officialPrompts->orderLookup('XKBKNABJK');
+    if (strpos($lookup[0]['content'], "- order: XKBKNABJK\n") === false) {
+        $failures[] = 'official prompts: the order given to orderLookup() is not in its answer';
+        $promptsOk = false;
+    }
+    foreach ([[SomcpConfig::PROMPTS_OFF, 'somcp-order-lookup', 'switched off'], [SomcpConfig::PS_MCP_EMPLOYEE, '0', 'with no account']] as [$key, $value, $case]) {
+        SomcpConfig::set($key, $value);
+        try {
+            $officialPrompts->orderLookup();
+            $failures[] = 'official prompts: answered ' . $case;
+            $promptsOk = false;
+        } catch (RuntimeException $e) {
+        }
+        SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
+        SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    }
+    if ($promptsOk) {
+        printf("  %-6s %s\n", 'ok', 'prompts for PrestaShop\'s MCP server (' . count($promptMethods) . ', refused switched off or with no account)');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'official prompts: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $accountBefore);
+    SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
 }
 
 // A product changed by its tags alone, then searched for: the index holds
@@ -8166,6 +8541,50 @@ if ($nobody === 0) {
     }
 }
 
+// The messages of the assistant under a table prefix that starts with a
+// digit, which PrestaShop's installer proposes more than one time in four:
+// Neuron AI's own store refuses the name, the module's writes, pages,
+// archives and clears there. "1e3" is also a number to MySQL unless quoted.
+++$calls;
+$digitTable = '1e3ab_somcp_assistant_message';
+$digitPdo = null;
+try {
+    $opener = new ReflectionMethod(SomcpAssistantChat::class, 'pdo');
+    $opener->setAccessible(true);
+    $digitPdo = $opener->invoke(null);
+    $digitPdo->exec('CREATE TABLE `' . $digitTable . '` LIKE `' . _DB_PREFIX_ . 'somcp_assistant_message`');
+    $libraryRefused = false;
+    try {
+        new NeuronAI\Chat\History\SQLMessageStore($digitPdo, $digitTable);
+    } catch (NeuronAI\Exceptions\ChatHistoryException $e) {
+        $libraryRefused = true;
+    }
+    $digitStore = new Novalo\Somcp\Assistant\MessageStore($digitPdo, $digitTable);
+    $second = new NeuronAI\Chat\Messages\UserMessage('second');
+    $digitStore->append('digit-thread', new NeuronAI\Chat\Messages\UserMessage('first'));
+    $digitStore->append('digit-thread', $second);
+    $seen = [
+        count($digitStore->loadAll('digit-thread')),
+        count($digitStore->loadAll('digit-thread', 10, (string) $second->getId())),
+    ];
+    $digitStore->archive('digit-thread', 1);
+    $seen[] = count($digitStore->loadActive('digit-thread'));
+    $digitStore->clear('digit-thread');
+    $seen[] = count($digitStore->loadAll('digit-thread'));
+    if ($seen !== [2, 1, 1, 0]) {
+        $failures[] = 'assistant messages under a prefix starting with a digit: expected 2, 1, 1, 0 messages, got ' . implode(', ', $seen);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'assistant messages under a prefix starting with a digit'
+            . ($libraryRefused ? ' (Neuron AI alone refuses it)' : ' (Neuron AI now takes it too)'));
+    }
+} catch (Throwable $e) {
+    $failures[] = 'assistant messages under a prefix starting with a digit: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    if ($digitPdo instanceof PDO) {
+        $digitPdo->exec('DROP TABLE IF EXISTS `' . $digitTable . '`');
+    }
+}
+
 // The built-in assistant, end to end, with Neuron AI's own fake provider: no
 // network, no key, but the real framework, the real tables and the real tools.
 // A read-only tool runs on the next step; a tool that changes the shop stops
@@ -8795,6 +9214,54 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     if ($idLocal > 0) {
         SomcpAssistant::delete($idLocal);
     }
+
+    // Multistore turned off after the assistants were added for all shops:
+    // the chat keeps them, so the settings page has to show them and let the
+    // merchant change or remove them, rather than an empty level of the shop.
+    $sharedCheck = static function (bool $ok, string $label) use (&$failures, &$assistantChecks): void {
+        ++$assistantChecks;
+        if (!$ok) {
+            $failures[] = 'assistants without multistore: ' . $label;
+        }
+    };
+    $multistoreWas = Configuration::getGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE');
+    $idShared = 0;
+    try {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', '0');
+        Shop::resetStaticCache();
+        $idShop = (int) $context->shop->id;
+        $idGroup = (int) Shop::getGroupFromShop($idShop, true);
+        // Only meaningful while nothing nearer than all shops has assistants.
+        if (SomcpAssistant::atLevel($idShop, 0) === [] && SomcpAssistant::atLevel(0, $idGroup) === []) {
+            Db::getInstance()->insert('somcp_assistant', [
+                'provider' => 'anthropic', 'api_key' => '', 'level' => 'custom', 'model' => 'claude-shop-test',
+                'role' => '', 'id_shop' => 0, 'id_shop_group' => 0, 'active' => 1, 'is_default' => 1,
+            ]);
+            $idShared = (int) Db::getInstance()->Insert_ID();
+            $ids = static function (array $rows): array {
+                return array_map('intval', array_column($rows, 'id_assistant'));
+            };
+            $state = SomcpAssistant::editedState();
+            $sharedCheck($state['own'] && $ids($state['assistants']) === $ids(SomcpAssistant::forShop($idShop)), 'the page does not list the assistants the chat uses');
+            $sharedCheck(in_array($idShared, $ids($state['assistants']), true), 'an assistant of all shops is missing from the page');
+            SomcpAssistant::delete($idShared);
+            $sharedCheck((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_assistant` = ' . $idShared, false) === 0, 'an assistant of all shops could not be removed');
+        } else {
+            printf("  %-6s %s\n", 'skip', 'assistants without multistore (this shop or its group has assistants)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'assistants without multistore: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    // Removed by the check above when it passes; never left behind when not.
+    if ($idShared > 0) {
+        Db::getInstance()->delete('somcp_assistant', '`id_assistant` = ' . $idShared);
+    }
+    if ($multistoreWas === false) {
+        Configuration::deleteByName('PS_MULTISHOP_FEATURE_ACTIVE');
+    } else {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', (string) $multistoreWas);
+    }
+    Shop::resetStaticCache();
 }
 
 echo "\n";

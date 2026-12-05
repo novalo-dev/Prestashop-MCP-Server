@@ -52,6 +52,11 @@ if (!$module instanceof Module) {
     echo "$name could not be loaded\n";
     exit(1);
 }
+// The modules of the shop tests have no translations, and PrestaShop 9
+// updates them at the end of an install through the Symfony container, which
+// this process does not boot: the install would stop there, before the
+// module registers its hooks.
+Module::updateTranslationsAfterInstall(false);
 $done = $action === 'install' ? $module->install() : $module->uninstall();
 if (!$done) {
     echo "$action of $name failed: " . implode(' ', (array) $module->getErrors()) . "\n";

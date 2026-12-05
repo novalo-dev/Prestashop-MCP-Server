@@ -56,28 +56,41 @@ Turning it off cuts every connected assistant at once.
 
 The **Sign-in page** line ① shows a warning while the consent page is off. That is the default. **Go to the setting** ② opens it.
 
-## Access and security {#access}
+## Who may connect {#access}
 
-![Shop Parameters > MCP server > Access and security](images/04-access.png)
+![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)
 
 | Setting | Path | What to do |
 |---|---|---|
-| Employees allowed ① | **Access and security > Employees allowed to connect an assistant** | Leave **Any employee**, or pick a profile |
-| Consent page ② | **Access and security > Consent page** | **Yes** only while you connect an assistant, then **No** |
-| Return addresses ③ | **Access and security > Only allow these return addresses** | Add a self-hosted n8n here, then **Enter** |
-| Save ④ | **Access and security > Save** | |
+| Employees allowed ① | **Connected assistants > Settings > Employees allowed to connect an assistant** | Leave **Any employee**, or pick a profile. The connections of the employees left out end |
+| Consent page ② | **Connected assistants > Settings > Consent page** | **Yes** only while you connect an assistant, then **No** |
+| Return addresses ③ | **Connected assistants > Settings > Only allow these return addresses** | Add a self-hosted n8n here, then **Enter**. A host taken off ends the connections that use it |
+| Save ④ | **Connected assistants > Settings > Save** | |
 
 Leave the other settings as they are.
 
 ## Tools and prompts {#tools}
 
+The page shows a card for each module that publishes tools, then for each one that publishes prompts. **Manage tools** (or **Manage prompts**) on a card opens that module's list in a window, with its search and its own **Save** button.
+
 ![Shop Parameters > MCP server > Tools and prompts](images/05-tools.png)
 
 | Item | Path | What it does |
 |---|---|---|
-| Group ① | **Tools and prompts > Available tools > Orders - read** | Opens the tools of the group |
-| Connected assistants ② | **Tools and prompts > Available tools > Connected assistants** | On or off for Claude, ChatGPT... |
-| Built-in assistant ③ | **Tools and prompts > Available tools > Built-in assistant** | On or off for the back office chat |
+| Group ① | **Tools and prompts > Available tools > Manage tools > Orders - read** | The groups open folded: click a name in bold to show its tools. The switches of the group hold back every tool under it |
+| Connected assistants ② | **Tools and prompts > Available tools > Manage tools > Connected assistants** | On or off for Claude, ChatGPT... |
+| Built-in assistant ③ | **Tools and prompts > Available tools > Manage tools > Built-in assistant** | On or off for the back office chat |
+
+Each card shows the module's logo, its name and how many tools or prompts it publishes.
+
+| On a card | What it does |
+|---|---|
+| **Manage tools** / **Manage prompts** | Opens that module's tools (or prompts) in a window: search them, switch them, then **Save** in the window |
+| The switch | Another module only: holds back all its tools (or prompts) at once, for connected assistants and the built-in assistant. Switched back on, each one follows its own switches again. Then **Save** |
+
+Tools of other modules carry the module's name in front of theirs. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
+
+The tools and prompts of another module are only offered once you have searched for it: click **Find compatible modules** in **Tools and prompts > Settings**. It finds the modules that use the hooks of O'So MCP Server and those that declare their tools for PrestaShop's own MCP server, with PHP attributes. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module: **Configuration > Run the diagnostic** names any module waiting for a search, with a link to the button. A module that does not run on your version of PrestaShop is left out, and the line beside the button names it.
 
 ### Compact mode {#compact}
 
@@ -99,6 +112,13 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 > [!TIP]
 > An assistant that runs code may be blocked from reaching your shop. Allow your shop's domain in its network or allowed domains settings: it then sends files without asking you.
 
+## Security log {#log}
+
+| Setting | Path | What it does |
+|---|---|---|
+| Keep a security log | **Security log > Settings > Keep a security log** | Connections, approvals and refusals, kept thirty days. **Yes** by default |
+| Also write in PrestaShop's logs | **Security log > Settings > Also write in PrestaShop's logs** | Each event also in **Advanced Parameters > Logs**, without its detail or an IP address. **No** by default: PrestaShop never empties those logs |
+
 ## Employee rights {#rights}
 
 An assistant gets the rights of the employee who connected it. Nothing more.
@@ -110,7 +130,7 @@ An assistant gets the rights of the employee who connected it. Nothing more.
 ## Connect an assistant {#connect}
 
 > [!NOTE]
-> First: **Shop Parameters > MCP server > Access and security > Consent page > Yes > Save**. While it is off, the assistant gets a "page not found".
+> First: **Shop Parameters > MCP server > Connected assistants > Settings > Consent page > Yes > Save**. While it is off, the assistant gets a "page not found".
 
 ### Step 1 - Add the address to your assistant
 
@@ -165,7 +185,7 @@ An e-mail confirms the connection:
 
 ### Step 5 - Close the page again
 
-**Shop Parameters > MCP server > Access and security > Consent page > No > Save**. The assistant keeps working.
+**Shop Parameters > MCP server > Connected assistants > Settings > Consent page > No > Save**. The assistant keeps working.
 
 ## Built-in assistant {#builtin}
 
@@ -174,6 +194,10 @@ A chat at the top right of every back office page.
 ![The built-in assistant](images/chat.png)
 
 **Assistant** ①, pick the shop ②, type your question and send ③.
+
+A prompt, picked from the suggestions or the **+** of the field, starts a usual
+job. When it needs details, such as a period, its fields open above your
+message: fill them in, then send. The ones marked optional can stay empty.
 
 > [!WARNING]
 > In development: may change or stop working, consumption can be high.
@@ -199,16 +223,41 @@ Where to get an API key:
 | Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
 | Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
 
+## PrestaShop's MCP server {#official}
+
+With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools and prompts of O'So MCP Server are offered there too, under **O'So MCP Server**: six tools, which search and run all the others, and the prompts.
+
+1. **Shop Parameters > MCP server > Connected assistants > Settings > Account for PrestaShop's MCP server**: pick the account the tools act as, then **Save**. Until you change it, it is the first account of the shop.
+2. In that module, add the people who may connect, on its **Members & permissions** page. They need not be employees.
+3. Connect the assistant to that module, as its own guide explains.
+
+> [!WARNING]
+> Everyone that module lets in acts as the account you picked. Pick one with only the rights they need.
+
+| What | Where | Note |
+|---|---|---|
+| Which account | **Connected assistants > Settings > Account for PrestaShop's MCP server** | The tools get its rights, as in **Employee rights**. **None**: every tool refused there |
+| All the tools at once | The line of O'So MCP Server in that module | On or off |
+| One tool | **Tools and prompts > Available tools > Connected assistants** | Switched off here, refused there too |
+| One prompt | **Tools and prompts > Available prompts > Connected assistants** | Switched off here, refused there too |
+| Read only | The **Viewer** role of that module | Searches and reads, changes nothing |
+| Files | - | Given as an address valid 15 minutes, never attached |
+
+> [!NOTE]
+> Install the two modules in any order: that module finds O'So MCP Server either way. If O'So MCP Server is missing from its **Modules & features** page, run the discovery again from its **Developer options** page.
+
 ## Troubleshooting {#troubleshooting}
 
 | Problem | Fix |
 |---|---|
-| The assistant gets "page not found" | **Access and security > Consent page > Yes** |
+| The assistant gets "page not found" | **Connected assistants > Settings > Consent page > Yes** |
 | "Too many attempts" | Wait 15 minutes |
 | No code by e-mail | Spam folder, then **Advanced Parameters > E-mail**, then **Security log** (`code_mail_failed`) |
 | Connection fails | **Configuration > Run the diagnostic** |
-| Self-hosted n8n refused | **Access and security > Only allow these return addresses**: add its host name |
+| Self-hosted n8n refused | **Connected assistants > Settings > Only allow these return addresses**: add its host name |
 | Assistant stopped after 30 days unused | Connect it again |
+| O'So MCP Server missing from PrestaShop's MCP server | That module's **Developer options**: run the discovery again |
+| PrestaShop's MCP server: "No back office account is chosen" | **Connected assistants > Settings > Account for PrestaShop's MCP server**: pick an active account |
 
 ![After too many attempts](images/18-blocked.png)
 
@@ -218,9 +267,24 @@ Where to get an API key:
 
 | Item | Path | What to do |
 |---|---|---|
-| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks GitHub once a day |
+| Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks novalo.fr once a day for the latest version and the lists its pages show, such as the contributors. **No**: nothing is asked |
 | Check now ② | **Help and updates > Updates > Check now** | When a version is out: **Download the zip**, then [Installation](#installation) |
 
-Uninstalling deletes every connected assistant and token.
+### Need help? {#help}
 
-Questions: github.com/novalo-dev/Prestashop-MCP-Server/issues - novalo.fr
+At the end of **Help and updates**, **Need help?** gathers the ways to an answer.
+
+| Item | What it does |
+|---|---|
+| **Report a problem or an idea** | Opens GitHub, where the module is built in the open |
+| **Documentation** | The documentation of the version you have installed |
+| **Source code** | The code of the module on GitHub |
+| The line with **Copy** | The versions of the module, of PrestaShop and of PHP: paste it into your message |
+
+1. Say which page you were on and what you did.
+2. Say what you expected, and what happened instead.
+3. Give the exact wording of the error message, or a screenshot.
+
+Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.
+
+Uninstalling deletes every connected assistant and token.

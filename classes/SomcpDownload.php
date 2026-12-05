@@ -412,8 +412,8 @@ class SomcpDownload
      * Attached, the file is all the answer gives: an address beside it is what
      * an assistant hands the merchant instead of reading the file. The
      * addresses are only for a file that cannot travel here, and for the
-     * built-in chat, which passes the model the text of an answer and nothing
-     * else.
+     * built-in chat and the official server, which pass on the text of an
+     * answer and nothing else.
      *
      * @param array{bytes:string, name:string, mime:string} $file the type read from the bytes
      * @param array<string, mixed> $context of the tool call
@@ -431,8 +431,12 @@ class SomcpDownload
         $bytes = $file['bytes'];
         $about = ['file' => $file['name'], 'mime_type' => $file['mime'], 'bytes' => strlen($bytes)];
         $label = $kind !== '' ? $kind . ' ' . $id : $file['name'];
+        $tooLarge = strlen($bytes) > self::INLINE_MAX;
 
-        if (strlen($bytes) > self::INLINE_MAX || $chat) {
+        // A caller that passes on the text of an answer and nothing else (the
+        // official server, SomcpPsMcpServer) gets the address an assistant
+        // fetches, as a file too large to attach does.
+        if ($tooLarge || $chat || ($context['text_only'] ?? false) === true) {
             $page = null;
             if ($kind !== '') {
                 $link = self::link($kind, $id, $idEmployee, Somcp::currentShopId());
@@ -460,8 +464,9 @@ class SomcpDownload
                 'page' => $page,
                 'then' => $chat
                     ? 'Give the merchant ' . ($page !== null ? 'the page, which opens the file in their own signed-in back office only.' : 'url, which opens the file until expires_at.')
-                    : 'The file is too large to hand over here. Fetch it yourself from url when you can make an HTTP'
-                        . ' request; give the merchant ' . ($page !== null ? 'the page' : 'url') . ' only when you cannot.',
+                    : ($tooLarge ? 'The file is too large to hand over here.' : 'The file cannot be attached here.')
+                        . ' Fetch it yourself from url when you can make an HTTP request; give the merchant '
+                        . ($page !== null ? 'the page' : 'url') . ' only when you cannot.',
             ]);
         }
 

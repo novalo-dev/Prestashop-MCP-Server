@@ -19,6 +19,8 @@
 
 <div class="somcp nv">
 
+    <p class="somcp-intro">{$somcp_description|escape:'html':'UTF-8'}</p>
+
     {foreach from=$somcp_confirmations item=confirmation}
         <div class="alert alert-success">{$confirmation|escape:'html':'UTF-8'}</div>
     {/foreach}
@@ -47,6 +49,47 @@
                     </a>
                 {/foreach}
             </div>
+        {if $somcp_other_modules}
+            {* The publisher's other modules, read from its server: every
+               field is plain text, every link leads to PrestaShop Addons.
+               A module installed here, or that does not fit this version of
+               PrestaShop, is not shown. *}
+            <div class="somcp-modules-head" id="somcp-other-modules">
+                <h2>{l s='Our other modules' d='Modules.Somcp.Admin'}</h2>
+                <p class="text-muted">{l s='Available on PrestaShop Addons' d='Modules.Somcp.Admin'}</p>
+            </div>
+            {* One module a line, as the module manager lists them: its
+               logo, its name and what it does, then its two buttons. *}
+            <div class="somcp-modules">
+                {foreach from=$somcp_other_modules item=item}
+                    <div class="somcp-module" data-somcp-module="{$item.name|escape:'html':'UTF-8'}">
+                        {if $item.logo}
+                            <img src="{$item.logo|escape:'html':'UTF-8'}" alt="" width="56" height="56" loading="lazy" referrerpolicy="no-referrer">
+                        {else}
+                            <span class="somcp-module-logo" aria-hidden="true"></span>
+                        {/if}
+                        <div class="somcp-module-text">
+                            <strong>{$item.title|escape:'html':'UTF-8'}</strong>
+                            {if $item.min && $item.max}
+                                <small class="text-muted">{l s='PrestaShop %min% to %max%' sprintf=['%min%' => ($item.min|escape:'html':'UTF-8'), '%max%' => ($item.max|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                            {elseif $item.min}
+                                <small class="text-muted">{l s='PrestaShop %min% and later' sprintf=['%min%' => ($item.min|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                            {elseif $item.max}
+                                <small class="text-muted">{l s='PrestaShop up to %max%' sprintf=['%max%' => ($item.max|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</small>
+                            {/if}
+                            {* Cut at three lines: the whole text shows on hover. *}
+                            <p class="text-muted" title="{$item.description|escape:'html':'UTF-8'}">{$item.description|escape:'html':'UTF-8'}</p>
+                        </div>
+                        <div class="somcp-module-actions">
+                            {if $item.contact}
+                                <a class="btn btn-default" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='Ask a question' d='Modules.Somcp.Admin'}</a>
+                            {/if}
+                            <a class="btn btn-primary" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='See on Addons' d='Modules.Somcp.Admin'}</a>
+                        </div>
+                    </div>
+                {/foreach}
+            </div>
+        {/if}
         </div>
     {/if}
 
@@ -91,7 +134,7 @@
 
         <div class="panel">
             <div class="panel-heading"><i class="icon-stethoscope"></i> {l s='Diagnostic' d='Modules.Somcp.Admin'}</div>
-        <p>{l s='Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.' d='Modules.Somcp.Admin'}</p>
+        <p>{l s='Checks one shop the way an assistant would: it calls that shop\'s own addresses from the outside and reports what comes back.' d='Modules.Somcp.Admin'}</p>
 
         {if $somcp_diagnostic}
             <table class="table somcp-diagnostic">
@@ -133,6 +176,9 @@
         </div>
     </div>
 
+    {* Find compatible modules, on the Tools and prompts page: a form of its
+       own, out of the settings form. *}
+    <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" id="somcp-discover" hidden></form>
     <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-settings">
 
         {* Each list in a panel of its own, the full width of the page like the
@@ -142,219 +188,217 @@
            switches of both lists with the rest. *}
         <div class="somcp-pane" id="somcp-pane-tools" data-somcp-pane="tools" role="tabpanel"{if $somcp_pane !== 'tools'} hidden{/if}>
             <div class="panel">
-                <div class="panel-heading"><i class="icon-wrench"></i> {l s='Available tools' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_tools_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs.' d='Modules.Somcp.Admin'}</span></span></div>
+                <div class="panel-heading"><i class="icon-wrench"></i> {l s='Available tools' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_tools_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What an assistant may ask this shop to do, grouped by the permission an assistant is given for it. Choose, for a whole group or for each tool, whether it is offered to the assistants connected over MCP, to the built-in assistant, or to both. A group switched off holds back every tool in it, including those an update adds later, and switching it back on gives each tool its own switch again. A tool switched off in a column is offered to nobody there, whatever permissions their account holds. Tools published by another module carry that module name in front of theirs. Each module that publishes tools has a card: the switch of another module holds back all its tools at once, in both columns, and Manage tools shows its rows only.' d='Modules.Somcp.Admin'}</span></span></div>
                 {include file='./_inherit.tpl' field='SOMCP_TOOLS_OFF'}
+                {include file='./_publishers.tpl' cards=$somcp_tool_modules kind='tool'}
                 {if $somcp_tools}
-                    {* No name: the search only filters the rows on screen and is
-                       never posted with the settings. *}
-                    <input type="search" class="form-control somcp-tools-search" data-somcp-search
-                           placeholder="{l s='Search a tool' d='Modules.Somcp.Admin'}"
-                           aria-label="{l s='Search a tool' d='Modules.Somcp.Admin'}"
-                           data-somcp-none="{l s='No tool matches this search.' d='Modules.Somcp.Admin'}">
-                    {* One body per group, folded by the script and unfolded by
-                       a search. Every row stays in the form, hidden rather than
-                       removed, so the switches of a folded group are still
-                       posted; without a script every row shows. *}
-                    <div class="somcp-tools-scroll">
-                    <table class="table somcp-tools" data-somcp-grouped
-                           data-somcp-count="{l s='%on% of %total% on' d='Modules.Somcp.Admin' js=1}"
-                           data-somcp-off="{l s='group switched off' d='Modules.Somcp.Admin' js=1}">
-                        {* Fixed widths: with groups folding and unfolding, columns
-                           sized by their content would jump at every click. *}
-                        <colgroup>
-                            <col>
-                            <col class="somcp-col-publisher">
-                            <col class="somcp-col-switch">
-                            <col class="somcp-col-switch">
-                        </colgroup>
-                        <thead>
-                        <tr>
-                            <th>{l s='Tool' d='Modules.Somcp.Admin'}</th>
-                            <th>{l s='Published by' d='Modules.Somcp.Admin'}</th>
-                            <th class="somcp-tool-on">{l s='Connected assistants' d='Modules.Somcp.Admin'}</th>
-                            <th class="somcp-tool-on">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</th>
-                        </tr>
-                        </thead>
-                        {foreach from=$somcp_tools item=group}
-                            <tbody class="somcp-group{if !$group.on} somcp-off-on{/if}{if !$group.chat} somcp-off-chat{/if}" data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
-                            <tr class="nv-group-row">
-                                <td colspan="2">
-                                    <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="true"
-                                            aria-label="{l s='Show or hide the tools of this group' d='Modules.Somcp.Admin'}"><i class="material-icons">expand_more</i></button>
-                                    <strong>{$group.label|escape:'html':'UTF-8'}</strong>
-                                    <span class="badge">{$group.items|count}</span>
-                                    <code class="nv-ml-s">{$group.scope|escape:'html':'UTF-8'}</code>
-                                </td>
-                                {if $group.switchable}
-                                    <td class="somcp-tool-on">
-                                        <input type="checkbox" class="nv-toggle" name="somcp_scope_on[{$group.scope|escape:'html':'UTF-8'}]"
-                                               value="1" data-somcp-scope="on" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $group.on} checked{/if}>
-                                        <span class="somcp-group-count" data-somcp-counted="on"></span>
-                                    </td>
-                                    <td class="somcp-tool-on">
-                                        <input type="checkbox" class="nv-toggle" name="somcp_scope_chat[{$group.scope|escape:'html':'UTF-8'}]"
-                                               value="1" data-somcp-scope="chat" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $group.chat} checked{/if}>
-                                        <span class="somcp-group-count" data-somcp-counted="chat"></span>
-                                    </td>
-                                {else}
-                                    {* One cell per column, as the rows under it, so every word of
-                                       the group sits under the heading it answers. *}
-                                    <td class="somcp-tool-on"><span class="text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</span></td>
-                                    <td class="somcp-tool-on"><span class="text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</span></td>
-                                {/if}
-                            </tr>
-                            {foreach from=$group.items item=tool}
-                                <tr data-somcp-row>
-                                    <td>
-                                        <strong>{$tool.title|escape:'html':'UTF-8'}</strong>
-                                        {if $tool.writes}
-                                            <span class="badge somcp-writes">{l s='changes data' d='Modules.Somcp.Admin'}</span>
-                                        {/if}
-                                        <br><code>{$tool.name|escape:'html':'UTF-8'}</code>
-                                    </td>
-                                    <td>
-                                        {if $tool.module}<code>{$tool.module|escape:'html':'UTF-8'}</code>
-                                        {else}{l s='This module' d='Modules.Somcp.Admin'}{/if}
-                                    </td>
-                                    {if $tool.fixed === 'always'}
-                                        <td class="somcp-tool-on"><span class="text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</span></td>
-                                        <td class="somcp-tool-on"><span class="text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</span></td>
-                                    {elseif $tool.fixed === 'compact'}
-                                        {* Decided by the compact setting under the list, which says
-                                           so here instead of a switch that would compete with it. *}
-                                        <td class="somcp-tool-on">
-                                            <span class="text-muted">{if $tool.on}{l s='Compact mode on' d='Modules.Somcp.Admin'}{else}{l s='Compact mode off' d='Modules.Somcp.Admin'}{/if}</span>
-                                        </td>
-                                        <td class="somcp-tool-on"><span class="text-muted">-</span></td>
-                                    {else}
-                                        <td class="somcp-tool-on" data-somcp-column="on">
-                                            <input type="checkbox" class="nv-toggle" name="somcp_tool_on[{$tool.name|escape:'html':'UTF-8'}]"
-                                                   value="1" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $tool.on} checked{/if}>
-                                        </td>
-                                        <td class="somcp-tool-on" data-somcp-column="chat">
-                                            <input type="checkbox" class="nv-toggle" name="somcp_tool_chat[{$tool.name|escape:'html':'UTF-8'}]"
-                                                   value="1" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $tool.chat} checked{/if}>
-                                        </td>
-                                    {/if}
-                                </tr>
-                            {/foreach}
-                            </tbody>
-                        {/foreach}
-                    </table>
-                    </div>
-                    <p class="text-muted somcp-tools-none" data-somcp-nothing hidden></p>
-                    {* Paged a few groups at a time in the browser, with every
-                       row left in the form: paging on the server would post
-                       only the switches on screen. *}
-                    <div class="somcp-tools-nav" data-somcp-pager="5" hidden>
-                        <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
-                            &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
-                        </button>
-                        <span class="somcp-tools-count"
-                              data-somcp-range="{l s='Tools %from% to %to% of %total%' d='Modules.Somcp.Admin' js=1}"
-                              data-somcp-filtered="{l s='(filtered from %all%)' d='Modules.Somcp.Admin' js=1}"></span>
-                        <button type="button" class="btn btn-default btn-sm" data-somcp-page="1">
-                            {l s='Next' d='Modules.Somcp.Admin'} &raquo;
-                        </button>
-                    </div>
+                    {* The rows of one module at a time, in a window the button
+                       of its card opens. The window sits in the settings form:
+                       a search or a page hides rows, never removes them, so the
+                       switches of every row, of every module, are posted. *}
+                    <dialog class="somcp-dialog somcp-list-dialog" id="somcp-tool-dialog" aria-labelledby="somcp-tool-dialog-title">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                                <h4 class="modal-title" id="somcp-tool-dialog-title" data-somcp-list-title></h4>
+                            </div>
+                            <div class="modal-body">
+                                {* No name: the search only filters the rows on screen and is
+                                   never posted with the settings. *}
+                                <div class="form-group">
+                                    <input type="search" class="form-control" data-somcp-search
+                                           placeholder="{l s='Search a tool' d='Modules.Somcp.Admin'}"
+                                           aria-label="{l s='Search a tool' d='Modules.Somcp.Admin'}"
+                                           data-somcp-none="{l s='No tool matches this search.' d='Modules.Somcp.Admin'}">
+                                </div>
+                                {* The list of the charte: a row opens each group, its name in
+                                   bold, and holds its switches; the groups open folded, so a
+                                   module's hundred tools read as a short list. Each tool's name
+                                   sits above its code. A search or a page hides rows, never
+                                   removes them, so the switches of every row are still posted. *}
+                                <table class="table nv-list" data-somcp-grouped>
+                                    <thead>
+                                    <tr>
+                                        <th>{l s='Tool' d='Modules.Somcp.Admin'}</th>
+                                        <th class="nv-col-select text-center">{l s='Connected assistants' d='Modules.Somcp.Admin'}</th>
+                                        <th class="nv-col-select text-center">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</th>
+                                    </tr>
+                                    </thead>
+                                    {foreach from=$somcp_tools item=group}
+                                        <tbody data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
+                                        <tr data-somcp-head>
+                                            <td>
+                                                <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="false"
+                                                        aria-label="{l s='Show or hide the tools of this group' d='Modules.Somcp.Admin'}"><i class="material-icons" aria-hidden="true">expand_more</i></button><strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
+                                                <small class="text-muted">{$group.scope|escape:'html':'UTF-8'}</small>
+                                            </td>
+                                            {if $group.switchable}
+                                                <td class="text-center">
+                                                    <input type="checkbox" class="nv-toggle" name="somcp_scope_on[{$group.scope|escape:'html':'UTF-8'}]"
+                                                           value="1" data-somcp-scope="on" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $group.on} checked{/if}>
+                                                </td>
+                                                <td class="text-center">
+                                                    <input type="checkbox" class="nv-toggle" name="somcp_scope_chat[{$group.scope|escape:'html':'UTF-8'}]"
+                                                           value="1" data-somcp-scope="chat" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $group.chat} checked{/if}>
+                                                </td>
+                                            {else}
+                                                <td class="text-center text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</td>
+                                                <td class="text-center text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</td>
+                                            {/if}
+                                        </tr>
+                                        {foreach from=$group.items item=tool}
+                                            <tr data-somcp-row data-somcp-module="{$tool.folder|escape:'html':'UTF-8'}">
+                                                <td>
+                                                    <strong>{$tool.title|escape:'html':'UTF-8'}</strong>{if $tool.writes} <span class="label label-warning">{l s='Changes' d='Modules.Somcp.Admin'}</span>{/if}
+                                                    <small class="text-muted">{$tool.name|escape:'html':'UTF-8'}</small>
+                                                </td>
+                                                {if $tool.fixed === 'always'}
+                                                    <td class="text-center text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</td>
+                                                    <td class="text-center text-muted">{l s='Always on' d='Modules.Somcp.Admin'}</td>
+                                                {elseif $tool.fixed === 'compact'}
+                                                    {* Decided by the compact setting under the list, which says
+                                                       so here instead of a switch that would compete with it. *}
+                                                    <td class="text-center text-muted">{if $tool.on}{l s='Compact mode on' d='Modules.Somcp.Admin'}{else}{l s='Compact mode off' d='Modules.Somcp.Admin'}{/if}</td>
+                                                    <td class="text-center text-muted">-</td>
+                                                {else}
+                                                    <td class="text-center{if !$group.on} nv-dim{/if}" data-somcp-column="on">
+                                                        <input type="checkbox" class="nv-toggle" name="somcp_tool_on[{$tool.name|escape:'html':'UTF-8'}]"
+                                                               value="1" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $tool.on} checked{/if}>
+                                                    </td>
+                                                    <td class="text-center{if !$group.chat} nv-dim{/if}" data-somcp-column="chat">
+                                                        <input type="checkbox" class="nv-toggle" name="somcp_tool_chat[{$tool.name|escape:'html':'UTF-8'}]"
+                                                               value="1" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $tool.chat} checked{/if}>
+                                                    </td>
+                                                {/if}
+                                            </tr>
+                                        {/foreach}
+                                        </tbody>
+                                    {/foreach}
+                                </table>
+                                <p class="text-muted" data-somcp-nothing hidden></p>
+                                {* Paged in the browser, with every row left in the form:
+                                   paging on the server would post only the switches on
+                                   screen. *}
+                                <div class="somcp-tools-nav" data-somcp-pager="30" hidden>
+                                    <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
+                                        &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
+                                    </button>
+                                    <span class="somcp-tools-count"
+                                          data-somcp-range="{l s='Tools %from% to %to% of %total%' d='Modules.Somcp.Admin' js=1}"
+                                          data-somcp-filtered="{l s='(filtered from %all%)' d='Modules.Somcp.Admin' js=1}"></span>
+                                    <button type="button" class="btn btn-default btn-sm" data-somcp-page="1">
+                                        {l s='Next' d='Modules.Somcp.Admin'} &raquo;
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" name="submitSomcpSettings" value="1" class="btn btn-primary">
+                                    {l s='Save' d='Modules.Somcp.Admin'}
+                                </button>
+                            </div>
+                        </div>
+                    </dialog>
                 {else}
                     <p class="text-muted">{l s='No tool is available on this shop.' d='Modules.Somcp.Admin'}</p>
                 {/if}
             </div>
 
             <div class="panel">
-                <div class="panel-heading"><i class="icon-comments"></i> {l s='Available prompts' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_prompts_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off.' d='Modules.Somcp.Admin'}</span></span></div>
+                <div class="panel-heading"><i class="icon-comments"></i> {l s='Available prompts' d='Modules.Somcp.Admin'} <span class="badge">{$somcp_prompts_count|intval}</span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A prompt is a guided task you start yourself from your assistant menu. It costs nothing until you pick it, then hands the assistant step-by-step instructions for using the tools. A prompt published by another module puts that module words into your assistant, which is why you can switch each one off here. A prompt is also held back where a group of the tools it guides is switched off. Each module that publishes prompts has a card: the switch of another module holds back all its prompts at once, in both columns, and Manage prompts shows its rows only.' d='Modules.Somcp.Admin'}</span></span></div>
                 {include file='./_inherit.tpl' field='SOMCP_PROMPTS_OFF'}
+                {include file='./_publishers.tpl' cards=$somcp_prompt_modules kind='prompt'}
                 {if $somcp_prompts}
-                    <input type="search" class="form-control somcp-tools-search" data-somcp-search
-                           placeholder="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
-                           aria-label="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
-                           data-somcp-none="{l s='No prompt matches this search.' d='Modules.Somcp.Admin'}">
-                    <div class="somcp-tools-scroll">
-                    <table class="table somcp-tools" data-somcp-grouped
-                           data-somcp-count="{l s='%on% of %total% on' d='Modules.Somcp.Admin' js=1}"
-                           data-somcp-off="{l s='group switched off' d='Modules.Somcp.Admin' js=1}">
-                        {* Fixed widths: with groups folding and unfolding, columns
-                           sized by their content would jump at every click. *}
-                        <colgroup>
-                            <col>
-                            <col class="somcp-col-publisher">
-                            <col class="somcp-col-switch">
-                            <col class="somcp-col-switch">
-                        </colgroup>
-                        <thead>
-                        <tr>
-                            <th>{l s='Prompt' d='Modules.Somcp.Admin'}</th>
-                            <th>{l s='Published by' d='Modules.Somcp.Admin'}</th>
-                            <th class="somcp-tool-on">{l s='Connected assistants' d='Modules.Somcp.Admin'}</th>
-                            <th class="somcp-tool-on">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</th>
-                        </tr>
-                        </thead>
-                        {foreach from=$somcp_prompts item=group}
-                            <tbody class="somcp-group" data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
-                            <tr class="nv-group-row">
-                                <td colspan="2">
-                                    <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="true"
-                                            aria-label="{l s='Show or hide the prompts of this group' d='Modules.Somcp.Admin'}"><i class="material-icons">expand_more</i></button>
-                                    <strong>{$group.label|escape:'html':'UTF-8'}</strong>
-                                    <span class="badge">{$group.items|count}</span>
-                                </td>
-                                {* No name: these switch the rows below in one go
-                                   and are never posted. The group itself is
-                                   switched in the tools list. *}
-                                <td class="somcp-tool-on">
-                                    <input type="checkbox" class="nv-toggle" data-somcp-all="on"
-                                           aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}">
-                                    <span class="somcp-group-count" data-somcp-counted="on"></span>
-                                </td>
-                                <td class="somcp-tool-on">
-                                    <input type="checkbox" class="nv-toggle" data-somcp-all="chat"
-                                           aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}">
-                                    <span class="somcp-group-count" data-somcp-counted="chat"></span>
-                                </td>
-                            </tr>
-                            {foreach from=$group.items item=prompt}
-                                <tr data-somcp-row data-somcp-needs="{$prompt.scopes|escape:'html':'UTF-8'}">
-                                    <td>
-                                        <strong>{$prompt.title|escape:'html':'UTF-8'}</strong>
-                                        <br><code>{$prompt.name|escape:'html':'UTF-8'}</code>
-                                        <br><span class="text-muted">{$prompt.description|escape:'html':'UTF-8'}</span>
-                                    </td>
-                                    <td>
-                                        {if $prompt.module}<code>{$prompt.module|escape:'html':'UTF-8'}</code>
-                                        {else}{l s='This module' d='Modules.Somcp.Admin'}{/if}
-                                    </td>
-                                    <td class="somcp-tool-on{if $prompt.held} somcp-is-held{/if}" data-somcp-column="on">
-                                        <input type="checkbox" class="nv-toggle" name="somcp_prompt_on[{$prompt.name|escape:'html':'UTF-8'}]"
-                                               value="1" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $prompt.on} checked{/if}>
-                                        <span class="somcp-held"{if !$prompt.held} hidden{/if}>{l s='group switched off' d='Modules.Somcp.Admin'}</span>
-                                    </td>
-                                    <td class="somcp-tool-on{if $prompt.held_chat} somcp-is-held{/if}" data-somcp-column="chat">
-                                        <input type="checkbox" class="nv-toggle" name="somcp_prompt_chat[{$prompt.name|escape:'html':'UTF-8'}]"
-                                               value="1" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $prompt.chat} checked{/if}>
-                                        <span class="somcp-held"{if !$prompt.held_chat} hidden{/if}>{l s='group switched off' d='Modules.Somcp.Admin'}</span>
-                                    </td>
-                                </tr>
-                            {/foreach}
-                            </tbody>
-                        {/foreach}
-                    </table>
-                    </div>
-                    <p class="text-muted somcp-tools-none" data-somcp-nothing hidden></p>
-                    {* Paged a few groups at a time in the browser, with every
-                       row left in the form: paging on the server would post
-                       only the switches on screen. *}
-                    <div class="somcp-tools-nav" data-somcp-pager="5" hidden>
-                        <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
-                            &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
-                        </button>
-                        <span class="somcp-tools-count"
-                              data-somcp-range="{l s='Prompts %from% to %to% of %total%' d='Modules.Somcp.Admin' js=1}"
-                              data-somcp-filtered="{l s='(filtered from %all%)' d='Modules.Somcp.Admin' js=1}"></span>
-                        <button type="button" class="btn btn-default btn-sm" data-somcp-page="1">
-                            {l s='Next' d='Modules.Somcp.Admin'} &raquo;
-                        </button>
-                    </div>
+                    {* The rows of one module at a time, in a window the button
+                       of its card opens. The window sits in the settings form:
+                       a search or a page hides rows, never removes them, so the
+                       switches of every row, of every module, are posted. *}
+                    <dialog class="somcp-dialog somcp-list-dialog" id="somcp-prompt-dialog" aria-labelledby="somcp-prompt-dialog-title">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                                <h4 class="modal-title" id="somcp-prompt-dialog-title" data-somcp-list-title></h4>
+                            </div>
+                            <div class="modal-body">
+                                {* No name: the search only filters the rows on screen and is
+                                   never posted with the settings. *}
+                                <div class="form-group">
+                                    <input type="search" class="form-control" data-somcp-search
+                                           placeholder="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
+                                           aria-label="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
+                                           data-somcp-none="{l s='No prompt matches this search.' d='Modules.Somcp.Admin'}">
+                                </div>
+                                <table class="table nv-list" data-somcp-grouped>
+                                    <thead>
+                                    <tr>
+                                        <th>{l s='Prompt' d='Modules.Somcp.Admin'}</th>
+                                        <th class="nv-col-select text-center">{l s='Connected assistants' d='Modules.Somcp.Admin'}</th>
+                                        <th class="nv-col-select text-center">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</th>
+                                    </tr>
+                                    </thead>
+                                    {foreach from=$somcp_prompts item=group}
+                                        <tbody data-somcp-group="{$group.scope|escape:'html':'UTF-8'}">
+                                        <tr data-somcp-head>
+                                            <td>
+                                                <button type="button" class="somcp-group-caret" data-somcp-expand aria-expanded="false"
+                                                        aria-label="{l s='Show or hide the prompts of this group' d='Modules.Somcp.Admin'}"><i class="material-icons" aria-hidden="true">expand_more</i></button><strong>{$group.label|escape:'html':'UTF-8'}</strong> <span class="badge">{$group.items|count}</span>
+                                                <small class="text-muted">{$group.scope|escape:'html':'UTF-8'}</small>
+                                            </td>
+                                            {* No name: these switch the rows below in one go
+                                               and are never posted. The group itself is
+                                               switched in the tools list. *}
+                                            <td class="text-center">
+                                                <input type="checkbox" class="nv-toggle" data-somcp-all="on"
+                                                       aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}">
+                                            </td>
+                                            <td class="text-center">
+                                                <input type="checkbox" class="nv-toggle" data-somcp-all="chat"
+                                                       aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}">
+                                            </td>
+                                        </tr>
+                                        {foreach from=$group.items item=prompt}
+                                            <tr data-somcp-row data-somcp-module="{$prompt.folder|escape:'html':'UTF-8'}" data-somcp-needs="{$prompt.scopes|escape:'html':'UTF-8'}">
+                                                <td>
+                                                    <strong title="{$prompt.description|escape:'html':'UTF-8'}">{$prompt.title|escape:'html':'UTF-8'}</strong>
+                                                    <small class="text-muted">{$prompt.name|escape:'html':'UTF-8'}</small>
+                                                </td>
+                                                <td class="text-center{if $prompt.held} nv-dim{/if}" data-somcp-column="on">
+                                                    <input type="checkbox" class="nv-toggle" name="somcp_prompt_on[{$prompt.name|escape:'html':'UTF-8'}]"
+                                                           value="1" aria-label="{l s='Connected assistants' d='Modules.Somcp.Admin'}"{if $prompt.on} checked{/if}>
+                                                    <small class="text-muted" data-somcp-held{if !$prompt.held} hidden{/if}>{l s='group switched off' d='Modules.Somcp.Admin'}</small>
+                                                </td>
+                                                <td class="text-center{if $prompt.held_chat} nv-dim{/if}" data-somcp-column="chat">
+                                                    <input type="checkbox" class="nv-toggle" name="somcp_prompt_chat[{$prompt.name|escape:'html':'UTF-8'}]"
+                                                           value="1" aria-label="{l s='Built-in assistant' d='Modules.Somcp.Admin'}"{if $prompt.chat} checked{/if}>
+                                                    <small class="text-muted" data-somcp-held{if !$prompt.held_chat} hidden{/if}>{l s='group switched off' d='Modules.Somcp.Admin'}</small>
+                                                </td>
+                                            </tr>
+                                        {/foreach}
+                                        </tbody>
+                                    {/foreach}
+                                </table>
+                                <p class="text-muted" data-somcp-nothing hidden></p>
+                                {* Paged in the browser, with every row left in the form:
+                                   paging on the server would post only the switches on
+                                   screen. *}
+                                <div class="somcp-tools-nav" data-somcp-pager="30" hidden>
+                                    <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
+                                        &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
+                                    </button>
+                                    <span class="somcp-tools-count"
+                                          data-somcp-range="{l s='Prompts %from% to %to% of %total%' d='Modules.Somcp.Admin' js=1}"
+                                          data-somcp-filtered="{l s='(filtered from %all%)' d='Modules.Somcp.Admin' js=1}"></span>
+                                    <button type="button" class="btn btn-default btn-sm" data-somcp-page="1">
+                                        {l s='Next' d='Modules.Somcp.Admin'} &raquo;
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="submit" name="submitSomcpSettings" value="1" class="btn btn-primary">
+                                    {l s='Save' d='Modules.Somcp.Admin'}
+                                </button>
+                            </div>
+                        </div>
+                    </dialog>
                 {else}
                     <p class="text-muted">{l s='No prompt is available on this shop.' d='Modules.Somcp.Admin'}</p>
                 {/if}
@@ -385,140 +429,16 @@
                     </div>
                 </div>
 
-                <div class="panel-footer">
-                    <button type="submit" name="submitSomcpSettings" value="1" class="btn btn-default pull-right">
-                        <i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="somcp-pane" id="somcp-pane-access" data-somcp-pane="access" role="tabpanel"{if $somcp_pane !== 'access'} hidden{/if}>
-            <div class="panel">
-                <div class="panel-heading"><i class="icon-lock"></i> {l s='Access and security' d='Modules.Somcp.Admin'}</div>
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Employees allowed to connect an assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='An assistant never gets more rights than the employee who connected it.' d='Modules.Somcp.Admin'}</span></span></label>
+                {* The other modules whose tools and prompts are offered here:
+                   only those the last search found. The button posts a form of
+                   its own, so the settings around it are not sent with it. *}
+                <div class="form-group" id="somcp-compatible-modules">
+                    <label class="control-label col-lg-4">{l s='Compatible modules' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop\'s MCP server. None is offered before you have searched for it: search again after installing or updating such a module.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_REQUIRED_PROFILE'}
-                        <select name="SOMCP_REQUIRED_PROFILE" class="form-control fixed-width-xl">
-                            <option value="0"{if $somcp_settings.SOMCP_REQUIRED_PROFILE === '0'} selected{/if}>
-                                {l s='Any employee' d='Modules.Somcp.Admin'}
-                            </option>
-                            {foreach from=$somcp_profiles item=profile}
-                                <option value="{$profile.id_profile|intval}"{if $somcp_settings.SOMCP_REQUIRED_PROFILE == $profile.id_profile} selected{/if}>
-                                    {$profile.name|escape:'html':'UTF-8'}
-                                </option>
-                            {/foreach}
-                        </select>
-                    </div>
-                </div>
-
-                <hr>
-                <h4>{l s='OAuth 2.1' d='Modules.Somcp.Admin'}</h4>
-                <div class="form-group" id="somcp-consent-page">
-                    <label class="control-label col-lg-4">{l s='Consent page' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The page where an employee signs in and approves a new assistant. Turn it on while you connect one, then off again: the assistants already connected keep working, and while it is off a link someone sends you leads nowhere.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_CONSENT_PAGE'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="SOMCP_CONSENT_PAGE" id="SOMCP_CONSENT_PAGE_on" value="1"{if $somcp_settings.SOMCP_CONSENT_PAGE === '1'} checked{/if}>
-                            <label for="SOMCP_CONSENT_PAGE_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="SOMCP_CONSENT_PAGE" id="SOMCP_CONSENT_PAGE_off" value="0"{if $somcp_settings.SOMCP_CONSENT_PAGE !== '1'} checked{/if}>
-                            <label for="SOMCP_CONSENT_PAGE_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Access token lifetime (seconds)' d='Modules.Somcp.Admin'}</label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_ACCESS_TTL'}
-                        <input type="number" min="60" name="SOMCP_ACCESS_TTL" class="form-control fixed-width-xl" value="{$somcp_settings.SOMCP_ACCESS_TTL|escape:'html':'UTF-8'}">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Refresh token lifetime (seconds)' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='How long an assistant can keep reconnecting on its own before the merchant has to approve it again.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_REFRESH_TTL'}
-                        <input type="number" min="600" name="SOMCP_REFRESH_TTL" class="form-control fixed-width-xl" value="{$somcp_settings.SOMCP_REFRESH_TTL|escape:'html':'UTF-8'}">
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Replace the refresh token on every use' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Recommended. A token that is used twice then reveals a theft, and the shop cuts the whole connection.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_REFRESH_ROTATION'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="SOMCP_REFRESH_ROTATION" id="SOMCP_REFRESH_ROTATION_on" value="1"{if $somcp_settings.SOMCP_REFRESH_ROTATION === '1'} checked{/if}>
-                            <label for="SOMCP_REFRESH_ROTATION_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="SOMCP_REFRESH_ROTATION" id="SOMCP_REFRESH_ROTATION_off" value="0"{if $somcp_settings.SOMCP_REFRESH_ROTATION !== '1'} checked{/if}>
-                            <label for="SOMCP_REFRESH_ROTATION_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-
-                <hr>
-                <h4>{l s='Security' d='Modules.Somcp.Admin'}</h4>
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Let applications identify themselves by address' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='This is how the Claude assistants connect. Turning it off will stop them from working.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_CIMD_ENABLED'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="SOMCP_CIMD_ENABLED" id="SOMCP_CIMD_ENABLED_on" value="1"{if $somcp_settings.SOMCP_CIMD_ENABLED === '1'} checked{/if}>
-                            <label for="SOMCP_CIMD_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="SOMCP_CIMD_ENABLED" id="SOMCP_CIMD_ENABLED_off" value="0"{if $somcp_settings.SOMCP_CIMD_ENABLED !== '1'} checked{/if}>
-                            <label for="SOMCP_CIMD_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Let applications register themselves' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Older way of connecting, kept for assistants that know nothing else. Registering costs nothing on its own: an application still has to be approved by an employee before it can do anything.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_DCR_ENABLED'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="SOMCP_DCR_ENABLED" id="SOMCP_DCR_ENABLED_on" value="1"{if $somcp_settings.SOMCP_DCR_ENABLED === '1'} checked{/if}>
-                            <label for="SOMCP_DCR_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="SOMCP_DCR_ENABLED" id="SOMCP_DCR_ENABLED_off" value="0"{if $somcp_settings.SOMCP_DCR_ENABLED !== '1'} checked{/if}>
-                            <label for="SOMCP_DCR_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Only allow these return addresses' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_REDIRECT_HOSTS'}
-                        {* A plain field the script turns into tags, like the tags of a
-                           product. Without the script it still works as a list of
-                           host names separated by spaces, which is what is saved. *}
-                        <input type="text" name="SOMCP_REDIRECT_HOSTS" class="form-control" value="{$somcp_settings.SOMCP_REDIRECT_HOSTS|escape:'html':'UTF-8'}"
-                               data-somcp-tags data-somcp-tags-remove="{l s='Remove' d='Modules.Somcp.Admin'}"
-                               data-somcp-tags-placeholder="{l s='Add a host name' d='Modules.Somcp.Admin'}">
-                        <p class="somcp-tags-suggest" data-somcp-tags-suggest="SOMCP_REDIRECT_HOSTS" hidden>
-                            <span class="text-muted">{l s='Clients the module works with:' d='Modules.Somcp.Admin'}</span>
-                            {foreach $somcp_redirect_suggestions as $somcp_host => $somcp_client}
-                                <button type="button" class="somcp-tag-suggest" data-somcp-host="{$somcp_host|escape:'html':'UTF-8'}">+ {$somcp_host|escape:'html':'UTF-8'} <span class="text-muted">{$somcp_client|escape:'html':'UTF-8'}</span></button>
-                            {/foreach}
-                        </p>
-                    </div>
-                </div>
-
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Keep a security log' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connections, approvals and refusals, kept for thirty days. Never contains a token.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_LOG_ENABLED'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="SOMCP_LOG_ENABLED" id="SOMCP_LOG_ENABLED_on" value="1"{if $somcp_settings.SOMCP_LOG_ENABLED === '1'} checked{/if}>
-                            <label for="SOMCP_LOG_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="SOMCP_LOG_ENABLED" id="SOMCP_LOG_ENABLED_off" value="0"{if $somcp_settings.SOMCP_LOG_ENABLED !== '1'} checked{/if}>
-                            <label for="SOMCP_LOG_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
+                        <button type="submit" form="somcp-discover" name="submitSomcpDiscover" value="1" class="btn btn-default">
+                            <i class="icon-search"></i> {l s='Find compatible modules' d='Modules.Somcp.Admin'}
+                        </button>
+                        <p class="help-block">{$somcp_compatible|escape:'html':'UTF-8'}</p>
                     </div>
                 </div>
 
@@ -529,6 +449,7 @@
                 </div>
             </div>
         </div>
+
     </form>
 
     <div class="somcp-pane" id="somcp-pane-assistants" data-somcp-pane="assistants" role="tabpanel"{if $somcp_pane !== 'assistants'} hidden{/if}>
@@ -584,6 +505,155 @@
         {else}
             <p class="text-muted">{l s='No assistant is connected to this shop yet.' d='Modules.Somcp.Admin'}</p>
         {/if}
+        </div>
+
+        {* The settings of who may connect and how, under the assistants they
+           concern. Their fields belong to the settings form through the form
+           attribute, as on the first page: that form sits in another page,
+           and the Disconnect buttons above are forms of their own. *}
+        <div class="panel" id="somcp-access-settings">
+            <div class="panel-heading"><i class="icon-cogs"></i> {l s='Settings' d='Modules.Somcp.Admin'}</div>
+            <div class="form-horizontal">
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Employees allowed to connect an assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='An assistant never gets more rights than the employee who connected it. Leaving a profile out ends the connections its employees made.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_REQUIRED_PROFILE' form='somcp-settings'}
+                        <select form="somcp-settings" name="SOMCP_REQUIRED_PROFILE" class="form-control fixed-width-xl">
+                            <option value="0"{if $somcp_settings.SOMCP_REQUIRED_PROFILE === '0'} selected{/if}>
+                                {l s='Any employee' d='Modules.Somcp.Admin'}
+                            </option>
+                            {foreach from=$somcp_profiles item=profile}
+                                <option value="{$profile.id_profile|intval}"{if $somcp_settings.SOMCP_REQUIRED_PROFILE == $profile.id_profile} selected{/if}>
+                                    {$profile.name|escape:'html':'UTF-8'}
+                                </option>
+                            {/foreach}
+                        </select>
+                    </div>
+                </div>
+
+                {* PrestaShop's own MCP server signs in users of its own, who
+                   need not be employees: the tools act as this account there. *}
+                <div class="form-group" id="somcp-ps-mcp-account">
+                    <label class="control-label col-lg-4">{l s='Account for PrestaShop\'s MCP server' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_PS_MCP_EMPLOYEE' form='somcp-settings'}
+                        {assign var=psMcpChosen value=false}
+                        <select form="somcp-settings" name="SOMCP_PS_MCP_EMPLOYEE" class="form-control nv-auto">
+                            <option value="0"{if $somcp_settings.SOMCP_PS_MCP_EMPLOYEE === '0'} selected{assign var=psMcpChosen value=true}{/if}>
+                                {l s='None: the tools and prompts are refused there' d='Modules.Somcp.Admin'}
+                            </option>
+                            {foreach from=$somcp_ps_mcp_accounts item=account}
+                                <option value="{$account.id|intval}"{if $somcp_settings.SOMCP_PS_MCP_EMPLOYEE == $account.id} selected{assign var=psMcpChosen value=true}{/if}>
+                                    {$account.name|escape:'html':'UTF-8'} - {$account.email|escape:'html':'UTF-8'}
+                                </option>
+                            {/foreach}
+                        </select>
+                        {if !$psMcpChosen}
+                            <p class="help-block text-danger">{l s='The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.' d='Modules.Somcp.Admin'}</p>
+                        {/if}
+                    </div>
+                </div>
+
+                <hr>
+                <h4>{l s='OAuth 2.1' d='Modules.Somcp.Admin'}</h4>
+                <div class="form-group" id="somcp-consent-page">
+                    <label class="control-label col-lg-4">{l s='Consent page' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The page where an employee signs in and approves a new assistant. Turn it on while you connect one, then off again: the assistants already connected keep working, and while it is off a link someone sends you leads nowhere.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_CONSENT_PAGE' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_CONSENT_PAGE" id="SOMCP_CONSENT_PAGE_on" value="1"{if $somcp_settings.SOMCP_CONSENT_PAGE === '1'} checked{/if}>
+                            <label for="SOMCP_CONSENT_PAGE_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_CONSENT_PAGE" id="SOMCP_CONSENT_PAGE_off" value="0"{if $somcp_settings.SOMCP_CONSENT_PAGE !== '1'} checked{/if}>
+                            <label for="SOMCP_CONSENT_PAGE_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Access token lifetime (seconds)' d='Modules.Somcp.Admin'}</label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_ACCESS_TTL' form='somcp-settings'}
+                        <input form="somcp-settings" type="number" min="60" name="SOMCP_ACCESS_TTL" class="form-control fixed-width-xl" value="{$somcp_settings.SOMCP_ACCESS_TTL|escape:'html':'UTF-8'}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Refresh token lifetime (seconds)' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='How long an assistant can keep reconnecting on its own before the merchant has to approve it again.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_REFRESH_TTL' form='somcp-settings'}
+                        <input form="somcp-settings" type="number" min="600" name="SOMCP_REFRESH_TTL" class="form-control fixed-width-xl" value="{$somcp_settings.SOMCP_REFRESH_TTL|escape:'html':'UTF-8'}">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Replace the refresh token on every use' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Recommended. A token that is used twice then reveals a theft, and the shop cuts the whole connection.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_REFRESH_ROTATION' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_REFRESH_ROTATION" id="SOMCP_REFRESH_ROTATION_on" value="1"{if $somcp_settings.SOMCP_REFRESH_ROTATION === '1'} checked{/if}>
+                            <label for="SOMCP_REFRESH_ROTATION_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_REFRESH_ROTATION" id="SOMCP_REFRESH_ROTATION_off" value="0"{if $somcp_settings.SOMCP_REFRESH_ROTATION !== '1'} checked{/if}>
+                            <label for="SOMCP_REFRESH_ROTATION_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+
+                <hr>
+                <h4>{l s='Security' d='Modules.Somcp.Admin'}</h4>
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Let applications identify themselves by address' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='This is how the Claude assistants connect. Turning it off will stop them from working.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_CIMD_ENABLED' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_CIMD_ENABLED" id="SOMCP_CIMD_ENABLED_on" value="1"{if $somcp_settings.SOMCP_CIMD_ENABLED === '1'} checked{/if}>
+                            <label for="SOMCP_CIMD_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_CIMD_ENABLED" id="SOMCP_CIMD_ENABLED_off" value="0"{if $somcp_settings.SOMCP_CIMD_ENABLED !== '1'} checked{/if}>
+                            <label for="SOMCP_CIMD_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Let applications register themselves' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Older way of connecting, kept for assistants that know nothing else. Registering costs nothing on its own: an application still has to be approved by an employee before it can do anything.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_DCR_ENABLED' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_DCR_ENABLED" id="SOMCP_DCR_ENABLED_on" value="1"{if $somcp_settings.SOMCP_DCR_ENABLED === '1'} checked{/if}>
+                            <label for="SOMCP_DCR_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_DCR_ENABLED" id="SOMCP_DCR_ENABLED_off" value="0"{if $somcp_settings.SOMCP_DCR_ENABLED !== '1'} checked{/if}>
+                            <label for="SOMCP_DCR_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Only allow these return addresses' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Type a host name, for example claude.ai, and press Enter. Only these hosts can receive a connection, and an empty list refuses them all. Taking a host off ends the connections of the applications that use it. Desktop assistants and coding agents use your own computer and are always allowed; a self-hosted n8n needs its own host name added.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_REDIRECT_HOSTS' form='somcp-settings'}
+                        {* A plain field the script turns into tags, like the tags of a
+                           product. Without the script it still works as a list of
+                           host names separated by spaces, which is what is saved. *}
+                        <input form="somcp-settings" type="text" name="SOMCP_REDIRECT_HOSTS" class="form-control" value="{$somcp_settings.SOMCP_REDIRECT_HOSTS|escape:'html':'UTF-8'}"
+                               data-somcp-tags data-somcp-tags-remove="{l s='Remove' d='Modules.Somcp.Admin'}"
+                               data-somcp-tags-placeholder="{l s='Add a host name' d='Modules.Somcp.Admin'}">
+                        <p class="somcp-tags-suggest" data-somcp-tags-suggest="SOMCP_REDIRECT_HOSTS" hidden>
+                            <span class="text-muted">{l s='Clients the module works with:' d='Modules.Somcp.Admin'}</span>
+                            {foreach $somcp_redirect_suggestions as $somcp_host => $somcp_client}
+                                <button type="button" class="somcp-tag-suggest" data-somcp-host="{$somcp_host|escape:'html':'UTF-8'}">+ {$somcp_host|escape:'html':'UTF-8'} <span class="text-muted">{$somcp_client|escape:'html':'UTF-8'}</span></button>
+                            {/foreach}
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <button type="submit" form="somcp-settings" name="submitSomcpSettings" value="1" class="btn btn-default pull-right">
+                    <i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}
+                </button>
+            </div>
         </div>
     </div>
 
@@ -1104,6 +1174,46 @@
             <p class="text-muted">{l s='Nothing logged yet.' d='Modules.Somcp.Admin'}</p>
         {/if}
         </div>
+
+        {* What is kept and where, under the log it fills. The fields belong to
+           the settings form through the form attribute, as on the other
+           pages: the Empty the log button above is a form of its own. *}
+        <div class="panel">
+            <div class="panel-heading"><i class="icon-cogs"></i> {l s='Settings' d='Modules.Somcp.Admin'}</div>
+            <div class="form-horizontal">
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Keep a security log' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connections, approvals and refusals, kept for thirty days. Never contains a token.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_LOG_ENABLED' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_LOG_ENABLED" id="SOMCP_LOG_ENABLED_on" value="1"{if $somcp_settings.SOMCP_LOG_ENABLED === '1'} checked{/if}>
+                            <label for="SOMCP_LOG_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_LOG_ENABLED" id="SOMCP_LOG_ENABLED_off" value="0"{if $somcp_settings.SOMCP_LOG_ENABLED !== '1'} checked{/if}>
+                            <label for="SOMCP_LOG_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Also write in PrestaShop\'s logs' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Each event also goes to Advanced Parameters > Logs, with its result and the employee: never the detail of the line nor an IP address. PrestaShop never empties those logs.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_LOG_SHOP' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_LOG_SHOP" id="SOMCP_LOG_SHOP_on" value="1"{if $somcp_settings.SOMCP_LOG_SHOP === '1'} checked{/if}>
+                            <label for="SOMCP_LOG_SHOP_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_LOG_SHOP" id="SOMCP_LOG_SHOP_off" value="0"{if $somcp_settings.SOMCP_LOG_SHOP !== '1'} checked{/if}>
+                            <label for="SOMCP_LOG_SHOP_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+            </div>
+            <div class="panel-footer">
+                <button type="submit" form="somcp-settings" name="submitSomcpSettings" value="1" class="btn btn-default pull-right">
+                    <i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}
+                </button>
+            </div>
+        </div>
     </div>
 
     {* Updates are announced, never applied: the module does not download or
@@ -1123,7 +1233,7 @@
                     <div class="col-lg-8">
                         <p class="form-control-static">
                         {if $somcp_update.failed}
-                            <span class="text-muted">{l s='Unknown: GitHub could not be reached.' d='Modules.Somcp.Admin'}</span>
+                            <span class="text-muted">{l s='Unknown: novalo.fr could not be reached.' d='Modules.Somcp.Admin'}</span>
                         {elseif $somcp_update.latest}
                             {$somcp_update.latest|escape:'html':'UTF-8'}
                         {/if}
@@ -1135,7 +1245,7 @@
                 </div>
             {/if}
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Check for new versions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a day, while you have this page open, the module asks GitHub for the latest published version. Nothing is downloaded or installed without you.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Check for new versions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a day, while you have this page open, the module asks novalo.fr for the latest published version, the contributors and our other modules. Nothing is downloaded or installed without you. Switched off, nothing is asked of novalo.fr.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         <span class="switch prestashop-switch fixed-width-lg">
                             <input type="radio" data-somcp-autosave="submitSomcpUpdateSwitch" name="SOMCP_UPDATE_CHECK" id="SOMCP_UPDATE_CHECK_on" value="1"{if $somcp_update.enabled} checked{/if}>
@@ -1208,10 +1318,10 @@
         </div>
 
     {if $somcp_contributors}
-        {* The first card goes to whoever has contributed the most, read from
-           GitHub each time: the place follows the work, not a title. The
+        {* The first card goes to whoever has contributed the most, as GitHub
+           counts it each time: the place follows the work, not a title. The
            others are paged six at a time so the row never wraps, and past
-           seven people the last slot links to GitHub's full list. *}
+           seven people the last slot links to the full list. *}
         {assign var=somcp_people value=$somcp_contributors|@count}
         <div class="panel">
             <div class="panel-heading"><i class="icon-group"></i> {l s='Meet our contributors' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Everyone who helped build this module, as GitHub counts the commits of the published code.' d='Modules.Somcp.Admin'}</span></span></div>
@@ -1239,14 +1349,14 @@
                 {if $smarty.foreach.people.first && $somcp_people > 1}<div class="somcp-contributors-sep"></div>{/if}
             {/foreach}
             {if $somcp_people > 7}
-                <a class="somcp-contributor somcp-contributor-all" href="{$somcp_repository|escape:'html':'UTF-8'}/graphs/contributors" target="_blank" rel="noopener noreferrer">
+                <a class="somcp-contributor somcp-contributor-all" href="{$somcp_links.contributors|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <span class="somcp-contributor-total">{$somcp_people|intval}</span>
                     {l s='See all contributors' d='Modules.Somcp.Admin'} <i class="icon-external-link"></i>
                 </a>
             {/if}
             </div>
             <div class="somcp-contributors-bar">
-                <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">
+                <a class="btn btn-default" href="{$somcp_links.contributing|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <i class="icon-code-fork"></i> {l s='Become a contributor' d='Modules.Somcp.Admin'}
                 </a>
                 <div class="somcp-tools-nav" data-somcp-pager="6" hidden>
@@ -1263,15 +1373,45 @@
         </div>
     {/if}
 
-        <div class="panel">
-            <div class="panel-heading"><i class="icon-comments"></i> {l s='Share your feedback' d='Modules.Somcp.Admin'}</div>
-            <p>{l s='A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.' d='Modules.Somcp.Admin'}</p>
-            <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}/issues/new/choose" target="_blank" rel="noopener noreferrer">
-                <i class="icon-comment"></i> {l s='Give feedback' d='Modules.Somcp.Admin'}
-            </a>
-            <a class="btn btn-default" href="{$somcp_repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
-                <i class="icon-github"></i> {l s='Source code' d='Modules.Somcp.Admin'}
-            </a>
+        {* The way to an answer, as in the other modules of the publisher: the
+           documentation of this very version, then GitHub, where the module is
+           built in the open and where every message is public. *}
+        <div class="panel" id="somcp-help">
+            <div class="panel-heading"><i class="icon-life-ring"></i> {l s='Need help?' d='Modules.Somcp.Admin'}</div>
+            <p>{l s='Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.' d='Modules.Somcp.Admin'}</p>
+            <p class="somcp-help-buttons">
+                <a class="btn btn-primary" href="{$somcp_links.issues|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-comment"></i> {l s='Report a problem or an idea' d='Modules.Somcp.Admin'}
+                </a>
+                <a class="btn btn-default" href="{$somcp_links.documentation|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-book"></i> {l s='Documentation' d='Modules.Somcp.Admin'}
+                </a>
+                <a class="btn btn-default" href="{$somcp_links.repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-github"></i> {l s='Source code' d='Modules.Somcp.Admin'}
+                </a>
+            </p>
+
+            <p><strong>{l s='Getting an answer faster' d='Modules.Somcp.Admin'}</strong></p>
+            <p class="text-muted">{l s='Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:' d='Modules.Somcp.Admin'}</p>
+            <ul class="text-muted">
+                <li>{l s='The page you were on and what you did.' d='Modules.Somcp.Admin'}</li>
+                <li>{l s='What you expected, and what happened instead.' d='Modules.Somcp.Admin'}</li>
+                <li>{l s='The exact wording of the error message, or a screenshot.' d='Modules.Somcp.Admin'}</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                {l s='Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.' d='Modules.Somcp.Admin'}
+            </div>
+            <div class="alert alert-info">
+                {l s='Copy the line below into your message: it answers half the questions we would otherwise have to ask.' d='Modules.Somcp.Admin'}
+            </div>
+            <div class="input-group somcp-help-context">
+                <input type="text" id="somcp-help-context" class="form-control" readonly
+                       value="{$somcp_name|escape:'html':'UTF-8'} {$somcp_version|escape:'html':'UTF-8'} - PrestaShop {$somcp_ps_version|escape:'html':'UTF-8'} - PHP {$somcp_php_version|escape:'html':'UTF-8'}">
+                <span class="input-group-btn">
+                    <button type="button" class="btn btn-default" data-somcp-copy="somcp-help-context"><i class="icon-copy"></i> {l s='Copy' d='Modules.Somcp.Admin'}</button>
+                </span>
+            </div>
         </div>
     </div>
 

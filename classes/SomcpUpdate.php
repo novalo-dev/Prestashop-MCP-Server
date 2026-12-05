@@ -25,10 +25,10 @@ declare(strict_types=1);
  * merchant downloads the archive and uploads it in the Module Manager, which
  * replaces the module in place.
  *
- * GitHub is asked at most once a day, and only while an administrator has the
- * settings page open, so a shop that nobody administers never calls out. A
- * failure is remembered like a success: an unreachable GitHub must not slow
- * every page load for the rest of the day.
+ * The publisher's server (SomcpNovalo) is asked at most once a day, and only
+ * while an administrator has the settings page open, so a shop that nobody
+ * administers never calls out. A failure is remembered like a success: an
+ * unreachable server must not slow every page load for the rest of the day.
  *
  * Both values are stored for all shops at once. There is one module on disk
  * whatever the number of shops, so there is one answer to "is it up to date".
@@ -40,16 +40,11 @@ if (!defined('_PS_VERSION_')) {
 
 class SomcpUpdate
 {
-    /** @var string Where the module is built in the open: releases, source, issues. */
-    public const REPOSITORY = 'https://github.com/novalo-dev/Prestashop-MCP-Server';
-
     /** @var string '0' when the merchant turned the check off. Missing means on. */
     public const CHECK = 'SOMCP_UPDATE_CHECK';
 
     /** @var string Last answer, as JSON. */
     public const CACHE = 'SOMCP_UPDATE_CACHE';
-
-    private const LATEST_URL = 'https://api.github.com/repos/novalo-dev/Prestashop-MCP-Server/releases/latest';
 
     /** @var int Seconds between two automatic checks. */
     private const INTERVAL = 86400;
@@ -94,8 +89,8 @@ class SomcpUpdate
     }
 
     /**
-     * What the settings page shows, asking GitHub first when the last answer
-     * is a day old or when $force is set.
+     * What the settings page shows, asking the publisher's server first when
+     * the last answer is a day old or when $force is set.
      *
      * @param string $installed version of the module on disk
      * @param bool $force
@@ -113,8 +108,10 @@ class SomcpUpdate
             'available' => false,
             'titles' => [],
             'more' => 0,
-            'download' => self::REPOSITORY . '/releases/latest',
-            'notes' => self::REPOSITORY . '/releases',
+            // Fixed links the server redirects to the latest release: no
+            // address from the network ever ends up behind these buttons.
+            'download' => SomcpNovalo::link('somcp-download'),
+            'notes' => SomcpNovalo::link('somcp-release'),
         ];
         if (!$state['enabled']) {
             return $state;
@@ -133,12 +130,6 @@ class SomcpUpdate
             $state['available'] = version_compare($state['latest'], $installed, '>');
             $state['titles'] = $cache['titles'];
             $state['more'] = (int) $cache['more'];
-            if ($cache['download'] !== '') {
-                $state['download'] = (string) $cache['download'];
-            }
-            if ($cache['notes'] !== '') {
-                $state['notes'] = (string) $cache['notes'];
-            }
         }
 
         return $state;
@@ -154,7 +145,7 @@ class SomcpUpdate
     }
 
     /**
-     * @return array{checked:int, ok:bool, latest:string, titles:array<int, string>, more:int, download:string, notes:string}|null
+     * @return array{checked:int, ok:bool, latest:string, titles:array<int, string>, more:int}|null
      */
     private static function cached(): ?array
     {
@@ -169,13 +160,11 @@ class SomcpUpdate
             'latest' => (string) ($decoded['latest'] ?? ''),
             'titles' => array_values(array_map('strval', (array) ($decoded['titles'] ?? []))),
             'more' => (int) ($decoded['more'] ?? 0),
-            'download' => (string) ($decoded['download'] ?? ''),
-            'notes' => (string) ($decoded['notes'] ?? ''),
         ];
     }
 
     /**
-     * @return array{checked:int, ok:bool, latest:string, titles:array<int, string>, more:int, download:string, notes:string}
+     * @return array{checked:int, ok:bool, latest:string, titles:array<int, string>, more:int}
      */
     private static function ask(): array
     {
@@ -185,45 +174,24 @@ class SomcpUpdate
             'latest' => '',
             'titles' => [],
             'more' => 0,
-            'download' => '',
-            'notes' => '',
         ];
 
-        $response = SomcpHttp::fetch(self::LATEST_URL, true, ['Accept: application/vnd.github+json'], null, self::MAX_BYTES);
-        if ($response['status'] !== 200) {
-            return $answer;
-        }
-        $release = json_decode($response['body'], true);
-        if (!is_array($release)) {
+        $release = SomcpNovalo::read('somcp/release', self::MAX_BYTES);
+        if ($release === null) {
             return $answer;
         }
 
         // Anything that is not a plain version number is ignored rather than
         // compared: version_compare() would rank "v2-beta" against "1.0.0" in
         // ways nobody would guess.
-        $latest = ltrim((string) ($release['tag_name'] ?? ''), 'vV');
+        $latest = (string) ($release['version'] ?? '');
         if (!preg_match('/^\d+\.\d+\.\d+$/', $latest)) {
             return $answer;
         }
         $answer['ok'] = true;
         $answer['latest'] = $latest;
 
-        // Links are kept only when they point into this repository: they end
-        // up behind buttons on the back office, and the answer came from the
-        // network.
-        $notes = (string) ($release['html_url'] ?? '');
-        if (strpos($notes, self::REPOSITORY . '/releases/') === 0) {
-            $answer['notes'] = $notes;
-        }
-        foreach ((array) ($release['assets'] ?? []) as $asset) {
-            $url = is_array($asset) ? (string) ($asset['browser_download_url'] ?? '') : '';
-            if (strpos($url, self::REPOSITORY . '/releases/download/') === 0 && substr($url, -4) === '.zip') {
-                $answer['download'] = $url;
-                break;
-            }
-        }
-
-        $titles = self::titles((string) ($release['body'] ?? ''));
+        $titles = self::titles((string) ($release['notes'] ?? ''));
         $answer['titles'] = array_slice($titles, 0, self::MAX_TITLES);
         $answer['more'] = max(0, count($titles) - self::MAX_TITLES);
 

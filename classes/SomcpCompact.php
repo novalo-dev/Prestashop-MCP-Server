@@ -158,6 +158,27 @@ class SomcpCompact
     }
 
     /**
+     * The tools of compact mode before any caller is known: the pinned tools,
+     * then the three. What PrestaShop's own MCP server is given, whatever
+     * this shop's setting (dev/ps-mcp-server.php writes them in
+     * src/PsMcpServer/): that server reads them once from files, and the gate
+     * of each call decides what its caller may find and run.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function offered(): array
+    {
+        Somcp::dependencies();
+        $pinned = self::shopTools()->filter(static function (Tool $tool): bool {
+            return in_array($tool->name, self::PINNED, true);
+        });
+
+        return array_map(static function (Tool $tool): array {
+            return $tool->toArray();
+        }, self::mode()->listTools($pinned));
+    }
+
+    /**
      * Answers a call to one of the three tools.
      *
      * @param string $name one of names()
@@ -224,17 +245,11 @@ class SomcpCompact
     public static function promptBlock(SomcpPrompt $prompt): string
     {
         Somcp::dependencies();
-        $block = self::mode()->guideHeader($prompt->getTools(), self::shopTools());
 
-        // The library leaves the pinned tools out, since they are in the
-        // assistant's list; said here, so a guide that sends a file is not
-        // read as asking for it through a runner.
-        $direct = array_values(array_intersect(self::PINNED, $prompt->getTools()));
-        if ($block !== '' && $direct !== []) {
-            $block = rtrim($block, "\n") . "\n- directly, as they are in your list: " . implode(', ', $direct) . "\n\n";
-        }
-
-        return $block;
+        // The library names the pinned tools the guide uses on a line of
+        // their own, so a guide that sends a file is not read as asking for
+        // it through a runner.
+        return self::mode()->guideHeader($prompt->getTools(), self::shopTools());
     }
 
     /**

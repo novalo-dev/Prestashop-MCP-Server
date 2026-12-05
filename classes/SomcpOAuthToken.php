@@ -255,6 +255,10 @@ class SomcpOAuthToken
             return self::refreshReused($row);
         }
 
+        if (!SomcpOAuthServer::keeps((int) $row['id_client'], (int) $row['id_employee'], (int) $row['id_shop'])) {
+            return ['body' => null, 'error' => 'invalid_grant'];
+        }
+
         $db = Db::getInstance();
         $rotation = SomcpConfig::isOn(SomcpConfig::REFRESH_ROTATION);
 
@@ -350,6 +354,9 @@ class SomcpOAuthToken
         if ((string) $row['resource'] !== '' && (string) $row['resource'] !== $expectedResource) {
             // A token minted for another audience must not be accepted here,
             // however valid it looks: that is the whole point of RFC 8707.
+            return ['row' => null, 'error' => 'invalid_token'];
+        }
+        if (!SomcpOAuthServer::keeps((int) $row['id_client'], (int) $row['id_employee'], (int) $row['id_shop'])) {
             return ['row' => null, 'error' => 'invalid_token'];
         }
 

@@ -13,6 +13,173 @@ in the assistant.
 
 ---
 
+## Tools and prompts declared with PHP attributes
+
+A module that answers `isMcpCompliant()` and marks public methods of its `src/`
+folder with the `#[PsMcpTool]` or `#[PsMcpPrompt]` PHP attribute has nothing to
+add: somcp reads those declarations and publishes them, on PrestaShop 8 as on 9
+(`SomcpPsMcpTools`). It reads them as PrestaShop's own MCP server does:
+`isMcpCompliant()` may come from a parent class or a trait, inherited and
+static methods count, and `index.php` and files over 500 KB are not read. The
+shop is only searched for such modules when the merchant clicks **Find
+compatible modules** in the Settings of the Tools and prompts page
+(`SomcpModuleSearch`), and the same holds for a module subscribed to the hooks
+below: tell your users to click it after installing or updating your module.
+Either way your module is left out on a version of PrestaShop its
+`ps_versions_compliancy` does not cover, as PrestaShop reads it before an
+install, and a module using the attributes is left out below PrestaShop 8.2,
+the first version PrestaShop's MCP server installs on: nobody has run those
+tools on an older one. Declare the versions you test.
+An attribute does everything the hooks below do. What it
+has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
+the hook sections apply as written.
+
+- The name is your module folder, a dash and the tool's name.
+- The input is a `#[PsMcpSchema]` on the method, otherwise the method's
+  parameters: the PHP type, a backed enum as its `enum`, the default value, the
+  type of a list's items from the docblock (`string[]`, `list<int>`) and the
+  `@param` description. A `#[PsMcpSchema]` on a parameter adds its keywords
+  (`minimum`, `pattern`...) or, with `definition`, replaces that parameter's
+  schema.
+- A `PsMcpToolCallException` comes back to the assistant as your message; any
+  other exception goes to the usual error path.
+
+| `meta` key | On | Same as the hook's |
+|---|---|---|
+| `somcp/permission` | tool, prompt | `permission`: `['edit', 'AdminOrders']` |
+| `somcp/scopes` | tool, prompt | `scopes`: declared as name to label, or cited by name (a prompt cites names only) |
+| `somcp/files` | tool | `accepts_files`: `true`, with the `$somcpContext` parameter below |
+| `somcp/domain` | tool, prompt | the domain your `trans()` calls use, such as `Modules.Mymodule.Admin` |
+| `somcp/tools` | prompt | `tools` |
+| `somcp/icon` | prompt | `icon` |
+
+The attribute's `readOnlyHint` plays the part of a hook tool's `annotations`.
+Every rule of the [table](#anatomy-of-a-tool) applies: without a right, the
+Modules page, so an employee allowed to change modules could run a tool that
+changes orders. Name the page, and mark your reads.
+
+```php
+#[PsMcpTool(
+    name: 'count_orders_by_status',
+    title: 'Count orders by status',
+    description: 'Count the orders of the shop that have a given status.',
+    annotations: new PsMcpToolAnnotations(readOnlyHint: true),
+    meta: [
+        'somcp/permission' => ['view', 'AdminOrders'],
+        'somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
+        'somcp/domain' => 'Modules.Mymodule.Admin',
+    ]
+)]
+public function countOrdersByStatus(int $statusId): string
+```
+
+Published as `mymodule-count_orders_by_status`, it asks for `view` on the
+Orders page and the scope `mcp.mymodule.orders.read`. Without the `meta`, it
+would ask for `view` on the Modules page and the scope `mcp.declared.read`.
+
+A module subscribed to `actionSomcpRegisterTools` or
+`actionSomcpRegisterPrompts` is read through the hook alone: somcp leaves all
+its attributes to other servers. A module can so publish one set of tools here
+and another to the official server, such as uploads of its own where somcp
+has its deposit, without either set reaching the other.
+
+### The context, files and what a tool answers
+
+Give the method an `array $somcpContext` parameter and it is a
+[handler](#the-handler) in all but name: somcp leaves the parameter out of the
+schema, hands it the same context (`id_shop`, `id_employee`, `id_lang`,
+`files`), and reads the array the method returns as a handler's answer
+(`json`, `text`, `file`, `upload`). Without it, the method keeps the official
+server's convention: what it returns is sent as data. The official server does
+not know the parameter and lists it as an optional argument: a tool written
+for both servers leaves it out.
+
+A tool that takes files says so with `somcp/files` and asks for them as a hook
+tool does ([Asking the merchant for files](#asking-the-merchant-for-files)).
+Without `$somcpContext` it is refused (`tool_declaration_refused`): the files
+could never reach it.
+
+```php
+#[PsMcpTool(
+    name: 'attach_photos',
+    description: 'Attach photos of a damaged parcel to an order.',
+    meta: [
+        'somcp/permission' => ['edit', 'AdminOrders'],
+        'somcp/scopes' => ['orders.write' => 'Attach photos to the orders of this shop'],
+        'somcp/files' => true,
+    ]
+)]
+public function attachPhotos(int $orderId, array $somcpContext = []): array
+{
+    if (empty($somcpContext['files'])) {
+        return ['upload' => [
+            'purpose' => Context::getContext()->getTranslator()->trans('Photos of the damaged parcel', [], 'Modules.Mymodule.Admin'),
+            'accept' => 'image',
+            'files' => 5,
+        ]];
+    }
+
+    // $somcpContext['id_shop'], and each file as in a handler
+    return ['json' => ['attached' => count($somcpContext['files'])]];
+}
+```
+
+### Prompts
+
+`#[PsMcpPrompt]` on a method publishes a prompt whose messages the method
+writes. Its parameters are the fields the merchant fills in: the `@param`
+description is shown beside each, and one without a default is required. The
+method gets the values as typed, each cut at 2000 characters, and decides where
+they go: it returns a text, a list of texts, a list of messages
+(`['role' => 'user', 'content' => '...']`, `user` or `assistant`), or texts
+under the keys `user` and `assistant`. Anything else, or more than 64 KiB of
+text, answers an error for that call (`prompt_unreadable`), and so does an
+exception, logged first as `prompt_render_failed`.
+
+```php
+/**
+ * How many customers the shop has, and how many are new.
+ *
+ * @param string $since count new accounts from this day
+ */
+#[PsMcpPrompt(
+    name: 'customer-overview',
+    title: 'Customer overview',
+    meta: [
+        'somcp/domain' => 'Modules.Mymodule.Admin',
+        'somcp/scopes' => ['customers.read'],
+        'somcp/tools' => ['mymodule-count_customers'],
+        'somcp/permission' => ['view', 'AdminCustomers'],
+    ]
+)]
+public function customerOverview(string $since = ''): string
+```
+
+The description is the attribute's, otherwise the first line of the docblock.
+In the built-in assistant, the fields open above the message when the prompt is
+picked, and the method's messages, one after another, go with the employee's
+words as the guide.
+
+### Translations
+
+What the merchant reads is translated: a tool's title, the labels of its
+scopes, a prompt's title, description and field descriptions. A tool's
+description is read by the assistant and kept as written, as a hook tool's is.
+
+- **With `somcp/domain`**, each text is looked up in that domain, as
+  `trans()` does: your `translations/<locale>/` catalogues, or the
+  translations the merchant made in the back office.
+- **Without it**, the legacy way, in `translations/<iso>.php`, under the name
+  of the file the method sits in, as `$this->l('...', 'ordertools')` would for
+  `src/Mcp/OrderTools.php`:
+  `$_MODULE['<{mymodule}prestashop>ordertools_' . md5('Count orders by status')]`.
+
+PrestaShop's extractors read `trans()` and `l()` calls, not attributes: add
+these texts to your catalogues yourself. A text found in neither is shown as
+written.
+
+---
+
 ## The one rule: return arrays, never call somcp
 
 Your module must not name a single class of somcp: no `SomcpTool`, no
@@ -79,8 +246,13 @@ screen. Short name on the left, label on the right. somcp qualifies the name
 with your folder (`mcp.mymodule.customers.read`). The label is what the
 merchant reads, so it goes through your translations.
 
+Declare it here, for the whole module, or on a tool, in that tool's `scopes`,
+written the same way: name to label. A tool's `scopes` may also just cite a
+name, `['customers.read']`; a name cited and declared nowhere is refused
+(`tool_scope_unknown`). Declared twice, a scope keeps the first label given.
+
 Declare your own scopes rather than reusing somcp's (`mcp.access`,
-`mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`). Someone who let an assistant read their
+`mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`, `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`, `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`, `mcp.appearance.read`, `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`, `mcp.sales.read`, `mcp.sales.write`, `mcp.declared.read`, `mcp.declared.write`). Someone who let an assistant read their
 orders has not let it read their customers, and the consent screen has to be
 able to ask the two questions separately. A module cannot declare a name that
 belongs to somcp, nor give a tool or a prompt a full name outside its own
@@ -89,6 +261,12 @@ refused and logged.
 
 Every tool and prompt you publish also requires `mcp.access`, the scope every
 token carries. somcp adds it for you.
+
+A tool naming no scope of its own gets one of two from somcp:
+`mcp.declared.read` when its permission is `view`, `mcp.declared.write`
+otherwise. Each is a group the merchant can switch off and a line of the
+consent screen, shared with every other module that names none: declare your
+own to be told apart.
 
 ---
 
@@ -108,6 +286,7 @@ token carries. somcp adds it for you.
     ],
     'scopes' => ['customers.read'],
     'permission' => ['view', 'AdminCustomers'],
+    'annotations' => ['readOnlyHint' => true],
     'handler' => [$this, 'somcpCountCustomers'],
 ]
 ```
@@ -119,8 +298,9 @@ token carries. somcp adds it for you.
 | `handler` | yes | A public callable, usually `[$this, 'method']`. | The tool is refused. |
 | `title` | no | Short label, shown in the somcp settings and by some clients. Translated. | The name is used. |
 | `input` | no | JSON Schema of the arguments. Root `type: object`. | An object with no properties. |
-| `scopes` | no | Short names (`customers.read`) or full ones (`mcp.mymodule.customers.read`). They must be declared in `scopes`. | Only `mcp.access` is required. |
-| `permission` | no | `[action, tab]`, see below. | No back office right is checked, and no hint is given to the assistant. |
+| `scopes` | no | Names cited (`customers.read`, or `mcp.mymodule.customers.read`), or declared on the spot as name to label. A name cited must be declared somewhere. | `mcp.declared.read` when the permission is `view`, `mcp.declared.write` otherwise. |
+| `permission` | no | `[action, tab]`, see below. | The Modules page: `view` when `annotations` mark the tool read-only, `edit` otherwise. |
+| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. | The action of `permission` decides. |
 | `accepts_files` | no | `true` if the tool may ask the merchant for files. | Required for file deposits, see below. |
 
 A tool that breaks one of these rules is refused on its own and the reason goes
@@ -134,7 +314,10 @@ to view the `AdminCustomers` page in the back office. The action is one of
 `view`, `add`, `edit`, `delete`, the four rights PrestaShop already manages per
 profile. The tab is the `class_name` of the back office controller where a
 merchant would do the same thing by hand, which for your feature is usually
-your own module's page.
+your own module's page. It must exist on the shop, letter for letter: a tool or
+a prompt naming a page the shop does not have is refused, and the security log
+has a `tool_declaration_refused` or `prompt_declaration_refused` line naming
+the page.
 
 The action also tells the assistant what kind of call this is:
 
@@ -380,11 +563,12 @@ public function hookActionSomcpRegisterPrompts(array $params): array
 |---|---|---|
 | `name` | yes | Published with your prefix: `mymodule-customer-overview`. |
 | `description` | yes | Shown in the assistant's menu. Translated. |
-| `file` | yes | Markdown file of the guide, **relative to your module folder**. A path that leads outside your folder is refused. 64 KiB at most. |
+| `file` | `file` or `handler` | Markdown file of the guide, **relative to your module folder**. A path that leads outside your folder is refused. 64 KiB at most. |
+| `handler` | `file` or `handler` | A callable given the values of the declared arguments, which returns the messages, as a [method marked `#[PsMcpPrompt]`](#prompts) does. |
 | `title` | no | Menu label. Translated. Defaults to the name. |
 | `scopes`, `permission` | no | Same as a tool. A merchant who may not use the tools does not see the prompt. |
 | `tools` | no | Published names of the tools the guide talks about, shown in the somcp settings. |
-| `arguments` | no | Fields the merchant can fill in: `name` (`[A-Za-z0-9_-]`, unique), `description` (translated), `required` (default `false`). |
+| `arguments` | no | Fields the merchant can fill in: `name` (`[A-Za-z0-9_-]`, unique), `description` (translated), `required` (default `false`). The built-in assistant shows them above the message, labelled with their description, and sends nothing until the required ones are filled in. |
 | `icon` | no | Name of the icon the built-in chat draws beside the prompt: `chart`, `search`, `truck`, `tag`, `box`, `person`, `page`, `rank`, `plug`, `puzzle`, `menu`, `refresh`, `bulb`, `cart` or `spark`. Any other name shows the chat's default icon. |
 
 ### Arguments are appended, never substituted
@@ -429,18 +613,21 @@ tool of yours needing that scope is held back, a tool you add to it in a later
 version included, and so is every prompt needing it; the scope is no longer
 offered on the consent screen. Declaring one scope per kind of access - reading
 your data apart from changing it - is what lets the merchant keep one and not
-the other.
+the other. A tool needing none of your scopes is listed under **Module tools -
+read** or **Module tools - changes**, groups shared with every other module that
+declares none.
 
 ---
 
 ## Checking your integration
 
-1. In the somcp settings, your tools and prompts are listed with your module
-   name under *Published by*.
+1. In the somcp settings, click **Find compatible modules** (Tools and
+   prompts > Settings): your module is named, has its card, and **Manage
+   tools** lists your tools with your module name in front of theirs.
 2. The somcp security log has no `tool_declaration_refused`,
    `prompt_declaration_refused`, `tool_schema_refused` or `tool_result_refused`
    line naming your module.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
-4. `grep -rn "Somcp" --include=*.php` in your module only finds the two hook
-   names.
+4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
+   names, and the `somcp/` keys of an attribute's meta.

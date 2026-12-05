@@ -193,7 +193,13 @@ knows who it is serving. The name that module chose is prefixed with its folder
 two modules that both thought of `get_tracking` from cancelling each other out,
 and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
-stub.
+stub. A module that declares tools with the `#[PsMcpTool]` PHP attribute gets
+them published the same way without a hook, its `meta` holding under
+`somcp/scopes` and `somcp/permission` what a hook tool writes under `scopes`
+and `permission`. Either way, one rule: a tool naming no right asks for view
+on the Modules page when marked read-only and for edit otherwise, and a tool
+naming no scope gets `mcp.declared.read` when it only reads and
+`mcp.declared.write` otherwise.
 
 **Permissions from other modules.** A module publishing tools of its own
 declares the permission that goes with them, in the same hook as the tools
@@ -604,7 +610,9 @@ and expiry are never returned: the page does not show them.
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`
 
 **Does** - changes the status of one order, with every effect the shop attaches
-to that status: the customer email, the stock movement, the invoice, the refund.
+to that status: the customer email, the stock movement, the invoice. No status
+pays a customer back: a paid order cancelled or marked refunded is refunded with
+`somcp_issue_standard_refund` or `somcp_issue_partial_refund`.
 
 **Do not use for** - reading what the statuses are (→
 `somcp_list_order_statuses`, which must be called first), or changing several
@@ -619,7 +627,9 @@ orders in one call, which it refuses by design.
 | `status_id` | integer | yes | from `somcp_list_order_statuses`, never guessed |
 
 **Returns** - `changed`, `order`, `previous_status` and `status` (each
-`status_id`, `name`), `status_sends_email`, `email_sent`, `warning`, `changed_by_employee_id`. When the
+`status_id`, `name`), `status_sends_email`, `email_sent`, `warning`, `changed_by_employee_id`,
+and `refund` when a paid order was cancelled or marked refunded, saying that
+nothing was paid back and which tool does it. When the
 order already has that status: `changed: false` with a `reason`, and nothing
 happens.
 

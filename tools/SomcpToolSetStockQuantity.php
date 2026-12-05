@@ -186,24 +186,7 @@ class SomcpToolSetStockQuantity
     {
         $what = 'product ' . (int) $product->id . ($idCombination > 0 ? ' combination ' . $idCombination : '');
 
-        try {
-            $done = StockAvailable::updateQuantity(
-                (int) $product->id,
-                $idCombination,
-                $movement,
-                $idShop,
-                true,
-                [
-                    'id_stock_mvt_reason' => (int) Configuration::get(
-                        $movement > 0 ? 'PS_STOCK_MVT_INC_EMPLOYEE_EDITION' : 'PS_STOCK_MVT_DEC_EMPLOYEE_EDITION'
-                    ),
-                ]
-            ) !== false;
-        } catch (Throwable $e) {
-            $done = false;
-        }
-
-        if (!$done) {
+        if (!self::move((int) $product->id, $idCombination, $idShop, $movement)) {
             SomcpLogger::log('stock_quantity_failed', SomcpLogger::OUTCOME_FAILURE, $what . ' by ' . $movement, '', $idEmployee);
 
             return SomcpTool::text(
@@ -211,15 +194,6 @@ class SomcpToolSetStockQuantity
                 true
             );
         }
-
-        // What StockRepository::syncAllStock() does after the Stock page
-        // writes: without it, physical_quantity would still show the old level.
-        (new PrestaShop\PrestaShop\Adapter\StockManager())->updatePhysicalProductQuantity(
-            $idShop,
-            (int) Configuration::get('PS_OS_ERROR'),
-            (int) Configuration::get('PS_OS_CANCELED'),
-            (int) $product->id
-        );
 
         $packs = self::recountPacksHolding((int) $product->id, $idShop, $idCombination);
 
@@ -239,6 +213,85 @@ class SomcpToolSetStockQuantity
         }
 
         return SomcpTool::json($answer);
+    }
+
+    /**
+     * Brings one stock line to a level the way this tool does: the difference
+     * becomes a movement, then the physical quantity follows.
+     *
+     * The product tools write the quantities they are given through here, so
+     * a quantity typed on a product leaves the same movement as one typed on
+     * the Stock page. The line of a pack counted from its products is left to
+     * recountPack(), which the product tools call afterwards: a movement on it
+     * would move the stock of the products it holds.
+     *
+     * @param int $idProduct
+     * @param int $idCombination 0 for the product's own line
+     * @param int $quantity the level to reach
+     * @param int $idShop
+     *
+     * @return bool false when the core refused the movement
+     */
+    public static function moveTo(int $idProduct, int $idCombination, int $quantity, int $idShop): bool
+    {
+        if ($idCombination === 0 && Pack::isPack($idProduct)
+            && self::packStockType(new Product($idProduct, false, null, $idShop)) === Pack::STOCK_TYPE_PRODUCTS_ONLY) {
+            return true;
+        }
+        $movement = $quantity - (int) StockAvailable::getQuantityAvailableByProduct($idProduct, $idCombination, $idShop);
+
+        return $movement === 0 || self::move($idProduct, $idCombination, $idShop, $movement);
+    }
+
+    /**
+     * Writes a movement of the employee, then brings the physical quantity in line, as the Stock page does.
+     *
+     * @param int $idProduct
+     * @param int $idCombination
+     * @param int $idShop
+     * @param int $movement
+     *
+     * @return bool false when the core refused it
+     */
+    private static function move(int $idProduct, int $idCombination, int $idShop, int $movement): bool
+    {
+        // The core saves the movement through the back office's container
+        // and skips it without a word when there is none: on the MCP
+        // endpoint, a front controller, the stock changed and Stock >
+        // Movements kept no trace of it.
+        $restore = SomcpBackOffice::asBackOffice();
+        try {
+            $done = StockAvailable::updateQuantity(
+                $idProduct,
+                $idCombination,
+                $movement,
+                $idShop,
+                true,
+                [
+                    'id_stock_mvt_reason' => (int) Configuration::get(
+                        $movement > 0 ? 'PS_STOCK_MVT_INC_EMPLOYEE_EDITION' : 'PS_STOCK_MVT_DEC_EMPLOYEE_EDITION'
+                    ),
+                ]
+            ) !== false;
+        } catch (Throwable $e) {
+            $done = false;
+        } finally {
+            $restore();
+        }
+        if (!$done) {
+            return false;
+        }
+
+        // What StockRepository::syncAllStock() does after the Stock page
+        // writes: without it, physical_quantity would still show the old level.
+        (new PrestaShop\PrestaShop\Adapter\StockManager())->updatePhysicalProductQuantity(
+            $idShop,
+            (int) Configuration::get('PS_OS_ERROR'),
+            (int) Configuration::get('PS_OS_CANCELED'),
+            $idProduct
+        );
+
+        return true;
     }
 
     /**

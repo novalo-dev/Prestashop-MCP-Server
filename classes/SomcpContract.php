@@ -53,6 +53,12 @@ class SomcpContract
     private const PUBLIC_CONTEXT = ['id_shop', 'id_employee', 'id_lang', 'files'];
 
     /**
+     * @var string The page a tool naming no right asks for: the one an
+     *             employee must be allowed to open to run a module at all
+     */
+    private const DEFAULT_PAGE = 'AdminModulesSf';
+
+    /**
      * What one module returned from the hook.
      *
      * Hook::exec() is called with its array flag, which files each module's
@@ -152,7 +158,11 @@ class SomcpContract
             $input = self::withUploadReference($input);
         }
 
-        $scopes = self::qualifiedScopes($definition['scopes'] ?? [], $module);
+        // A scope is cited by its name, or declared on the spot as name to
+        // label; the registry has filed the labels already (declaredOn()), so
+        // only the names matter here.
+        $named = $definition['scopes'] ?? [];
+        $scopes = self::qualifiedScopes(is_array($named) ? self::scopeNames($named) : $named, $module);
         if ($scopes === null) {
             return self::refused('tool_declaration_refused', $module, $name, 'its scopes are not a list of names of its own');
         }
@@ -161,10 +171,37 @@ class SomcpContract
         // by any token at all, including one granted nothing.
         $scopes = array_values(array_unique(array_merge([SomcpScope::ACCESS], $scopes)));
 
-        $acts = self::acts($definition['permission'] ?? null);
-        if ($acts === null) {
+        // What the module says of the tool, when it says it: a tool marked
+        // read-only, or marked as changing data. Silence is neither.
+        $readOnly = $definition['annotations']['readOnlyHint'] ?? null;
+        $readOnly = is_bool($readOnly) ? $readOnly : null;
+
+        // A tool naming no right used to be open to every employee who could
+        // connect, one changing data included. It now asks for the Modules
+        // page, the one an employee needs to run a module at all: to view
+        // when the module marked it read-only, to edit otherwise.
+        $permission = $definition['permission'] ?? null;
+        if ($permission === null) {
+            $permission = [$readOnly === true ? SomcpPermission::VIEW : SomcpPermission::EDIT, self::DEFAULT_PAGE];
+        }
+
+        $acts = self::acts($permission);
+        if ($acts === null || $acts === []) {
             return self::refused('tool_declaration_refused', $module, $name,
                 'permission must be [action, tab] with action among ' . implode(', ', self::ACTIONS));
+        }
+        // The action decides what the assistant is told. A tool the module
+        // marked as changing data cannot ask only to view: any employee who
+        // may read that page could then change data, and a stronger right
+        // would be one the module never asked for.
+        if ($readOnly === false && ($acts['annotations']['readOnlyHint'] ?? false) === true) {
+            return self::refused('tool_declaration_refused', $module, $name,
+                'marked as changing data, its permission asks only to view');
+        }
+        $missing = self::missingPage($acts);
+        if ($missing !== '') {
+            return self::refused('tool_declaration_refused', $module, $name,
+                'its permission names ' . $missing . ', a page this shop does not have');
         }
 
         $title = is_string($definition['title'] ?? null) && trim($definition['title']) !== ''
@@ -187,8 +224,10 @@ class SomcpContract
     /**
      * A prompt, from the array a module described it with.
      *
-     * The file must sit inside the module's own directory. It is the one thing
-     * in a declaration that reaches the filesystem, and its text is handed to
+     * Its text is a file, or a handler that writes the messages from the
+     * merchant's values (a prompt declared with #[PsMcpPrompt]). The file must
+     * sit inside the module's own directory. It is the one thing in a
+     * declaration that reaches the filesystem, and its text is handed to
      * whoever holds a token: a declaration pointing at config/ would publish
      * the shop's configuration as a guide.
      *
@@ -202,17 +241,21 @@ class SomcpContract
         $name = is_string($definition['name'] ?? null) ? trim($definition['name']) : '';
         $description = is_string($definition['description'] ?? null) ? trim($definition['description']) : '';
         $path = is_string($definition['file'] ?? null) ? trim($definition['file']) : '';
+        $writer = is_callable($definition['handler'] ?? null) ? $definition['handler'] : null;
 
-        if ($name === '' || $description === '' || $path === '') {
-            return self::refusedPrompt($module, $name, 'a prompt needs a name, a description and a file');
+        if ($name === '' || $description === '' || ($path === '') === ($writer === null)) {
+            return self::refusedPrompt($module, $name, 'a prompt needs a name, a description and a file or a handler, not both');
         }
 
-        // Byte lengths on purpose: these are paths, compared byte for byte.
-        $home = realpath(_PS_MODULE_DIR_ . $module);
-        $file = realpath($path[0] === '/' ? $path : _PS_MODULE_DIR_ . $module . '/' . $path);
-        if ($home === false || $file === false || !is_file($file)
-            || strncmp($file, $home . '/', strlen($home) + 1) !== 0) {
-            return self::refusedPrompt($module, $name, 'its file is missing or outside the module directory');
+        $file = '';
+        if ($path !== '') {
+            // Byte lengths on purpose: these are paths, compared byte for byte.
+            $home = realpath(_PS_MODULE_DIR_ . $module);
+            $file = realpath($path[0] === '/' ? $path : _PS_MODULE_DIR_ . $module . '/' . $path);
+            if ($home === false || $file === false || !is_file($file)
+                || strncmp($file, $home . '/', strlen($home) + 1) !== 0) {
+                return self::refusedPrompt($module, $name, 'its file is missing or outside the module directory');
+            }
         }
 
         $scopes = self::qualifiedScopes($definition['scopes'] ?? [], $module);
@@ -220,6 +263,10 @@ class SomcpContract
         $arguments = self::arguments($definition['arguments'] ?? []);
         if ($scopes === null || $acts === null || $arguments === null) {
             return self::refusedPrompt($module, $name, 'its scopes are not its own, or its permission or its arguments are malformed');
+        }
+        $missing = self::missingPage($acts);
+        if ($missing !== '') {
+            return self::refusedPrompt($module, $name, 'its permission names ' . $missing . ', a page this shop does not have');
         }
 
         $tools = [];
@@ -244,7 +291,8 @@ class SomcpContract
             $tools,
             $acts,
             $arguments,
-            is_string($definition['icon'] ?? null) ? $definition['icon'] : ''
+            is_string($definition['icon'] ?? null) ? $definition['icon'] : '',
+            $writer
         );
     }
 
@@ -560,6 +608,67 @@ class SomcpContract
         $input['properties'] = $properties;
 
         return $input;
+    }
+
+    /**
+     * The scopes a module declares on its tools, name to label: those written
+     * as name to label, never the ones only cited by name.
+     *
+     * @param array<mixed> $definition one tool
+     *
+     * @return array<string, string>
+     */
+    public static function declaredOn(array $definition): array
+    {
+        $declared = [];
+        foreach (is_array($definition['scopes'] ?? null) ? $definition['scopes'] : [] as $scope => $label) {
+            if (is_string($scope) && is_string($label)) {
+                $declared[$scope] = $label;
+            }
+        }
+
+        return $declared;
+    }
+
+    /**
+     * The names in a tool's scopes, cited or declared.
+     *
+     * @param array<mixed> $scopes
+     *
+     * @return array<int, mixed>
+     */
+    private static function scopeNames(array $scopes): array
+    {
+        $names = [];
+        foreach ($scopes as $key => $value) {
+            $names[] = is_string($key) ? $key : $value;
+        }
+
+        return $names;
+    }
+
+    /**
+     * The first page a declaration's permission names that the back office
+     * does not have.
+     *
+     * @param array<string, mixed> $acts what acts() returned
+     *
+     * @return string empty when every page exists
+     */
+    private static function missingPage(array $acts): string
+    {
+        // Such a declaration used to be filed and listed, then refused to
+        // every employee on every call, with nothing to tell the module why.
+        // A page that is missing here may be renamed in another version of
+        // PrestaShop, so the log names it.
+        foreach (is_array($acts['permissions'] ?? null) ? $acts['permissions'] : [] as $permission) {
+            $controller = (string) ($permission['controller'] ?? '');
+            if (!SomcpPermission::pageExists($controller)) {
+                return $controller;
+            }
+        }
+
+        return '';
     }
 
     /**

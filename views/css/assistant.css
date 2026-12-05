@@ -36,10 +36,10 @@
     display: inline-flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 6px !important;
-    height: 32px !important;
+    gap: 5px !important;
+    height: 28px !important;
     margin: 0 !important;
-    padding: 0 12px !important;
+    padding: 0 10px !important;
     border: 0 !important;
     border-radius: 6px !important;
     background: #e8eefd !important;
@@ -47,7 +47,7 @@
     color: #2f5bea !important;
     opacity: 1 !important;
     filter: none !important;
-    font-size: 0.875rem !important;
+    font-size: 0.8125rem !important;
     font-weight: 600 !important;
     line-height: 1 !important;
     text-decoration: none !important;
@@ -85,17 +85,26 @@
     outline-offset: 2px;
 }
 
-/* The spark of the chat's own title, drawn by the chat script. */
+/* The spark of the chat's own title, drawn by the chat script in a box cut
+   to the drawing: 18px here draws it as 22px did in its 24px box. */
 #somcp-chat-button .somcp-chat-icon,
 #somcp-chat-button .somcp-chat-icon svg {
     display: block;
     flex: none;
-    width: 22px;
-    height: 22px;
+    width: 18px;
+    height: 18px;
 }
 
 #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link span {
     color: inherit !important;
+}
+
+/* In the header the spark keeps to the size of the word beside it, so the
+   button is no taller than the icons of the bar. */
+#somcp-chat-button.somcp-header-link .somcp-chat-icon,
+#somcp-chat-button.somcp-header-link .somcp-chat-icon svg {
+    width: 13px;
+    height: 13px;
 }
 
 #somcp-chat-button.somcp-floating {
@@ -131,6 +140,12 @@
         width: 38px !important;
         height: 38px !important;
         padding: 0 !important;
+    }
+
+    #somcp-chat-button.somcp-header-link .somcp-chat-icon,
+    #somcp-chat-button.somcp-header-link .somcp-chat-icon svg {
+        width: 18px;
+        height: 18px;
     }
 
     #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link span:not(.somcp-chat-icon) {
@@ -1400,6 +1415,86 @@
     background: none;
     color: var(--somcp-muted);
     cursor: pointer;
+}
+
+/* The fields of a prompt picked, above the message: filled in, then sent
+   with it. */
+#somcp-chat .somcp-prompt-form {
+    display: grid;
+    gap: 4px;
+    margin: 0 0 8px;
+    padding: 0 4px 10px;
+    border-bottom: 1px solid var(--somcp-line);
+}
+
+#somcp-chat .somcp-prompt-form[hidden] {
+    display: none;
+}
+
+#somcp-chat .somcp-prompt-form-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--somcp-ink);
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-prompt-form-head b {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#somcp-chat .somcp-prompt-form-head button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--somcp-muted);
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-prompt-form label {
+    display: block;
+    margin: 6px 0 0;
+    color: var(--somcp-muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+/* PrestaShop Edition Basic gives every text field of the back office its
+   own border, corners and hover and focus colours, with !important: the ones
+   it sets are held here the same way, so the fields keep the chat's look. */
+#somcp-chat .somcp-prompt-form input {
+    display: block;
+    width: 100%;
+    height: auto;
+    padding: 6px 10px;
+    box-sizing: border-box;
+    border: 1px solid var(--somcp-line) !important;
+    border-radius: 8px !important;
+    background: var(--somcp-soft) !important;
+    box-shadow: none;
+    color: var(--somcp-ink);
+    font: inherit;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+#somcp-chat .somcp-prompt-form input:hover {
+    border-color: #c9ced6 !important;
+}
+
+#somcp-chat .somcp-prompt-form input:focus {
+    border-color: var(--somcp-accent) !important;
+    outline: 0 !important;
 }
 
 /* Under the field: the warning, and what the month cost so far. */

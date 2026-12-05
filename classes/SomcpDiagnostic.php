@@ -113,7 +113,45 @@ class SomcpDiagnostic
             $blocking === []
                 ? self::checkSignInPage($module, $shop)
                 : self::skipped($module, $module->l10n('Sign-in page'), $blocking, SomcpConfig::authorizationEndpoint($shop)),
+            self::checkCompatibleModules($module),
         ];
+    }
+
+    /**
+     * The other modules whose tools and prompts are offered: only those Find
+     * compatible modules found, so one installed or updated since waits for
+     * the merchant to search again, and this line says so.
+     *
+     * @param Somcp $module
+     *
+     * @return array{status:string, label:string, detail:string, url:string, fix:string}
+     */
+    private static function checkCompatibleModules(Somcp $module): array
+    {
+        $label = $module->l10n('Compatible modules');
+        $settings = self::settingsPage(Somcp::SETTINGS_ITEM, ['somcp_pane' => 'tools']) . '#somcp-compatible-modules';
+        $waiting = SomcpModuleSearch::waiting();
+        if ($waiting !== []) {
+            return self::line(
+                self::WARNING,
+                $label,
+                $module->l10n('These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.', [
+                    '%modules%' => implode(', ', array_map([Somcp::class, 'moduleTitle'], $waiting)),
+                ]),
+                '',
+                $settings
+            );
+        }
+
+        // Nothing waits and nothing was ever searched: no module publishes,
+        // or none that runs on this version of PrestaShop.
+        $detail = $module->compatibleModules();
+        if (SomcpModuleSearch::found() === null) {
+            $detail = $module->leftOut(SomcpModuleSearch::scan()[SomcpModuleSearch::LEFT_OUT])
+                ?: $module->l10n('No other module publishes tools or prompts on this shop.');
+        }
+
+        return self::line(self::OK, $label, $detail, '');
     }
 
     /**
@@ -487,9 +525,9 @@ class SomcpDiagnostic
             return self::line(
                 self::WARNING,
                 $label,
-                $module->l10n('Switched off: no new assistant can be connected, and this address is the shop\'s "page not found". Turn on the consent page in Access and security while you connect one. The assistants already connected keep working.'),
+                $module->l10n('Switched off: no new assistant can be connected, and this address is the shop\'s "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.'),
                 $url,
-                self::settingsPage('AdminSomcpAccess')
+                self::settingsPage(Somcp::SETTINGS_ITEM, ['somcp_pane' => 'assistants']) . '#somcp-consent-page'
             );
         }
         // With the pass, or the module's page would be the shop's 404 too.
@@ -580,12 +618,14 @@ class SomcpDiagnostic
      * The PrestaShop page where a failing setting is changed.
      *
      * @param string $controller
+     * @param array<string, string> $params added to the address, such as the
+     *                                      page of the module's settings
      *
      * @return string
      */
-    private static function settingsPage(string $controller): string
+    private static function settingsPage(string $controller, array $params = []): string
     {
-        return (string) Somcp::legacyContext()->link->getAdminLink($controller);
+        return (string) Somcp::legacyContext()->link->getAdminLink($controller, true, [], $params);
     }
 
     /**

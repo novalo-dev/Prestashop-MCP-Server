@@ -40,8 +40,13 @@ Include what you can of:
 - File deposits: type checking, storage, access, the direct address an
   assistant posts a file to, and the files `somcp_download_file` hands over.
 - Anything that leaks a token, a code or a secret, including into the logs.
-- The contract other modules use (`SomcpContract`), where it could let a module
-  or a request reach more than it declared.
+- The contract other modules use (`SomcpContract`) and the reading of their
+  `#[PsMcpTool]` and `#[PsMcpPrompt]` declarations (`SomcpPsMcpTools`), where
+  either could let a module or a request reach more than it declared.
+- The tools offered to PrestaShop's own MCP server (`SomcpPsMcpServer`,
+  `src/PsMcpServer/`), where a user of that server could act as another
+  account than the one chosen in the settings, or beyond that account's
+  rights.
 
 ## Out of scope
 

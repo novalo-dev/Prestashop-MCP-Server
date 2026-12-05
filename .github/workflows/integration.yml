@@ -245,12 +245,13 @@ jobs:
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
       - name: Call every tool
         run: php module/dev/shop-tests/run.php shop
-      # src/PsMcpServer/ is how the official MCP server of PrestaShop reads
-      # the tools: written by dev/ps-mcp-server.php from the tools themselves.
-      # A tool changed without running it again would describe to that
-      # server what the tool no longer does. The same files on every release:
-      # a pair that writes them differently fails here. Runs even when a tool
-      # call failed above, so a run reports both.
+      # src/PsMcpServer/CompactTools.php is how the official MCP server of
+      # PrestaShop reads the six tools of compact mode: written by
+      # dev/ps-mcp-server.php from what they describe. Changed without
+      # running it again, it would describe to that server what they no
+      # longer do. The same file on every release: a pair that writes it
+      # differently fails here. Runs even when a tool call failed above, so
+      # a run reports both.
       - name: Tools for the official MCP server up to date
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: php module/dev/ps-mcp-server.php shop --check

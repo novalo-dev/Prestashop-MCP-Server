@@ -52,9 +52,9 @@ once, in a few seconds, with your GitHub account.
   dependency on somcp's classes, so those modules still pass the Addons
   validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools to PrestaShop's own MCP server** (`ps_mcp_server`), which
-  reads them from `src/PsMcpServer/`: one method per tool, written by
-  `dev/ps-mcp-server.php`, that runs the tool with the rights of the employee
-  whose e-mail address that server signed in.
+  reads them from `src/PsMcpServer/`: the six tools of compact mode, written by
+  `dev/ps-mcp-server.php`, whose search and runners reach every other tool as
+  the back office account chosen in the settings.
 - **Has a built-in assistant in the back office.** A chat button at the top
   right of every page opens a conversation with the AI the merchant connected
   with their own API key: [Claude](https://console.anthropic.com/settings/keys),
@@ -208,21 +208,21 @@ dev/package/build.sh /tmp/pack && php dev/package/addons-check.php /tmp/pack/som
 # Every visible string in the four languages
 php .github/scripts/check-translations.php .
 
-# Every tool in the README, its entry, its scope, the CHANGELOG, a prompt and
-# its method in src/PsMcpServer, linked only to tools that exist, every list
-# read page by page answering returned and every list read whole answering
-# count, every refusal built by SomcpTool::refused(), and the counts of
-# llms.txt up to date
+# Every tool in the README, its entry, its scope, the CHANGELOG and a prompt,
+# linked only to tools that exist, every list read page by page answering
+# returned and every list read whole answering count, every refusal built by
+# SomcpTool::refused(), and the counts of llms.txt up to date
 # (add --write to put the counts in; the README badges count by themselves)
 php .github/scripts/check-tools.php .
 
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
-# src/PsMcpServer, the tools as PrestaShop's own MCP server reads them, as the
-# tools describe themselves: needs a shop running the module of this checkout.
-# The Integration job runs it on each version it tests; without --check, it
-# writes the files
+# src/PsMcpServer/CompactTools.php, the six tools of compact mode as
+# PrestaShop's own MCP server reads them, as they describe themselves: needs a
+# shop running the module of this checkout. The Integration job runs it on each
+# version it tests; without --check, it writes the file. Only a change to those
+# six tools or to compact mode changes it
 php dev/ps-mcp-server.php /path/to/prestashop --check
 
 # No method of the core that needs the back office's container called outside
@@ -428,30 +428,19 @@ any tool whose `acts()` is not a `view`.
      and in the guide `prompt.md`;
    - the number of tools in `llms.txt`, and the domains it lists when the tool
      opens a new one.
-7. **Write its method for the official MCP server.** With the module of your
-   branch installed in a test shop, run `php dev/ps-mcp-server.php
-   /path/to/prestashop` and commit what it writes in `src/PsMcpServer/`. That
-   is how PrestaShop's own MCP server (`ps_mcp_server`) lists the tool: one
-   method marked `#[PsMcpTool]` per tool, written from what the tool
-   describes, which only hands its arguments to `SomcpPsMcpServer::call()`.
-   Never write or edit these files by hand, and run the script again whenever
-   a tool's title, description, schema or permission changes.
-8. **Test** on PrestaShop 8 and 9, multistore included if you can, with a real
+7. **Test** on PrestaShop 8 and 9, multistore included if you can, with a real
    MCP client: the call that should work, the account without the permission,
    and for a write, the call that changes nothing. Then write its **scenario**,
    `dev/shop-tests/scenarios/<tool name>.json`: the calls CI makes on every
    published PrestaShop 8 and 9 with their demo data (see Checks). A tool
    without one fails CI.
-9. **Run the checks** listed above, then open the pull request with
+8. **Run the checks** listed above, then open the pull request with
    `Closes #<issue>` in its description. Sign the CLA when the bot asks.
-10. **Review.** CI must be green. The maintainer reviews, may build a test zip
+9. **Review.** CI must be green. The maintainer reviews, may build a test zip
    of your pull request, tries it on a test shop, and merges.
 
-CI checks steps 6 and 7 for you: a tool missing from the README, still marked
-"to write", without its scope, its CHANGELOG line, a prompt or its method in
-`src/PsMcpServer/` fails the build, and the Integration workflow writes the
-methods again on each PrestaShop it tests and fails when they differ from
-yours.
+CI checks step 6 for you: a tool missing from the README, still marked "to
+write", without its scope, its CHANGELOG line or a prompt fails the build.
 
 Tools for your own module do not belong here: publish them from your module,
 see [docs/EXTENDING.md](docs/EXTENDING.md).

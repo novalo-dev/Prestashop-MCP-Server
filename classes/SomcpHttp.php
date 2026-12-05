@@ -78,24 +78,6 @@ class SomcpHttp
      */
     public static function bearerToken(): string
     {
-        foreach (self::authorizations() as $candidate) {
-            if (preg_match('/^Bearer\s+(.+)$/i', $candidate, $m)) {
-                return trim($m[1]);
-            }
-        }
-
-        return '';
-    }
-
-    /**
-     * Every Authorization header this request may carry, from each place a
-     * host can put it (bearerToken() says why there are several), whatever
-     * its scheme.
-     *
-     * @return array<int, string>
-     */
-    public static function authorizations(): array
-    {
         $candidates = [
             $_SERVER['HTTP_AUTHORIZATION'] ?? '',
             $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '',
@@ -109,11 +91,14 @@ class SomcpHttp
             }
         }
 
-        return array_values(array_filter(array_map(static function ($candidate): string {
-            return trim((string) $candidate);
-        }, $candidates), static function (string $candidate): bool {
-            return $candidate !== '';
-        }));
+        foreach ($candidates as $candidate) {
+            $candidate = trim((string) $candidate);
+            if ($candidate !== '' && preg_match('/^Bearer\s+(.+)$/i', $candidate, $m)) {
+                return trim($m[1]);
+            }
+        }
+
+        return '';
     }
 
     /**

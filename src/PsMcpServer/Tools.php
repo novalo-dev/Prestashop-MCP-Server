@@ -25,12 +25,12 @@ if (!defined('_PS_VERSION_')) {
 /*
  * The tools of this module for the official MCP server of PrestaShop
  * (ps_mcp_server), which publishes the methods a module marks with
- * #[PsMcpTool] in its src/ folder.
+ * #[PsMcpTool] in its src/ folder: those of compact mode (SomcpPsMcpServer).
  *
- * Every other class of this folder is written by dev/ps-mcp-server.php, one
- * method per tool, from what the tool describes: never edit them, run the
- * script again. Each method only hands its arguments here. Abstract, so the
- * official server, which reads every class of src/, finds no tool in it.
+ * CompactTools is written by dev/ps-mcp-server.php, one method per tool, from
+ * what compact mode lists: never edit it, run the script again. Each method
+ * only hands its arguments here. Abstract, so the official server, which
+ * reads every class of src/, finds no tool in it.
  */
 abstract class Tools
 {

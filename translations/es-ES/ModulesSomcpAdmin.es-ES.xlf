@@ -3552,6 +3552,31 @@
       <source>Fill in the fields this prompt needs.</source>
       <target>Rellene los campos que necesita este prompt.</target>
     </trans-unit>
+    <!-- Account for PrestaShop's MCP server -->
+    <trans-unit id="05102b8944a702636fb8f6e038524f5e" resname="Account for PrestaShop&#x27;s MCP server">
+      <source>Account for PrestaShop's MCP server</source>
+      <target>Cuenta para el servidor MCP de PrestaShop</target>
+    </trans-unit>
+    <!-- The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply. -->
+    <trans-unit id="7f1e9be40ebb1537afdf3d86c786d15e" resname="The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.">
+      <source>The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</source>
+      <target>El módulo servidor MCP de PrestaShop (ps_mcp_server) también ofrece las herramientas de este módulo, en modo compacto. Actúan allí con los permisos del back office de esta cuenta, y se aplican los interruptores de los asistentes conectados.</target>
+    </trans-unit>
+    <!-- None: the tools are refused there -->
+    <trans-unit id="72d779d7ab3aab2b65afffeb284bc694" resname="None: the tools are refused there">
+      <source>None: the tools are refused there</source>
+      <target>Ninguna: las herramientas se rechazan allí</target>
+    </trans-unit>
+    <!-- The account chosen is no longer active: the tools are refused there until another one is chosen. -->
+    <trans-unit id="817404f1c378435e8c8655f723b8f535" resname="The account chosen is no longer active: the tools are refused there until another one is chosen.">
+      <source>The account chosen is no longer active: the tools are refused there until another one is chosen.</source>
+      <target>La cuenta elegida ya no está activa: las herramientas se rechazan allí hasta que se elija otra.</target>
+    </trans-unit>
+    <!-- This account is not an active employee: the account for PrestaShop's MCP server was not changed. -->
+    <trans-unit id="9f10fc620f7445b576c6a21ee5080790" resname="This account is not an active employee: the account for PrestaShop&#x27;s MCP server was not changed.">
+      <source>This account is not an active employee: the account for PrestaShop's MCP server was not changed.</source>
+      <target>Esta cuenta no es un empleado activo: la cuenta para el servidor MCP de PrestaShop no se ha cambiado.</target>
+    </trans-unit>
     <!-- This prompt is not available. -->
     <trans-unit id="2b1cf2c0709f388f368c31a09916e973" resname="This prompt is not available.">
       <source>This prompt is not available.</source>

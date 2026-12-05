@@ -17,26 +17,28 @@
 declare(strict_types=1);
 
 /*
- * Writes src/PsMcpServer/: the tools of this module as the official MCP server
- * of PrestaShop (ps_mcp_server) reads them, one method marked #[PsMcpTool] per
- * tool, one class per group of tools.
+ * Writes src/PsMcpServer/CompactTools.php: this module's tools as the official
+ * MCP server of PrestaShop (ps_mcp_server) reads them, one method marked
+ * #[PsMcpTool] per tool.
  *
  * That server only knows a tool by a method it finds in a module's src/
- * folder, with its name, description and schema written in attributes. The
- * tools of this module are built when the module loads (tools/, SomcpTool), so
- * each method is written from what the tool describes, and does nothing but
- * hand its arguments to SomcpPsMcpServer::call(), which runs the tool with the
- * rights of the employee the official server signed in. The files are an
- * output, like the XLF catalogues: never edited by hand, written again
- * whenever a tool is added or changes, and checked by the CI.
+ * folder, with its name, description and schema written in attributes, and
+ * keeps what it found. It is given the tools of compact mode, whatever the
+ * shop's setting: the pinned tools, the search and the two runners
+ * (SomcpCompact::offered()), always the same few, so what it keeps never goes
+ * stale when a tool is added or switched off. Each method is written from
+ * what compact mode lists and only hands its arguments to
+ * SomcpPsMcpServer::call(). The file is an output, like the XLF catalogues:
+ * never edited by hand, written again when one of these tools changes, and
+ * checked by the CI.
  *
  * The tools are read from the module installed in a shop, so the shop must
  * run the code of this checkout. Their texts are taken in English, the
  * language of their source.
  *
  * Usage: php dev/ps-mcp-server.php <prestashop root> [--check]
- * Without --check, writes the files. With it, writes nothing and exits 1 when
- * the files differ from what the tools describe.
+ * Without --check, writes the file. With it, writes nothing and exits 1 when
+ * the file differs from what compact mode lists.
  */
 
 $psRoot = realpath($argv[1] ?? '');
@@ -45,7 +47,7 @@ if ($psRoot === false || !is_file($psRoot . '/config/config.inc.php')) {
     exit(2);
 }
 $check = in_array('--check', $argv, true);
-$folder = dirname(__DIR__) . '/src/PsMcpServer';
+$file = dirname(__DIR__) . '/src/PsMcpServer/CompactTools.php';
 
 require __DIR__ . '/shop-tests/boot.php';
 
@@ -102,158 +104,82 @@ function somcpExport($value, string $indent): string
     throw new RuntimeException('A schema holds a ' . get_debug_type($value) . ', which an attribute cannot.');
 }
 
-/** Bytes of methods in one file, well under the 500 KiB the official server reads. */
-const SOMCP_FILE_BYTES = 400000;
-
-/** The method of a tool: somcp_get_order is getOrder. */
+/** The method of a tool: somcp_run_read_tool is runReadTool. */
 function somcpMethod(string $tool): string
 {
     return lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', substr($tool, strlen('somcp_'))))));
 }
 
-// One class per group of tools, the part of the scope that names it: orders
-// for mcp.orders.read and mcp.orders.write. Sorted by name, so a run writes
-// the same files whatever order the tools were loaded in.
-$groups = [];
-foreach (SomcpToolRegistry::getInstance()->all() as $tool) {
-    $name = $tool->getName();
-    if (strpos($name, 'somcp_') !== 0 || strpos($name, '-') !== false) {
-        continue;
-    }
-    $parts = explode('.', SomcpScope::groupOf($tool->getRequiredScopes()));
-    $groups[ucfirst($parts[1] ?? 'access')][$name] = $tool->describe();
-}
-ksort($groups);
-
-$header = (string) preg_replace('/^(.*?\*\/\n).*$/s', '$1', (string) file_get_contents(__FILE__));
-$files = [];
-foreach ($groups as $class => $tools) {
-    ksort($tools);
-    $methods = [];
-    foreach ($tools as $name => $described) {
-        $schema = $described['inputSchema'];
-        $properties = is_array($schema['properties'] ?? null) ? array_keys($schema['properties']) : [];
-        foreach ($properties as $property) {
-            if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $property) || $property === 'this') {
-                fwrite(STDERR, $name . ': the field ' . $property . " cannot be a PHP parameter.\n");
-                exit(2);
-            }
+$methods = [];
+foreach (SomcpCompact::offered() as $described) {
+    $name = (string) $described['name'];
+    $schema = $described['inputSchema'];
+    $properties = is_array($schema['properties'] ?? null) ? array_keys($schema['properties']) : [];
+    foreach ($properties as $property) {
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $property) || $property === 'this') {
+            fwrite(STDERR, $name . ': the field ' . $property . " cannot be a PHP parameter.\n");
+            exit(2);
         }
+    }
 
-        $hints = [];
-        foreach ((array) ($described['annotations'] ?? []) as $hint => $on) {
-            if (in_array($hint, ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'], true) && is_bool($on)) {
-                $hints[] = $hint . ': ' . var_export($on, true);
-            }
+    $hints = [];
+    foreach ((array) ($described['annotations'] ?? []) as $hint => $on) {
+        if (in_array($hint, ['readOnlyHint', 'destructiveHint', 'idempotentHint', 'openWorldHint'], true) && is_bool($on)) {
+            $hints[] = $hint . ': ' . var_export($on, true);
         }
-
-        $parameters = implode(', ', array_map(static function ($property): string {
-            return '$' . $property . ' = null';
-        }, $properties));
-        $passed = $properties === []
-            ? '[]'
-            : "[\n" . implode('', array_map(static function ($property): string {
-                return '            ' . var_export((string) $property, true) . ' => $' . $property . ",\n";
-            }, $properties)) . '        ]';
-
-        $methods[] = '    #[PsMcpTool(' . "\n"
-            . '        name: ' . var_export($name, true) . ",\n"
-            // PrestaShop 8 escapes what a module translates, PrestaShop 9 does
-            // not: the text itself, on both.
-            . '        title: ' . var_export(html_entity_decode((string) ($described['title'] ?? $name), ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
-            . '        description: ' . var_export((string) $described['description'], true) . ",\n"
-            . '        annotations: new PsMcpToolAnnotations(' . implode(', ', $hints) . "),\n"
-            . '        meta: [\'category\' => ' . var_export(strtolower($class), true) . "]\n"
-            . '    )]' . "\n"
-            . '    #[PsMcpSchema(definition: ' . somcpExport($schema, '    ') . ')]' . "\n"
-            . '    public function ' . somcpMethod($name) . '(' . $parameters . '): string' . "\n"
-            . "    {\n"
-            . '        return $this->call(' . var_export($name, true) . ', ' . $passed . ");\n"
-            . "    }\n";
     }
 
-    // The official server skips a file over 500 KiB without a word: a group
-    // that grows past what one file holds goes on in Catalog2, Catalog3...
-    $parts = [];
-    $part = [];
-    $size = 0;
-    foreach ($methods as $method) {
-        if ($part !== [] && $size + strlen($method) > SOMCP_FILE_BYTES) {
-            $parts[] = $part;
-            $part = [];
-            $size = 0;
-        }
-        $part[] = $method;
-        $size += strlen($method);
-    }
-    $parts[] = $part;
+    $parameters = implode(', ', array_map(static function ($property): string {
+        return '$' . $property . ' = null';
+    }, $properties));
+    $passed = $properties === []
+        ? '[]'
+        : "[\n" . implode('', array_map(static function ($property): string {
+            return '            ' . var_export((string) $property, true) . ' => $' . $property . ",\n";
+        }, $properties)) . '        ]';
 
-    foreach ($parts as $index => $part) {
-        $files[$class . ($index > 0 ? (string) ($index + 1) : '') . '.php'] = somcpClass($header, $class, $index, $part);
-    }
+    $methods[] = '    #[PsMcpTool(' . "\n"
+        . '        name: ' . var_export($name, true) . ",\n"
+        // PrestaShop 8 escapes what a module translates, PrestaShop 9 does
+        // not: the text itself, on both.
+        . '        title: ' . var_export(html_entity_decode((string) ($described['title'] ?? $name), ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
+        . '        description: ' . var_export((string) $described['description'], true) . ",\n"
+        . '        annotations: new PsMcpToolAnnotations(' . implode(', ', $hints) . "),\n"
+        . "        meta: ['category' => 'somcp']\n"
+        . '    )]' . "\n"
+        . '    #[PsMcpSchema(definition: ' . somcpExport($schema, '    ') . ')]' . "\n"
+        . '    public function ' . somcpMethod($name) . '(' . $parameters . '): string' . "\n"
+        . "    {\n"
+        . '        return $this->call(' . var_export($name, true) . ', ' . $passed . ");\n"
+        . "    }\n";
 }
 
-/**
- * One class of src/PsMcpServer.
- *
- * @param array<int, string> $methods
- */
-function somcpClass(string $header, string $group, int $index, array $methods): string
-{
-    $class = $group . ($index > 0 ? (string) ($index + 1) : '');
-
-    return $header
-        . "declare(strict_types=1);\n\n"
-        . "namespace Novalo\\Somcp\\PsMcpServer;\n\n"
-        . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpSchema;\n"
-        . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n"
-        . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations;\n\n"
-        . "if (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
-        . "/*\n"
-        . ' * The ' . strtolower($group) . " tools of this module, for the official MCP server.\n"
-        . " *\n"
-        . " * Written by dev/ps-mcp-server.php from the tools themselves: never edited\n"
-        . " * by hand, written again whenever a tool changes (see Tools).\n"
-        . " */\n"
-        . 'final class ' . $class . " extends Tools\n"
-        . "{\n"
-        . implode("\n", $methods)
-        . "}\n";
-}
-
-// The files written by hand stay: the base class and the folder's index.
-$kept = ['Tools.php', 'index.php'];
-$onDisk = [];
-foreach (glob($folder . '/*.php') ?: [] as $path) {
-    if (!in_array(basename($path), $kept, true)) {
-        $onDisk[basename($path)] = (string) file_get_contents($path);
-    }
-}
+$source = (string) preg_replace('/^(.*?\*\/\n).*$/s', '$1', (string) file_get_contents(__FILE__))
+    . "declare(strict_types=1);\n\n"
+    . "namespace Novalo\\Somcp\\PsMcpServer;\n\n"
+    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpSchema;\n"
+    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n"
+    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations;\n\n"
+    . "if (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+    . "/*\n"
+    . " * The tools of compact mode, for the official MCP server (see Tools).\n"
+    . " *\n"
+    . " * Written by dev/ps-mcp-server.php from what compact mode lists: never\n"
+    . " * edited by hand, written again when one of these tools changes.\n"
+    . " */\n"
+    . "final class CompactTools extends Tools\n"
+    . "{\n"
+    . implode("\n", $methods)
+    . "}\n";
 
 if ($check) {
-    $stale = [];
-    foreach ($files as $file => $source) {
-        if (($onDisk[$file] ?? null) !== $source) {
-            $stale[] = 'src/PsMcpServer/' . $file . (isset($onDisk[$file]) ? ' differs from the tools' : ' is missing');
-        }
-    }
-    foreach (array_diff_key($onDisk, $files) as $file => $source) {
-        $stale[] = 'src/PsMcpServer/' . $file . ' names no group of tools any more';
-    }
-    if ($stale !== []) {
-        foreach ($stale as $line) {
-            echo '::error title=Tools for the official MCP server::' . $line . ': run php dev/ps-mcp-server.php <shop> and commit what it writes', "\n";
-        }
+    if (!is_file($file) || (string) file_get_contents($file) !== $source) {
+        echo '::error title=Tools for the official MCP server::src/PsMcpServer/CompactTools.php ', is_file($file) ? 'differs from what compact mode lists' : 'is missing', ': run php dev/ps-mcp-server.php <shop> and commit what it writes', "\n";
         exit(1);
     }
-    echo 'The official MCP server reads ' . array_sum(array_map('count', $groups)) . ' tools of this module, in ' . count($files) . " classes, up to date.\n";
+    echo 'The official MCP server reads the ' . count($methods) . " tools of compact mode, up to date.\n";
     exit(0);
 }
 
-foreach (array_diff_key($onDisk, $files) as $file => $source) {
-    unlink($folder . '/' . $file);
-}
-foreach ($files as $file => $source) {
-    file_put_contents($folder . '/' . $file, $source);
-}
-echo 'Wrote ' . count($files) . ' classes, ' . array_sum(array_map('count', $groups)) . " tools, in src/PsMcpServer.\n";
+file_put_contents($file, $source);
+echo 'Wrote ' . count($methods) . " tools in src/PsMcpServer/CompactTools.php.\n";

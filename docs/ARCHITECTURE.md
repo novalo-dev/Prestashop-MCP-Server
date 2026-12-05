@@ -185,19 +185,26 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   array the hook would have returned, its texts translated through the domain
   its meta names or the module's legacy files, and a method taking
   `$somcpContext` is called as a hook handler. A module subscribed to the
-  hook is read through it alone, its attributes left to other servers.
+  hook is read through it alone, its attributes left to other servers. It
+  repairs or refuses schemas so that one broken module cannot empty
+  `tools/list` for everyone.
 - The other way round, PrestaShop's own MCP server (`ps_mcp_server`) reads
-  this module's tools from `src/PsMcpServer/`: one class per group of tools,
-  one method marked `#[PsMcpTool]` per tool, written by
-  `dev/ps-mcp-server.php` from what each tool describes (`somcp.php` answers
-  `isMcpCompliant()`). A method only hands its arguments to
-  `SomcpPsMcpServer::call()`, which takes the employee from the e-mail address
-  that server signed in, applies the connected assistants' switches and the
-  employee's back office rights, and runs the tool as text only: a file goes
-  by address (`text_only` in the context, read by `SomcpDownload::handOver()`).
-  The classes are never written by hand; CI checks that every tool has its
-  method and that a shop writes them the same. It repairs or refuses
-  schemas so that one broken module cannot empty `tools/list` for everyone.
+  this module's tools from `src/PsMcpServer/` (`somcp.php` answers
+  `isMcpCompliant()`): the six of compact mode, whatever its setting, one
+  method marked `#[PsMcpTool]` each in `CompactTools`, written by
+  `dev/ps-mcp-server.php` from `SomcpCompact::offered()`. That server keeps
+  what it read until it discovers again, so it is only given what never
+  changes: the pinned tools, the search and the two runners. A method only
+  hands its arguments to `SomcpPsMcpServer::call()`, which acts as the account
+  of `SomcpConfig::PS_MCP_EMPLOYEE` (that server signs in users of its own,
+  who need not be employees; 0 refuses everything), through the same
+  `ShopGate` as compact mode on this module's endpoint: the connected
+  assistants' switches, then the account's back office rights. It runs a tool
+  as text only: a file goes by address (`text_only` in the context, read by
+  `SomcpDownload::handOver()`). That server registers the module on its own
+  install, enable and upgrade events, and on its first discovery when it is
+  installed second; nothing here reaches into it. `CompactTools` is never
+  written by hand; CI checks that a shop writes it the same.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
   `prompts/<name>/prompt.md` + `prompt.json`, from
   `actionSomcpRegisterPrompts`, and from `#[PsMcpPrompt]`, whose method writes

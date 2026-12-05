@@ -158,6 +158,27 @@ class SomcpCompact
     }
 
     /**
+     * The tools of compact mode before any caller is known: the pinned tools,
+     * then the three. What PrestaShop's own MCP server is given, whatever
+     * this shop's setting (dev/ps-mcp-server.php writes them in
+     * src/PsMcpServer/): that server reads them once from files, and the gate
+     * of each call decides what its caller may find and run.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function offered(): array
+    {
+        Somcp::dependencies();
+        $pinned = self::shopTools()->filter(static function (Tool $tool): bool {
+            return in_array($tool->name, self::PINNED, true);
+        });
+
+        return array_map(static function (Tool $tool): array {
+            return $tool->toArray();
+        }, self::mode()->listTools($pinned));
+    }
+
+    /**
      * Answers a call to one of the three tools.
      *
      * @param string $name one of names()

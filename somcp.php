@@ -1014,6 +1014,7 @@ class Somcp extends Module
             'somcp_settings' => $this->currentSettings(),
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
+            'somcp_ps_mcp_accounts' => SomcpPsMcpServer::accounts(),
             'somcp_diagnostic' => $diagnostic,
             // One shop is diagnosed at a time: the checks are real HTTP calls,
             // and a merchant reads the result of a shop they chose.
@@ -1287,6 +1288,11 @@ class Somcp extends Module
             unset($ownFields[SomcpConfig::REQUIRED_PROFILE]);
             $errors[] = $this->trans('This profile does not exist: the employees allowed were not changed.', [], 'Modules.Somcp.Admin');
         }
+        if (isset($ownFields[SomcpConfig::PS_MCP_EMPLOYEE])
+            && !SomcpPsMcpServer::mayChoose(max(0, (int) Tools::getValue(SomcpConfig::PS_MCP_EMPLOYEE)))) {
+            unset($ownFields[SomcpConfig::PS_MCP_EMPLOYEE]);
+            $errors[] = $this->trans('This account is not an active employee: the account for PrestaShop\'s MCP server was not changed.', [], 'Modules.Somcp.Admin');
+        }
         $access = isset($ownFields[SomcpConfig::ACCESS_TTL])
             ? (int) SomcpConfig::clean(SomcpConfig::ACCESS_TTL, (string) Tools::getValue(SomcpConfig::ACCESS_TTL))
             : (int) SomcpConfig::get(SomcpConfig::ACCESS_TTL);
@@ -1304,6 +1310,7 @@ class Somcp extends Module
             SomcpConfig::ACCESS_TTL,
             SomcpConfig::REFRESH_TTL,
             SomcpConfig::REQUIRED_PROFILE,
+            SomcpConfig::PS_MCP_EMPLOYEE,
             SomcpConfig::TOOLS_TTL,
             SomcpConfig::REDIRECT_HOSTS,
         ]);

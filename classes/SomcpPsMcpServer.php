@@ -17,22 +17,24 @@
 declare(strict_types=1);
 
 /*
- * SomcpPsMcpServer - the tools of this module, called through the official
- * MCP server of PrestaShop (ps_mcp_server).
+ * SomcpPsMcpServer - this module's tools, called through PrestaShop's own MCP
+ * server (ps_mcp_server).
  *
  * That server publishes the methods a module marks with #[PsMcpTool] in its
- * src/ folder. The classes of src/PsMcpServer/ are those methods, one per
- * tool, written by dev/ps-mcp-server.php from the tools themselves: each only
- * names its tool and hands its arguments here. Nothing of a tool is written
- * twice, and a call meets the rules it meets from any other door.
+ * src/ folder, which it reads once from the files and keeps. It is given the
+ * tools of compact mode, whatever this shop's setting: the pinned tools and
+ * the search and the two runners, always the same few, so nothing it keeps
+ * goes stale when a tool or a switch changes here. The methods of
+ * src/PsMcpServer/ are written by dev/ps-mcp-server.php from what compact mode
+ * lists, and only hand their arguments to call().
  *
- * Who calls decides what may be done. The official server signs a request in
- * by an e-mail address, from its own list of allowed users, and checks the
- * credential before any tool runs: a request it refuses never gets here. The
- * address is read again from that credential, and the tools act as the
- * active employee of this shop who has it, with that employee's back office
- * rights, as they do for an assistant connected to this module. An address
- * that is no such employee's gets nothing.
+ * That server decides who may call it: its own users, signed in by an address
+ * that need not be an employee's, and its roles (a viewer only runs what is
+ * marked read-only). What it has no notion of is an employee, which the tools
+ * need for their rights and for files: they act as the account the merchant
+ * chose in the settings (SomcpConfig::PS_MCP_EMPLOYEE), with its back office
+ * rights and the switches of connected assistants, through the same gate as
+ * compact mode on this module's own endpoint.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -44,13 +46,10 @@ class SomcpPsMcpServer
     /** @var string The official server. */
     public const OFFICIAL = 'ps_mcp_server';
 
-    /** @var string Where the classes it reads are, under src/. */
-    public const FOLDER = 'PsMcpServer';
-
     /**
-     * Runs one of this module's tools for the official server.
+     * Runs one of the tools of compact mode for the official server.
      *
-     * @param string $name a tool of this module, somcp_...
+     * @param string $name a tool of compact mode, somcp_...
      * @param array<string, mixed> $arguments as the official server matched
      *                                        them to the method, null for
      *                                        each one the caller left out
@@ -65,62 +64,72 @@ class SomcpPsMcpServer
             return $value !== null;
         });
 
-        $tool = SomcpToolRegistry::getInstance()->get($name);
-        // This module's own tools only: another module's go to that server
-        // through that module, never through this one.
-        if ($tool === null || strpos($name, '-') !== false) {
-            self::fail('Unknown tool: ' . Tools::substr($name, 0, 60));
+        // Disabled, the module may still be listed there until that server
+        // reads its modules again: it answers nothing meanwhile.
+        if (!Module::isEnabled('somcp')) {
+            self::fail('O\'So MCP Server is disabled on this shop.');
         }
 
         $idShop = Somcp::currentShopId();
         $employee = self::employee($idShop);
         if ($employee === null) {
-            SomcpLogger::log('permission_refused', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': tool ' . $name . ' asked by no employee of this shop');
+            SomcpLogger::log('permission_refused', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': no account chosen for ' . $name);
 
-            self::fail('The account signed in to the MCP server has the e-mail address of no active employee of this shop.'
-                . ' These tools act with the rights of an employee: the merchant adds the address of an employee to the'
-                . ' allowed users of the MCP server.');
+            self::fail('No back office account is chosen for the MCP server of PrestaShop on this shop, or the one chosen'
+                . ' is no longer active here. The merchant chooses one in O\'So MCP Server > Connected assistants >'
+                . ' Settings.');
         }
         $idEmployee = (int) $employee->id;
-
-        if (!SomcpToolRegistry::isEnabled($name)) {
-            SomcpLogger::log('tool_disabled', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': tool ' . $name . ' is switched off for this shop', '', $idEmployee);
-
-            self::fail('This tool is switched off for this shop.');
-        }
-
-        // Everything the employee may grant, as the built-in assistant has:
-        // the official server holds its own consent, so no scope of this
-        // module's narrows it - but the tools that reach a file by its kind
-        // read them, and they say what this employee may reach.
+        // Everything this account may grant: that server holds its own
+        // consent, so no scope of this module narrows it, but the gate and
+        // the file tools read the scopes to know what the account may reach.
         $scopes = SomcpScope::toString(SomcpScope::grantableFor($idEmployee, $idShop));
-        if (!$tool->isAvailableTo($scopes, $idEmployee)) {
-            SomcpLogger::log(
-                'permission_refused',
-                SomcpLogger::OUTCOME_FAILURE,
-                self::OFFICIAL . ': tool ' . $name . ' needs ' . SomcpPermission::describe($tool->getRequiredPermissions()),
-                '',
-                $idEmployee
+
+        if (SomcpCompact::owns($name)) {
+            // The tool a runner names meets first the refusals that have a
+            // reason of their own, as on this module's endpoint; the library
+            // then only sees what the gate lets through.
+            $runs = SomcpCompact::runs($name, $arguments);
+            if ($runs !== '' && !SomcpCompact::owns($runs)) {
+                $named = SomcpToolRegistry::getInstance()->get($runs);
+                if ($named === null) {
+                    self::fail(SomcpCompact::unknown($runs));
+                }
+                self::refuse($named, $idEmployee, $scopes);
+            }
+
+            Somcp::dependencies();
+            $gate = new Novalo\Somcp\Discovery\ShopGate(
+                $scopes,
+                $idEmployee,
+                static function (string $tool, array $arguments) use ($employee, $idShop, $scopes): array {
+                    $found = SomcpToolRegistry::getInstance()->get($tool);
+
+                    // The gate only runs a tool it has just found visible.
+                    return $found === null
+                        ? SomcpTool::text('Unknown tool: ' . Tools::substr($tool, 0, 60), true)
+                        : self::run($found, $arguments, $employee, $idShop, $scopes);
+                }
             );
-
-            self::fail('This account does not have the back office permission this tool requires.');
+            $result = SomcpCompact::call($name, $arguments, $gate);
+            // A tool that asked a question is kept by the gate, beside the
+            // answer the library gave.
+            $asked = $gate->asked();
+            if ($asked !== null) {
+                $result = $asked['result'];
+            }
+        } else {
+            // Only the pinned tools are offered by name: any other is reached
+            // through the search and the runners.
+            $tool = in_array($name, array_column(SomcpCompact::offered(), 'name'), true)
+                ? SomcpToolRegistry::getInstance()->get($name)
+                : null;
+            if ($tool === null) {
+                self::fail(SomcpCompact::unknown($name));
+            }
+            self::refuse($tool, $idEmployee, $scopes);
+            $result = self::run($tool, $arguments, $employee, $idShop, $scopes);
         }
-
-        $result = SomcpToolRegistry::run($tool, $arguments, [
-            'id_shop' => $idShop,
-            'id_employee' => $idEmployee,
-            'id_lang' => (int) $employee->id_lang > 0 ? (int) $employee->id_lang : (int) Configuration::get('PS_LANG_DEFAULT'),
-            'id_client' => 0,
-            'scopes' => $scopes,
-            'responses' => [],
-            'resumed' => [],
-            // No client capability: the official server answers a call in
-            // one go, and a tool that needs a form is told so through the
-            // empty list, as an older MCP client would.
-            'capabilities' => [],
-            'arguments' => $arguments,
-            'text_only' => true,
-        ]);
 
         if (SomcpTool::isInputRequired($result)) {
             self::fail('This step needs the merchant to answer a form, which this connection cannot show. Suggest doing'
@@ -136,64 +145,120 @@ class SomcpPsMcpServer
     }
 
     /**
-     * The employee the official server signed in, on this shop.
+     * The account chosen for the official server, when it may work on this
+     * shop.
      *
      * @param int $idShop
      *
-     * @return Employee|null null when it names none who may work here
+     * @return Employee|null null when none is chosen, or the one chosen is gone,
+     *                       inactive or not attached to this shop
      */
-    private static function employee(int $idShop): ?Employee
+    public static function employee(int $idShop): ?Employee
     {
-        $email = self::signedInEmail();
-        if ($email === '') {
-            // On the command line the official server takes no credential:
-            // whoever runs it already holds the shop, and it signs in an
-            // employee of its own, put in the context.
-            $current = Somcp::legacyContext()->employee ?? null;
-
-            return PHP_SAPI === 'cli' && $current instanceof Employee && Validate::isLoadedObject($current) ? $current : null;
+        $idEmployee = SomcpConfig::getInt(SomcpConfig::PS_MCP_EMPLOYEE, $idShop);
+        if ($idEmployee <= 0) {
+            return null;
         }
-
-        // Looked up by hand: Employee::getByEmail() without a password fills
-        // the object from a fake row when nobody has the address.
-        $idEmployee = (int) Db::getInstance()->getValue(
-            'SELECT `id_employee` FROM `' . _DB_PREFIX_ . 'employee`'
-            . ' WHERE `email` = \'' . pSQL($email) . '\' AND `active` = 1'
-        );
         $employee = new Employee($idEmployee);
 
-        return Validate::isLoadedObject($employee) && $employee->hasAuthOnShop($idShop) ? $employee : null;
+        return Validate::isLoadedObject($employee) && $employee->active && $employee->hasAuthOnShop($idShop) ? $employee : null;
     }
 
     /**
-     * The e-mail address the credential of this request names: the user of
-     * a token (Basic, the address and the token), or the holder of a
-     * PrestaShop Account token (Bearer, a JWT whose claims carry it).
+     * The accounts the setting offers: every active employee, by name.
      *
-     * Read, not checked: the official server checked it before this request
-     * reached any tool, and refuses the request otherwise.
-     *
-     * @return string empty when no credential names one
+     * @return array<int, array{id: int, name: string, email: string}>
      */
-    private static function signedInEmail(): string
+    public static function accounts(): array
     {
-        foreach (SomcpHttp::authorizations() as $header) {
-            $email = '';
-            if (preg_match('/^Basic\s+(\S+)$/i', $header, $m)) {
-                $decoded = base64_decode($m[1], true);
-                $email = is_string($decoded) && strpos($decoded, ':') !== false ? explode(':', $decoded, 2)[0] : '';
-            } elseif (preg_match('/^Bearer\s+[A-Za-z0-9_-]+\.([A-Za-z0-9_-]+)\.[A-Za-z0-9_-]*$/i', $header, $m)) {
-                // Base64url, without the padding base64_decode() wants back.
-                $payload = strtr($m[1], '-_', '+/');
-                $claims = json_decode((string) base64_decode($payload . str_repeat('=', (4 - strlen($payload) % 4) % 4), true), true);
-                $email = is_array($claims) && is_string($claims['email'] ?? null) ? $claims['email'] : '';
-            }
-            if ($email !== '' && Validate::isEmail($email)) {
-                return $email;
-            }
+        $rows = Db::getInstance()->executeS(
+            'SELECT `id_employee`, `firstname`, `lastname`, `email` FROM `' . _DB_PREFIX_ . 'employee`'
+            . ' WHERE `active` = 1 ORDER BY `lastname`, `firstname`, `id_employee`'
+        );
+
+        $accounts = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $accounts[] = [
+                'id' => (int) $row['id_employee'],
+                'name' => trim($row['firstname'] . ' ' . $row['lastname']),
+                'email' => (string) $row['email'],
+            ];
         }
 
-        return '';
+        return $accounts;
+    }
+
+    /**
+     * Whether an account may be stored in the setting: 0 for none, or an
+     * active employee.
+     *
+     * @param int $idEmployee
+     *
+     * @return bool
+     */
+    public static function mayChoose(int $idEmployee): bool
+    {
+        return $idEmployee === 0 || in_array($idEmployee, array_column(self::accounts(), 'id'), true);
+    }
+
+    /**
+     * Stops a call to a tool switched off for connected assistants, or that
+     * the account may not use, logged as on this module's endpoint.
+     *
+     * @param SomcpTool $tool
+     * @param int $idEmployee
+     * @param string $scopes
+     */
+    private static function refuse(SomcpTool $tool, int $idEmployee, string $scopes): void
+    {
+        $name = $tool->getName();
+        if (!SomcpToolRegistry::isEnabled($name)) {
+            SomcpLogger::log('tool_disabled', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': tool ' . $name . ' is switched off for this shop', '', $idEmployee);
+
+            self::fail('This tool is switched off for this shop.');
+        }
+        if (!$tool->isAvailableTo($scopes, $idEmployee)) {
+            SomcpLogger::log(
+                'permission_refused',
+                SomcpLogger::OUTCOME_FAILURE,
+                self::OFFICIAL . ': tool ' . $name . ' needs ' . SomcpPermission::describe($tool->getRequiredPermissions()),
+                '',
+                $idEmployee
+            );
+
+            self::fail('This account does not have the back office permission this tool requires.');
+        }
+    }
+
+    /**
+     * Runs a tool as the chosen account.
+     *
+     * @param SomcpTool $tool
+     * @param array<string, mixed> $arguments
+     * @param Employee $employee
+     * @param int $idShop
+     * @param string $scopes
+     *
+     * @return array<string, mixed> a CallToolResult
+     */
+    private static function run(SomcpTool $tool, array $arguments, Employee $employee, int $idShop, string $scopes): array
+    {
+        return SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => $idShop,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $employee->id_lang > 0 ? (int) $employee->id_lang : (int) Configuration::get('PS_LANG_DEFAULT'),
+            'id_client' => 0,
+            'scopes' => $scopes,
+            'responses' => [],
+            'resumed' => [],
+            // No client capability: that server answers a call in one go, and
+            // a tool that needs a form is told so through the empty list, as
+            // an older MCP client would.
+            'capabilities' => [],
+            'arguments' => $arguments,
+            // It passes on the text of an answer only: a file goes by address.
+            'text_only' => true,
+        ]);
     }
 
     /**

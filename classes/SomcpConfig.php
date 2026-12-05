@@ -73,6 +73,15 @@ class SomcpConfig
     public const LOG_SHOP = 'SOMCP_LOG_SHOP';
 
     /**
+     * @var string The account whose back office rights the tools act with
+     *             when PrestaShop's own MCP server calls them
+     *             (SomcpPsMcpServer): that server signs its users in by an
+     *             address of its own, which need not be an employee's. 0 for
+     *             none, and the tools are refused there
+     */
+    public const PS_MCP_EMPLOYEE = 'SOMCP_PS_MCP_EMPLOYEE';
+
+    /**
      * @var string How long a client may keep the list of tools, in seconds.
      *
      * The server is stateless, so it has no way of telling a client that the
@@ -209,6 +218,9 @@ class SomcpConfig
             self::REQUIRED_PROFILE => '0',
             self::LOG_ENABLED => '1',
             self::LOG_SHOP => '0',
+            // The account made when the shop was installed, as the merchant
+            // asked: the one a shop is sure to have from the start.
+            self::PS_MCP_EMPLOYEE => '1',
             // Five minutes: long enough that an assistant is not re-reading the
             // list on every question, short enough that a merchant who just
             // switched a tool off does not wait long for it to disappear.
@@ -309,6 +321,7 @@ class SomcpConfig
             case self::REFRESH_TTL:
                 return (string) max(600, (int) $raw);
             case self::REQUIRED_PROFILE:
+            case self::PS_MCP_EMPLOYEE:
                 return (string) max(0, (int) $raw);
             case self::TOOLS_TTL:
                 // Bounds repeated here rather than trusted from the form: the

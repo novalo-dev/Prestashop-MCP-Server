@@ -55,11 +55,12 @@ class SomcpToolSetOrderStatus
             'somcp_set_order_status',
             Somcp::t('Change the status of an order'),
             'Changes the status of one order, as the merchant does on the order page. Depending on the '
-                . 'status this emails the customer, moves stock, issues an invoice or records a refund: calling '
-                . 'again does not undo it. Take the identifier from somcp_list_order_statuses, never guess it, '
-                . 'and pick the status by its role (shipped, delivered, refunded, canceled), not by its name. '
-                . 'One order per call; report each result. Not to be retried on a lost answer: a second call '
-                . 'can email the customer again - check the status with somcp_get_order.',
+                . 'status this emails the customer, moves stock or issues an invoice: calling again does not undo '
+                . 'it. No status pays a customer back: refunds are somcp_issue_standard_refund or '
+                . 'somcp_issue_partial_refund. Take the identifier from somcp_list_order_statuses, never guess '
+                . 'it, and pick the status by its role (shipped, delivered, refunded, canceled), not its name. '
+                . 'One order per call; report each result. Not retried on a lost answer: a new call can '
+                . 'email the customer again - check the status with somcp_get_order.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -162,6 +163,9 @@ class SomcpToolSetOrderStatus
      */
     private static function apply(Order $order, OrderState $target, ?array $previous, int $idEmployee): array
     {
+        // Read before the change: a status of the payment kind marks it paid.
+        $paid = $order->hasBeenPaid() > 0;
+
         $history = new OrderHistory();
         $history->id_order = (int) $order->id;
         // changeIdOrderState() reads this property and only falls back to the
@@ -213,7 +217,7 @@ class SomcpToolSetOrderStatus
             $idEmployee
         );
 
-        return SomcpTool::json([
+        $answer = [
             'changed' => true,
             'order' => self::identify($order),
             'previous_status' => $previous,
@@ -228,7 +232,16 @@ class SomcpToolSetOrderStatus
                 : 'The status was changed but the customer email could not be sent. '
                     . 'Do not repeat this call: the change is already recorded.',
             'changed_by_employee_id' => $idEmployee,
-        ]);
+        ];
+        // As on the order page, cancelling or marking refunded a paid order
+        // only changes its status. Said in the answer, so the assistant does
+        // not report the customer paid back and goes on to the tool that does.
+        if ($paid && in_array((int) $target->id, [(int) Configuration::get('PS_OS_CANCELED'), (int) Configuration::get('PS_OS_REFUND')], true)) {
+            $answer['refund'] = 'Not refunded: only the status changed, and the customer has not been paid back. '
+                . 'To refund, call somcp_issue_standard_refund for whole lines or somcp_issue_partial_refund for amounts.';
+        }
+
+        return SomcpTool::json($answer);
     }
 
     /**

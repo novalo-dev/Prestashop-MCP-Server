@@ -524,6 +524,12 @@ you use it.
 sentence, or with an action and an object, now puts the tool it names first
 more often. The tools and the checks on every call are unchanged.
 
+**An assistant that cancels a paid order is told nothing was refunded.** As on
+the order page, moving a paid order to Canceled or Refunded only changes its
+status. somcp_set_order_status now says so in its answer and names the tools
+that do refund, so the assistant does not report the customer paid back and
+can go on with the refund.
+
 ### Security
 
 **Narrowing who may connect ends the connections it no longer allows.** Taking

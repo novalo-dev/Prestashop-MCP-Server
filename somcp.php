@@ -126,7 +126,7 @@ class Somcp extends Module
     {
         $this->name = 'somcp';
         $this->tab = 'administration';
-        $this->version = '2.1.0';
+        $this->version = '2.1.1';
         $this->author = 'Novalo';
         $this->need_instance = 0;
         $this->bootstrap = true;

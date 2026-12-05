@@ -16,6 +16,8 @@ are:
 
 ## Unreleased
 
+## 2.1.1 - 2026-12-05
+
 ### Added
 
 **Use the tools and prompts from PrestaShop's MCP server.** When the official

@@ -1900,11 +1900,13 @@
     }
 
     // The spark of the chat's title, as the icon of the button that opens it.
-    // Its two stars sit right of the middle of their 24 by 24 box: the box is
-    // moved by that much so the drawing is centred in the button.
+    // Its two stars leave blank room in their 24 by 24 box, more on the left,
+    // which pushed the word off the middle of the button: the box is cut to
+    // the drawing, stroke included, so the padding and the gap of the button
+    // are the only room around it.
     function buttonIcon() {
-        var svg = icon('spark', 22);
-        svg.setAttribute('viewBox', '1.25 0 24 24');
+        var svg = icon('spark', 18);
+        svg.setAttribute('viewBox', '3.95 2.1 19.4 19.4');
         return svg;
     }
 

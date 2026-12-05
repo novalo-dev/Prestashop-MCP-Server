@@ -593,8 +593,11 @@ class SomcpConfig
     {
         $parts = parse_url(self::issuer($shop));
         $path = isset($parts['path']) ? trim((string) $parts['path'], '/') : '';
+        // The document lives at the root of the issuer's own origin: a shop
+        // served on another port than 443 serves it on that port too.
+        $port = isset($parts['port']) && (int) $parts['port'] !== 443 ? ':' . (int) $parts['port'] : '';
 
-        return 'https://' . ($parts['host'] ?? '') . '/.well-known/oauth-authorization-server'
+        return 'https://' . ($parts['host'] ?? '') . $port . '/.well-known/oauth-authorization-server'
             . ($path !== '' ? '/' . $path : '');
     }
 

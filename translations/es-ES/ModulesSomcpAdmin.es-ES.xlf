@@ -567,9 +567,9 @@
       <source>This shop is in maintenance. Assistants still connect and work: the MCP address belongs to you, not to your visitors. Turn off the MCP server above if you want it closed too.</source>
       <target>Esta tienda está en mantenimiento. Los asistentes se conectan y funcionan igualmente: la dirección MCP es suya, no de sus visitantes. Desactive el servidor MCP arriba si quiere cerrarlo también.</target>
     </trans-unit>
-    <!-- Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back. -->
-    <trans-unit id="53558ed1363ff3490f769b59aa81f773" resname="Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.">
-      <source>Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.</source>
+    <!-- Checks one shop the way an assistant would: it calls that shop's own addresses from the outside and reports what comes back. -->
+    <trans-unit id="ee8ec17605d1b2a90bba4689f787f571" resname="Checks one shop the way an assistant would: it calls that shop&#x27;s own addresses from the outside and reports what comes back.">
+      <source>Checks one shop the way an assistant would: it calls that shop's own addresses from the outside and reports what comes back.</source>
       <target>Comprueba una tienda como lo haría un asistente: llama a las direcciones propias de esa tienda desde fuera y muestra lo que responden.</target>
     </trans-unit>
     <!-- Run the diagnostic -->

@@ -134,7 +134,7 @@
 
         <div class="panel">
             <div class="panel-heading"><i class="icon-stethoscope"></i> {l s='Diagnostic' d='Modules.Somcp.Admin'}</div>
-        <p>{l s='Checks one shop the way an assistant would: it calls that shop own addresses from the outside and reports what comes back.' d='Modules.Somcp.Admin'}</p>
+        <p>{l s='Checks one shop the way an assistant would: it calls that shop\'s own addresses from the outside and reports what comes back.' d='Modules.Somcp.Admin'}</p>
 
         {if $somcp_diagnostic}
             <table class="table somcp-diagnostic">

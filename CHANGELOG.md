@@ -532,6 +532,17 @@ turned multistore off, kept chatting with them while the page said there was
 no assistant: they could be neither changed nor removed. The page now lists
 them, and what you change there applies to them.
 
+**The diagnostic finds the authorization server document on a shop served on
+another port.** On a shop whose address carries a port, such as
+`https://shop.example:8443`, the diagnostic asked for that document without
+the port and could report it missing. It now asks the address with the port,
+where assistants look for it.
+
+**The word of the Assistant button sits in the middle.** The spark left more
+room on its left than the button's padding, so the button looked off-centre.
+The spark keeps its size, and both sides are now the same. The introduction of
+the diagnostic also reads "that shop's own addresses" in English.
+
 **Adding or changing a custom link of the main menu answers again.** When an
 assistant created or changed a custom link of the Main menu module, the link
 was saved and placed in the menu, but the request stopped on an error before

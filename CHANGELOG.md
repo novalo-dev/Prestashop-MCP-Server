@@ -532,6 +532,26 @@ turned multistore off, kept chatting with them while the page said there was
 no assistant: they could be neither changed nor removed. The page now lists
 them, and what you change there applies to them.
 
+**A stock change made by a connected assistant appears in Stock > Movements.**
+A quantity changed with somcp_set_stock_quantity, or given to
+somcp_create_product or somcp_update_product, by an assistant connected over
+MCP changed the stock but left no movement, and the quantity given to a
+product left its physical quantity behind. Each change now records the
+movement of the employee who connected the assistant, as one typed in the
+back office, and the physical quantity follows.
+
+**Changing a product on one shop of a multistore leaves the others alone.**
+somcp_update_product saved the whole product: the row the shops share took
+the price, status and visibility of the shop the assistant works on, even
+when the call changed something else, such as a reference. Only the fields
+of the call are written now.
+
+**The security log keeps its lines thirty days, not longer.** Old lines were
+removed only now and then when a new one was written, and never while the log
+was switched off: a quiet shop kept them, with the addresses in them, for
+months. They are now removed once a day, whether the log is on or off, and
+before the log is shown.
+
 **The diagnostic finds the authorization server document on a shop served on
 another port.** On a shop whose address carries a port, such as
 `https://shop.example:8443`, the diagnostic asked for that document without

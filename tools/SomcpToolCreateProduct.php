@@ -2696,13 +2696,17 @@ class SomcpToolCreateProduct
         self::writeSpecificPrices($idProduct, $plan, $combinationIds, $idShop);
 
         // Quantities last: each one records a stock movement, and a movement
-        // written before a later step failed would outlive the rollback.
-        if ($plan['stock']['quantity'] !== null) {
-            StockAvailable::setQuantity($idProduct, 0, $plan['stock']['quantity'], $idShop);
+        // written before a later step failed would outlive the rollback. They
+        // go the way of somcp_set_stock_quantity, so the movement and the
+        // physical quantity follow on the MCP endpoint too.
+        if ($plan['stock']['quantity'] !== null
+            && !SomcpToolSetStockQuantity::moveTo($idProduct, 0, $plan['stock']['quantity'], $idShop)) {
+            throw new RuntimeException('the shop refused the quantity');
         }
         foreach ($plan['combinations'] as $i => $combination) {
-            if ($combination['quantity'] !== null) {
-                StockAvailable::setQuantity($idProduct, $combinationIds[$i], $combination['quantity'], $idShop);
+            if ($combination['quantity'] !== null
+                && !SomcpToolSetStockQuantity::moveTo($idProduct, $combinationIds[$i], $combination['quantity'], $idShop)) {
+                throw new RuntimeException('the shop refused the quantity of a combination');
             }
         }
 

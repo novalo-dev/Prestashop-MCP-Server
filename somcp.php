@@ -451,6 +451,7 @@ class Somcp extends Module
         SomcpModuleSearch::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
+        SomcpLogger::purge();
 
         return parent::uninstall();
     }
@@ -503,6 +504,8 @@ class Somcp extends Module
     {
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
+        // A shop nothing calls any more still loses its old journal lines.
+        SomcpLogger::purgeIfDue();
 
         $employee = $this->context->employee;
         // Shown when at least one shop of the back office context has an

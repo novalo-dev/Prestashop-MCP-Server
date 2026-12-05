@@ -221,6 +221,46 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
+// A stock change made where an assistant connected over MCP makes it. The
+// endpoint is a front controller with no kernel, and the core then skipped
+// the movement without a word: this script boots one, which hid it. The
+// kernel is put away for the call, and the movement must still be there.
+$stockTool = $registry->get('somcp_set_stock_quantity');
+if ($stockTool !== null) {
+    $movements = static function (): int {
+        return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'stock_mvt`', false);
+    };
+    $asEndpoint = static function (array $arguments) use ($stockTool, $context, $employee): string {
+        global $kernel;
+        $kept = $kernel;
+        $kernel = null;
+        PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        try {
+            $result = $stockTool->call($arguments, [
+                'id_shop' => (int) $context->shop->id, 'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id, 'id_client' => 0,
+                'scopes' => implode(' ', $stockTool->getRequiredScopes()),
+                'responses' => [], 'resumed' => [], 'capabilities' => [], 'arguments' => $arguments,
+            ]);
+        } finally {
+            $kernel = $kept;
+            PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        }
+
+        return (string) ($result['content'][0]['text'] ?? '');
+    };
+    ++$calls;
+    $before = $movements();
+    $text = $asEndpoint(['id_product' => 7, 'delta' => 1]);
+    if (strpos($text, '"changed": true') === false || $movements() !== $before + 1) {
+        $failures[] = 'somcp_set_stock_quantity (without a kernel, as on the MCP endpoint): expected one stock movement, got '
+            . ($movements() - $before) . ' - ' . substr($text, 0, 200);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_set_stock_quantity (a movement recorded without a kernel, as on the MCP endpoint)');
+    }
+    $asEndpoint(['id_product' => 7, 'delta' => -1]);
+}
+
 // A module archive deposited, then installed, as a merchant does it (#252):
 // the scenario of somcp_upload_module only covers its refusals. The archive
 // goes in the way any assistant puts a file on the shop, a deposit opened for

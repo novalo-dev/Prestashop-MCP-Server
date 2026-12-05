@@ -20,10 +20,10 @@ declare(strict_types=1);
  * The part of the dependencies the module calls, checked by reflection.
  *
  * Every class, method and constructor parameter listed here is one that
- * classes/SomcpAssistantChat.php, classes/SomcpAssistantMemory.php or
- * classes/SomcpRelayClient.php relies on, and below them the part of
- * novalo/mcp-tool-discovery that classes/SomcpCompact.php and
- * src/Discovery/ShopGate.php rely on. A new version of either that renames,
+ * classes/SomcpAssistantChat.php, classes/SomcpAssistantMemory.php,
+ * classes/SomcpRelayClient.php or src/Assistant/MessageStore.php relies on,
+ * and below them the part of novalo/mcp-tool-discovery that
+ * classes/SomcpCompact.php and src/Discovery/ShopGate.php rely on. A new version of either that renames,
  * removes or reshapes one of them fails here, in CI, instead of in the shop of
  * a merchant. Keep the list in
  * step with those files. The CI runs it on the pruned archive, so a part
@@ -234,6 +234,18 @@ if (method_exists('NeuronAI\Agent\Middleware\Summarization', 'generateSummary'))
     if ($names !== ['provider', 'messages'] || (string) $method->getReturnType() !== '?string' || !$method->isProtected()) {
         $problems[] = 'Summarization::generateSummary() changed shape: compare it with the override in classes/SomcpAssistantChat.php';
     }
+}
+
+// The message store is extended to hand it a quoted table name, whatever the
+// prefix of the shop: it must stay extendable, keep its table in a protected
+// property it writes into its queries, and take a default name.
+$store = new ReflectionClass('NeuronAI\Chat\History\SQLMessageStore');
+$table = $store->hasProperty('table') ? $store->getProperty('table') : null;
+$constructor = $store->getConstructor();
+$named = $constructor !== null ? ($constructor->getParameters()[1] ?? null) : null;
+if ($store->isFinal() || $table === null || !$table->isProtected() || $named === null || !$named->isOptional()
+    || strpos((string) file_get_contents((string) $store->getFileName()), '{$this->table}') === false) {
+    $problems[] = 'SQLMessageStore changed shape: compare it with src/Assistant/MessageStore.php';
 }
 
 // The chat hides the sentence Neuron writes for an answer a broken turn

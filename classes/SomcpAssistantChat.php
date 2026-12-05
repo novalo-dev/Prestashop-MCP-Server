@@ -53,6 +53,7 @@ use NeuronAI\Tools\ProviderTool;
 use NeuronAI\Tools\ToolCall;
 use NeuronAI\Workflow\Persistence\DatabasePersistence;
 use NeuronAI\Workflow\WorkflowStatus;
+use Novalo\Somcp\Assistant\MessageStore;
 
 /*
  * SomcpAssistantChat - one employee's conversations with the assistant built
@@ -1809,11 +1810,14 @@ class SomcpAssistantChat
     }
 
     /**
+     * The messages of the conversations, whatever the table prefix of the
+     * shop (MessageStore).
+     *
      * @return SQLMessageStore
      */
     private function store(): SQLMessageStore
     {
-        return new SQLMessageStore(self::pdo(), _DB_PREFIX_ . 'somcp_assistant_message');
+        return new MessageStore(self::pdo(), _DB_PREFIX_ . 'somcp_assistant_message');
     }
 
     /**

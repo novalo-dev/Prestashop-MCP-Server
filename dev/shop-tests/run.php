@@ -8377,6 +8377,50 @@ if ($nobody === 0) {
     }
 }
 
+// The messages of the assistant under a table prefix that starts with a
+// digit, which PrestaShop's installer proposes more than one time in four:
+// Neuron AI's own store refuses the name, the module's writes, pages,
+// archives and clears there. "1e3" is also a number to MySQL unless quoted.
+++$calls;
+$digitTable = '1e3ab_somcp_assistant_message';
+$digitPdo = null;
+try {
+    $opener = new ReflectionMethod(SomcpAssistantChat::class, 'pdo');
+    $opener->setAccessible(true);
+    $digitPdo = $opener->invoke(null);
+    $digitPdo->exec('CREATE TABLE `' . $digitTable . '` LIKE `' . _DB_PREFIX_ . 'somcp_assistant_message`');
+    $libraryRefused = false;
+    try {
+        new NeuronAI\Chat\History\SQLMessageStore($digitPdo, $digitTable);
+    } catch (NeuronAI\Exceptions\ChatHistoryException $e) {
+        $libraryRefused = true;
+    }
+    $digitStore = new Novalo\Somcp\Assistant\MessageStore($digitPdo, $digitTable);
+    $second = new NeuronAI\Chat\Messages\UserMessage('second');
+    $digitStore->append('digit-thread', new NeuronAI\Chat\Messages\UserMessage('first'));
+    $digitStore->append('digit-thread', $second);
+    $seen = [
+        count($digitStore->loadAll('digit-thread')),
+        count($digitStore->loadAll('digit-thread', 10, (string) $second->getId())),
+    ];
+    $digitStore->archive('digit-thread', 1);
+    $seen[] = count($digitStore->loadActive('digit-thread'));
+    $digitStore->clear('digit-thread');
+    $seen[] = count($digitStore->loadAll('digit-thread'));
+    if ($seen !== [2, 1, 1, 0]) {
+        $failures[] = 'assistant messages under a prefix starting with a digit: expected 2, 1, 1, 0 messages, got ' . implode(', ', $seen);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'assistant messages under a prefix starting with a digit'
+            . ($libraryRefused ? ' (Neuron AI alone refuses it)' : ' (Neuron AI now takes it too)'));
+    }
+} catch (Throwable $e) {
+    $failures[] = 'assistant messages under a prefix starting with a digit: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    if ($digitPdo instanceof PDO) {
+        $digitPdo->exec('DROP TABLE IF EXISTS `' . $digitTable . '`');
+    }
+}
+
 // The built-in assistant, end to end, with Neuron AI's own fake provider: no
 // network, no key, but the real framework, the real tables and the real tools.
 // A read-only tool runs on the next step; a tool that changes the shop stops

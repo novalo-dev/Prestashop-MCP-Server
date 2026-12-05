@@ -514,6 +514,13 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**The built-in assistant works whatever the name of the shop's tables.**
+PrestaShop's installer proposes a random prefix for the tables of the shop,
+which starts with a digit more than one time in four. On those shops the
+built-in assistant answered "Invalid table name" to every message, whatever
+the provider, and kept no conversation. It now works there like anywhere
+else.
+
 **A prompt in compact mode names its direct tools once.** The block that tells
 the assistant how to reach the tools of a prompt said twice which ones to call
 directly.

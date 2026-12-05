@@ -9093,6 +9093,54 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     if ($idLocal > 0) {
         SomcpAssistant::delete($idLocal);
     }
+
+    // Multistore turned off after the assistants were added for all shops:
+    // the chat keeps them, so the settings page has to show them and let the
+    // merchant change or remove them, rather than an empty level of the shop.
+    $sharedCheck = static function (bool $ok, string $label) use (&$failures, &$assistantChecks): void {
+        ++$assistantChecks;
+        if (!$ok) {
+            $failures[] = 'assistants without multistore: ' . $label;
+        }
+    };
+    $multistoreWas = Configuration::getGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE');
+    $idShared = 0;
+    try {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', '0');
+        Shop::resetStaticCache();
+        $idShop = (int) $context->shop->id;
+        $idGroup = (int) Shop::getGroupFromShop($idShop, true);
+        // Only meaningful while nothing nearer than all shops has assistants.
+        if (SomcpAssistant::atLevel($idShop, 0) === [] && SomcpAssistant::atLevel(0, $idGroup) === []) {
+            Db::getInstance()->insert('somcp_assistant', [
+                'provider' => 'anthropic', 'api_key' => '', 'level' => 'custom', 'model' => 'claude-shop-test',
+                'role' => '', 'id_shop' => 0, 'id_shop_group' => 0, 'active' => 1, 'is_default' => 1,
+            ]);
+            $idShared = (int) Db::getInstance()->Insert_ID();
+            $ids = static function (array $rows): array {
+                return array_map('intval', array_column($rows, 'id_assistant'));
+            };
+            $state = SomcpAssistant::editedState();
+            $sharedCheck($state['own'] && $ids($state['assistants']) === $ids(SomcpAssistant::forShop($idShop)), 'the page does not list the assistants the chat uses');
+            $sharedCheck(in_array($idShared, $ids($state['assistants']), true), 'an assistant of all shops is missing from the page');
+            SomcpAssistant::delete($idShared);
+            $sharedCheck((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_assistant` = ' . $idShared, false) === 0, 'an assistant of all shops could not be removed');
+        } else {
+            printf("  %-6s %s\n", 'skip', 'assistants without multistore (this shop or its group has assistants)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'assistants without multistore: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+    // Removed by the check above when it passes; never left behind when not.
+    if ($idShared > 0) {
+        Db::getInstance()->delete('somcp_assistant', '`id_assistant` = ' . $idShared);
+    }
+    if ($multistoreWas === false) {
+        Configuration::deleteByName('PS_MULTISHOP_FEATURE_ACTIVE');
+    } else {
+        Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', (string) $multistoreWas);
+    }
+    Shop::resetStaticCache();
 }
 
 echo "\n";

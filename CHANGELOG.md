@@ -526,6 +526,12 @@ more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
 
+**The Built-in assistant page shows the assistants the chat uses, multistore
+off.** A shop that added its assistants for all shops, or for a group, then
+turned multistore off, kept chatting with them while the page said there was
+no assistant: they could be neither changed nor removed. The page now lists
+them, and what you change there applies to them.
+
 **Adding or changing a custom link of the main menu answers again.** When an
 assistant created or changed a custom link of the Main menu module, the link
 was saved and placed in the menu, but the request stopped on an error before

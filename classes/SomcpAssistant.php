@@ -326,15 +326,19 @@ class SomcpAssistant
 
     /**
      * The level the settings page edits: the shop, the group or all shops the
-     * back office is set to. A single shop install has the shop level only, as
-     * it always had.
+     * back office is set to. Without multistore, the level the shop reads its
+     * assistants from, its own one unless it kept none.
      *
      * @return array{0:int, 1:int}
      */
     public static function editedLevel(): array
     {
+        // A shop that ran multistore before may keep its assistants on its
+        // group or on all shops. Its chat goes on using them (levelOf()), so
+        // the page shows and changes those, not an empty shop level they could
+        // no longer be seen or removed from.
         if (!Shop::isFeatureActive()) {
-            return [self::shop(), 0];
+            return self::levelOf(self::shop());
         }
         switch (Shop::getContext()) {
             case Shop::CONTEXT_SHOP:

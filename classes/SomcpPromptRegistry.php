@@ -64,6 +64,7 @@ class SomcpPromptRegistry
             self::$instance = new self();
             self::$instance->registerOwnPrompts();
             self::$instance->collectFromModules();
+            self::$instance->collectFromAttributes();
         }
 
         return self::$instance;
@@ -259,6 +260,48 @@ class SomcpPromptRegistry
                     }
                 }
             } catch (Throwable $e) {
+                SomcpLogger::log(
+                    'prompt_registration_failed',
+                    SomcpLogger::OUTCOME_FAILURE,
+                    $this->registering . ': ' . Tools::substr($e->getMessage(), 0, 200)
+                );
+            }
+        }
+
+        $this->registering = '';
+    }
+
+    /**
+     * Reads the prompts modules declare with the #[PsMcpPrompt] PHP attribute
+     * (SomcpPsMcpTools), after the hook, as the tool registry does: a prompt
+     * a module gave both ways is the one its hook gave, left out here
+     * quietly rather than refused as a taken name on every request.
+     */
+    private function collectFromAttributes(): void
+    {
+        try {
+            $modules = SomcpPsMcpTools::modules();
+        } catch (Throwable $e) {
+            SomcpLogger::log('prompt_registration_failed', SomcpLogger::OUTCOME_FAILURE, 'PsMcpPrompt: ' . Tools::substr($e->getMessage(), 0, 200));
+
+            return;
+        }
+
+        foreach ($modules as $module) {
+            $this->registering = (string) $module->name;
+
+            try {
+                foreach (SomcpPsMcpTools::declarations($module)['prompts'] as $definition) {
+                    if (isset($this->prompts[SomcpToolRegistry::qualify((string) ($definition['name'] ?? ''), $this->registering)])) {
+                        continue;
+                    }
+                    $prompt = SomcpContract::prompt($definition, $this->registering);
+                    if ($prompt !== null) {
+                        $this->register($prompt);
+                    }
+                }
+            } catch (Throwable $e) {
+                // One broken module never takes the other prompts down.
                 SomcpLogger::log(
                     'prompt_registration_failed',
                     SomcpLogger::OUTCOME_FAILURE,

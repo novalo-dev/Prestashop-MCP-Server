@@ -28,13 +28,19 @@ of the Security log page sends each event to Advanced Parameters > Logs as
 well, with its result and the employee, never the detail of the line nor an
 IP address: PrestaShop never empties those logs. Off by default.
 
-**Tools declared with PHP attributes.** A module that declares its tools with
-the `#[PsMcpTool]` PHP attribute now publishes them here, without changing a
-line: on PrestaShop 8 as on 9. They carry the module's name like the
-others and have their switch in the settings, and follow the same rules as
-the tools a module publishes through the hook: the permission and the back
-office right the module names for each, or, when it names none, the groups
-Module tools - read and Module tools - changes and the Modules page.
+**Tools and prompts declared with PHP attributes.** A module that declares its
+tools with the `#[PsMcpTool]` PHP attribute, or its prompts with
+`#[PsMcpPrompt]`, now publishes them here, without changing a line: on
+PrestaShop 8 as on 9. They carry the module's name like the others and have
+their switch in the settings, and follow the same rules as what a module
+publishes through the hook: the permission and the back office right the
+module names for each, or, when it names none, the groups Module tools - read
+and Module tools - changes and the Modules page. They can do all the hook
+does: take files from the assistant and hand files back, show their titles and
+scopes in the merchant's language, from either of PrestaShop's translation
+systems, and work on the shop and for the employee of the call. Their
+parameters reach the assistant with their descriptions, allowed values and
+defaults.
 
 **Change the pages a module is hidden on.** The new tool
 somcp_update_module_exceptions does what the Exceptions of a module's row do

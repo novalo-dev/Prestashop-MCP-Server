@@ -28,10 +28,11 @@ declare(strict_types=1);
  *
  * What it gives up is initiative: a prompt never starts on its own.
  *
- * A prompt is one markdown file and a few fields. It is filtered exactly like
- * the tools it talks about, for the reason skills were: a guide to changing
- * order statuses is a promise the shop will refuse to keep for an account
- * that may not change one.
+ * A prompt is one markdown file and a few fields, or, declared with
+ * #[PsMcpPrompt], a method of its module that writes the messages. It is
+ * filtered exactly like the tools it talks about, for the reason skills were:
+ * a guide to changing order statuses is a promise the shop will refuse to
+ * keep for an account that may not change one.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -74,15 +75,23 @@ class SomcpPrompt
     private $icon;
 
     /**
+     * @var callable|null what writes the messages instead of a file, for a
+     *                    prompt a module declared on a method: given the
+     *                    merchant's values, it returns the messages
+     */
+    private $writer;
+
+    /**
      * @param string $name
      * @param string $title shown in the assistant's menu
      * @param string $description one line, what the prompt is for
-     * @param string $file absolute path of the markdown file
+     * @param string $file absolute path of the markdown file, empty when $writer writes the messages
      * @param array<int, string> $requiredScopes
      * @param array<int, string> $tools
      * @param array{permissions?: array<int, array{controller:string, action:string}>} $acts
      * @param array<int, array{name:string, description:string, required:bool}> $arguments
      * @param string $icon name of an icon of the built-in chat, empty for its default one
+     * @param callable|null $writer given the values of the declared arguments, returns the messages
      */
     public function __construct(
         string $name,
@@ -94,6 +103,7 @@ class SomcpPrompt
         array $acts = [],
         array $arguments = [],
         string $icon = '',
+        ?callable $writer = null,
     ) {
         $this->name = $name;
         $this->title = $title;
@@ -106,6 +116,7 @@ class SomcpPrompt
         // A name, never markup: the chat looks it up in its own set and falls
         // back to its default icon for one it does not know.
         $this->icon = preg_match('/^[a-z]{1,20}$/', $icon) === 1 ? $icon : '';
+        $this->writer = $writer;
     }
 
     /**
@@ -210,6 +221,12 @@ class SomcpPrompt
      */
     public function isReadable(): bool
     {
+        // A prompt written by its method has no file: whether it can be
+        // served is only known when it is asked for, and render() says so.
+        if ($this->writer !== null) {
+            return true;
+        }
+
         return is_file($this->file) && is_readable($this->file) && (int) filesize($this->file) <= self::MAX_BYTES;
     }
 
@@ -269,6 +286,10 @@ class SomcpPrompt
      */
     public function render(array $given): ?array
     {
+        if ($this->writer !== null) {
+            return $this->written($given);
+        }
+
         if (!$this->isReadable()) {
             return null;
         }
@@ -299,6 +320,91 @@ class SomcpPrompt
                 ['role' => 'user', 'content' => ['type' => 'text', 'text' => $text]],
             ],
         ];
+    }
+
+    /**
+     * The prompt as its method writes it.
+     *
+     * The method is handed the values of the declared arguments and nothing
+     * else: it is the module author's own text, and it decides where a value
+     * goes in it. What comes back is held to what a prompt is - messages of
+     * the user or the assistant, in text - and to the size of a file.
+     *
+     * @param array<string, mixed> $given
+     *
+     * @return array<string, mixed>|null null when the method failed or wrote nothing usable
+     */
+    private function written(array $given): ?array
+    {
+        $values = [];
+        foreach ($this->arguments as $argument) {
+            if (array_key_exists($argument['name'], $given)) {
+                $values[$argument['name']] = Tools::substr(trim(self::scalar($given[$argument['name']])), 0, self::MAX_ARGUMENT_LENGTH);
+            }
+        }
+
+        try {
+            $written = call_user_func($this->writer, $values);
+        } catch (Throwable $e) {
+            SomcpLogger::log('prompt_render_failed', SomcpLogger::OUTCOME_FAILURE,
+                Tools::substr($this->name, 0, 64) . ': ' . Tools::substr($e->getMessage(), 0, 200));
+
+            return null;
+        }
+
+        $messages = [];
+        $bytes = 0;
+        foreach (self::messagesOf($written) as $message) {
+            $bytes += strlen($message['text']);
+            if ($bytes > self::MAX_BYTES) {
+                return null;
+            }
+            $messages[] = ['role' => $message['role'], 'content' => ['type' => 'text', 'text' => $message['text']]];
+        }
+
+        return $messages === [] ? null : ['description' => $this->description, 'messages' => $messages];
+    }
+
+    /**
+     * The messages a method returned, in the shapes the official server takes:
+     * a text, a list of texts, a list of messages with a role and a content,
+     * or texts filed under user and assistant.
+     *
+     * @param mixed $written
+     *
+     * @return array<int, array{role: string, text: string}>
+     */
+    private static function messagesOf($written): array
+    {
+        if (is_string($written)) {
+            return trim($written) === '' ? [] : [['role' => 'user', 'text' => $written]];
+        }
+        if (!is_array($written)) {
+            return [];
+        }
+
+        $messages = [];
+        foreach ($written as $key => $entry) {
+            $role = 'user';
+            $content = $entry;
+            if ($key === 'user' || $key === 'assistant') {
+                $role = $key;
+            } elseif (is_array($entry) && isset($entry['role'])) {
+                $role = (string) $entry['role'];
+                $content = $entry['content'] ?? null;
+            }
+            if (is_array($content) && ($content['type'] ?? 'text') === 'text') {
+                $content = $content['text'] ?? null;
+            }
+            // Only text, from the two roles a prompt has: anything else would
+            // be guessed at, and a guessed message is worse than none.
+            if (($role !== 'user' && $role !== 'assistant') || !is_string($content) || trim($content) === '') {
+                return [];
+            }
+            $messages[] = ['role' => $role, 'text' => $content];
+        }
+
+        return $messages;
     }
 
     /**

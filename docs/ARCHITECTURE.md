@@ -181,11 +181,15 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   can be prefixed with the module that brought it, then reads the tools the
   modules answering `isMcpCompliant()` declare with the `#[PsMcpTool]` PHP
   attribute (`SomcpPsMcpTools`; `classes/compat/` holds the classes such a
-  declaration builds, so it reads on any shop). It repairs or refuses
+  declaration builds, so it reads on any shop). Each declaration becomes the
+  array the hook would have returned, its texts translated through the domain
+  its meta names or the module's legacy files, and a method taking
+  `$somcpContext` is called as a hook handler. It repairs or refuses
   schemas so that one broken module cannot empty `tools/list` for everyone.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
-  `prompts/<name>/prompt.md` + `prompt.json`, and from
-  `actionSomcpRegisterPrompts`. A prompt also names its icon, drawn by the
+  `prompts/<name>/prompt.md` + `prompt.json`, from
+  `actionSomcpRegisterPrompts`, and from `#[PsMcpPrompt]`, whose method writes
+  the messages instead of a file. A prompt also names its icon, drawn by the
   built-in chat from `PROMPT_ICONS` in `views/js/assistant.js`, and its back
   office page comes from the permission it requires. The chat lists the prompts
   the employee may use (`SomcpAssistantChat::prompts()`), suggests those of the

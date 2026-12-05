@@ -224,8 +224,10 @@ class SomcpContract
     /**
      * A prompt, from the array a module described it with.
      *
-     * The file must sit inside the module's own directory. It is the one thing
-     * in a declaration that reaches the filesystem, and its text is handed to
+     * Its text is a file, or a handler that writes the messages from the
+     * merchant's values (a prompt declared with #[PsMcpPrompt]). The file must
+     * sit inside the module's own directory. It is the one thing in a
+     * declaration that reaches the filesystem, and its text is handed to
      * whoever holds a token: a declaration pointing at config/ would publish
      * the shop's configuration as a guide.
      *
@@ -239,17 +241,21 @@ class SomcpContract
         $name = is_string($definition['name'] ?? null) ? trim($definition['name']) : '';
         $description = is_string($definition['description'] ?? null) ? trim($definition['description']) : '';
         $path = is_string($definition['file'] ?? null) ? trim($definition['file']) : '';
+        $writer = is_callable($definition['handler'] ?? null) ? $definition['handler'] : null;
 
-        if ($name === '' || $description === '' || $path === '') {
-            return self::refusedPrompt($module, $name, 'a prompt needs a name, a description and a file');
+        if ($name === '' || $description === '' || ($path === '') === ($writer === null)) {
+            return self::refusedPrompt($module, $name, 'a prompt needs a name, a description and a file or a handler, not both');
         }
 
-        // Byte lengths on purpose: these are paths, compared byte for byte.
-        $home = realpath(_PS_MODULE_DIR_ . $module);
-        $file = realpath($path[0] === '/' ? $path : _PS_MODULE_DIR_ . $module . '/' . $path);
-        if ($home === false || $file === false || !is_file($file)
-            || strncmp($file, $home . '/', strlen($home) + 1) !== 0) {
-            return self::refusedPrompt($module, $name, 'its file is missing or outside the module directory');
+        $file = '';
+        if ($path !== '') {
+            // Byte lengths on purpose: these are paths, compared byte for byte.
+            $home = realpath(_PS_MODULE_DIR_ . $module);
+            $file = realpath($path[0] === '/' ? $path : _PS_MODULE_DIR_ . $module . '/' . $path);
+            if ($home === false || $file === false || !is_file($file)
+                || strncmp($file, $home . '/', strlen($home) + 1) !== 0) {
+                return self::refusedPrompt($module, $name, 'its file is missing or outside the module directory');
+            }
         }
 
         $scopes = self::qualifiedScopes($definition['scopes'] ?? [], $module);
@@ -285,7 +291,8 @@ class SomcpContract
             $tools,
             $acts,
             $arguments,
-            is_string($definition['icon'] ?? null) ? $definition['icon'] : ''
+            is_string($definition['icon'] ?? null) ? $definition['icon'] : '',
+            $writer
         );
     }
 

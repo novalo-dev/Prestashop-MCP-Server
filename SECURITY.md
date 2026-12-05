@@ -41,8 +41,8 @@ Include what you can of:
   assistant posts a file to, and the files `somcp_download_file` hands over.
 - Anything that leaks a token, a code or a secret, including into the logs.
 - The contract other modules use (`SomcpContract`) and the reading of their
-  `#[PsMcpTool]` declarations (`SomcpPsMcpTools`), where either could let a
-  module or a request reach more than it declared.
+  `#[PsMcpTool]` and `#[PsMcpPrompt]` declarations (`SomcpPsMcpTools`), where
+  either could let a module or a request reach more than it declared.
 
 ## Out of scope
 

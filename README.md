@@ -40,10 +40,12 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
-**Tools declared with PHP attributes.** O'So MCP Server now reads the tools a
-module declares with the `#[PsMcpTool]` PHP attribute, on PrestaShop 8 as on 9,
-with no change to the module. They keep the rights, switches and consent of
-every other tool. [Tools of other modules](#tools-of-other-modules).
+**Tools and prompts declared with PHP attributes.** O'So MCP Server now reads
+the tools and prompts a module declares with the `#[PsMcpTool]` and
+`#[PsMcpPrompt]` PHP attributes, on PrestaShop 8 as on 9, with no change to the
+module. They keep the rights, switches and consent of every other tool, and do
+all the hook does: files in and out, titles in the merchant's language, the
+shop and employee of the call. [Tools of other modules](#tools-of-other-modules).
 
 **Compact mode comes to O'So MCP Server.** Inspired by the MCP servers of
 [Cloudflare](https://blog.cloudflare.com/code-mode-mcp/) and
@@ -219,7 +221,8 @@ Another module can add its own tools. They carry its name, such as
 checks as the others.
 
 - **Through the hook** of O'So MCP Server.
-- **With PHP attributes** (`#[PsMcpTool]`): read and published as they are.
+- **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read and
+  published as they are.
 
 Both follow the same rules ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
 needs the right the module names for it, such as **Orders › edit**; when it
@@ -759,7 +762,7 @@ How the module works (OAuth, MCP, multistore), how to install it from the
 sources, how to publish tools from your own module, how to contribute and where
 help is wanted: [CONTRIBUTING.md](CONTRIBUTING.md). Tools already declared with
 PHP attributes need nothing more: see
-[docs/EXTENDING.md](docs/EXTENDING.md#tools-declared-with-php-attributes).
+[docs/EXTENDING.md](docs/EXTENDING.md#tools-and-prompts-declared-with-php-attributes).
 
 ## Contributors
 

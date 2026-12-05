@@ -72,6 +72,14 @@ The pieces, in `classes/`:
   so the host checked is the host the browser goes to. The host is checked
   again on every authorization request, and one off the list gets the shop's
   "page not found".
+- A connection stays bound to these settings. Each call of an assistant, each
+  renewal of its tokens and the trade of its code ask
+  `SomcpOAuthServer::keeps()` whether its client's return addresses are still
+  on the list of hosts and its employee's profile may still connect one; when
+  they are not, the connection ends: its tokens stop working, its consent goes
+  and the log says `connection_ended`. Saving the settings that decide it runs
+  the same check on every connection at once (`endDisallowedConnections()`),
+  and allowing the host or the profile again does not bring one back.
 - `SomcpOAuthServer` runs the authorization request and the consent.
 - `SomcpOAuthToken` issues codes and tokens. Everything is stored **hashed**.
   Tokens are bound to the resource they were issued for (RFC 8707), so a token
@@ -458,7 +466,9 @@ messages, runs) and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
-code or a secret. With **Also write in PrestaShop's logs** on, each event also
+code or a secret. Its lines are kept thirty days: `SomcpLogger::purgeIfDue()`
+removes the older ones once a day, before a line is written or the log is
+read and on the back office's pages, whether the log is on or off. With **Also write in PrestaShop's logs** on, each event also
 goes to PrestaShop's own logs, as its name, its outcome and the employee only:
 PrestaShop never empties them and its GDPR erase does not reach them.
 

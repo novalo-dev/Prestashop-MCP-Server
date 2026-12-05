@@ -3002,16 +3002,6 @@
       <source>OAuth 2.1: every connection is approved by an employee, and an assistant never gets more rights than that employee.</source>
       <target>OAuth 2.1: cada conexión la aprueba un empleado, y un asistente nunca obtiene más derechos que ese empleado.</target>
     </trans-unit>
-    <!-- Share your feedback -->
-    <trans-unit id="e45a0b7b6ab5f712cb7569ac3a5d9375" resname="Share your feedback">
-      <source>Share your feedback</source>
-      <target>Danos tu opinión</target>
-    </trans-unit>
-    <!-- A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there. -->
-    <trans-unit id="25deeea8a69cd485a62f83b3cea97fa6" resname="A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.">
-      <source>A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.</source>
-      <target>¿Un error, una idea, una herramienta que echa en falta? El módulo se desarrolla en abierto en GitHub: cuéntenoslo allí.</target>
-    </trans-unit>
     <!-- Meet our contributors -->
     <trans-unit id="57b3a908eb9c5dde170fa005060fa564" resname="Meet our contributors">
       <source>Meet our contributors</source>
@@ -3056,11 +3046,6 @@
     <trans-unit id="cee0e966dc8ede2629d56af3597ac248" resname="Contributors %from% to %to% of %total%">
       <source>Contributors %from% to %to% of %total%</source>
       <target>Colaboradores %from% a %to% de %total%</target>
-    </trans-unit>
-    <!-- Give feedback -->
-    <trans-unit id="70aaba87e569caaf0a02a08c79916a85" resname="Give feedback">
-      <source>Give feedback</source>
-      <target>Dar mi opinión</target>
     </trans-unit>
     <!-- Source code -->
     <trans-unit id="a98df7359ac52361af81fa897d556a6a" resname="Source code">
@@ -3591,6 +3576,61 @@
     <trans-unit id="583595049503892dcff8ec68be17c889" resname="These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.">
       <source>These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.</source>
       <target>Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.</target>
+    </trans-unit>
+    <!-- Need help? -->
+    <trans-unit id="4bd9ef088a14b5f6fd9ef86e6f33037f" resname="Need help?">
+      <source>Need help?</source>
+      <target>¿Necesita ayuda?</target>
+    </trans-unit>
+    <!-- Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open. -->
+    <trans-unit id="7e0d413faa8e8493c52835a63ee253de" resname="Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.">
+      <source>Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.</source>
+      <target>La mayoría de las preguntas tienen respuesta en la documentación. Para un error, una idea o una herramienta que le falte, escríbanos en GitHub, donde el módulo se desarrolla en abierto.</target>
+    </trans-unit>
+    <!-- Report a problem or an idea -->
+    <trans-unit id="8b4452b9c51ea24732636a74e9d9be21" resname="Report a problem or an idea">
+      <source>Report a problem or an idea</source>
+      <target>Informar de un problema o una idea</target>
+    </trans-unit>
+    <!-- Documentation -->
+    <trans-unit id="5b6cf869265c13af8566f192b4ab3d2a" resname="Documentation">
+      <source>Documentation</source>
+      <target>Documentación</target>
+    </trans-unit>
+    <!-- Getting an answer faster -->
+    <trans-unit id="177a56ed587d310dc2e990d94a847f24" resname="Getting an answer faster">
+      <source>Getting an answer faster</source>
+      <target>Obtener una respuesta más rápida</target>
+    </trans-unit>
+    <!-- Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following: -->
+    <trans-unit id="fa18719b2e0c62e67f6ffa49f5cf8f1d" resname="Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:">
+      <source>Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:</source>
+      <target>La mayoría de los casos se resuelven en un solo intercambio cuando el mensaje es bastante preciso. Indíquenos lo que pueda de lo siguiente:</target>
+    </trans-unit>
+    <!-- The page you were on and what you did. -->
+    <trans-unit id="77a9447b7d4bd49dbf2084d9926632a6" resname="The page you were on and what you did.">
+      <source>The page you were on and what you did.</source>
+      <target>La página en la que estaba y lo que hizo.</target>
+    </trans-unit>
+    <!-- What you expected, and what happened instead. -->
+    <trans-unit id="61f9e8fde77f282adaa542c1a2f848d0" resname="What you expected, and what happened instead.">
+      <source>What you expected, and what happened instead.</source>
+      <target>Lo que esperaba y lo que ocurrió en su lugar.</target>
+    </trans-unit>
+    <!-- The exact wording of the error message, or a screenshot. -->
+    <trans-unit id="9adfa163a35e5f0fa68cd45dd50ca185" resname="The exact wording of the error message, or a screenshot.">
+      <source>The exact wording of the error message, or a screenshot.</source>
+      <target>El texto exacto del mensaje de error, o una captura de pantalla.</target>
+    </trans-unit>
+    <!-- Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer. -->
+    <trans-unit id="a4627e0fd7835668b149581c9547b5de" resname="Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.">
+      <source>Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.</source>
+      <target>Los mensajes en GitHub son públicos: no pegue nunca una clave, una contraseña, la dirección de su back office ni los datos de un cliente.</target>
+    </trans-unit>
+    <!-- Copy the line below into your message: it answers half the questions we would otherwise have to ask. -->
+    <trans-unit id="b413ae339754310be2ce80331c92f069" resname="Copy the line below into your message: it answers half the questions we would otherwise have to ask.">
+      <source>Copy the line below into your message: it answers half the questions we would otherwise have to ask.</source>
+      <target>Copie la línea de abajo en su mensaje: responde a la mitad de las preguntas que tendríamos que hacerle.</target>
     </trans-unit>
     <!-- Left out, as they do not run on this version of PrestaShop: %modules%. -->
     <trans-unit id="4276dd940a75e4b9e7d22e3f5902498f" resname="Left out, as they do not run on this version of PrestaShop: %modules%.">

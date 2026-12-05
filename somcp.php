@@ -1017,7 +1017,12 @@ class Somcp extends Module
                 'contributors' => SomcpNovalo::link('somcp-contributors'),
                 'contributing' => SomcpNovalo::link('somcp-contributing'),
                 'issues' => SomcpNovalo::link('somcp-issues'),
+                // The documentation of the installed version, as the
+                // built-in assistant points to it.
+                'documentation' => SomcpNovalo::link('somcp-readme', $this->version),
             ],
+            'somcp_ps_version' => _PS_VERSION_,
+            'somcp_php_version' => PHP_VERSION,
             'somcp_update' => $update,
             'somcp_contributors' => $this->contributorsShown(),
             // Read only for the cards page, the one place they show.

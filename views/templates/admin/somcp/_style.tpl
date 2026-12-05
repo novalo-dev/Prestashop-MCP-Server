@@ -697,6 +697,19 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     text-decoration: underline;
 }
 
+/* Need help?: its buttons on one line, wrapping on a phone, and the line to
+   copy no wider than what it holds. */
+.somcp .somcp-help-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 12px 0 20px;
+}
+
+.somcp .somcp-help-context {
+    max-width: 640px;
+}
+
 /* The rows of a module switched off on its card keep their own switches,
    dimmed like those of a group switched off. */
 .somcp tr.somcp-module-off [data-somcp-column] {

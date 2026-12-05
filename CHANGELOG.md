@@ -397,6 +397,13 @@ is left out, ours as any other, and named beside the button: one whose
 versions do not cover the shop's, and one using the PHP attributes below
 PrestaShop 8.2, the first version PrestaShop's MCP server installs on.
 
+**Need help? replaces Share your feedback.** At the end of Help and updates,
+the panel now gathers the ways to an answer, as in the other modules of the
+publisher: Report a problem or an idea, the documentation of the version you
+have installed and the source code, what to say for a quick answer, a
+reminder that messages on GitHub are public, and a line to copy into your
+message with the versions of the module, of PrestaShop and of PHP.
+
 **The pages of the module look like PrestaShop's own module pages.** The head
 of the page is white over the grey of the back office, on PrestaShop 8 as on
 9: the name, O'So MCP Server for PrestaShop in your language, written in

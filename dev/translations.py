@@ -2383,14 +2383,6 @@ T = {
  "OAuth 2.1 : chaque connexion est validée par un employé, et un assistant n'obtient jamais plus de droits que cet employé.",
  "OAuth 2.1: cada conexión la aprueba un empleado, y un asistente nunca obtiene más derechos que ese empleado.",
  "OAuth 2.1: Jede Verbindung wird von einem Mitarbeiter freigegeben, und ein Assistent erhält nie mehr Rechte als dieser Mitarbeiter."),
-"Share your feedback": (
- "Donnez votre avis",
- "Danos tu opinión",
- "Ihr Feedback"),
-"A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.": (
- "Un bug, une idée, un outil qui vous manque ? Le module est développé en open source sur GitHub : dites-le-nous là-bas.",
- "¿Un error, una idea, una herramienta que echa en falta? El módulo se desarrolla en abierto en GitHub: cuéntenoslo allí.",
- "Ein Fehler, eine Idee, ein fehlendes Tool? Das Modul wird offen auf GitHub entwickelt: Sagen Sie es uns dort."),
 "Meet our contributors": (
  "Découvrez nos contributeurs",
  "Conozca a nuestros colaboradores",
@@ -2427,10 +2419,6 @@ T = {
  "Contributeurs %from% à %to% sur %total%",
  "Colaboradores %from% a %to% de %total%",
  "Mitwirkende %from% bis %to% von %total%"),
-"Give feedback": (
- "Donner mon avis",
- "Dar mi opinión",
- "Feedback geben"),
 "Source code": (
  "Code source",
  "Código fuente",
@@ -2816,6 +2804,29 @@ T = {
  "Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.",
  "Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.",
  "Diese Module veröffentlichen Werkzeuge oder Prompts, die erst angeboten werden, wenn Kompatible Module suchen sie gefunden hat: %modules%."),
+"Need help?": ("Besoin d'aide ?", "¿Necesita ayuda?", "Brauchen Sie Hilfe?"),
+"Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.": (
+ "La plupart des questions trouvent leur réponse dans la documentation. Pour un bug, une idée ou un outil qui vous manque, écrivez-nous sur GitHub, où le module est développé en open source.",
+ "La mayoría de las preguntas tienen respuesta en la documentación. Para un error, una idea o una herramienta que le falte, escríbanos en GitHub, donde el módulo se desarrolla en abierto.",
+ "Die meisten Fragen beantwortet die Dokumentation. Für einen Fehler, eine Idee oder ein fehlendes Werkzeug schreiben Sie uns auf GitHub, wo das Modul offen entwickelt wird."),
+"Report a problem or an idea": ("Signaler un problème ou une idée", "Informar de un problema o una idea", "Ein Problem oder eine Idee melden"),
+"Documentation": ("Documentation", "Documentación", "Dokumentation"),
+"Getting an answer faster": ("Obtenir une réponse plus vite", "Obtener una respuesta más rápida", "Schneller eine Antwort bekommen"),
+"Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:": (
+ "La plupart des cas se règlent en un seul échange quand le message est assez précis. Indiquez-nous ce que vous pouvez parmi :",
+ "La mayoría de los casos se resuelven en un solo intercambio cuando el mensaje es bastante preciso. Indíquenos lo que pueda de lo siguiente:",
+ "Die meisten Fälle sind mit einem einzigen Austausch erledigt, wenn die Nachricht präzise genug ist. Nennen Sie uns, was Sie können:"),
+"The page you were on and what you did.": ("La page sur laquelle vous étiez et ce que vous avez fait.", "La página en la que estaba y lo que hizo.", "Die Seite, auf der Sie waren, und was Sie getan haben."),
+"What you expected, and what happened instead.": ("Ce que vous attendiez, et ce qui s'est passé à la place.", "Lo que esperaba y lo que ocurrió en su lugar.", "Was Sie erwartet haben und was stattdessen geschah."),
+"The exact wording of the error message, or a screenshot.": ("Le texte exact du message d'erreur, ou une capture d'écran.", "El texto exacto del mensaje de error, o una captura de pantalla.", "Den genauen Wortlaut der Fehlermeldung oder ein Bildschirmfoto."),
+"Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.": (
+ "Les messages sur GitHub sont publics : n'y collez jamais une clé, un mot de passe, l'adresse de votre back-office ni les coordonnées d'un client.",
+ "Los mensajes en GitHub son públicos: no pegue nunca una clave, una contraseña, la dirección de su back office ni los datos de un cliente.",
+ "Nachrichten auf GitHub sind öffentlich: Fügen Sie nie einen Schlüssel, ein Passwort, die Adresse Ihres Back-Office oder die Daten eines Kunden ein."),
+"Copy the line below into your message: it answers half the questions we would otherwise have to ask.": (
+ "Copiez la ligne ci-dessous dans votre message : elle répond à la moitié des questions que nous aurions à vous poser.",
+ "Copie la línea de abajo en su mensaje: responde a la mitad de las preguntas que tendríamos que hacerle.",
+ "Kopieren Sie die Zeile unten in Ihre Nachricht: Sie beantwortet die Hälfte der Fragen, die wir sonst stellen müssten."),
 "Left out, as they do not run on this version of PrestaShop: %modules%.": (
  "Écartés, car ils ne fonctionnent pas sur cette version de PrestaShop : %modules%.",
  "Descartados, porque no funcionan en esta versión de PrestaShop: %modules%.",

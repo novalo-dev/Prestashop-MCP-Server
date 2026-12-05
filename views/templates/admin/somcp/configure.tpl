@@ -1370,15 +1370,45 @@
         </div>
     {/if}
 
-        <div class="panel">
-            <div class="panel-heading"><i class="icon-comments"></i> {l s='Share your feedback' d='Modules.Somcp.Admin'}</div>
-            <p>{l s='A bug, an idea, a tool you are missing? The module is built in the open on GitHub: tell us there.' d='Modules.Somcp.Admin'}</p>
-            <a class="btn btn-default" href="{$somcp_links.issues|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
-                <i class="icon-comment"></i> {l s='Give feedback' d='Modules.Somcp.Admin'}
-            </a>
-            <a class="btn btn-default" href="{$somcp_links.repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
-                <i class="icon-github"></i> {l s='Source code' d='Modules.Somcp.Admin'}
-            </a>
+        {* The way to an answer, as in the other modules of the publisher: the
+           documentation of this very version, then GitHub, where the module is
+           built in the open and where every message is public. *}
+        <div class="panel" id="somcp-help">
+            <div class="panel-heading"><i class="icon-life-ring"></i> {l s='Need help?' d='Modules.Somcp.Admin'}</div>
+            <p>{l s='Most questions are answered in the documentation. For a bug, an idea or a tool you are missing, write to us on GitHub, where the module is built in the open.' d='Modules.Somcp.Admin'}</p>
+            <p class="somcp-help-buttons">
+                <a class="btn btn-primary" href="{$somcp_links.issues|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-comment"></i> {l s='Report a problem or an idea' d='Modules.Somcp.Admin'}
+                </a>
+                <a class="btn btn-default" href="{$somcp_links.documentation|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-book"></i> {l s='Documentation' d='Modules.Somcp.Admin'}
+                </a>
+                <a class="btn btn-default" href="{$somcp_links.repository|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
+                    <i class="icon-github"></i> {l s='Source code' d='Modules.Somcp.Admin'}
+                </a>
+            </p>
+
+            <p><strong>{l s='Getting an answer faster' d='Modules.Somcp.Admin'}</strong></p>
+            <p class="text-muted">{l s='Most cases are settled in one exchange when the message is precise enough. Tell us what you can of the following:' d='Modules.Somcp.Admin'}</p>
+            <ul class="text-muted">
+                <li>{l s='The page you were on and what you did.' d='Modules.Somcp.Admin'}</li>
+                <li>{l s='What you expected, and what happened instead.' d='Modules.Somcp.Admin'}</li>
+                <li>{l s='The exact wording of the error message, or a screenshot.' d='Modules.Somcp.Admin'}</li>
+            </ul>
+
+            <div class="alert alert-warning">
+                {l s='Messages on GitHub are public: never paste a key, a password, the address of your back office or the details of a customer.' d='Modules.Somcp.Admin'}
+            </div>
+            <div class="alert alert-info">
+                {l s='Copy the line below into your message: it answers half the questions we would otherwise have to ask.' d='Modules.Somcp.Admin'}
+            </div>
+            <div class="input-group somcp-help-context">
+                <input type="text" id="somcp-help-context" class="form-control" readonly
+                       value="{$somcp_name|escape:'html':'UTF-8'} {$somcp_version|escape:'html':'UTF-8'} - PrestaShop {$somcp_ps_version|escape:'html':'UTF-8'} - PHP {$somcp_php_version|escape:'html':'UTF-8'}">
+                <span class="input-group-btn">
+                    <button type="button" class="btn btn-default" data-somcp-copy="somcp-help-context"><i class="icon-copy"></i> {l s='Copy' d='Modules.Somcp.Admin'}</button>
+                </span>
+            </div>
         </div>
     </div>
 

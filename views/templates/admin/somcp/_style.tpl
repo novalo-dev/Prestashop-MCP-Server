@@ -588,11 +588,18 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 /* The head of the page as PrestaShop's own module pages draw theirs: the
-   name in capitals on the grey of the page, no line under it, and the words
-   of the module right under the name. */
+   name in capitals, then the words of the module, in one white band over the
+   grey of the page. The head is fixed and as high as PrestaShop makes it, so
+   the words cannot go in it: they are a band of their own, pulled up under
+   it, which takes over its line. */
 #main .page-head {
     border-bottom: 0;
-    background-color: #f7f7f7;
+}
+
+/* The grey of the page shows on PrestaShop 8 too, which paints the space of
+   a page white like its head. */
+#main {
+    background-color: transparent;
 }
 
 #main .page-head .page-title {
@@ -600,9 +607,22 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     text-transform: uppercase;
 }
 
+/* PrestaShop's Help button leads to its documentation of this page, which
+   it does not have. */
+#main .page-head li:has(> .btn-help),
+#main .page-head .btn-help {
+    display: none;
+}
+
 .somcp .somcp-intro {
-    max-width: 900px;
-    margin: 0 0 24px;
+    margin: -24px 0 24px;
+    padding: 8px 0 16px;
+    background-color: #fff;
+    /* The white and its line reach both edges of the page without moving
+       anything: the padding around the page is not the same on PrestaShop 8
+       and 9, and a shadow is drawn outside the layout. */
+    box-shadow: 0 -100vmax 0 100vmax #fff, 0 1px 0 100vmax #ddd;
+    clip-path: inset(0 -100vmax -1px);
     font-size: 14px;
     line-height: 1.5;
 }

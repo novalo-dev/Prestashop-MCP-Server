@@ -198,7 +198,13 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   method marked `#[PsMcpTool]` each in `CompactTools`, written by
   `dev/ps-mcp-server.php` from `SomcpCompact::offered()`. That server keeps
   what it read until it discovers again, so it is only given what never
-  changes: the pinned tools, the search and the two runners. A method only
+  changes: the pinned tools, the search and the two runners, and the prompts
+  of `prompts/`, one method marked `#[PsMcpPrompt]` each in `Prompts`, written
+  by the same script. A prompt's method hands its arguments to
+  `SomcpPsMcpServer::prompt()`, which finds it with
+  `SomcpPromptRegistry::locate()` for the same account, as `prompts/get` does,
+  and puts `SomcpCompact::promptBlock()` first, since that server only lists
+  the tools of compact mode. A tool's method only
   hands its arguments to `SomcpPsMcpServer::call()`, which acts as the account
   of `SomcpConfig::PS_MCP_EMPLOYEE` (that server signs in users of its own,
   who need not be employees; 0 refuses everything), through the same
@@ -207,8 +213,8 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   as text only: a file goes by address (`text_only` in the context, read by
   `SomcpDownload::handOver()`). That server registers the module on its own
   install, enable and upgrade events, and on its first discovery when it is
-  installed second; nothing here reaches into it. `CompactTools` is never
-  written by hand; CI checks that a shop writes it the same.
+  installed second; nothing here reaches into it. `CompactTools` and `Prompts`
+  are never written by hand; CI checks that a shop writes them the same.
 - `SomcpPrompt` and `SomcpPromptRegistry` do the same for prompts, from
   `prompts/<name>/prompt.md` + `prompt.json`, from
   `actionSomcpRegisterPrompts`, and from `#[PsMcpPrompt]`, whose method writes

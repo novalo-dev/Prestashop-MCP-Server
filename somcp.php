@@ -38,8 +38,11 @@ class Somcp extends Module
     /** @var array<int, string> Hooks without which the module cannot work. */
     private const ESSENTIAL_HOOKS = ['moduleRoutes'];
 
+    /** @var string The hook that gives the settings pages their title on PrestaShop 9. */
+    public const TITLE_HOOK = 'actionAdminBreadcrumbModifier';
+
     /** @var array<int, string> Hooks the module works without, in a reduced way. */
-    private const OPTIONAL_HOOKS = ['displayBackOfficeHeader', 'displayBackOfficeTop'];
+    private const OPTIONAL_HOOKS = ['displayBackOfficeHeader', 'displayBackOfficeTop', self::TITLE_HOOK];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
     private const FLASH_KEY = 'somcp_flash';
@@ -329,10 +332,44 @@ class Somcp extends Module
     }
 
     /**
+     * The title of the settings pages: the module's name, and what it is
+     * for, in the employee's language.
+     *
+     * @return string
+     */
+    public function pageTitle(): string
+    {
+        return $this->l10n('%name% for PrestaShop', ['%name%' => $this->displayName]);
+    }
+
+    /**
+     * The title of the settings pages on PrestaShop 9.
+     *
+     * There the header is drawn from the menu: its title is the name of the
+     * menu item, MCP server, whatever the page sets, and this hook is the one
+     * place a module may change it. The item keeps its short name in the menu.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function hookActionAdminBreadcrumbModifier(array $params): void
+    {
+        $tab = $params['breadcrumb']['tab'] ?? null;
+        if (!$this->context->controller instanceof SomcpSettingsController || !is_object($tab)
+            || !isset($tab->name, $tab->href, $tab->icon, $tab->attributes)) {
+            return;
+        }
+
+        // The class PrestaShop gave, built again: its fields are read-only.
+        $class = get_class($tab);
+        $params['breadcrumb']['tab'] = new $class($this->pageTitle(), $tab->href, $tab->icon, $tab->attributes);
+    }
+
+    /**
      * Whether the official MCP server of PrestaShop (ps_mcp_server) reads the
-     * tools of this module: the six of compact mode in src/PsMcpServer/,
-     * which run through SomcpPsMcpServer as the account chosen in the
-     * settings. This module never reads its own: SomcpPsMcpTools leaves it out.
+     * tools and prompts of this module: the six tools of compact mode and the
+     * prompts of prompts/ in src/PsMcpServer/, which run through
+     * SomcpPsMcpServer as the account chosen in the settings. This module
+     * never reads its own: SomcpPsMcpTools leaves it out.
      *
      * @return bool
      */
@@ -957,7 +994,7 @@ class Somcp extends Module
             'somcp_description' => $this->description,
             'somcp_cards' => $this->settingsCards(),
             'somcp_home_url' => $this->paneUrl(self::HOME_PANE),
-            'somcp_home_name' => $this->l10n('MCP server'),
+            'somcp_home_name' => $this->l10n('Menu'),
             'somcp_pane_name' => isset(self::settingsPages()[$this->settingsPane])
                 ? $this->l10n(self::settingsPages()[$this->settingsPane][1])
                 : '',

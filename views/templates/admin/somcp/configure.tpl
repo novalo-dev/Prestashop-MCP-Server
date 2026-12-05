@@ -478,13 +478,13 @@
                 {* PrestaShop's own MCP server signs in users of its own, who
                    need not be employees: the tools act as this account there. *}
                 <div class="form-group" id="somcp-ps-mcp-account">
-                    <label class="control-label col-lg-4">{l s='Account for PrestaShop\'s MCP server' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Account for PrestaShop\'s MCP server' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_PS_MCP_EMPLOYEE' form='somcp-settings'}
                         {assign var=psMcpChosen value=false}
                         <select form="somcp-settings" name="SOMCP_PS_MCP_EMPLOYEE" class="form-control nv-auto">
                             <option value="0"{if $somcp_settings.SOMCP_PS_MCP_EMPLOYEE === '0'} selected{assign var=psMcpChosen value=true}{/if}>
-                                {l s='None: the tools are refused there' d='Modules.Somcp.Admin'}
+                                {l s='None: the tools and prompts are refused there' d='Modules.Somcp.Admin'}
                             </option>
                             {foreach from=$somcp_ps_mcp_accounts item=account}
                                 <option value="{$account.id|intval}"{if $somcp_settings.SOMCP_PS_MCP_EMPLOYEE == $account.id} selected{assign var=psMcpChosen value=true}{/if}>
@@ -493,7 +493,7 @@
                             {/foreach}
                         </select>
                         {if !$psMcpChosen}
-                            <p class="help-block text-danger">{l s='The account chosen is no longer active: the tools are refused there until another one is chosen.' d='Modules.Somcp.Admin'}</p>
+                            <p class="help-block text-danger">{l s='The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.' d='Modules.Somcp.Admin'}</p>
                         {/if}
                     </div>
                 </div>

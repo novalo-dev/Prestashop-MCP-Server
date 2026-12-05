@@ -18,14 +18,15 @@ are:
 
 ### Added
 
-**Use the tools from PrestaShop's MCP server.** When the official MCP server of
-PrestaShop (ps_mcp_server) is installed, O'So MCP Server gives it six tools:
-the compact list, whose search and two runners reach every other tool. They act
-as the back office account chosen in Connected assistants > Settings > Account
-for PrestaShop's MCP server, the first account of the shop until another is
-chosen, with its rights; None refuses them. A tool switched off here for
-connected assistants is refused there as well, and a file comes as an address
-to fetch, since that server passes text only.
+**Use the tools and prompts from PrestaShop's MCP server.** When the official
+MCP server of PrestaShop (ps_mcp_server) is installed, O'So MCP Server gives
+it six tools, the compact list, whose search and two runners reach every other
+tool, and its fourteen prompts. They act as the back office account chosen in
+Connected assistants > Settings > Account for PrestaShop's MCP server, the
+first account of the shop until another is chosen, with its rights; None
+refuses them. A tool or a prompt switched off here for connected assistants is
+refused there as well, and a file comes as an address to fetch, since that
+server passes text only.
 
 **Our other modules.** Under the cards of the settings page, the publisher's
 other modules this shop does not have yet, each with its logo, its name and
@@ -366,10 +367,14 @@ it instead.
 
 ### Changed
 
-**The pages of the module look like PrestaShop's own module pages.** The name
-of the page is written in capitals on the grey of the back office, without the
-white band under it, and the description of the module comes right under it.
-Support us and Help stay at the top right.
+**The pages of the module look like PrestaShop's own module pages.** The head
+of the page is white over the grey of the back office, on PrestaShop 8 as on
+9: the name, O'So MCP Server for PrestaShop in your language, written in
+capitals, with the description of the module right under it. On PrestaShop 9
+the title was the name of the menu item, MCP server. The Help button is gone:
+it led to PrestaShop's documentation of a page it does not have. Support us
+stays at the top right, and the button at the end of each page, back to the
+cards, is now called Menu.
 
 **The module asks novalo.fr, not GitHub.** The latest version, the
 contributors and their pictures are read from api1.novalo.fr, which reads
@@ -482,6 +487,10 @@ sentence, or with an action and an object, now puts the tool it names first
 more often. The tools and the checks on every call are unchanged.
 
 ### Fixed
+
+**A prompt in compact mode names its direct tools once.** The block that tells
+the assistant how to reach the tools of a prompt said twice which ones to call
+directly.
 
 **A prompt started in the built-in assistant gets its details.** A prompt that
 needs details, such as the period of a report, left without them: the

@@ -6,7 +6,7 @@ lets other modules publish tools and prompts, the reading of the tools they
 declare with PHP attributes, the assistant built into the back
 office, the relay to an assistant running on the merchant's own computer,
 compact mode for assistants that cap the number of tools, and its six tools
-given to PrestaShop's own MCP server. What is listed here
+and its prompts given to PrestaShop's own MCP server. What is listed here
 is the work that would make the module useful to many more shops.
 
 Each item can be taken on its own. Comment on the matching issue, or open one,

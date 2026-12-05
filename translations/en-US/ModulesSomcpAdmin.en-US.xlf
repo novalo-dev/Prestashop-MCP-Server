@@ -3567,25 +3567,35 @@
       <source>Fill in the fields this prompt needs.</source>
       <target>Fill in the fields this prompt needs.</target>
     </trans-unit>
+    <!-- %name% for PrestaShop -->
+    <trans-unit id="3de5bad103638e319a9d295ebd816444" resname="%name% for PrestaShop">
+      <source>%name% for PrestaShop</source>
+      <target>%name% for PrestaShop</target>
+    </trans-unit>
+    <!-- Menu -->
+    <trans-unit id="b61541208db7fa7dba42c85224405911" resname="Menu">
+      <source>Menu</source>
+      <target>Menu</target>
+    </trans-unit>
     <!-- Account for PrestaShop's MCP server -->
     <trans-unit id="05102b8944a702636fb8f6e038524f5e" resname="Account for PrestaShop&#x27;s MCP server">
       <source>Account for PrestaShop's MCP server</source>
       <target>Account for PrestaShop's MCP server</target>
     </trans-unit>
-    <!-- The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply. -->
-    <trans-unit id="7f1e9be40ebb1537afdf3d86c786d15e" resname="The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.">
-      <source>The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</source>
-      <target>The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</target>
+    <!-- The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply. -->
+    <trans-unit id="f1f5f58e4076c382a17baa6f36bdc7d6" resname="The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.">
+      <source>The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</source>
+      <target>The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.</target>
     </trans-unit>
-    <!-- None: the tools are refused there -->
-    <trans-unit id="72d779d7ab3aab2b65afffeb284bc694" resname="None: the tools are refused there">
-      <source>None: the tools are refused there</source>
-      <target>None: the tools are refused there</target>
+    <!-- None: the tools and prompts are refused there -->
+    <trans-unit id="9bd250616a3dc568bfa0cb80f73d2a74" resname="None: the tools and prompts are refused there">
+      <source>None: the tools and prompts are refused there</source>
+      <target>None: the tools and prompts are refused there</target>
     </trans-unit>
-    <!-- The account chosen is no longer active: the tools are refused there until another one is chosen. -->
-    <trans-unit id="817404f1c378435e8c8655f723b8f535" resname="The account chosen is no longer active: the tools are refused there until another one is chosen.">
-      <source>The account chosen is no longer active: the tools are refused there until another one is chosen.</source>
-      <target>The account chosen is no longer active: the tools are refused there until another one is chosen.</target>
+    <!-- The account chosen is no longer active: the tools and prompts are refused there until another one is chosen. -->
+    <trans-unit id="c80fc8f15a8bf4dd01ba85eb6416493b" resname="The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.">
+      <source>The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.</source>
+      <target>The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.</target>
     </trans-unit>
     <!-- This account is not an active employee: the account for PrestaShop's MCP server was not changed. -->
     <trans-unit id="9f10fc620f7445b576c6a21ee5080790" resname="This account is not an active employee: the account for PrestaShop&#x27;s MCP server was not changed.">

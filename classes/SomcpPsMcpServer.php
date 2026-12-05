@@ -17,16 +17,18 @@
 declare(strict_types=1);
 
 /*
- * SomcpPsMcpServer - this module's tools, called through PrestaShop's own MCP
- * server (ps_mcp_server).
+ * SomcpPsMcpServer - this module's tools and guides, called through
+ * PrestaShop's own MCP server (ps_mcp_server).
  *
- * That server publishes the methods a module marks with #[PsMcpTool] in its
- * src/ folder, which it reads once from the files and keeps. It is given the
- * tools of compact mode, whatever this shop's setting: the pinned tools and
- * the search and the two runners, always the same few, so nothing it keeps
- * goes stale when a tool or a switch changes here. The methods of
+ * That server publishes the methods a module marks with #[PsMcpTool] or
+ * #[PsMcpPrompt] in its src/ folder, which it reads once from the files and
+ * keeps. It is given the tools of compact mode, whatever this shop's setting:
+ * the pinned tools and the search and the two runners, always the same few,
+ * so nothing it keeps goes stale when a tool or a switch changes here. It is
+ * given this module's own guides too, those of prompts/. The methods of
  * src/PsMcpServer/ are written by dev/ps-mcp-server.php from what compact mode
- * lists, and only hand their arguments to call().
+ * lists and from prompts/, and only hand their arguments to call() or
+ * prompt().
  *
  * That server decides who may call it: its own users, signed in by an address
  * that need not be an employee's, and its roles (a viewer only runs what is
@@ -64,21 +66,8 @@ class SomcpPsMcpServer
             return $value !== null;
         });
 
-        // Disabled, the module may still be listed there until that server
-        // reads its modules again: it answers nothing meanwhile.
-        if (!Module::isEnabled('somcp')) {
-            self::fail('O\'So MCP Server is disabled on this shop.');
-        }
-
         $idShop = Somcp::currentShopId();
-        $employee = self::employee($idShop);
-        if ($employee === null) {
-            SomcpLogger::log('permission_refused', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': no account chosen for ' . $name);
-
-            self::fail('No back office account is chosen for the MCP server of PrestaShop on this shop, or the one chosen'
-                . ' is no longer active here. The merchant chooses one in O\'So MCP Server > Connected assistants >'
-                . ' Settings.');
-        }
+        $employee = self::account($name, $idShop, false);
         $idEmployee = (int) $employee->id;
         // Everything this account may grant: that server holds its own
         // consent, so no scope of this module narrows it, but the gate and
@@ -142,6 +131,98 @@ class SomcpPsMcpServer
         }
 
         return $text;
+    }
+
+    /**
+     * Writes one of this module's guides for the official server.
+     *
+     * The guide is the one this module's endpoint hands, with the same gates:
+     * its switch for connected assistants, and the rights of the account
+     * chosen for that server. That server only lists the tools of compact
+     * mode, so the block saying how to reach the others always goes first.
+     *
+     * @param string $name a guide of prompts/, somcp-...
+     * @param array<string, mixed> $arguments as the official server matched
+     *                                        them to the method, null for
+     *                                        each one the caller left out
+     *
+     * @return array<int, array{role: string, content: string}> the messages; what went wrong is thrown, see fail()
+     */
+    public static function prompt(string $name, array $arguments): array
+    {
+        $arguments = array_filter($arguments, static function ($value): bool {
+            return $value !== null;
+        });
+
+        $idShop = Somcp::currentShopId();
+        $employee = self::account($name, $idShop, true);
+        $idEmployee = (int) $employee->id;
+        $scopes = SomcpScope::toString(SomcpScope::grantableFor($idEmployee, $idShop));
+
+        $prompt = SomcpPromptRegistry::getInstance()->locate($name, $scopes, $idEmployee);
+        if ($prompt === null) {
+            SomcpLogger::log('prompt_refused', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': ' . Tools::substr($name, 0, 100), '', $idEmployee);
+
+            self::fail('This prompt is not offered on this shop: it is switched off for connected assistants, or the'
+                . ' back office account chosen for the MCP server of PrestaShop may not use its tools.', true);
+        }
+
+        $missing = $prompt->missingArgument($arguments);
+        if ($missing !== '') {
+            self::fail('Missing required argument: ' . $missing, true);
+        }
+
+        $result = $prompt->render($arguments);
+        if ($result === null) {
+            SomcpLogger::log('prompt_unreadable', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': ' . $name, '', $idEmployee);
+
+            self::fail('This prompt could not be read on this shop.', true);
+        }
+
+        $messages = [];
+        foreach ($result['messages'] as $message) {
+            $messages[] = ['role' => (string) $message['role'], 'content' => (string) $message['content']['text']];
+        }
+
+        if ($messages !== [] && $prompt->getTools() !== []) {
+            // That server shows each tool under the module's name and its
+            // own, which the block and the guide do not: said once, here.
+            $messages[0]['content'] = SomcpCompact::promptBlock($prompt)
+                . "In your list, the tools of this server carry the module's name in front of their own: "
+                . SomcpCompact::SEARCH_TOOL . ' is somcp-' . SomcpCompact::SEARCH_TOOL . '. The names handed to a runner'
+                . " stay as they are written here.\n\n" . $messages[0]['content'];
+        }
+
+        return $messages;
+    }
+
+    /**
+     * The account the official server's call acts as, or the call ends.
+     *
+     * @param string $name the tool or the guide, for the log
+     * @param int $idShop
+     * @param bool $prompt whether a guide is asked for
+     *
+     * @return Employee
+     */
+    private static function account(string $name, int $idShop, bool $prompt): Employee
+    {
+        // Disabled, the module may still be listed there until that server
+        // reads its modules again: it answers nothing meanwhile.
+        if (!Module::isEnabled('somcp')) {
+            self::fail('O\'So MCP Server is disabled on this shop.', $prompt);
+        }
+
+        $employee = self::employee($idShop);
+        if ($employee === null) {
+            SomcpLogger::log('permission_refused', SomcpLogger::OUTCOME_FAILURE, self::OFFICIAL . ': no account chosen for ' . $name);
+
+            self::fail('No back office account is chosen for the MCP server of PrestaShop on this shop, or the one chosen'
+                . ' is no longer active here. The merchant chooses one in O\'So MCP Server > Connected assistants >'
+                . ' Settings.', $prompt);
+        }
+
+        return $employee;
     }
 
     /**
@@ -264,20 +345,25 @@ class SomcpPsMcpServer
     /**
      * Ends the call with a message for the assistant.
      *
-     * The official class builds the error its server answers as a tool
-     * error.
+     * The official classes build the error its server answers for a tool or
+     * a guide.
      *
      * @param string $message
+     * @param bool $prompt whether a guide was asked for
      */
-    private static function fail(string $message): never
+    private static function fail(string $message, bool $prompt = false): never
     {
-        $official = PrestaShop\Module\PsMcpServer\Server\Exceptions\PsMcpToolCallException::class;
+        $official = $prompt
+            ? PrestaShop\Module\PsMcpServer\Server\Exceptions\PsMcpPromptGetException::class
+            : PrestaShop\Module\PsMcpServer\Server\Exceptions\PsMcpToolCallException::class;
         // Called by anything else than the official server, the message is
         // still the one thrown.
         if (!class_exists($official)) {
             throw new RuntimeException($message);
         }
 
+        // The guide's class throws from its constructor, so the throw below
+        // is only reached by the tool's.
         throw new $official($message, 0);
     }
 }

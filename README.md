@@ -48,9 +48,10 @@ all the hook does: files in and out, titles in the merchant's language, the
 shop and employee of the call. [Tools of other modules](#tools-of-other-modules).
 
 **Compatible with PrestaShop's MCP server.** With the official MCP server of
-PrestaShop (`ps_mcp_server`) installed, the tools of O'So MCP Server are reached
-through it too: six tools, the compact list, that search and run all the
-others, as the back office account chosen in the settings.
+PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
+Server are reached through it too: six tools, the compact list, that search and
+run all the others, and its prompts, as the back office account chosen in the
+settings.
 [With PrestaShop's MCP server](#with-prestashops-mcp-server).
 
 ---
@@ -237,16 +238,19 @@ setting of this module: `somcp_ping`, `somcp_upload_file`,
 `somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool` and
 `somcp_run_write_tool`, named there `somcp-somcp_ping` and so on. The search
 and the two runners reach every other tool, so what that server keeps never
-goes stale when a tool or a switch changes here.
+goes stale when a tool or a switch changes here. It is given the prompts of
+this module too, under the same names as here (`somcp-order-lookup`...): each
+starts by telling the assistant how to reach its tools through the runners.
 
 - **One account.** That server signs in users of its own, who need not be
   employees. The tools act as the back office account chosen in **Connected
   assistants > Settings > Account for PrestaShop's MCP server**, the first
   account of the shop until another is chosen, with its permissions. **None**
   refuses them all.
-- **The same switches.** A tool switched off here for connected assistants is
-  refused there too. The line of O'So MCP Server in that module switches the
-  six on or off at once, and its viewer role only runs the five read-only ones.
+- **The same switches.** A tool or a prompt switched off here for connected
+  assistants is refused there too, and so is a prompt whose tools the account
+  may not use. The line of O'So MCP Server in that module switches them all on
+  or off at once, and its viewer role only runs the five read-only tools.
 - **Files by address.** That server passes text only: a file comes as an
   address the assistant fetches within 15 minutes, never attached. A step that
   asks you to fill in a form is not available there.

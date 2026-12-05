@@ -51,10 +51,11 @@ once, in a few seconds, with your GitHub account.
   arrays, or with the `#[PsMcpTool]` and `#[PsMcpPrompt]` PHP attributes. No
   dependency on somcp's classes, so those modules still pass the Addons
   validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
-- **Offers its tools to PrestaShop's own MCP server** (`ps_mcp_server`), which
-  reads them from `src/PsMcpServer/`: the six tools of compact mode, written by
-  `dev/ps-mcp-server.php`, whose search and runners reach every other tool as
-  the back office account chosen in the settings.
+- **Offers its tools and prompts to PrestaShop's own MCP server**
+  (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the six tools of
+  compact mode, whose search and runners reach every other tool, and the
+  prompts of `prompts/`, written by `dev/ps-mcp-server.php`, as the back office
+  account chosen in the settings.
 - **Has a built-in assistant in the back office.** A chat button at the top
   right of every page opens a conversation with the AI the merchant connected
   with their own API key: [Claude](https://console.anthropic.com/settings/keys),
@@ -218,11 +219,12 @@ php .github/scripts/check-tools.php .
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
-# src/PsMcpServer/CompactTools.php, the six tools of compact mode as
-# PrestaShop's own MCP server reads them, as they describe themselves: needs a
-# shop running the module of this checkout. The Integration job runs it on each
-# version it tests; without --check, it writes the file. Only a change to those
-# six tools or to compact mode changes it
+# src/PsMcpServer/CompactTools.php and Prompts.php, the six tools of compact
+# mode and the prompts of prompts/ as PrestaShop's own MCP server reads them,
+# as they describe themselves: needs a shop running the module of this
+# checkout. The Integration job runs it on each version it tests; without
+# --check, it writes the files. A change to those six tools, to compact mode or
+# to the title, description or arguments of a prompt changes them
 php dev/ps-mcp-server.php /path/to/prestashop --check
 
 # No method of the core that needs the back office's container called outside

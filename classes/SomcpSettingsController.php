@@ -117,13 +117,23 @@ abstract class SomcpSettingsController extends ModuleAdminController
     }
 
     /**
-     * The module name as the page title, and its two buttons beside it.
+     * The module name as the page title, and its button beside it.
+     *
+     * The title is set here for PrestaShop 8; PrestaShop 9 takes it from the
+     * menu, and the module gives it there (Somcp::TITLE_HOOK).
+     * PrestaShop's Help button leads to its documentation of a page it does
+     * not have: the style sheet of the settings hides it, on both.
      */
     public function initPageHeaderToolbar()
     {
         Somcp::bootClasses();
 
-        $this->page_header_toolbar_title = $this->module->displayName;
+        $this->page_header_toolbar_title = $this->module->pageTitle();
+        // A shop that updated the module in place never ran the install that
+        // registers it: the pages do, on every shop, the first time they open.
+        if (!$this->module->isRegisteredInHook(Somcp::TITLE_HOOK)) {
+            $this->module->registerHook(Somcp::TITLE_HOOK, Shop::getShops(false, null, true));
+        }
 
         // A plain link to the sponsor page. The settings script turns a click
         // on it into the thank-you window, finding it by this address: since
@@ -133,8 +143,6 @@ abstract class SomcpSettingsController extends ModuleAdminController
         $this->page_header_toolbar_btn['somcp_sponsor'] = [
             'href' => SomcpNovalo::link('sponsor'),
             'desc' => $this->module->l10n('Support us'),
-            // The class PrestaShop gives its own Help button, so the two sit
-            // side by side as one pair rather than one shouting over the other.
             'class' => 'btn-outline-secondary',
             // Printed by the header template itself, in the icon font of the
             // back office, as its own buttons are.
@@ -143,10 +151,6 @@ abstract class SomcpSettingsController extends ModuleAdminController
         ];
 
         parent::initPageHeaderToolbar();
-
-        // PrestaShop's Help button points at its own documentation for this
-        // page, which has none: it leads to the module's instead.
-        $this->context->smarty->assign('help_link', SomcpNovalo::link('somcp-readme'));
     }
 
     /**

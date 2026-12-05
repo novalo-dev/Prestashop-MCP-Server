@@ -530,7 +530,7 @@ class SomcpModuleSettings
         if ($key === SomcpConfig::PS_MCP_EMPLOYEE) {
             // Names only: the e-mail addresses of the staff have nothing to do
             // with the model choosing an account.
-            $choices = ['0' => self::t('None: the tools are refused there')];
+            $choices = ['0' => self::t('None: the tools and prompts are refused there')];
             foreach (SomcpPsMcpServer::accounts() as $account) {
                 $choices[(string) $account['id']] = $account['name'];
             }

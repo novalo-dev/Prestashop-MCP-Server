@@ -23,14 +23,15 @@ if (!defined('_PS_VERSION_')) {
 }
 
 /*
- * The tools of this module for the official MCP server of PrestaShop
- * (ps_mcp_server), which publishes the methods a module marks with
- * #[PsMcpTool] in its src/ folder: those of compact mode (SomcpPsMcpServer).
+ * The tools and guides of this module for the official MCP server of
+ * PrestaShop (ps_mcp_server), which publishes the methods a module marks with
+ * #[PsMcpTool] or #[PsMcpPrompt] in its src/ folder: the tools of compact mode
+ * and the guides of prompts/ (SomcpPsMcpServer).
  *
- * CompactTools is written by dev/ps-mcp-server.php, one method per tool, from
- * what compact mode lists: never edit it, run the script again. Each method
- * only hands its arguments here. Abstract, so the official server, which
- * reads every class of src/, finds no tool in it.
+ * CompactTools and Prompts are written by dev/ps-mcp-server.php, one method
+ * per tool or guide: never edit them, run the script again. Each method only
+ * hands its arguments here. Abstract, so the official server, which reads
+ * every class of src/, finds nothing to publish in it.
  */
 abstract class Tools
 {
@@ -44,12 +45,33 @@ abstract class Tools
      */
     protected function call(string $name, array $arguments): string
     {
+        self::boot();
+
+        return \SomcpPsMcpServer::call($name, $arguments);
+    }
+
+    /**
+     * Writes a guide of this module for the official server
+     * (SomcpPsMcpServer).
+     *
+     * @param string $name somcp-...
+     * @param array<string, mixed> $arguments null for each one left out
+     *
+     * @return array<int, array{role: string, content: string}>
+     */
+    protected function prompt(string $name, array $arguments): array
+    {
+        self::boot();
+
+        return \SomcpPsMcpServer::prompt($name, $arguments);
+    }
+
+    private static function boot(): void
+    {
         // The official server builds this class in a request of its own:
         // the module and its classes, which have no autoloader, are loaded
         // here first.
         \Module::getInstanceByName('somcp');
         \Somcp::bootClasses();
-
-        return \SomcpPsMcpServer::call($name, $arguments);
     }
 }

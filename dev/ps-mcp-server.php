@@ -17,28 +17,29 @@
 declare(strict_types=1);
 
 /*
- * Writes src/PsMcpServer/CompactTools.php: this module's tools as the official
- * MCP server of PrestaShop (ps_mcp_server) reads them, one method marked
- * #[PsMcpTool] per tool.
+ * Writes src/PsMcpServer/CompactTools.php and Prompts.php: this module's
+ * tools and guides as the official MCP server of PrestaShop (ps_mcp_server)
+ * reads them, one method marked #[PsMcpTool] per tool and #[PsMcpPrompt] per
+ * guide.
  *
- * That server only knows a tool by a method it finds in a module's src/
- * folder, with its name, description and schema written in attributes, and
- * keeps what it found. It is given the tools of compact mode, whatever the
- * shop's setting: the pinned tools, the search and the two runners
- * (SomcpCompact::offered()), always the same few, so what it keeps never goes
- * stale when a tool is added or switched off. Each method is written from
- * what compact mode lists and only hands its arguments to
- * SomcpPsMcpServer::call(). The file is an output, like the XLF catalogues:
- * never edited by hand, written again when one of these tools changes, and
- * checked by the CI.
+ * That server only knows a tool or a guide by a method it finds in a module's
+ * src/ folder, with its name, description and schema or arguments written in
+ * attributes and doc comments, and keeps what it found. It is given the tools
+ * of compact mode, whatever the shop's setting: the pinned tools, the search
+ * and the two runners (SomcpCompact::offered()), always the same few, so what
+ * it keeps never goes stale when a tool is added or switched off; and this
+ * module's own guides, those of prompts/. Each method only hands its
+ * arguments to SomcpPsMcpServer::call() or prompt(). The files are outputs,
+ * like the XLF catalogues: never edited by hand, written again when one of
+ * these tools or a guide changes, and checked by the CI.
  *
- * The tools are read from the module installed in a shop, so the shop must
- * run the code of this checkout. Their texts are taken in English, the
- * language of their source.
+ * The tools and guides are read from the module installed in a shop, so the
+ * shop must run the code of this checkout. Their texts are taken in English,
+ * the language of their source.
  *
  * Usage: php dev/ps-mcp-server.php <prestashop root> [--check]
- * Without --check, writes the file. With it, writes nothing and exits 1 when
- * the file differs from what compact mode lists.
+ * Without --check, writes the files. With it, writes nothing and exits 1 when
+ * a file differs from what compact mode and prompts/ hold.
  */
 
 $psRoot = realpath($argv[1] ?? '');
@@ -47,7 +48,7 @@ if ($psRoot === false || !is_file($psRoot . '/config/config.inc.php')) {
     exit(2);
 }
 $check = in_array('--check', $argv, true);
-$file = dirname(__DIR__) . '/src/PsMcpServer/CompactTools.php';
+$folder = dirname(__DIR__) . '/src/PsMcpServer/';
 
 require __DIR__ . '/shop-tests/boot.php';
 
@@ -104,10 +105,38 @@ function somcpExport($value, string $indent): string
     throw new RuntimeException('A schema holds a ' . get_debug_type($value) . ', which an attribute cannot.');
 }
 
-/** The method of a tool: somcp_run_read_tool is runReadTool. */
-function somcpMethod(string $tool): string
+/** The method of a tool or a guide: somcp_run_read_tool is runReadTool, somcp-order-lookup orderLookup. */
+function somcpMethod(string $name): string
 {
-    return lcfirst(str_replace(' ', '', ucwords(str_replace('_', ' ', substr($tool, strlen('somcp_'))))));
+    return lcfirst(str_replace(' ', '', ucwords(str_replace(['_', '-'], ' ', substr($name, strlen('somcp_'))))));
+}
+
+/** A text as a line of a doc comment, which it must not close. */
+function somcpDocLine(string $text): string
+{
+    $text = trim((string) preg_replace('/\s+/', ' ', $text));
+    if (strpos($text, '*/') !== false) {
+        throw new RuntimeException('A doc comment cannot hold */: ' . $text);
+    }
+
+    return $text;
+}
+
+/** The file of a class of src/PsMcpServer/, from its comment and its methods. */
+function somcpClass(string $class, string $use, string $comment, array $methods): string
+{
+    return (string) preg_replace('/^(.*?\*\/\n).*$/s', '$1', (string) file_get_contents(__FILE__))
+        . "declare(strict_types=1);\n\n"
+        . "namespace Novalo\\Somcp\\PsMcpServer;\n\n"
+        . $use . "\n"
+        . "if (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+        . "/*\n"
+        . $comment
+        . " */\n"
+        . 'final class ' . $class . " extends Tools\n"
+        . "{\n"
+        . implode("\n", $methods)
+        . "}\n";
 }
 
 $methods = [];
@@ -164,32 +193,99 @@ foreach (SomcpCompact::offered() as $described) {
         . "    }\n";
 }
 
-$source = (string) preg_replace('/^(.*?\*\/\n).*$/s', '$1', (string) file_get_contents(__FILE__))
-    . "declare(strict_types=1);\n\n"
-    . "namespace Novalo\\Somcp\\PsMcpServer;\n\n"
-    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpSchema;\n"
-    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n"
-    . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations;\n\n"
-    . "if (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
-    . "/*\n"
-    . " * The tools of compact mode, for the official MCP server (see Tools).\n"
-    . " *\n"
-    . " * Written by dev/ps-mcp-server.php from what compact mode lists: never\n"
-    . " * edited by hand, written again when one of these tools changes.\n"
-    . " */\n"
-    . "final class CompactTools extends Tools\n"
-    . "{\n"
-    . implode("\n", $methods)
-    . "}\n";
+$files = [];
+$files['CompactTools.php'] = somcpClass(
+    'CompactTools',
+    "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpSchema;\n"
+        . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n"
+        . "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations;\n",
+    " * The tools of compact mode, for the official MCP server (see Tools).\n"
+        . " *\n"
+        . " * Written by dev/ps-mcp-server.php from what compact mode lists: never\n"
+        . " * edited by hand, written again when one of these tools changes.\n",
+    $methods
+);
+
+// This module's own guides, those of prompts/: another module's guide is
+// that module's to declare.
+$guides = [];
+foreach (SomcpPromptRegistry::getInstance()->all() as $name => $prompt) {
+    if (!is_file(dirname(__DIR__) . '/prompts/' . $name . '/prompt.json')) {
+        continue;
+    }
+    $described = $prompt->describe();
+    $arguments = is_array($described['arguments'] ?? null) ? $described['arguments'] : [];
+    // That server reads a required argument from a parameter without a
+    // default, which PHP wants before the others.
+    usort($arguments, static function (array $a, array $b): int {
+        return (int) $b['required'] <=> (int) $a['required'];
+    });
+
+    $doc = [];
+    $parameters = [];
+    $passed = [];
+    foreach ($arguments as $argument) {
+        $property = (string) $argument['name'];
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $property) || $property === 'this') {
+            fwrite(STDERR, $name . ': the argument ' . $property . " cannot be a PHP parameter.\n");
+            exit(2);
+        }
+        // Its description is what that server reads from the doc comment.
+        $doc[] = '     * @param string' . ($argument['required'] ? '' : '|null') . ' $' . $property . ' ' . somcpDocLine((string) $argument['description']);
+        $parameters[] = ($argument['required'] ? 'string $' : '?string $') . $property . ($argument['required'] ? '' : ' = null');
+        $passed[] = '            ' . var_export($property, true) . ' => $' . $property . ",\n";
+    }
+
+    $method = somcpMethod((string) $name);
+    if (!preg_match('/^[a-z][A-Za-z0-9]*$/', $method) || in_array(strtolower($method), ['call', 'prompt', 'boot'], true)) {
+        fwrite(STDERR, $name . ' cannot be the name of a method.' . "\n");
+        exit(2);
+    }
+
+    $guides[] = ($doc === [] ? '' : "    /**\n" . implode("\n", $doc) . "\n     */\n")
+        . '    #[PsMcpPrompt(' . "\n"
+        // That server puts the module's name in front: somcp-order-lookup
+        // there, as on this module's endpoint.
+        . '        name: ' . var_export(substr((string) $name, strlen('somcp-')), true) . ",\n"
+        . '        title: ' . var_export(html_entity_decode((string) $described['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
+        . '        description: ' . var_export(html_entity_decode((string) $described['description'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
+        . "        meta: ['category' => 'somcp']\n"
+        . '    )]' . "\n"
+        . '    public function ' . $method . '(' . implode(', ', $parameters) . '): array' . "\n"
+        . "    {\n"
+        . '        return $this->prompt(' . var_export((string) $name, true) . ', '
+        . ($passed === [] ? '[]' : "[\n" . implode('', $passed) . '        ]') . ");\n"
+        . "    }\n";
+}
+
+$files['Prompts.php'] = somcpClass(
+    'Prompts',
+    "use PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpPrompt;\n",
+    " * This module's prompts, for the official MCP server (see Tools).\n"
+        . " *\n"
+        . " * Written by dev/ps-mcp-server.php from prompts/: never edited by hand,\n"
+        . " * written again when a prompt is added or its title, description or\n"
+        . " * arguments change.\n",
+    $guides
+);
 
 if ($check) {
-    if (!is_file($file) || (string) file_get_contents($file) !== $source) {
-        echo '::error title=Tools for the official MCP server::src/PsMcpServer/CompactTools.php ', is_file($file) ? 'differs from what compact mode lists' : 'is missing', ': run php dev/ps-mcp-server.php <shop> and commit what it writes', "\n";
+    $stale = false;
+    foreach ($files as $name => $source) {
+        $path = $folder . $name;
+        if (!is_file($path) || (string) file_get_contents($path) !== $source) {
+            echo '::error title=Tools for the official MCP server::src/PsMcpServer/', $name, ' ', is_file($path) ? 'differs from what compact mode and prompts/ hold' : 'is missing', ': run php dev/ps-mcp-server.php <shop> and commit what it writes', "\n";
+            $stale = true;
+        }
+    }
+    if ($stale) {
         exit(1);
     }
-    echo 'The official MCP server reads the ' . count($methods) . " tools of compact mode, up to date.\n";
+    echo 'The official MCP server reads the ' . count($methods) . ' tools of compact mode and the ' . count($guides) . " prompts, up to date.\n";
     exit(0);
 }
 
-file_put_contents($file, $source);
-echo 'Wrote ' . count($methods) . " tools in src/PsMcpServer/CompactTools.php.\n";
+foreach ($files as $name => $source) {
+    file_put_contents($folder . $name, $source);
+}
+echo 'Wrote ' . count($methods) . ' tools in src/PsMcpServer/CompactTools.php and ' . count($guides) . " prompts in src/PsMcpServer/Prompts.php.\n";

@@ -442,6 +442,60 @@ try {
     Tools::deleteDirectory($attrDir);
 }
 
+// The prompts as PrestaShop's MCP server runs them: each method of
+// src/PsMcpServer/Prompts.php, run as the account chosen for that server,
+// answers with the prompt of this module's endpoint, the tools named there
+// first. Switched off for connected assistants, or with no account chosen, it
+// is refused. Without that server, the refusal is a RuntimeException.
+$accountBefore = SomcpConfig::get(SomcpConfig::PS_MCP_EMPLOYEE);
+$promptsOffBefore = SomcpConfig::get(SomcpConfig::PROMPTS_OFF);
+try {
+    Somcp::dependencies();
+    $officialPrompts = new Novalo\Somcp\PsMcpServer\Prompts();
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    $promptMethods = array_filter((new ReflectionClass($officialPrompts))->getMethods(ReflectionMethod::IS_PUBLIC), static function (ReflectionMethod $method): bool {
+        return $method->getDeclaringClass()->getName() === Novalo\Somcp\PsMcpServer\Prompts::class;
+    });
+    $ownPrompts = glob(_PS_MODULE_DIR_ . 'somcp/prompts/*/prompt.json') ?: [];
+    if (count($promptMethods) !== count($ownPrompts)) {
+        $failures[] = 'official prompts: ' . count($promptMethods) . ' methods for ' . count($ownPrompts) . ' prompts';
+    }
+    $promptsOk = true;
+    foreach ($promptMethods as $method) {
+        ++$calls;
+        $messages = $method->invoke($officialPrompts);
+        if (!is_array($messages) || ($messages[0]['role'] ?? null) !== 'user' || !is_string($messages[0]['content'] ?? null)
+            || strpos($messages[0]['content'], 'somcp-' . SomcpCompact::SEARCH_TOOL) === false) {
+            $failures[] = 'official prompts: ' . $method->getName() . ' answered ' . Tools::substr((string) json_encode($messages), 0, 300);
+            $promptsOk = false;
+        }
+    }
+    $lookup = $officialPrompts->orderLookup('XKBKNABJK');
+    if (strpos($lookup[0]['content'], "- order: XKBKNABJK\n") === false) {
+        $failures[] = 'official prompts: the order given to orderLookup() is not in its answer';
+        $promptsOk = false;
+    }
+    foreach ([[SomcpConfig::PROMPTS_OFF, 'somcp-order-lookup', 'switched off'], [SomcpConfig::PS_MCP_EMPLOYEE, '0', 'with no account']] as [$key, $value, $case]) {
+        SomcpConfig::set($key, $value);
+        try {
+            $officialPrompts->orderLookup();
+            $failures[] = 'official prompts: answered ' . $case;
+            $promptsOk = false;
+        } catch (RuntimeException $e) {
+        }
+        SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
+        SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $employee->id);
+    }
+    if ($promptsOk) {
+        printf("  %-6s %s\n", 'ok', 'prompts for PrestaShop\'s MCP server (' . count($promptMethods) . ', refused switched off or with no account)');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'official prompts: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    SomcpConfig::set(SomcpConfig::PS_MCP_EMPLOYEE, (string) $accountBefore);
+    SomcpConfig::set(SomcpConfig::PROMPTS_OFF, (string) $promptsOffBefore);
+}
+
 // A product changed by its tags alone, then searched for: the index holds
 // the tags, categories, features and combinations as well as the texts, and
 // the scenarios only read the tool's answer, never the index. The tag is new,

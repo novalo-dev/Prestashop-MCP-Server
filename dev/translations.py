@@ -2808,22 +2808,24 @@ T = {
  "Remplissez les champs dont ce prompt a besoin.",
  "Rellene los campos que necesita este prompt.",
  "Füllen Sie die Felder aus, die dieser Prompt braucht."),
+"%name% for PrestaShop": ("%name% pour PrestaShop", "%name% para PrestaShop", "%name% für PrestaShop"),
+"Menu": ("Menu", "Menú", "Menü"),
 "Account for PrestaShop's MCP server": (
  "Compte pour le serveur MCP de PrestaShop",
  "Cuenta para el servidor MCP de PrestaShop",
  "Konto für den MCP-Server von PrestaShop"),
-"The MCP server module of PrestaShop (ps_mcp_server) offers the tools of this module too, through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.": (
- "Le module serveur MCP de PrestaShop (ps_mcp_server) propose aussi les outils de ce module, en mode compact. Ils y agissent avec les droits du back-office de ce compte, et les interrupteurs des assistants connectés s'appliquent.",
- "El módulo servidor MCP de PrestaShop (ps_mcp_server) también ofrece las herramientas de este módulo, en modo compacto. Actúan allí con los permisos del back office de esta cuenta, y se aplican los interruptores de los asistentes conectados.",
- "Das MCP-Server-Modul von PrestaShop (ps_mcp_server) bietet die Werkzeuge dieses Moduls ebenfalls an, im kompakten Modus. Sie handeln dort mit den Back-Office-Rechten dieses Kontos, und die Schalter der verbundenen Assistenten gelten."),
-"None: the tools are refused there": (
- "Aucun : les outils y sont refusés",
- "Ninguna: las herramientas se rechazan allí",
- "Keines: Die Werkzeuge werden dort abgelehnt"),
-"The account chosen is no longer active: the tools are refused there until another one is chosen.": (
- "Le compte choisi n'est plus actif : les outils y sont refusés tant qu'un autre n'est pas choisi.",
- "La cuenta elegida ya no está activa: las herramientas se rechazan allí hasta que se elija otra.",
- "Das gewählte Konto ist nicht mehr aktiv: Die Werkzeuge werden dort abgelehnt, bis ein anderes gewählt wird."),
+"The MCP server module of PrestaShop (ps_mcp_server) offers the tools and prompts of this module too, the tools through compact mode. They act there with the back office rights of this account, and the switches of connected assistants apply.": (
+ "Le module serveur MCP de PrestaShop (ps_mcp_server) propose aussi les outils et les prompts de ce module, les outils en mode compact. Ils y agissent avec les droits du back-office de ce compte, et les interrupteurs des assistants connectés s'appliquent.",
+ "El módulo servidor MCP de PrestaShop (ps_mcp_server) también ofrece las herramientas y los prompts de este módulo, las herramientas en modo compacto. Actúan allí con los permisos del back office de esta cuenta, y se aplican los interruptores de los asistentes conectados.",
+ "Das MCP-Server-Modul von PrestaShop (ps_mcp_server) bietet die Werkzeuge und Prompts dieses Moduls ebenfalls an, die Werkzeuge im kompakten Modus. Sie handeln dort mit den Back-Office-Rechten dieses Kontos, und die Schalter der verbundenen Assistenten gelten."),
+"None: the tools and prompts are refused there": (
+ "Aucun : les outils et les prompts y sont refusés",
+ "Ninguna: las herramientas y los prompts se rechazan allí",
+ "Keines: Die Werkzeuge und Prompts werden dort abgelehnt"),
+"The account chosen is no longer active: the tools and prompts are refused there until another one is chosen.": (
+ "Le compte choisi n'est plus actif : les outils et les prompts y sont refusés tant qu'un autre n'est pas choisi.",
+ "La cuenta elegida ya no está activa: las herramientas y los prompts se rechazan allí hasta que se elija otra.",
+ "Das gewählte Konto ist nicht mehr aktiv: Die Werkzeuge und Prompts werden dort abgelehnt, bis ein anderes gewählt wird."),
 "This account is not an active employee: the account for PrestaShop's MCP server was not changed.": (
  "Ce compte n'est pas un employé actif : le compte pour le serveur MCP de PrestaShop n'a pas été changé.",
  "Esta cuenta no es un empleado activo: la cuenta para el servidor MCP de PrestaShop no se ha cambiado.",

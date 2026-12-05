@@ -245,17 +245,11 @@ class SomcpCompact
     public static function promptBlock(SomcpPrompt $prompt): string
     {
         Somcp::dependencies();
-        $block = self::mode()->guideHeader($prompt->getTools(), self::shopTools());
 
-        // The library leaves the pinned tools out, since they are in the
-        // assistant's list; said here, so a guide that sends a file is not
-        // read as asking for it through a runner.
-        $direct = array_values(array_intersect(self::PINNED, $prompt->getTools()));
-        if ($block !== '' && $direct !== []) {
-            $block = rtrim($block, "\n") . "\n- directly, as they are in your list: " . implode(', ', $direct) . "\n\n";
-        }
-
-        return $block;
+        // The library names the pinned tools the guide uses on a line of
+        // their own, so a guide that sends a file is not read as asking for
+        // it through a runner.
+        return self::mode()->guideHeader($prompt->getTools(), self::shopTools());
     }
 
     /**

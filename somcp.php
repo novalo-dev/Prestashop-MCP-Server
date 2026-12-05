@@ -330,9 +330,9 @@ class Somcp extends Module
 
     /**
      * Whether the official MCP server of PrestaShop (ps_mcp_server) reads the
-     * tools of this module: the methods of src/PsMcpServer/, which run each
-     * tool through SomcpPsMcpServer, with the rights of the employee its user
-     * is. This module never reads its own: SomcpPsMcpTools leaves it out.
+     * tools of this module: the six of compact mode in src/PsMcpServer/,
+     * which run through SomcpPsMcpServer as the account chosen in the
+     * settings. This module never reads its own: SomcpPsMcpTools leaves it out.
      *
      * @return bool
      */

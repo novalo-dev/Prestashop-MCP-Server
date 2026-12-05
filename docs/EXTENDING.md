@@ -20,7 +20,11 @@ folder with the `#[PsMcpTool]` or `#[PsMcpPrompt]` PHP attribute has nothing to
 add: somcp reads those declarations and publishes them, on PrestaShop 8 as on 9
 (`SomcpPsMcpTools`). It reads them as PrestaShop's own MCP server does:
 `isMcpCompliant()` may come from a parent class or a trait, inherited and
-static methods count, and `index.php` and files over 500 KB are not read. An attribute does everything the hooks below do. What it
+static methods count, and `index.php` and files over 500 KB are not read. The
+shop is only searched for such modules when the merchant clicks **Find
+compatible modules** under the list of tools (`SomcpPsMcpTools::discover()`),
+so tell your users to click it after installing or updating your module. An
+attribute does everything the hooks below do. What it
 has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
 the hook sections apply as written.
 

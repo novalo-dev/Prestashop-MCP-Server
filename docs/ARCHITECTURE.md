@@ -180,7 +180,11 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `tools/`, then fires `actionSomcpRegisterTools` module by module so each name
   can be prefixed with the module that brought it, then reads the tools the
   modules answering `isMcpCompliant()` declare with the `#[PsMcpTool]` PHP
-  attribute, as the official server reads them: the method possibly
+  attribute. Only the modules found by the last search are read: the shop is
+  searched when the merchant clicks Find compatible modules
+  (`SomcpPsMcpTools::discover()`, its result in the global configuration
+  `SOMCP_ATTRIBUTE_MODULES`), never on a request. Those are read as the
+  official server reads them: the method possibly
   inherited or from a trait, inherited and static methods, `index.php` and
   files over 500 KB left out (`SomcpPsMcpTools`; `classes/compat/` holds the
   classes such a declaration builds, so it reads on any shop). A module's

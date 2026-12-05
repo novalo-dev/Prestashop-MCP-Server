@@ -43,9 +43,10 @@ In the back office the module is called **O'So MCP Server**.
 **Tools and prompts declared with PHP attributes.** O'So MCP Server now reads
 the tools and prompts a module declares with the `#[PsMcpTool]` and
 `#[PsMcpPrompt]` PHP attributes, on PrestaShop 8 as on 9, with no change to the
-module. They keep the rights, switches and consent of every other tool, and do
-all the hook does: files in and out, titles in the merchant's language, the
-shop and employee of the call. [Tools of other modules](#tools-of-other-modules).
+module, once **Find compatible modules** has found it. They keep the rights,
+switches and consent of every other tool, and do all the hook does: files in
+and out, titles in the merchant's language, the shop and employee of the call.
+[Tools of other modules](#tools-of-other-modules).
 
 **Compatible with PrestaShop's MCP server.** With the official MCP server of
 PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
@@ -221,7 +222,10 @@ checks as the others.
 
 - **Through the hook** of O'So MCP Server.
 - **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
-  PrestaShop's own MCP server reads them, and published as they are.
+  PrestaShop's own MCP server reads them, and published as they are, once
+  **Find compatible modules** (under the list of tools) has found the module.
+  The shop is never searched on its own: search again after installing or
+  updating such a module.
 
 Both follow the same rules ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
 needs the right the module names for it, such as **Orders › edit**; when it

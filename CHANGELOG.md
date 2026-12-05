@@ -45,7 +45,10 @@ IP address: PrestaShop never empties those logs. Off by default.
 **Tools and prompts declared with PHP attributes.** A module that declares its
 tools with the `#[PsMcpTool]` PHP attribute, or its prompts with
 `#[PsMcpPrompt]`, now publishes them here, without changing a line: on
-PrestaShop 8 as on 9. They carry the module's name like the others and have
+PrestaShop 8 as on 9. The shop is searched for such modules only when you
+click Find compatible modules under the list of tools on the Tools and prompts
+page, which then names them: a module installed or updated later shows after
+a new search, and none reaches your assistants before you have seen it. They carry the module's name like the others and have
 their switch in the settings, and follow the same rules as what a module
 publishes through the hook: the permission and the back office right the
 module names for each, or, when it names none, the groups Module tools - read

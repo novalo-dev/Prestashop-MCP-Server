@@ -447,6 +447,7 @@ class Somcp extends Module
         SomcpUpdate::purge();
         SomcpContributors::purge();
         SomcpOtherModules::purge();
+        SomcpPsMcpTools::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
 
@@ -914,6 +915,15 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        if (Tools::isSubmit('submitSomcpDiscover')) {
+            $found = SomcpPsMcpTools::discover();
+            if ($found === []) {
+                $this->flash($this->trans('No compatible module found.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('Compatible modules found: %modules%.', ['%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $found))], 'Modules.Somcp.Admin'));
+            }
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpUpdateSwitch')) {
             SomcpUpdate::setOn(Tools::getValue(SomcpUpdate::CHECK) === '1');
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -1051,6 +1061,7 @@ class Somcp extends Module
             'somcp_update_checked' => $update['checked'] > 0
                 ? date((string) $this->context->language->date_format_full, $update['checked'])
                 : '',
+            'somcp_compatible' => $this->compatibleModules(),
             'somcp_settings' => $this->currentSettings(),
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
@@ -1516,6 +1527,25 @@ class Somcp extends Module
         $title = $module instanceof Module ? trim((string) $module->displayName) : '';
 
         return $title !== '' ? $title : $folder;
+    }
+
+    /**
+     * What the last search of Find compatible modules found, for the Tools and
+     * prompts page.
+     *
+     * @return array{searched: string, modules: string}|null null before the first search, modules empty when it found none
+     */
+    private function compatibleModules(): ?array
+    {
+        $found = SomcpPsMcpTools::found();
+        if ($found === null) {
+            return null;
+        }
+
+        return [
+            'searched' => date((string) $this->context->language->date_format_full, $found['at']),
+            'modules' => implode(', ', array_map([self::class, 'moduleTitle'], $found['modules'])),
+        ];
     }
 
     /**

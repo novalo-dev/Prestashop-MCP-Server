@@ -3577,6 +3577,41 @@
       <source>Menu</source>
       <target>Menú</target>
     </trans-unit>
+    <!-- Find compatible modules -->
+    <trans-unit id="abdcc57ad995f11afb0f05b7d30d0c1d" resname="Find compatible modules">
+      <source>Find compatible modules</source>
+      <target>Buscar módulos compatibles</target>
+    </trans-unit>
+    <!-- Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module. -->
+    <trans-unit id="17ad307aeea14b995fc2aa070467206e" resname="Other modules can declare tools and prompts for PrestaShop&#x27;s MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.">
+      <source>Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.</source>
+      <target>Otros módulos pueden declarar herramientas y prompts para el servidor MCP de PrestaShop con atributos PHP. También se ofrecen aquí, una vez que los haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.</target>
+    </trans-unit>
+    <!-- No search yet. -->
+    <trans-unit id="85fd99df351fa07ab3af6c2129246725" resname="No search yet.">
+      <source>No search yet.</source>
+      <target>Todavía no se ha buscado.</target>
+    </trans-unit>
+    <!-- Compatible modules: %modules%. Last search: %date%. -->
+    <trans-unit id="4b4845c3510bced325ec290dfc6cef25" resname="Compatible modules: %modules%. Last search: %date%.">
+      <source>Compatible modules: %modules%. Last search: %date%.</source>
+      <target>Módulos compatibles: %modules%. Última búsqueda: %date%.</target>
+    </trans-unit>
+    <!-- No compatible module. Last search: %date%. -->
+    <trans-unit id="8b15ba904f88f851ade10852495142c4" resname="No compatible module. Last search: %date%.">
+      <source>No compatible module. Last search: %date%.</source>
+      <target>Ningún módulo compatible. Última búsqueda: %date%.</target>
+    </trans-unit>
+    <!-- No compatible module found. -->
+    <trans-unit id="c6c27afd407774d6d8f5f24bafba405b" resname="No compatible module found.">
+      <source>No compatible module found.</source>
+      <target>No se ha encontrado ningún módulo compatible.</target>
+    </trans-unit>
+    <!-- Compatible modules found: %modules%. -->
+    <trans-unit id="b6c697a32c6365c6b9004024c4a618b8" resname="Compatible modules found: %modules%.">
+      <source>Compatible modules found: %modules%.</source>
+      <target>Módulos compatibles encontrados: %modules%.</target>
+    </trans-unit>
     <!-- Account for PrestaShop's MCP server -->
     <trans-unit id="05102b8944a702636fb8f6e038524f5e" resname="Account for PrestaShop&#x27;s MCP server">
       <source>Account for PrestaShop's MCP server</source>

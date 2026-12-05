@@ -81,6 +81,8 @@ Leave the other settings as they are.
 
 Tools of other modules carry the module's name under **Published by**. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
 
+A module that declares its tools and prompts for PrestaShop's own MCP server, with PHP attributes, is only listed once you have searched for it: click **Find compatible modules** under the list of tools. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module.
+
 ### Compact mode {#compact}
 
 ![Tools and prompts > Settings > Compact list of tools](images/06-compact.png)

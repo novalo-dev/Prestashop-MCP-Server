@@ -2810,6 +2810,22 @@ T = {
  "Füllen Sie die Felder aus, die dieser Prompt braucht."),
 "%name% for PrestaShop": ("%name% pour PrestaShop", "%name% para PrestaShop", "%name% für PrestaShop"),
 "Menu": ("Menu", "Menú", "Menü"),
+"Find compatible modules": ("Trouver les modules compatibles", "Buscar módulos compatibles", "Kompatible Module suchen"),
+"Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.": (
+ "D'autres modules peuvent déclarer des outils et des prompts pour le serveur MCP de PrestaShop avec des attributs PHP. Ils sont aussi proposés ici, une fois que vous les avez recherchés : relancez la recherche après avoir installé ou mis à jour un tel module.",
+ "Otros módulos pueden declarar herramientas y prompts para el servidor MCP de PrestaShop con atributos PHP. También se ofrecen aquí, una vez que los haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.",
+ "Andere Module können Werkzeuge und Prompts für den MCP-Server von PrestaShop mit PHP-Attributen deklarieren. Sie werden auch hier angeboten, sobald Sie danach gesucht haben: Suchen Sie erneut, nachdem Sie ein solches Modul installiert oder aktualisiert haben."),
+"No search yet.": ("Aucune recherche pour l'instant.", "Todavía no se ha buscado.", "Noch nicht gesucht."),
+"Compatible modules: %modules%. Last search: %date%.": (
+ "Modules compatibles : %modules%. Dernière recherche : %date%.",
+ "Módulos compatibles: %modules%. Última búsqueda: %date%.",
+ "Kompatible Module: %modules%. Letzte Suche: %date%."),
+"No compatible module. Last search: %date%.": (
+ "Aucun module compatible. Dernière recherche : %date%.",
+ "Ningún módulo compatible. Última búsqueda: %date%.",
+ "Kein kompatibles Modul. Letzte Suche: %date%."),
+"No compatible module found.": ("Aucun module compatible trouvé.", "No se ha encontrado ningún módulo compatible.", "Kein kompatibles Modul gefunden."),
+"Compatible modules found: %modules%.": ("Modules compatibles trouvés : %modules%.", "Módulos compatibles encontrados: %modules%.", "Kompatible Module gefunden: %modules%."),
 "Account for PrestaShop's MCP server": (
  "Compte pour le serveur MCP de PrestaShop",
  "Cuenta para el servidor MCP de PrestaShop",

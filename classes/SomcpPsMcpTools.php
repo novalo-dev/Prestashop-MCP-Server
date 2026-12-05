@@ -21,8 +21,10 @@ declare(strict_types=1);
  * attributes.
  *
  * A module that answers isMcpCompliant() marks methods of its src/ folder with
- * #[PsMcpTool] or #[PsMcpPrompt]. This class reads those declarations, so they
- * reach an assistant through this server without the module changing a line.
+ * #[PsMcpTool] or #[PsMcpPrompt]. This class reads those declarations, of the
+ * modules the merchant found with Find compatible modules (discover()), so
+ * they reach an assistant through this server without the module changing a
+ * line.
  * The attribute classes are those of ps_mcp_server, which the shop need not
  * have: compat/ stands in for the ones a declaration builds.
  *
@@ -126,6 +128,9 @@ class SomcpPsMcpTools
     /** @var int Bytes: the official server reads no bigger file of src/. */
     private const LARGEST = 512000;
 
+    /** @var string What the last search for these modules found, as JSON (discover()). */
+    public const FOUND = 'SOMCP_ATTRIBUTE_MODULES';
+
     /** @var bool */
     private static $prepared = false;
 
@@ -137,7 +142,8 @@ class SomcpPsMcpTools
     private static $declared = [];
 
     /**
-     * The active modules of this shop that declare tools that way.
+     * The modules found by the last search (discover()) that this shop runs
+     * and that still answer isMcpCompliant().
      *
      * A module subscribed to this server's hooks is left out: it says there
      * what it publishes here, and its attributes are for other servers. A
@@ -145,29 +151,63 @@ class SomcpPsMcpTools
      * such as its own file uploads, which this server's deposit replaces,
      * without either set leaking into the other.
      *
+     * @return array<int, Module>
+     */
+    public static function modules(): array
+    {
+        $found = self::found();
+        if ($found === null || $found['modules'] === []) {
+            return [];
+        }
+
+        $idShop = (int) Somcp::legacyContext()->shop->id;
+        $rows = Db::getInstance()->executeS(
+            'SELECT m.`name` FROM `' . _DB_PREFIX_ . 'module` m'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'module_shop` ms ON ms.`id_module` = m.`id_module`'
+            . ' WHERE m.`active` = 1 AND ms.`id_shop` = ' . $idShop
+            . " AND m.`name` IN ('" . implode("', '", array_map('pSQL', $found['modules'])) . "')"
+            . ' AND NOT ' . self::hooked('ms.`id_shop`')
+            . ' ORDER BY m.`name`'
+        );
+
+        $modules = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $module = Module::getInstanceByName((string) $row['name']);
+            if ($module instanceof Module && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant()) {
+                $modules[] = $module;
+            }
+        }
+
+        return $modules;
+    }
+
+    /**
+     * Searches the shop for the modules that declare tools that way, and
+     * keeps their names for modules().
+     *
+     * Only when the merchant asks, with Find compatible modules: a module
+     * that starts declaring tools does not reach the assistants before the
+     * merchant has seen it, and no request pays for reading every module of
+     * the shop. A module installed or updated since is seen at the next
+     * search; one disabled or removed is left out at once by modules().
+     *
      * The module is asked as the official server asks it, the method possibly
      * taken from a parent class or a trait. Its main file is read first:
      * building every module of a shop to ask each the question would cost far
      * more than the answer, so only one whose class can have the method is
      * built.
      *
-     * @return array<int, Module>
+     * @return array<int, string> the names of the modules found
      */
-    public static function modules(): array
+    public static function discover(): array
     {
-        $idShop = (int) Somcp::legacyContext()->shop->id;
         $rows = Db::getInstance()->executeS(
             'SELECT m.`name` FROM `' . _DB_PREFIX_ . 'module` m'
-            . ' INNER JOIN `' . _DB_PREFIX_ . 'module_shop` ms ON ms.`id_module` = m.`id_module`'
-            . ' WHERE m.`active` = 1 AND ms.`id_shop` = ' . $idShop
-            . ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'hook_module` hm'
-            . ' INNER JOIN `' . _DB_PREFIX_ . 'hook` h ON h.`id_hook` = hm.`id_hook`'
-            . ' WHERE hm.`id_module` = m.`id_module` AND hm.`id_shop` = ' . $idShop
-            . " AND h.`name` IN ('" . pSQL(SomcpToolRegistry::HOOK_REGISTER) . "', '" . pSQL(SomcpPromptRegistry::HOOK_REGISTER) . "'))"
+            . ' WHERE m.`active` = 1 AND NOT ' . self::hooked('')
             . ' ORDER BY m.`name`'
         );
 
-        $modules = [];
+        $names = [];
         foreach (is_array($rows) ? $rows : [] as $row) {
             $name = (string) $row['name'];
             $main = _PS_MODULE_DIR_ . $name . '/' . $name . '.php';
@@ -177,11 +217,59 @@ class SomcpPsMcpTools
 
             $module = Module::getInstanceByName($name);
             if ($module instanceof Module && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant()) {
-                $modules[] = $module;
+                $names[] = $name;
             }
         }
 
-        return $modules;
+        Configuration::updateGlobalValue(self::FOUND, (string) json_encode(['modules' => $names, 'at' => time()]));
+
+        return $names;
+    }
+
+    /**
+     * What the last search found, and when.
+     *
+     * @return array{modules: array<int, string>, at: int}|null null before the first search
+     */
+    public static function found(): ?array
+    {
+        $decoded = json_decode((string) Configuration::getGlobalValue(self::FOUND), true);
+        if (!is_array($decoded) || !isset($decoded['at'])) {
+            return null;
+        }
+
+        // Checked on the way out: the configuration table is not a place
+        // this module alone writes to, and the names go into a query.
+        $names = [];
+        foreach (is_array($decoded['modules'] ?? null) ? $decoded['modules'] : [] as $name) {
+            if (is_string($name) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $name)) {
+                $names[] = $name;
+            }
+        }
+
+        return ['modules' => $names, 'at' => (int) $decoded['at']];
+    }
+
+    /**
+     * Removes what the module stored, on uninstall.
+     */
+    public static function purge(): void
+    {
+        Configuration::deleteByName(self::FOUND);
+    }
+
+    /**
+     * The condition that a module of m is subscribed to this server's hooks,
+     * on the shop of $shop, or on any shop when it is empty.
+     *
+     * @param string $shop a column holding the id of the shop, or ''
+     */
+    private static function hooked(string $shop): string
+    {
+        return '(EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'hook_module` hm'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'hook` h ON h.`id_hook` = hm.`id_hook`'
+            . ' WHERE hm.`id_module` = m.`id_module`' . ($shop !== '' ? ' AND hm.`id_shop` = ' . $shop : '')
+            . " AND h.`name` IN ('" . pSQL(SomcpToolRegistry::HOOK_REGISTER) . "', '" . pSQL(SomcpPromptRegistry::HOOK_REGISTER) . "')))";
     }
 
     /**

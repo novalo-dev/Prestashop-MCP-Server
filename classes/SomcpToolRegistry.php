@@ -655,8 +655,9 @@ class SomcpToolRegistry
 
     /**
      * Reads the tools modules declare with the #[PsMcpTool] PHP attribute
-     * (SomcpPsMcpTools), after the hook. A module subscribed to the hook is
-     * not read here at all (SomcpPsMcpTools::modules()). A declaration naming
+     * (SomcpPsMcpTools), after the hook: those the last search of Find
+     * compatible modules found. A module subscribed to the hook is not read
+     * here at all (SomcpPsMcpTools::modules()). A declaration naming
      * no scope gets one in register(), as a hook's tool does.
      */
     private function collectFromAttributes(): void

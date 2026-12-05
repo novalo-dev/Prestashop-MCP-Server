@@ -366,8 +366,10 @@ if ($upgradeTool !== null) {
 // isMcpCompliant() taken from a parent class, a method declared on an abstract
 // class and one on a class another extends, a static method, and index.php
 // left unread. The module is installed by another process, so its class is
-// first declared here by the reading itself (see test-module.php).
+// first declared here by the reading itself (see test-module.php). It is only
+// read once Find compatible modules has searched for it.
 $attrName = 'somcptestattr';
+$foundBefore = Configuration::getGlobalValue(SomcpPsMcpTools::FOUND);
 $attrDir = _PS_MODULE_DIR_ . $attrName . '/';
 $attrTool = static function (string $class, string $body, string $extends = ''): string {
     return "<?php\nnamespace SomcpTestAttr;\n\nuse PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n\n"
@@ -405,10 +407,20 @@ try {
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
         . ' install ' . $attrName . ' 2>&1', $installLog);
 
+    $attrNames = static function (): array {
+        return array_map(static function (Module $module): string {
+            return (string) $module->name;
+        }, SomcpPsMcpTools::modules());
+    };
+    if (in_array($attrName, $attrNames(), true)) {
+        $failures[] = 'attributes: a module was read before Find compatible modules searched for it';
+    }
     $attrModule = null;
-    foreach (SomcpPsMcpTools::modules() as $candidate) {
-        if ($candidate->name === $attrName) {
-            $attrModule = $candidate;
+    if (in_array($attrName, SomcpPsMcpTools::discover(), true)) {
+        foreach (SomcpPsMcpTools::modules() as $candidate) {
+            if ($candidate->name === $attrName) {
+                $attrModule = $candidate;
+            }
         }
     }
     if ($attrModule === null) {
@@ -431,7 +443,7 @@ try {
                     $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
                 }
             }
-            printf("  %-6s %s\n", 'ok', 'attributes (an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
         }
     }
 } catch (Throwable $e) {
@@ -440,6 +452,11 @@ try {
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
         . ' uninstall ' . $attrName . ' 2>&1');
     Tools::deleteDirectory($attrDir);
+    if (!is_string($foundBefore)) {
+        SomcpPsMcpTools::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpPsMcpTools::FOUND, (string) $foundBefore);
+    }
 }
 
 // The prompts as PrestaShop's MCP server runs them: each method of

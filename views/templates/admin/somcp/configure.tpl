@@ -177,6 +177,9 @@
         </div>
     </div>
 
+    {* Find compatible modules, on the Tools and prompts page: a form of its
+       own, out of the settings form. *}
+    <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" id="somcp-discover" hidden></form>
     <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-settings">
 
         {* Each list in a panel of its own, the full width of the page like the
@@ -279,6 +282,25 @@
                 {else}
                     <p class="text-muted">{l s='No tool is available on this shop.' d='Modules.Somcp.Admin'}</p>
                 {/if}
+                {* The tools other modules declare with PHP attributes are only
+                   listed once the merchant searched for them. The button
+                   posts a form of its own, so the switches above are not sent
+                   with it. *}
+                <div class="somcp-panel-actions">
+                    <span class="text-muted">
+                        {if $somcp_compatible === null}
+                            {l s='No search yet.' d='Modules.Somcp.Admin'}
+                        {elseif $somcp_compatible.modules}
+                            {l s='Compatible modules: %modules%. Last search: %date%.' sprintf=['%modules%' => ($somcp_compatible.modules|escape:'html':'UTF-8'), '%date%' => ($somcp_compatible.searched|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}
+                        {else}
+                            {l s='No compatible module. Last search: %date%.' sprintf=['%date%' => ($somcp_compatible.searched|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}
+                        {/if}
+                    </span>
+                    <button type="submit" form="somcp-discover" name="submitSomcpDiscover" value="1" class="btn btn-default">
+                        <i class="icon-search"></i> {l s='Find compatible modules' d='Modules.Somcp.Admin'}
+                    </button>
+                    <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Other modules can declare tools and prompts for PrestaShop\'s MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.' d='Modules.Somcp.Admin'}</span></span>
+                </div>
             </div>
 
             <div class="panel">

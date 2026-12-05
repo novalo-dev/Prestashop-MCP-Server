@@ -81,13 +81,19 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     color: #db61a2;
 }
 
-/* The update window can list a hundred points: the list scrolls, the title
-   and the buttons stay in view. */
+/* The update window can list a hundred points, and the window of a module
+   its hundred tools: the body scrolls, the title and the buttons stay in
+   view. */
 .somcp .somcp-update-dialog {
     width: 640px;
 }
 
-.somcp .somcp-update-dialog .modal-body {
+.somcp .somcp-list-dialog {
+    width: 960px;
+}
+
+.somcp .somcp-update-dialog .modal-body,
+.somcp .somcp-list-dialog .modal-body {
     max-height: calc(100vh - 220px);
     overflow-y: auto;
 }
@@ -645,12 +651,6 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     padding: 16px 20px;
 }
 
-/* The module the list is kept to. */
-.nv .nv-cards .nv-card.somcp-publisher.is-active {
-    border-color: #25b9d7;
-    box-shadow: 0 0 0 1px #25b9d7;
-}
-
 .somcp .somcp-publisher-head {
     display: flex;
     align-items: center;
@@ -697,26 +697,14 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     text-decoration: underline;
 }
 
-/* The search of a list and All modules beside it, on one line. */
-.somcp .somcp-list-search {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-}
-
 /* The rows of a module switched off on its card keep their own switches,
    dimmed like those of a group switched off. */
 .somcp tr.somcp-module-off [data-somcp-column] {
     opacity: .5;
 }
 
-/* Our other modules, under the cards of the pages: the same grid, a card
-   standing for a product - its logo, its name, what it does and the way to
-   its page on Addons, the buttons level at the foot of every card. The name
-   and the versions of PrestaShop sit beside the logo. Every card is the
-   same size: the name keeps to one line and what it does to three, cut with
-   an ellipsis. */
+/* Our other modules, under the cards of the pages: their title and the line
+   under it. */
 .somcp .somcp-modules-head {
     margin: 10px 0 20px;
 }
@@ -731,92 +719,84 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin: 0;
 }
 
-.somcp .nv-cards .somcp-module {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0;
-}
-
-.somcp .somcp-module-head {
+/* One module a line, in three columns as the module manager lists them: the
+   logo, the name with what it does, the two buttons one above the other,
+   each as wide as the wider. On a phone the buttons go under, side by side. */
+.somcp .somcp-modules {
     display: flex;
-    align-items: center;
+    flex-direction: column;
     gap: 16px;
-    width: 100%;
-    margin-bottom: 16px;
+    margin-bottom: 30px;
 }
 
-.somcp .somcp-module-head img {
-    flex: 0 0 56px;
+.somcp .somcp-module {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 20px 24px;
+    border: 1px solid #d3d8db;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.somcp .somcp-module > img,
+.somcp .somcp-module-logo {
+    width: 56px;
+    height: 56px;
     border-radius: 12px;
 }
 
-.somcp .somcp-module-name {
-    flex: 1 1 auto;
-    min-width: 0;
-}
-
-.somcp .somcp-module-name strong,
-.somcp .somcp-module-name small {
+.somcp .somcp-module-logo {
     display: block;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    background: #f1f3f4;
 }
 
-.somcp .somcp-module-name strong {
+.somcp .somcp-module-text strong,
+.somcp .somcp-module-text small {
+    display: block;
+}
+
+.somcp .somcp-module-text strong {
     font-size: 16px;
 }
 
-.somcp .somcp-module-name small {
-    margin-top: 4px;
+.somcp .somcp-module-text small {
+    margin-top: 2px;
 }
 
-.somcp .somcp-module p {
+.somcp .somcp-module-text p {
     display: -webkit-box;
-    flex: 1;
-    margin: 0 0 20px;
+    margin: 6px 0 0;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
     line-clamp: 3;
 }
 
-/* Both buttons on one line, the way to Addons on the right: their words
-   when both hold on the line, their icons alone when they do not. Whether
-   they hold depends on the language as much as on the card, so the page
-   script measures it (is-icons); without it the second button goes under. */
-.somcp .somcp-module-actions .btn i {
-    display: none;
-}
-
-.somcp .somcp-module.is-icons .somcp-module-actions .btn i {
-    display: inline-block;
-    font-size: 16px;
-}
-
-.somcp .somcp-module.is-icons .somcp-module-label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-}
-
 .somcp .somcp-module-actions {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    flex-direction: column;
     gap: 8px;
-    width: 100%;
+    /* The buttons of every line in one column, whatever each module has. */
+    min-width: 180px;
 }
 
 .somcp .somcp-module-actions .btn {
     white-space: nowrap;
 }
 
-.somcp .somcp-module-actions .btn-primary {
-    margin-left: auto;
+@media (max-width: 767px) {
+    .somcp .somcp-module {
+        grid-template-columns: 56px minmax(0, 1fr);
+    }
+
+    .somcp .somcp-module-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        flex-wrap: wrap;
+        min-width: 0;
+    }
 }
 
 /* Meet our contributors: one row that never wraps - the top contributor,

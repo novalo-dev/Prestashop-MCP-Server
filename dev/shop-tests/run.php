@@ -369,7 +369,7 @@ if ($upgradeTool !== null) {
 // first declared here by the reading itself (see test-module.php). It is only
 // read once Find compatible modules has searched for it.
 $attrName = 'somcptestattr';
-$foundBefore = Configuration::getGlobalValue(SomcpPsMcpTools::FOUND);
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
 $attrDir = _PS_MODULE_DIR_ . $attrName . '/';
 $attrTool = static function (string $class, string $body, string $extends = ''): string {
     return "<?php\nnamespace SomcpTestAttr;\n\nuse PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpTool;\n\n"
@@ -416,7 +416,7 @@ try {
         $failures[] = 'attributes: a module was read before Find compatible modules searched for it';
     }
     $attrModule = null;
-    if (in_array($attrName, SomcpPsMcpTools::discover(), true)) {
+    if (in_array($attrName, SomcpModuleSearch::run()[SomcpModuleSearch::ATTRIBUTES], true)) {
         foreach (SomcpPsMcpTools::modules() as $candidate) {
             if ($candidate->name === $attrName) {
                 $attrModule = $candidate;
@@ -453,10 +453,70 @@ try {
         . ' uninstall ' . $attrName . ' 2>&1');
     Tools::deleteDirectory($attrDir);
     if (!is_string($foundBefore)) {
-        SomcpPsMcpTools::purge();
+        SomcpModuleSearch::purge();
     } else {
-        Configuration::updateGlobalValue(SomcpPsMcpTools::FOUND, (string) $foundBefore);
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
     }
+}
+
+// A module publishing through the hook is not called before Find compatible
+// modules has found it: the diagnostic names it as waiting, and its tool
+// only reaches the list once searched for.
+$hookName = 'somcptesthook';
+$hookDir = _PS_MODULE_DIR_ . $hookName . '/';
+$foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
+$freshRegistry = static function (): SomcpToolRegistry {
+    $instance = new ReflectionProperty(SomcpToolRegistry::class, 'instance');
+    $instance->setAccessible(true);
+    $instance->setValue(null, null);
+
+    return SomcpToolRegistry::getInstance();
+};
+++$calls;
+try {
+    @mkdir($hookDir, 0755, true);
+    file_put_contents($hookDir . $hookName . '.php', "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+        . "class Somcptesthook extends Module\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = 'somcptesthook';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp hook test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
+        . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('actionSomcpRegisterTools');\n    }\n\n"
+        . "    public function hookActionSomcpRegisterTools(array \$params): array\n    {\n"
+        . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
+        . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
+        . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n");
+    $installLog = [];
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' install ' . $hookName . ' 2>&1', $installLog);
+    $hookTool = SomcpToolRegistry::qualify('ping', $hookName);
+
+    SomcpModuleSearch::purge();
+    if (!in_array($hookName, SomcpModuleSearch::waiting(), true)) {
+        $failures[] = 'hook search: a module subscribed to the hook was not named as waiting for a search - ' . implode(' ', $installLog);
+    } elseif ($freshRegistry()->get($hookTool) !== null) {
+        $failures[] = 'hook search: a module subscribed to the hook was called before Find compatible modules searched for it';
+    } elseif (!in_array($hookName, SomcpModuleSearch::run()[SomcpModuleSearch::HOOK], true)) {
+        $failures[] = 'hook search: Find compatible modules did not find a module subscribed to the hook';
+    } elseif ($freshRegistry()->get($hookTool) === null || SomcpModuleSearch::waiting() !== []) {
+        $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
+    } else {
+        printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'hook search: ' . get_class($e) . ' - ' . $e->getMessage();
+} finally {
+    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+        . ' uninstall ' . $hookName . ' 2>&1');
+    Tools::deleteDirectory($hookDir);
+    if (!is_string($foundBefore)) {
+        SomcpModuleSearch::purge();
+    } else {
+        Configuration::updateGlobalValue(SomcpModuleSearch::FOUND, (string) $foundBefore);
+    }
+    $freshRegistry();
 }
 
 // The prompts as PrestaShop's MCP server runs them: each method of

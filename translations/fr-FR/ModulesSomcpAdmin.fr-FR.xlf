@@ -1032,11 +1032,6 @@
       <source>Tool</source>
       <target>Outil</target>
     </trans-unit>
-    <!-- Published by -->
-    <trans-unit id="22b8bc009caba3214ef7ca0834a36827" resname="Published by">
-      <source>Published by</source>
-      <target>Publié par</target>
-    </trans-unit>
     <!-- Changes -->
     <trans-unit id="c112bb3542e98308d12d5ecb10a67abc" resname="Changes">
       <source>Changes</source>
@@ -3582,10 +3577,25 @@
       <source>Find compatible modules</source>
       <target>Trouver les modules compatibles</target>
     </trans-unit>
-    <!-- Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module. -->
-    <trans-unit id="17ad307aeea14b995fc2aa070467206e" resname="Other modules can declare tools and prompts for PrestaShop&#x27;s MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.">
-      <source>Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.</source>
-      <target>D'autres modules peuvent déclarer des outils et des prompts pour le serveur MCP de PrestaShop avec des attributs PHP. Ils sont aussi proposés ici, une fois que vous les avez recherchés : relancez la recherche après avoir installé ou mis à jour un tel module.</target>
+    <!-- Compatible modules -->
+    <trans-unit id="7af5a3903903471e9f28a665e2969ebf" resname="Compatible modules">
+      <source>Compatible modules</source>
+      <target>Modules compatibles</target>
+    </trans-unit>
+    <!-- Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module. -->
+    <trans-unit id="445e9fe47591c9bd7906deefe9314180" resname="Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop&#x27;s MCP server. None is offered before you have searched for it: search again after installing or updating such a module.">
+      <source>Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module.</source>
+      <target>D'autres modules peuvent publier des outils et des prompts ici, par les hooks de ce module ou avec les attributs PHP du serveur MCP de PrestaShop. Aucun n'est proposé avant que vous l'ayez recherché : relancez la recherche après avoir installé ou mis à jour un tel module.</target>
+    </trans-unit>
+    <!-- These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%. -->
+    <trans-unit id="583595049503892dcff8ec68be17c889" resname="These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.">
+      <source>These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.</source>
+      <target>Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.</target>
+    </trans-unit>
+    <!-- No other module publishes tools or prompts on this shop. -->
+    <trans-unit id="3c83ad2bba60fd123441025d03905850" resname="No other module publishes tools or prompts on this shop.">
+      <source>No other module publishes tools or prompts on this shop.</source>
+      <target>Aucun autre module ne publie d'outils ou de prompts sur cette boutique.</target>
     </trans-unit>
     <!-- No search yet. -->
     <trans-unit id="85fd99df351fa07ab3af6c2129246725" resname="No search yet.">
@@ -3621,11 +3631,6 @@
     <trans-unit id="763df731655bc3c8b981a2ee8b8eb6ac" resname="Manage prompts">
       <source>Manage prompts</source>
       <target>Gérer les prompts</target>
-    </trans-unit>
-    <!-- All modules -->
-    <trans-unit id="4ba24d91566786f5315acf453418dbb6" resname="All modules">
-      <source>All modules</source>
-      <target>Tous les modules</target>
     </trans-unit>
     <!-- Tools available: %count% -->
     <trans-unit id="4e5ea8ab4f48e6ff85f1eeb02b29aff8" resname="Tools available: %count%">

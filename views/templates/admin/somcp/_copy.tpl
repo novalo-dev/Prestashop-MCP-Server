@@ -400,37 +400,11 @@
             });
         });
 
-        // Our other modules: the two buttons of a card with their words when
-        // they hold on one line, their icons alone when the second one would
-        // go under - measured, since it depends on the language as much as
-        // on the width. Measured again whenever the line changes width.
-        var fitButtons = function (actions) {
-            var card = actions.closest('.somcp-module');
-            var buttons = actions.querySelectorAll('.btn');
-            card.classList.remove('is-icons');
-            // Under, not a pixel lower: the theme of PrestaShop 8 sets the
-            // two buttons a pixel apart on the same line.
-            if (buttons.length > 1 && buttons[buttons.length - 1].offsetTop >= buttons[0].offsetTop + buttons[0].offsetHeight / 2) {
-                card.classList.add('is-icons');
-            }
-        };
-        var moduleActions = document.querySelectorAll('.somcp-module .somcp-module-actions');
-        moduleActions.forEach(fitButtons);
-        if (window.ResizeObserver) {
-            var resized = new ResizeObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    fitButtons(entry.target);
-                });
-            });
-            moduleActions.forEach(function (actions) {
-                resized.observe(actions);
-            });
-        }
-
         // The tools and prompts lists, grouped by scope: a heading row per group
-        // carries the group's two switches, then its rows. Every row stays in
-        // the form, hidden rather than removed by a search or a page, so its
-        // switches are still posted. Without a script the whole list shows.
+        // carries the group's two switches, then its rows. Each list sits in a
+        // window the card of a module opens on that module's rows. Every row
+        // stays in the form, hidden rather than removed by a module, a search
+        // or a page, so its switches are still posted.
         var allRowsOf = function (table) {
             return Math.max(1, table.querySelectorAll('[data-somcp-row]').length);
         };
@@ -446,11 +420,12 @@
             var counter = nav ? nav.querySelector('.somcp-tools-count') : null;
             var range = counter ? counter.getAttribute('data-somcp-range') || '' : '';
             var filtered = counter ? counter.getAttribute('data-somcp-filtered') || '' : '';
-            var allRows = table.querySelectorAll('[data-somcp-row]').length;
             var page = 0;
-            // The module a card's button keeps the list to, null for all.
+            // The module whose rows the window shows, set by the card that
+            // opened it.
             var module = null;
-            var allModules = panel ? panel.querySelector('[data-somcp-all-modules]') : null;
+            var dialog = table.closest('dialog');
+            var title = dialog ? dialog.querySelector('[data-somcp-list-title]') : null;
             var cards = panel ? Array.prototype.slice.call(panel.querySelectorAll('[data-somcp-publisher]')) : [];
 
             var cellsOf = function (group, column) {
@@ -495,18 +470,26 @@
                 // Matched on the text the merchant reads - group, title, name,
                 // publisher - so a search finds what the row says.
                 var query = search ? search.value.trim().toLowerCase() : '';
-                var narrowed = query !== '' || module !== null;
                 var kept = [];
                 var matched = 0;
+                var own = 0;
                 groups.forEach(function (group) {
                     var head = group.querySelector('[data-somcp-head]');
                     var rows = Array.prototype.slice.call(group.querySelectorAll('[data-somcp-row]'));
-                    var whole = query !== '' && head.textContent.toLowerCase().indexOf(query) !== -1;
-                    var hits = rows.filter(function (row) {
-                        return (module === null || row.getAttribute('data-somcp-module') === module)
-                            && (query === '' || whole || row.textContent.toLowerCase().indexOf(query) !== -1);
+                    var mine = rows.filter(function (row) {
+                        return module === null || row.getAttribute('data-somcp-module') === module;
                     });
-                    if (!narrowed || hits.length > 0) {
+                    own += mine.length;
+                    // A group counts the rows of the module the window shows.
+                    var badge = head.querySelector('.badge');
+                    if (badge) {
+                        badge.textContent = mine.length;
+                    }
+                    var whole = query !== '' && head.textContent.toLowerCase().indexOf(query) !== -1;
+                    var hits = mine.filter(function (row) {
+                        return query === '' || whole || row.textContent.toLowerCase().indexOf(query) !== -1;
+                    });
+                    if (hits.length > 0) {
                         kept.push({ group: group, rows: rows, hits: hits });
                         matched += hits.length;
                     } else {
@@ -547,41 +530,48 @@
                             .replace('%from%', first)
                             .replace('%to%', last)
                             .replace('%total%', matched)
-                            + (narrowed && filtered !== '' ? ' ' + filtered.replace('%all%', allRows) : '');
+                            + (query !== '' && filtered !== '' ? ' ' + filtered.replace('%all%', own) : '');
                     }
                     nav.querySelector('[data-somcp-page="-1"]').disabled = page === 0;
                     nav.querySelector('[data-somcp-page="1"]').disabled = page >= pages - 1;
-                    nav.hidden = matched <= size && !narrowed;
+                    nav.hidden = matched <= size && query === '';
                 }
             };
 
-            // A card's button keeps the list to the rows of its module, which
-            // stay in the form like every hidden row; All modules gives the
-            // whole list back.
-            var choose = function (folder) {
-                module = folder;
+            // A card's button opens the window on the rows of its module, from
+            // the first page and without a search.
+            var open = function (card) {
+                module = card.getAttribute('data-somcp-publisher');
                 page = 0;
-                cards.forEach(function (card) {
-                    card.classList.toggle('is-active', module !== null && card.getAttribute('data-somcp-publisher') === module);
-                });
-                if (allModules) {
-                    allModules.hidden = module === null;
+                if (search) {
+                    search.value = '';
+                }
+                if (title) {
+                    var name = card.querySelector('.somcp-publisher-name strong');
+                    title.textContent = name ? name.textContent.trim() : '';
                 }
                 draw();
+                if (dialog && typeof dialog.showModal === 'function' && !dialog.open) {
+                    dialog.showModal();
+                }
             };
+            if (dialog) {
+                dialog.querySelectorAll('[data-somcp-dialog-close]').forEach(function (button) {
+                    button.addEventListener('click', function () {
+                        dialog.close();
+                    });
+                });
+                dialog.addEventListener('click', function (event) {
+                    if (event.target === dialog) {
+                        dialog.close();
+                    }
+                });
+            }
             cards.forEach(function (card) {
                 var manage = card.querySelector('[data-somcp-manage]');
                 if (manage) {
                     manage.addEventListener('click', function () {
-                        choose(card.getAttribute('data-somcp-publisher'));
-                        // Up to the search and All modules, below the head of
-                        // the page, which stays over the content.
-                        var target = allModules ? allModules.parentNode : table;
-                        var head = document.querySelector('#main .page-head');
-                        window.scrollTo({
-                            top: target.getBoundingClientRect().top + window.pageYOffset - (head ? head.getBoundingClientRect().bottom : 0) - 16,
-                            behavior: 'smooth'
-                        });
+                        open(card);
                     });
                 }
                 // The switch of a module holds back all its rows, which keep
@@ -600,11 +590,6 @@
                     dim();
                 }
             });
-            if (allModules) {
-                allModules.addEventListener('click', function () {
-                    choose(null);
-                });
-            }
 
             if (nav) {
                 nav.querySelectorAll('[data-somcp-page]').forEach(function (button) {

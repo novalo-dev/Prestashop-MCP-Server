@@ -17,9 +17,8 @@
    PrestaShop's MCP server shows its modules. The switch of another module's
    card is a setting of the form around it, posted with the switches of the
    list; this module's own tools are switched by group and one by one. The
-   button keeps the list under the cards to the module's rows, with a script:
-   every row stays in the form, so saving never drops the switches of the
-   others. *}
+   button opens the module's rows in a window of the same form: the rows of
+   the others stay in it, hidden, so saving never drops their switches. *}
 {if $cards}
     <div class="nv-cards somcp-publishers">
         {foreach from=$cards item=card}

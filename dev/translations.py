@@ -818,10 +818,6 @@ T = {
  "Outil",
  "Herramienta",
  "Werkzeug"),
-"Published by": (
- "Publié par",
- "Publicado por",
- "Veröffentlicht von"),
 "Changes": (
  "Modifie",
  "Modifica",
@@ -2811,10 +2807,19 @@ T = {
 "%name% for PrestaShop": ("%name% pour PrestaShop", "%name% para PrestaShop", "%name% für PrestaShop"),
 "Menu": ("Menu", "Menú", "Menü"),
 "Find compatible modules": ("Trouver les modules compatibles", "Buscar módulos compatibles", "Kompatible Module suchen"),
-"Other modules can declare tools and prompts for PrestaShop's MCP server with PHP attributes. They are offered here too, once you have searched for them: search again after installing or updating such a module.": (
- "D'autres modules peuvent déclarer des outils et des prompts pour le serveur MCP de PrestaShop avec des attributs PHP. Ils sont aussi proposés ici, une fois que vous les avez recherchés : relancez la recherche après avoir installé ou mis à jour un tel module.",
- "Otros módulos pueden declarar herramientas y prompts para el servidor MCP de PrestaShop con atributos PHP. También se ofrecen aquí, una vez que los haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.",
- "Andere Module können Werkzeuge und Prompts für den MCP-Server von PrestaShop mit PHP-Attributen deklarieren. Sie werden auch hier angeboten, sobald Sie danach gesucht haben: Suchen Sie erneut, nachdem Sie ein solches Modul installiert oder aktualisiert haben."),
+"Compatible modules": ("Modules compatibles", "Módulos compatibles", "Kompatible Module"),
+"Other modules can publish tools and prompts here, through the hooks of this module or with the PHP attributes of PrestaShop's MCP server. None is offered before you have searched for it: search again after installing or updating such a module.": (
+ "D'autres modules peuvent publier des outils et des prompts ici, par les hooks de ce module ou avec les attributs PHP du serveur MCP de PrestaShop. Aucun n'est proposé avant que vous l'ayez recherché : relancez la recherche après avoir installé ou mis à jour un tel module.",
+ "Otros módulos pueden publicar herramientas y prompts aquí, mediante los hooks de este módulo o con los atributos PHP del servidor MCP de PrestaShop. Ninguno se ofrece antes de que lo haya buscado: vuelva a buscar tras instalar o actualizar un módulo así.",
+ "Andere Module können hier Werkzeuge und Prompts veröffentlichen, über die Hooks dieses Moduls oder mit den PHP-Attributen des MCP-Servers von PrestaShop. Keines wird angeboten, bevor Sie danach gesucht haben: Suchen Sie erneut, nachdem Sie ein solches Modul installiert oder aktualisiert haben."),
+"These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.": (
+ "Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.",
+ "Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.",
+ "Diese Module veröffentlichen Werkzeuge oder Prompts, die erst angeboten werden, wenn Kompatible Module suchen sie gefunden hat: %modules%."),
+"No other module publishes tools or prompts on this shop.": (
+ "Aucun autre module ne publie d'outils ou de prompts sur cette boutique.",
+ "Ningún otro módulo publica herramientas ni prompts en esta tienda.",
+ "Kein anderes Modul veröffentlicht Werkzeuge oder Prompts in diesem Shop."),
 "No search yet.": ("Aucune recherche pour l'instant.", "Todavía no se ha buscado.", "Noch nicht gesucht."),
 "Compatible modules: %modules%. Last search: %date%.": (
  "Modules compatibles : %modules%. Dernière recherche : %date%.",
@@ -2828,7 +2833,6 @@ T = {
 "Compatible modules found: %modules%.": ("Modules compatibles trouvés : %modules%.", "Módulos compatibles encontrados: %modules%.", "Kompatible Module gefunden: %modules%."),
 "Manage tools": ("Gérer les outils", "Gestionar las herramientas", "Werkzeuge verwalten"),
 "Manage prompts": ("Gérer les prompts", "Gestionar los prompts", "Prompts verwalten"),
-"All modules": ("Tous les modules", "Todos los módulos", "Alle Module"),
 "Tools available: %count%": ("Outils disponibles : %count%", "Herramientas disponibles: %count%", "Verfügbare Werkzeuge: %count%"),
 "Prompts available: %count%": ("Prompts disponibles : %count%", "Prompts disponibles: %count%", "Verfügbare Prompts: %count%"),
 "Offer the tools of this module": ("Proposer les outils de ce module", "Ofrecer las herramientas de este módulo", "Die Werkzeuge dieses Moduls anbieten"),

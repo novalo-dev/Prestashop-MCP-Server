@@ -222,14 +222,16 @@ checks as the others.
 
 - **Through the hook** of O'So MCP Server.
 - **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
-  PrestaShop's own MCP server reads them, and published as they are, once
-  **Find compatible modules** (under the list of tools) has found the module.
-  The shop is never searched on its own: search again after installing or
-  updating such a module.
+  PrestaShop's own MCP server reads them, and published as they are.
+
+Either way, a module is only read once **Find compatible modules** (Tools and
+prompts > Settings) has found it: the shop is never searched on its own.
+Search again after installing or updating such a module; the diagnostic names
+any module waiting for a search.
 
 Each module that publishes tools or prompts has a card on the Tools and prompts
-page: how many it publishes, a button that keeps the list to them, and a switch
-that holds them all back at once. Both follow the same rules
+page: how many it publishes, a button that opens their list in a window, and a
+switch that holds them all back at once. Both follow the same rules
 ([docs/EXTENDING.md](docs/EXTENDING.md)). A tool
 needs the right the module names for it, such as **Orders › edit**; when it
 names none, **Module Manager › view** for a tool marked read-only, **Module

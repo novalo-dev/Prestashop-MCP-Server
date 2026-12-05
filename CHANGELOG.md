@@ -31,22 +31,22 @@ Compact mode, each with a one-line description: the rest of what the assistant
 needs to use them is in the description of their input, which the page does
 not show.
 
-**A card for each module on the Tools and prompts page.** Above the list of
-tools, and above the list of prompts, each module that publishes them has a
-card, as on PrestaShop's MCP server: its logo, its name, how many it publishes
-and Manage tools, or Manage prompts, which keeps the list to its rows. The
-switch of another module's card holds back all its tools, or all its prompts,
-at once, for both kinds of assistant; switched back on, each gets its own
+**A card for each module on the Tools and prompts page.** The page shows the
+modules that publish tools, and those that publish prompts, one card each, as
+PrestaShop's MCP server does: its logo, its name, how many it publishes and
+Manage tools, or Manage prompts, which opens its list in a window, with its
+search and a Save button. The long lists no longer fill the page. The switch
+of another module's card holds back all its tools, or all its prompts, at
+once, for both kinds of assistant; switched back on, each gets its own
 switches back. O'So MCP Server's own tools keep their group switches.
 
 **Our other modules.** Under the cards of the settings page, the publisher's
-other modules this shop does not have yet, each with its logo, its name and
-the versions of PrestaShop it takes beside it, what it does and two buttons on
-one line, Ask a question and See on Addons, shown as their icons alone when
-their words do not hold on one line, in any language. Every card is
-the same size: a longer description ends with an ellipsis, the whole text
-showing on hover. The list comes from novalo.fr, once a day
-at most, and is not shown while Check for new versions is off.
+other modules this shop does not have yet, one a line as in PrestaShop's
+module manager: the logo, then the name, the versions of PrestaShop it takes
+and what it does, then Ask a question and See on Addons one above the other.
+A longer description ends with an ellipsis after three lines, the whole text
+showing on hover. The list comes from novalo.fr, once a day at most, and is
+not shown while Check for new versions is off.
 
 **Write the security log in PrestaShop's logs too.** A switch in the settings
 of the Security log page sends each event to Advanced Parameters > Logs as
@@ -57,9 +57,10 @@ IP address: PrestaShop never empties those logs. Off by default.
 tools with the `#[PsMcpTool]` PHP attribute, or its prompts with
 `#[PsMcpPrompt]`, now publishes them here, without changing a line: on
 PrestaShop 8 as on 9. The shop is searched for such modules only when you
-click Find compatible modules under the list of tools on the Tools and prompts
-page, which then names them: a module installed or updated later shows after
-a new search, and none reaches your assistants before you have seen it. They carry the module's name like the others and have
+click Find compatible modules, in the Settings of the Tools and prompts page,
+which then names them: a module installed or updated later shows after a new
+search, and none reaches your assistants before you have seen it. They carry
+the module's name like the others and have
 their switch in the settings, and follow the same rules as what a module
 publishes through the hook: the permission and the back office right the
 module names for each, or, when it names none, the groups Module tools - read
@@ -380,6 +381,16 @@ move them to another category first; to take it off the storefront only, hide
 it instead.
 
 ### Changed
+
+**Other modules' tools and prompts wait for Find compatible modules.** A
+module that publishes tools or prompts through O'So MCP Server's hooks used to
+be offered as soon as it was installed. It is now offered once Find compatible
+modules, in the Settings of the Tools and prompts page, has found it, like a
+module using PHP attributes: after this update, click it once to offer again
+the tools and prompts of the modules you already have. Diagnostic & Help has a
+line for it, Compatible modules, which names the modules found and the date of
+the search, and warns about each module installed or updated since, with a
+link to the button.
 
 **The pages of the module look like PrestaShop's own module pages.** The head
 of the page is white over the grey of the back office, on PrestaShop 8 as on

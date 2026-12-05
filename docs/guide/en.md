@@ -71,24 +71,26 @@ Leave the other settings as they are.
 
 ## Tools and prompts {#tools}
 
+The page shows a card for each module that publishes tools, then for each one that publishes prompts. **Manage tools** (or **Manage prompts**) on a card opens that module's list in a window, with its search and its own **Save** button.
+
 ![Shop Parameters > MCP server > Tools and prompts](images/05-tools.png)
 
 | Item | Path | What it does |
 |---|---|---|
-| Group ① | **Tools and prompts > Available tools > Orders - read** | The row in bold opens the group: its switches hold back every tool under it |
-| Connected assistants ② | **Tools and prompts > Available tools > Connected assistants** | On or off for Claude, ChatGPT... |
-| Built-in assistant ③ | **Tools and prompts > Available tools > Built-in assistant** | On or off for the back office chat |
+| Group ① | **Tools and prompts > Available tools > Manage tools > Orders - read** | The row in bold opens the group: its switches hold back every tool under it |
+| Connected assistants ② | **Tools and prompts > Available tools > Manage tools > Connected assistants** | On or off for Claude, ChatGPT... |
+| Built-in assistant ③ | **Tools and prompts > Available tools > Manage tools > Built-in assistant** | On or off for the back office chat |
 
-Above each list, every module that publishes tools or prompts has a card: its logo, its name and how many it publishes.
+Each card shows the module's logo, its name and how many tools or prompts it publishes.
 
 | On a card | What it does |
 |---|---|
-| **Manage tools** / **Manage prompts** | Keeps the list under the cards to that module's rows. **All modules**, beside the search, shows them all again |
+| **Manage tools** / **Manage prompts** | Opens that module's tools (or prompts) in a window: search them, switch them, then **Save** in the window |
 | The switch | Another module only: holds back all its tools (or prompts) at once, for connected assistants and the built-in assistant. Switched back on, each one follows its own switches again. Then **Save** |
 
-Tools of other modules carry the module's name under **Published by**. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
+Tools of other modules carry the module's name in front of theirs. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
 
-A module that declares its tools and prompts for PrestaShop's own MCP server, with PHP attributes, is only listed once you have searched for it: click **Find compatible modules** under the list of tools. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module.
+The tools and prompts of another module are only offered once you have searched for it: click **Find compatible modules** in **Tools and prompts > Settings**. It finds the modules that use the hooks of O'So MCP Server and those that declare their tools for PrestaShop's own MCP server, with PHP attributes. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module: **Configuration > Run the diagnostic** names any module waiting for a search, with a link to the button.
 
 ### Compact mode {#compact}
 

@@ -100,6 +100,7 @@ class Somcp extends Module
         'SomcpCompact',
         'SomcpContract',
         'SomcpPsMcpTools',
+        'SomcpModuleSearch',
         'SomcpPsMcpServer',
         'SomcpDiagnostic',
         'SomcpUpdate',
@@ -447,7 +448,7 @@ class Somcp extends Module
         SomcpUpdate::purge();
         SomcpContributors::purge();
         SomcpOtherModules::purge();
-        SomcpPsMcpTools::purge();
+        SomcpModuleSearch::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
 
@@ -916,7 +917,8 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpDiscover')) {
-            $found = SomcpPsMcpTools::discover();
+            $found = SomcpModuleSearch::run();
+            $found = array_unique(array_merge($found[SomcpModuleSearch::HOOK], $found[SomcpModuleSearch::ATTRIBUTES]));
             if ($found === []) {
                 $this->flash($this->trans('No compatible module found.', [], 'Modules.Somcp.Admin'));
             } else {
@@ -1564,22 +1566,30 @@ class Somcp extends Module
     }
 
     /**
-     * What the last search of Find compatible modules found, for the Tools and
-     * prompts page.
+     * What the last search of Find compatible modules found, as the sentence
+     * the Tools and prompts page and the diagnostic show. Written whole here:
+     * a module name passed to the translation tag of a template would be
+     * escaped twice.
      *
-     * @return array{searched: string, modules: string}|null null before the first search, modules empty when it found none
+     * @return string
      */
-    private function compatibleModules(): ?array
+    public function compatibleModules(): string
     {
-        $found = SomcpPsMcpTools::found();
+        $found = SomcpModuleSearch::found();
         if ($found === null) {
-            return null;
+            return $this->l10n('No search yet.');
+        }
+        $date = date((string) $this->context->language->date_format_full, $found['at']);
+        // A module may publish both ways: it is named once.
+        $names = array_unique(array_merge($found[SomcpModuleSearch::HOOK], $found[SomcpModuleSearch::ATTRIBUTES]));
+        if ($names === []) {
+            return $this->l10n('No compatible module. Last search: %date%.', ['%date%' => $date]);
         }
 
-        return [
-            'searched' => date((string) $this->context->language->date_format_full, $found['at']),
-            'modules' => implode(', ', array_map([self::class, 'moduleTitle'], $found['modules'])),
-        ];
+        return $this->l10n('Compatible modules: %modules%. Last search: %date%.', [
+            '%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $names)),
+            '%date%' => $date,
+        ]);
     }
 
     /**

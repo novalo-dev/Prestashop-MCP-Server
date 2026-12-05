@@ -650,7 +650,8 @@ class SomcpToolRegistry
      * names it is handed. PrestaShop's own dispatcher still does the calling -
      * Hook::exec takes the module to run as its third argument - so a module
      * that is disabled, or not enabled for this shop, is skipped by the core
-     * exactly as it would be otherwise.
+     * exactly as it would be otherwise. Only the modules the last search of
+     * Find compatible modules found are called (SomcpModuleSearch).
      */
     private function collectFromModules(): void
     {
@@ -661,6 +662,11 @@ class SomcpToolRegistry
 
         foreach ($registered as $entry) {
             $this->registering = (string) ($entry['module'] ?? '');
+            // Only a module the last search of Find compatible modules named:
+            // a module subscribing to the hook since waits for the merchant.
+            if (!SomcpModuleSearch::allows($this->registering, SomcpModuleSearch::HOOK)) {
+                continue;
+            }
 
             try {
                 // The array flag is what keeps a returned declaration: without
@@ -687,8 +693,8 @@ class SomcpToolRegistry
     /**
      * Reads the tools modules declare with the #[PsMcpTool] PHP attribute
      * (SomcpPsMcpTools), after the hook: those the last search of Find
-     * compatible modules found. A module subscribed to the hook is not read
-     * here at all (SomcpPsMcpTools::modules()). A declaration naming
+     * compatible modules found (SomcpModuleSearch). A module subscribed to the
+     * hook is not read here at all (SomcpPsMcpTools::modules()). A declaration naming
      * no scope gets one in register(), as a hook's tool does.
      */
     private function collectFromAttributes(): void

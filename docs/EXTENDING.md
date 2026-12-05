@@ -22,9 +22,10 @@ add: somcp reads those declarations and publishes them, on PrestaShop 8 as on 9
 `isMcpCompliant()` may come from a parent class or a trait, inherited and
 static methods count, and `index.php` and files over 500 KB are not read. The
 shop is only searched for such modules when the merchant clicks **Find
-compatible modules** under the list of tools (`SomcpPsMcpTools::discover()`),
-so tell your users to click it after installing or updating your module. An
-attribute does everything the hooks below do. What it
+compatible modules** in the Settings of the Tools and prompts page
+(`SomcpModuleSearch`), and the same holds for a module subscribed to the hooks
+below: tell your users to click it after installing or updating your module.
+An attribute does everything the hooks below do. What it
 has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
 the hook sections apply as written.
 
@@ -615,8 +616,9 @@ declares none.
 
 ## Checking your integration
 
-1. In the somcp settings, your tools and prompts are listed with your module
-   name under *Published by*.
+1. In the somcp settings, click **Find compatible modules** (Tools and
+   prompts > Settings): your module is named, has its card, and **Manage
+   tools** lists your tools with your module name in front of theirs.
 2. The somcp security log has no `tool_declaration_refused`,
    `prompt_declaration_refused`, `tool_schema_refused` or `tool_result_refused`
    line naming your module.

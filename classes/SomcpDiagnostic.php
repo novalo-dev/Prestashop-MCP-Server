@@ -113,7 +113,42 @@ class SomcpDiagnostic
             $blocking === []
                 ? self::checkSignInPage($module, $shop)
                 : self::skipped($module, $module->l10n('Sign-in page'), $blocking, SomcpConfig::authorizationEndpoint($shop)),
+            self::checkCompatibleModules($module),
         ];
+    }
+
+    /**
+     * The other modules whose tools and prompts are offered: only those Find
+     * compatible modules found, so one installed or updated since waits for
+     * the merchant to search again, and this line says so.
+     *
+     * @param Somcp $module
+     *
+     * @return array{status:string, label:string, detail:string, url:string, fix:string}
+     */
+    private static function checkCompatibleModules(Somcp $module): array
+    {
+        $label = $module->l10n('Compatible modules');
+        $settings = self::settingsPage(Somcp::SETTINGS_ITEM, ['somcp_pane' => 'tools']) . '#somcp-compatible-modules';
+        $waiting = SomcpModuleSearch::waiting();
+        if ($waiting !== []) {
+            return self::line(
+                self::WARNING,
+                $label,
+                $module->l10n('These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.', [
+                    '%modules%' => implode(', ', array_map([Somcp::class, 'moduleTitle'], $waiting)),
+                ]),
+                '',
+                $settings
+            );
+        }
+
+        // Nothing waits and nothing was ever searched: no module publishes.
+        $detail = SomcpModuleSearch::found() === null
+            ? $module->l10n('No other module publishes tools or prompts on this shop.')
+            : $module->compatibleModules();
+
+        return self::line(self::OK, $label, $detail, '');
     }
 
     /**

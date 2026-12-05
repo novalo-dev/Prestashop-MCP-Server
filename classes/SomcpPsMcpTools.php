@@ -22,9 +22,9 @@ declare(strict_types=1);
  *
  * A module that answers isMcpCompliant() marks methods of its src/ folder with
  * #[PsMcpTool] or #[PsMcpPrompt]. This class reads those declarations, of the
- * modules the merchant found with Find compatible modules (discover()), so
- * they reach an assistant through this server without the module changing a
- * line.
+ * modules the merchant found with Find compatible modules (SomcpModuleSearch),
+ * so they reach an assistant through this server without the module changing
+ * a line.
  * The attribute classes are those of ps_mcp_server, which the shop need not
  * have: compat/ stands in for the ones a declaration builds.
  *
@@ -128,9 +128,6 @@ class SomcpPsMcpTools
     /** @var int Bytes: the official server reads no bigger file of src/. */
     private const LARGEST = 512000;
 
-    /** @var string What the last search for these modules found, as JSON (discover()). */
-    public const FOUND = 'SOMCP_ATTRIBUTE_MODULES';
-
     /** @var bool */
     private static $prepared = false;
 
@@ -142,7 +139,7 @@ class SomcpPsMcpTools
     private static $declared = [];
 
     /**
-     * The modules found by the last search (discover()) that this shop runs
+     * The modules found by the last search (SomcpModuleSearch) that this shop runs
      * and that still answer isMcpCompliant().
      *
      * A module subscribed to this server's hooks is left out: it says there
@@ -155,8 +152,8 @@ class SomcpPsMcpTools
      */
     public static function modules(): array
     {
-        $found = self::found();
-        if ($found === null || $found['modules'] === []) {
+        $found = SomcpModuleSearch::found();
+        if ($found === null || $found[SomcpModuleSearch::ATTRIBUTES] === []) {
             return [];
         }
 
@@ -165,7 +162,7 @@ class SomcpPsMcpTools
             'SELECT m.`name` FROM `' . _DB_PREFIX_ . 'module` m'
             . ' INNER JOIN `' . _DB_PREFIX_ . 'module_shop` ms ON ms.`id_module` = m.`id_module`'
             . ' WHERE m.`active` = 1 AND ms.`id_shop` = ' . $idShop
-            . " AND m.`name` IN ('" . implode("', '", array_map('pSQL', $found['modules'])) . "')"
+            . " AND m.`name` IN ('" . implode("', '", array_map('pSQL', $found[SomcpModuleSearch::ATTRIBUTES])) . "')"
             . ' AND NOT ' . self::hooked('ms.`id_shop`')
             . ' ORDER BY m.`name`'
         );
@@ -182,14 +179,8 @@ class SomcpPsMcpTools
     }
 
     /**
-     * Searches the shop for the modules that declare tools that way, and
-     * keeps their names for modules().
-     *
-     * Only when the merchant asks, with Find compatible modules: a module
-     * that starts declaring tools does not reach the assistants before the
-     * merchant has seen it, and no request pays for reading every module of
-     * the shop. A module installed or updated since is seen at the next
-     * search; one disabled or removed is left out at once by modules().
+     * The modules of the shop that declare tools that way, for the search of
+     * Find compatible modules (SomcpModuleSearch), which keeps them.
      *
      * The module is asked as the official server asks it, the method possibly
      * taken from a parent class or a trait. Its main file is read first:
@@ -197,9 +188,9 @@ class SomcpPsMcpTools
      * more than the answer, so only one whose class can have the method is
      * built.
      *
-     * @return array<int, string> the names of the modules found
+     * @return array<int, string> their folders
      */
-    public static function discover(): array
+    public static function compliant(): array
     {
         $rows = Db::getInstance()->executeS(
             'SELECT m.`name` FROM `' . _DB_PREFIX_ . 'module` m'
@@ -221,41 +212,7 @@ class SomcpPsMcpTools
             }
         }
 
-        Configuration::updateGlobalValue(self::FOUND, (string) json_encode(['modules' => $names, 'at' => time()]));
-
         return $names;
-    }
-
-    /**
-     * What the last search found, and when.
-     *
-     * @return array{modules: array<int, string>, at: int}|null null before the first search
-     */
-    public static function found(): ?array
-    {
-        $decoded = json_decode((string) Configuration::getGlobalValue(self::FOUND), true);
-        if (!is_array($decoded) || !isset($decoded['at'])) {
-            return null;
-        }
-
-        // Checked on the way out: the configuration table is not a place
-        // this module alone writes to, and the names go into a query.
-        $names = [];
-        foreach (is_array($decoded['modules'] ?? null) ? $decoded['modules'] : [] as $name) {
-            if (is_string($name) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $name)) {
-                $names[] = $name;
-            }
-        }
-
-        return ['modules' => $names, 'at' => (int) $decoded['at']];
-    }
-
-    /**
-     * Removes what the module stored, on uninstall.
-     */
-    public static function purge(): void
-    {
-        Configuration::deleteByName(self::FOUND);
     }
 
     /**

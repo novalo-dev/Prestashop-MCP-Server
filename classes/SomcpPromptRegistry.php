@@ -279,6 +279,10 @@ class SomcpPromptRegistry
 
         foreach ($registered as $entry) {
             $this->registering = (string) ($entry['module'] ?? '');
+            // As for the tools: only a module the last search named.
+            if (!SomcpModuleSearch::allows($this->registering, SomcpModuleSearch::HOOK)) {
+                continue;
+            }
 
             try {
                 $output = Hook::exec(self::HOOK_REGISTER, [], (int) ($entry['id_module'] ?? 0), true);

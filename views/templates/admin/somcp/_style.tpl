@@ -587,6 +587,26 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     margin-right: 4px;
 }
 
+/* The head of the page as PrestaShop's own module pages draw theirs: the
+   name in capitals on the grey of the page, no line under it, and the words
+   of the module right under the name. */
+#main .page-head {
+    border-bottom: 0;
+    background-color: #f7f7f7;
+}
+
+#main .page-head .page-title {
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.somcp .somcp-intro {
+    max-width: 900px;
+    margin: 0 0 24px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
 /* Our other modules, under the cards of the pages: the same grid, a card
    standing for a product - its logo, its name, what it does and the way to
    its page on Addons, the buttons level at the foot of every card. The name
@@ -657,8 +677,32 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     line-clamp: 3;
 }
 
-/* Both buttons on one line, the way to Addons on the right; a card too
-   narrow for both puts it under the other rather than cut a word. */
+/* Both buttons on one line, the way to Addons on the right: their words on
+   a card wide enough, their icons alone on a narrower one. */
+.somcp .nv-cards .somcp-module {
+    container-type: inline-size;
+}
+
+.somcp .somcp-module-actions .btn i {
+    display: none;
+}
+
+@container (max-width: 299px) {
+    .somcp .somcp-module-actions .btn i {
+        display: inline-block;
+        font-size: 16px;
+    }
+
+    .somcp .somcp-module-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+}
+
 .somcp .somcp-module-actions {
     display: flex;
     flex-wrap: wrap;

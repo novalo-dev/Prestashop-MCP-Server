@@ -19,6 +19,8 @@
 
 <div class="somcp nv">
 
+    <p class="somcp-intro">{$somcp_description|escape:'html':'UTF-8'}</p>
+
     {foreach from=$somcp_confirmations item=confirmation}
         <div class="alert alert-success">{$confirmation|escape:'html':'UTF-8'}</div>
     {/foreach}
@@ -78,10 +80,12 @@
                         </div>
                         <p class="text-muted" title="{$item.description|escape:'html':'UTF-8'}">{$item.description|escape:'html':'UTF-8'}</p>
                         <div class="somcp-module-actions">
+                            {* The words, or only the icons when the card is
+                               too narrow for both: their title says them. *}
                             {if $item.contact}
-                                <a class="btn btn-default" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='Ask a question' d='Modules.Somcp.Admin'}</a>
+                                <a class="btn btn-default" href="{$item.contact|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer" title="{l s='Ask a question' d='Modules.Somcp.Admin'}"><i class="icon-comments" aria-hidden="true"></i><span class="somcp-module-label">{l s='Ask a question' d='Modules.Somcp.Admin'}</span></a>
                             {/if}
-                            <a class="btn btn-primary" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{l s='See on Addons' d='Modules.Somcp.Admin'}</a>
+                            <a class="btn btn-primary" href="{$item.addons|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer" title="{l s='See on Addons' d='Modules.Somcp.Admin'}"><i class="icon-external-link" aria-hidden="true"></i><span class="somcp-module-label">{l s='See on Addons' d='Modules.Somcp.Admin'}</span></a>
                         </div>
                     </div>
                 {/foreach}

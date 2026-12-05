@@ -952,6 +952,9 @@ class Somcp extends Module
         $this->context->smarty->assign([
             'somcp_form_action' => $this->selfUrl(),
             'somcp_pane' => $this->settingsPane,
+            // Under the name of every page, as PrestaShop's own module pages
+            // carry their own words.
+            'somcp_description' => $this->description,
             'somcp_cards' => $this->settingsCards(),
             'somcp_home_url' => $this->paneUrl(self::HOME_PANE),
             'somcp_home_name' => $this->l10n('MCP server'),

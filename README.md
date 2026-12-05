@@ -28,7 +28,7 @@ Free and open source - PrestaShop 8.0 to 9.x - English, French, Spanish, German
 
 </div>
 
-https://github.com/user-attachments/assets/3ed9d7ce-a317-4ec7-bf12-03241dd6544f
+https://github.com/user-attachments/assets/2ba1cb2f-3f8d-4e60-a617-c4fbdbe8dbc3
 
 Ask your AI assistant to find an order, change a status, check your stock or
 audit a product page, and it does it in your back office - with the rights of

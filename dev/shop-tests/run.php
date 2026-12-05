@@ -367,7 +367,9 @@ if ($upgradeTool !== null) {
 // class and one on a class another extends, a static method, and index.php
 // left unread. The module is installed by another process, so its class is
 // first declared here by the reading itself (see test-module.php). It is only
-// read once Find compatible modules has searched for it.
+// read once Find compatible modules has searched for it, and only from
+// PrestaShop 8.2, the first version PrestaShop's MCP server installs on:
+// below it, the search leaves it out.
 $attrName = 'somcptestattr';
 $foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
 $attrDir = _PS_MODULE_DIR_ . $attrName . '/';
@@ -416,14 +418,21 @@ try {
         $failures[] = 'attributes: a module was read before Find compatible modules searched for it';
     }
     $attrModule = null;
-    if (in_array($attrName, SomcpModuleSearch::run()[SomcpModuleSearch::ATTRIBUTES], true)) {
+    $attrSearch = SomcpModuleSearch::run();
+    if (in_array($attrName, $attrSearch[SomcpModuleSearch::ATTRIBUTES], true)) {
         foreach (SomcpPsMcpTools::modules() as $candidate) {
             if ($candidate->name === $attrName) {
                 $attrModule = $candidate;
             }
         }
     }
-    if ($attrModule === null) {
+    if (version_compare(_PS_VERSION_, SomcpModuleSearch::SERVER_MIN, '<')) {
+        if ($attrModule !== null || !in_array($attrName, $attrSearch[SomcpModuleSearch::LEFT_OUT], true)) {
+            $failures[] = 'attributes: below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ' a module declaring tools for its MCP server was not left out';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'attributes (left out below PrestaShop ' . SomcpModuleSearch::SERVER_MIN . ')');
+        }
+    } elseif ($attrModule === null) {
         $failures[] = 'attributes: a module taking isMcpCompliant() from its parent class was not read - ' . implode(' ', $installLog);
     } else {
         $declared = array_column(SomcpPsMcpTools::declarations($attrModule)['tools'], null, 'name');
@@ -461,9 +470,29 @@ try {
 
 // A module publishing through the hook is not called before Find compatible
 // modules has found it: the diagnostic names it as waiting, and its tool
-// only reaches the list once searched for.
+// only reaches the list once searched for. One made for another version of
+// PrestaShop is left out, as a module declaring attributes would be.
 $hookName = 'somcptesthook';
 $hookDir = _PS_MODULE_DIR_ . $hookName . '/';
+$oldName = 'somcptestold';
+$oldDir = _PS_MODULE_DIR_ . $oldName . '/';
+// The main file of a test module subscribed to the tools hook, up to the
+// version of PrestaShop $max says, written as PHP.
+$hookModule = static function (string $name, string $max): string {
+    return "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+        . 'class ' . ucfirst($name) . " extends Module\n{\n    public function __construct()\n    {\n"
+        . "        \$this->name = '" . $name . "';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
+        . "        \$this->ps_versions_compliancy = ['min' => '1.7.0.0', 'max' => " . $max . "];\n        parent::__construct();\n"
+        . "        \$this->displayName = 'Somcp hook test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
+        . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('actionSomcpRegisterTools');\n    }\n\n"
+        . "    public function hookActionSomcpRegisterTools(array \$params): array\n    {\n"
+        . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
+        . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
+        . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n";
+};
 $foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
 $freshRegistry = static function (): SomcpToolRegistry {
     // PrestaShop keeps the modules of each hook for the whole request, read
@@ -478,19 +507,8 @@ $freshRegistry = static function (): SomcpToolRegistry {
 ++$calls;
 try {
     @mkdir($hookDir, 0755, true);
-    file_put_contents($hookDir . $hookName . '.php', "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
-        . "class Somcptesthook extends Module\n{\n    public function __construct()\n    {\n"
-        . "        \$this->name = 'somcptesthook';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
-        . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n"
-        . "        \$this->ps_versions_compliancy = ['min' => '8.0.0', 'max' => _PS_VERSION_];\n        parent::__construct();\n"
-        . "        \$this->displayName = 'Somcp hook test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
-        . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('actionSomcpRegisterTools');\n    }\n\n"
-        . "    public function hookActionSomcpRegisterTools(array \$params): array\n    {\n"
-        . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
-        . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
-        . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
-        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
-        . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n");
+    @mkdir($oldDir, 0755, true);
+    file_put_contents($hookDir . $hookName . '.php', $hookModule($hookName, '_PS_VERSION_'));
     $installLog = [];
     exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
         . ' install ' . $hookName . ' 2>&1', $installLog);
@@ -507,13 +525,35 @@ try {
         $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
     } else {
         printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+
+        // The same module, as if made for another version of PrestaShop: it
+        // installs as it is, then says it only runs up to 1.7. Built for the
+        // first time in this process after that, it is left out of a search
+        // and never called.
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, '_PS_VERSION_'));
+        exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+            . ' install ' . $oldName . ' 2>&1', $installLog);
+        file_put_contents($oldDir . $oldName . '.php', $hookModule($oldName, "'1.7.8.11'"));
+        $oldSearch = SomcpModuleSearch::run();
+        if (in_array($oldName, $oldSearch[SomcpModuleSearch::HOOK], true) || !in_array($oldName, $oldSearch[SomcpModuleSearch::LEFT_OUT], true)
+            || $freshRegistry()->get(SomcpToolRegistry::qualify('ping', $oldName)) !== null || SomcpModuleSearch::waiting() !== []) {
+            $failures[] = 'hook search: a module that does not run on this version of PrestaShop was not left out - ' . implode(' ', $installLog);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'hook search (a module made for another version of PrestaShop is left out)');
+        }
     }
 } catch (Throwable $e) {
     $failures[] = 'hook search: ' . get_class($e) . ' - ' . $e->getMessage();
 } finally {
-    exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
-        . ' uninstall ' . $hookName . ' 2>&1');
-    Tools::deleteDirectory($hookDir);
+    foreach ([$hookName => $hookDir, $oldName => $oldDir] as $name => $dir) {
+        if (is_file($dir . $name . '.php')) {
+            // Uninstalled as a module that runs here, whatever the test left.
+            file_put_contents($dir . $name . '.php', $hookModule($name, '_PS_VERSION_'));
+            exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot)
+                . ' uninstall ' . $name . ' 2>&1');
+        }
+        Tools::deleteDirectory($dir);
+    }
     if (!is_string($foundBefore)) {
         SomcpModuleSearch::purge();
     } else {

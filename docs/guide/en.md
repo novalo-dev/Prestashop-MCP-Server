@@ -90,7 +90,7 @@ Each card shows the module's logo, its name and how many tools or prompts it pub
 
 Tools of other modules carry the module's name in front of theirs. Those that ask for no permission of their own sit in **Module tools - read** and **Module tools - changes**, switched on and off like any other group.
 
-The tools and prompts of another module are only offered once you have searched for it: click **Find compatible modules** in **Tools and prompts > Settings**. It finds the modules that use the hooks of O'So MCP Server and those that declare their tools for PrestaShop's own MCP server, with PHP attributes. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module: **Configuration > Run the diagnostic** names any module waiting for a search, with a link to the button.
+The tools and prompts of another module are only offered once you have searched for it: click **Find compatible modules** in **Tools and prompts > Settings**. It finds the modules that use the hooks of O'So MCP Server and those that declare their tools for PrestaShop's own MCP server, with PHP attributes. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module: **Configuration > Run the diagnostic** names any module waiting for a search, with a link to the button. A module that does not run on your version of PrestaShop is left out, and the line beside the button names it.
 
 ### Compact mode {#compact}
 

@@ -2816,6 +2816,10 @@ T = {
  "Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.",
  "Estos módulos publican herramientas o prompts, que solo se ofrecen cuando Buscar módulos compatibles los ha encontrado: %modules%.",
  "Diese Module veröffentlichen Werkzeuge oder Prompts, die erst angeboten werden, wenn Kompatible Module suchen sie gefunden hat: %modules%."),
+"Left out, as they do not run on this version of PrestaShop: %modules%.": (
+ "Écartés, car ils ne fonctionnent pas sur cette version de PrestaShop : %modules%.",
+ "Descartados, porque no funcionan en esta versión de PrestaShop: %modules%.",
+ "Ausgelassen, da sie mit dieser PrestaShop-Version nicht laufen: %modules%."),
 "No other module publishes tools or prompts on this shop.": (
  "Aucun autre module ne publie d'outils ou de prompts sur cette boutique.",
  "Ningún otro módulo publica herramientas ni prompts en esta tienda.",

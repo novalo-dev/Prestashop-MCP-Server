@@ -143,10 +143,13 @@ class SomcpDiagnostic
             );
         }
 
-        // Nothing waits and nothing was ever searched: no module publishes.
-        $detail = SomcpModuleSearch::found() === null
-            ? $module->l10n('No other module publishes tools or prompts on this shop.')
-            : $module->compatibleModules();
+        // Nothing waits and nothing was ever searched: no module publishes,
+        // or none that runs on this version of PrestaShop.
+        $detail = $module->compatibleModules();
+        if (SomcpModuleSearch::found() === null) {
+            $detail = $module->leftOut(SomcpModuleSearch::scan()[SomcpModuleSearch::LEFT_OUT])
+                ?: $module->l10n('No other module publishes tools or prompts on this shop.');
+        }
 
         return self::line(self::OK, $label, $detail, '');
     }

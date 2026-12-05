@@ -27,6 +27,11 @@ declare(strict_types=1);
  * installed or updated later, or that starts publishing tools, reaches the
  * assistants only once the merchant has searched again and seen it named.
  * The diagnostic says when such a module waits for a search.
+ *
+ * A module that does not run on this version of PrestaShop is left out,
+ * whichever way it publishes and whoever wrote it (runsHere()): when the
+ * search names it, and again on every request, in case the module or
+ * PrestaShop changed since.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -44,10 +49,20 @@ class SomcpModuleSearch
     /** @var string A module declaring PHP attributes, read as PrestaShop's MCP server reads them. */
     public const ATTRIBUTES = 'attributes';
 
+    /** @var string The modules a search left out, as they do not run on this version of PrestaShop. */
+    public const LEFT_OUT = 'left_out';
+
+    /**
+     * @var string The oldest PrestaShop that PrestaShop's MCP server installs
+     *             on: the attributes are written for it, so below it nobody
+     *             has run those tools on this version
+     */
+    public const SERVER_MIN = '8.2.0';
+
     /**
      * Searches the shop and keeps what it found.
      *
-     * @return array{hook: array<int, string>, attributes: array<int, string>} the modules found, by way
+     * @return array{hook: array<int, string>, attributes: array<int, string>, left_out: array<int, string>} the modules found, by way, and those left out
      */
     public static function run(): array
     {
@@ -61,7 +76,7 @@ class SomcpModuleSearch
      * The modules that publish tools or prompts here right now, found the
      * way the search finds them, without keeping anything.
      *
-     * @return array{hook: array<int, string>, attributes: array<int, string>}
+     * @return array{hook: array<int, string>, attributes: array<int, string>, left_out: array<int, string>}
      */
     public static function scan(): array
     {
@@ -78,13 +93,45 @@ class SomcpModuleSearch
             $hook[] = (string) $row['name'];
         }
 
-        return [self::HOOK => $hook, self::ATTRIBUTES => SomcpPsMcpTools::compliant()];
+        $found = [self::HOOK => [], self::ATTRIBUTES => [], self::LEFT_OUT => []];
+        foreach ([self::HOOK => $hook, self::ATTRIBUTES => SomcpPsMcpTools::compliant()] as $way => $names) {
+            foreach ($names as $name) {
+                $module = Module::getInstanceByName($name);
+                if ($module instanceof Module && self::runsHere($module, $way)) {
+                    $found[$way][] = $name;
+                } elseif (!in_array($name, $found[self::LEFT_OUT], true)) {
+                    $found[self::LEFT_OUT][] = $name;
+                }
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * Whether a module runs on this version of PrestaShop, publishing that
+     * way: the versions it declares, read as PrestaShop reads them before
+     * installing a module, and for the PHP attributes the version PrestaShop's
+     * MCP server needs. Asked of every module, this publisher's included.
+     *
+     * @param Module $module
+     * @param string $way HOOK or ATTRIBUTES
+     *
+     * @return bool
+     */
+    public static function runsHere(Module $module, string $way): bool
+    {
+        if (!$module->checkCompliancy()) {
+            return false;
+        }
+
+        return $way !== self::ATTRIBUTES || version_compare(_PS_VERSION_, self::SERVER_MIN, '>=');
     }
 
     /**
      * What the last search found, and when.
      *
-     * @return array{hook: array<int, string>, attributes: array<int, string>, at: int}|null null before the first search
+     * @return array{hook: array<int, string>, attributes: array<int, string>, left_out: array<int, string>, at: int}|null null before the first search
      */
     public static function found(): ?array
     {
@@ -96,7 +143,7 @@ class SomcpModuleSearch
         // Checked on the way out: the configuration table is not a place
         // this module alone writes to, and the names go into a query.
         $found = ['at' => (int) $decoded['at']];
-        foreach ([self::HOOK, self::ATTRIBUTES] as $way) {
+        foreach ([self::HOOK, self::ATTRIBUTES, self::LEFT_OUT] as $way) {
             $found[$way] = [];
             foreach (is_array($decoded[$way] ?? null) ? $decoded[$way] : [] as $name) {
                 if (is_string($name) && preg_match('/^[a-zA-Z0-9_-]{1,64}$/', $name)) {
@@ -109,7 +156,9 @@ class SomcpModuleSearch
     }
 
     /**
-     * Whether the last search found this module, publishing that way.
+     * Whether the last search found this module, publishing that way, and it
+     * still runs on this version of PrestaShop: the module may have been
+     * updated since, or the shop moved to another version.
      *
      * @param string $module its folder
      * @param string $way HOOK or ATTRIBUTES
@@ -119,8 +168,12 @@ class SomcpModuleSearch
     public static function allows(string $module, string $way): bool
     {
         $found = self::found();
+        if ($found === null || !in_array($module, $found[$way], true)) {
+            return false;
+        }
+        $instance = Module::getInstanceByName($module);
 
-        return $found !== null && in_array($module, $found[$way], true);
+        return $instance instanceof Module && self::runsHere($instance, $way);
     }
 
     /**

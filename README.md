@@ -227,7 +227,10 @@ checks as the others.
 Either way, a module is only read once **Find compatible modules** (Tools and
 prompts > Settings) has found it: the shop is never searched on its own.
 Search again after installing or updating such a module; the diagnostic names
-any module waiting for a search.
+any module waiting for a search. A module is left out on a version of
+PrestaShop its `ps_versions_compliancy` does not cover, and one using the PHP
+attributes below PrestaShop 8.2, the first version PrestaShop's MCP server
+installs on.
 
 Each module that publishes tools or prompts has a card on the Tools and prompts
 page: how many it publishes, a button that opens their list in a window, and a

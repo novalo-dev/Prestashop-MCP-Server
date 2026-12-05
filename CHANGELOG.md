@@ -390,7 +390,10 @@ module using PHP attributes: after this update, click it once to offer again
 the tools and prompts of the modules you already have. Diagnostic & Help has a
 line for it, Compatible modules, which names the modules found and the date of
 the search, and warns about each module installed or updated since, with a
-link to the button.
+link to the button. A module that does not run on your version of PrestaShop
+is left out, ours as any other, and named beside the button: one whose
+versions do not cover the shop's, and one using the PHP attributes below
+PrestaShop 8.2, the first version PrestaShop's MCP server installs on.
 
 **The pages of the module look like PrestaShop's own module pages.** The head
 of the page is white over the grey of the back office, on PrestaShop 8 as on

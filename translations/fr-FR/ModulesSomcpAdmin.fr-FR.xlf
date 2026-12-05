@@ -3592,6 +3592,11 @@
       <source>These modules publish tools or prompts, offered only once Find compatible modules has found them: %modules%.</source>
       <target>Ces modules publient des outils ou des prompts, proposés seulement une fois que Trouver les modules compatibles les a trouvés : %modules%.</target>
     </trans-unit>
+    <!-- Left out, as they do not run on this version of PrestaShop: %modules%. -->
+    <trans-unit id="4276dd940a75e4b9e7d22e3f5902498f" resname="Left out, as they do not run on this version of PrestaShop: %modules%.">
+      <source>Left out, as they do not run on this version of PrestaShop: %modules%.</source>
+      <target>Écartés, car ils ne fonctionnent pas sur cette version de PrestaShop : %modules%.</target>
+    </trans-unit>
     <!-- No other module publishes tools or prompts on this shop. -->
     <trans-unit id="3c83ad2bba60fd123441025d03905850" resname="No other module publishes tools or prompts on this shop.">
       <source>No other module publishes tools or prompts on this shop.</source>

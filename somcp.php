@@ -917,13 +917,12 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpDiscover')) {
-            $found = SomcpModuleSearch::run();
-            $found = array_unique(array_merge($found[SomcpModuleSearch::HOOK], $found[SomcpModuleSearch::ATTRIBUTES]));
-            if ($found === []) {
-                $this->flash($this->trans('No compatible module found.', [], 'Modules.Somcp.Admin'));
-            } else {
-                $this->flash($this->trans('Compatible modules found: %modules%.', ['%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $found))], 'Modules.Somcp.Admin'));
-            }
+            $search = SomcpModuleSearch::run();
+            $found = array_unique(array_merge($search[SomcpModuleSearch::HOOK], $search[SomcpModuleSearch::ATTRIBUTES]));
+            $said = $found === []
+                ? $this->trans('No compatible module found.', [], 'Modules.Somcp.Admin')
+                : $this->trans('Compatible modules found: %modules%.', ['%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $found))], 'Modules.Somcp.Admin');
+            $this->flash(trim($said . ' ' . $this->leftOut($search[SomcpModuleSearch::LEFT_OUT])));
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpUpdateSwitch')) {
@@ -1582,13 +1581,32 @@ class Somcp extends Module
         $date = date((string) $this->context->language->date_format_full, $found['at']);
         // A module may publish both ways: it is named once.
         $names = array_unique(array_merge($found[SomcpModuleSearch::HOOK], $found[SomcpModuleSearch::ATTRIBUTES]));
+        $said = $names === []
+            ? $this->l10n('No compatible module. Last search: %date%.', ['%date%' => $date])
+            : $this->l10n('Compatible modules: %modules%. Last search: %date%.', [
+                '%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $names)),
+                '%date%' => $date,
+            ]);
+
+        return trim($said . ' ' . $this->leftOut($found[SomcpModuleSearch::LEFT_OUT]));
+    }
+
+    /**
+     * The modules a search left out, as they do not run on this version of
+     * PrestaShop (SomcpModuleSearch::runsHere()), or nothing.
+     *
+     * @param array<int, string> $names their folders
+     *
+     * @return string
+     */
+    public function leftOut(array $names): string
+    {
         if ($names === []) {
-            return $this->l10n('No compatible module. Last search: %date%.', ['%date%' => $date]);
+            return '';
         }
 
-        return $this->l10n('Compatible modules: %modules%. Last search: %date%.', [
+        return $this->l10n('Left out, as they do not run on this version of PrestaShop: %modules%.', [
             '%modules%' => implode(', ', array_map([self::class, 'moduleTitle'], $names)),
-            '%date%' => $date,
         ]);
     }
 

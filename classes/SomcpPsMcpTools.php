@@ -139,8 +139,9 @@ class SomcpPsMcpTools
     private static $declared = [];
 
     /**
-     * The modules found by the last search (SomcpModuleSearch) that this shop runs
-     * and that still answer isMcpCompliant().
+     * The modules found by the last search (SomcpModuleSearch) that this shop runs,
+     * that still run on this version of PrestaShop and that still answer
+     * isMcpCompliant().
      *
      * A module subscribed to this server's hooks is left out: it says there
      * what it publishes here, and its attributes are for other servers. A
@@ -170,7 +171,8 @@ class SomcpPsMcpTools
         $modules = [];
         foreach (is_array($rows) ? $rows : [] as $row) {
             $module = Module::getInstanceByName((string) $row['name']);
-            if ($module instanceof Module && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant()) {
+            if ($module instanceof Module && SomcpModuleSearch::runsHere($module, SomcpModuleSearch::ATTRIBUTES)
+                && method_exists($module, 'isMcpCompliant') && $module->isMcpCompliant()) {
                 $modules[] = $module;
             }
         }

@@ -25,6 +25,11 @@ shop is only searched for such modules when the merchant clicks **Find
 compatible modules** in the Settings of the Tools and prompts page
 (`SomcpModuleSearch`), and the same holds for a module subscribed to the hooks
 below: tell your users to click it after installing or updating your module.
+Either way your module is left out on a version of PrestaShop its
+`ps_versions_compliancy` does not cover, as PrestaShop reads it before an
+install, and a module using the attributes is left out below PrestaShop 8.2,
+the first version PrestaShop's MCP server installs on: nobody has run those
+tools on an older one. Declare the versions you test.
 An attribute does everything the hooks below do. What it
 has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
 the hook sections apply as written.

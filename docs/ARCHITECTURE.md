@@ -188,7 +188,11 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   Find compatible modules (`SomcpModuleSearch::run()`, its result in the
   global configuration `SOMCP_COMPATIBLE_MODULES`), never on a request, and
   the diagnostic names a module that publishes and that the last search did
-  not find (`SomcpModuleSearch::waiting()`). Those are read as the
+  not find (`SomcpModuleSearch::waiting()`). A module that does not run on
+  this version of PrestaShop is left out, by the search and again on every
+  request (`SomcpModuleSearch::runsHere()`): the versions it declares, read
+  with `Module::checkCompliancy()`, and for the attributes PrestaShop 8.2, the
+  oldest the official server installs on. Those are read as the
   official server reads them: the method possibly
   inherited or from a trait, inherited and static methods, `index.php` and
   files over 500 KB left out (`SomcpPsMcpTools`; `classes/compat/` holds the

@@ -114,6 +114,16 @@ $methods = [];
 foreach (SomcpCompact::offered() as $described) {
     $name = (string) $described['name'];
     $schema = $described['inputSchema'];
+    // That server decodes a call into PHP arrays, where an empty object is an
+    // empty list, then checks it against this schema: a tool run with
+    // "arguments": {} would be refused before it reached the runner. A
+    // free-form object loses its type here; the runner still refuses anything
+    // but an object.
+    foreach (is_array($schema['properties'] ?? null) ? $schema['properties'] : [] as $property => $definition) {
+        if (is_array($definition) && ($definition['type'] ?? null) === 'object' && !isset($definition['properties'])) {
+            unset($schema['properties'][$property]['type']);
+        }
+    }
     $properties = is_array($schema['properties'] ?? null) ? array_keys($schema['properties']) : [];
     foreach ($properties as $property) {
         if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', (string) $property) || $property === 'this') {

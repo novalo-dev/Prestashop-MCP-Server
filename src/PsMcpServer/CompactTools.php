@@ -218,7 +218,6 @@ final class CompactTools extends Tools
                 'description' => 'The exact name of the tool, as the search gave it.',
             ],
             'arguments' => [
-                'type' => 'object',
                 'description' => 'The arguments of that tool, following its inputSchema.',
             ],
             'search_id' => [
@@ -255,7 +254,6 @@ final class CompactTools extends Tools
                 'description' => 'The exact name of the tool, as the search gave it.',
             ],
             'arguments' => [
-                'type' => 'object',
                 'description' => 'The arguments of that tool, following its inputSchema.',
             ],
             'search_id' => [

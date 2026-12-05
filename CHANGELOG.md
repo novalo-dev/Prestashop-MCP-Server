@@ -42,8 +42,8 @@ switches back. O'So MCP Server's own tools keep their group switches.
 **Our other modules.** Under the cards of the settings page, the publisher's
 other modules this shop does not have yet, each with its logo, its name and
 the versions of PrestaShop it takes beside it, what it does and two buttons on
-one line, Ask a question and See on Addons, shown as their icons alone on a
-card too narrow for their words. Every card is
+one line, Ask a question and See on Addons, shown as their icons alone when
+their words do not hold on one line, in any language. Every card is
 the same size: a longer description ends with an ellipsis, the whole text
 showing on hover. The list comes from novalo.fr, once a day
 at most, and is not shown while Check for new versions is off.

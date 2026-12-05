@@ -400,6 +400,33 @@
             });
         });
 
+        // Our other modules: the two buttons of a card with their words when
+        // they hold on one line, their icons alone when the second one would
+        // go under - measured, since it depends on the language as much as
+        // on the width. Measured again whenever the line changes width.
+        var fitButtons = function (actions) {
+            var card = actions.closest('.somcp-module');
+            var buttons = actions.querySelectorAll('.btn');
+            card.classList.remove('is-icons');
+            // Under, not a pixel lower: the theme of PrestaShop 8 sets the
+            // two buttons a pixel apart on the same line.
+            if (buttons.length > 1 && buttons[buttons.length - 1].offsetTop >= buttons[0].offsetTop + buttons[0].offsetHeight / 2) {
+                card.classList.add('is-icons');
+            }
+        };
+        var moduleActions = document.querySelectorAll('.somcp-module .somcp-module-actions');
+        moduleActions.forEach(fitButtons);
+        if (window.ResizeObserver) {
+            var resized = new ResizeObserver(function (entries) {
+                entries.forEach(function (entry) {
+                    fitButtons(entry.target);
+                });
+            });
+            moduleActions.forEach(function (actions) {
+                resized.observe(actions);
+            });
+        }
+
         // The tools and prompts lists, grouped by scope: a heading row per group
         // carries the group's two switches, then its rows. Every row stays in
         // the form, hidden rather than removed by a search or a page, so its

@@ -781,30 +781,26 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     line-clamp: 3;
 }
 
-/* Both buttons on one line, the way to Addons on the right: their words on
-   a card wide enough, their icons alone on a narrower one. */
-.somcp .nv-cards .somcp-module {
-    container-type: inline-size;
-}
-
+/* Both buttons on one line, the way to Addons on the right: their words
+   when both hold on the line, their icons alone when they do not. Whether
+   they hold depends on the language as much as on the card, so the page
+   script measures it (is-icons); without it the second button goes under. */
 .somcp .somcp-module-actions .btn i {
     display: none;
 }
 
-@container (max-width: 299px) {
-    .somcp .somcp-module-actions .btn i {
-        display: inline-block;
-        font-size: 16px;
-    }
+.somcp .somcp-module.is-icons .somcp-module-actions .btn i {
+    display: inline-block;
+    font-size: 16px;
+}
 
-    .somcp .somcp-module-label {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-    }
+.somcp .somcp-module.is-icons .somcp-module-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
 }
 
 .somcp .somcp-module-actions {

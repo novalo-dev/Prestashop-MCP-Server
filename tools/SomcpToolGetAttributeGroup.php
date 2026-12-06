@@ -47,7 +47,7 @@ class SomcpToolGetAttributeGroup
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_attribute_group',
             Somcp::t('Get an attribute group'),
             'Returns what the attribute form of Catalog > Attributes & Features > Attributes shows for one group '
@@ -77,7 +77,7 @@ class SomcpToolGetAttributeGroup
             // Attribute groups are managed on their own back office page, and
             // that is the page a merchant would open to look at one.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminAttributesGroups')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

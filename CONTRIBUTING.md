@@ -216,6 +216,17 @@ php .github/scripts/check-translations.php .
 # (add --write to put the counts in; the README badges count by themselves)
 php .github/scripts/check-tools.php .
 
+# Every module shipped with PrestaShop that a tool works on named through
+# SomcpNativeModules and declared by the tool, the table of
+# docs/ARCHITECTURE.md and the line of llms.txt up to date (add --write to
+# put them in)
+php .github/scripts/check-native-modules.php .
+
+# What that list says each of those modules holds, against the ones of a
+# shop, and a tool refused when one of them lost a column: needs a shop
+# running the module of this checkout
+php dev/shop-tests/native-modules.php /path/to/prestashop
+
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
@@ -408,7 +419,11 @@ any tool whose `acts()` is not a `view`.
    entry of `SomcpDownload::KINDS` naming the tool that reads it, and a new way
    for an assistant to send a file is an entry of `SomcpUpload::ENTRIES`,
    never a tool of its own. See [Files in and
-   out](docs/ARCHITECTURE.md#files-in-and-out).
+   out](docs/ARCHITECTURE.md#files-in-and-out). A tool that works on a module
+   shipped with PrestaShop - its tables, its objects, its settings - names it
+   by its constant of `SomcpNativeModules` and ends its `define()` with
+   `->onModule(...)`; see [A module shipped with
+   PrestaShop](#a-module-shipped-with-prestashop).
 4. **Add the scope** if the entry names one `SomcpScope` does not declare yet
    (the first tool of a section does): a constant, its place in `core()`, and
    its label in `describe()`, which the merchant reads on the consent screen.
@@ -448,6 +463,41 @@ write", without its scope, its CHANGELOG line or a prompt fails the build.
 
 Tools for your own module do not belong here: publish them from your module,
 see [docs/EXTENDING.md](docs/EXTENDING.md).
+
+## A module shipped with PrestaShop
+
+Some tools work on a module PrestaShop ships rather than on the core: the
+slider, the main menu, the reassurance blocks. A merchant updates such a
+module from the back office without changing PrestaShop, so the tools must
+know which ones they reach into, and what they need there.
+`classes/SomcpNativeModules.php` is that list, and the only place a module of
+PrestaShop is named.
+
+To write a tool on a module the list already holds:
+
+1. Name the module by its constant, `SomcpNativeModules::PS_IMAGESLIDER`,
+   wherever the tool asks PrestaShop about it or opens one of its files.
+2. End `define()` with `->onModule(SomcpNativeModules::PS_IMAGESLIDER)`. The
+   tool is then refused, before it runs, on a shop whose module lost a table,
+   a column or a file the list names.
+3. If the tool reads a table, a column or a class file the list does not name
+   yet, add it to the module's `tables` or `files`.
+
+To reach a module the list does not hold, add it first: its constant, then
+its entry with `what` (what it is to a merchant), `tested` (the version you
+ran the tool on), `source` (the GitHub repository of its releases) and the
+`tables` and `files` the tool needs. From that line on, the module is watched
+for new releases, gated on every call and tested on its newest release by
+Integration: nothing else to write.
+
+Then run `php .github/scripts/check-native-modules.php . --write`, which puts
+the module in the table of `docs/ARCHITECTURE.md` and in `llms.txt`, and
+`php dev/shop-tests/native-modules.php /path/to/prestashop` on a shop.
+
+CI refuses a module named by hand, a table of the list read by a file that
+does not declare its module, and a module of the list no tool reaches any
+more. When a module publishes a release above `tested`, the Dependencies
+workflow opens an issue that says what to do.
 
 ## Writing a prompt
 

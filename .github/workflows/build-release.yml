@@ -231,6 +231,18 @@ jobs:
           echo "| Tools and prompts | $(tail -1 /tmp/tools.txt) |" >> "$GITHUB_STEP_SUMMARY"
           printf 'Tools and prompts\t%s\n' "$(tail -1 /tmp/tools.txt | cut -c1-70)" >> "$CHECKS"
 
+      # A tool that names a module shipped with PrestaShop by hand would ship
+      # outside the watch, the gate and the tests of those modules.
+      - name: Modules of PrestaShop
+        run: |
+          if ! php .github/scripts/check-native-modules.php . > /tmp/native.txt 2>&1; then
+            echo "| Modules of PrestaShop | **$(tail -1 /tmp/native.txt)** |" >> "$GITHUB_STEP_SUMMARY"
+            cat /tmp/native.txt
+            exit 1
+          fi
+          echo "| Modules of PrestaShop | $(tail -1 /tmp/native.txt) |" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Modules of PrestaShop\t%s\n' "$(tail -1 /tmp/native.txt | cut -c1-70)" >> "$CHECKS"
+
       # The user guide, readme_<iso>.pdf, built from docs/guide/<iso>.md and
       # attached to the release beside the zip - not put in it - so the PDF
       # of a release always describes that release.

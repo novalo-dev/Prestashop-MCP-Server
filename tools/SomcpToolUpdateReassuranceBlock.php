@@ -65,7 +65,7 @@ class SomcpToolUpdateReassuranceBlock
             $computed[$field] = ['description' => 'As somcp_list_reassurance_blocks returns it, accepted unchanged only.'];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_reassurance_block',
             Somcp::t('Change a reassurance block'),
             'Changes one block of the Customer Reassurance module (blockreassurance), as Edit then save on its '
@@ -117,7 +117,7 @@ class SomcpToolUpdateReassuranceBlock
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

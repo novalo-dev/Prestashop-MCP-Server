@@ -72,7 +72,7 @@ class SomcpToolCreateAttributeValue extends SomcpToolCreateFeature
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_attribute_value',
             Somcp::t('Create an attribute value'),
             'Adds one value (M under Size, Red under Colour...) to an attribute group, placed last, as the value '
@@ -88,7 +88,7 @@ class SomcpToolCreateAttributeValue extends SomcpToolCreateFeature
             // attributes page, with the right to add there.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminAttributesGroups'),
             files: ['texture' => SomcpUpload::images()]
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

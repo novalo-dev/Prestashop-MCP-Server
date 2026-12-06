@@ -58,7 +58,7 @@ class SomcpToolUpdateAttributeGroup extends SomcpToolCreateAttributeGroup
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_attribute_group',
             Somcp::t('Change an attribute group'),
             'Changes one attribute group, as the attribute form of Catalog > Attributes & Features > Attributes, '
@@ -74,7 +74,7 @@ class SomcpToolUpdateAttributeGroup extends SomcpToolCreateAttributeGroup
             // Changing a group is the edit right of the attributes page in
             // Team, Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminAttributesGroups')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

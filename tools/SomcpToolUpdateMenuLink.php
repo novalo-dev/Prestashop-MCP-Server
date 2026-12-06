@@ -59,7 +59,7 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_menu_link',
             Somcp::t('Change a main menu custom link'),
             'Changes one custom link of the storefront\'s main menu, as Edit then Update in the Link list of '
@@ -129,7 +129,7 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
             // edits the module's configuration, under the Module Manager's
             // right, as somcp_add_menu_link.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_MAINMENU);
     }
 
     /**

@@ -56,7 +56,7 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_feature_value',
             Somcp::t('Change a feature value'),
             'Changes one predefined value, as the value form of Catalog > Attributes & Features > Features, under '
@@ -71,7 +71,7 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
             // Values are managed under their feature, and changing one is the
             // edit right of the features page in Team, Permissions.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminFeatures')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

@@ -186,6 +186,21 @@ declaration, from which the module takes the permission required and what the
 assistant is told about the call. `view` is read-only and repeatable; `add`,
 `edit` and `delete` ask the merchant first and are never retried.
 
+**Modules shipped with PrestaShop.** A tool that works on one - the slider,
+the main menu, the reassurance blocks - names it by its constant of
+`SomcpNativeModules`, never by hand, and declares it where it is built:
+`->onModule(SomcpNativeModules::PS_IMAGESLIDER)`. That list holds, for each
+module, the version the tools were tested on and the tables, columns and files
+they need. Before the tool runs, a module of the shop that lost one of them
+refuses it with a sentence naming the module, its version and what is missing,
+and nothing is read or changed; a module that is not installed stays the
+tool's own answer, with how to install it. A tool of the core that only looks
+into such a module on the way asks `SomcpNativeModules::usable()` first and
+goes on without it. A module the tools did not reach yet is added to the list
+first, with what they read there; CI refuses a module or one of its tables
+named outside it. See [Tools on a module shipped with
+PrestaShop](ARCHITECTURE.md#tools-on-a-module-shipped-with-prestashop).
+
 **Tools from other modules.** Another module publishes its own through the
 `actionSomcpRegisterTools` hook, which is fired once per module so the registry
 knows who it is serving. The name that module chose is prefixed with its folder

@@ -69,7 +69,7 @@ class SomcpToolCreateFeatureValue extends SomcpToolCreateFeature
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_feature_value',
             Somcp::t('Create a feature value'),
             'Adds one predefined value (Cotton, Linen...) to a feature, as the value form of Catalog > Attributes '
@@ -84,7 +84,7 @@ class SomcpToolCreateFeatureValue extends SomcpToolCreateFeature
             // Values are added under their feature, on the back office
             // features page, with the right to add there.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminFeatures')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

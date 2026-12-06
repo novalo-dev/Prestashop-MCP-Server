@@ -56,7 +56,7 @@ class SomcpToolUpdateNewsletterSettings
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_newsletter_settings',
             Somcp::t('Change the newsletter settings'),
             'Changes the Settings panel of the Newsletter subscription module (ps_emailsubscription), the '
@@ -104,7 +104,7 @@ class SomcpToolUpdateNewsletterSettings
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_banner.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_EMAILSUBSCRIPTION);
     }
 
     /**

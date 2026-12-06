@@ -36,14 +36,14 @@ require_once __DIR__ . '/SomcpToolListSlides.php';
 class SomcpToolGetSpecialsBlock
 {
     /** Technical name of the Specials block module. */
-    public const MODULE = 'ps_specials';
+    public const MODULE = SomcpNativeModules::PS_SPECIALS;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_specials_block',
             Somcp::t('Get the specials block'),
             'Reads the Specials block module (ps_specials), the products on sale (with a specific price) Classic '
@@ -60,7 +60,7 @@ class SomcpToolGetSpecialsBlock
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_get_banner.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_SPECIALS);
     }
 
     /**

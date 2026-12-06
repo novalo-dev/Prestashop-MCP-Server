@@ -34,7 +34,7 @@ require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 class SomcpToolGetCustomText
 {
     /** Technical name of the Custom text block module. */
-    public const MODULE = 'ps_customtext';
+    public const MODULE = SomcpNativeModules::PS_CUSTOMTEXT;
 
     /** The module's object, which only the module itself requires. */
     private const CLASS_NAME = 'CustomText';
@@ -44,7 +44,7 @@ class SomcpToolGetCustomText
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_custom_text',
             Somcp::t('Get the custom text block'),
             'Reads the Text block of the Custom text block module (ps_customtext), the free text Classic and '
@@ -68,7 +68,7 @@ class SomcpToolGetCustomText
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_list_menu_links.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_CUSTOMTEXT);
     }
 
     /**

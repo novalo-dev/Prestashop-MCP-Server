@@ -34,7 +34,7 @@ require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 class SomcpToolGetSocialLinks
 {
     /** Technical name of the Social media follow links module. */
-    public const MODULE = 'ps_socialfollow';
+    public const MODULE = SomcpNativeModules::PS_SOCIALFOLLOW;
 
     /** The constant of the module that lists its networks. */
     private const NETWORKS = 'Ps_Socialfollow::SOCIAL_NETWORKS';
@@ -47,7 +47,7 @@ class SomcpToolGetSocialLinks
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_social_links',
             Somcp::t('Get the social media links'),
             'Reads the links of the Social media follow links module (ps_socialfollow), the network icons Classic '
@@ -71,7 +71,7 @@ class SomcpToolGetSocialLinks
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_list_menu_links.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_SOCIALFOLLOW);
     }
 
     /**

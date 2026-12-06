@@ -37,14 +37,14 @@ require_once __DIR__ . '/SomcpToolUpdateCategory.php';
 class SomcpToolGetFeaturedProductsBlock
 {
     /** Technical name of the Featured products module. */
-    public const MODULE = 'ps_featuredproducts';
+    public const MODULE = SomcpNativeModules::PS_FEATUREDPRODUCTS;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_featured_products_block',
             Somcp::t('Get the featured products block'),
             'Reads the Featured products module (ps_featuredproducts), the products of one category Classic and '
@@ -63,7 +63,7 @@ class SomcpToolGetFeaturedProductsBlock
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_get_banner.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_FEATUREDPRODUCTS);
     }
 
     /**

@@ -40,7 +40,7 @@ require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 class SomcpToolListReassuranceBlocks
 {
     /** Technical name of the Customer Reassurance module. */
-    public const MODULE = 'blockreassurance';
+    public const MODULE = SomcpNativeModules::BLOCKREASSURANCE;
 
     /** The module's object of a block, which only the module declares. */
     private const BLOCK_CLASS = 'ReassuranceActivity';
@@ -53,7 +53,7 @@ class SomcpToolListReassuranceBlocks
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_reassurance_blocks',
             Somcp::t('List the reassurance blocks'),
             'Reads the Customer Reassurance module (blockreassurance), the blocks of product and cart pages, in '
@@ -84,7 +84,7 @@ class SomcpToolListReassuranceBlocks
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_list_slides.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

@@ -794,8 +794,9 @@ class SomcpDownload
      */
     public static function slideImage(int $idSlide, int $idLang): ?string
     {
-        // Without the module its tables may not exist.
-        if ($idSlide <= 0 || $idLang <= 0 || !Module::isInstalled('ps_imageslider')) {
+        // Without the module, or with a version of it the tools do not
+        // know, its tables may not be what is read here.
+        if ($idSlide <= 0 || $idLang <= 0 || !SomcpNativeModules::usable(SomcpNativeModules::PS_IMAGESLIDER)) {
             return null;
         }
         $value = Db::getInstance()->getValue(
@@ -824,8 +825,9 @@ class SomcpDownload
      */
     public static function reassuranceIcon(int $idBlock): ?string
     {
-        // Without the module its tables may not exist.
-        if ($idBlock <= 0 || !Module::isInstalled('blockreassurance')) {
+        // Without the module, or with a version of it the tools do not
+        // know, its tables may not be what is read here.
+        if ($idBlock <= 0 || !SomcpNativeModules::usable(SomcpNativeModules::BLOCKREASSURANCE)) {
             return null;
         }
         $value = Db::getInstance()->getValue(

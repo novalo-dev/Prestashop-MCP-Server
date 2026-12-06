@@ -47,7 +47,7 @@ class SomcpToolListViewedNotSold
     private const DEFAULT_MIN_PAGE_VIEWS = 1;
 
     /** @var string The module that records page views. */
-    private const MODULE = 'statsdata';
+    private const MODULE = SomcpNativeModules::STATSDATA;
 
     /** @var array<int, string> */
     private const FIELDS = ['date_from', 'date_to', 'id_category', 'min_page_views', 'language', 'limit', 'offset'];
@@ -57,7 +57,7 @@ class SomcpToolListViewedNotSold
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_viewed_not_sold',
             Somcp::t('List products viewed but not sold'),
             'Lists the products with their page views and sales over a period, most viewed first, so the ones '
@@ -109,7 +109,7 @@ class SomcpToolListViewedNotSold
             [SomcpScope::SALES_READ],
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminStats')
-        );
+        ))->onModule(SomcpNativeModules::STATSDATA);
     }
 
     /**

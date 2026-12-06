@@ -72,7 +72,7 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_feature',
             Somcp::t('Create a feature'),
             'Creates one feature (Composition, Material...), as the feature form of Catalog > Attributes & '
@@ -87,7 +87,7 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
             // Adding a feature is what the features page asks for in Team,
             // Permissions; editing one is a different right.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminFeatures')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**
@@ -210,7 +210,7 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
      */
     public static function facetedSearchActive(): bool
     {
-        return Module::isInstalled('ps_facetedsearch') && Module::isEnabled('ps_facetedsearch');
+        return Module::isInstalled(SomcpNativeModules::PS_FACETEDSEARCH) && Module::isEnabled(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**
@@ -514,7 +514,7 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
      */
     protected static function dropFacetedCache(): void
     {
-        $module = Module::getInstanceByName('ps_facetedsearch');
+        $module = Module::getInstanceByName(SomcpNativeModules::PS_FACETEDSEARCH);
         if ($module && method_exists($module, 'invalidateLayeredFilterBlockCache')) {
             try {
                 $module->invalidateLayeredFilterBlockCache();

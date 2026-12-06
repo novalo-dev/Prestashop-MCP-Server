@@ -42,7 +42,13 @@ jobs:
     # Only PrestaShop 9: the composer.lock of PrestaShop 8 holds core packages
     # that declare PHP 8.0 at most, so Composer refuses any package needing
     # 8.1 there whatever the platform says. PrestaShop 8 installs from the zip.
-    name: PrestaShop ${{ matrix.prestashop }} on PHP ${{ matrix.php }}
+    #
+    # native: the modules shipped with PrestaShop that the tools work on
+    # (SomcpNativeModules) are brought to their newest release before the
+    # tools are called. A merchant updates them without changing PrestaShop,
+    # so the versions a release came with are not the ones shops run. One
+    # pair, on the newest PrestaShop: the others keep the modules of theirs.
+    name: PrestaShop ${{ matrix.prestashop }} on PHP ${{ matrix.php }}${{ matrix.native && ', newest modules of PrestaShop' || '' }}
     # Pinned: on the Ubuntu 26.04 image ubuntu-latest moved to, apt and the
     # shop install fail to resolve the archive and package hosts, which turns
     # every run red for a reason unrelated to the module.
@@ -128,7 +134,7 @@ jobs:
           - { prestashop: '9.2.0', php: '8.5' }
           - { prestashop: '9.2.1', php: '8.1' }
           - { prestashop: '9.2.1', php: '8.2' }
-          - { prestashop: '9.2.1', php: '8.3' }
+          - { prestashop: '9.2.1', php: '8.3', native: true }
           - { prestashop: '9.2.1', php: '8.4', composer: true }
           - { prestashop: '9.2.1', php: '8.5', attack: true }
     services:
@@ -209,6 +215,11 @@ jobs:
           done
           echo "::error title=Install failed::$(tail -n 40 ../install.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"
           exit 1
+      # Only their files: the step after the install of somcp installs or
+      # upgrades them from inside the shop.
+      - name: Newest release of the modules of PrestaShop the tools work on
+        if: ${{ matrix.native }}
+        run: bash module/.github/scripts/newest-native-modules.sh module shop
       - name: Install somcp
         id: install
         run: |
@@ -243,7 +254,15 @@ jobs:
           fi
           php shop/bin/console prestashop:module install somcp 2>&1 | tee module.log \
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      # What SomcpNativeModules says each of those modules holds, against
+      # the ones of this shop, and the gate that refuses a tool when one of
+      # them lost what it needs. On every pair: each PrestaShop came with its
+      # own versions of them, and a column the list asks for that an old one
+      # lacks would refuse every tool of that module there.
+      - name: Modules of PrestaShop hold what the tools need
+        run: php module/dev/shop-tests/native-modules.php shop ${{ matrix.native && '--newest' || '' }}
       - name: Call every tool
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: php module/dev/shop-tests/run.php shop
       # src/PsMcpServer/CompactTools.php and Prompts.php are how the official
       # MCP server of PrestaShop reads the six tools of compact mode and the

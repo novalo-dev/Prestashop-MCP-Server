@@ -46,7 +46,7 @@ class SomcpToolUpdateCustomText
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_custom_text',
             Somcp::t('Change the custom text block'),
             'Changes the Text block of the Custom text block module (ps_customtext), the free text Classic and '
@@ -82,7 +82,7 @@ class SomcpToolUpdateCustomText
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_menu_link.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_CUSTOMTEXT);
     }
 
     /**

@@ -66,7 +66,7 @@ class SomcpToolUpdateLinkBlock
         $schema['properties']['position']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: somcp_move_link_block changes it.';
         $schema['required'] = ['id_link_block'];
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_link_block',
             Somcp::t('Change a link block'),
             'Changes one link block of Design > Link List (ps_linklist, the footer links), as Edit then Save: the '
@@ -79,7 +79,7 @@ class SomcpToolUpdateLinkBlock
             [self::class, 'handle'],
             // Save on the form Edit the link block.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

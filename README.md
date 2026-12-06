@@ -365,6 +365,12 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   every call it makes: its version, the shop's name and the versions of
   PrestaShop and PHP. Nothing about customers or orders. **Help and updates >
   Check for new versions: No** stops it.
+- **A module of PrestaShop that changed is not guessed at.** Some tools work
+  on a module shipped with PrestaShop, such as the slider or the main menu,
+  which you update on its own. If a version of it no longer holds what a tool
+  needs, the tool says so, names the module and its version, and changes
+  nothing. Each of these modules is watched, and the tools are run on its
+  newest release before every version of this module.
 - **Tested before every release.** Each version is installed and run on more
   than 30 PrestaShop versions (more than 70 PrestaShop and PHP combinations),
   attacked by more than 35 security tests on a live shop and driven through the

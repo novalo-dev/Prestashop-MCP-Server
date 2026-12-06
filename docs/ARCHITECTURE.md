@@ -305,6 +305,62 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
 The tools themselves, and the conventions every tool follows, are in
 [TOOLS.md](TOOLS.md).
 
+### Tools on a module shipped with PrestaShop
+
+Some tools do not act on the core but on a module PrestaShop ships: the
+slider, the main menu, the reassurance blocks. They read its tables, build its
+objects and write its settings, and that module moves on its own: a merchant
+updates it from the back office without changing PrestaShop, so a shop can run
+a version no test here has seen.
+
+`SomcpNativeModules` is the one list of those modules. For each: the version
+the tools were run against (`tested`), the repository its releases are read
+from, and the tables, columns and files the tools need. Three things read it,
+so a module added there gets all three at once:
+
+- **The watch.** `Dependencies` opens an issue when a module publishes a
+  version above `tested`.
+- **The gate.** A tool declares its module where it is built,
+  `->onModule(SomcpNativeModules::PS_IMAGESLIDER)`, and `SomcpTool::call()` asks
+  `SomcpNativeModules::refusal()` before the handler runs. When a table, a
+  column or a file the list names is gone, the tool answers one sentence - the
+  module, its version, what is missing, the version tested - and reads or
+  changes nothing. The version alone never refuses: a newer release that still
+  holds everything works. A module that is not installed is the tool's own
+  business, which says how to install it. A tool of the core that only looks
+  into a module on the way asks `usable()` and goes on without it.
+- **The tests.** `dev/shop-tests/native-modules.php` runs on every shop of
+  Integration: the list against the modules that PrestaShop came with, and the
+  gate with a column taken away. One pair, on the newest PrestaShop, first
+  brings each module to its newest release
+  (`.github/scripts/newest-native-modules.sh`), then every tool is called on
+  them.
+
+`.github/scripts/check-native-modules.php` keeps it closed: a module named by
+hand, or a table of the list read by a file that does not declare its module,
+fails CI. It writes the table below, and the line of `llms.txt`.
+
+<!-- native-modules:begin - written by .github/scripts/check-native-modules.php --write -->
+| Module | What it holds | Tools | Tested up to |
+|---|---|---|---|
+| `ps_mainmenu` | The main menu of the storefront | `somcp_add_menu_link`, `somcp_list_menu_links`, `somcp_update_menu_link` | 2.3.6 |
+| `ps_linklist` | The blocks of links, in the footer and elsewhere | `somcp_create_link_block`, `somcp_delete_link_block`, `somcp_list_link_blocks`, `somcp_move_link_block`, `somcp_update_link_block` | 7.0.1 |
+| `ps_imageslider` | The slider of the home page | `somcp_create_slide`, `somcp_delete_slide`, `somcp_list_slides`, `somcp_move_slide`, `somcp_set_slide_active`, `somcp_update_slide`, `somcp_update_slider_settings` | 3.2.2 |
+| `ps_banner` | The banner | `somcp_get_banner`, `somcp_update_banner` | 3.0.0 |
+| `ps_customtext` | The text block of the home page | `somcp_get_custom_text`, `somcp_update_custom_text` | 4.2.2 |
+| `blockreassurance` | The reassurance blocks | `somcp_create_reassurance_block`, `somcp_delete_reassurance_block`, `somcp_list_reassurance_blocks`, `somcp_move_reassurance_block`, `somcp_set_reassurance_block_active`, `somcp_update_reassurance_block`, `somcp_update_reassurance_settings` | 6.0.0 |
+| `ps_featuredproducts` | The featured products of the home page | `somcp_get_featured_products_block`, `somcp_update_featured_products_block` | 3.0.0 |
+| `ps_newproducts` | The new products block | `somcp_get_new_products_block`, `somcp_update_new_products_block` | 2.0.1 |
+| `ps_bestsellers` | The best sellers block | `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block` | 2.0.0 |
+| `ps_specials` | The specials block | `somcp_get_specials_block`, `somcp_update_specials_block` | 2.0.0 |
+| `ps_socialfollow` | The links to social networks | `somcp_get_social_links`, `somcp_update_social_links` | 2.3.3 |
+| `ps_emailsubscription` | The newsletter form | `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings` | 3.0.1 |
+| `ps_facetedsearch` | The faceted search, for the fields it adds to features and attributes | `somcp_create_attribute_group`, `somcp_create_attribute_value`, `somcp_create_feature`, `somcp_create_feature_value`, `somcp_get_attribute_group`, `somcp_get_attribute_value`, `somcp_get_feature`, `somcp_get_feature_value`, `somcp_update_attribute_group`, `somcp_update_attribute_value`, `somcp_update_feature`, `somcp_update_feature_value` | 5.1.0 |
+| `gsitemap` | The XML sitemaps | `somcp_audit_sitemap` | 5.0.0 |
+| `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |
+| `statsdata` | The pages visitors opened | `somcp_list_viewed_not_sold` | 2.1.2 |
+<!-- native-modules:end -->
+
 ---
 
 ## Questions in the middle of a call (MRTR)

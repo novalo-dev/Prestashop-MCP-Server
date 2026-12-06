@@ -42,7 +42,7 @@ class SomcpToolDeleteSlide
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_delete_slide',
             Somcp::t('Delete a home page slide'),
             'Deletes one slide of the Image slider module (ps_imageslider), the carousel at the top of the home '
@@ -66,7 +66,7 @@ class SomcpToolDeleteSlide
             // Delete sits on the module's configuration page, opened from
             // Module Manager, and takes the delete right there.
             SomcpTool::acts(SomcpPermission::DELETE, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
     }
 
     /**

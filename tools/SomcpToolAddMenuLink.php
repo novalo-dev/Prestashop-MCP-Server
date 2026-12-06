@@ -72,7 +72,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             return ['type' => 'integer', 'minimum' => 1, 'description' => $description];
         };
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_add_menu_link',
             Somcp::t('Add a main menu entry'),
             'Adds one entry to the storefront\'s main menu, as Add then Save in the Menu Top Link panel of the '
@@ -147,7 +147,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             // edits the module's configuration, under the Module Manager's
             // right, as somcp_set_module_active.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_MAINMENU);
     }
 
     /**

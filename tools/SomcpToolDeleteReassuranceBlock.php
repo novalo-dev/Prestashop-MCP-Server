@@ -43,7 +43,7 @@ class SomcpToolDeleteReassuranceBlock
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_delete_reassurance_block',
             Somcp::t('Delete a reassurance block'),
             'Deletes one block of the Customer Reassurance module (blockreassurance), the blocks of the product '
@@ -68,7 +68,7 @@ class SomcpToolDeleteReassuranceBlock
             // Delete sits on the module's configuration page, opened from
             // Module Manager, and takes the delete right there.
             SomcpTool::acts(SomcpPermission::DELETE, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

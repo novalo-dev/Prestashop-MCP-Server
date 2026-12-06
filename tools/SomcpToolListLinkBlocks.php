@@ -42,14 +42,14 @@ if (!defined('_PS_VERSION_')) {
 class SomcpToolListLinkBlocks
 {
     /** @var string The module that owns the link blocks. */
-    public const MODULE = 'ps_linklist';
+    public const MODULE = SomcpNativeModules::PS_LINKLIST;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_link_blocks',
             Somcp::t('List the link blocks'),
             'Lists the link blocks of Design > Link List (the ps_linklist module, the footer links of the '
@@ -81,7 +81,7 @@ class SomcpToolListLinkBlocks
             // The Link List page of Design, where a merchant reads the blocks
             // by hand.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

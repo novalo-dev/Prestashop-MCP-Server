@@ -76,7 +76,7 @@ class SomcpToolUpdateFeaturedProductsBlock
             ];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_featured_products_block',
             Somcp::t('Change the featured products block'),
             'Changes the Settings panel of the Featured products module (ps_featuredproducts), the products of one '
@@ -95,7 +95,7 @@ class SomcpToolUpdateFeaturedProductsBlock
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_slider_settings.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_FEATUREDPRODUCTS);
     }
 
     /**

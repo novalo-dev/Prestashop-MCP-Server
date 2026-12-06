@@ -67,7 +67,7 @@ class SomcpToolCreateLinkBlock
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_link_block',
             Somcp::t('Add a link block'),
             'Adds a link block to Design > Link List (ps_linklist, the footer links of Classic and Hummingbird), '
@@ -80,7 +80,7 @@ class SomcpToolCreateLinkBlock
             [self::class, 'handle'],
             // New block on the Link List page of Design.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

@@ -63,7 +63,7 @@ class SomcpToolUpdateTopSellersBlock
             ];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_top_sellers_block',
             Somcp::t('Change the top-sellers block'),
             'Changes the Settings panel of the Top-sellers block module (ps_bestsellers), the best-selling products '
@@ -81,7 +81,7 @@ class SomcpToolUpdateTopSellersBlock
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_slider_settings.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_BESTSELLERS);
     }
 
     /**

@@ -91,6 +91,7 @@ class Somcp extends Module
         'SomcpUpload',
         'SomcpDownload',
         'SomcpTool',
+        'SomcpNativeModules',
         'SomcpStats',
         'SomcpCatalog',
         'SomcpModules',

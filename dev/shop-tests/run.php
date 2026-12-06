@@ -511,11 +511,11 @@ $attrFiles = [
         . "        \$this->displayName = 'Somcp test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n}\n",
     'classes/SomcptestattrBase.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nabstract class SomcptestattrBase extends Module\n{\n"
         . "    public function isMcpCompliant()\n    {\n        return true;\n    }\n}\n",
-    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.')]\n"
+    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.', meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
         . "    public function inherited(): string\n    {\n        return 'inherited ' . static::class;\n    }\n"),
-    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.')]\n"
+    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.', meta: ['somcp/permission' => ['edit', 'AdminOrders']])]\n"
         . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
-    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.')]\n"
+    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.', meta: ['somcp/permission' => ['edit', 'AdminOrders'], 'mcp/permission' => ['view', 'AdminCustomers']])]\n"
         . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
     'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
         . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
@@ -573,7 +573,21 @@ try {
                     $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
                 }
             }
-            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+            // The right a tool names in its meta: under mcp/, under the
+            // somcp/ of 2.1.1 that a module already written still uses, and
+            // mcp/ when both are there. A right no longer read would not
+            // fail anywhere: the tool would only ask for less.
+            $rights = [
+                'inherited_tool' => ['view', 'AdminOrders'],
+                'parent_tool' => ['edit', 'AdminOrders'],
+                'static_tool' => ['view', 'AdminCustomers'],
+            ];
+            foreach ($rights as $tool => $right) {
+                if (($declared[$tool]['permission'] ?? null) !== $right) {
+                    $failures[] = 'attributes: ' . $tool . ' names the right ' . json_encode($right) . ' in its meta, read as ' . json_encode($declared[$tool]['permission'] ?? null);
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out, the right of a meta under mcp/ and under somcp/)');
         }
     }
 } catch (Throwable $e) {

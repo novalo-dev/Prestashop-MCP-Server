@@ -22,6 +22,7 @@ are:
 
 ### Changed
 
+- **The keys a module writes in the `meta` of a PHP attribute start with `mcp/`, no longer with `somcp/`.** A module that declares its tools and prompts with `#[PsMcpTool]` and `#[PsMcpPrompt]` names its back office right, its scopes, its files, its translation domain, the tools of a prompt and its icon under `mcp/permission`, `mcp/scopes`, `mcp/files`, `mcp/domain`, `mcp/tools` and `mcp/icon`: they are written for an MCP server, whichever reads them, not for this module by name. The `somcp/` keys of 2.1.1 are still read, so a module written with them keeps its rights and scopes without a change; `mcp/` wins when both are given.
 - **The page of PrestaShop's own MCP server shows one short line per tool and per prompt of this module.** That page lists each tool and prompt under its description, which is written for an assistant: `somcp_ping` put 249 characters there, and 13 of the 14 prompts over 80. A merchant now reads what each one is for in 80 characters at most (`SomcpPsMcpServer::PAGE_LINES`, for the texts whose first sentence does not fit). Nothing is lost for the assistant: the whole description of a tool goes with its parameters, which that page does not show. `dev/ps-mcp-server.php` refuses to write a longer line, and a line kept for a tool or a prompt that is gone.
 
 ## 2.1.1 - 2026-12-05

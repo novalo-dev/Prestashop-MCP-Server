@@ -46,12 +46,17 @@ the hook sections apply as written.
 
 | `meta` key | On | Same as the hook's |
 |---|---|---|
-| `somcp/permission` | tool, prompt | `permission`: `['edit', 'AdminOrders']` |
-| `somcp/scopes` | tool, prompt | `scopes`: declared as name to label, or cited by name (a prompt cites names only) |
-| `somcp/files` | tool | `accepts_files`: `true`, with the `$somcpContext` parameter below |
-| `somcp/domain` | tool, prompt | the domain your `trans()` calls use, such as `Modules.Mymodule.Admin` |
-| `somcp/tools` | prompt | `tools` |
-| `somcp/icon` | prompt | `icon` |
+| `mcp/permission` | tool, prompt | `permission`: `['edit', 'AdminOrders']` |
+| `mcp/scopes` | tool, prompt | `scopes`: declared as name to label, or cited by name (a prompt cites names only) |
+| `mcp/files` | tool | `accepts_files`: `true`, with the `$somcpContext` parameter below |
+| `mcp/domain` | tool, prompt | the domain your `trans()` calls use, such as `Modules.Mymodule.Admin` |
+| `mcp/tools` | prompt | `tools` |
+| `mcp/icon` | prompt | `icon` |
+
+Up to 2.1.1 these keys were written `somcp/permission`, `somcp/scopes` and so
+on. Both prefixes are read, and `mcp/` wins when a module gives the two: a
+module written for the older name keeps its rights and its scopes without a
+change. Write `mcp/` in new code.
 
 The attribute's `readOnlyHint` plays the part of a hook tool's `annotations`.
 Every rule of the [table](#anatomy-of-a-tool) applies: without a right, the
@@ -65,9 +70,9 @@ changes orders. Name the page, and mark your reads.
     description: 'Count the orders of the shop that have a given status.',
     annotations: new PsMcpToolAnnotations(readOnlyHint: true),
     meta: [
-        'somcp/permission' => ['view', 'AdminOrders'],
-        'somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
-        'somcp/domain' => 'Modules.Mymodule.Admin',
+        'mcp/permission' => ['view', 'AdminOrders'],
+        'mcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
+        'mcp/domain' => 'Modules.Mymodule.Admin',
     ]
 )]
 public function countOrdersByStatus(int $statusId): string
@@ -94,7 +99,7 @@ server's convention: what it returns is sent as data. The official server does
 not know the parameter and lists it as an optional argument: a tool written
 for both servers leaves it out.
 
-A tool that takes files says so with `somcp/files` and asks for them as a hook
+A tool that takes files says so with `mcp/files` and asks for them as a hook
 tool does ([Asking the merchant for files](#asking-the-merchant-for-files)).
 Without `$somcpContext` it is refused (`tool_declaration_refused`): the files
 could never reach it.
@@ -104,9 +109,9 @@ could never reach it.
     name: 'attach_photos',
     description: 'Attach photos of a damaged parcel to an order.',
     meta: [
-        'somcp/permission' => ['edit', 'AdminOrders'],
-        'somcp/scopes' => ['orders.write' => 'Attach photos to the orders of this shop'],
-        'somcp/files' => true,
+        'mcp/permission' => ['edit', 'AdminOrders'],
+        'mcp/scopes' => ['orders.write' => 'Attach photos to the orders of this shop'],
+        'mcp/files' => true,
     ]
 )]
 public function attachPhotos(int $orderId, array $somcpContext = []): array
@@ -146,10 +151,10 @@ exception, logged first as `prompt_render_failed`.
     name: 'customer-overview',
     title: 'Customer overview',
     meta: [
-        'somcp/domain' => 'Modules.Mymodule.Admin',
-        'somcp/scopes' => ['customers.read'],
-        'somcp/tools' => ['mymodule-count_customers'],
-        'somcp/permission' => ['view', 'AdminCustomers'],
+        'mcp/domain' => 'Modules.Mymodule.Admin',
+        'mcp/scopes' => ['customers.read'],
+        'mcp/tools' => ['mymodule-count_customers'],
+        'mcp/permission' => ['view', 'AdminCustomers'],
     ]
 )]
 public function customerOverview(string $since = ''): string
@@ -166,7 +171,7 @@ What the merchant reads is translated: a tool's title, the labels of its
 scopes, a prompt's title, description and field descriptions. A tool's
 description is read by the assistant and kept as written, as a hook tool's is.
 
-- **With `somcp/domain`**, each text is looked up in that domain, as
+- **With `mcp/domain`**, each text is looked up in that domain, as
   `trans()` does: your `translations/<locale>/` catalogues, or the
   translations the merchant made in the back office.
 - **Without it**, the legacy way, in `translations/<iso>.php`, under the name

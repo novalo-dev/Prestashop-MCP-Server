@@ -210,7 +210,7 @@ and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
 stub. A module that declares tools with the `#[PsMcpTool]` PHP attribute gets
 them published the same way without a hook, its `meta` holding under
-`somcp/scopes` and `somcp/permission` what a hook tool writes under `scopes`
+`mcp/scopes` and `mcp/permission` what a hook tool writes under `scopes`
 and `permission`. Either way, one rule: a tool naming no right asks for view
 on the Modules page when marked read-only and for edit otherwise, and a tool
 naming no scope gets `mcp.declared.read` when it only reads and

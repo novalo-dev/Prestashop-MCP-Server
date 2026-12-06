@@ -70,37 +70,53 @@ class SomcpPsMcpTools
     ];
 
     /**
-     * @var string The key of an attribute's meta a module may name its scopes
-     *             under, with a prefix as MCP asks of a _meta key, since meta
-     *             is handed on to the client as it is
+     * @var string The prefix of the keys below, as MCP asks one of a _meta
+     *             key, since meta is handed on to the client as it is. Not
+     *             this module's name: a module writes these keys for an MCP
+     *             server, whichever reads them. One label, which the protocol
+     *             does not reserve (it keeps the prefixes whose second label
+     *             is mcp or modelcontextprotocol)
      */
-    public const META_SCOPES = 'somcp/scopes';
+    private const META_PREFIX = 'mcp/';
+
+    /**
+     * @var string The prefix those keys had up to 2.1.1. Still read: a module
+     *             written then names its right under it, and a tool whose
+     *             right is no longer read does not fail, it asks for less
+     */
+    private const META_PREFIX_BEFORE = 'somcp/';
+
+    /**
+     * @var string The key of an attribute's meta a module may name its scopes
+     *             under
+     */
+    public const META_SCOPES = self::META_PREFIX . 'scopes';
 
     /**
      * @var string The key a module may name the back office right of a tool
      *             under, [action, page] as the hook takes it
      */
-    public const META_PERMISSION = 'somcp/permission';
+    public const META_PERMISSION = self::META_PREFIX . 'permission';
 
     /**
      * @var string The key a tool says under that it takes files, as a hook
      *             tool's accepts_files: it then needs the CONTEXT_PARAMETER,
      *             the one way the files reach the method
      */
-    public const META_FILES = 'somcp/files';
+    public const META_FILES = self::META_PREFIX . 'files';
 
     /**
      * @var string The key a module names the translation domain of its texts
      *             under, e.g. Modules.Mymodule.Admin. Without it, the texts are
      *             looked up the legacy way, in the module's translations/ files.
      */
-    public const META_DOMAIN = 'somcp/domain';
+    public const META_DOMAIN = self::META_PREFIX . 'domain';
 
     /** @var string The key a prompt names the tools it talks about under, as a hook prompt's tools. */
-    public const META_TOOLS = 'somcp/tools';
+    public const META_TOOLS = self::META_PREFIX . 'tools';
 
     /** @var string The key a prompt names its icon of the built-in chat under, as a hook prompt's icon. */
-    public const META_ICON = 'somcp/icon';
+    public const META_ICON = self::META_PREFIX . 'icon';
 
     /**
      * @var string The parameter a method declares, as an array, to be handed
@@ -358,7 +374,7 @@ class SomcpPsMcpTools
         // writes them, so SomcpContract applies one rule to both: scopes cited
         // by name or declared as name to label, the right as [action, page],
         // the read-only mark as the hook gives it.
-        $meta = is_array($arguments['meta'] ?? null) ? $arguments['meta'] : [];
+        $meta = self::meta($arguments);
         $translate = self::translator($module, $meta, $method);
 
         // Files reach a method only through the context: a tool asking for
@@ -413,7 +429,7 @@ class SomcpPsMcpTools
     private static function prompt(Module $module, ReflectionMethod $method, ReflectionAttribute $attribute, ReflectionClass $on): array
     {
         $arguments = self::named($attribute, ['name', 'title', 'description', 'icons', 'meta']);
-        $meta = is_array($arguments['meta'] ?? null) ? $arguments['meta'] : [];
+        $meta = self::meta($arguments);
         $translate = self::translator($module, $meta, $method);
 
         $name = is_string($arguments['name'] ?? null) && $arguments['name'] !== ''
@@ -489,6 +505,28 @@ class SomcpPsMcpTools
         }
 
         return $out;
+    }
+
+    /**
+     * The meta of an attribute, with the keys this class reads under their
+     * names of today whichever prefix the module wrote them with.
+     *
+     * @param array<string, mixed> $arguments of the attribute
+     *
+     * @return array<mixed>
+     */
+    private static function meta(array $arguments): array
+    {
+        $meta = is_array($arguments['meta'] ?? null) ? $arguments['meta'] : [];
+        foreach ([self::META_SCOPES, self::META_PERMISSION, self::META_FILES, self::META_DOMAIN, self::META_TOOLS, self::META_ICON] as $key) {
+            $before = self::META_PREFIX_BEFORE . substr($key, strlen(self::META_PREFIX));
+            // The name of today wins when a module gives both.
+            if (!array_key_exists($key, $meta) && array_key_exists($before, $meta)) {
+                $meta[$key] = $meta[$before];
+            }
+        }
+
+        return $meta;
     }
 
     /**

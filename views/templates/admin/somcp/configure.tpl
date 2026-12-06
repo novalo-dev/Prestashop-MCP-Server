@@ -216,6 +216,10 @@
                                    module's hundred tools read as a short list. Each tool's name
                                    sits above its code. A search or a page hides rows, never
                                    removes them, so the switches of every row are still posted. *}
+                                {* The rows scroll in a box of their own, both ways: the search
+                                   above and the pages below stay in view, and on a narrow
+                                   screen the columns keep their width instead of being cut. *}
+                                <div class="nv-scroll somcp-list-scroll">
                                 <table class="table nv-list" data-somcp-grouped>
                                     <thead>
                                     <tr>
@@ -275,6 +279,7 @@
                                         </tbody>
                                     {/foreach}
                                 </table>
+                                </div>
                                 <p class="text-muted" data-somcp-nothing hidden></p>
                                 {* Paged in the browser, with every row left in the form:
                                    paging on the server would post only the switches on
@@ -327,6 +332,10 @@
                                            aria-label="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
                                            data-somcp-none="{l s='No prompt matches this search.' d='Modules.Somcp.Admin'}">
                                 </div>
+                                {* The rows scroll in a box of their own, both ways: the search
+                                   above and the pages below stay in view, and on a narrow
+                                   screen the columns keep their width instead of being cut. *}
+                                <div class="nv-scroll somcp-list-scroll">
                                 <table class="table nv-list" data-somcp-grouped>
                                     <thead>
                                     <tr>
@@ -376,6 +385,7 @@
                                         </tbody>
                                     {/foreach}
                                 </table>
+                                </div>
                                 <p class="text-muted" data-somcp-nothing hidden></p>
                                 {* Paged in the browser, with every row left in the form:
                                    paging on the server would post only the switches on

@@ -92,10 +92,41 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     width: 960px;
 }
 
-.somcp .somcp-update-dialog .modal-body,
-.somcp .somcp-list-dialog .modal-body {
+.somcp .somcp-update-dialog .modal-body {
     max-height: calc(100vh - 220px);
     overflow-y: auto;
+}
+
+/* In the window of a list only the rows scroll: the search stays above them
+   and the pages under them, whatever the height of the screen. */
+.somcp .somcp-list-dialog .modal-body {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 220px);
+    overflow: hidden;
+}
+
+.somcp .somcp-list-dialog .modal-body > * {
+    flex: 0 0 auto;
+}
+
+.somcp .somcp-list-dialog .somcp-list-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+/* The names of the columns stay over the rows that scroll under them. */
+.somcp .somcp-list-dialog .somcp-list-scroll > .table > thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: #fff;
+}
+
+/* Three columns read at less than the width the charte keeps for a table. */
+.somcp .somcp-list-dialog .somcp-list-scroll > .table {
+    min-width: 520px;
 }
 
 .somcp .somcp-update-list {
@@ -618,6 +649,101 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 #main .page-head li:has(> .btn-help),
 #main .page-head .btn-help {
     display: none;
+}
+
+/* On a tablet and on a phone PrestaShop keeps its head fixed, on one line,
+   and folds the buttons behind a Menu: the name of the module was cut, its
+   one button hidden or cut too, and the head stayed over the page while the
+   words under it scrolled away. There the head scrolls with the page, the
+   name takes the lines it needs and the button is shown as it is. */
+@media (max-width: 1023px) {
+    /* The head sits in the padding of the page: its white reaches both
+       edges the way the band of words under it does, and two pixels under
+       it, where a height that is not a whole number of pixels left a grey
+       seam before that band. */
+    #main .page-head {
+        position: static;
+        height: auto;
+        background-color: #fff;
+        box-shadow: 0 0 0 100vmax #fff;
+        clip-path: inset(0 -100vmax -2px);
+    }
+
+    #main .page-head .wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 16px;
+        height: auto;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    /* PrestaShop 8 clears its floats with two empty boxes, which a row
+       would count as items and space like the others. */
+    #main .page-head .wrapper::before,
+    #main .page-head .wrapper::after {
+        content: none;
+    }
+
+    #main .page-head .wrapper .page-title {
+        flex: 1 1 220px;
+        min-width: 0;
+        height: auto;
+        margin-bottom: 0;
+        overflow: visible;
+        white-space: normal;
+    }
+
+    #main .page-head .wrapper .page-bar {
+        flex: 0 0 auto;
+        width: auto;
+        height: auto;
+    }
+
+    /* PrestaShop shows its Menu and folds the buttons with !important:
+       nothing weaker shows the one button this page has. */
+    #main .page-head .page-bar .btn-toolbar > .dropdown-toolbar {
+        display: none !important;
+    }
+
+    #main .page-head .page-bar .btn-toolbar > #toolbar-nav {
+        display: flex !important;
+        height: auto !important;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* The room PrestaShop 8 keeps around a folded menu. */
+    #main .page-head .page-bar .btn-toolbar {
+        padding: 0;
+    }
+
+    #main .page-head .page-bar #toolbar-nav .toolbar_btn {
+        margin: 0;
+    }
+
+    #main .page-head .page-bar .toolbar_btn > div {
+        white-space: nowrap;
+    }
+
+    /* The room PrestaShop leaves over the page is the height of a fixed
+       head: in the flow the head takes that room itself. */
+    #main #content {
+        padding-top: 0;
+    }
+
+    /* Pulled up under a fixed head on a wide screen; here it follows it. */
+    #main .somcp .somcp-intro {
+        margin-top: 0;
+    }
+}
+
+@media (max-width: 767px) {
+    #main .page-head .page-title {
+        font-size: 22px;
+        line-height: 1.25;
+    }
 }
 
 .somcp .somcp-intro {

@@ -973,8 +973,9 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 /* Meet our contributors: one row that never wraps - the top contributor,
-   then a page of six, then the link to everyone past seven. Every card has
-   the width of the top one, so a count and a share each keep to one line. */
+   then a page of as many cards as the row holds, six at most, then the link
+   to everyone past them. Every card has the width of the top one, so a
+   count and a share each keep to one line. */
 .somcp .somcp-contributors {
     display: flex;
     flex-wrap: nowrap;
@@ -988,15 +989,15 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     box-sizing: border-box;
     display: flex;
     /* Narrower screens shrink the cards rather than cut the last one off. */
-    flex: 0 1 112px;
+    flex: 0 1 152px;
     flex-direction: column;
-    min-width: 88px;
+    min-width: 112px;
     align-items: center;
-    width: 112px;
-    padding: 8px 4px;
+    width: 152px;
+    padding: 12px 8px;
     border: 1px solid #dbe6e9;
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 13px;
     text-align: center;
 }
 
@@ -1010,7 +1011,7 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 .somcp .somcp-contributor img {
     display: block;
-    margin: 0 auto 5px;
+    margin: 0 auto 8px;
     border-radius: 50%;
 }
 
@@ -1023,23 +1024,23 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 .somcp .somcp-contributor-share {
-    margin-top: 2px;
+    margin-top: 3px;
     color: #6c868e;
-    font-size: 10.5px;
-    line-height: 1.3;
+    font-size: 12px;
+    line-height: 1.35;
 }
 
 .somcp .somcp-contributor-top {
-    flex: 0 0 112px;
-    width: 112px;
+    flex: 0 0 152px;
+    width: 152px;
     border-color: #25b9d7;
     background: #f4fbfd;
 }
 
 .somcp .somcp-contributor-badge {
-    margin-top: 5px;
+    margin-top: 6px;
     background: #25b9d7;
-    font-size: 9.5px;
+    font-size: 11px;
 }
 
 .somcp .somcp-contributors-sep {
@@ -1060,20 +1061,28 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 
 .somcp .somcp-contributor-total {
     display: block;
-    width: 40px;
-    height: 40px;
-    margin: 0 auto 6px;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 8px;
     border-radius: 50%;
     background: #e8f7fb;
-    font-size: 13px;
-    line-height: 40px;
+    font-size: 16px;
+    line-height: 64px;
 }
 
+/* The button and the pages go on two lines where one cannot hold both:
+   on a phone the last button of the pages was cut at the edge. */
 .somcp .somcp-contributors-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: 8px 16px;
     margin-top: 14px;
+}
+
+.somcp .somcp-contributors-bar .btn {
+    white-space: nowrap;
 }
 
 .somcp .somcp-contributors-bar .somcp-tools-nav {

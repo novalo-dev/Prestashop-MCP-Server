@@ -148,10 +148,32 @@
                 return;
             }
             var rows = group ? Array.prototype.slice.call(group.querySelectorAll('[data-somcp-paged]')) : [];
-            var size = parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5;
+            var most = parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5;
             var search = group ? group.querySelector('[data-somcp-search]') : null;
+            // Cards in a row that never wraps: a page holds what the row has
+            // room for at the width of a card, so a narrow screen shows fewer
+            // cards rather than the same number crushed. The room is what the
+            // cards that are always there leave.
+            var each = parseInt(nav.getAttribute('data-somcp-fit'), 10) || 0;
+            var fitting = function () {
+                var row = each > 0 && rows.length ? rows[0].parentNode : null;
+                if (!row || row.clientWidth === 0) {
+                    return most;
+                }
+                var room = row.clientWidth;
+                Array.prototype.forEach.call(row.children, function (child) {
+                    if (!child.hasAttribute('data-somcp-paged')) {
+                        room -= child.offsetWidth + 8;
+                    }
+                });
 
-            if (rows.length <= size && !search) {
+                return Math.max(1, Math.min(most, Math.floor(room / each)));
+            };
+            var size = fitting();
+
+            // Cards that all fit today may not once the window is narrower:
+            // their pager is kept, hidden while it has nothing to do.
+            if (rows.length <= size && !search && each === 0) {
                 return;
             }
 
@@ -213,6 +235,17 @@
                 search.addEventListener('keydown', function (event) {
                     if (event.key === 'Enter') {
                         event.preventDefault();
+                    }
+                });
+            }
+
+            if (each > 0) {
+                window.addEventListener('resize', function () {
+                    var now = fitting();
+                    if (now !== size) {
+                        size = now;
+                        page = 0;
+                        draw();
                     }
                 });
             }

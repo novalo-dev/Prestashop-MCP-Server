@@ -1340,7 +1340,7 @@
                 <div class="somcp-contributor{if $smarty.foreach.people.first} somcp-contributor-top{/if}"{if !$smarty.foreach.people.first} data-somcp-paged{/if}>
                     <a href="{$person.profile|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer" title="{$person.login|escape:'html':'UTF-8'}">
                     {if $person.avatar}
-                        <img src="{$person.avatar|escape:'html':'UTF-8'}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
+                        <img src="{$person.avatar|escape:'html':'UTF-8'}" alt="" width="64" height="64" loading="lazy" referrerpolicy="no-referrer">
                     {/if}
                         <span class="somcp-contributor-name">{$person.login|escape:'html':'UTF-8'}</span>
                     </a>
@@ -1369,7 +1369,9 @@
                 <a class="btn btn-default" href="{$somcp_links.contributing|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <i class="icon-code-fork"></i> {l s='Become a contributor' d='Modules.Somcp.Admin'}
                 </a>
-                <div class="somcp-tools-nav" data-somcp-pager="6" hidden>
+                {* Six cards a page at most, fewer where the row is too narrow to
+                   hold them at their width: 160 is a card and the gap after it. *}
+                <div class="somcp-tools-nav" data-somcp-pager="6" data-somcp-fit="160" hidden>
                     <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
                         &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
                     </button>

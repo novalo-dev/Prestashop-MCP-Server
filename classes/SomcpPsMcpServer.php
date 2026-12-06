@@ -49,6 +49,61 @@ class SomcpPsMcpServer
     public const OFFICIAL = 'ps_mcp_server';
 
     /**
+     * How long the line that server's page shows under the title of a tool
+     * or of a guide may be: enough to tell a merchant what it is for.
+     * dev/ps-mcp-server.php refuses a longer one.
+     */
+    public const PAGE_LINE_MAX = 80;
+
+    /**
+     * That line, for a tool or a guide whose own text says more than fits:
+     * a description is written for an assistant, at the length it takes to
+     * use the tool well, and that page reads it to a merchant. In English,
+     * as every text that server is given. One whose first sentence fits
+     * needs no line here.
+     */
+    private const PAGE_LINES = [
+        'somcp_ping' => 'Tests that the connection to this shop works.',
+        'somcp_upload_file' => 'Puts a file on the shop for another tool.',
+        'somcp_download_file' => 'Gives a file another tool found on the shop.',
+        'somcp-aeo-audit' => "Check that answer engines and assistants can read the shop's product data.",
+        'somcp-cache-maintenance' => 'Check how the shop caches and clear the cache when changes do not show.',
+        'somcp-catalogue-manage' => 'Find, read and change products and categories, one at a time.',
+        'somcp-connection-check' => 'Check that the connection to the shop works and report what it reached.',
+        'somcp-customer-lookup' => 'Find a customer, read their account and orders, and update it when asked.',
+        'somcp-modules-review' => 'See which modules the shop runs, and install or switch one when asked.',
+        'somcp-order-lookup' => 'Find orders in the shop and read one in full.',
+        'somcp-order-status-change' => 'Change the status of an order, one at a time, with its checks.',
+        'somcp-sales-boost' => "Find where sales are lost and set up promotions with the merchant's approval.",
+        'somcp-sales-report' => "Report the shop's sales over a period: revenue, orders, basket, best sellers.",
+        'somcp-seo-audit' => 'Find what holds the shop back in search results and fix it with approval.',
+        'somcp-stock-check' => 'See what runs low in the shop and set quantities, one product at a time.',
+        'somcp-storefront-menu' => 'Read and change the main menu of the storefront and its page layouts.',
+    ];
+
+    /**
+     * What that server's page shows under a title.
+     *
+     * @param string $name of the tool or of the guide
+     * @param string $own what its own text would put there
+     */
+    public static function pageLine(string $name, string $own): string
+    {
+        return self::PAGE_LINES[$name] ?? $own;
+    }
+
+    /**
+     * The tools and guides given a line of their own, for the script that
+     * refuses one nothing reads any more.
+     *
+     * @return array<int, string>
+     */
+    public static function pageLined(): array
+    {
+        return array_keys(self::PAGE_LINES);
+    }
+
+    /**
      * Runs one of the tools of compact mode for the official server.
      *
      * @param string $name a tool of compact mode, somcp_...

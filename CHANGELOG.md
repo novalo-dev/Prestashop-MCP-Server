@@ -16,6 +16,10 @@ are:
 
 ## Unreleased
 
+### Changed
+
+- **The page of PrestaShop's own MCP server shows one short line per tool and per prompt of this module.** That page lists each tool and prompt under its description, which is written for an assistant: `somcp_ping` put 249 characters there, and 13 of the 14 prompts over 80. A merchant now reads what each one is for in 80 characters at most (`SomcpPsMcpServer::PAGE_LINES`, for the texts whose first sentence does not fit). Nothing is lost for the assistant: the whole description of a tool goes with its parameters, which that page does not show. `dev/ps-mcp-server.php` refuses to write a longer line, and a line kept for a tool or a prompt that is gone.
+
 ## 2.1.1 - 2026-12-05
 
 ### Added

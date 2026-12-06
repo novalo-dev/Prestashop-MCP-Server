@@ -225,7 +225,12 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `SomcpPsMcpServer::prompt()`, which finds it with
   `SomcpPromptRegistry::locate()` for the same account, as `prompts/get` does,
   and puts `SomcpCompact::promptBlock()` first, since that server only lists
-  the tools of compact mode. A tool's method only
+  the tools of compact mode. That server's page shows a tool or a prompt
+  under one line, to a merchant: 80 characters at most
+  (`SomcpPsMcpServer::PAGE_LINE_MAX`), the first sentence of the description
+  when it fits and a line of `PAGE_LINES` otherwise, with the description of
+  a tool whole in the `description` of its input, which the assistant reads
+  and the page does not show. The script refuses a longer line. A tool's method only
   hands its arguments to `SomcpPsMcpServer::call()`, which acts as the account
   of `SomcpConfig::PS_MCP_EMPLOYEE` (that server signs in users of its own,
   who need not be employees; 0 refuses everything), through the same

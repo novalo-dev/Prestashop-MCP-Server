@@ -224,7 +224,9 @@ php .github/scripts/check-multishop.php .
 # as they describe themselves: needs a shop running the module of this
 # checkout. The Integration job runs it on each version it tests; without
 # --check, it writes the files. A change to those six tools, to compact mode or
-# to the title, description or arguments of a prompt changes them
+# to the title, description or arguments of a prompt changes them. It refuses
+# a tool or a prompt that would put more than 80 characters on that server's
+# page: give it a line in SomcpPsMcpServer::PAGE_LINES
 php dev/ps-mcp-server.php /path/to/prestashop --check
 
 # No method of the core that needs the back office's container called outside
@@ -464,6 +466,12 @@ of the first tool of its section, and each later tool of that section adds
 itself to it. Its title, description and argument descriptions are translated
 like any other text. A new prompt also goes into the list of prompts in
 `llms.txt`, with the number beside it.
+
+PrestaShop's own MCP server lists a prompt on its page under its description,
+for a merchant, and `dev/ps-mcp-server.php` refuses more than 80 characters
+there. A prompt whose description is longer keeps it, since assistants read it
+on this module's endpoint, and gets a shorter line in
+`SomcpPsMcpServer::PAGE_LINES`, in English, that says what it is for.
 
 ## Translations
 

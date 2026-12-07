@@ -1890,13 +1890,6 @@ class Somcp extends Module
         foreach (SomcpHistory::recent() as $call) {
             $changes = (int) $call['changes'];
             $undone = (int) $call['undone'] >= $changes;
-            // Undo while the changes are in place, Repeat once they were
-            // undone: undoing the undo puts them back. The line of an undo
-            // has neither, its buttons are on the call it undid.
-            $act = 0;
-            if ((int) $call['undoes'] === 0 && SomcpHistory::undoable($call)) {
-                $act = $undone ? (int) $call['undone_by'] : (int) $call['id_call'];
-            }
             $lines[] = [
                 'id_call' => (int) $call['id_call'],
                 'date_add' => (string) $call['date_add'],
@@ -1909,9 +1902,9 @@ class Somcp extends Module
                 'message' => $undone
                     ? $this->trans('%count% changes, undone', ['%count%' => $changes], 'Modules.Somcp.Admin')
                     : $this->trans('%count% changes', ['%count%' => $changes], 'Modules.Somcp.Admin'),
+                // The line only opens the window of the call: what can be
+                // done with it is there, beside what it changed.
                 'preview_url' => $this->paneUrl('log', ['somcp_call' => (int) $call['id_call']]),
-                'undo_url' => $act > 0 ? $this->paneUrl('log', ['somcp_undo' => $act]) : '',
-                'repeats' => $undone,
             ];
         }
         usort($lines, static function (array $a, array $b): int {
@@ -1933,6 +1926,10 @@ class Somcp extends Module
             return null;
         }
         $detail = SomcpHistory::detail($call);
+        $left = array_filter($detail['changes'], static function (array $line): bool {
+            return empty($line['undone']);
+        });
+        $repeat = $left === [] && (int) $call['undoes'] === 0 ? SomcpHistory::undoneBy((int) $call['id_call']) : 0;
         // What the history kept, beside what the tool reads of it: an object
         // added or deleted is shown with every value it held.
         $kept = SomcpHistory::changesOf((int) $call['id_call'], (int) $call['id_shop']);
@@ -1986,9 +1983,13 @@ class Somcp extends Module
             'facts' => $this->callFacts($call, $detail['changes']),
             'changes' => $changes,
             'reasons' => $detail['cannot_undo_because'],
+            // Undo while the changes are in place, Repeat once they were
+            // undone: undoing the undo puts them back. An undo has neither,
+            // its buttons are on the call it undid.
             'undo_url' => $detail['can_undo'] && (int) $call['undoes'] === 0
                 ? $this->paneUrl('log', ['somcp_undo' => (int) $call['id_call']])
                 : '',
+            'repeat_url' => $repeat > 0 ? $this->paneUrl('log', ['somcp_undo' => $repeat]) : '',
         ];
     }
 

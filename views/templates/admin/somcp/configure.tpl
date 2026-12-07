@@ -1215,6 +1215,8 @@
                     <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
                     {if $somcp_call.undo_url}
                     <a class="btn btn-primary" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}</a>
+                    {elseif $somcp_call.repeat_url}
+                    <a class="btn btn-primary" href="{$somcp_call.repeat_url|escape:'html':'UTF-8'}"><i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}</a>
                     {/if}
                 </div>
             {/if}
@@ -1245,10 +1247,7 @@
                         <td>{$line.message|escape:'html':'UTF-8'}</td>
                         <td class="text-right somcp-log-actions">
                         {if $line.id_call}
-                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'}</a>
-                            {if $line.undo_url}
-                            <a class="btn btn-default btn-xs" href="{$line.undo_url|escape:'html':'UTF-8'}">{if $line.repeats}<i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}{else}<i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}{/if}</a>
-                            {/if}
+                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview title="{l s='Preview' d='Modules.Somcp.Admin'}" aria-label="{l s='Preview' d='Modules.Somcp.Admin'}"><i class="icon-eye" aria-hidden="true"></i></a>
                         {/if}
                         </td>
                     </tr>

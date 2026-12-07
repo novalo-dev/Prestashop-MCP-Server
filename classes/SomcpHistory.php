@@ -632,6 +632,17 @@ class SomcpHistory
     }
 
     /**
+     * The undo that took a call back, or 0: what is undone in its turn to
+     * put the changes of the call in place again.
+     */
+    public static function undoneBy(int $idCall): int
+    {
+        return (int) Db::getInstance()->getValue(
+            'SELECT MAX(`id_call`) FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `undoes` = ' . $idCall . ' AND `outcome` = "' . pSQL(self::OUTCOME_DONE) . '"'
+        );
+    }
+
+    /**
      * The undo of a call was itself undone: its changes are in place again,
      * and can be undone again.
      */
@@ -656,8 +667,6 @@ class SomcpHistory
             self::setReady();
             $rows = Db::getInstance()->executeS(
                 'SELECT c.*, s.`name` AS `shop_name`, a.`client_id`,
-                        (SELECT MAX(u.`id_call`) FROM `' . _DB_PREFIX_ . 'somcp_call` u
-                          WHERE u.`undoes` = c.`id_call`) AS undone_by,
                         (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change` x
                           WHERE x.`id_call` = c.`id_call` AND x.`undone_at` IS NOT NULL) AS undone
                  FROM `' . _DB_PREFIX_ . 'somcp_call` c

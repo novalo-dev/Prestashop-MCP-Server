@@ -1160,58 +1160,61 @@
                     <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
                     <h4 class="modal-title"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'} - <code>{$somcp_call.tool|escape:'html':'UTF-8'}</code> - {$somcp_call.date_add|escape:'html':'UTF-8'}</h4>
                 </div>
+                {* PrestaShop's own components only: a read-only form for what
+                   the journal knows of the call, then one panel per change
+                   with its table and, in its footer, what can be done with
+                   that change alone. *}
                 <div class="modal-body">
-            <dl class="somcp-call-facts">
-            {foreach from=$somcp_call.facts item=fact}
-                <div>
-                    <dt>{$fact.label|escape:'html':'UTF-8'}</dt>
-                    <dd>{$fact.value|escape:'html':'UTF-8'}</dd>
-                </div>
-            {/foreach}
-            </dl>
-            <table class="somcp-call-changes">
-                <thead>
-                    <tr>
-                        <th>{l s='Changed' d='Modules.Somcp.Admin'}</th>
-                        <th>{l s='Field' d='Modules.Somcp.Admin'}</th>
-                        <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
-                        <th>{l s='After' d='Modules.Somcp.Admin'}</th>
-                    </tr>
-                </thead>
-                {* One body per change: its lines, then what can be done with
-                   it alone. *}
-                {foreach from=$somcp_call.changes item=change}
-                <tbody class="somcp-call-change{if $change.undone} somcp-call-undone{/if}">
-                    {foreach from=$change.fields item=field name=fields}
-                    <tr>
-                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{/if}</td>
-                        <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
-                        <td class="somcp-call-before">{$field.from|escape:'html':'UTF-8'}</td>
-                        <td class="somcp-call-after">{$field.to|escape:'html':'UTF-8'}</td>
-                    </tr>
-                    {foreachelse}
-                    <tr>
-                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span></td>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                    {/foreach}
-                    <tr class="somcp-call-act">
-                        <td colspan="4">
-                        {if $change.undone}
-                            <span class="text-muted">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>
-                            {if $change.repeat_url}<a class="btn btn-default btn-xs" href="{$change.repeat_url|escape:'html':'UTF-8'}"><i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}</a>{/if}
-                        {elseif $change.undo_url}
-                            <a class="btn btn-default btn-xs" href="{$change.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo this change' d='Modules.Somcp.Admin'}</a>
-                        {elseif $change.reason}
-                            <span class="text-muted">{l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}</span>
+                    <div class="panel">
+                        <div class="row">
+                        {foreach from=$somcp_call.facts item=fact name=facts}
+                            {if $smarty.foreach.facts.index % 5 == 0}<div class="col-lg-6"><dl class="dl-horizontal">{/if}
+                                <dt>{$fact.label|escape:'html':'UTF-8'}</dt>
+                                <dd>{$fact.value|escape:'html':'UTF-8'}</dd>
+                            {if $smarty.foreach.facts.index % 5 == 4 || $smarty.foreach.facts.last}</dl></div>{/if}
+                        {/foreach}
+                        </div>
+                    </div>
+                    {foreach from=$somcp_call.changes item=change}
+                    <div class="panel">
+                        <div class="panel-heading">
+                            {$change.what|escape:'html':'UTF-8'} {$change.id|escape:'html':'UTF-8'}{if $change.name} - {$change.name|escape:'html':'UTF-8'}{/if} ({$change.action|escape:'html':'UTF-8'})
+                        </div>
+                        {if $change.fields}
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>{l s='Field' d='Modules.Somcp.Admin'}</th>
+                                    <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
+                                    <th>{l s='After' d='Modules.Somcp.Admin'}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {foreach from=$change.fields item=field}
+                                <tr>
+                                    <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
+                                    <td>{$field.from|escape:'html':'UTF-8'}</td>
+                                    <td>{$field.to|escape:'html':'UTF-8'}</td>
+                                </tr>
+                            {/foreach}
+                            </tbody>
+                        </table>
                         {/if}
-                        </td>
-                    </tr>
-                </tbody>
-                {/foreach}
-            </table>
+                        {if $change.reason && !$change.undone}
+                        <div class="alert alert-warning">{l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}</div>
+                        {/if}
+                        {if $change.undone}
+                        <div class="alert alert-info">
+                            {l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}
+                            {if $change.repeat_url}<a class="btn btn-default btn-sm pull-right" href="{$change.repeat_url|escape:'html':'UTF-8'}"><i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}</a>{/if}
+                        </div>
+                        {elseif $change.undo_url}
+                        <p class="text-right">
+                            <a class="btn btn-default btn-sm" href="{$change.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo this change' d='Modules.Somcp.Admin'}</a>
+                        </p>
+                        {/if}
+                    </div>
+                    {/foreach}
                 </div>
                 <div class="modal-footer">
                     <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>

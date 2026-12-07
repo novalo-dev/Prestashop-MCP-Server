@@ -710,10 +710,6 @@ T = {
  "Aperçu",
  "Vista previa",
  "Vorschau"),
-"Changed": (
- "Modifié",
- "Modificado",
- "Geändert"),
 "Field": (
  "Champ",
  "Campo",

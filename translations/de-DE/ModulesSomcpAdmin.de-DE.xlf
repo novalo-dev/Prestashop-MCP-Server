@@ -897,11 +897,6 @@
       <source>Preview</source>
       <target>Vorschau</target>
     </trans-unit>
-    <!-- Changed -->
-    <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
-      <source>Changed</source>
-      <target>Geändert</target>
-    </trans-unit>
     <!-- Field -->
     <trans-unit id="6f16a5f8ff5d75ab84c018adacdfcbb7" resname="Field">
       <source>Field</source>

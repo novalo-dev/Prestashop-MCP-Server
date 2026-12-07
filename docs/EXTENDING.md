@@ -622,6 +622,29 @@ the other. A tool needing none of your scopes is listed under **Module tools -
 read** or **Module tools - changes**, groups shared with every other module that
 declares none.
 
+### The history and the undo
+
+Your tools are in the history without declaring anything. While one of them
+runs, somcp reads what it changes: the objects it saves through PrestaShop's
+`ObjectModel`, and the rows of every `INSERT`, `UPDATE` and `DELETE` it sends
+through `Db`, on your own tables as on PrestaShop's. The merchant then reads
+the call on the **Security log** page and undoes it, one change or all of
+them, and an assistant does the same with `somcp_list_history` and
+`somcp_undo_call`.
+
+What helps the undo, and what it cannot see:
+
+- Give your tables a primary key. A row is found again by it; without one, a
+  row your tool updated cannot be put back.
+- Write through `Db::getInstance()`. A connection of your own, or Doctrine's,
+  is not read: the call is listed with what was seen and nothing else.
+- What leaves the database is not undone: a file, a cache, a request to
+  another server. Say so in the tool's description.
+- A column or a setting named like a password, a key or a token is never
+  copied, so a row holding one is listed and not put back.
+- In compact mode `somcp_run_write_batch` runs your tool once per item of a
+  list. Each item is a call of its own: nothing to write for it.
+
 ---
 
 ## Checking your integration

@@ -98,7 +98,9 @@ The tools and prompts of another module are only offered once you have searched 
 
 | Item | Path | What it does |
 |---|---|---|
-| Compact list of tools | **Tools and prompts > Settings > Compact list of tools** | **Yes**: connected assistants get six tools and search the others when they need them. **No**: they get the whole list |
+| Compact list of tools | **Tools and prompts > Settings > Compact list of tools** | **Yes**: connected assistants get seven tools and search the others when they need them. **No**: they get the whole list |
+
+One of the seven changes several things at once: thirty prices to change are one question from your assistant, not thirty. Each item stays a change of its own in the [history](#history).
 
 After a change, refresh the tools of the connection in ChatGPT's settings. The built-in assistant is not affected.
 
@@ -118,6 +120,44 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 |---|---|---|
 | Keep a security log | **Security log > Settings > Keep a security log** | Connections, approvals and refusals, kept thirty days. **Yes** by default |
 | Also write in PrestaShop's logs | **Security log > Settings > Also write in PrestaShop's logs** | Each event also in **Advanced Parameters > Logs**, without its detail or an IP address. **No** by default: PrestaShop never empties those logs |
+| Keep the history of changes | **Security log > Settings > Keep the history of changes** | What each tool changes is kept thirty days with the values it replaced, so it can be undone. **Yes** by default. **No**: nothing is kept, nothing can be undone |
+
+### History of changes {#history}
+
+Every change an assistant makes is a line of the log, with an eye at the end.
+
+![Shop Parameters > MCP server > Security log](images/20-log.png)
+
+1. Click the **eye** of a line.
+2. Read what changed: the object, the field, its value **Before** and **After**.
+3. Click **Undo** on a line to take that change back, or **Undo everything** for the whole call.
+
+![The window of a call](images/21-call.png)
+
+| Column | What it says |
+|---|---|
+| Object | What was changed: a product, a supplier, a setting |
+| Action | **Added**, **Changed** or **Deleted** |
+| Field, Before, After | The value replaced and the new one |
+| Status | **In place**, **Undone** with its date, or why it cannot be undone |
+
+| Button | What it does |
+|---|---|
+| Undo | Puts that one value back |
+| Repeat | Shown once a change is undone: puts the change in place again |
+| Undo everything | Takes back every change of the call still in place |
+
+What is never undone:
+
+- An order, a payment, a refund, a message, a stock movement.
+- The deletion of a product, a category or a customer.
+- A value changed again since: the newer value is kept.
+- A picture or a file.
+
+> [!NOTE]
+> Passwords and keys are never kept in the history. When a customer is deleted, what the history held about them goes too.
+
+You can also ask your assistant: *"What did you change today?"*, *"Undo the last price change."*
 
 ## Employee rights {#rights}
 

@@ -523,9 +523,10 @@ page or redirect names it.
 
 ## Data
 
-Seventeen tables, created by `sql/install.sql` and dropped by
+Nineteen tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
-refresh tokens, consents, the security log, deposits and deposited files, the
+refresh tokens, consents, the security log, the journal of calls and the
+history of their changes, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
 messages, runs) and the counters of the public addresses.
 
@@ -540,6 +541,53 @@ PrestaShop never empties them and its GDPR erase does not reach them.
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.
+
+---
+
+## History of calls
+
+`SomcpToolRegistry::run()` is the one door every tool goes through - the MCP
+endpoint, the runners of compact mode, the built-in assistant, PrestaShop's own
+MCP server - and it opens each call in `SomcpHistory` and closes it there. A
+call that only reads leaves a line of `somcp_call` while the security log is
+on. A call that changes the shop is watched, unless **Keep the history of
+changes** is off.
+
+- **Two ways of seeing a change.** The hooks of `SomcpHistory::HOOKS` tell the
+  objects PrestaShop adds, updates and deletes, read before and after
+  (`stateOf()`). Everything else is a statement: `SomcpWatchedDb` takes the
+  place of the connection PrestaShop opened (`Db::$instance`, the same link,
+  no override) and shows each statement that writes to `SomcpRows`, which
+  reads the rows it is about to touch and reads them again once it ran: one
+  table or several joined, a list of values, `INSERT ... SET`, a row replaced,
+  and a small table read whole when the rows come from another query. A row
+  an object of the same call already tells is left out
+  (`SomcpRows::withoutObjects()`), as are the tables PrestaShop fills from the
+  others (an index, a cache). A statement that cannot be read row by row is
+  kept as a statement, which refuses the undo of its call.
+- **What is kept.** `somcp_change`: the class or `row:<table>`, the state
+  before and the state after, as JSON. Never a field or a setting named like a
+  password, a key or a token (`SomcpHistory::isSecret()`,
+  `SomcpRows::kept()`), never the arguments of a call. Thirty days
+  (`KEEP_DAYS`), purged once a day; a customer deleted takes their lines with
+  them (`forgetCustomer()`), and uninstalling drops both tables.
+- **Undo.** `somcp_undo_call` checks every change asked for first
+  (`obstacle()`): a fact (`FACTS`, an order, a payment), a deletion of more
+  than was kept, a value changed since. Then objects are put back before rows,
+  only the fields the call moved are written, and NULL goes back to NULL. A
+  change of the same call that can no longer stay once the others are undone
+  is taken back with them (`takeAlong()`). Each change keeps the call that
+  undid it (`undone_by`), and the undo keeps the call it undid (`undoes`): an
+  undo is a call of the history, so undoing it puts back exactly what it took
+  back.
+- **The page.** The Security log lists the calls that changed something among
+  its events (`Somcp::logLines()`). The eye of a line opens the window of the
+  call, built by `SomcpHistory::detail()` as the tool's own answer is, and its
+  Undo and Repeat run `somcp_undo_call` through the registry: one rule for the
+  assistant and for the merchant.
+- **The test.** `dev/shop-tests/history.php` plays every scenario, each call
+  in a process of its own, checks its line and undoes it inside a transaction
+  that is rolled back, one change alone then the whole call.
 
 ---
 

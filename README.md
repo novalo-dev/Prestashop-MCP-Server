@@ -48,6 +48,14 @@ switches and consent of every other tool, and do all the hook does: files in
 and out, titles in the merchant's language, the shop and employee of the call.
 [Tools of other modules](#tools-of-other-modules).
 
+**A history of every change, and a way back.** What a tool changes is kept
+thirty days with the values it replaced: objects, and every row written beside
+them, by this module's tools or another module's. One change or a whole call is
+undone from the **Security log** page or by asking the assistant, and an undo
+is undone the same way. In compact mode, one more tool runs any change on up to
+30 items in one call.
+[History and undo](#history-and-undo).
+
 **Compatible with PrestaShop's MCP server.** With the official MCP server of
 PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
 Server are reached through it too: seven tools, the compact list, that search and
@@ -243,6 +251,31 @@ Manager › edit** for any other. A tool that asks for no permission of its own
 sits in **Module tools - read** or **Module tools - changes**: two groups you
 switch off like the others, and two lines of the consent page.
 
+### History and undo
+
+Each call of a tool that changes the shop is kept for thirty days with the
+values it replaced. The module sees a change two ways: the objects PrestaShop
+saves, through their hooks, and every other statement that writes, read with
+its rows on the connection to the database. So a setting, the shops of a
+feature or the table of a module are kept like a product is, whichever module
+wrote them, and no tool has anything to declare.
+
+| Where | What you do |
+|---|---|
+| **Security log**, the eye of a line | Read a call: tool, employee, application, shop, result, and each change before and after |
+| **Undo** on a change | Put that one value back |
+| **Undo everything** | Take back every change of the call still in place |
+| **Repeat** | Put back a change you undid |
+| Your assistant | `somcp_list_history` and `somcp_undo_call`, with the rights of the tool that made the call |
+
+An undo is refused, with the reason, when a value changed again since, when an
+object is gone, and for what is a fact rather than a setting: an order, a
+payment, a message, a stock movement, or the deletion of a product, a category
+or a customer. Pictures and files are not put back. Passwords, keys and tokens
+are never copied, a setting named like one included, and what the history
+holds of a customer goes when that customer is deleted. **Security log >
+Settings > Keep the history of changes** switches the whole of it off.
+
 ### With PrestaShop's MCP server
 
 The official MCP server of PrestaShop (`ps_mcp_server`) lists the tools of the
@@ -360,6 +393,9 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   tools - read** or **Module tools - changes**, which you can switch off too.
 - **Every refusal is logged**, in a security log that never contains a token
   or a secret.
+- **Every change can be read and taken back.** The same page lists the calls
+  that changed the shop, each with what it changed, field by field, and
+  **Undo**. See [History and undo](#history-and-undo).
 - **One outside call of its own, and you can stop it.** Once a day, while an
   administrator has its settings open, the module asks `api1.novalo.fr` for
   its latest version and the lists its pages show, such as its contributors.

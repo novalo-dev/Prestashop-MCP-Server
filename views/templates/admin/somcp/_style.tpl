@@ -346,13 +346,73 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     white-space: nowrap;
 }
 
-.somcp .somcp-call-facts th {
-    width: 1%;
-    white-space: nowrap;
+/* The window of a call. What the journal knows of it is a list of short
+   facts, two to a row, with no rule between them: a ruled table made nine
+   lines of it. The changes under it keep one faint rule per row. */
+.somcp #somcp-call-dialog {
+    width: 860px;
 }
 
-.somcp #somcp-call-dialog .somcp-log td {
+.somcp #somcp-call-dialog .modal-body {
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+}
+
+.somcp .somcp-call-facts {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 24px;
+    margin: 0 0 20px;
+    padding: 14px 16px;
+    border-radius: 4px;
+    background: #f8f9fb;
+}
+
+.somcp .somcp-call-facts dt {
+    margin: 0 0 2px;
+    color: #6c868e;
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.somcp .somcp-call-facts dd {
+    margin: 0;
+    color: #363a41;
     word-break: break-word;
+}
+
+.somcp .somcp-call-changes {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.somcp .somcp-call-changes th {
+    padding: 0 12px 8px 0;
+    color: #6c868e;
+    font-size: 12px;
+    font-weight: 400;
+    text-align: left;
+}
+
+.somcp .somcp-call-changes td {
+    padding: 10px 12px 10px 0;
+    border-top: 1px solid #eff1f2;
+    vertical-align: top;
+    word-break: break-word;
+}
+
+.somcp .somcp-call-changes .somcp-call-before {
+    color: #6c868e;
+}
+
+.somcp .somcp-call-changes .somcp-call-after {
+    font-weight: 600;
+}
+
+@media (max-width: 767px) {
+    .somcp .somcp-call-facts {
+        grid-template-columns: 1fr;
+    }
 }
 
 .somcp .somcp-log-actions {

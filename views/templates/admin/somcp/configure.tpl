@@ -1161,17 +1161,15 @@
                     <h4 class="modal-title"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'} - <code>{$somcp_call.tool|escape:'html':'UTF-8'}</code> - {$somcp_call.date_add|escape:'html':'UTF-8'}</h4>
                 </div>
                 <div class="modal-body">
-            <table class="table somcp-call-facts">
-                <tbody>
-                {foreach from=$somcp_call.facts item=fact}
-                    <tr>
-                        <th>{$fact.label|escape:'html':'UTF-8'}</th>
-                        <td>{$fact.value|escape:'html':'UTF-8'}</td>
-                    </tr>
-                {/foreach}
-                </tbody>
-            </table>
-            <table class="table somcp-log">
+            <dl class="somcp-call-facts">
+            {foreach from=$somcp_call.facts item=fact}
+                <div>
+                    <dt>{$fact.label|escape:'html':'UTF-8'}</dt>
+                    <dd>{$fact.value|escape:'html':'UTF-8'}</dd>
+                </div>
+            {/foreach}
+            </dl>
+            <table class="somcp-call-changes">
                 <thead>
                     <tr>
                         <th>{l s='Changed' d='Modules.Somcp.Admin'}</th>
@@ -1187,8 +1185,8 @@
                     <tr>
                         <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>{/if}{/if}</td>
                         <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
-                        <td>{$field.from|escape:'html':'UTF-8'}</td>
-                        <td>{$field.to|escape:'html':'UTF-8'}</td>
+                        <td class="somcp-call-before">{$field.from|escape:'html':'UTF-8'}</td>
+                        <td class="somcp-call-after">{$field.to|escape:'html':'UTF-8'}</td>
                     </tr>
                         {/foreach}
                     {else}

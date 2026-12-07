@@ -419,6 +419,29 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     white-space: nowrap;
 }
 
+/* The eye of a line, alone: no frame around it, the colour of a link under
+   the pointer and a ring when the keyboard reaches it. */
+.somcp .somcp-log-eye {
+    display: inline-block;
+    padding: 2px 6px;
+    color: #6c868e;
+    font-size: 16px;
+    line-height: 1;
+    text-decoration: none;
+}
+
+.somcp .somcp-log-eye:hover,
+.somcp .somcp-log-eye:focus {
+    color: #25b9d7;
+    text-decoration: none;
+}
+
+.somcp .somcp-log-eye:focus-visible {
+    outline: 2px solid #25b9d7;
+    outline-offset: 2px;
+    border-radius: 3px;
+}
+
 .somcp .somcp-log-failure td {
     background: #fdf3f4;
 }

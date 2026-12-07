@@ -1247,7 +1247,7 @@
                         <td>{$line.message|escape:'html':'UTF-8'}</td>
                         <td class="text-right somcp-log-actions">
                         {if $line.id_call}
-                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview title="{l s='Preview' d='Modules.Somcp.Admin'}" aria-label="{l s='Preview' d='Modules.Somcp.Admin'}"><i class="icon-eye" aria-hidden="true"></i></a>
+                            <a class="somcp-log-eye" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview title="{l s='Preview' d='Modules.Somcp.Admin'}" aria-label="{l s='Preview' d='Modules.Somcp.Admin'}"><i class="icon-eye" aria-hidden="true"></i></a>
                         {/if}
                         </td>
                     </tr>

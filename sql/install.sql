@@ -374,3 +374,47 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_rate_limit` (
     PRIMARY KEY (`bucket`),
     KEY `idx_window_end` (`window_end`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_call - the journal of calls: one line per call of a tool, by whom, how
+-- it ended and how many objects it changed. Never the arguments: they can
+-- hold a customer's name or an address. A simulation leaves its line too.
+-- Kept SomcpHistory::KEEP_DAYS days.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
+    `id_call`     INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`     INT(11)      NOT NULL DEFAULT 1,
+    `id_employee` INT(11)      NOT NULL DEFAULT 0,
+    `id_client`   INT(11)      NOT NULL DEFAULT 0,
+    `tool`        VARCHAR(190) NOT NULL DEFAULT '',
+    `writes`      TINYINT(1)   NOT NULL DEFAULT 0,
+    `outcome`     VARCHAR(12)  NOT NULL DEFAULT 'done' COMMENT 'done, error, input or simulated',
+    `changes`     INT(11)      NOT NULL DEFAULT 0,
+    `duration_ms` INT(11)      NOT NULL DEFAULT 0,
+    `date_add`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_call`),
+    KEY `idx_shop_date` (`id_shop`, `date_add`),
+    KEY `idx_employee` (`id_employee`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_change - the history: what a call replaced, object by object, so the
+-- call can be undone. `state_before` is the object before the call (absent for
+-- an addition), `state_after` what the call left, which an undo compares the
+-- shop with: a value changed since is never overwritten. Passwords, keys and
+-- tokens are never copied. Rows go with their call, and with the customer
+-- they describe when that customer is deleted.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_change` (
+    `id_change`    INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_call`      INT(11)      NOT NULL,
+    `id_shop`      INT(11)      NOT NULL DEFAULT 1,
+    `id_employee`  INT(11)      NOT NULL DEFAULT 0,
+    `object_class` VARCHAR(190) NOT NULL DEFAULT '',
+    `id_object`    INT(11)      NOT NULL DEFAULT 0,
+    `action`       VARCHAR(8)   NOT NULL DEFAULT 'update' COMMENT 'add, update or delete',
+    `state_before` MEDIUMTEXT,
+    `state_after`  MEDIUMTEXT,
+    `undone_at`    DATETIME     DEFAULT NULL,
+    `date_add`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_change`),
+    KEY `idx_call` (`id_call`),
+    KEY `idx_object` (`object_class`, `id_object`),
+    KEY `idx_date` (`date_add`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

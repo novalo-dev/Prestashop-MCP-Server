@@ -42,7 +42,16 @@ class Somcp extends Module
     public const TITLE_HOOK = 'actionAdminBreadcrumbModifier';
 
     /** @var array<int, string> Hooks the module works without, in a reduced way. */
-    private const OPTIONAL_HOOKS = ['displayBackOfficeHeader', 'displayBackOfficeTop', self::TITLE_HOOK];
+    private const OPTIONAL_HOOKS = [
+        'displayBackOfficeHeader',
+        'displayBackOfficeTop',
+        self::TITLE_HOOK,
+        // What the history of calls watches: see SomcpHistory::HOOKS.
+        'actionObjectAddAfter',
+        'actionObjectUpdateBefore',
+        'actionObjectDeleteBefore',
+        'actionEmailSendBefore',
+    ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
     private const FLASH_KEY = 'somcp_flash';
@@ -95,6 +104,7 @@ class Somcp extends Module
         'SomcpStats',
         'SomcpCatalog',
         'SomcpModules',
+        'SomcpHistory',
         'SomcpToolRegistry',
         'SomcpPrompt',
         'SomcpPromptRegistry',
@@ -353,6 +363,60 @@ class Somcp extends Module
      *
      * @param array<string, mixed> $params
      */
+    public function hookActionObjectAddAfter(array $params): void
+    {
+        // These three run on every object the shop saves, a visitor's cart
+        // included: nothing is loaded and nothing is read unless a tool is
+        // running, which is the only time SomcpHistory exists.
+        if (class_exists('SomcpHistory', false) && ($params['object'] ?? null) instanceof ObjectModel) {
+            SomcpHistory::added($params['object']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function hookActionObjectUpdateBefore(array $params): void
+    {
+        if (class_exists('SomcpHistory', false) && ($params['object'] ?? null) instanceof ObjectModel) {
+            SomcpHistory::updating($params['object']);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    public function hookActionObjectDeleteBefore(array $params): void
+    {
+        $object = $params['object'] ?? null;
+        if (!$object instanceof ObjectModel) {
+            return;
+        }
+        if ($object instanceof Customer) {
+            // A customer deleted from anywhere takes what the history kept of
+            // them: the one case that loads the classes outside a tool.
+            self::bootClasses();
+        }
+        if (class_exists('SomcpHistory', false)) {
+            SomcpHistory::deleting($object);
+        }
+    }
+
+    /**
+     * Holds an e-mail back while a tool is being simulated.
+     *
+     * @param array<string, mixed> $params
+     *
+     * @return bool|null false to hold it back, as PrestaShop reads this hook
+     */
+    public function hookActionEmailSendBefore(array $params): ?bool
+    {
+        return class_exists('SomcpHistory', false) ? SomcpHistory::mailing() : null;
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
     public function hookActionAdminBreadcrumbModifier(array $params): void
     {
         $tab = $params['breadcrumb']['tab'] ?? null;
@@ -453,6 +517,7 @@ class Somcp extends Module
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
         SomcpLogger::purge();
+        SomcpHistory::purge();
 
         return parent::uninstall();
     }

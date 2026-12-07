@@ -97,7 +97,6 @@ class SomcpHistory
         SomcpScope::MODULES_WRITE,
         SomcpScope::MODULES_UPLOAD,
         SomcpScope::SYSTEM_WRITE,
-        SomcpScope::ACCESS,
     ];
 
     /** @var string[] Tools not simulated although their scope is: filled from dev/shop-tests/history.php. */
@@ -727,6 +726,19 @@ class SomcpHistory
         );
 
         return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * How many calls the list above has in all.
+     */
+    public static function countCalls(int $idShop, int $idEmployee, bool $everyone, bool $writesOnly): int
+    {
+        return (int) Db::getInstance()->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_call` c
+             WHERE c.`id_shop` = ' . $idShop . ' AND c.`outcome` <> "marker"'
+            . ($everyone ? '' : ' AND c.`id_employee` = ' . $idEmployee)
+            . ($writesOnly ? ' AND c.`writes` = 1' : '')
+        );
     }
 
     /**

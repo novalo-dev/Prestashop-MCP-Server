@@ -1197,6 +1197,26 @@
       <source>Delete a return status</source>
       <target>Einen Rückgabestatus löschen</target>
     </trans-unit>
+    <!-- List the history of changes -->
+    <trans-unit id="8b1f21437e3a51261206a7f2a511a575" resname="List the history of changes">
+      <source>List the history of changes</source>
+      <target>Den Änderungsverlauf auflisten</target>
+    </trans-unit>
+    <!-- Undo a call -->
+    <trans-unit id="cb23302eb02493f0d8f1c129b6404397" resname="Undo a call">
+      <source>Undo a call</source>
+      <target>Einen Aufruf rückgängig machen</target>
+    </trans-unit>
+    <!-- Undo a change -->
+    <trans-unit id="ebe9fc474271d76a848a52d2ae8a21f7" resname="Undo a change">
+      <source>Undo a change</source>
+      <target>Eine Änderung rückgängig machen</target>
+    </trans-unit>
+    <!-- Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call. -->
+    <trans-unit id="6b6cb85a85e378558425015925c3364e" resname="Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.">
+      <source>Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.</source>
+      <target>Finden, was ein Assistent im Shop geändert hat, und es zurücksetzen - der Verlauf der Aufrufe, was jeder geändert hat, und das Rückgängigmachen eines Aufrufs.</target>
+    </trans-unit>
     <!-- Test the connection -->
     <trans-unit id="660fc9e01f52fb7f8a715e51167c4f8d" resname="Test the connection">
       <source>Test the connection</source>

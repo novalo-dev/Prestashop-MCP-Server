@@ -513,9 +513,8 @@ class SomcpTool
             && is_array($described['inputSchema']['properties'] ?? null)) {
             $described['inputSchema']['properties'][self::SIMULATE] = [
                 'type' => 'boolean',
-                'description' => 'true to change nothing and get what this call would change: the objects '
-                    . 'touched, each field from its value to the new one, the e-mails it would send. '
-                    . 'Stops at the first deletion. Run again without it to do it.',
+                'description' => 'true changes nothing and answers what this call would change: each object, '
+                    . 'each field from its value to the new one. Stops at the first deletion.',
             ];
         }
 

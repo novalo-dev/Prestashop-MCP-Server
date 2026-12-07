@@ -950,6 +950,22 @@ T = {
  "Supprimer un statut de retour",
  "Eliminar un estado de devolución",
  "Einen Rückgabestatus löschen"),
+"List the history of changes": (
+ "Lister l'historique des modifications",
+ "Listar el historial de cambios",
+ "Den Änderungsverlauf auflisten"),
+"Undo a call": (
+ "Annuler un appel",
+ "Deshacer una llamada",
+ "Einen Aufruf rückgängig machen"),
+"Undo a change": (
+ "Annuler une modification",
+ "Deshacer un cambio",
+ "Eine Änderung rückgängig machen"),
+"Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.": (
+ "Retrouver ce qu'un assistant a modifié dans la boutique et le remettre - l'historique des appels, ce que chacun a modifié, et l'annulation d'un appel.",
+ "Encontrar lo que un asistente cambió en la tienda y restaurarlo - el historial de llamadas, lo que cambió cada una y la anulación de una llamada.",
+ "Finden, was ein Assistent im Shop geändert hat, und es zurücksetzen - der Verlauf der Aufrufe, was jeder geändert hat, und das Rückgängigmachen eines Aufrufs."),
 "Test the connection": (
  "Tester la connexion",
  "Probar la conexión",

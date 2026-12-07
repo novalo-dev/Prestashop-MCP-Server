@@ -1,0 +1,13 @@
+{
+  "title": "Undo a change",
+  "description": "Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.",
+  "icon": "undo",
+  "scopes": [
+    "mcp.access"
+  ],
+  "tools": [
+    "somcp_list_history",
+    "somcp_undo_call"
+  ],
+  "arguments": []
+}

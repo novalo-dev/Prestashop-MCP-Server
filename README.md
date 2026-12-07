@@ -398,6 +398,8 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_ping` | ● Test the connection | nothing |
 | `somcp_upload_file` | ● Put a file on the shop | the right of the tool the file is for |
 | `somcp_download_file` | ● Get a file from the shop | the right of the tool that reads the file: Orders › view for a document of an order, Products › view for a product photo |
+| `somcp_list_history` | ● List the history of changes | nothing: an employee reads their own calls, a super administrator all of them |
+| `somcp_undo_call` | ✎ Undo a call | the right of the tool that made the call |
 
 ### 🧾 Orders
 

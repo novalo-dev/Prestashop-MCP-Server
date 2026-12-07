@@ -7357,6 +7357,61 @@ connection cannot reach.
 **Notes** - outside the permission system by design: it is how an assistant with
 no rights anywhere can still say which account it is connected as.
 
+#### `somcp_list_history`
+**State**: written
+**Nature**: `actsOnNothing()` - no permission required · **Scope**: `mcp.access`
+
+**Does** - lists the calls of tools made on the shop through the assistants,
+the most recent first, and with `id_call` what one call changed: each object,
+whether it was added, updated or deleted, and each field from its value to the
+new one. `can_undo` says whether `somcp_undo_call` would take the call, and
+`cannot_undo_because` why not.
+
+**Do not use for** - the security log of the module (refusals, sign-ins): that
+is another journal, read in the back office. What was changed by hand in the
+back office: the history only holds what went through a tool.
+
+**Parameters** - `id_call`, `changes_only` (true by default), `limit` (1 to
+100, 20 by default), `offset`.
+
+**Returns** - `calls` with `id_call`, `tool`, `date`, `id_employee`, `outcome`
+(`done`, `error`, `input`, `simulated`), `changes`, `undone`; then `returned`,
+`total_count`, `offset`, `everyone` and `kept_days`. With `id_call`, the line
+of the call, its `changes`, `can_undo` and `cannot_undo_because`.
+
+**Notes** - an employee reads their own calls, a super administrator every
+call. The arguments of a call are never kept: they can hold a customer's name.
+A reading is only listed while the journal of the module is switched on. Kept
+`SomcpHistory::KEEP_DAYS` days. Read from `SomcpHistory`, which listens to the
+objects PrestaShop saves while a tool runs: a tool that writes another way has
+its line and no change beside it.
+
+#### `somcp_undo_call`
+**State**: written
+**Nature**: no permission of its own; the tool that made the call must be available to the connection · **Scope**: `mcp.access`
+
+**Does** - puts back what one call changed: an object it updated gets the
+values it had, an object it added is deleted, and a brand, a supplier, a
+content page, an address, a tag, a search alias, a contact or a tax it deleted
+is created again under the same identifier.
+
+**Do not use for** - cancelling an order, refunding a customer or putting a
+status back: an order, a payment, a message and a stock movement are facts and
+are never undone. Restoring a picture or a file.
+
+**Parameters** - `id_call` (required), and `simulate`.
+
+**Returns** - `undone`, `id_call`, `tool`, the `changes` put back and `count`.
+
+**Notes** - whole or not at all: every change of the call is checked first
+(`SomcpHistory::obstacle()`), and the call is refused with every reason when
+one cannot be undone. A value changed again since the call is never
+overwritten: only the fields the call moved are compared. The rights are those
+of the tool that made the call, read as they are today, and its switch must be
+on. The undo goes through the same objects, so it is itself a call of the
+history and can be undone. With `simulate`, it shows what it would put back
+and stops at the first object it would delete.
+
 #### `somcp_upload_file`
 **State**: written
 **Nature**: no permission of its own; the tool named must be available to the connection · **Scope**: `mcp.access`

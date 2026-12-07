@@ -778,10 +778,6 @@ T = {
  "La modification a été annulée.",
  "El cambio se ha deshecho.",
  "Die Änderung wurde rückgängig gemacht."),
-"Undo this change": (
- "Annuler cette modification",
- "Deshacer este cambio",
- "Diese Änderung rückgängig machen"),
 "Undo everything": (
  "Tout annuler",
  "Deshacer todo",
@@ -794,6 +790,34 @@ T = {
  "Modifié",
  "Modificado",
  "Geändert"),
+"Action": (
+ "Action",
+ "Acción",
+ "Aktion"),
+"Status": (
+ "État",
+ "Estado",
+ "Status"),
+"In place": (
+ "En place",
+ "Aplicado",
+ "In Kraft"),
+"Undo": (
+ "Annuler",
+ "Deshacer",
+ "Rückgängig"),
+"Object": (
+ "Objet",
+ "Objeto",
+ "Objekt"),
+"Added": (
+ "Ajouté",
+ "Añadido",
+ "Hinzugefügt"),
+"Deleted": (
+ "Supprimé",
+ "Eliminado",
+ "Gelöscht"),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",

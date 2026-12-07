@@ -1969,7 +1969,11 @@ class Somcp extends Module
                 'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['statement'] ?? ''),
                 'id' => isset($line['object']) ? (string) $line['id'] : self::shownKey((array) ($line['key'] ?? [])),
                 'name' => (string) ($line['name'] ?? ''),
-                'action' => (string) $line['action'],
+                'action' => (string) $line['action'] === SomcpHistory::ADDED
+                    ? $this->trans('Added', [], 'Modules.Somcp.Admin')
+                    : ((string) $line['action'] === SomcpHistory::DELETED
+                        ? $this->trans('Deleted', [], 'Modules.Somcp.Admin')
+                        : $this->trans('Changed', [], 'Modules.Somcp.Admin')),
                 'undone' => !empty($line['undone']),
                 'undone_at' => (string) ($kept[$i]['undone_at'] ?? ''),
                 // One change is undone without the others, and put back by

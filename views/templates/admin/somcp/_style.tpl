@@ -349,7 +349,7 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 /* The window of a call is drawn with PrestaShop's own components: only its
    size is set here, and its content scrolls under a fixed title. */
 .somcp #somcp-call-dialog {
-    width: 860px;
+    width: 1200px;
 }
 
 .somcp #somcp-call-dialog .modal-body {

@@ -1175,10 +1175,12 @@
                     <table class="table">
                         <thead>
                             <tr>
-                                <th>{l s='Changed' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Object' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Action' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='Field' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='After' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Status' d='Modules.Somcp.Admin'}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -1191,19 +1193,30 @@
                             {if !$rows}{assign var=rows value=[['name' => '', 'from' => '', 'to' => '']]}{/if}
                             {foreach from=$rows item=field name=fields}
                             <tr>
-                                <td>{if $smarty.foreach.fields.first}{$change.what|escape:'html':'UTF-8'} {$change.id|escape:'html':'UTF-8'}{if $change.name} - {$change.name|escape:'html':'UTF-8'}{/if} ({$change.action|escape:'html':'UTF-8'}){/if}</td>
+                                <td>{if $smarty.foreach.fields.first}{$change.what|escape:'html':'UTF-8'} {$change.id|escape:'html':'UTF-8'}{if $change.name} - {$change.name|escape:'html':'UTF-8'}{/if}{/if}</td>
+                                <td>{if $smarty.foreach.fields.first}{$change.action|escape:'html':'UTF-8'}{/if}</td>
                                 <td>{$field.name|escape:'html':'UTF-8'}</td>
                                 <td>{$field.from|escape:'html':'UTF-8'}</td>
                                 <td>{$field.to|escape:'html':'UTF-8'}</td>
-                                <td class="text-right">
+                                {* What state the change is in, then what can be
+                                   done with it: a column each. *}
+                                <td>
                                 {if $smarty.foreach.fields.first}
                                     {if $change.undone}
-                                        <span class="text-muted">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>
-                                        {if $change.repeat_url}<a class="btn btn-default btn-xs" href="{$change.repeat_url|escape:'html':'UTF-8'}">{l s='Repeat' d='Modules.Somcp.Admin'}</a>{/if}
-                                    {elseif $change.undo_url}
-                                        <a class="btn btn-default btn-xs" href="{$change.undo_url|escape:'html':'UTF-8'}">{l s='Undo this change' d='Modules.Somcp.Admin'}</a>
+                                        {l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}
                                     {elseif $change.reason}
-                                        <span class="text-muted">{l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}</span>
+                                        {l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}
+                                    {else}
+                                        {l s='In place' d='Modules.Somcp.Admin'}
+                                    {/if}
+                                {/if}
+                                </td>
+                                <td class="text-right">
+                                {if $smarty.foreach.fields.first}
+                                    {if $change.undone && $change.repeat_url}
+                                        <a class="btn btn-default btn-xs" href="{$change.repeat_url|escape:'html':'UTF-8'}">{l s='Repeat' d='Modules.Somcp.Admin'}</a>
+                                    {elseif !$change.undone && $change.undo_url}
+                                        <a class="btn btn-default btn-xs" href="{$change.undo_url|escape:'html':'UTF-8'}">{l s='Undo' d='Modules.Somcp.Admin'}</a>
                                     {/if}
                                 {/if}
                                 </td>

@@ -982,11 +982,6 @@
       <source>The change has been undone.</source>
       <target>Die Änderung wurde rückgängig gemacht.</target>
     </trans-unit>
-    <!-- Undo this change -->
-    <trans-unit id="c4484bcbd3c60986a9ac78d5b7db99a9" resname="Undo this change">
-      <source>Undo this change</source>
-      <target>Diese Änderung rückgängig machen</target>
-    </trans-unit>
     <!-- Undo everything -->
     <trans-unit id="07668888a6de27deb77b8f2a1c1cf01c" resname="Undo everything">
       <source>Undo everything</source>
@@ -1001,6 +996,41 @@
     <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
       <source>Changed</source>
       <target>Geändert</target>
+    </trans-unit>
+    <!-- Action -->
+    <trans-unit id="004bf6c9a40003140292e97330236c53" resname="Action">
+      <source>Action</source>
+      <target>Aktion</target>
+    </trans-unit>
+    <!-- Status -->
+    <trans-unit id="ec53a8c4f07baed5d8825072c89799be" resname="Status">
+      <source>Status</source>
+      <target>Status</target>
+    </trans-unit>
+    <!-- In place -->
+    <trans-unit id="f26aaf75ba81f8b8b61f42716dce122d" resname="In place">
+      <source>In place</source>
+      <target>In Kraft</target>
+    </trans-unit>
+    <!-- Undo -->
+    <trans-unit id="1cdc076b28f70afac5fcedadf99fa119" resname="Undo">
+      <source>Undo</source>
+      <target>Rückgängig</target>
+    </trans-unit>
+    <!-- Object -->
+    <trans-unit id="497031794414a552435f90151ac3b54b" resname="Object">
+      <source>Object</source>
+      <target>Objekt</target>
+    </trans-unit>
+    <!-- Added -->
+    <trans-unit id="f29ddbfb905eb2593fdcdfb243f9af85" resname="Added">
+      <source>Added</source>
+      <target>Hinzugefügt</target>
+    </trans-unit>
+    <!-- Deleted -->
+    <trans-unit id="5fe6005bf6e415c950c011fb65f12b8f" resname="Deleted">
+      <source>Deleted</source>
+      <target>Gelöscht</target>
     </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">

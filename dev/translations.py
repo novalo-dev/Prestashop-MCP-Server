@@ -790,6 +790,10 @@ T = {
  "Ne peut pas être annulée :",
  "No se puede deshacer:",
  "Kann nicht rückgängig gemacht werden:"),
+"Changed": (
+ "Modifié",
+ "Modificado",
+ "Geändert"),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",

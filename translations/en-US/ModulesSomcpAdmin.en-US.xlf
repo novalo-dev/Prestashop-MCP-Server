@@ -997,6 +997,11 @@
       <source>Cannot be undone:</source>
       <target>Cannot be undone:</target>
     </trans-unit>
+    <!-- Changed -->
+    <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
+      <source>Changed</source>
+      <target>Changed</target>
+    </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">
       <source>Empty the log</source>

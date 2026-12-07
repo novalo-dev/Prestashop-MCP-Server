@@ -705,7 +705,8 @@ class SomcpToolCreateProduct
                     return isset($image['id_image']);
                 })) . ' image(s)',
             '',
-            $idEmployee
+            $idEmployee,
+            ['Product', (int) $product->id]
         );
 
         return SomcpTool::json([

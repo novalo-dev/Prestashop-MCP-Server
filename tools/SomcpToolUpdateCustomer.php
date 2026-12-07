@@ -502,7 +502,8 @@ class SomcpToolUpdateCustomer
                 SomcpLogger::OUTCOME_FAILURE,
                 'customer ' . $idCustomer . ': ' . Tools::substr($failure, 0, 500),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Customer', $idCustomer]
             );
 
             return SomcpTool::text(
@@ -517,7 +518,8 @@ class SomcpToolUpdateCustomer
             SomcpLogger::OUTCOME_SUCCESS,
             'customer ' . $idCustomer . ', ' . count($changes) . ' change(s)',
             '',
-            $idEmployee
+            $idEmployee,
+            ['Customer', $idCustomer]
         );
 
         return SomcpTool::json([

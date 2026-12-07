@@ -164,7 +164,8 @@ class SomcpToolSetProductActive
                 SomcpLogger::OUTCOME_FAILURE,
                 'product ' . (int) $product->id . ' to ' . ($active ? 'online' : 'offline'),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Product', (int) $product->id]
             );
 
             return SomcpTool::text(
@@ -190,7 +191,8 @@ class SomcpToolSetProductActive
             SomcpLogger::OUTCOME_SUCCESS,
             'product ' . (int) $product->id . ' to ' . ($active ? 'online' : 'offline'),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Product', (int) $product->id]
         );
 
         return SomcpTool::json([

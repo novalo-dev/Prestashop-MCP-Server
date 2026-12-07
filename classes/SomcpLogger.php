@@ -51,7 +51,10 @@ class SomcpLogger
      * @param int $idEmployee employee the event belongs to, if any
      * @param array<int, mixed> $object PrestaShop object the event is about, as a class name and an
      *                                  identifier (['Order', 12]), for the Object type and Object ID columns
-     *                                  of PrestaShop's logs only
+     *                                  of PrestaShop's logs only: an order, a customer or a
+     *                                  product. An OAuth client is never one: it is no ObjectModel,
+     *                                  and its client_id is a text where Object ID takes a number,
+     *                                  so its lines carry no object.
      */
     public static function log(
         string $event,
@@ -109,9 +112,10 @@ class SomcpLogger
     private static function toShopLog(string $event, string $outcome, int $idEmployee, array $object): void
     {
         // A number and a class name only: they let the merchant find the lines
-        // of one order on the Logs page, and carry nothing anyone typed. What
-        // PrestaShop would not take is dropped rather than refused, since a
-        // journal that cannot be written must not break the flow it watches.
+        // of one order, customer or product on the Logs page, and carry nothing
+        // anyone typed. What PrestaShop would not take is dropped rather than
+        // refused, since a journal that cannot be written must not break the
+        // flow it watches.
         $objectType = 'somcp';
         $objectId = null;
         $class = isset($object[0]) && is_string($object[0]) ? $object[0] : '';

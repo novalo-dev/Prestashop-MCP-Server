@@ -2021,60 +2021,73 @@ if ($createStore !== null && $listStoresAgain !== null) {
     }
 }
 
-// A line sent to PrestaShop's logs about an order names it (#450): with Also
-// write in PrestaShop's logs on, the note of order 1 changed and put back
-// leaves a line whose Object type and Object ID columns are Order and 1, so
-// the merchant finds the lines of one order on the Logs page. The note and
-// the switch are put back as they were read.
-$setOrderNote = $registry->get('somcp_set_order_note');
-if ($setOrderNote !== null && Validate::isLoadedObject(new Order(1))) {
-    $noteCall = static function (array $arguments) use ($setOrderNote, $context, $employee): array {
-        return $setOrderNote->call($arguments, [
-            'id_shop' => (int) $context->shop->id,
-            'id_employee' => (int) $employee->id,
-            'id_lang' => (int) $context->language->id,
-            'id_client' => 0,
-            'scopes' => implode(' ', $setOrderNote->getRequiredScopes()),
-            'responses' => [],
-            'resumed' => [],
-            'capabilities' => [],
-            'arguments' => $arguments,
-        ]);
-    };
-    $shopLogWas = SomcpConfig::get(SomcpConfig::LOG_SHOP);
-    $shopLogOwn = Configuration::hasKey(SomcpConfig::LOG_SHOP, null, null, $idShopNow);
-    $noteWas = (string) (new Order(1))->note;
-    $calls += 1;
-    try {
-        SomcpConfig::set(SomcpConfig::LOG_SHOP, '1');
-        $lastLog = (int) Db::getInstance()->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'log`');
-        $result = $noteCall(['id_order' => 1, 'note' => 'Somcp shop log ' . bin2hex(random_bytes(4))]);
-        $line = Db::getInstance()->getRow(
-            'SELECT `object_type`, `object_id` FROM `' . _DB_PREFIX_ . 'log`
-             WHERE `id_log` > ' . $lastLog . " AND `message` = 'O\\'So MCP Server: order_note_changed (success)'
-             ORDER BY `id_log` DESC"
-        );
-        if (!empty($result['isError'])) {
-            $failures[] = 'somcp_set_order_note (a line of PrestaShop\'s logs): the note was not changed - ' . excerpt($result);
-        } elseif (!is_array($line) || $line['object_type'] !== 'Order' || (int) $line['object_id'] !== 1) {
-            $failures[] = 'somcp_set_order_note (a line of PrestaShop\'s logs): expected Order 1 in the Object type and Object ID columns, read '
-                . (is_array($line) ? $line['object_type'] . ' ' . $line['object_id'] : 'no line');
-        } else {
-            printf("  %-6s %s\n", 'ok', 'somcp_set_order_note (a line of PrestaShop\'s logs names the order)');
+// A line sent to PrestaShop's logs names what it is about (#450, #451): with
+// Also write in PrestaShop's logs on, the note of order 1, then the private
+// note of customer 1, changed and put back each leave a line whose Object
+// type and Object ID columns are that class and 1, so the merchant finds the
+// lines of one order or one customer on the Logs page. The notes and the
+// switch are put back as they were read.
+$shopLogCases = [
+    ['somcp_set_order_note', 'Order', 'id_order', 'note', 'order_note_changed'],
+    ['somcp_update_customer', 'Customer', 'id_customer', 'private_note', 'customer_updated'],
+];
+$shopLogWas = SomcpConfig::get(SomcpConfig::LOG_SHOP);
+$shopLogOwn = Configuration::hasKey(SomcpConfig::LOG_SHOP, null, null, $idShopNow);
+try {
+    SomcpConfig::set(SomcpConfig::LOG_SHOP, '1');
+    foreach ($shopLogCases as [$toolName, $class, $idField, $noteField, $event]) {
+        $noteTool = $registry->get($toolName);
+        $object = new $class(1);
+        if ($noteTool === null || !Validate::isLoadedObject($object)) {
+            continue;
         }
-    } catch (Throwable $e) {
-        $failures[] = 'somcp_set_order_note (a line of PrestaShop\'s logs): ' . get_class($e) . ' - ' . $e->getMessage();
-    } finally {
+        $noteCall = static function (array $arguments) use ($noteTool, $context, $employee): array {
+            return $noteTool->call($arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $noteTool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+        };
+        $label = $toolName . ' (a line of PrestaShop\'s logs)';
+        $noteWas = (string) $object->note;
+        $calls += 1;
         try {
-            $noteCall(['id_order' => 1, 'note' => $noteWas]);
+            $lastLog = (int) Db::getInstance()->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'log`');
+            $result = $noteCall([$idField => 1, $noteField => 'Somcp shop log ' . bin2hex(random_bytes(4))]);
+            $line = Db::getInstance()->getRow(
+                'SELECT `object_type`, `object_id` FROM `' . _DB_PREFIX_ . 'log`
+                 WHERE `id_log` > ' . $lastLog . " AND `message` = 'O\\'So MCP Server: " . pSQL($event) . " (success)'
+                 ORDER BY `id_log` DESC"
+            );
+            if (!empty($result['isError'])) {
+                $failures[] = $label . ': the note was not changed - ' . excerpt($result);
+            } elseif (!is_array($line) || $line['object_type'] !== $class || (int) $line['object_id'] !== 1) {
+                $failures[] = $label . ': expected ' . $class . ' 1 in the Object type and Object ID columns, read '
+                    . (is_array($line) ? $line['object_type'] . ' ' . $line['object_id'] : 'no line');
+            } else {
+                printf("  %-6s %s\n", 'ok', $label . ' names ' . $class . ' 1');
+            }
         } catch (Throwable $e) {
-            $failures[] = 'somcp_set_order_note (the note put back): ' . get_class($e) . ' - ' . $e->getMessage();
+            $failures[] = $label . ': ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            try {
+                $noteCall([$idField => 1, $noteField => $noteWas]);
+            } catch (Throwable $e) {
+                $failures[] = $toolName . ' (the note put back): ' . get_class($e) . ' - ' . $e->getMessage();
+            }
         }
-        if (Shop::isFeatureActive() && !$shopLogOwn) {
-            Configuration::deleteFromContext(SomcpConfig::LOG_SHOP);
-        } else {
-            SomcpConfig::set(SomcpConfig::LOG_SHOP, $shopLogWas);
-        }
+    }
+} finally {
+    if (Shop::isFeatureActive() && !$shopLogOwn) {
+        Configuration::deleteFromContext(SomcpConfig::LOG_SHOP);
+    } else {
+        SomcpConfig::set(SomcpConfig::LOG_SHOP, $shopLogWas);
     }
 }
 

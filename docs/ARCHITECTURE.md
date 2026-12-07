@@ -537,9 +537,11 @@ removes the older ones once a day, before a line is written or the log is
 read and on the back office's pages, whether the log is on or off. With **Also write in PrestaShop's logs** on, each event also
 goes to PrestaShop's own logs, as its name, its outcome and the employee only:
 PrestaShop never empties them and its GDPR erase does not reach them. A line
-about an order also names that order in their Object type and Object ID
-columns (`Order` and its number, the sixth argument of `SomcpLogger::log()`),
-so the lines of one order can be found there.
+about an order, a customer or a product also names it in their Object type
+and Object ID columns (`Order`, `Customer` or `Product` and its number, the
+sixth argument of `SomcpLogger::log()`), so the lines of one of them can be
+found there. A line about a connection names none: an OAuth client is not an
+object of PrestaShop.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

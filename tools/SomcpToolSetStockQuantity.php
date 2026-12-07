@@ -187,7 +187,7 @@ class SomcpToolSetStockQuantity
         $what = 'product ' . (int) $product->id . ($idCombination > 0 ? ' combination ' . $idCombination : '');
 
         if (!self::move((int) $product->id, $idCombination, $idShop, $movement)) {
-            SomcpLogger::log('stock_quantity_failed', SomcpLogger::OUTCOME_FAILURE, $what . ' by ' . $movement, '', $idEmployee);
+            SomcpLogger::log('stock_quantity_failed', SomcpLogger::OUTCOME_FAILURE, $what . ' by ' . $movement, '', $idEmployee, ['Product', (int) $product->id]);
 
             return SomcpTool::text(
                 'The stock could not be changed. Read it with somcp_get_stock to see what it holds before calling again.',
@@ -197,7 +197,7 @@ class SomcpToolSetStockQuantity
 
         $packs = self::recountPacksHolding((int) $product->id, $idShop, $idCombination);
 
-        SomcpLogger::log('stock_quantity_changed', SomcpLogger::OUTCOME_SUCCESS, $what . ' by ' . $movement, '', $idEmployee);
+        SomcpLogger::log('stock_quantity_changed', SomcpLogger::OUTCOME_SUCCESS, $what . ' by ' . $movement, '', $idEmployee, ['Product', (int) $product->id]);
 
         $answer = [
             'changed' => true,

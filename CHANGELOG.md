@@ -26,7 +26,7 @@ are:
 
 ### Changed
 
-- **When the module also writes to PrestaShop's logs, a line about an order names that order in the Object type and Object ID columns.** On Advanced Parameters > Logs, the lines of one order can now be found by its number: a status changed, a note, a payment, a product added or removed, an invoice generated, a refund. A number only: the line still carries nothing a merchant or a customer typed.
+- **When the module also writes to PrestaShop's logs, a line about an order, a customer or a product names it in the Object type and Object ID columns.** On Advanced Parameters > Logs, the lines of one order can now be found by its number: a status changed, a note, a payment, a product added or removed, an invoice generated, a refund. The same goes for a customer created or changed, and for a product created, changed, put online or offline, deleted or whose stock was set. A number only: the line still carries nothing a merchant or a customer typed.
 - **An invoice, a shipment, a discount or a status line that is not part of the order is refused with the same message in every order tool**, naming its number and where to find the right one.
 - **The built-in assistant runs on Neuron AI 4.1.31.** Nothing changes in how you use it.
 - **Sign-in page of a connection: the anti-robot check is updated to ALTCHA 3.8.0.** A click on the box now goes straight to the box itself, and a click no longer leaves a ring around it; the keyboard still shows where you are.

@@ -372,7 +372,8 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 'product ' . (int) $product->id . ': ' . Tools::substr($result['error'], 0, 500)
                     . ($written === [] ? '' : ', already written: ' . implode(', ', $written)),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Product', (int) $product->id]
             );
 
             return SomcpTool::text(
@@ -421,7 +422,8 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'product ' . (int) $product->id . ', ' . count($plan['changes']) . ' change(s)',
             '',
-            $idEmployee
+            $idEmployee,
+            ['Product', (int) $product->id]
         );
 
         return SomcpTool::json([

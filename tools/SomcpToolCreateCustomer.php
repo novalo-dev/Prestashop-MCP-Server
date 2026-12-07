@@ -656,7 +656,7 @@ class SomcpToolCreateCustomer
         }
 
         $idCustomer = (int) $customer->id;
-        SomcpLogger::log('customer_created', SomcpLogger::OUTCOME_SUCCESS, 'customer ' . $idCustomer, '', $idEmployee);
+        SomcpLogger::log('customer_created', SomcpLogger::OUTCOME_SUCCESS, 'customer ' . $idCustomer, '', $idEmployee, ['Customer', $idCustomer]);
 
         $stored = new Customer($idCustomer);
         $idLang = (int) $customer->id_lang;

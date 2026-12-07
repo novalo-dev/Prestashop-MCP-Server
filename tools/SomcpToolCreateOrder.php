@@ -749,7 +749,8 @@ class SomcpToolCreateOrder
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . $idOrder . ', customer ' . (int) $customer->id . ', cart ' . (int) $cart->id,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', $idOrder]
         );
 
         return SomcpTool::json([

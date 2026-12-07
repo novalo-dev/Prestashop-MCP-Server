@@ -206,7 +206,8 @@ class SomcpToolAddOrderMessage
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::text('The message could not be saved. Nothing was sent.', true);
@@ -230,7 +231,8 @@ class SomcpToolAddOrderMessage
             'order ' . (int) $order->id . ', message ' . (int) $customerMessage->id
                 . ($display ? '' : ', private') . ($failed ? ', email failed' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

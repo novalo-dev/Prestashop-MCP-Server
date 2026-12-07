@@ -419,7 +419,8 @@ class SomcpToolAddOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpToolIssuePartialRefund::refused([self::reason($e)]);
@@ -448,7 +449,8 @@ class SomcpToolAddOrderProduct
             'order ' . (int) $order->id . ', product ' . $idProduct . ($idCombination > 0 ? ':' . $idCombination : '')
                 . ' x' . $quantity,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

@@ -248,7 +248,8 @@ class SomcpToolSetOrderAddress
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', ' . $type,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             // Both handlers save the cart before the order, without a
@@ -270,7 +271,8 @@ class SomcpToolSetOrderAddress
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', ' . $type,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

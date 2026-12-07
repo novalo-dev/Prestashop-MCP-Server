@@ -263,7 +263,8 @@ class SomcpToolAddOrderPayment
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::text('The payment could not be recorded. Nothing was added.', true);
@@ -275,7 +276,8 @@ class SomcpToolAddOrderPayment
             'order ' . (int) $order->id . ', payment ' . ($idPayment > $before ? $idPayment : 0)
                 . ($added ? '' : ', order not fully updated'),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         $orderCurrency = new Currency((int) $order->id_currency);

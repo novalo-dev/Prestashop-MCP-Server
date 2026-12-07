@@ -195,7 +195,8 @@ class SomcpToolDeleteOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpToolIssuePartialRefund::refused([self::reason($e, $idOrderDetail)]);
@@ -209,7 +210,8 @@ class SomcpToolDeleteOrderProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', line ' . $idOrderDetail,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

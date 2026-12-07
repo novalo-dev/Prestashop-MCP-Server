@@ -200,7 +200,8 @@ class SomcpToolDeleteOrderDiscount
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::refused('deleted', [
@@ -213,7 +214,8 @@ class SomcpToolDeleteOrderDiscount
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json(self::answer(

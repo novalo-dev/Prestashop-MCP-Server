@@ -176,7 +176,8 @@ class SomcpToolSetInvoiceNote
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', invoice ' . (int) $invoice->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::refused('changed', [
@@ -189,7 +190,8 @@ class SomcpToolSetInvoiceNote
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', invoice ' . (int) $invoice->id,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

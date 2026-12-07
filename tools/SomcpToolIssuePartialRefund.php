@@ -475,7 +475,8 @@ class SomcpToolIssuePartialRefund
             'order ' . (int) $order->id . ', slip ' . ($slip['id_order_slip'] ?? 0)
                 . ', voucher ' . ($generated['id_cart_rule'] ?? 0),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([
@@ -697,7 +698,8 @@ class SomcpToolIssuePartialRefund
             SomcpLogger::OUTCOME_FAILURE,
             'order ' . (int) $order->id . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         if ($written) {

@@ -198,7 +198,8 @@ class SomcpToolGetOrderDocument
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . $idOrder . ', ' . $kind . ' ' . $idDocument,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', $idOrder]
         );
 
         return SomcpTool::json([

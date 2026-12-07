@@ -242,7 +242,8 @@ class SomcpToolSetOrderTracking
                     SomcpLogger::OUTCOME_FAILURE,
                     'order ' . (int) $order->id . ', shipment ' . (int) $orderCarrier->id,
                     '',
-                    $idEmployee
+                    $idEmployee,
+                    ['Order', (int) $order->id]
                 );
 
                 return SomcpTool::text(
@@ -289,7 +290,8 @@ class SomcpToolSetOrderTracking
             $failed ? SomcpLogger::OUTCOME_FAILURE : SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', shipment ' . (int) $orderCarrier->id . ($failed ? ', email failed' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

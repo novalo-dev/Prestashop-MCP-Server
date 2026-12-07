@@ -218,7 +218,8 @@ class SomcpToolResendOrderStatusEmail
             'order ' . (int) $order->id . ', history ' . (int) $history->id . ', status ' . (int) $state->id
                 . ($sent ? '' : ', email failed' . ('' !== $failure ? ': ' . $failure : '')),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         $answer = [

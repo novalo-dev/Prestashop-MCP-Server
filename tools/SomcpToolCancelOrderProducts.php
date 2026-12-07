@@ -236,7 +236,8 @@ class SomcpToolCancelOrderProducts
             'order ' . (int) $order->id . ', ' . count($lines) . ' line(s)' . ($cancelled ? ', order cancelled' : '')
                 . ($logger->warned() ? ', email failed' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([
@@ -289,7 +290,8 @@ class SomcpToolCancelOrderProducts
             SomcpLogger::OUTCOME_FAILURE,
             'order ' . (int) $order->id . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         if ($written) {

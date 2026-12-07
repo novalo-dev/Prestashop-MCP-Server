@@ -192,7 +192,8 @@ class SomcpToolSetOrderCurrency
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', ' . $oldCurrency->iso_code . ' to ' . $newCurrency->iso_code,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::refused('changed', [
@@ -205,7 +206,8 @@ class SomcpToolSetOrderCurrency
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', ' . $oldCurrency->iso_code . ' to ' . $newCurrency->iso_code,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         // Read again so the answer shows what was stored, not what was meant.

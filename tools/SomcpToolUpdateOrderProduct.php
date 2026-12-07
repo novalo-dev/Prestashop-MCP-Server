@@ -440,7 +440,8 @@ class SomcpToolUpdateOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpToolIssuePartialRefund::refused([self::reason($e)]);
@@ -462,7 +463,8 @@ class SomcpToolUpdateOrderProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . implode(' ', array_column($changes, 'field')),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

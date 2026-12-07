@@ -273,7 +273,8 @@ class SomcpToolSetOrderCarrier
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . $idOrder . ', shipment ' . (int) $orderCarrier->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', $idOrder]
             );
 
             // The core runs these steps without a transaction, so a failure
@@ -305,7 +306,8 @@ class SomcpToolSetOrderCarrier
             'order ' . $idOrder . ', shipment ' . (int) $orderCarrier->id . ', carrier ' . $previousCarrierId
                 . ' to ' . $idCarrier,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', $idOrder]
         );
 
         return SomcpTool::json([

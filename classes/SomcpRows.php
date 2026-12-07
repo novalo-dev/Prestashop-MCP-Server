@@ -50,14 +50,6 @@ class SomcpRows
     private const MAX_SNAPSHOT = 2000;
 
     /**
-     * @var string[] Statements MySQL ends the running transaction for: inside
-     *               a simulation nothing after them could be taken back
-     */
-    private const COMMITS = [
-        'TRUNCATE', 'ALTER', 'CREATE', 'DROP', 'RENAME', 'OPTIMIZE', 'REPAIR', 'ANALYZE', 'LOCK', 'UNLOCK',
-    ];
-
-    /**
      * @var string[] Tables PrestaShop fills by itself from the others (an
      *               index, a cache, the visits): never a change of a call.
      *               Without the prefix, read as the start of the name
@@ -96,14 +88,6 @@ class SomcpRows
     }
 
     /**
-     * Whether MySQL would end the transaction of a simulation on this statement.
-     */
-    public static function commits(string $sql): bool
-    {
-        return in_array(self::verb($sql), self::COMMITS, true);
-    }
-
-    /**
      * A statement without what it carries: the words of its texts go, its
      * shape stays. What is kept of a statement the history could not read,
      * so that no name or address is copied with it.
@@ -113,22 +97,6 @@ class SomcpRows
         $shape = (string) preg_replace('/\b\d+\b/', 'N', (string) preg_replace('/\s+/', ' ', trim(self::mask($sql))));
 
         return Tools::substr($shape, 0, 300);
-    }
-
-    /**
-     * What a simulation runs in the place of a statement MySQL would not
-     * take back, or null when there is nothing to run in its place.
-     *
-     * TRUNCATE empties a table as DELETE does, and DELETE is taken back: a
-     * tool that empties a table to fill it again is then simulated whole.
-     */
-    public static function inSimulation(string $sql): ?string
-    {
-        if (preg_match('/^\s*TRUNCATE\s+(?:TABLE\s+)?`?(\w+)`?\s*;?\s*$/i', $sql, $m)) {
-            return 'DELETE FROM `' . bqSQL($m[1]) . '`';
-        }
-
-        return null;
     }
 
     /**

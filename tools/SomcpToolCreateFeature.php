@@ -514,12 +514,6 @@ class SomcpToolCreateFeature extends SomcpToolCreateCategory
      */
     protected static function dropFacetedCache(): void
     {
-        // The module empties its table with TRUNCATE, which commits the
-        // transaction a simulation runs in: the call would stay applied.
-        // Nothing is kept from a simulation, so there is no block to drop.
-        if (SomcpHistory::simulating()) {
-            return;
-        }
         $module = Module::getInstanceByName(SomcpNativeModules::PS_FACETEDSEARCH);
         if ($module && method_exists($module, 'invalidateLayeredFilterBlockCache')) {
             try {

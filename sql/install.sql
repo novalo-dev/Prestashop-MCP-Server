@@ -377,7 +377,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_rate_limit` (
 
 -- somcp_call - the journal of calls: one line per call of a tool, by whom, how
 -- it ended and how many objects it changed. Never the arguments: they can
--- hold a customer's name or an address. A simulation leaves its line too.
+-- hold a customer's name or an address.
 -- Kept SomcpHistory::KEEP_DAYS days.
 CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
     `id_call`     INT(11)      NOT NULL AUTO_INCREMENT,
@@ -386,7 +386,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
     `id_client`   INT(11)      NOT NULL DEFAULT 0,
     `tool`        VARCHAR(190) NOT NULL DEFAULT '',
     `writes`      TINYINT(1)   NOT NULL DEFAULT 0,
-    `outcome`     VARCHAR(12)  NOT NULL DEFAULT 'done' COMMENT 'done, error, input or simulated',
+    `outcome`     VARCHAR(12)  NOT NULL DEFAULT 'done' COMMENT 'done, error or input',
     `changes`     INT(11)      NOT NULL DEFAULT 0,
     `duration_ms` INT(11)      NOT NULL DEFAULT 0,
     `date_add`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,

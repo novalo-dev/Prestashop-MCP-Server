@@ -36,9 +36,6 @@ class SomcpWatchedDb extends DbPDO
     /** @var bool one of this class's own readings is running */
     private $reading = false;
 
-    /** @var bool the tool being simulated opened a transaction of its own */
-    private $inToolTransaction = false;
-
     /** @var int|null the identifier MySQL gave to the last write, which a reading after it would hide */
     private $writtenId;
 
@@ -76,26 +73,6 @@ class SomcpWatchedDb extends DbPDO
             return parent::query($sql);
         }
         $text = $sql instanceof DbQuery ? $sql->build() : (string) $sql;
-        if (SomcpHistory::simulating()) {
-            $own = $this->ownTransaction($text);
-            if ($own !== null) {
-                return parent::query($own);
-            }
-        } else {
-            $this->inToolTransaction = false;
-        }
-        if (SomcpHistory::simulating() && SomcpRows::commits($text)) {
-            // MySQL would end the simulation's transaction here and keep
-            // everything written so far.
-            $instead = SomcpRows::inSimulation($text);
-            if ($instead === null) {
-                // Left out, and said in the report.
-                SomcpHistory::leftOut(SomcpRows::shape($text));
-
-                return parent::query('DO 0');
-            }
-            $sql = $text = $instead;
-        }
 
         $this->reading = true;
         try {
@@ -122,39 +99,6 @@ class SomcpWatchedDb extends DbPDO
         $this->writtenId = $id;
 
         return $result;
-    }
-
-    /**
-     * What a simulation runs when the tool opens or ends a transaction of
-     * its own, or null for any other statement.
-     *
-     * A tool that wraps its writes in START TRANSACTION and COMMIT would end
-     * the simulation's transaction twice over: MySQL commits what is open
-     * when another starts, and the tool's COMMIT keeps the rest. Its
-     * transaction becomes a savepoint inside the simulation's, which still
-     * takes everything back.
-     */
-    private function ownTransaction(string $sql): ?string
-    {
-        if (!preg_match('/^\s*(START\s+TRANSACTION|BEGIN|COMMIT|ROLLBACK)\b\s*(\S*)/i', $sql, $m)) {
-            return null;
-        }
-        $word = Tools::strtoupper((string) preg_replace('/\s+/', ' ', $m[1]));
-        if ($word === 'ROLLBACK' && strcasecmp($m[2], 'TO') === 0) {
-            // A savepoint of the tool's own.
-            return null;
-        }
-        if ($word === 'START TRANSACTION' || $word === 'BEGIN') {
-            $this->inToolTransaction = true;
-
-            return 'SAVEPOINT somcp_tool';
-        }
-        if (!$this->inToolTransaction) {
-            return 'DO 0';
-        }
-        $this->inToolTransaction = false;
-
-        return $word === 'COMMIT' ? 'RELEASE SAVEPOINT somcp_tool' : 'ROLLBACK TO SAVEPOINT somcp_tool';
     }
 
     /**

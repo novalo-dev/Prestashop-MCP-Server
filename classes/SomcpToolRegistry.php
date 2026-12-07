@@ -542,27 +542,13 @@ class SomcpToolRegistry
      */
     public static function run(SomcpTool $tool, array $arguments, array $context): array
     {
-        // `simulate` is an argument of the runner, not of the tool: taken out
-        // here, so no tool has to know it and none can be asked to ignore it.
-        $simulate = ($arguments[SomcpTool::SIMULATE] ?? null) === true;
-        unset($arguments[SomcpTool::SIMULATE]);
-        if (is_array($context['arguments'] ?? null)) {
-            unset($context['arguments'][SomcpTool::SIMULATE]);
-        }
-
-        $refusal = SomcpHistory::open($tool, $context, self::writes($tool), $simulate);
-        if ($refusal !== null) {
-            return $refusal;
-        }
+        SomcpHistory::open($tool, $context, self::writes($tool));
 
         try {
             return SomcpHistory::close($tool->call($arguments, $context));
-        } catch (SomcpSimulationHalt $e) {
-            // A simulation stopped at a deletion: its report is the answer.
-            return SomcpHistory::close(SomcpTool::text('Stopped before the deletion.'));
         } catch (Throwable $e) {
-            // Closed before anything else: a simulation that threw is taken
-            // back like any other, and answers with what it had seen.
+            // Closed before anything else: what the tool changed before it
+            // failed is in the history, and can be undone.
             $closed = SomcpHistory::close(SomcpTool::text('The tool failed while running.', true));
 
             SomcpLogger::log(

@@ -19,15 +19,13 @@ declare(strict_types=1);
 /*
  * SomcpHistory - what every call of a tool leaves behind, and the way back.
  *
- * Three things rest on one mechanism. PrestaShop tells a module about every
+ * Two things rest on one mechanism. PrestaShop tells a module about every
  * object it adds, updates or deletes; while a tool runs, those are noted with
  * the values they replace. From there:
  *
  * - the journal of calls: one line per call of a tool, whoever asked;
  * - the history: the values a call replaced, kept for a while, so that the
- *   call can be undone;
- * - the simulation: the same call run inside a database transaction that is
- *   rolled back, answered with what it would have changed.
+ *   call can be undone.
  *
  * It sees a change two ways. What goes through PrestaShop's objects is told
  * by their hooks. What is written beside them - a tool, the core or another
@@ -35,9 +33,6 @@ declare(strict_types=1);
  * connection SomcpWatchedDb puts in place for the call. A statement neither
  * can read is kept as seen, and the call it belongs to is not undone: the
  * history says so rather than pretend.
- *
- * The core's services write through a second connection, Doctrine's: a
- * simulation opens its transaction on both (holdCoreConnection()).
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -52,18 +47,16 @@ class SomcpHistory
     /** @var int Above this many changes a call is listed but not undone as a whole. */
     public const MAX_CHANGES = 500;
 
-    /** @var string[] The hooks the watching rests on, and the one that holds an e-mail back. */
+    /** @var string[] The hooks the watching rests on. */
     public const HOOKS = [
         'actionObjectAddAfter',
         'actionObjectUpdateBefore',
         'actionObjectDeleteBefore',
-        'actionEmailSendBefore',
     ];
 
     public const OUTCOME_DONE = 'done';
     public const OUTCOME_ERROR = 'error';
     public const OUTCOME_INPUT = 'input';
-    public const OUTCOME_SIMULATED = 'simulated';
 
     public const ADDED = 'add';
     public const UPDATED = 'update';
@@ -95,24 +88,6 @@ class SomcpHistory
     private const SECRET = ['passw', 'secure_key', 'token', 'secret', 'hash', 'api_key'];
 
     /**
-     * @var string[] scopes whose tools are not simulated: what they do leaves
-     *               the database (files of a theme or a module, a cache), or
-     *               changes its structure, which no transaction takes back
-     */
-    private const NOT_SIMULATED_SCOPES = [
-        SomcpScope::MODULES_WRITE,
-        SomcpScope::MODULES_UPLOAD,
-        SomcpScope::SYSTEM_WRITE,
-    ];
-
-    /**
-     * @var string[] Tools not simulated although their scope is: what they do
-     *               leaves the database. A language pack is downloaded and
-     *               written as files, and PrestaShop's cache is rebuilt for it
-     */
-    private const NOT_SIMULATED = ['somcp_install_language_pack'];
-
-    /**
      * @var string[] Fields PrestaShop works out by itself when an object is
      *               saved (the place of a category in its tree, the date of
      *               the save): never a change of their own, never put back by hand
@@ -122,66 +97,32 @@ class SomcpHistory
     /** @var array<string, mixed>|null the call being watched */
     private static $open;
 
-    /** @var array<int, object> the connections of the core a simulation opened a transaction on */
-    private static $held = [];
-
-    /** @var bool a connection of the core wrote outside the simulation's transactions */
-    private static $unheld = false;
-
-    /** @var array<string, bool> non-transactional tables found, by request */
-    private static $engines;
-
     /**
-     * Whether a tool can be asked for a simulation.
-     *
-     * Decided from what the tool declares, never from its answer: the
-     * `simulate` argument is only offered where this says yes.
-     */
-    public static function simulable(string $name, array $scopes, array $files, bool $readOnly): bool
-    {
-        if ($readOnly || $files !== [] || in_array($name, self::NOT_SIMULATED, true) || strpos($name, '-') !== false) {
-            // A tool of another module does what its author decided: nothing
-            // says it stays inside the database.
-            return false;
-        }
-
-        return array_intersect($scopes, self::NOT_SIMULATED_SCOPES) === [];
-    }
-
-    /**
-     * Starts watching a call. Answers a refusal when a simulation was asked
-     * for and cannot be given: the tool then does not run at all.
+     * Starts watching a call.
      *
      * @param array<string, mixed> $context
-     *
-     * @return array<string, mixed>|null a tool result that refuses, or null
      */
-    public static function open(SomcpTool $tool, array $context, bool $writes, bool $simulate): ?array
+    public static function open(SomcpTool $tool, array $context, bool $writes): void
     {
         if (self::$open !== null) {
             // A tool run from inside another belongs to the call that is open.
             ++self::$open['depth'];
 
-            return null;
+            return;
         }
 
         self::$open = [
             'depth' => 0,
             'tool' => $tool->getName(),
             'writes' => $writes,
-            'simulate' => false,
             'id_shop' => (int) ($context['id_shop'] ?? Somcp::currentShopId()),
             'id_employee' => (int) ($context['id_employee'] ?? 0),
             'id_client' => (int) ($context['id_client'] ?? 0),
             'started' => microtime(true),
             'changes' => [],
-            'emails' => 0,
-            'halted' => '',
-            'marker' => 0,
-            'left_out' => [],
         ];
         if (!$writes) {
-            return null;
+            return;
         }
 
         try {
@@ -191,157 +132,11 @@ class SomcpHistory
         } catch (Throwable $e) {
             // A journal that cannot be prepared must not stop the tool.
         }
-
-        if (!$simulate) {
-            return null;
-        }
-
-        $problem = self::simulationProblem($tool);
-        if ($problem !== '') {
-            self::$open = null;
-
-            return SomcpTool::text('Nothing was run. ' . $problem, true);
-        }
-
-        if (!self::silenceOtherModules()) {
-            self::$open = null;
-
-            return SomcpTool::text('Nothing was run. A simulation needs PrestaShop 8.0.5 or later: before it, '
-                . 'the other modules of the shop cannot be kept out of a call.', true);
-        }
-
-        $db = Db::getInstance();
-        $db->execute('START TRANSACTION');
-        // A row of its own inside the transaction: if it is still there after
-        // the rollback, something committed on the way and the changes stayed.
-        $db->insert('somcp_call', [
-            'id_shop' => (int) self::$open['id_shop'],
-            'id_employee' => (int) self::$open['id_employee'],
-            'id_client' => (int) self::$open['id_client'],
-            'tool' => pSQL(Tools::substr(self::$open['tool'], 0, 190)),
-            'writes' => 1,
-            'outcome' => 'marker',
-        ]);
-        self::$open['marker'] = (int) $db->Insert_ID();
-        if (self::$open['marker'] <= 0) {
-            // Without its row the rollback could not be checked afterwards.
-            $db->execute('ROLLBACK');
-            self::$open = null;
-            self::tellOtherModulesAgain();
-
-            return SomcpTool::text('Nothing was run. The simulation could not be prepared on this shop.', true);
-        }
-        self::$open['simulate'] = true;
-        self::holdCoreConnection();
-
-        return null;
-    }
-
-    /**
-     * Why this tool cannot be simulated on this shop, or '' when it can.
-     */
-    private static function simulationProblem(SomcpTool $tool): string
-    {
-        $described = $tool->describe();
-        $readOnly = ($described['annotations']['readOnlyHint'] ?? false) === true;
-        if (!self::simulable($tool->getName(), $tool->getRequiredScopes(), $tool->getFiles(), $readOnly)) {
-            return 'This tool cannot be simulated: part of what it does is outside the database '
-                . '(files, a cache, a module or a theme), and could not be taken back.';
-        }
-        if (SomcpBackOffice::constant('_PS_USE_SQL_SLAVE_')) {
-            return 'A simulation is not available on a shop that reads from a replica of its database.';
-        }
-        $other = self::nonTransactionalTables();
-        if ($other !== []) {
-            return 'A simulation is not available on this shop: ' . count($other) . ' of its tables ('
-                . implode(', ', array_slice($other, 0, 3)) . (count($other) > 3 ? '...' : '')
-                . ') use a storage engine without transactions, so a change could not be taken back.';
-        }
-
-        return '';
-    }
-
-    /** @var array<int, int>|null the modules PrestaShop already kept out of the hooks, while a simulation runs */
-    private static $silencedBefore;
-
-    /**
-     * Keeps every other module out of the hooks while a simulation runs.
-     *
-     * A module that hears of a simulated change acts on it for real: it
-     * pushes a price to a marketplace, rebuilds an index with statements no
-     * transaction takes back, writes a file. A simulation is PrestaShop's own
-     * work on the call and nothing else; this module stays, since the
-     * watching itself rests on its hooks.
-     *
-     * PrestaShop keeps the list of modules it leaves out of every hook
-     * (Hook::disableHooksForModule(), from 8.0.5) and offers no way to put one
-     * back, so the list is set for the time of the call and restored after.
-     *
-     * @return bool false when this PrestaShop has no such list
-     */
-    private static function silenceOtherModules(): bool
-    {
-        try {
-            // Throws on a PrestaShop that has no such list.
-            $list = new ReflectionProperty('Hook', 'disabledHookModules');
-            $list->setAccessible(true);
-            self::$silencedBefore = array_map('intval', (array) $list->getValue());
-            $others = [];
-            $rows = Db::getInstance()->executeS('SELECT `id_module` FROM `' . _DB_PREFIX_ . 'module` WHERE `name` <> "somcp"');
-            foreach (is_array($rows) ? $rows : [] as $row) {
-                $others[] = (int) $row['id_module'];
-            }
-            $list->setValue(null, array_values(array_unique(array_merge(self::$silencedBefore, $others))));
-            Cache::clean(Hook::MODULE_LIST_BY_HOOK_KEY . '*');
-
-            return true;
-        } catch (Throwable $e) {
-            self::$silencedBefore = null;
-
-            return false;
-        }
-    }
-
-    private static function tellOtherModulesAgain(): void
-    {
-        if (self::$silencedBefore === null) {
-            return;
-        }
-        try {
-            $list = new ReflectionProperty('Hook', 'disabledHookModules');
-            $list->setAccessible(true);
-            $list->setValue(null, self::$silencedBefore);
-            Cache::clean(Hook::MODULE_LIST_BY_HOOK_KEY . '*');
-        } catch (Throwable $e) {
-        }
-        self::$silencedBefore = null;
-    }
-
-    /**
-     * The tables of the shop a rollback would not reach.
-     *
-     * @return string[]
-     */
-    private static function nonTransactionalTables(): array
-    {
-        if (self::$engines === null) {
-            self::$engines = [];
-            $rows = Db::getInstance()->executeS(
-                'SELECT TABLE_NAME FROM information_schema.TABLES
-                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_TYPE = "BASE TABLE" AND ENGINE <> "InnoDB"
-                   AND TABLE_NAME LIKE "' . pSQL(str_replace('_', '\\_', _DB_PREFIX_)) . '%"'
-            );
-            foreach (is_array($rows) ? $rows : [] as $row) {
-                self::$engines[(string) $row['TABLE_NAME']] = true;
-            }
-        }
-
-        return array_keys(self::$engines);
     }
 
     /**
      * Ends the watching: writes the line of the journal and what the call
-     * replaced, or takes a simulation back and answers what it would have done.
+     * replaced.
      *
      * @param array<string, mixed> $result the tool's own answer
      *
@@ -382,10 +177,6 @@ class SomcpHistory
         }
         self::$open = null;
 
-        if ($open['simulate']) {
-            return self::closeSimulation($open, $result, $outcome);
-        }
-
         try {
             self::record($open, $outcome);
         } catch (Throwable $e) {
@@ -394,156 +185,6 @@ class SomcpHistory
         }
 
         return $result;
-    }
-
-    /**
-     * @param array<string, mixed> $open
-     * @param array<string, mixed> $result
-     *
-     * @return array<string, mixed>
-     */
-    private static function closeSimulation(array $open, array $result, string $outcome): array
-    {
-        $db = Db::getInstance();
-        $db->execute('ROLLBACK');
-        $leftOpen = self::releaseCoreConnections();
-        self::tellOtherModulesAgain();
-        self::forgetWhatWasRead();
-
-        $stayed = (bool) $db->getValue(
-            'SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `id_call` = ' . (int) $open['marker']
-        );
-        if ($stayed || $leftOpen) {
-            // Something committed on the way: the changes are in the shop.
-            // Said plainly, and kept in the history so they can be undone.
-            $db->delete('somcp_call', '`id_call` = ' . (int) $open['marker']);
-            $idCall = 0;
-            try {
-                $idCall = self::record($open, $outcome);
-            } catch (Throwable $e) {
-            }
-            SomcpLogger::log('simulation_failed', SomcpLogger::OUTCOME_FAILURE, $open['tool'], '', (int) $open['id_employee']);
-
-            return SomcpTool::text(
-                'The simulation could not be taken back: this call WAS applied to the shop. '
-                . ($idCall > 0 ? 'It is call ' . $idCall . ' of the history, where it can be undone. ' : '')
-                . 'The answer of the tool: ' . Tools::substr(SomcpTool::resultText($result), 0, 1500),
-                true
-            );
-        }
-
-        try {
-            self::record(['changes' => []] + $open, self::OUTCOME_SIMULATED);
-        } catch (Throwable $e) {
-        }
-
-        if ($outcome === self::OUTCOME_INPUT) {
-            return SomcpTool::text('Nothing was changed. The tool asks for something before it can go on, '
-                . 'which a simulation does not answer: run it without simulate.', true);
-        }
-
-        $would = [];
-        foreach ($open['changes'] as $change) {
-            $would[] = self::described($change);
-        }
-        $answer = [
-            'simulated' => true,
-            'note' => 'Nothing was changed. This is what the call would do; run it again without simulate to do it. '
-                . 'The other modules of the shop were not told: what they add to a change is not in this report.',
-            'would_succeed' => $outcome === self::OUTCOME_DONE && $open['halted'] === '',
-            'changes' => $would,
-            'emails_held_back' => (int) $open['emails'],
-        ];
-        if ($open['halted'] !== '') {
-            $answer['stopped_at'] = $open['halted'];
-            $answer['note'] .= ' The simulation stops at the first deletion: what a deletion removes besides the row '
-                . '(pictures, files) cannot be taken back.';
-        }
-        if ($open['left_out'] !== []) {
-            $answer['left_out'] = array_values(array_unique($open['left_out']));
-            $answer['note'] .= ' The statements in left_out were not run: MySQL cannot take them back. The real call runs them.';
-        }
-        if ($would === [] && $open['halted'] === '' && $outcome === self::OUTCOME_DONE) {
-            $answer['note'] .= ' No change of an object was seen: this tool writes in a way the simulation '
-                . 'does not describe, or the call changes nothing.';
-        }
-        $answer['tool_answer'] = Tools::substr(SomcpTool::resultText($result), 0, 3000);
-
-        return SomcpTool::json($answer);
-    }
-
-    /**
-     * After a rollback PHP still holds what it read inside the transaction.
-     * Dropped, so that a later tool of the same request (the built-in
-     * assistant runs several) reads the shop as it is.
-     */
-    /**
-     * Opens a transaction on the connection the core's own services write
-     * through, for the simulation that is running.
-     *
-     * The core has two connections to the database: the one of Db, and
-     * Doctrine's, which a stock movement or an entity of the back office is
-     * saved through. A rollback of the first leaves what the second wrote.
-     * The container often does not exist when a call starts and is booted on
-     * the way (SomcpBackOffice::asBackOffice()), which calls this again.
-     *
-     * @return void
-     */
-    public static function holdCoreConnection(): void
-    {
-        if (!self::simulating()) {
-            return;
-        }
-        try {
-            $connection = SomcpBackOffice::coreService('doctrine.dbal.default_connection');
-            if ($connection === null || !method_exists($connection, 'beginTransaction')) {
-                return;
-            }
-            $key = spl_object_id($connection);
-            if (!isset(self::$held[$key])) {
-                $connection->beginTransaction();
-                self::$held[$key] = $connection;
-            }
-        } catch (Throwable $e) {
-            // Not held: what it writes stays, and the marker cannot see it.
-            self::$unheld = true;
-        }
-    }
-
-    /**
-     * Takes back what the core's services wrote during the simulation.
-     *
-     * @return bool true when one of them could not be taken back
-     */
-    private static function releaseCoreConnections(): bool
-    {
-        $failed = self::$unheld;
-        foreach (self::$held as $connection) {
-            try {
-                // A service may have left its own transaction open inside ours.
-                while ($connection->isTransactionActive()) {
-                    $connection->rollBack();
-                }
-            } catch (Throwable $e) {
-                $failed = true;
-            }
-        }
-        self::$held = [];
-        self::$unheld = false;
-
-        return $failed;
-    }
-
-    private static function forgetWhatWasRead(): void
-    {
-        try {
-            Cache::clean('*');
-            if (SomcpBackOffice::constant('_PS_CACHE_ENABLED_')) {
-                Cache::getInstance()->flush();
-            }
-            Configuration::loadConfiguration();
-        } catch (Throwable $e) {
-        }
     }
 
     /**
@@ -601,16 +242,6 @@ class SomcpHistory
     public static function watching(): bool
     {
         return self::$open !== null && self::$open['writes'];
-    }
-
-    /**
-     * A statement a simulation did not run.
-     */
-    public static function leftOut(string $shape): void
-    {
-        if (self::$open !== null && count(self::$open['left_out']) < 20) {
-            self::$open['left_out'][] = $shape;
-        }
     }
 
     /**
@@ -716,8 +347,7 @@ class SomcpHistory
     }
 
     /**
-     * An object is about to be deleted. In a simulation the deletion is
-     * stopped here, before PrestaShop removes the files that go with the row.
+     * An object is about to be deleted: its values are read before they go.
      */
     public static function deleting(ObjectModel $object): void
     {
@@ -733,48 +363,16 @@ class SomcpHistory
         $before = self::stateOf($class, (int) $object->id);
         if (isset(self::$open['changes'][$key]) && self::$open['changes'][$key]['action'] === self::ADDED) {
             // Added then deleted by the same call: nothing is left of it.
-            if (!self::$open['simulate']) {
-                unset(self::$open['changes'][$key]);
+            unset(self::$open['changes'][$key]);
 
-                return;
-            }
-        } else {
-            self::$open['changes'][$key] = [
-                'class' => $class,
-                'id' => (int) $object->id,
-                'action' => self::DELETED,
-                'before' => self::$open['changes'][$key]['before'] ?? $before,
-            ];
+            return;
         }
-        if (self::$open['simulate']) {
-            self::$open['halted'] = self::label($class, (int) $object->id, $before);
-
-            throw new SomcpSimulationHalt('simulation stops at a deletion');
-        }
-    }
-
-    /**
-     * An e-mail is about to leave. Held back during a simulation.
-     *
-     * @return bool|null false to hold it back
-     */
-    public static function mailing(): ?bool
-    {
-        if (self::$open === null || !self::$open['simulate']) {
-            return null;
-        }
-        ++self::$open['emails'];
-
-        return false;
-    }
-
-    /**
-     * Whether a simulation is running: what a tool reads to leave alone the
-     * part of its work no rollback takes back.
-     */
-    public static function simulating(): bool
-    {
-        return self::$open !== null && self::$open['simulate'];
+        self::$open['changes'][$key] = [
+            'class' => $class,
+            'id' => (int) $object->id,
+            'action' => self::DELETED,
+            'before' => self::$open['changes'][$key]['before'] ?? $before,
+        ];
     }
 
     /**
@@ -941,16 +539,6 @@ class SomcpHistory
     }
 
     /**
-     * @param array<string, mixed>|null $state
-     */
-    private static function label(string $class, int $id, ?array $state): string
-    {
-        $name = self::nameIn($state ?? []);
-
-        return $class . ' ' . $id . ($name !== '' ? ' (' . $name . ')' : '');
-    }
-
-    /**
      * The calls of the journal, the most recent first.
      *
      * @return array<int, array<string, mixed>>
@@ -961,7 +549,7 @@ class SomcpHistory
             'SELECT c.*, (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change` x
                            WHERE x.`id_call` = c.`id_call` AND x.`undone_at` IS NOT NULL) AS undone
              FROM `' . _DB_PREFIX_ . 'somcp_call` c
-             WHERE c.`id_shop` = ' . $idShop . ' AND c.`outcome` <> "marker"'
+             WHERE c.`id_shop` = ' . $idShop . ''
             . ($everyone ? '' : ' AND c.`id_employee` = ' . $idEmployee)
             . ($writesOnly ? ' AND c.`writes` = 1' : '') . '
              ORDER BY c.`id_call` DESC LIMIT ' . max(0, $offset) . ', ' . max(1, min(200, $limit))
@@ -977,7 +565,7 @@ class SomcpHistory
     {
         return (int) Db::getInstance()->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_call` c
-             WHERE c.`id_shop` = ' . $idShop . ' AND c.`outcome` <> "marker"'
+             WHERE c.`id_shop` = ' . $idShop . ''
             . ($everyone ? '' : ' AND c.`id_employee` = ' . $idEmployee)
             . ($writesOnly ? ' AND c.`writes` = 1' : '')
         );
@@ -1017,7 +605,7 @@ class SomcpHistory
     {
         $row = Db::getInstance()->getRow(
             'SELECT * FROM `' . _DB_PREFIX_ . 'somcp_call`
-             WHERE `id_call` = ' . $idCall . ' AND `id_shop` = ' . $idShop . ' AND `outcome` <> "marker"'
+             WHERE `id_call` = ' . $idCall . ' AND `id_shop` = ' . $idShop . ''
         );
 
         return is_array($row) ? $row : null;
@@ -1258,11 +846,4 @@ class SomcpHistory
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_change`' . $where);
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_call`' . $where);
     }
-}
-
-/**
- * Stops a simulation at the first deletion. Not an error of the tool.
- */
-class SomcpSimulationHalt extends RuntimeException
-{
 }

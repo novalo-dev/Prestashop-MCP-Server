@@ -17,17 +17,10 @@ an assistant, or wants one of those changes taken back.
    which field, from what to what.
 3. Check `can_undo`. When it is false, say why with `cannot_undo_because`, and
    stop there: a call is undone whole or not at all.
-4. Call `somcp_undo_call` with `simulate` set to true and show what it would
-   put back.
-5. Once the merchant agrees, call `somcp_undo_call` without `simulate`.
-
-## Simulating before changing
-
-Most tools that change the shop take `simulate`. With it set to true the tool
-changes nothing and answers what it would change. Use it before a change the
-merchant did not spell out field by field, and before any change of several
-objects at once. A simulation stops at the first deletion, and a few tools
-cannot be simulated: they say so.
+4. Say what the undo will put back, and once the merchant agrees, call
+   `somcp_undo_call`.
+5. The undo is a call of the history too: `somcp_undo_call` on it puts the
+   change in place again.
 
 ## What cannot be undone
 
@@ -51,4 +44,3 @@ cannot be simulated: they say so.
 - "Annule ce que tu viens de faire."
 - "What did you change yesterday?"
 - "Remets l'ancien prix."
-- "Show me what this would change before you do it."

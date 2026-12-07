@@ -50,7 +50,6 @@ class Somcp extends Module
         'actionObjectAddAfter',
         'actionObjectUpdateBefore',
         'actionObjectDeleteBefore',
-        'actionEmailSendBefore',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -402,18 +401,6 @@ class Somcp extends Module
         if (class_exists('SomcpHistory', false)) {
             SomcpHistory::deleting($object);
         }
-    }
-
-    /**
-     * Holds an e-mail back while a tool is being simulated.
-     *
-     * @param array<string, mixed> $params
-     *
-     * @return bool|null false to hold it back, as PrestaShop reads this hook
-     */
-    public function hookActionEmailSendBefore(array $params): ?bool
-    {
-        return class_exists('SomcpHistory', false) ? SomcpHistory::mailing() : null;
     }
 
     /**

@@ -36,7 +36,7 @@ class SomcpToolUndoCall
                 . 'again under its identifier. Whole or not at all: refused, with the reasons, when a value changed '
                 . 'since, an object is gone, the call touched an order, a payment or a message, or deleted more '
                 . 'than was kept (a product, a customer...). Pictures and files are not put back. Takes the '
-                . 'rights of the tool that made the call; an employee undoes their own calls. Try simulate first.',
+                . 'rights of the tool that made the call; an employee undoes their own calls.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -84,7 +84,7 @@ class SomcpToolUndoCall
             ]);
         }
         if (!SomcpToolListHistory::undoable($call)) {
-            return SomcpTool::refused('undone', ['id_call: a reading or a simulation changed nothing']);
+            return SomcpTool::refused('undone', ['id_call: a reading changed nothing']);
         }
 
         // The rights of the tool that made the call, as they are today: an
@@ -143,8 +143,6 @@ class SomcpToolUndoCall
 
                     continue;
                 }
-            } catch (SomcpSimulationHalt $e) {
-                throw $e;
             } catch (Throwable $e) {
             }
             $failed[] = $label;

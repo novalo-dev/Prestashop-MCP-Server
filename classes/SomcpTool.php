@@ -506,21 +506,6 @@ class SomcpTool
             'inputSchema' => $this->inputSchema,
         ];
 
-        // Offered only where a simulation can be given: the runner takes the
-        // argument out before the tool sees it (SomcpToolRegistry::run()).
-        $readOnly = ($this->annotations['readOnlyHint'] ?? false) === true;
-        if (SomcpHistory::simulable($this->name, $this->requiredScopes, $this->files, $readOnly)) {
-            // A tool without parameters writes its empty list as an object,
-            // so that it reads {} in JSON: both shapes take the argument.
-            $properties = (array) ($described['inputSchema']['properties'] ?? []);
-            $properties[self::SIMULATE] = [
-                'type' => 'boolean',
-                'description' => 'true changes nothing and answers what this call would change: each object, '
-                    . 'each field from its value to the new one. Stops at the first deletion.',
-            ];
-            $described['inputSchema']['properties'] = $properties;
-        }
-
         if ($this->annotations !== []) {
             $described['annotations'] = $this->annotations;
         }
@@ -557,9 +542,6 @@ class SomcpTool
             return call_user_func($this->handler, $arguments, $context);
         });
     }
-
-    /** @var string The argument every tool that can be simulated takes, read by the runner. */
-    public const SIMULATE = 'simulate';
 
     /** @var string Marks a result that is a question rather than an answer. */
     public const INPUT_REQUIRED = '_somcpInputRequired';

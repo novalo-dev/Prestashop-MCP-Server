@@ -43,8 +43,9 @@ declare(strict_types=1);
  *
  * Then the permissions: every tool must be refused to an employee whose
  * profile holds no right, to an account that does not exist and to a token
- * without its scope, and only somcp_ping and the two file tools, which check
- * the rights of what they reach, may ask for no right of their own.
+ * without its scope, and only somcp_ping, the two file tools and the two
+ * tools of the history, which check the rights of what they reach, may ask
+ * for no right of their own.
  *
  * Usage: php dev/shop-tests/run.php <prestashop root>
  * Exit code 0 when every call behaved, 1 otherwise.
@@ -8544,11 +8545,13 @@ if ($nobody === 0) {
         $required = $tool->getRequiredPermissions();
         $checks += 5;
 
-        // Only three tools are meant to ask for no back-office right: the
-        // connection check, which reads no shop data, and the two file tools,
+        // Only five tools are meant to ask for no back-office right: the
+        // connection check, which reads no shop data, the two file tools,
         // whose handlers check the rights of what they reach - the tool a
-        // deposit is for, the document a reference points at.
-        if ($required === [] && !in_array($name, ['somcp_ping', 'somcp_upload_file', 'somcp_download_file'], true)) {
+        // deposit is for, the document a reference points at - and the two
+        // of the history, which show an account its own calls and undo one
+        // with the rights of the tool that made it.
+        if ($required === [] && !in_array($name, ['somcp_ping', 'somcp_upload_file', 'somcp_download_file', 'somcp_list_history', 'somcp_undo_call'], true)) {
             $failures[] = "$name: asks for no back-office permission - declare it with SomcpTool::acts()";
         }
         if (!$tool->isAvailableTo($scopes, (int) $employee->id)) {

@@ -107,7 +107,9 @@ $reached = [];
 $toolsOf = [];
 foreach ($files as $file) {
     $relative = substr($file, strlen($root) + 1);
-    if ($relative === 'classes/SomcpNativeModules.php') {
+    // SomcpRows reads no table of its own: it names the ones the history
+    // leaves out, a module's among them, in whatever statement a tool sent.
+    if (in_array($relative, ['classes/SomcpNativeModules.php', 'classes/SomcpRows.php'], true)) {
         continue;
     }
     $source = (string) file_get_contents($file);

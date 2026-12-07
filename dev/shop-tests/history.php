@@ -39,9 +39,13 @@ declare(strict_types=1);
  * It fails on a call without its line and on an undo that reported success
  * without putting the values back.
  *
+ * With --batch, each call goes through somcp_run_write_batch, the runner of
+ * compact mode, as a list of one item: a tool run from a list must leave the
+ * same line and come back the same way as one run by its name.
+ *
  * HISTORY_ONLY=<pattern> keeps the tools whose name matches.
  *
- * Usage: php dev/shop-tests/history.php <prestashop root> [report.json]
+ * Usage: php dev/shop-tests/history.php <prestashop root> [report.json] [--batch]
  */
 
 $psRoot = realpath($argv[1] ?? '');
@@ -49,7 +53,8 @@ if ($psRoot === false || !is_file($psRoot . '/config/config.inc.php')) {
     fwrite(STDERR, "Usage: php dev/shop-tests/history.php <prestashop root> [report.json]\n");
     exit(1);
 }
-$reportFile = (string) ($argv[2] ?? '');
+$batch = in_array('--batch', $argv, true);
+$reportFile = (string) (array_values(array_diff(array_slice($argv, 2), ['--batch']))[0] ?? '');
 $scenarioDir = __DIR__ . '/scenarios';
 $moduleDir = $psRoot . '/modules/somcp/';
 
@@ -111,6 +116,34 @@ if ((string) getenv('HISTORY_CALL') !== '') {
     $tool = $registry->get((string) getenv('HISTORY_CALL'));
     $arguments = (array) json_decode((string) getenv('HISTORY_ARGUMENTS'), true);
     try {
+        if (getenv('HISTORY_BATCH') === '1') {
+            // The endpoint's own path in compact mode: the library checks the
+            // list, then asks the gate to run the tool once per item.
+            Somcp::dependencies();
+            $gate = new Novalo\Somcp\Discovery\ShopGate(
+                $contextFor($tool, $arguments)['scopes'],
+                (int) $employee->id,
+                static function (string $name, array $item) use ($registry, $contextFor): array {
+                    $found = $registry->get($name);
+
+                    return $found === null ? SomcpTool::text('Unknown tool: ' . $name, true) : SomcpToolRegistry::run($found, $item, $contextFor($found, $item));
+                }
+            );
+            $result = SomcpCompact::call(SomcpCompact::BATCH_TOOL, ['name' => $tool->getName(), 'items' => [$arguments]], $gate);
+            // Read at the head of the text: when an item failed, the runner
+            // adds the parameters of the tool after the list of results.
+            $ran = preg_match('/^\{"name":"[a-z0-9_]+","succeeded":(\d+),/', SomcpTool::resultText($result), $m) === 1;
+            if ($gate->asked() !== null) {
+                $outcome = 'input';
+            } elseif (!$ran) {
+                // Not the list of results: the runner refused the call itself.
+                $outcome = 'refused';
+            } else {
+                $outcome = (int) $m[1] === 1 ? 'ok' : 'error';
+            }
+            echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcome]);
+            exit(0);
+        }
         $result = SomcpToolRegistry::run($tool, $arguments, $contextFor($tool, $arguments));
         echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcomeOf($result)]);
     } catch (Throwable $e) {
@@ -118,8 +151,8 @@ if ((string) getenv('HISTORY_CALL') !== '') {
     }
     exit(0);
 }
-$request = static function (string $name, array $arguments) use ($psRoot): array {
-    $command = 'HISTORY_CALL=' . escapeshellarg($name) . ' HISTORY_ARGUMENTS=' . escapeshellarg((string) json_encode($arguments))
+$request = static function (string $name, array $arguments) use ($psRoot, $batch): array {
+    $command = 'HISTORY_BATCH=' . ($batch ? '1' : '0') . ' HISTORY_CALL=' . escapeshellarg($name) . ' HISTORY_ARGUMENTS=' . escapeshellarg((string) json_encode($arguments))
         . ' ' . escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__FILE__) . ' ' . escapeshellarg($psRoot) . ' 2>&1';
     $output = (string) shell_exec($command);
     $at = strrpos($output, '@@RESULT@@');
@@ -135,7 +168,7 @@ foreach (glob($moduleDir . 'tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
-printf("PrestaShop %s, PHP %s, %d tools\n\n", _PS_VERSION_, PHP_VERSION, count($shipped));
+printf("PrestaShop %s, PHP %s, %d tools%s\n\n", _PS_VERSION_, PHP_VERSION, count($shipped), $batch ? ', each call through ' . SomcpCompact::BATCH_TOOL : '');
 
 $failures = [];
 $report = [];
@@ -167,6 +200,11 @@ foreach (array_keys($shipped) as $name) {
         $answer = $request($name, $arguments);
         if (isset($answer['thrown'])) {
             $failures[] = "$label: threw " . $answer['thrown'];
+            continue;
+        }
+        if ($answer['outcome'] === 'refused') {
+            // Every tool that changes the shop is one the batch runner takes.
+            $failures[] = "$label: the batch runner refused it - " . substr((string) $answer['text'], 0, 160);
             continue;
         }
         $done = $answer['outcome'] === 'ok';

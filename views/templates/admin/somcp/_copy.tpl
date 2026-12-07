@@ -406,6 +406,58 @@
             });
         });
 
+        // The preview of a call of the log. Its link leads to the same page
+        // with the window filled: the window is taken from that page and
+        // opened here, so the list stays where it is. Close, Escape and a
+        // click on the backdrop close it; a link that fails is followed.
+        (function () {
+            var callDialog = document.getElementById('somcp-call-dialog');
+            if (!callDialog || typeof callDialog.showModal !== 'function') {
+                return;
+            }
+            var wire = function () {
+                callDialog.querySelectorAll('[data-somcp-dialog-close]').forEach(function (button) {
+                    button.addEventListener('click', function (event) {
+                        event.preventDefault();
+                        callDialog.close();
+                    });
+                });
+            };
+            callDialog.addEventListener('click', function (event) {
+                if (event.target === callDialog) {
+                    callDialog.close();
+                }
+            });
+            wire();
+            if (callDialog.hasAttribute('data-somcp-call-open')) {
+                callDialog.showModal();
+            }
+            document.querySelectorAll('[data-somcp-call-preview]').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    if (typeof window.fetch !== 'function' || typeof window.DOMParser !== 'function') {
+                        return;
+                    }
+                    event.preventDefault();
+                    window.fetch(link.href, { credentials: 'same-origin' }).then(function (response) {
+                        return response.ok ? response.text() : Promise.reject(new Error('refused'));
+                    }).then(function (html) {
+                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#somcp-call-dialog [data-somcp-call-content]');
+                        var content = callDialog.querySelector('[data-somcp-call-content]');
+                        if (!fetched || !fetched.children.length || !content) {
+                            throw new Error('empty');
+                        }
+                        content.replaceWith(document.importNode(fetched, true));
+                        wire();
+                        if (!callDialog.open) {
+                            callDialog.showModal();
+                        }
+                    }).catch(function () {
+                        window.location.href = link.href;
+                    });
+                });
+            });
+        }());
+
         // Windows opened from a link on the page, such as the update details.
         // The link still leads somewhere useful in a browser without dialogs;
         // with one, the click opens the window instead. Escape, a close button

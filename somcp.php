@@ -1933,8 +1933,11 @@ class Somcp extends Module
             return null;
         }
         $detail = SomcpHistory::detail($call);
+        // What the history kept, beside what the tool reads of it: an object
+        // added or deleted is shown with every value it held.
+        $kept = SomcpHistory::changesOf((int) $call['id_call'], (int) $call['id_shop']);
         $changes = [];
-        foreach ($detail['changes'] as $line) {
+        foreach ($detail['changes'] as $i => $line) {
             $fields = [];
             foreach ((array) ($line['fields'] ?? []) as $name => $moved) {
                 $from = $moved['from'] ?? null;
@@ -1955,8 +1958,15 @@ class Somcp extends Module
                 }
                 $fields[] = ['name' => (string) $name, 'from' => self::shownValue($from), 'to' => self::shownValue($to)];
             }
-            foreach ((array) ($line['values'] ?? []) as $name => $value) {
-                $fields[] = ['name' => (string) $name, 'from' => '', 'to' => self::shownValue($value)];
+            if ((string) $line['action'] !== SomcpHistory::UPDATED) {
+                $deleted = (string) $line['action'] === SomcpHistory::DELETED;
+                $state = (array) ($deleted ? ($kept[$i]['before'] ?? []) : ($kept[$i]['after'] ?? []));
+                foreach ($state as $name => $value) {
+                    $shown = self::shownValue($value);
+                    if ($shown !== '' && $shown !== '[]' && $shown !== '{}') {
+                        $fields[] = ['name' => (string) $name, 'from' => $deleted ? $shown : '', 'to' => $deleted ? '' : $shown];
+                    }
+                }
             }
             $changes[] = [
                 'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['statement'] ?? ''),
@@ -1964,6 +1974,7 @@ class Somcp extends Module
                 'name' => (string) ($line['name'] ?? ''),
                 'action' => (string) $line['action'],
                 'undone' => !empty($line['undone']),
+                'undone_at' => (string) ($kept[$i]['undone_at'] ?? ''),
                 'fields' => $fields,
             ];
         }
@@ -1972,12 +1983,58 @@ class Somcp extends Module
             'id_call' => (int) $call['id_call'],
             'tool' => (string) $call['tool'],
             'date_add' => (string) $call['date_add'],
+            'facts' => $this->callFacts($call, $detail['changes']),
             'changes' => $changes,
             'reasons' => $detail['cannot_undo_because'],
             'undo_url' => $detail['can_undo'] && (int) $call['undoes'] === 0
                 ? $this->paneUrl('log', ['somcp_undo' => (int) $call['id_call']])
                 : '',
         ];
+    }
+
+    /**
+     * What the journal knows of a call, line by line, for its preview.
+     *
+     * @param array<string, mixed> $call
+     * @param array<int, array<string, mixed>> $changes
+     *
+     * @return array<int, array{label: string, value: string}>
+     */
+    private function callFacts(array $call, array $changes): array
+    {
+        $tool = SomcpToolRegistry::getInstance()->get((string) $call['tool']);
+        $employee = new Employee((int) $call['id_employee']);
+        $client = (int) $call['id_client'] > 0 ? SomcpOAuthClient::findById((int) $call['id_client']) : null;
+        $shop = new Shop((int) $call['id_shop']);
+        $undone = count(array_filter($changes, static function (array $line): bool {
+            return !empty($line['undone']);
+        }));
+        $facts = [
+            [$this->trans('Call', [], 'Modules.Somcp.Admin'), '#' . (int) $call['id_call']],
+            [$this->trans('Tool', [], 'Modules.Somcp.Admin'), ($tool !== null ? (string) ($tool->describe()['title'] ?? '') . ' - ' : '') . (string) $call['tool']],
+            [$this->trans('Date', [], 'Modules.Somcp.Admin'), (string) $call['date_add']],
+            [$this->trans('Employee', [], 'Modules.Somcp.Admin'), Validate::isLoadedObject($employee)
+                ? trim($employee->firstname . ' ' . $employee->lastname) . ' (#' . (int) $employee->id . ')'
+                : '#' . (int) $call['id_employee']],
+            [$this->trans('Application', [], 'Modules.Somcp.Admin'), is_array($client)
+                ? trim((string) ($client['client_name'] ?? '') . ' ' . (string) ($client['client_id'] ?? ''))
+                : $this->trans('Back office', [], 'Modules.Somcp.Admin')],
+            [$this->trans('Shop', [], 'Modules.Somcp.Admin'), Validate::isLoadedObject($shop) ? (string) $shop->name . ' (#' . (int) $shop->id . ')' : '#' . (int) $call['id_shop']],
+            [$this->trans('Result', [], 'Modules.Somcp.Admin'), (string) $call['outcome'] === SomcpHistory::OUTCOME_ERROR
+                ? $this->trans('The tool answered an error', [], 'Modules.Somcp.Admin')
+                : $this->trans('Done', [], 'Modules.Somcp.Admin')],
+            [$this->trans('Duration', [], 'Modules.Somcp.Admin'), (int) $call['duration_ms'] . ' ms'],
+            [$this->trans('Changes', [], 'Modules.Somcp.Admin'), $this->trans('%count% kept, %undone% undone', ['%count%' => count($changes), '%undone%' => $undone], 'Modules.Somcp.Admin')],
+        ];
+        if ((int) $call['undoes'] > 0) {
+            $facts[] = [$this->trans('Undoes', [], 'Modules.Somcp.Admin'), '#' . (int) $call['undoes']];
+        }
+        $lines = [];
+        foreach ($facts as $fact) {
+            $lines[] = ['label' => $fact[0], 'value' => $fact[1]];
+        }
+
+        return $lines;
     }
 
     /**

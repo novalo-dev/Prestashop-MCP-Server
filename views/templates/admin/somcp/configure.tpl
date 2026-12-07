@@ -1149,10 +1149,28 @@
     </div>
 
     <div class="somcp-pane" id="somcp-pane-log" data-somcp-pane="log" role="tabpanel"{if $somcp_pane !== 'log'} hidden{/if}>
-        {* What one call of a tool changed, opened by Preview in the list below. *}
-        {if $somcp_call}
-        <div class="panel">
-            <div class="panel-heading"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'} - <code>{$somcp_call.tool|escape:'html':'UTF-8'}</code> - {$somcp_call.date_add|escape:'html':'UTF-8'}</div>
+        {* What one call of a tool changed, in a window over the log. Preview
+           is a link: its page carries this window already filled, and the
+           script of the page fetches it to open the window without leaving
+           the list. Without a script the link opens the same window. *}
+        <dialog class="somcp-dialog somcp-update-dialog" id="somcp-call-dialog"{if $somcp_call} data-somcp-call-open{/if}>
+            <div class="modal-content" data-somcp-call-content>
+            {if $somcp_call}
+                <div class="modal-header">
+                    <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                    <h4 class="modal-title"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'} - <code>{$somcp_call.tool|escape:'html':'UTF-8'}</code> - {$somcp_call.date_add|escape:'html':'UTF-8'}</h4>
+                </div>
+                <div class="modal-body">
+            <table class="table somcp-call-facts">
+                <tbody>
+                {foreach from=$somcp_call.facts item=fact}
+                    <tr>
+                        <th>{$fact.label|escape:'html':'UTF-8'}</th>
+                        <td>{$fact.value|escape:'html':'UTF-8'}</td>
+                    </tr>
+                {/foreach}
+                </tbody>
+            </table>
             <table class="table somcp-log">
                 <thead>
                     <tr>
@@ -1167,7 +1185,7 @@
                     {if $change.fields}
                         {foreach from=$change.fields item=field name=fields}
                     <tr>
-                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'}</span>{/if}{/if}</td>
+                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>{/if}{/if}</td>
                         <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
                         <td>{$field.from|escape:'html':'UTF-8'}</td>
                         <td>{$field.to|escape:'html':'UTF-8'}</td>
@@ -1175,7 +1193,7 @@
                         {/foreach}
                     {else}
                     <tr>
-                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'}</span>{/if}</td>
+                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>{/if}</td>
                         <td></td>
                         <td></td>
                         <td></td>
@@ -1194,14 +1212,16 @@
                 </ul>
             </div>
             {/if}
-            <div class="panel-footer">
-                <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}"><i class="process-icon-back"></i> {l s='Back to the log' d='Modules.Somcp.Admin'}</a>
-                {if $somcp_call.undo_url}
-                <a class="btn btn-default pull-right" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}</a>
-                {/if}
+                </div>
+                <div class="modal-footer">
+                    <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
+                    {if $somcp_call.undo_url}
+                    <a class="btn btn-primary" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}</a>
+                    {/if}
+                </div>
+            {/if}
             </div>
-        </div>
-        {/if}
+        </dialog>
 
         <div class="panel">
             <div class="panel-heading"><i class="icon-list"></i> {l s='Security log' d='Modules.Somcp.Admin'}</div>
@@ -1227,7 +1247,7 @@
                         <td>{$line.message|escape:'html':'UTF-8'}</td>
                         <td class="text-right somcp-log-actions">
                         {if $line.id_call}
-                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'}</a>
+                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'}</a>
                             {if $line.undo_url}
                             <a class="btn btn-default btn-xs" href="{$line.undo_url|escape:'html':'UTF-8'}">{if $line.repeats}<i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}{else}<i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}{/if}</a>
                             {/if}

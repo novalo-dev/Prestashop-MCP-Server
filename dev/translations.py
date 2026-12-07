@@ -734,10 +734,6 @@ T = {
  "Cet appel ne peut pas être annulé :",
  "Esta llamada no se puede deshacer:",
  "Dieser Aufruf kann nicht rückgängig gemacht werden:"),
-"Back to the log": (
- "Retour au journal",
- "Volver al registro",
- "Zurück zum Protokoll"),
 "Repeat": (
  "Refaire",
  "Repetir",
@@ -754,6 +750,42 @@ T = {
  "Ce que chaque outil modifie est gardé trente jours avec les valeurs remplacées : un appel peut ainsi être consulté et annulé depuis cette page. Les mots de passe et les clés ne sont jamais gardés. Désactivé, rien n'est gardé et rien ne peut être annulé.",
  "Lo que cambia cada herramienta se conserva treinta días con los valores sustituidos, para poder consultar y deshacer una llamada desde esta página. Las contraseñas y las claves nunca se conservan. Desactivado, no se conserva nada y nada se puede deshacer.",
  "Was jedes Tool ändert, wird dreißig Tage mit den ersetzten Werten aufbewahrt, damit ein Aufruf auf dieser Seite angesehen und rückgängig gemacht werden kann. Passwörter und Schlüssel werden nie aufbewahrt. Ausgeschaltet wird nichts aufbewahrt und nichts kann rückgängig gemacht werden."),
+"Call": (
+ "Appel",
+ "Llamada",
+ "Aufruf"),
+"Employee": (
+ "Employé",
+ "Empleado",
+ "Mitarbeiter"),
+"Back office": (
+ "Back-office",
+ "Back office",
+ "Back Office"),
+"Result": (
+ "Résultat",
+ "Resultado",
+ "Ergebnis"),
+"The tool answered an error": (
+ "L'outil a répondu par une erreur",
+ "La herramienta respondió con un error",
+ "Das Tool hat mit einem Fehler geantwortet"),
+"Done": (
+ "Fait",
+ "Hecho",
+ "Erledigt"),
+"Duration": (
+ "Durée",
+ "Duración",
+ "Dauer"),
+"%count% kept, %undone% undone": (
+ "%count% gardées, %undone% annulées",
+ "%count% conservados, %undone% deshechos",
+ "%count% aufbewahrt, %undone% rückgängig gemacht"),
+"Undoes": (
+ "Annule l'appel",
+ "Deshace la llamada",
+ "Macht rückgängig"),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",

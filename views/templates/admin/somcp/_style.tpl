@@ -346,6 +346,15 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     white-space: nowrap;
 }
 
+.somcp .somcp-call-facts th {
+    width: 1%;
+    white-space: nowrap;
+}
+
+.somcp #somcp-call-dialog .somcp-log td {
+    word-break: break-word;
+}
+
 .somcp .somcp-log-actions {
     white-space: nowrap;
 }

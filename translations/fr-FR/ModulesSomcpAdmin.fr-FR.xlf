@@ -927,11 +927,6 @@
       <source>This call cannot be undone:</source>
       <target>Cet appel ne peut pas être annulé :</target>
     </trans-unit>
-    <!-- Back to the log -->
-    <trans-unit id="e20f86db1a9bbb426f2be6cba629c649" resname="Back to the log">
-      <source>Back to the log</source>
-      <target>Retour au journal</target>
-    </trans-unit>
     <!-- Repeat -->
     <trans-unit id="7020426cfb0a204051be4b3053d2acc8" resname="Repeat">
       <source>Repeat</source>
@@ -951,6 +946,51 @@
     <trans-unit id="078c41069de69fac7ab94af895a84fb7" resname="What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.">
       <source>What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.</source>
       <target>Ce que chaque outil modifie est gardé trente jours avec les valeurs remplacées : un appel peut ainsi être consulté et annulé depuis cette page. Les mots de passe et les clés ne sont jamais gardés. Désactivé, rien n'est gardé et rien ne peut être annulé.</target>
+    </trans-unit>
+    <!-- Call -->
+    <trans-unit id="c3755e61202abd74da5885d2e9c9160e" resname="Call">
+      <source>Call</source>
+      <target>Appel</target>
+    </trans-unit>
+    <!-- Employee -->
+    <trans-unit id="f8c8b903cb2e4f297e4b96d4b9c1e98a" resname="Employee">
+      <source>Employee</source>
+      <target>Employé</target>
+    </trans-unit>
+    <!-- Back office -->
+    <trans-unit id="b28aaa7d2f8c959ac0a42ec3859a39b4" resname="Back office">
+      <source>Back office</source>
+      <target>Back-office</target>
+    </trans-unit>
+    <!-- Result -->
+    <trans-unit id="8eea62084ca7e541d918e823422bd82e" resname="Result">
+      <source>Result</source>
+      <target>Résultat</target>
+    </trans-unit>
+    <!-- The tool answered an error -->
+    <trans-unit id="1c6d10de26f766d9bea074c20c6fb02f" resname="The tool answered an error">
+      <source>The tool answered an error</source>
+      <target>L'outil a répondu par une erreur</target>
+    </trans-unit>
+    <!-- Done -->
+    <trans-unit id="f92965e2c8a7afb3c1b9a5c09a263636" resname="Done">
+      <source>Done</source>
+      <target>Fait</target>
+    </trans-unit>
+    <!-- Duration -->
+    <trans-unit id="e02d2ae03de9d493df2b6b2d2813d302" resname="Duration">
+      <source>Duration</source>
+      <target>Durée</target>
+    </trans-unit>
+    <!-- %count% kept, %undone% undone -->
+    <trans-unit id="2b4127e20043df6eea7ffae8bccd0175" resname="%count% kept, %undone% undone">
+      <source>%count% kept, %undone% undone</source>
+      <target>%count% gardées, %undone% annulées</target>
+    </trans-unit>
+    <!-- Undoes -->
+    <trans-unit id="668f827ffabc189a6b431f3eca05f7cb" resname="Undoes">
+      <source>Undoes</source>
+      <target>Annule l'appel</target>
     </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">

@@ -164,9 +164,8 @@ class SomcpToolSetOrderTracking
                 } elseif (SomcpTool::id($arguments, 'id_order_carrier') === 0) {
                     $problems[] = SomcpTool::notAnIdentifier('id_order_carrier');
                 } else {
-                    $problems[] = 'id_order_carrier: no shipment of this order has the identifier '
-                        . SomcpTool::id($arguments, 'id_order_carrier') . ' - find it with somcp_get_order; its shipments: '
-                        . $listed;
+                    $problems[] = SomcpTool::notFoundOf('id_order_carrier', 'shipment', 'this order', SomcpTool::id($arguments, 'id_order_carrier'), 'somcp_get_order')
+                        . '; its shipments: ' . $listed;
                 }
             }
         }

@@ -220,7 +220,7 @@ class SomcpToolAddOrderDiscount
             } else {
                 $invoice = new OrderInvoice($idOrderInvoice);
                 if (!Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
-                    $problems[] = 'id_order_invoice: not an invoice of this order (somcp_get_order lists them).';
+                    $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idOrderInvoice, 'somcp_get_order');
                 }
             }
         }

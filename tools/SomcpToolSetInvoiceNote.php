@@ -139,8 +139,7 @@ class SomcpToolSetInvoiceNote
         } else {
             $loaded = new OrderInvoice($idOrderInvoice);
             if (!Validate::isLoadedObject($loaded) || (int) $loaded->id_order !== (int) $order->id) {
-                $problems[] = 'id_order_invoice: no invoice of this order has the identifier ' . $idOrderInvoice
-                    . ' - find it with somcp_get_order';
+                $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idOrderInvoice, 'somcp_get_order');
             } else {
                 $invoice = $loaded;
             }

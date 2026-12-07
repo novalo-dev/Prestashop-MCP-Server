@@ -1268,7 +1268,9 @@ missing or unknown in the shop; `id_product` or `id_product_attribute` given
 but not a whole number above 0 (`<field>: a whole number above 0`, as in every
 tool); `id_product_attribute` missing, unknown or not of the product;
 `quantity` below 1; prices not numbers, below 0, or not agreeing with the tax
-rate; `id_order_invoice` not an invoice of the order; `free_shipping` without
+rate; `id_order_invoice` not a whole number above 0, or `id_order_invoice: no
+invoice of this order has the identifier <n> - find it with somcp_get_order`;
+`free_shipping` without
 a new invoice; a shipped order; a product already in the order or in the
 invoice (that line is changed instead); PrestaShop 9.2 or later, where the
 order page adds the product together with its shipments (after the other
@@ -1334,7 +1336,9 @@ as `<path>: <problem>` under "Nothing was recorded. Correct these and call again
 not found or a reference shared by several orders; `id_order_detail` missing or
 not a line of the order; `quantity` 0 (pointing to `somcp_delete_order_product`)
 or below; prices not numbers, below 0, or not agreeing with the tax rate;
-`id_order_invoice` not an invoice of the order; no field to change given;
+`id_order_invoice` not a whole number above 0, or `id_order_invoice: no invoice
+of this order has the identifier <n> - find it with somcp_get_order`; no field
+to change given;
 PrestaShop 9.2 or later, where the order page edits the line together with its
 shipments (after the other checks, pointing to the **Edit** action of the order
 page). Then the core's refusals, each in plain English: a delivered order, a
@@ -1440,8 +1444,8 @@ under "Nothing was recorded. Correct these and call again:": `name` missing, emp
 `amount_tax_incl`, given for `free_shipping`, at or below 0, above 100 for a
 percent, or above the total for an amount; the order not
 found or a reference shared by several orders; `id_order_invoice` given on an
-order without invoices, or not an invoice of this order (naming
-`somcp_get_order`). The core's own refusals are put in the same shape, with
+order without invoices, or `id_order_invoice: no invoice of this order has the
+identifier <n> - find it with somcp_get_order`. The core's own refusals are put in the same shape, with
 what the core compared: an amount above the total tax included of the invoice
 given, of the smallest invoice of the order when none is given (the amount must
 fit each invoice), or of the order when it has no invoice, naming that invoice
@@ -1607,8 +1611,9 @@ function), and `currency`. The carrier already in place is `changed: false` with
 under "Nothing was changed. Correct these and call again:": a field the tool does not take; the order not
 found or a reference shared by several orders; `id_carrier` missing or not a
 whole number; `id_order_carrier: required, this order has <n> shipments` or
-`id_order_carrier: not a shipment of this order`, followed by the shipments
-(`id_order_carrier`, `date`, `carrier`, `weight`, `tracking_number`);
+`id_order_carrier: no shipment of this order has the identifier <n> - find it
+with somcp_get_order`, followed by the shipments (`id_order_carrier`, `date`,
+`carrier`, `weight`, `tracking_number`);
 `id_carrier: not a carrier this order can use - find one with
 somcp_list_carriers`, followed by the carriers the order may use
 (`id_carrier`, `name`, `delay`). A failure inside the core is reported without
@@ -1707,8 +1712,8 @@ the answer: it goes to the module's log only.
 **Errors** - every problem at once, nothing sent when one check fails, each
 under "Nothing was sent. Correct these and call again:": a field the tool does not take; the order not found
 or a reference shared by several orders; `id_order_history` missing or not a
-whole number; `id_order_history: not a status line of this order - find it in
-history of somcp_get_order`; `id_order_history: the status <name> sends no
+whole number; `id_order_history: no status line of this order has the
+identifier <n> - find it with somcp_get_order`; `id_order_history: the status <name> sends no
 email` when the status's `send_email` is 0.
 
 **Notes** - the core path (`ResendOrderEmailCommand` then
@@ -2009,8 +2014,9 @@ and answers `changed: false`.
 
 **Errors** - every problem at once, nothing changed when one check fails, each
 as `<path>: <problem>` under "Nothing was generated. Correct these and call again:": unknown fields; neither
-`id_order` nor `reference`, or the order not found; `id_order_invoice` missing
-or not an invoice of this order; `note` missing, holding HTML (`isCleanHtml`),
+`id_order` nor `reference`, or the order not found; `id_order_invoice` missing,
+or `id_order_invoice: no invoice of this order has the identifier <n> - find it
+with somcp_get_order`; `note` missing, holding HTML (`isCleanHtml`),
 or longer than the limit.
 
 **Notes**

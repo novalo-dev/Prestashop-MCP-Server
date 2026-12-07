@@ -167,8 +167,9 @@ class SomcpToolSetOrderCarrier
                 }
             }
             if ($shipment === null) {
-                $problems[] = 'id_order_carrier: not a shipment of this order';
-                $problems[] = 'shipments of this order: ' . self::encode(self::summaries($shipments));
+                // One problem with its list, as somcp_set_order_tracking words it.
+                $problems[] = SomcpTool::notFoundOf('id_order_carrier', 'shipment', 'this order', $idOrderCarrier, 'somcp_get_order')
+                    . '; its shipments: ' . self::encode(self::summaries($shipments));
             }
         }
 

@@ -203,9 +203,8 @@ class SomcpToolAddOrderPayment
                 } elseif (SomcpTool::id($arguments, 'id_order_invoice') === 0) {
                     $problems[] = SomcpTool::notAnIdentifier('id_order_invoice');
                 } else {
-                    $problems[] = 'id_order_invoice: no invoice of this order has the identifier '
-                        . SomcpTool::id($arguments, 'id_order_invoice') . ' - find it with somcp_get_order; its '
-                        . 'invoices: ' . $listed;
+                    $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', SomcpTool::id($arguments, 'id_order_invoice'), 'somcp_get_order')
+                        . '; its invoices: ' . $listed;
                 }
             }
         }

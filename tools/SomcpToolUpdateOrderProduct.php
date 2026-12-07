@@ -205,9 +205,10 @@ class SomcpToolUpdateOrderProduct
         $wantsInvoice = array_key_exists('id_order_invoice', $arguments);
         if ($wantsInvoice) {
             $invoice = new OrderInvoice($idInvoice);
-            if ($idInvoice <= 0 || !Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
-                $problems[] = 'id_order_invoice: not an invoice of this order - read them in documents.invoices of '
-                    . 'somcp_get_order';
+            if ($idInvoice <= 0) {
+                $problems[] = SomcpTool::notAnIdentifier('id_order_invoice');
+            } elseif (!Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
+                $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idInvoice, 'somcp_get_order');
             }
         }
 

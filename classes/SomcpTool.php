@@ -509,13 +509,16 @@ class SomcpTool
         // Offered only where a simulation can be given: the runner takes the
         // argument out before the tool sees it (SomcpToolRegistry::run()).
         $readOnly = ($this->annotations['readOnlyHint'] ?? false) === true;
-        if (SomcpHistory::simulable($this->name, $this->requiredScopes, $this->files, $readOnly)
-            && is_array($described['inputSchema']['properties'] ?? null)) {
-            $described['inputSchema']['properties'][self::SIMULATE] = [
+        if (SomcpHistory::simulable($this->name, $this->requiredScopes, $this->files, $readOnly)) {
+            // A tool without parameters writes its empty list as an object,
+            // so that it reads {} in JSON: both shapes take the argument.
+            $properties = (array) ($described['inputSchema']['properties'] ?? []);
+            $properties[self::SIMULATE] = [
                 'type' => 'boolean',
                 'description' => 'true changes nothing and answers what this call would change: each object, '
                     . 'each field from its value to the new one. Stops at the first deletion.',
             ];
+            $described['inputSchema']['properties'] = $properties;
         }
 
         if ($this->annotations !== []) {

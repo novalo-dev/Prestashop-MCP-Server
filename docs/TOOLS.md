@@ -414,6 +414,32 @@ it; the `.htaccess` the module writes covers Apache and is ignored by nginx.
 Nothing under `var/` is linked to, and the configurations that deny a directory
 outright already deny that one.
 
+**History and simulation.** A tool does nothing to be in the history: every
+call goes through `SomcpToolRegistry::run()`, which opens it in `SomcpHistory`.
+While a tool that changes the shop runs, the objects PrestaShop saves are told
+by their hooks, and every other statement that writes is read with its rows by
+`SomcpRows`, on the connection `SomcpWatchedDb` puts in place for the call. So
+a tool writes as it always did, with an object or with `Db`, and a tool of
+another module is kept the same way.
+- `simulate` is added to the schema of a tool by `SomcpTool::describe()` when
+  `SomcpHistory::simulable()` says so: not for a tool that takes a file, that
+  belongs to another module, or whose scope is one of
+  `SomcpHistory::NOT_SIMULATED_SCOPES` (modules, system). A tool whose work
+  leaves the database under another scope is named in
+  `SomcpHistory::NOT_SIMULATED`.
+- A simulation runs the tool whole inside a transaction that is taken back, on
+  the connection of `Db` and on Doctrine's. A transaction the tool opens itself
+  becomes a savepoint, `TRUNCATE` becomes a `DELETE`, and a statement that
+  changes a table's shape is left out and named in the report.
+- What a rollback does not take back is the tool's to leave alone: a file, a
+  cache rebuilt by a command, a request to another server. Such a step asks
+  `SomcpHistory::simulating()` first.
+- `dev/shop-tests/history.php <shop>` runs every scenario three ways - the
+  simulation, the call, its undo - and fails on a simulation that left
+  anything in a table or in `img/`, `upload/` and `download/`, on a simulation
+  that announced another outcome than the call had, and on an undo that did
+  not put the values back.
+
 ---
 
 ## Entry template
@@ -7383,8 +7409,11 @@ of the call, its `changes`, `can_undo` and `cannot_undo_because`.
 call. The arguments of a call are never kept: they can hold a customer's name.
 A reading is only listed while the journal of the module is switched on. Kept
 `SomcpHistory::KEEP_DAYS` days. Read from `SomcpHistory`, which listens to the
-objects PrestaShop saves while a tool runs: a tool that writes another way has
-its line and no change beside it.
+objects PrestaShop saves while a tool runs and, through `SomcpRows`, reads the
+rows of every other statement that writes: a change is an object (`object`,
+`id`) or a row (`row_of`, `key`). A statement that could not be read row by
+row is listed as `statement`, and its call is not undone. The value of a
+setting whose name says password, key or token is never kept.
 
 #### `somcp_undo_call`
 **State**: written
@@ -7393,7 +7422,9 @@ its line and no change beside it.
 **Does** - puts back what one call changed: an object it updated gets the
 values it had, an object it added is deleted, and a brand, a supplier, a
 content page, an address, a tag, a search alias, a contact or a tax it deleted
-is created again under the same identifier.
+is created again under the same identifier. A row written beside the objects
+(a setting, an association, the table of a module) gets its values back, is
+deleted or is inserted again the same way.
 
 **Do not use for** - cancelling an order, refunding a customer or putting a
 status back: an order, a payment, a message and a stock movement are facts and
@@ -7408,8 +7439,9 @@ are never undone. Restoring a picture or a file.
 one cannot be undone. A value changed again since the call is never
 overwritten: only the fields the call moved are compared. The rights are those
 of the tool that made the call, read as they are today, and its switch must be
-on. The undo goes through the same objects, so it is itself a call of the
-history and can be undone. With `simulate`, it shows what it would put back
+on. The objects are put back before the rows, which PrestaShop and the modules
+rewrite when an object is saved. The undo goes through the same objects and
+statements, so it is itself a call of the history and can be undone. With `simulate`, it shows what it would put back
 and stops at the first object it would delete.
 
 #### `somcp_upload_file`

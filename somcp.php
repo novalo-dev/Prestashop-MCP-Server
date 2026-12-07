@@ -104,6 +104,8 @@ class Somcp extends Module
         'SomcpStats',
         'SomcpCatalog',
         'SomcpModules',
+        'SomcpRows',
+        'SomcpWatchedDb',
         'SomcpHistory',
         'SomcpToolRegistry',
         'SomcpPrompt',

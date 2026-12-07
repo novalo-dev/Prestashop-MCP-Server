@@ -29,9 +29,15 @@ declare(strict_types=1);
  * - the simulation: the same call run inside a database transaction that is
  *   rolled back, answered with what it would have changed.
  *
- * What it sees is what goes through PrestaShop's objects. A tool that writes
- * another way is listed in the journal with no change beside it, and cannot be
- * undone: the history says so rather than pretend.
+ * It sees a change two ways. What goes through PrestaShop's objects is told
+ * by their hooks. What is written beside them - a tool, the core or another
+ * module sending its own statement - is read row by row by SomcpRows, from the
+ * connection SomcpWatchedDb puts in place for the call. A statement neither
+ * can read is kept as seen, and the call it belongs to is not undone: the
+ * history says so rather than pretend.
+ *
+ * The core's services write through a second connection, Doctrine's: a
+ * simulation opens its transaction on both (holdCoreConnection()).
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -89,9 +95,9 @@ class SomcpHistory
     private const SECRET = ['passw', 'secure_key', 'token', 'secret', 'hash', 'api_key'];
 
     /**
-     * @var string[] Scopes whose tools are not simulated: what they do leaves
+     * @var string[] scopes whose tools are not simulated: what they do leaves
      *               the database (files of a theme or a module, a cache), or
-     *               changes its structure, which no transaction takes back.
+     *               changes its structure, which no transaction takes back
      */
     private const NOT_SIMULATED_SCOPES = [
         SomcpScope::MODULES_WRITE,
@@ -99,11 +105,28 @@ class SomcpHistory
         SomcpScope::SYSTEM_WRITE,
     ];
 
-    /** @var string[] Tools not simulated although their scope is: filled from dev/shop-tests/history.php. */
-    private const NOT_SIMULATED = [];
+    /**
+     * @var string[] Tools not simulated although their scope is: what they do
+     *               leaves the database. A language pack is downloaded and
+     *               written as files, and PrestaShop's cache is rebuilt for it
+     */
+    private const NOT_SIMULATED = ['somcp_install_language_pack'];
+
+    /**
+     * @var string[] Fields PrestaShop works out by itself when an object is
+     *               saved (the place of a category in its tree, the date of
+     *               the save): never a change of their own, never put back by hand
+     */
+    public const DERIVED = ['date_upd', 'indexed', 'nleft', 'nright', 'level_depth'];
 
     /** @var array<string, mixed>|null the call being watched */
     private static $open;
+
+    /** @var array<int, object> the connections of the core a simulation opened a transaction on */
+    private static $held = [];
+
+    /** @var bool a connection of the core wrote outside the simulation's transactions */
+    private static $unheld = false;
 
     /** @var array<string, bool> non-transactional tables found, by request */
     private static $engines;
@@ -116,12 +139,9 @@ class SomcpHistory
      */
     public static function simulable(string $name, array $scopes, array $files, bool $readOnly): bool
     {
-        if ($readOnly || $files !== [] || strpos($name, '-') !== false) {
+        if ($readOnly || $files !== [] || in_array($name, self::NOT_SIMULATED, true) || strpos($name, '-') !== false) {
             // A tool of another module does what its author decided: nothing
             // says it stays inside the database.
-            return false;
-        }
-        if (in_array($name, self::NOT_SIMULATED, true)) {
             return false;
         }
 
@@ -158,6 +178,7 @@ class SomcpHistory
             'emails' => 0,
             'halted' => '',
             'marker' => 0,
+            'left_out' => [],
         ];
         if (!$writes) {
             return null;
@@ -165,6 +186,8 @@ class SomcpHistory
 
         try {
             self::setReady();
+            // From here every statement that writes is read with its rows.
+            SomcpWatchedDb::install();
         } catch (Throwable $e) {
             // A journal that cannot be prepared must not stop the tool.
         }
@@ -178,6 +201,13 @@ class SomcpHistory
             self::$open = null;
 
             return SomcpTool::text('Nothing was run. ' . $problem, true);
+        }
+
+        if (!self::silenceOtherModules()) {
+            self::$open = null;
+
+            return SomcpTool::text('Nothing was run. A simulation needs PrestaShop 8.0.5 or later: before it, '
+                . 'the other modules of the shop cannot be kept out of a call.', true);
         }
 
         $db = Db::getInstance();
@@ -197,10 +227,12 @@ class SomcpHistory
             // Without its row the rollback could not be checked afterwards.
             $db->execute('ROLLBACK');
             self::$open = null;
+            self::tellOtherModulesAgain();
 
             return SomcpTool::text('Nothing was run. The simulation could not be prepared on this shop.', true);
         }
         self::$open['simulate'] = true;
+        self::holdCoreConnection();
 
         return null;
     }
@@ -216,7 +248,7 @@ class SomcpHistory
             return 'This tool cannot be simulated: part of what it does is outside the database '
                 . '(files, a cache, a module or a theme), and could not be taken back.';
         }
-        if (defined('_PS_USE_SQL_SLAVE_') && _PS_USE_SQL_SLAVE_) {
+        if (SomcpBackOffice::constant('_PS_USE_SQL_SLAVE_')) {
             return 'A simulation is not available on a shop that reads from a replica of its database.';
         }
         $other = self::nonTransactionalTables();
@@ -227,6 +259,62 @@ class SomcpHistory
         }
 
         return '';
+    }
+
+    /** @var array<int, int>|null the modules PrestaShop already kept out of the hooks, while a simulation runs */
+    private static $silencedBefore;
+
+    /**
+     * Keeps every other module out of the hooks while a simulation runs.
+     *
+     * A module that hears of a simulated change acts on it for real: it
+     * pushes a price to a marketplace, rebuilds an index with statements no
+     * transaction takes back, writes a file. A simulation is PrestaShop's own
+     * work on the call and nothing else; this module stays, since the
+     * watching itself rests on its hooks.
+     *
+     * PrestaShop keeps the list of modules it leaves out of every hook
+     * (Hook::disableHooksForModule(), from 8.0.5) and offers no way to put one
+     * back, so the list is set for the time of the call and restored after.
+     *
+     * @return bool false when this PrestaShop has no such list
+     */
+    private static function silenceOtherModules(): bool
+    {
+        try {
+            // Throws on a PrestaShop that has no such list.
+            $list = new ReflectionProperty('Hook', 'disabledHookModules');
+            $list->setAccessible(true);
+            self::$silencedBefore = array_map('intval', (array) $list->getValue());
+            $others = [];
+            $rows = Db::getInstance()->executeS('SELECT `id_module` FROM `' . _DB_PREFIX_ . 'module` WHERE `name` <> "somcp"');
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                $others[] = (int) $row['id_module'];
+            }
+            $list->setValue(null, array_values(array_unique(array_merge(self::$silencedBefore, $others))));
+            Cache::clean(Hook::MODULE_LIST_BY_HOOK_KEY . '*');
+
+            return true;
+        } catch (Throwable $e) {
+            self::$silencedBefore = null;
+
+            return false;
+        }
+    }
+
+    private static function tellOtherModulesAgain(): void
+    {
+        if (self::$silencedBefore === null) {
+            return;
+        }
+        try {
+            $list = new ReflectionProperty('Hook', 'disabledHookModules');
+            $list->setAccessible(true);
+            $list->setValue(null, self::$silencedBefore);
+            Cache::clean(Hook::MODULE_LIST_BY_HOOK_KEY . '*');
+        } catch (Throwable $e) {
+        }
+        self::$silencedBefore = null;
     }
 
     /**
@@ -279,10 +367,17 @@ class SomcpHistory
             // The values after, read while the watching is still on: what a
             // later undo compares the shop with.
             foreach ($open['changes'] as $key => $change) {
-                if ($change['action'] !== self::DELETED) {
+                if (SomcpRows::is($change['class'])) {
+                    // A row was read again right after its statement: one
+                    // written back to what it was is no change of the call.
+                    if (is_array($change['before']) && $change['before'] === ($change['after'] ?? null)) {
+                        unset($open['changes'][$key]);
+                    }
+                } elseif ($change['action'] !== self::DELETED) {
                     $open['changes'][$key]['after'] = self::stateOf($change['class'], $change['id']);
                 }
             }
+            $open['changes'] = SomcpRows::withoutObjects($open['changes']);
         } catch (Throwable $e) {
         }
         self::$open = null;
@@ -311,12 +406,14 @@ class SomcpHistory
     {
         $db = Db::getInstance();
         $db->execute('ROLLBACK');
+        $leftOpen = self::releaseCoreConnections();
+        self::tellOtherModulesAgain();
         self::forgetWhatWasRead();
 
         $stayed = (bool) $db->getValue(
             'SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `id_call` = ' . (int) $open['marker']
         );
-        if ($stayed) {
+        if ($stayed || $leftOpen) {
             // Something committed on the way: the changes are in the shop.
             // Said plainly, and kept in the history so they can be undone.
             $db->delete('somcp_call', '`id_call` = ' . (int) $open['marker']);
@@ -351,7 +448,8 @@ class SomcpHistory
         }
         $answer = [
             'simulated' => true,
-            'note' => 'Nothing was changed. This is what the call would do; run it again without simulate to do it.',
+            'note' => 'Nothing was changed. This is what the call would do; run it again without simulate to do it. '
+                . 'The other modules of the shop were not told: what they add to a change is not in this report.',
             'would_succeed' => $outcome === self::OUTCOME_DONE && $open['halted'] === '',
             'changes' => $would,
             'emails_held_back' => (int) $open['emails'],
@@ -360,6 +458,10 @@ class SomcpHistory
             $answer['stopped_at'] = $open['halted'];
             $answer['note'] .= ' The simulation stops at the first deletion: what a deletion removes besides the row '
                 . '(pictures, files) cannot be taken back.';
+        }
+        if ($open['left_out'] !== []) {
+            $answer['left_out'] = array_values(array_unique($open['left_out']));
+            $answer['note'] .= ' The statements in left_out were not run: MySQL cannot take them back. The real call runs them.';
         }
         if ($would === [] && $open['halted'] === '' && $outcome === self::OUTCOME_DONE) {
             $answer['note'] .= ' No change of an object was seen: this tool writes in a way the simulation '
@@ -375,14 +477,68 @@ class SomcpHistory
      * Dropped, so that a later tool of the same request (the built-in
      * assistant runs several) reads the shop as it is.
      */
+    /**
+     * Opens a transaction on the connection the core's own services write
+     * through, for the simulation that is running.
+     *
+     * The core has two connections to the database: the one of Db, and
+     * Doctrine's, which a stock movement or an entity of the back office is
+     * saved through. A rollback of the first leaves what the second wrote.
+     * The container often does not exist when a call starts and is booted on
+     * the way (SomcpBackOffice::asBackOffice()), which calls this again.
+     *
+     * @return void
+     */
+    public static function holdCoreConnection(): void
+    {
+        if (!self::simulating()) {
+            return;
+        }
+        try {
+            $connection = SomcpBackOffice::coreService('doctrine.dbal.default_connection');
+            if ($connection === null || !method_exists($connection, 'beginTransaction')) {
+                return;
+            }
+            $key = spl_object_id($connection);
+            if (!isset(self::$held[$key])) {
+                $connection->beginTransaction();
+                self::$held[$key] = $connection;
+            }
+        } catch (Throwable $e) {
+            // Not held: what it writes stays, and the marker cannot see it.
+            self::$unheld = true;
+        }
+    }
+
+    /**
+     * Takes back what the core's services wrote during the simulation.
+     *
+     * @return bool true when one of them could not be taken back
+     */
+    private static function releaseCoreConnections(): bool
+    {
+        $failed = self::$unheld;
+        foreach (self::$held as $connection) {
+            try {
+                // A service may have left its own transaction open inside ours.
+                while ($connection->isTransactionActive()) {
+                    $connection->rollBack();
+                }
+            } catch (Throwable $e) {
+                $failed = true;
+            }
+        }
+        self::$held = [];
+        self::$unheld = false;
+
+        return $failed;
+    }
+
     private static function forgetWhatWasRead(): void
     {
         try {
             Cache::clean('*');
-            if (method_exists('Cache', 'clear')) {
-                Cache::clear();
-            }
-            if (defined('_PS_CACHE_ENABLED_') && _PS_CACHE_ENABLED_) {
+            if (SomcpBackOffice::constant('_PS_CACHE_ENABLED_')) {
                 Cache::getInstance()->flush();
             }
             Configuration::loadConfiguration();
@@ -436,6 +592,89 @@ class SomcpHistory
         }
 
         return $idCall;
+    }
+
+    /**
+     * Whether a writing call is open: what SomcpWatchedDb asks before it
+     * reads a statement.
+     */
+    public static function watching(): bool
+    {
+        return self::$open !== null && self::$open['writes'];
+    }
+
+    /**
+     * A statement a simulation did not run.
+     */
+    public static function leftOut(string $shape): void
+    {
+        if (self::$open !== null && count(self::$open['left_out']) < 20) {
+            self::$open['left_out'][] = $shape;
+        }
+    }
+
+    /**
+     * A statement that wrote and whose rows could not be read: kept as seen,
+     * so that the call does not pass for one that can be undone whole.
+     */
+    public static function noteStatement(string $shape): void
+    {
+        if (self::$open === null || !self::$open['writes'] || $shape === '') {
+            return;
+        }
+        $key = SomcpRows::STATEMENT . md5($shape);
+        if (!isset(self::$open['changes'][$key]) && count(self::$open['changes']) < self::MAX_CHANGES * 2) {
+            self::$open['changes'][$key] = [
+                'class' => SomcpRows::STATEMENT . Tools::substr($shape, 0, 170),
+                'id' => 0,
+                'action' => self::UPDATED,
+                'before' => null,
+                'after' => null,
+            ];
+        }
+    }
+
+    /**
+     * A row a statement wrote, as it was before and as it is now.
+     *
+     * @param string $table with the prefix of the shop
+     * @param array<string, mixed> $where the key of the row
+     * @param array<string, mixed>|null $before null when the row did not exist
+     * @param array<string, mixed>|null $after null when it no longer does
+     */
+    public static function noteRow(string $table, array $where, ?array $before, ?array $after): void
+    {
+        if (self::$open === null || !self::$open['writes'] || ($before === null && $after === null)) {
+            return;
+        }
+        $name = strpos($table, _DB_PREFIX_) === 0 ? substr($table, strlen(_DB_PREFIX_)) : $table;
+        $key = SomcpRows::ROW . $name . '#' . json_encode($where);
+        $before = SomcpRows::kept($before);
+        $after = SomcpRows::kept($after);
+        if (isset(self::$open['changes'][$key])) {
+            // Written twice by the same call: the values before the call
+            // stay, the values after are the last ones.
+            $first = self::$open['changes'][$key]['before'];
+            if ($first === null && $after === null) {
+                unset(self::$open['changes'][$key]);
+
+                return;
+            }
+            self::$open['changes'][$key]['after'] = $after;
+            self::$open['changes'][$key]['action'] = $first === null ? self::ADDED : ($after === null ? self::DELETED : self::UPDATED);
+
+            return;
+        }
+        if (count(self::$open['changes']) >= self::MAX_CHANGES * 2) {
+            return;
+        }
+        self::$open['changes'][$key] = [
+            'class' => SomcpRows::ROW . $name,
+            'id' => 0,
+            'action' => $before === null ? self::ADDED : ($after === null ? self::DELETED : self::UPDATED),
+            'before' => $before,
+            'after' => $after,
+        ];
     }
 
     /**
@@ -571,7 +810,7 @@ class SomcpHistory
         }
     }
 
-    private static function isSecret(string $field): bool
+    public static function isSecret(string $field): bool
     {
         foreach (self::SECRET as $part) {
             if (stripos($field, $part) !== false) {
@@ -623,6 +862,9 @@ class SomcpHistory
      */
     public static function described(array $change): array
     {
+        if (SomcpRows::is((string) $change['class'])) {
+            return SomcpRows::described($change);
+        }
         $before = is_array($change['before'] ?? null) ? $change['before'] : [];
         $after = is_array($change['after'] ?? null) ? $change['after'] : [];
         $line = [
@@ -655,7 +897,7 @@ class SomcpHistory
     {
         $moved = [];
         foreach (array_unique(array_merge(array_keys($before), array_keys($after))) as $field) {
-            if ($field === 'date_upd' || $field === 'indexed') {
+            if (in_array($field, self::DERIVED, true)) {
                 continue;
             }
             if (($before[$field] ?? null) !== ($after[$field] ?? null)) {
@@ -790,6 +1032,9 @@ class SomcpHistory
     public static function obstacle(array $change): string
     {
         $class = (string) $change['class'];
+        if (SomcpRows::is($class)) {
+            return SomcpRows::obstacle($change);
+        }
         $label = $class . ' ' . (int) $change['id'];
         if ($change['undone_at'] !== null) {
             return $label . ': already undone';
@@ -844,7 +1089,9 @@ class SomcpHistory
         $class = (string) $change['class'];
         $id = (int) $change['id'];
 
-        if ($change['action'] === self::ADDED) {
+        if (SomcpRows::is($class)) {
+            $done = SomcpRows::undo($change);
+        } elseif ($change['action'] === self::ADDED) {
             $object = new $class($id);
             $done = Validate::isLoadedObject($object) && (bool) $object->delete();
         } elseif ($change['action'] === self::DELETED) {
@@ -863,12 +1110,23 @@ class SomcpHistory
             if (!Validate::isLoadedObject($object)) {
                 return false;
             }
+            // Only the fields the call moved are written: a whole save would
+            // also turn every empty field kept as NULL into an empty text.
+            $written = [];
             foreach (self::moved((array) $change['before'], (array) $change['after']) as $field) {
                 if (property_exists($object, $field) && array_key_exists($field, (array) $change['before'])) {
                     $object->{$field} = $change['before'][$field];
+                    $written[$field] = is_array($change['before'][$field])
+                        ? array_fill_keys(array_keys($change['before'][$field]), true)
+                        : true;
                 }
             }
-            $done = (bool) $object->update();
+            if ($written === []) {
+                $done = true;
+            } else {
+                $object->setFieldsToUpdate($written);
+                $done = (bool) $object->update() && self::emptyAsBefore($class, $id, (array) $change['before'], array_keys($written));
+            }
         }
 
         if ($done) {
@@ -876,6 +1134,40 @@ class SomcpHistory
         }
 
         return $done;
+    }
+
+    /**
+     * Puts NULL back where a field held NULL, and an empty text where it
+     * held one.
+     *
+     * An object of PrestaShop saves the two as it pleases: a customer turns
+     * every empty text into NULL, most other objects every NULL into an empty
+     * text. Written straight to the row of the object, after its save.
+     *
+     * @param array<string, mixed> $before
+     * @param string[] $fields the fields the undo wrote
+     */
+    private static function emptyAsBefore(string $class, int $id, array $before, array $fields): bool
+    {
+        $definition = ObjectModel::getDefinition($class);
+        $now = self::stateOf($class, $id) ?? [];
+        $set = [];
+        foreach ($fields as $field) {
+            $was = $before[$field] ?? null;
+            $is = $now[$field] ?? null;
+            $ownRow = empty($definition['fields'][$field]['lang']) && empty($definition['fields'][$field]['shop']);
+            if ($ownRow && $was !== $is && ($was === null || $was === '') && ($is === null || $is === '')) {
+                $set[] = '`' . bqSQL($field) . '` = ' . ($was === null ? 'NULL' : "''");
+            }
+        }
+        if ($set === []) {
+            return true;
+        }
+
+        return (bool) Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . bqSQL((string) $definition['table']) . '` SET ' . implode(', ', $set)
+            . ' WHERE `' . bqSQL((string) $definition['primary']) . '` = ' . $id
+        );
     }
 
     /**
@@ -887,7 +1179,10 @@ class SomcpHistory
             $db = Db::getInstance();
             $table = _DB_PREFIX_ . 'somcp_change';
             $db->execute('DELETE FROM `' . $table . '` WHERE `object_class` = "Customer" AND `id_object` = ' . $idCustomer);
-            $rows = $db->executeS('SELECT `id_change`, `state_before`, `state_after` FROM `' . $table . '` WHERE `object_class` = "Address"');
+            // An address of theirs, and any row written beside the objects
+            // that names them.
+            $rows = $db->executeS('SELECT `id_change`, `state_before`, `state_after` FROM `' . $table . '`
+                WHERE `object_class` = "Address" OR `object_class` LIKE "' . pSQL(SomcpRows::ROW) . '%"');
             foreach (is_array($rows) ? $rows : [] as $row) {
                 foreach (['state_before', 'state_after'] as $column) {
                     $state = $row[$column] === null ? null : json_decode((string) $row[$column], true);

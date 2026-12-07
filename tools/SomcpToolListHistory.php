@@ -32,11 +32,11 @@ class SomcpToolListHistory
             'somcp_list_history',
             Somcp::t('List the history of changes'),
             'Lists the calls of tools made on this shop through the assistants, the most recent first: id_call, '
-                . 'tool, date, employee, how it ended (done, error, input, simulated), how many objects it changed '
-                . 'and how many were undone. With id_call, its changes: per object its kind, identifier and name, '
-                . 'added, updated or deleted, each field from its value to the new one, and can_undo with the '
-                . 'reasons when not. An employee sees their own calls, a super administrator all. Kept '
-                . SomcpHistory::KEEP_DAYS . ' days. A call with no change beside it cannot be undone. Reads only.',
+                . 'tool, date, employee, how it ended (done, error, input, simulated), how many changes and how '
+                . 'many were undone. With id_call, its changes: an object (kind, identifier, name) or a row written '
+                . 'beside the objects (row_of, key), added, updated or deleted, each field from its value to the new '
+                . 'one, and can_undo with the reasons when not. An employee sees their own calls, a super '
+                . 'administrator all. Kept ' . SomcpHistory::KEEP_DAYS . ' days. Reads only.',
             [
                 'type' => 'object',
                 'properties' => [

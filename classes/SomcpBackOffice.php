@@ -350,6 +350,8 @@ class SomcpBackOffice
         $kernel = $booted;
         $context->container = $booted->getContainer();
         PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        // A simulation takes back what this container's services write too.
+        SomcpHistory::holdCoreConnection();
 
         return static function () use ($previousKernel, $previousContainer, $context): void {
             global $kernel;

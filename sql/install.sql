@@ -396,7 +396,10 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- somcp_change - the history: what a call replaced, object by object, so the
--- call can be undone. `state_before` is the object before the call (absent for
+-- call can be undone. `object_class` is a class of PrestaShop, or `row:` and
+-- a table for a row written beside the objects (its key is in its state), or
+-- `statement:` and the shape of a statement whose rows could not be read.
+-- `state_before` is the object before the call (absent for
 -- an addition), `state_after` what the call left, which an undo compares the
 -- shop with: a value changed since is never overwritten. Passwords, keys and
 -- tokens are never copied. Rows go with their call, and with the customer

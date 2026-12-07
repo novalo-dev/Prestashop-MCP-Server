@@ -128,7 +128,14 @@ class SomcpToolUndoCall
         // goes before the one it hangs under.
         $undone = [];
         $failed = [];
-        foreach (array_reverse($changes) as $change) {
+        // The objects before the rows written beside them: PrestaShop and the
+        // modules write rows of their own when an object is saved, and the
+        // rows of the call are put back over those.
+        $ordered = array_reverse($changes);
+        usort($ordered, static function (array $a, array $b): int {
+            return (int) SomcpRows::is((string) $a['class']) <=> (int) SomcpRows::is((string) $b['class']);
+        });
+        foreach ($ordered as $change) {
             $label = $change['class'] . ' ' . $change['id'];
             try {
                 if (SomcpHistory::undo($change)) {

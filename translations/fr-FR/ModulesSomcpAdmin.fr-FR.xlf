@@ -867,6 +867,91 @@
       <source>Detail</source>
       <target>Détail</target>
     </trans-unit>
+    <!-- %count% changes, undone -->
+    <trans-unit id="3034ee84009dd0936cfb609543aa0f3f" resname="%count% changes, undone">
+      <source>%count% changes, undone</source>
+      <target>%count% modifications, annulées</target>
+    </trans-unit>
+    <!-- This call is no longer in the history. -->
+    <trans-unit id="098b303f3d6876b8be14b07502b80206" resname="This call is no longer in the history.">
+      <source>This call is no longer in the history.</source>
+      <target>Cet appel n'est plus dans l'historique.</target>
+    </trans-unit>
+    <!-- The change is in place again. -->
+    <trans-unit id="cd29834c215043eeea50cbdf4ad9374e" resname="The change is in place again.">
+      <source>The change is in place again.</source>
+      <target>La modification est de nouveau en place.</target>
+    </trans-unit>
+    <!-- The call has been undone. -->
+    <trans-unit id="6a5ce6df8e710609cf0a944de6efeaca" resname="The call has been undone.">
+      <source>The call has been undone.</source>
+      <target>L'appel a été annulé.</target>
+    </trans-unit>
+    <!-- This call could not be undone. The preview says why. -->
+    <trans-unit id="fd56901262eff7e54289d9134cf6f2a7" resname="This call could not be undone. The preview says why.">
+      <source>This call could not be undone. The preview says why.</source>
+      <target>Cet appel n'a pas pu être annulé. L'aperçu dit pourquoi.</target>
+    </trans-unit>
+    <!-- Preview -->
+    <trans-unit id="31fde7b05ac8952dacf4af8a704074ec" resname="Preview">
+      <source>Preview</source>
+      <target>Aperçu</target>
+    </trans-unit>
+    <!-- Changed -->
+    <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
+      <source>Changed</source>
+      <target>Modifié</target>
+    </trans-unit>
+    <!-- Field -->
+    <trans-unit id="6f16a5f8ff5d75ab84c018adacdfcbb7" resname="Field">
+      <source>Field</source>
+      <target>Champ</target>
+    </trans-unit>
+    <!-- Before -->
+    <trans-unit id="9060587edeb01a63e3d3edc959678d1e" resname="Before">
+      <source>Before</source>
+      <target>Avant</target>
+    </trans-unit>
+    <!-- After -->
+    <trans-unit id="7bfcadb5535fe8aad5032762b7bfe159" resname="After">
+      <source>After</source>
+      <target>Après</target>
+    </trans-unit>
+    <!-- Undone -->
+    <trans-unit id="1fdc47dbbd417e4bbe81a7a53cd3117b" resname="Undone">
+      <source>Undone</source>
+      <target>Annulé</target>
+    </trans-unit>
+    <!-- This call cannot be undone: -->
+    <trans-unit id="75612a422d191b54e747b9a23c4e7cb6" resname="This call cannot be undone:">
+      <source>This call cannot be undone:</source>
+      <target>Cet appel ne peut pas être annulé :</target>
+    </trans-unit>
+    <!-- Back to the log -->
+    <trans-unit id="e20f86db1a9bbb426f2be6cba629c649" resname="Back to the log">
+      <source>Back to the log</source>
+      <target>Retour au journal</target>
+    </trans-unit>
+    <!-- Repeat -->
+    <trans-unit id="7020426cfb0a204051be4b3053d2acc8" resname="Repeat">
+      <source>Repeat</source>
+      <target>Refaire</target>
+    </trans-unit>
+    <!-- Undo -->
+    <trans-unit id="1cdc076b28f70afac5fcedadf99fa119" resname="Undo">
+      <source>Undo</source>
+      <target>Annuler</target>
+    </trans-unit>
+    <!-- Keep the history of changes -->
+    <trans-unit id="00a5d853886c0c04fd921ec22b93d480" resname="Keep the history of changes">
+      <source>Keep the history of changes</source>
+      <target>Tenir l'historique des modifications</target>
+    </trans-unit>
+    <!-- What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone. -->
+    <trans-unit id="078c41069de69fac7ab94af895a84fb7" resname="What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.">
+      <source>What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.</source>
+      <target>Ce que chaque outil modifie est gardé trente jours avec les valeurs remplacées : un appel peut ainsi être consulté et annulé depuis cette page. Les mots de passe et les clés ne sont jamais gardés. Désactivé, rien n'est gardé et rien ne peut être annulé.</target>
+    </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">
       <source>Empty the log</source>

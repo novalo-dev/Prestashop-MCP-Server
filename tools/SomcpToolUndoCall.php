@@ -83,7 +83,7 @@ class SomcpToolUndoCall
                 SomcpTool::notFound('id_call', 'call of the history', $idCall, 'somcp_list_history'),
             ]);
         }
-        if (!SomcpToolListHistory::undoable($call)) {
+        if (!SomcpHistory::undoable($call)) {
             return SomcpTool::refused('undone', ['id_call: a reading changed nothing']);
         }
 
@@ -157,6 +157,12 @@ class SomcpToolUndoCall
                 . 'somcp_list_history with id_call ' . $idCall . ' shows which.',
                 true
             );
+        }
+
+        SomcpHistory::undoing($idCall);
+        if ((int) ($call['undoes'] ?? 0) > 0) {
+            // An undo undone: what it had put back is changed again.
+            SomcpHistory::restored((int) $call['undoes']);
         }
 
         return SomcpTool::json([

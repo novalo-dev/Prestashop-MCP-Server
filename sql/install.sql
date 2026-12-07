@@ -389,6 +389,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
     `outcome`     VARCHAR(12)  NOT NULL DEFAULT 'done' COMMENT 'done, error or input',
     `changes`     INT(11)      NOT NULL DEFAULT 0,
     `duration_ms` INT(11)      NOT NULL DEFAULT 0,
+    `undoes`      INT(11)      NOT NULL DEFAULT 0 COMMENT 'the call this one undid, for an undo',
     `date_add`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_call`),
     KEY `idx_shop_date` (`id_shop`, `date_add`),

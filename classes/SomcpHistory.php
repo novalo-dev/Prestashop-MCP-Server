@@ -64,7 +64,7 @@ class SomcpHistory
 
     /** @var string Raised by setReady(): what a shop updated in place still lacks is added once. */
     private const READY = 'SOMCP_HISTORY_READY';
-    private const READY_VALUE = '1';
+    private const READY_VALUE = '2';
     private const PURGED_AT = 'SOMCP_HISTORY_PURGED_AT';
 
     /**
@@ -120,8 +120,16 @@ class SomcpHistory
             'id_client' => (int) ($context['id_client'] ?? 0),
             'started' => microtime(true),
             'changes' => [],
+            'undoes' => 0,
         ];
         if (!$writes) {
+            return;
+        }
+        if (!SomcpConfig::isOn(SomcpConfig::HISTORY_ENABLED, (int) self::$open['id_shop'])) {
+            // The merchant keeps no history: nothing is read and nothing is
+            // written for this call.
+            self::$open = null;
+
             return;
         }
 
@@ -216,6 +224,7 @@ class SomcpHistory
             'outcome' => pSQL($outcome),
             'changes' => count($open['changes']),
             'duration_ms' => (int) round((microtime(true) - (float) $open['started']) * 1000),
+            'undoes' => (int) $open['undoes'],
         ]);
         $idCall = (int) $db->Insert_ID();
 
@@ -609,6 +618,123 @@ class SomcpHistory
         );
 
         return is_array($row) ? $row : null;
+    }
+
+    /**
+     * The call that is running undoes another: kept on its line, so that the
+     * call it undid can be put in place again by undoing this one.
+     */
+    public static function undoing(int $idCall): void
+    {
+        if (self::$open !== null) {
+            self::$open['undoes'] = $idCall;
+        }
+    }
+
+    /**
+     * The undo of a call was itself undone: its changes are in place again,
+     * and can be undone again.
+     */
+    public static function restored(int $idCall): void
+    {
+        Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'somcp_change` SET `undone_at` = NULL WHERE `id_call` = ' . $idCall
+        );
+    }
+
+    /**
+     * The calls that changed something on the shops of the back office's
+     * context, the most recent first: what the page of the log lists.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function recent(int $limit = 50): array
+    {
+        try {
+            // The page may be opened before any tool ran on a shop updated
+            // in place: its tables are brought up to date here too.
+            self::setReady();
+            $rows = Db::getInstance()->executeS(
+                'SELECT c.*, s.`name` AS `shop_name`, a.`client_id`,
+                        (SELECT MAX(u.`id_call`) FROM `' . _DB_PREFIX_ . 'somcp_call` u
+                          WHERE u.`undoes` = c.`id_call`) AS undone_by,
+                        (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change` x
+                          WHERE x.`id_call` = c.`id_call` AND x.`undone_at` IS NOT NULL) AS undone
+                 FROM `' . _DB_PREFIX_ . 'somcp_call` c
+                 LEFT JOIN `' . _DB_PREFIX_ . 'shop` s ON s.`id_shop` = c.`id_shop`
+                 LEFT JOIN `' . _DB_PREFIX_ . 'somcp_oauth_client` a ON a.`id_client` = c.`id_client`
+                 WHERE c.`writes` = 1 AND c.`changes` > 0 AND c.`id_shop` ' . SomcpLogger::contextShopCondition() . '
+                 ORDER BY c.`id_call` DESC LIMIT ' . max(1, min(200, $limit))
+            );
+        } catch (Throwable $e) {
+            // A shop updated in place whose tables are not there yet.
+            $rows = [];
+        }
+
+        return is_array($rows) ? $rows : [];
+    }
+
+    /**
+     * A call, when it belongs to a shop of the back office's context.
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function inContext(int $idCall): ?array
+    {
+        try {
+            $row = Db::getInstance()->getRow(
+                'SELECT * FROM `' . _DB_PREFIX_ . 'somcp_call`
+                 WHERE `id_call` = ' . $idCall . ' AND `id_shop` ' . SomcpLogger::contextShopCondition()
+            );
+        } catch (Throwable $e) {
+            $row = null;
+        }
+
+        return is_array($row) ? $row : null;
+    }
+
+    /**
+     * What one call changed and whether it can be undone, for the tool that
+     * reads the history and for the page that shows it.
+     *
+     * @param array<string, mixed> $call a row of the journal
+     *
+     * @return array{changes: array<int, array<string, mixed>>, can_undo: bool, cannot_undo_because: string[]}
+     */
+    public static function detail(array $call): array
+    {
+        $changes = [];
+        $obstacles = [];
+        foreach (self::changesOf((int) $call['id_call'], (int) $call['id_shop']) as $change) {
+            $line = self::described($change);
+            $line['undone'] = $change['undone_at'] !== null;
+            $obstacle = self::obstacle($change);
+            if ($obstacle !== '' && $change['undone_at'] === null) {
+                $obstacles[] = $obstacle;
+            }
+            $changes[] = $line;
+        }
+        $left = array_filter($changes, static function (array $line): bool {
+            return !$line['undone'];
+        });
+
+        return [
+            'changes' => $changes,
+            'can_undo' => $left !== [] && $obstacles === [] && self::undoable($call),
+            'cannot_undo_because' => $obstacles,
+        ];
+    }
+
+    /**
+     * Whether a call is of the kind that is undone: one that changed the
+     * shop, whether it ended well or failed on the way.
+     *
+     * @param array<string, mixed> $call
+     */
+    public static function undoable(array $call): bool
+    {
+        return (int) $call['writes'] === 1
+            && in_array((string) $call['outcome'], [self::OUTCOME_DONE, self::OUTCOME_ERROR], true);
     }
 
     /**

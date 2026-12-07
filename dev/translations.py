@@ -686,6 +686,74 @@ T = {
  "Détail",
  "Detalle",
  "Detail"),
+"%count% changes, undone": (
+ "%count% modifications, annulées",
+ "%count% cambios, deshechos",
+ "%count% Änderungen, rückgängig gemacht"),
+"This call is no longer in the history.": (
+ "Cet appel n'est plus dans l'historique.",
+ "Esta llamada ya no está en el historial.",
+ "Dieser Aufruf ist nicht mehr im Verlauf."),
+"The change is in place again.": (
+ "La modification est de nouveau en place.",
+ "El cambio vuelve a estar aplicado.",
+ "Die Änderung ist wieder in Kraft."),
+"The call has been undone.": (
+ "L'appel a été annulé.",
+ "La llamada se ha deshecho.",
+ "Der Aufruf wurde rückgängig gemacht."),
+"This call could not be undone. The preview says why.": (
+ "Cet appel n'a pas pu être annulé. L'aperçu dit pourquoi.",
+ "No se ha podido deshacer esta llamada. La vista previa indica por qué.",
+ "Dieser Aufruf konnte nicht rückgängig gemacht werden. Die Vorschau nennt den Grund."),
+"Preview": (
+ "Aperçu",
+ "Vista previa",
+ "Vorschau"),
+"Changed": (
+ "Modifié",
+ "Modificado",
+ "Geändert"),
+"Field": (
+ "Champ",
+ "Campo",
+ "Feld"),
+"Before": (
+ "Avant",
+ "Antes",
+ "Vorher"),
+"After": (
+ "Après",
+ "Después",
+ "Nachher"),
+"Undone": (
+ "Annulé",
+ "Deshecho",
+ "Rückgängig gemacht"),
+"This call cannot be undone:": (
+ "Cet appel ne peut pas être annulé :",
+ "Esta llamada no se puede deshacer:",
+ "Dieser Aufruf kann nicht rückgängig gemacht werden:"),
+"Back to the log": (
+ "Retour au journal",
+ "Volver al registro",
+ "Zurück zum Protokoll"),
+"Repeat": (
+ "Refaire",
+ "Repetir",
+ "Wiederholen"),
+"Undo": (
+ "Annuler",
+ "Deshacer",
+ "Rückgängig"),
+"Keep the history of changes": (
+ "Tenir l'historique des modifications",
+ "Mantener el historial de cambios",
+ "Den Änderungsverlauf führen"),
+"What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.": (
+ "Ce que chaque outil modifie est gardé trente jours avec les valeurs remplacées : un appel peut ainsi être consulté et annulé depuis cette page. Les mots de passe et les clés ne sont jamais gardés. Désactivé, rien n'est gardé et rien ne peut être annulé.",
+ "Lo que cambia cada herramienta se conserva treinta días con los valores sustituidos, para poder consultar y deshacer una llamada desde esta página. Las contraseñas y las claves nunca se conservan. Desactivado, no se conserva nada y nada se puede deshacer.",
+ "Was jedes Tool ändert, wird dreißig Tage mit den ersetzten Werten aufbewahrt, damit ein Aufruf auf dieser Seite angesehen und rückgängig gemacht werden kann. Passwörter und Schlüssel werden nie aufbewahrt. Ausgeschaltet wird nichts aufbewahrt und nichts kann rückgängig gemacht werden."),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",

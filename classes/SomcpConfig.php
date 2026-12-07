@@ -73,6 +73,13 @@ class SomcpConfig
     public const LOG_SHOP = 'SOMCP_LOG_SHOP';
 
     /**
+     * @var string Whether the values a tool replaces are kept, so that a call
+     *             can be read change by change and undone. On by default. Off,
+     *             a call that changes the shop leaves no line and no way back
+     */
+    public const HISTORY_ENABLED = 'SOMCP_HISTORY_ENABLED';
+
+    /**
      * @var string The account whose back office rights the tools act with
      *             when PrestaShop's own MCP server calls them
      *             (SomcpPsMcpServer): that server signs its users in by an
@@ -232,6 +239,7 @@ class SomcpConfig
             self::REQUIRED_PROFILE => '0',
             self::LOG_ENABLED => '1',
             self::LOG_SHOP => '0',
+            self::HISTORY_ENABLED => '1',
             // The account made when the shop was installed, as the merchant
             // asked: the one a shop is sure to have from the start.
             self::PS_MCP_EMPLOYEE => '1',
@@ -330,6 +338,7 @@ class SomcpConfig
             case self::DCR_ENABLED:
             case self::LOG_ENABLED:
             case self::LOG_SHOP:
+            case self::HISTORY_ENABLED:
             case self::TOOLS_COMPACT:
                 return $raw === '1' ? '1' : '0';
             case self::ACCESS_TTL:

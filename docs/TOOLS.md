@@ -421,7 +421,11 @@ and every other statement that writes is read with its rows by `SomcpRows`, on
 the connection `SomcpWatchedDb` puts in place for the call. So a tool writes
 as it always did, with an object or with `Db`, and a tool of another module is
 kept the same way. What the history does not see is what leaves the database:
-a file, a cache, a request to another server. `dev/shop-tests/history.php
+a file, a cache, a request to another server. The merchant switches the
+history off with `SomcpConfig::HISTORY_ENABLED`, and reads it on the Security
+log page, whose Undo and Repeat run `somcp_undo_call` as an assistant would:
+an undo keeps the call it undid (`undoes`), so undoing the undo puts the
+change in place again. `dev/shop-tests/history.php
 <shop>` runs every scenario, checks its line in the journal and undoes it, and
 fails on an undo that did not put the values back.
 

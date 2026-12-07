@@ -871,6 +871,11 @@ class Somcp extends Module
             $this->flash($this->trans('The log has been emptied.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
+        // Undo and Repeat of the log are links: the address carries the
+        // token of the page, as every action of a PrestaShop list does.
+        if ((int) Tools::getValue('somcp_undo') > 0) {
+            $this->undoFromLog((int) Tools::getValue('somcp_undo'));
+        }
         if (Tools::isSubmit('submitSomcpAssistant')) {
             $this->saveAssistant();
         }
@@ -1151,7 +1156,9 @@ class Somcp extends Module
             'somcp_inheritable' => SomcpConfig::inheritableContext(),
             'somcp_inherit' => $this->inheritanceMap(),
             'somcp_consents' => SomcpOAuthServer::consents(),
-            'somcp_logs' => SomcpLogger::recent(),
+            'somcp_logs' => $this->logLines(),
+            'somcp_call' => $this->callPreview((int) Tools::getValue('somcp_call')),
+            'somcp_log_url' => $this->paneUrl('log'),
             'somcp_confirmations' => $this->confirmations,
             'somcp_errors' => $this->pageErrors,
         ]);
@@ -1398,6 +1405,7 @@ class Somcp extends Module
             SomcpConfig::DCR_ENABLED,
             SomcpConfig::LOG_ENABLED,
             SomcpConfig::LOG_SHOP,
+            SomcpConfig::HISTORY_ENABLED,
             SomcpConfig::TOOLS_COMPACT,
         ];
         // The rules that tie two settings together hold before anything is
@@ -1865,6 +1873,166 @@ class Somcp extends Module
         }
 
         return $values;
+    }
+
+    /**
+     * The lines of the log page: the security events and the calls that
+     * changed the shop, in one list, the most recent first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function logLines(): array
+    {
+        $lines = [];
+        foreach (SomcpLogger::recent() as $line) {
+            $lines[] = $line + ['id_call' => 0];
+        }
+        foreach (SomcpHistory::recent() as $call) {
+            $changes = (int) $call['changes'];
+            $undone = (int) $call['undone'] >= $changes;
+            // Undo while the changes are in place, Repeat once they were
+            // undone: undoing the undo puts them back. The line of an undo
+            // has neither, its buttons are on the call it undid.
+            $act = 0;
+            if ((int) $call['undoes'] === 0 && SomcpHistory::undoable($call)) {
+                $act = $undone ? (int) $call['undone_by'] : (int) $call['id_call'];
+            }
+            $lines[] = [
+                'id_call' => (int) $call['id_call'],
+                'date_add' => (string) $call['date_add'],
+                'event' => (string) $call['tool'],
+                'shop_name' => (string) $call['shop_name'],
+                'client_id' => (string) $call['client_id'],
+                'outcome' => (string) $call['outcome'] === SomcpHistory::OUTCOME_ERROR
+                    ? SomcpLogger::OUTCOME_FAILURE
+                    : SomcpLogger::OUTCOME_SUCCESS,
+                'message' => $undone
+                    ? $this->trans('%count% changes, undone', ['%count%' => $changes], 'Modules.Somcp.Admin')
+                    : $this->trans('%count% changes', ['%count%' => $changes], 'Modules.Somcp.Admin'),
+                'preview_url' => $this->paneUrl('log', ['somcp_call' => (int) $call['id_call']]),
+                'undo_url' => $act > 0 ? $this->paneUrl('log', ['somcp_undo' => $act]) : '',
+                'repeats' => $undone,
+            ];
+        }
+        usort($lines, static function (array $a, array $b): int {
+            return strcmp((string) $b['date_add'], (string) $a['date_add']);
+        });
+
+        return $lines;
+    }
+
+    /**
+     * What one call changed, for the preview of the log page.
+     *
+     * @return array<string, mixed>|null null when no call is asked for or it is not of this shop
+     */
+    private function callPreview(int $idCall): ?array
+    {
+        $call = $idCall > 0 ? SomcpHistory::inContext($idCall) : null;
+        if ($call === null) {
+            return null;
+        }
+        $detail = SomcpHistory::detail($call);
+        $changes = [];
+        foreach ($detail['changes'] as $line) {
+            $fields = [];
+            foreach ((array) ($line['fields'] ?? []) as $name => $moved) {
+                $from = $moved['from'] ?? null;
+                $to = $moved['to'] ?? null;
+                if (is_array($from) && is_array($to)) {
+                    // A text in several languages: one line per language
+                    // that moved, under the code of the language.
+                    foreach ($from + $to as $idLang => $unused) {
+                        if (($from[$idLang] ?? null) !== ($to[$idLang] ?? null)) {
+                            $fields[] = [
+                                'name' => (string) $name . ' (' . (Language::getIsoById((int) $idLang) ?: (string) $idLang) . ')',
+                                'from' => self::shownValue($from[$idLang] ?? null),
+                                'to' => self::shownValue($to[$idLang] ?? null),
+                            ];
+                        }
+                    }
+                    continue;
+                }
+                $fields[] = ['name' => (string) $name, 'from' => self::shownValue($from), 'to' => self::shownValue($to)];
+            }
+            foreach ((array) ($line['values'] ?? []) as $name => $value) {
+                $fields[] = ['name' => (string) $name, 'from' => '', 'to' => self::shownValue($value)];
+            }
+            $changes[] = [
+                'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['statement'] ?? ''),
+                'id' => isset($line['object']) ? (string) $line['id'] : (string) json_encode($line['key'] ?? []),
+                'name' => (string) ($line['name'] ?? ''),
+                'action' => (string) $line['action'],
+                'undone' => !empty($line['undone']),
+                'fields' => $fields,
+            ];
+        }
+
+        return [
+            'id_call' => (int) $call['id_call'],
+            'tool' => (string) $call['tool'],
+            'date_add' => (string) $call['date_add'],
+            'changes' => $changes,
+            'reasons' => $detail['cannot_undo_because'],
+            'undo_url' => $detail['can_undo'] && (int) $call['undoes'] === 0
+                ? $this->paneUrl('log', ['somcp_undo' => (int) $call['id_call']])
+                : '',
+        ];
+    }
+
+    /**
+     * A value of the history as one line of text.
+     *
+     * @param mixed $value
+     */
+    private static function shownValue($value): string
+    {
+        if ($value === null) {
+            return '';
+        }
+
+        return Tools::substr(is_scalar($value) ? (string) $value : (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 300);
+    }
+
+    /**
+     * Undoes a call from the log page, through the tool an assistant uses:
+     * the same checks, the same line in the history, the same way back.
+     */
+    private function undoFromLog(int $idCall): void
+    {
+        $call = SomcpHistory::inContext($idCall);
+        $tool = SomcpToolRegistry::getInstance()->get('somcp_undo_call');
+        if ($call === null || $tool === null) {
+            $this->flash($this->trans('This call is no longer in the history.', [], 'Modules.Somcp.Admin'), true);
+            $this->redirectToSelf();
+
+            return;
+        }
+        $idEmployee = (int) $this->context->employee->id;
+        $idShop = (int) $call['id_shop'];
+        $arguments = ['id_call' => $idCall];
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => $idShop,
+            'id_employee' => $idEmployee,
+            'id_lang' => (int) $this->context->employee->id_lang,
+            'id_client' => 0,
+            'scopes' => SomcpScope::toString(SomcpScope::grantableFor($idEmployee, $idShop, true)),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        if (empty($result['isError'])) {
+            $this->flash((int) $call['undoes'] > 0
+                ? $this->trans('The change is in place again.', [], 'Modules.Somcp.Admin')
+                : $this->trans('The call has been undone.', [], 'Modules.Somcp.Admin'));
+            $this->redirectToSelf();
+
+            return;
+        }
+        // Why, as the tool says it, is on the preview of the call.
+        $this->flash($this->trans('This call could not be undone. The preview says why.', [], 'Modules.Somcp.Admin'), true);
+        $this->redirectToSelf(['somcp_call' => $idCall]);
     }
 
     /**

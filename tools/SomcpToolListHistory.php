@@ -103,23 +103,8 @@ class SomcpToolListHistory
                     SomcpTool::notFound('id_call', 'call of the history', $idCall, 'somcp_list_history'),
                 ]);
             }
-            $changes = [];
-            $obstacles = [];
-            foreach (SomcpHistory::changesOf($idCall, $idShop) as $change) {
-                $line = SomcpHistory::described($change);
-                $line['undone'] = $change['undone_at'] !== null;
-                $obstacle = SomcpHistory::obstacle($change);
-                if ($obstacle !== '' && $change['undone_at'] === null) {
-                    $obstacles[] = $obstacle;
-                }
-                $changes[] = $line;
-            }
 
-            return SomcpTool::json(self::line($call) + [
-                'changes' => $changes,
-                'can_undo' => $changes !== [] && $obstacles === [] && self::undoable($call),
-                'cannot_undo_because' => $obstacles,
-            ]);
+            return SomcpTool::json(self::line($call) + SomcpHistory::detail($call));
         }
 
         $calls = [];
@@ -135,17 +120,6 @@ class SomcpToolListHistory
             'everyone' => $everyone,
             'kept_days' => SomcpHistory::KEEP_DAYS,
         ]);
-    }
-
-    /**
-     * Whether a call is of the kind an undo takes: one that ran for real.
-     *
-     * @param array<string, mixed> $call
-     */
-    public static function undoable(array $call): bool
-    {
-        return (int) $call['writes'] === 1
-            && in_array((string) $call['outcome'], [SomcpHistory::OUTCOME_DONE, SomcpHistory::OUTCOME_ERROR], true);
     }
 
     /**

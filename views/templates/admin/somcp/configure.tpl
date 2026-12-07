@@ -1149,6 +1149,60 @@
     </div>
 
     <div class="somcp-pane" id="somcp-pane-log" data-somcp-pane="log" role="tabpanel"{if $somcp_pane !== 'log'} hidden{/if}>
+        {* What one call of a tool changed, opened by Preview in the list below. *}
+        {if $somcp_call}
+        <div class="panel">
+            <div class="panel-heading"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'} - <code>{$somcp_call.tool|escape:'html':'UTF-8'}</code> - {$somcp_call.date_add|escape:'html':'UTF-8'}</div>
+            <table class="table somcp-log">
+                <thead>
+                    <tr>
+                        <th>{l s='Changed' d='Modules.Somcp.Admin'}</th>
+                        <th>{l s='Field' d='Modules.Somcp.Admin'}</th>
+                        <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
+                        <th>{l s='After' d='Modules.Somcp.Admin'}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {foreach from=$somcp_call.changes item=change}
+                    {if $change.fields}
+                        {foreach from=$change.fields item=field name=fields}
+                    <tr>
+                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'}</span>{/if}{/if}</td>
+                        <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
+                        <td>{$field.from|escape:'html':'UTF-8'}</td>
+                        <td>{$field.to|escape:'html':'UTF-8'}</td>
+                    </tr>
+                        {/foreach}
+                    {else}
+                    <tr>
+                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'}</span>{/if}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                    {/if}
+                {/foreach}
+                </tbody>
+            </table>
+            {if $somcp_call.reasons}
+            <div class="alert alert-warning">
+                {l s='This call cannot be undone:' d='Modules.Somcp.Admin'}
+                <ul>
+                {foreach from=$somcp_call.reasons item=reason}
+                    <li>{$reason|escape:'html':'UTF-8'}</li>
+                {/foreach}
+                </ul>
+            </div>
+            {/if}
+            <div class="panel-footer">
+                <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}"><i class="process-icon-back"></i> {l s='Back to the log' d='Modules.Somcp.Admin'}</a>
+                {if $somcp_call.undo_url}
+                <a class="btn btn-default pull-right" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}</a>
+                {/if}
+            </div>
+        </div>
+        {/if}
+
         <div class="panel">
             <div class="panel-heading"><i class="icon-list"></i> {l s='Security log' d='Modules.Somcp.Admin'}</div>
         {if $somcp_logs}
@@ -1160,6 +1214,7 @@
                         {if $somcp_multistore}<th>{l s='Shop' d='Modules.Somcp.Admin'}</th>{/if}
                         <th>{l s='Application' d='Modules.Somcp.Admin'}</th>
                         <th>{l s='Detail' d='Modules.Somcp.Admin'}</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1170,6 +1225,14 @@
                         {if $somcp_multistore}<td>{$line.shop_name|escape:'html':'UTF-8'}</td>{/if}
                         <td>{$line.client_id|escape:'html':'UTF-8'}</td>
                         <td>{$line.message|escape:'html':'UTF-8'}</td>
+                        <td class="text-right somcp-log-actions">
+                        {if $line.id_call}
+                            <a class="btn btn-default btn-xs" href="{$line.preview_url|escape:'html':'UTF-8'}"><i class="icon-eye"></i> {l s='Preview' d='Modules.Somcp.Admin'}</a>
+                            {if $line.undo_url}
+                            <a class="btn btn-default btn-xs" href="{$line.undo_url|escape:'html':'UTF-8'}">{if $line.repeats}<i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}{else}<i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}{/if}</a>
+                            {/if}
+                        {/if}
+                        </td>
                     </tr>
                 {/foreach}
                 </tbody>
@@ -1213,6 +1276,19 @@
                             <label for="SOMCP_LOG_SHOP_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
                             <input form="somcp-settings" type="radio" name="SOMCP_LOG_SHOP" id="SOMCP_LOG_SHOP_off" value="0"{if $somcp_settings.SOMCP_LOG_SHOP !== '1'} checked{/if}>
                             <label for="SOMCP_LOG_SHOP_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Keep the history of changes' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_HISTORY_ENABLED' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_HISTORY_ENABLED" id="SOMCP_HISTORY_ENABLED_on" value="1"{if $somcp_settings.SOMCP_HISTORY_ENABLED === '1'} checked{/if}>
+                            <label for="SOMCP_HISTORY_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_HISTORY_ENABLED" id="SOMCP_HISTORY_ENABLED_off" value="0"{if $somcp_settings.SOMCP_HISTORY_ENABLED !== '1'} checked{/if}>
+                            <label for="SOMCP_HISTORY_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
                             <a class="slide-button btn"></a>
                         </span>
                     </div>

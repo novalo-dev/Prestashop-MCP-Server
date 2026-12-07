@@ -1178,43 +1178,45 @@
                         <th>{l s='After' d='Modules.Somcp.Admin'}</th>
                     </tr>
                 </thead>
-                <tbody>
+                {* One body per change: its lines, then what can be done with
+                   it alone. *}
                 {foreach from=$somcp_call.changes item=change}
-                    {if $change.fields}
-                        {foreach from=$change.fields item=field name=fields}
+                <tbody class="somcp-call-change{if $change.undone} somcp-call-undone{/if}">
+                    {foreach from=$change.fields item=field name=fields}
                     <tr>
-                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>{/if}{/if}</td>
+                        <td>{if $smarty.foreach.fields.first}<code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{/if}</td>
                         <td><code>{$field.name|escape:'html':'UTF-8'}</code></td>
                         <td class="somcp-call-before">{$field.from|escape:'html':'UTF-8'}</td>
                         <td class="somcp-call-after">{$field.to|escape:'html':'UTF-8'}</td>
                     </tr>
-                        {/foreach}
-                    {else}
+                    {foreachelse}
                     <tr>
-                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span>{if $change.undone} <span class="badge">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>{/if}</td>
+                        <td><code>{$change.what|escape:'html':'UTF-8'}</code> {$change.id|escape:'html':'UTF-8'} {$change.name|escape:'html':'UTF-8'} <span class="badge">{$change.action|escape:'html':'UTF-8'}</span></td>
                         <td></td>
                         <td></td>
                         <td></td>
                     </tr>
-                    {/if}
-                {/foreach}
+                    {/foreach}
+                    <tr class="somcp-call-act">
+                        <td colspan="4">
+                        {if $change.undone}
+                            <span class="text-muted">{l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}</span>
+                            {if $change.repeat_url}<a class="btn btn-default btn-xs" href="{$change.repeat_url|escape:'html':'UTF-8'}"><i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}</a>{/if}
+                        {elseif $change.undo_url}
+                            <a class="btn btn-default btn-xs" href="{$change.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo this change' d='Modules.Somcp.Admin'}</a>
+                        {elseif $change.reason}
+                            <span class="text-muted">{l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}</span>
+                        {/if}
+                        </td>
+                    </tr>
                 </tbody>
-            </table>
-            {if $somcp_call.reasons}
-            <div class="alert alert-warning">
-                {l s='This call cannot be undone:' d='Modules.Somcp.Admin'}
-                <ul>
-                {foreach from=$somcp_call.reasons item=reason}
-                    <li>{$reason|escape:'html':'UTF-8'}</li>
                 {/foreach}
-                </ul>
-            </div>
-            {/if}
+            </table>
                 </div>
                 <div class="modal-footer">
                     <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
                     {if $somcp_call.undo_url}
-                    <a class="btn btn-primary" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo' d='Modules.Somcp.Admin'}</a>
+                    <a class="btn btn-primary" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}"><i class="icon-undo"></i> {l s='Undo everything' d='Modules.Somcp.Admin'}</a>
                     {elseif $somcp_call.repeat_url}
                     <a class="btn btn-primary" href="{$somcp_call.repeat_url|escape:'html':'UTF-8'}"><i class="icon-repeat"></i> {l s='Repeat' d='Modules.Somcp.Admin'}</a>
                     {/if}

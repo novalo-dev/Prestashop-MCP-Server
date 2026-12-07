@@ -15,10 +15,12 @@ an assistant, or wants one of those changes taken back.
 2. Call `somcp_list_history` again with its `id_call` and read the changes
    back to the merchant in their own words: which product, page or customer,
    which field, from what to what.
-3. Check `can_undo`. When it is false, say why with `cannot_undo_because`, and
-   stop there: a call is undone whole or not at all.
+3. Check `can_undo`. When it is false for the call, say why with
+   `cannot_undo_because`: each change has its own `can_undo`, and the ones
+   that can be undone are undone on their own with `id_changes`.
 4. Say what the undo will put back, and once the merchant agrees, call
-   `somcp_undo_call`.
+   `somcp_undo_call`: with `id_changes` when the merchant wants only some of
+   the changes taken back, without it for the whole call.
 5. The undo is a call of the history too: `somcp_undo_call` on it puts the
    change in place again.
 

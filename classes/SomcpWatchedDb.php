@@ -69,7 +69,15 @@ class SomcpWatchedDb extends DbPDO
      */
     public function query($sql)
     {
-        if ($this->reading || !SomcpHistory::watching()) {
+        if ($this->reading) {
+            return parent::query($sql);
+        }
+        if (!SomcpHistory::watching()) {
+            // The identifier kept for the last watched write is no longer the
+            // last one MySQL gave: the journal's own line, written once the
+            // watching ended, read it back as its number.
+            $this->writtenId = null;
+
             return parent::query($sql);
         }
         $text = $sql instanceof DbQuery ? $sql->build() : (string) $sql;

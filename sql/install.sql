@@ -403,7 +403,9 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
 -- `state_before` is the object before the call (absent for
 -- an addition), `state_after` what the call left, which an undo compares the
 -- shop with: a value changed since is never overwritten. Passwords, keys and
--- tokens are never copied. Rows go with their call, and with the customer
+-- tokens are never copied. A change is undone on its own: `undone_by` is the
+-- call that undid it, which is undone in its turn to put it back. Rows go
+-- with their call, and with the customer
 -- they describe when that customer is deleted.
 CREATE TABLE IF NOT EXISTS `PREFIX_somcp_change` (
     `id_change`    INT(11)      NOT NULL AUTO_INCREMENT,
@@ -416,6 +418,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_change` (
     `state_before` MEDIUMTEXT,
     `state_after`  MEDIUMTEXT,
     `undone_at`    DATETIME     DEFAULT NULL,
+    `undone_by`    INT(11)      NOT NULL DEFAULT 0 COMMENT 'the call that undid this change',
     `date_add`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_change`),
     KEY `idx_call` (`id_call`),

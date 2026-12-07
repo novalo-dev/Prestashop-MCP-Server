@@ -730,18 +730,10 @@ T = {
  "Annulé",
  "Deshecho",
  "Rückgängig gemacht"),
-"This call cannot be undone:": (
- "Cet appel ne peut pas être annulé :",
- "Esta llamada no se puede deshacer:",
- "Dieser Aufruf kann nicht rückgängig gemacht werden:"),
 "Repeat": (
  "Refaire",
  "Repetir",
  "Wiederholen"),
-"Undo": (
- "Annuler",
- "Deshacer",
- "Rückgängig"),
 "Keep the history of changes": (
  "Tenir l'historique des modifications",
  "Mantener el historial de cambios",
@@ -786,6 +778,22 @@ T = {
  "Annule l'appel",
  "Deshace la llamada",
  "Macht rückgängig"),
+"The change has been undone.": (
+ "La modification a été annulée.",
+ "El cambio se ha deshecho.",
+ "Die Änderung wurde rückgängig gemacht."),
+"Undo this change": (
+ "Annuler cette modification",
+ "Deshacer este cambio",
+ "Diese Änderung rückgängig machen"),
+"Undo everything": (
+ "Tout annuler",
+ "Deshacer todo",
+ "Alles rückgängig machen"),
+"Cannot be undone:": (
+ "Ne peut pas être annulée :",
+ "No se puede deshacer:",
+ "Kann nicht rückgängig gemacht werden:"),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",

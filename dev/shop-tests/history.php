@@ -28,8 +28,11 @@ declare(strict_types=1);
  *    counted: the objects PrestaShop saved and the rows written beside them.
  * 2. Undo. Inside a transaction of this script that is rolled back, the call
  *    is undone and each object and each row is read again: what the call
- *    moved must be back to what it was. A call that added an object is only
- *    checked as undoable, since deleting what it added could remove a file.
+ *    moved must be back to what it was. A call of several changes is first
+ *    undone one change alone: each of the others must then be as the call
+ *    left it or taken back with it, never in between.
+ *    A call that added an object is only checked as undoable, since deleting
+ *    what it added could remove a file.
  *
  * The scenarios themselves are judged by run.php. The report says, tool by
  * tool, what the history sees and what an undo puts back or refuses, and why.
@@ -152,6 +155,7 @@ foreach (array_keys($shipped) as $name) {
     $line = [
         'calls' => 0, 'seen' => 0, 'unseen' => 0, 'changes' => 0, 'classes' => [],
         'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => [], 'undo_wrong' => 0,
+        'undo_one' => 0,
     ];
 
     foreach (is_array($scenario['calls'] ?? null) ? $scenario['calls'] : [] as $i => $call) {
@@ -205,6 +209,35 @@ foreach (array_keys($shipped) as $name) {
             ++$line['undo_checked'];
             continue;
         }
+        // One change alone: it goes back, and the others stay as the call
+        // left them.
+        if (count($changes) > 1) {
+            $db->execute('START TRANSACTION');
+            try {
+                $one = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall, 'id_changes' => [(int) $changes[0]['id_change']]], $contextFor($undoTool, [], $tool));
+                if ($outcomeOf($one) === 'ok') {
+                    $forget();
+                    // What was not asked for is either as the call left it
+                    // or back to what it was before: never in between.
+                    $after = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
+                    $moved = [];
+                    foreach (array_slice($after, 1) as $other) {
+                        if ($other['undone_at'] === null && !SomcpHistory::inPlace($other)) {
+                            $moved[] = $other['class'] . ' ' . $other['id'];
+                        }
+                    }
+                    if ($moved === []) {
+                        ++$line['undo_one'];
+                    } else {
+                        $failures[] = "$label: one change undone left others neither in place nor undone - " . implode(', ', array_slice($moved, 0, 3));
+                    }
+                }
+            } catch (Throwable $e) {
+                $failures[] = "$label: the undo of one change threw " . get_class($e) . ' - ' . $e->getMessage();
+            }
+            $db->execute('ROLLBACK');
+            $forget();
+        }
         $db->execute('START TRANSACTION');
         try {
             $undone = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall], $contextFor($undoTool, [], $tool));
@@ -250,12 +283,13 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
-$total = ['tools' => count($report), 'history_sees' => 0, 'nothing_seen' => 0, 'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => 0];
+$total = ['tools' => count($report), 'history_sees' => 0, 'nothing_seen' => 0, 'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => 0, 'undo_one_alone' => 0];
 foreach ($report as $name => $line) {
     $total['history_sees'] += (int) ($line['seen'] > 0);
     $total['nothing_seen'] += (int) ($line['seen'] === 0);
     $total['undo_verified'] += (int) ($line['undo_verified'] > 0);
     $total['undo_checked'] += (int) ($line['undo_checked'] > 0);
+    $total['undo_one_alone'] += (int) ($line['undo_one'] > 0);
     $total['undo_refused'] += (int) ($line['undo_refused'] !== [] && $line['undo_verified'] === 0 && $line['undo_checked'] === 0);
 }
 foreach ($total as $what => $count) {

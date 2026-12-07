@@ -922,20 +922,10 @@
       <source>Undone</source>
       <target>Annulé</target>
     </trans-unit>
-    <!-- This call cannot be undone: -->
-    <trans-unit id="75612a422d191b54e747b9a23c4e7cb6" resname="This call cannot be undone:">
-      <source>This call cannot be undone:</source>
-      <target>Cet appel ne peut pas être annulé :</target>
-    </trans-unit>
     <!-- Repeat -->
     <trans-unit id="7020426cfb0a204051be4b3053d2acc8" resname="Repeat">
       <source>Repeat</source>
       <target>Refaire</target>
-    </trans-unit>
-    <!-- Undo -->
-    <trans-unit id="1cdc076b28f70afac5fcedadf99fa119" resname="Undo">
-      <source>Undo</source>
-      <target>Annuler</target>
     </trans-unit>
     <!-- Keep the history of changes -->
     <trans-unit id="00a5d853886c0c04fd921ec22b93d480" resname="Keep the history of changes">
@@ -991,6 +981,26 @@
     <trans-unit id="668f827ffabc189a6b431f3eca05f7cb" resname="Undoes">
       <source>Undoes</source>
       <target>Annule l'appel</target>
+    </trans-unit>
+    <!-- The change has been undone. -->
+    <trans-unit id="14ff6f87ea12d0f728a394d7169df3ae" resname="The change has been undone.">
+      <source>The change has been undone.</source>
+      <target>La modification a été annulée.</target>
+    </trans-unit>
+    <!-- Undo this change -->
+    <trans-unit id="c4484bcbd3c60986a9ac78d5b7db99a9" resname="Undo this change">
+      <source>Undo this change</source>
+      <target>Annuler cette modification</target>
+    </trans-unit>
+    <!-- Undo everything -->
+    <trans-unit id="07668888a6de27deb77b8f2a1c1cf01c" resname="Undo everything">
+      <source>Undo everything</source>
+      <target>Tout annuler</target>
+    </trans-unit>
+    <!-- Cannot be undone: -->
+    <trans-unit id="511e94c3cd05ea411fa07f3598bff7bc" resname="Cannot be undone:">
+      <source>Cannot be undone:</source>
+      <target>Ne peut pas être annulée :</target>
     </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">

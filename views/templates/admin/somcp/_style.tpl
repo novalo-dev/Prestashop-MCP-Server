@@ -401,6 +401,21 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     word-break: break-word;
 }
 
+.somcp .somcp-call-changes code {
+    white-space: nowrap;
+}
+
+.somcp .somcp-call-changes .somcp-call-act td {
+    padding-top: 0;
+    border-top: 0;
+    text-align: right;
+}
+
+.somcp .somcp-call-changes .somcp-call-undone .somcp-call-after {
+    font-weight: 400;
+    text-decoration: line-through;
+}
+
 .somcp .somcp-call-changes .somcp-call-before {
     color: #6c868e;
 }

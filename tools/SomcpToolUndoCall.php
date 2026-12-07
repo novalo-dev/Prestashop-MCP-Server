@@ -31,18 +31,25 @@ class SomcpToolUndoCall
         return new SomcpTool(
             'somcp_undo_call',
             Somcp::t('Undo a call'),
-            'Undoes one call of somcp_list_history: an updated object gets its values back, an added one is '
-                . 'deleted, a deleted brand, supplier, content page, address, tag, alias, contact or tax is created '
-                . 'again under its identifier. Whole or not at all: refused, with the reasons, when a value changed '
-                . 'since, an object is gone, the call touched an order, a payment or a message, or deleted more '
-                . 'than was kept (a product, a customer...). Pictures and files are not put back. Takes the '
-                . 'rights of the tool that made the call; an employee undoes their own calls.',
+            'Undoes one call of somcp_list_history, or with id_changes only some of its changes: an updated '
+                . 'object or row gets its values back, an added one is deleted, a deleted brand, supplier, content '
+                . 'page, address, tag, alias, contact or tax is created again under its identifier. What is asked is '
+                . 'undone whole or not at all: refused, with the reasons, when a value changed since, an object is '
+                . 'gone, or the change is an order, a payment, a message or a deletion of more than was kept. '
+                . 'Pictures and files are not put back. Takes the rights of the tool that made the call. Undoing '
+                . 'the undo puts them back.',
             [
                 'type' => 'object',
                 'properties' => [
                     'id_call' => [
                         'type' => 'integer',
                         'description' => 'The call to undo, an id_call of somcp_list_history.',
+                    ],
+                    'id_changes' => [
+                        'type' => 'array',
+                        'items' => ['type' => 'integer'],
+                        'description' => 'Only these changes of the call: the id_change values somcp_list_history gives '
+                            . 'with id_call, each with can_undo. Left out, every change of the call not undone yet.',
                     ],
                 ],
                 'required' => ['id_call'],
@@ -67,7 +74,23 @@ class SomcpToolUndoCall
         $idShop = (int) ($context['id_shop'] ?? Somcp::currentShopId());
         $idEmployee = (int) ($context['id_employee'] ?? 0);
 
-        $errors = SomcpTool::unknownFields($arguments, ['id_call']);
+        $errors = SomcpTool::unknownFields($arguments, ['id_call', 'id_changes']);
+        $asked = null;
+        if (array_key_exists('id_changes', $arguments)) {
+            $asked = [];
+            $list = $arguments['id_changes'];
+            if (!is_array($list) || $list === [] || array_values($list) !== $list) {
+                $errors[] = 'id_changes: a list of id_change values, or left out for the whole call';
+            } else {
+                foreach ($list as $one) {
+                    if (!is_int($one) || $one <= 0) {
+                        $errors[] = 'id_changes: each one a whole number above 0';
+                        break;
+                    }
+                    $asked[] = $one;
+                }
+            }
+        }
         $idCall = SomcpTool::id($arguments, 'id_call');
         if ($idCall <= 0) {
             $errors[] = array_key_exists('id_call', $arguments) ? SomcpTool::notAnIdentifier('id_call') : 'id_call: required';
@@ -98,12 +121,23 @@ class SomcpToolUndoCall
             ]);
         }
 
-        $changes = array_values(array_filter(
-            SomcpHistory::changesOf($idCall, $idShop),
-            static function (array $change): bool {
-                return $change['undone_at'] === null;
+        $all = SomcpHistory::changesOf($idCall, $idShop);
+        if ($asked !== null) {
+            $known = array_column($all, 'undone_at', 'id_change');
+            foreach ($asked as $one) {
+                if (!array_key_exists($one, $known)) {
+                    $errors[] = 'id_changes: ' . $one . ' is not a change of call ' . $idCall . ' - read them with somcp_list_history';
+                } elseif ($known[$one] !== null) {
+                    $errors[] = 'id_changes: ' . $one . ' is already undone';
+                }
             }
-        ));
+            if ($errors !== []) {
+                return SomcpTool::refused('undone', $errors);
+            }
+        }
+        $changes = array_values(array_filter($all, static function (array $change) use ($asked): bool {
+            return $change['undone_at'] === null && ($asked === null || in_array((int) $change['id_change'], $asked, true));
+        }));
         if ($changes === []) {
             return SomcpTool::refused('undone', ['id_call: nothing of this call is left to undo']);
         }
@@ -123,6 +157,13 @@ class SomcpToolUndoCall
         if ($obstacles !== []) {
             return SomcpTool::refused('undone', $obstacles);
         }
+
+        // The other changes of the call that are as it left them: after the
+        // undo, the ones that no longer are were moved by it.
+        $asked = array_map('intval', array_column($changes, 'id_change'));
+        $others = array_values(array_filter($all, static function (array $change) use ($asked): bool {
+            return $change['undone_at'] === null && !in_array((int) $change['id_change'], $asked, true) && SomcpHistory::inPlace($change);
+        }));
 
         // The last change first: an object a call added after another one
         // goes before the one it hangs under.
@@ -159,10 +200,13 @@ class SomcpToolUndoCall
             );
         }
 
-        SomcpHistory::undoing($idCall);
+        $done = $asked;
+        // What could not stay once those were undone goes back with them.
+        $along = SomcpHistory::takeAlong($others);
+        SomcpHistory::undoing($idCall, array_merge($done, $along));
         if ((int) ($call['undoes'] ?? 0) > 0) {
-            // An undo undone: what it had put back is changed again.
-            SomcpHistory::restored((int) $call['undoes']);
+            // An undo undone: what it had taken back is in place again.
+            SomcpHistory::restored($idCall);
         }
 
         return SomcpTool::json([
@@ -171,6 +215,12 @@ class SomcpToolUndoCall
             'tool' => (string) $call['tool'],
             'changes' => $undone,
             'count' => count($undone),
+            // Changes of the call that were not asked for and could not stay
+            // without the ones undone: taken back with them.
+            'along' => $along,
+            'left' => count($all) - count(array_filter($all, static function (array $change): bool {
+                return $change['undone_at'] !== null;
+            })) - count($done) - count($along),
         ]);
     }
 }

@@ -64,7 +64,7 @@ class SomcpHistory
 
     /** @var string Raised by setReady(): what a shop updated in place still lacks is added once. */
     private const READY = 'SOMCP_HISTORY_READY';
-    private const READY_VALUE = '2';
+    private const READY_VALUE = '3';
     private const PURGED_AT = 'SOMCP_HISTORY_PURGED_AT';
 
     /**
@@ -121,6 +121,7 @@ class SomcpHistory
             'started' => microtime(true),
             'changes' => [],
             'undoes' => 0,
+            'undid' => [],
         ];
         if (!$writes) {
             return;
@@ -227,6 +228,14 @@ class SomcpHistory
             'undoes' => (int) $open['undoes'],
         ]);
         $idCall = (int) $db->Insert_ID();
+        if ($open['undid'] !== [] && $idCall > 0) {
+            // The changes this call undid carry its number: undoing it puts
+            // those back, and no other change of the call they belong to.
+            $db->execute(
+                'UPDATE `' . _DB_PREFIX_ . 'somcp_change` SET `undone_by` = ' . $idCall
+                . ' WHERE `id_change` IN (' . implode(',', array_map('intval', $open['undid'])) . ')'
+            );
+        }
 
         foreach (array_values($open['changes']) as $change) {
             $db->insert('somcp_change', [
@@ -601,6 +610,7 @@ class SomcpHistory
                 'before' => $row['state_before'] === null ? null : json_decode((string) $row['state_before'], true),
                 'after' => $row['state_after'] === null ? null : json_decode((string) $row['state_after'], true),
                 'undone_at' => $row['undone_at'],
+                'undone_by' => (int) ($row['undone_by'] ?? 0),
             ];
         }
 
@@ -621,36 +631,110 @@ class SomcpHistory
     }
 
     /**
-     * The call that is running undoes another: kept on its line, so that the
-     * call it undid can be put in place again by undoing this one.
+     * The call that is running undid changes of another: kept on its line
+     * and on each of those changes, so that undoing this call puts back
+     * exactly what it undid.
+     *
+     * @param int[] $idChanges the changes it undid
      */
-    public static function undoing(int $idCall): void
+    public static function undoing(int $idCall, array $idChanges): void
     {
         if (self::$open !== null) {
             self::$open['undoes'] = $idCall;
+            self::$open['undid'] = array_values(array_unique(array_merge(self::$open['undid'], array_map('intval', $idChanges))));
         }
     }
 
     /**
-     * The undo that took a call back, or 0: what is undone in its turn to
-     * put the changes of the call in place again.
+     * The undo that took changes of a call back, the latest when several
+     * did, or 0: what is undone in its turn to put them in place again.
      */
     public static function undoneBy(int $idCall): int
     {
         return (int) Db::getInstance()->getValue(
-            'SELECT MAX(`id_call`) FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `undoes` = ' . $idCall . ' AND `outcome` = "' . pSQL(self::OUTCOME_DONE) . '"'
+            'SELECT MAX(`undone_by`) FROM `' . _DB_PREFIX_ . 'somcp_change`
+             WHERE `id_call` = ' . $idCall . ' AND `undone_at` IS NOT NULL'
         );
     }
 
     /**
-     * The undo of a call was itself undone: its changes are in place again,
-     * and can be undone again.
+     * An undo was itself undone: the changes it had taken back are in place
+     * again, and can be undone again.
      */
-    public static function restored(int $idCall): void
+    public static function restored(int $idUndo): void
     {
         Db::getInstance()->execute(
-            'UPDATE `' . _DB_PREFIX_ . 'somcp_change` SET `undone_at` = NULL WHERE `id_call` = ' . $idCall
+            'UPDATE `' . _DB_PREFIX_ . 'somcp_change` SET `undone_at` = NULL, `undone_by` = 0 WHERE `undone_by` = ' . $idUndo
         );
+    }
+
+    /**
+     * Whether a change is still as its call left it: the object or the row
+     * is there, with the values the call gave to what it moved.
+     *
+     * @param array<string, mixed> $change
+     */
+    public static function inPlace(array $change): bool
+    {
+        $row = SomcpRows::is((string) $change['class']);
+        $now = $row ? SomcpRows::current($change) : self::stateOf((string) $change['class'], (int) $change['id']);
+        if ($change['action'] === self::DELETED) {
+            return $now === null;
+        }
+        if ($now === null || !is_array($change['after'])) {
+            return false;
+        }
+        $fields = $change['action'] === self::ADDED
+            ? array_keys($change['after'])
+            : self::moved((array) $change['before'], $change['after']);
+        foreach ($fields as $field) {
+            if (!in_array($field, self::DERIVED, true) && ($now[$field] ?? null) !== ($change['after'][$field] ?? null)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Takes back the changes of a call that could not stay once others of
+     * the same call were undone.
+     *
+     * A change does not always stand alone: PrestaShop removes the rows of
+     * an object it deletes, works a product's stock out again from its
+     * combinations, and a module rewrites its own rows when the object they
+     * describe is saved. A change that was in place before the undo and no
+     * longer is afterwards was moved by it: left as it is, it would be
+     * neither what the call wrote nor what was there before, and could not
+     * be undone later. It goes back with the others.
+     *
+     * @param array<int, array<string, mixed>> $moved the changes that were in place before the undo
+     *
+     * @return int[] the identifiers of those taken back
+     */
+    public static function takeAlong(array $moved): array
+    {
+        $along = [];
+        foreach ($moved as $change) {
+            if (self::inPlace($change)) {
+                continue;
+            }
+            try {
+                $row = SomcpRows::is((string) $change['class']);
+                $gone = ($row ? SomcpRows::current($change) : self::stateOf((string) $change['class'], (int) $change['id'])) === null;
+                if ($change['action'] === self::ADDED && $gone) {
+                    // Removed with what it hung on: nothing is left to undo.
+                    Db::getInstance()->update('somcp_change', ['undone_at' => date('Y-m-d H:i:s')], '`id_change` = ' . (int) $change['id_change']);
+                    $along[] = (int) $change['id_change'];
+                } elseif (self::undo($change)) {
+                    $along[] = (int) $change['id_change'];
+                }
+            } catch (Throwable $e) {
+                // Left as it is: its own line says it can no longer be undone.
+            }
+        }
+
+        return $along;
     }
 
     /**
@@ -714,12 +798,21 @@ class SomcpHistory
     {
         $changes = [];
         $obstacles = [];
+        $kind = self::undoable($call);
         foreach (self::changesOf((int) $call['id_call'], (int) $call['id_shop']) as $change) {
-            $line = self::described($change);
+            // Each change says for itself whether it can be undone: one of
+            // them is undone without the others.
+            $line = ['id_change' => (int) $change['id_change']] + self::described($change);
             $line['undone'] = $change['undone_at'] !== null;
-            $obstacle = self::obstacle($change);
-            if ($obstacle !== '' && $change['undone_at'] === null) {
-                $obstacles[] = $obstacle;
+            if ($line['undone']) {
+                $line['undone_by'] = (int) $change['undone_by'];
+            } else {
+                $obstacle = self::obstacle($change);
+                $line['can_undo'] = $kind && $obstacle === '';
+                if ($obstacle !== '') {
+                    $line['cannot_undo_because'] = $obstacle;
+                    $obstacles[] = $obstacle;
+                }
             }
             $changes[] = $line;
         }
@@ -729,7 +822,7 @@ class SomcpHistory
 
         return [
             'changes' => $changes,
-            'can_undo' => $left !== [] && $obstacles === [] && self::undoable($call),
+            'can_undo' => $left !== [] && $obstacles === [] && $kind,
             'cannot_undo_because' => $obstacles,
         ];
     }

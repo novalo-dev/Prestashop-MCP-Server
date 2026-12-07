@@ -874,7 +874,7 @@ class Somcp extends Module
         // Undo and Repeat of the log are links: the address carries the
         // token of the page, as every action of a PrestaShop list does.
         if ((int) Tools::getValue('somcp_undo') > 0) {
-            $this->undoFromLog((int) Tools::getValue('somcp_undo'));
+            $this->undoFromLog((int) Tools::getValue('somcp_undo'), (int) Tools::getValue('somcp_change'));
         }
         if (Tools::isSubmit('submitSomcpAssistant')) {
             $this->saveAssistant();
@@ -1967,11 +1967,20 @@ class Somcp extends Module
             }
             $changes[] = [
                 'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['statement'] ?? ''),
-                'id' => isset($line['object']) ? (string) $line['id'] : (string) json_encode($line['key'] ?? []),
+                'id' => isset($line['object']) ? (string) $line['id'] : self::shownKey((array) ($line['key'] ?? [])),
                 'name' => (string) ($line['name'] ?? ''),
                 'action' => (string) $line['action'],
                 'undone' => !empty($line['undone']),
                 'undone_at' => (string) ($kept[$i]['undone_at'] ?? ''),
+                // One change is undone without the others, and put back by
+                // undoing the call that took it back.
+                'undo_url' => !empty($line['can_undo']) && (int) $call['undoes'] === 0
+                    ? $this->paneUrl('log', ['somcp_undo' => (int) $call['id_call'], 'somcp_change' => (int) $line['id_change']])
+                    : '',
+                'repeat_url' => !empty($line['undone']) && (int) ($line['undone_by'] ?? 0) > 0
+                    ? $this->paneUrl('log', ['somcp_undo' => (int) $line['undone_by']])
+                    : '',
+                'reason' => (string) ($line['cannot_undo_because'] ?? ''),
                 'fields' => $fields,
             ];
         }
@@ -2039,6 +2048,21 @@ class Somcp extends Module
     }
 
     /**
+     * The key of a row as a merchant reads it: its columns and their values.
+     *
+     * @param array<string, mixed> $key
+     */
+    private static function shownKey(array $key): string
+    {
+        $parts = [];
+        foreach ($key as $column => $value) {
+            $parts[] = $column . ' ' . ($value === null ? 'NULL' : (string) $value);
+        }
+
+        return implode(', ', $parts);
+    }
+
+    /**
      * A value of the history as one line of text.
      *
      * @param mixed $value
@@ -2056,7 +2080,7 @@ class Somcp extends Module
      * Undoes a call from the log page, through the tool an assistant uses:
      * the same checks, the same line in the history, the same way back.
      */
-    private function undoFromLog(int $idCall): void
+    private function undoFromLog(int $idCall, int $idChange = 0): void
     {
         $call = SomcpHistory::inContext($idCall);
         $tool = SomcpToolRegistry::getInstance()->get('somcp_undo_call');
@@ -2068,7 +2092,7 @@ class Somcp extends Module
         }
         $idEmployee = (int) $this->context->employee->id;
         $idShop = (int) $call['id_shop'];
-        $arguments = ['id_call' => $idCall];
+        $arguments = ['id_call' => $idCall] + ($idChange > 0 ? ['id_changes' => [$idChange]] : []);
         $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => $idShop,
             'id_employee' => $idEmployee,
@@ -2083,8 +2107,11 @@ class Somcp extends Module
         if (empty($result['isError'])) {
             $this->flash((int) $call['undoes'] > 0
                 ? $this->trans('The change is in place again.', [], 'Modules.Somcp.Admin')
-                : $this->trans('The call has been undone.', [], 'Modules.Somcp.Admin'));
-            $this->redirectToSelf();
+                : ($idChange > 0
+                    ? $this->trans('The change has been undone.', [], 'Modules.Somcp.Admin')
+                    : $this->trans('The call has been undone.', [], 'Modules.Somcp.Admin')));
+            // Back on the call: what is left of it to undo is there.
+            $this->redirectToSelf((int) $call['undoes'] > 0 ? ['somcp_call' => (int) $call['undoes']] : ['somcp_call' => $idCall]);
 
             return;
         }

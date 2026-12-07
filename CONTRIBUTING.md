@@ -277,9 +277,20 @@ in the pull request before adding any `nosemgrep` or `@psalm-suppress`.
 
 The shop test also checks permissions: every tool is refused to an employee
 whose profile has no right, to an account that does not exist and to a token
-without its scope. Only `somcp_ping`, which reads no shop data, and
-`somcp_upload_file` and `somcp_download_file`, which check the rights of what
-they reach in their handler, may skip `SomcpTool::acts()`.
+without its scope. Only five tools may skip `SomcpTool::acts()`:
+`somcp_ping`, which reads no shop data, `somcp_upload_file` and
+`somcp_download_file`, which check the rights of what they reach in their
+handler, and `somcp_list_history` and `somcp_undo_call`, which show an account
+its own calls and undo one with the rights of the tool that made it.
+
+On the three releases that are attacked, the workflow then plays the
+scenarios twice more with `dev/shop-tests/history.php`, on the database as the
+install left it. Each tool that changes the shop is called, its line read in
+the journal with the changes the history kept, and undone: one change alone,
+then the whole call. The second pass adds `--batch` and sends each call
+through `somcp_run_write_batch`, the runner of compact mode, which must leave
+the same line and come back the same way. A new tool needs nothing more than
+its scenario to be covered by both.
 
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version
 that release accepts, runs PHPStan against that release on that PHP, and

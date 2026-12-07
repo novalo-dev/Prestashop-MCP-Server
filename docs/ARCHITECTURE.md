@@ -587,7 +587,9 @@ changes** is off.
   assistant and for the merchant.
 - **The test.** `dev/shop-tests/history.php` plays every scenario, each call
   in a process of its own, checks its line and undoes it inside a transaction
-  that is rolled back, one change alone then the whole call.
+  that is rolled back, one change alone then the whole call. With `--batch`
+  each call goes through `somcp_run_write_batch` as a list of one item. The
+  Integration workflow runs both on the three releases it attacks.
 
 ---
 

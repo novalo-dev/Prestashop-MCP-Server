@@ -427,7 +427,8 @@ log page, whose Undo and Repeat run `somcp_undo_call` as an assistant would:
 an undo keeps the call it undid (`undoes`), so undoing the undo puts the
 change in place again. `dev/shop-tests/history.php
 <shop>` runs every scenario, checks its line in the journal and undoes it, and
-fails on an undo that did not put the values back.
+fails on an undo that did not put the values back; with `--batch` it sends
+each call through `somcp_run_write_batch`. The CI runs both.
 
 ---
 

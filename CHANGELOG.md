@@ -26,6 +26,7 @@ are:
 
 ### Changed
 
+- **A tool of another module that says it reaches outside the shop is announced so to the assistant.** It used to be announced as working inside the shop only, whatever the module said. A module marks such a tool with `openWorldHint: true`, in the `annotations` of the hook or in `#[PsMcpToolAnnotations]`; only `true` is read, and a tool that changes data still has the assistant ask you first.
 - **When the module also writes to PrestaShop's logs, a line about an order, a customer or a product names it in the Object type and Object ID columns.** On Advanced Parameters > Logs, the lines of one order can now be found by its number: a status changed, a note, a payment, a product added or removed, an invoice generated, a refund. The same goes for a customer created or changed, and for a product created, changed, put online or offline, deleted or whose stock was set. A number only: the line still carries nothing a merchant or a customer typed.
 - **An invoice, a shipment, a discount or a status line that is not part of the order is refused with the same message in every order tool**, naming its number and where to find the right one.
 - **The built-in assistant runs on Neuron AI 4.1.31.** Nothing changes in how you use it.

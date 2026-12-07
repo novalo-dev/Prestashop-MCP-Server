@@ -368,12 +368,13 @@ class SomcpPsMcpTools
 
         $annotations = $arguments['annotations'] ?? null;
         $readOnly = is_object($annotations) ? ($annotations->readOnlyHint ?? null) : null;
+        $openWorld = is_object($annotations) ? ($annotations->openWorldHint ?? null) : null;
 
         // The attribute has no place for a scope or a right; its meta does,
         // read under keys of this server's own and handed on as the hook
         // writes them, so SomcpContract applies one rule to both: scopes cited
         // by name or declared as name to label, the right as [action, page],
-        // the read-only mark as the hook gives it.
+        // the read-only and open-world marks as the hook gives them.
         $meta = self::meta($arguments);
         $translate = self::translator($module, $meta, $method);
 
@@ -398,7 +399,10 @@ class SomcpPsMcpTools
             // hook tool's description is.
             'description' => $description,
             'scopes' => self::scopes($meta[self::META_SCOPES] ?? [], $translate),
-            'annotations' => ['readOnlyHint' => is_bool($readOnly) ? $readOnly : null],
+            'annotations' => [
+                'readOnlyHint' => is_bool($readOnly) ? $readOnly : null,
+                'openWorldHint' => is_bool($openWorld) ? $openWorld : null,
+            ],
             'input' => self::input($method),
             'handler' => static function (array $input, array $given = []) use ($method, $on, $context): array {
                 return self::call($method, $on, $input, $given, $context);

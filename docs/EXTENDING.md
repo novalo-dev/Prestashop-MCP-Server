@@ -58,10 +58,14 @@ on. Both prefixes are read, and `mcp/` wins when a module gives the two: a
 module written for the older name keeps its rights and its scopes without a
 change. Write `mcp/` in new code.
 
-The attribute's `readOnlyHint` plays the part of a hook tool's `annotations`.
+The attribute's `readOnlyHint` and `openWorldHint` play the part of a hook
+tool's `annotations`.
 Every rule of the [table](#anatomy-of-a-tool) applies: without a right, the
 Modules page, so an employee allowed to change modules could run a tool that
-changes orders. Name the page, and mark your reads.
+changes orders. Name the page, and mark your reads. A tool that reaches a
+service outside the shop says so with `openWorldHint: true`: only `true` is
+read, it makes the assistant more careful, and the other hints still follow
+the right the tool asks for.
 
 ```php
 #[PsMcpTool(
@@ -305,7 +309,7 @@ own to be told apart.
 | `input` | no | JSON Schema of the arguments. Root `type: object`. | An object with no properties. |
 | `scopes` | no | Names cited (`customers.read`, or `mcp.mymodule.customers.read`), or declared on the spot as name to label. A name cited must be declared somewhere. | `mcp.declared.read` when the permission is `view`, `mcp.declared.write` otherwise. |
 | `permission` | no | `[action, tab]`, see below. | The Modules page: `view` when `annotations` mark the tool read-only, `edit` otherwise. |
-| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. | The action of `permission` decides. |
+| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. `'openWorldHint' => true` when the tool reaches a service outside the shop (a marketplace, a carrier, a payment provider): only `true` is read, the other hints follow `permission`. | The action of `permission` decides, and the tool is announced as working inside the shop. |
 | `accepts_files` | no | `true` if the tool may ask the merchant for files. | Required for file deposits, see below. |
 
 A tool that breaks one of these rules is refused on its own and the reason goes

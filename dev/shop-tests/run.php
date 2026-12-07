@@ -518,6 +518,10 @@ $attrFiles = [
         . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
     'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.', meta: ['somcp/permission' => ['edit', 'AdminOrders'], 'mcp/permission' => ['view', 'AdminCustomers']])]\n"
         . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
+    'src/HintTools.php' => $attrTool('HintTools', "    #[PsMcpTool(name: 'open_tool', description: 'Reaches a service outside the shop.', annotations: new \\PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations(readOnlyHint: true, openWorldHint: true), meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
+        . "    public function open(): string\n    {\n        return 'open';\n    }\n\n"
+        . "    #[PsMcpTool(name: 'closed_tool', description: 'Stays inside the shop.', annotations: new \\PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations(readOnlyHint: true, openWorldHint: false), meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
+        . "    public function closed(): string\n    {\n        return 'closed';\n    }\n"),
     'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
         . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
 ];
@@ -561,7 +565,9 @@ try {
         $names = array_keys($declared);
         sort($names);
         $expected = [
+            'closed_tool' => [[], 'closed'],
             'inherited_tool' => [[], 'inherited SomcpTestAttr\\ChildTools'],
+            'open_tool' => [[], 'open'],
             'parent_tool' => [[], 'parent SomcpTestAttr\\ParentTools'],
             'static_tool' => [['times' => 3], 'static 3'],
         ];
@@ -588,7 +594,16 @@ try {
                     $failures[] = 'attributes: ' . $tool . ' names the right ' . json_encode($right) . ' in its meta, read as ' . json_encode($declared[$tool]['permission'] ?? null);
                 }
             }
-            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out, the right of a meta under mcp/ and under somcp/)');
+            // openWorldHint as the module wrote it: true is kept, false and
+            // silence leave the tool announced as working inside the shop.
+            foreach (['open_tool' => true, 'closed_tool' => false, 'inherited_tool' => false] as $tool => $open) {
+                $contracted = SomcpContract::tool($declared[$tool], $attrName);
+                $hint = $contracted === null ? null : ($contracted->describe()['annotations']['openWorldHint'] ?? null);
+                if ($hint !== $open) {
+                    $failures[] = 'attributes: ' . $tool . ' should be announced with openWorldHint ' . json_encode($open) . ', got ' . json_encode($hint);
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out, the right of a meta under mcp/ and under somcp/, openWorldHint)');
         }
     }
 } catch (Throwable $e) {
@@ -626,7 +641,11 @@ $hookModule = static function (string $name, string $max): string {
         . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
         . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
         . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
-        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ], [\n"
+        . "            'name' => 'reach',\n            'description' => 'Reaches a service outside the shop. A tool of the shop tests.',\n"
+        . "            'annotations' => ['readOnlyHint' => true, 'openWorldHint' => true],\n            'handler' => [\$this, 'ping'],\n        ], [\n"
+        . "            'name' => 'closed',\n            'description' => 'Stays inside the shop. A tool of the shop tests.',\n"
+        . "            'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
         . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n";
 };
 $foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
@@ -661,6 +680,17 @@ try {
         $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
     } else {
         printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+
+        // openWorldHint from the hook's annotations: true is kept, false and
+        // silence leave the tool announced as working inside the shop.
+        $hintRegistry = $freshRegistry();
+        foreach (['reach' => true, 'closed' => false, 'ping' => false] as $tool => $open) {
+            $listed = $hintRegistry->get(SomcpToolRegistry::qualify($tool, $hookName));
+            $hint = $listed === null ? null : ($listed->describe()['annotations']['openWorldHint'] ?? null);
+            if ($hint !== $open) {
+                $failures[] = 'hook search: ' . $tool . ' should be announced with openWorldHint ' . json_encode($open) . ', got ' . json_encode($hint);
+            }
+        }
 
         // The same module, as if made for another version of PrestaShop: it
         // installs as it is, then says it only runs up to 1.7. Built for the

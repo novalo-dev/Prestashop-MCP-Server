@@ -252,7 +252,11 @@ class SomcpToolUpdateTranslation
         // the answer is sent; clearSf2Cache() does the same on 8 and 9, where
         // 8's in-process cache:clear would empty the cache of the kernel still
         // answering this call.
-        Tools::clearSf2Cache();
+        // Not in a simulation: the wording is taken back, and a cache emptied
+        // for it is not.
+        if (!SomcpHistory::simulating()) {
+            Tools::clearSf2Cache();
+        }
 
         $warnings = [];
         if ($catalogueDomain === 'AdminNavigationMenu') {

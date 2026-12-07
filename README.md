@@ -50,7 +50,7 @@ and out, titles in the merchant's language, the shop and employee of the call.
 
 **Compatible with PrestaShop's MCP server.** With the official MCP server of
 PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
-Server are reached through it too: six tools, the compact list, that search and
+Server are reached through it too: seven tools, the compact list, that search and
 run all the others, and its prompts, as the back office account chosen in the
 settings.
 [With PrestaShop's MCP server](#with-prestashops-mcp-server).
@@ -187,7 +187,7 @@ says so when it is blocked.
 
 A long list of tools weighs on every request an assistant makes, and some
 clients cap the count: VS Code stops at 128. In compact mode, connected
-assistants receive six tools instead of the whole list:
+assistants receive seven tools instead of the whole list:
 
 | Tool | What it does |
 |---|---|
@@ -197,6 +197,7 @@ assistants receive six tools instead of the whole list:
 | `somcp_search_tools` | ● Search the shop tools, and give their parameters |
 | `somcp_run_read_tool` | ● Run a tool that only reads |
 | `somcp_run_write_tool` | ✎ Run a tool that changes the shop, flagged so assistants ask you first |
+| `somcp_run_write_batch` | ✎ Run the same change on up to 30 items in one call, so the assistant asks you once for the whole list |
 
 Nothing else changes: the same permissions, the same switches, the same checks
 on every call. A tool the search does not offer cannot be run either. The
@@ -245,11 +246,12 @@ switch off like the others, and two lines of the consent page.
 ### With PrestaShop's MCP server
 
 The official MCP server of PrestaShop (`ps_mcp_server`) lists the tools of the
-modules it finds. O'So MCP Server gives it six, the compact list whatever the
+modules it finds. O'So MCP Server gives it seven, the compact list whatever the
 setting of this module: `somcp_ping`, `somcp_upload_file`,
-`somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool` and
-`somcp_run_write_tool`, named there `somcp-somcp_ping` and so on. The search
-and the two runners reach every other tool, so what that server keeps never
+`somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool`,
+`somcp_run_write_tool` and `somcp_run_write_batch`, named there
+`somcp-somcp_ping` and so on. The search and the three runners reach every
+other tool, so what that server keeps never
 goes stale when a tool or a switch changes here. It is given the prompts of
 this module too, under the same names as here (`somcp-order-lookup`...): each
 starts by telling the assistant how to reach its tools through the runners.

@@ -318,8 +318,8 @@ $run = static function (string $runner, string $tool, array $arguments = []) use
 $listed = $http('POST', $mcpUrl, $bearer($valid['access_token']), $rpc('tools/list'));
 $names = array_column((array) ($listed['json']['result']['tools'] ?? []), 'name');
 sort($names);
-$see('the list carries the pinned tools and the three tools of compact mode', $names === [
-    'somcp_download_file', 'somcp_ping', SomcpCompact::READ_TOOL, SomcpCompact::WRITE_TOOL, SomcpCompact::SEARCH_TOOL, 'somcp_upload_file',
+$see('the list carries the pinned tools and the four tools of compact mode', $names === [
+    'somcp_download_file', 'somcp_ping', SomcpCompact::READ_TOOL, SomcpCompact::BATCH_TOOL, SomcpCompact::WRITE_TOOL, SomcpCompact::SEARCH_TOOL, 'somcp_upload_file',
 ], $listed);
 $upload = array_values(array_filter((array) ($listed['json']['result']['tools'] ?? []), static function ($tool): bool {
     return is_array($tool) && ($tool['name'] ?? '') === 'somcp_upload_file';

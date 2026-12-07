@@ -1942,6 +1942,10 @@ T = {
  "Lancer un outil de lecture",
  "Ejecutar una herramienta de lectura",
  "Ein Lesewerkzeug ausführen"),
+"Run one change on several items": (
+ "Lancer une même modification sur plusieurs éléments",
+ "Ejecutar un mismo cambio en varios elementos",
+ "Dieselbe Änderung für mehrere Elemente ausführen"),
 "Run a tool that changes the shop": (
  "Lancer un outil qui modifie la boutique",
  "Ejecutar una herramienta que modifica la tienda",

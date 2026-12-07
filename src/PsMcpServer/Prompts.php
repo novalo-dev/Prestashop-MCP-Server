@@ -243,4 +243,15 @@ final class Prompts extends Tools
     {
         return $this->prompt('somcp-storefront-menu', []);
     }
+
+    #[PsMcpPrompt(
+        name: 'undo-change',
+        title: 'Undo a change',
+        description: 'See what an assistant changed in the shop and take a change back.',
+        meta: ['category' => 'somcp']
+    )]
+    public function undoChange(): array
+    {
+        return $this->prompt('somcp-undo-change', []);
+    }
 }

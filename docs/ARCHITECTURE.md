@@ -215,11 +215,11 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `tools/list` for everyone.
 - The other way round, PrestaShop's own MCP server (`ps_mcp_server`) reads
   this module's tools from `src/PsMcpServer/` (`somcp.php` answers
-  `isMcpCompliant()`): the six of compact mode, whatever its setting, one
+  `isMcpCompliant()`): the seven of compact mode, whatever its setting, one
   method marked `#[PsMcpTool]` each in `CompactTools`, written by
   `dev/ps-mcp-server.php` from `SomcpCompact::offered()`. That server keeps
   what it read until it discovers again, so it is only given what never
-  changes: the pinned tools, the search and the two runners, and the prompts
+  changes: the pinned tools, the search and the three runners, and the prompts
   of `prompts/`, one method marked `#[PsMcpPrompt]` each in `Prompts`, written
   by the same script. A prompt's method hands its arguments to
   `SomcpPsMcpServer::prompt()`, which finds it with
@@ -278,12 +278,16 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   pinned in `composer.json` and loaded by `Somcp::dependencies()`.
   `tools/list` carries the pinned tools - `somcp_ping`, and the two file tools,
   whose `_meta` and file fields a client reads only from the tools it lists -
-  and three tools: `somcp_search_tools`
+  and four tools: `somcp_search_tools`
   returns the tools the token may use with their schemas, found by the
   library's search over the fields the assistant fills in (action, object,
   description, or free keywords), and `somcp_run_read_tool` /
-  `somcp_run_write_tool` name the tool to run. Each runner refuses the tools of
-  the other kind, because a client reads the runner's flags to decide whether
+  `somcp_run_write_tool` name the tool to run, and `somcp_run_write_batch`
+  runs one change tool once for each item of a list, up to
+  `SomcpCompact::BATCH_LIMIT`: each item passes the gate as a call of its own,
+  so it has its own line in the history and its own undo, and the list is
+  refused whole before anything runs when it is malformed. Each runner refuses
+  the tools of the other kind, because a client reads the runner's flags to decide whether
   to ask the merchant first. What a caller sees is decided by the shop's gate,
   `Novalo\Somcp\Discovery\ShopGate`: what the full list would carry for the
   token - switched on, covered by the scopes, allowed by the back office
@@ -295,7 +299,7 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   under the tool's own name, which the runner's replay brings back to.
   `prompts/get` puts a block in front of a guide saying which runner each of
   its tools goes through, and which pinned tools it calls directly; the
-  server's instructions say the same of the whole server. The three tools are answered whatever the mode, so a
+  server's instructions say the same of the whole server. The four tools are answered whatever the mode, so a
   client holding the other list until it expires still works.
   `dev/package/contract.php` checks the part of the library the module calls.
 - `SomcpContract` is the translation layer for other modules: they return

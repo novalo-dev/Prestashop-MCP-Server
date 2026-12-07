@@ -26,7 +26,7 @@ declare(strict_types=1);
  * src/ folder, with its name, description and schema or arguments written in
  * attributes and doc comments, and keeps what it found. It is given the tools
  * of compact mode, whatever the shop's setting: the pinned tools, the search
- * and the two runners (SomcpCompact::offered()), always the same few, so what
+ * and the three runners (SomcpCompact::offered()), always the same few, so what
  * it keeps never goes stale when a tool is added or switched off; and this
  * module's own guides, those of prompts/. Each method only hands its
  * arguments to SomcpPsMcpServer::call() or prompt(). The files are outputs,
@@ -213,7 +213,7 @@ foreach (SomcpCompact::offered() as $described) {
         . '        description: ' . var_export($description, true) . ",\n"
         . '        annotations: new PsMcpToolAnnotations(' . implode(', ', $hints) . "),\n"
         // One block on that server's page, under the name of the mode that
-        // gives these six tools. Written as every text here is, in English.
+        // gives these seven tools. Written as every text here is, in English.
         . "        meta: ['category' => 'Compact mode']\n"
         . '    )]' . "\n"
         . '    #[PsMcpSchema(definition: ' . somcpExport($schema, '    ') . ')]' . "\n"

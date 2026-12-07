@@ -23,7 +23,7 @@ declare(strict_types=1);
  * That server publishes the methods a module marks with #[PsMcpTool] or
  * #[PsMcpPrompt] in its src/ folder, which it reads once from the files and
  * keeps. It is given the tools of compact mode, whatever this shop's setting:
- * the pinned tools and the search and the two runners, always the same few,
+ * the pinned tools and the search and the three runners, always the same few,
  * so nothing it keeps goes stale when a tool or a switch changes here. It is
  * given this module's own guides too, those of prompts/. The methods of
  * src/PsMcpServer/ are written by dev/ps-mcp-server.php from what compact mode
@@ -66,6 +66,7 @@ class SomcpPsMcpServer
         'somcp_ping' => 'Tests that the connection to this shop works.',
         'somcp_upload_file' => 'Puts a file on the shop for another tool.',
         'somcp_download_file' => 'Gives a file another tool found on the shop.',
+        'somcp_run_write_batch' => 'Runs the same change on several items of the shop in one call.',
         'somcp-aeo-audit' => "Check that answer engines and assistants can read the shop's product data.",
         'somcp-cache-maintenance' => 'Check how the shop caches and clear the cache when changes do not show.',
         'somcp-catalogue-manage' => 'Find, read and change products and categories, one at a time.',
@@ -79,6 +80,7 @@ class SomcpPsMcpServer
         'somcp-seo-audit' => 'Find what holds the shop back in search results and fix it with approval.',
         'somcp-stock-check' => 'See what runs low in the shop and set quantities, one product at a time.',
         'somcp-storefront-menu' => 'Read and change the main menu of the storefront and its page layouts.',
+        'somcp-undo-change' => 'See what an assistant changed in the shop and take a change back.',
     ];
 
     /**

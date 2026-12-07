@@ -280,4 +280,48 @@ final class CompactTools extends Tools
             'search_id' => $search_id,
         ]);
     }
+
+    #[PsMcpTool(
+        name: 'somcp_run_write_batch',
+        title: 'Run one change on several items',
+        description: 'Runs the same change on several items of the shop in one call.',
+        annotations: new PsMcpToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false),
+        meta: ['category' => 'Compact mode']
+    )]
+    #[PsMcpSchema(definition: [
+        'type' => 'object',
+        'properties' => [
+            'name' => [
+                'type' => 'string',
+                'description' => 'The exact name of the tool, as the search gave it. One tool for the whole list.',
+            ],
+            'items' => [
+                'type' => 'array',
+                'items' => [
+                    'type' => 'object',
+                ],
+                'minItems' => 1,
+                'maxItems' => 30,
+                'description' => 'The arguments of each run, one object per item, each following the tool\'s inputSchema.',
+            ],
+            'search_id' => [
+                'type' => 'string',
+                'description' => 'The search_id the search gave with the tool, if it gave one, so the next searches find it sooner.',
+            ],
+        ],
+        'required' => [
+            'name',
+            'items',
+        ],
+        'additionalProperties' => false,
+        'description' => 'Runs one tool that changes something, found with somcp_search_tools, once for each item of a list, in one call: up to 30 items. Before the call, show the person the complete list of items with what will change for each, and ask once for the whole list. Each item is checked and run on its own, as a call of somcp_run_write_tool would be; the answer says for each item whether it succeeded or why it was refused, and one failure never stops the others. A tool that only reads is refused here: run it with somcp_run_read_tool.',
+    ])]
+    public function runWriteBatch($name = null, $items = null, $search_id = null): string
+    {
+        return $this->call('somcp_run_write_batch', [
+            'name' => $name,
+            'items' => $items,
+            'search_id' => $search_id,
+        ]);
+    }
 }

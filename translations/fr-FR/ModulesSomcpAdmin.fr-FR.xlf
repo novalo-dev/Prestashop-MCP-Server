@@ -2437,6 +2437,11 @@
       <source>Run a read tool</source>
       <target>Lancer un outil de lecture</target>
     </trans-unit>
+    <!-- Run one change on several items -->
+    <trans-unit id="dc6ba80208a0631a998b115d979a8820" resname="Run one change on several items">
+      <source>Run one change on several items</source>
+      <target>Lancer une même modification sur plusieurs éléments</target>
+    </trans-unit>
     <!-- Run a tool that changes the shop -->
     <trans-unit id="cafd8fa4863facfa0e0bd3a2f588aca8" resname="Run a tool that changes the shop">
       <source>Run a tool that changes the shop</source>

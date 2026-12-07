@@ -23,7 +23,7 @@ declare(strict_types=1);
  *
  * Each tool an assistant is offered costs it room on every request, and some
  * clients cap the count (128 in VS Code). In compact mode tools/list carries
- * the tools of PINNED and three tools: the assistant searches the tool it
+ * the tools of PINNED and four tools: the assistant searches the tool it
  * needs, reads its parameters, then runs it through one tool for reads and one
  * for changes.
  *
@@ -56,16 +56,26 @@ if (!defined('_PS_VERSION_')) {
 
 class SomcpCompact
 {
-    /** @var string Put before the library's three names, so they read as the shop's. */
+    /** @var string Put before the library's four names, so they read as the shop's. */
     private const PREFIX = 'somcp_';
 
     // Written out rather than built from CompactMode's constants: these are
     // read on every request, before the library is loaded, and a constant
     // naming a class that is not loaded yet stops the script. The library's
-    // names are its prefix plus search_tools, run_read_tool and run_write_tool.
+    // names are its prefix plus search_tools, run_read_tool, run_write_tool
+    // and run_write_batch.
     public const SEARCH_TOOL = 'somcp_search_tools';
     public const READ_TOOL = 'somcp_run_read_tool';
     public const WRITE_TOOL = 'somcp_run_write_tool';
+    public const BATCH_TOOL = 'somcp_run_write_batch';
+
+    /**
+     * @var int Items one call of the batch runner takes, at most. Each item
+     *          is a call of its own - its rights, its line in the history,
+     *          its undo - so the limit is what one request can run, not what
+     *          can be taken back
+     */
+    private const BATCH_LIMIT = 30;
 
     /**
      * @var array<int, string> The tools listed as themselves in compact mode.
@@ -92,17 +102,17 @@ class SomcpCompact
     }
 
     /**
-     * The names of the three tools.
+     * The names of the four tools.
      *
      * @return array<int, string>
      */
     public static function names(): array
     {
-        return [self::SEARCH_TOOL, self::READ_TOOL, self::WRITE_TOOL];
+        return [self::SEARCH_TOOL, self::READ_TOOL, self::WRITE_TOOL, self::BATCH_TOOL];
     }
 
     /**
-     * Whether a call is one of the three, answered whatever the mode: an
+     * Whether a call is one of the four, answered whatever the mode: an
      * assistant keeps the list it read for minutes, and one that read the
      * compact list before the merchant turned the mode off must not see its
      * calls fail until its copy expires.
@@ -117,7 +127,7 @@ class SomcpCompact
     }
 
     /**
-     * The three tools as the settings page shows them, under Connection.
+     * The four tools as the settings page shows them, under Connection.
      *
      * @return array<int, array{name:string, title:string, description:string, writes:bool}>
      */
@@ -139,7 +149,7 @@ class SomcpCompact
 
     /**
      * The tools/list of compact mode for one caller: the pinned tools it may
-     * see, then the three tools.
+     * see, then the four tools.
      *
      * @param ShopGate $gate the caller
      *
@@ -159,7 +169,7 @@ class SomcpCompact
 
     /**
      * The tools of compact mode before any caller is known: the pinned tools,
-     * then the three. What PrestaShop's own MCP server is given, whatever
+     * then the four. What PrestaShop's own MCP server is given, whatever
      * this shop's setting (dev/ps-mcp-server.php writes them in
      * src/PsMcpServer/): that server reads them once from files, and the gate
      * of each call decides what its caller may find and run.
@@ -179,7 +189,7 @@ class SomcpCompact
     }
 
     /**
-     * Answers a call to one of the three tools.
+     * Answers a call to one of the four tools.
      *
      * @param string $name one of names()
      * @param array<string, mixed> $arguments
@@ -222,7 +232,7 @@ class SomcpCompact
      */
     public static function runs(string $name, array $arguments): string
     {
-        if (($name !== self::READ_TOOL && $name !== self::WRITE_TOOL) || !is_string($arguments['name'] ?? null)) {
+        if (!in_array($name, [self::READ_TOOL, self::WRITE_TOOL, self::BATCH_TOOL], true) || !is_string($arguments['name'] ?? null)) {
             return '';
         }
 
@@ -261,7 +271,7 @@ class SomcpCompact
     {
         return ' The tools are listed in compact form: ' . implode(', ', self::PINNED) . ' are called directly;'
             . ' find the others with ' . self::SEARCH_TOOL . ', then run them with ' . self::READ_TOOL . ' or '
-            . self::WRITE_TOOL . '.';
+            . self::WRITE_TOOL . ', or with ' . self::BATCH_TOOL . ' for the same change on several items.';
     }
 
     /**
@@ -311,6 +321,7 @@ class SomcpCompact
                 'search' => Somcp::t('Search the shop tools'),
                 'read' => Somcp::t('Run a read tool'),
                 'write' => Somcp::t('Run a tool that changes the shop'),
+                'batch' => Somcp::t('Run one change on several items'),
             ],
             // The groups of the settings page, so a search with no argument
             // reads like the list the merchant switches tools in.
@@ -319,7 +330,10 @@ class SomcpCompact
 
                 return $own === null ? SomcpScope::ACCESS : SomcpScope::groupOf($own->getRequiredScopes());
             },
-            self::MAX_DESCRIBED
+            self::MAX_DESCRIBED,
+            // The library's default, named so the next argument can be given.
+            true,
+            self::BATCH_LIMIT
         );
     }
 

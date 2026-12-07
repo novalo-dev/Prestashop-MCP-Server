@@ -607,8 +607,7 @@ class SomcpToolIssuePartialRefund
             // The core handlers take any line id: one of another order would
             // refund someone else's purchase.
             if (!Validate::isLoadedObject($detail) || (int) $detail->id_order !== (int) $order->id) {
-                $problems[] = $path . '.id_order_detail: no line of this order has the identifier ' . $idDetail
-                    . ' - find it with somcp_get_order';
+                $problems[] = SomcpTool::notFoundOf($path . '.id_order_detail', 'line', 'this order', $idDetail, 'somcp_get_order');
                 continue;
             }
 

@@ -197,8 +197,7 @@ class SomcpToolUpdateOrderProduct
                 }
             }
             if ($current === null) {
-                $problems[] = 'id_order_detail: no line of this order has the identifier ' . $idOrderDetail
-                    . ' - find it with somcp_get_order';
+                $problems[] = SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', $idOrderDetail, 'somcp_get_order');
             }
         }
 

@@ -171,8 +171,7 @@ class SomcpToolAddOrderProduct
         } else {
             $product = new Product($idProduct, false, null, $idShop);
             if (!Validate::isLoadedObject($product) || !self::inShop($idProduct, $idShop)) {
-                $problems[] = 'id_product: no product of this shop has the identifier ' . $idProduct
-                    . ' - find it with somcp_search_products';
+                $problems[] = SomcpTool::notFound('id_product', 'product', $idProduct, 'somcp_search_products');
                 $product = null;
             }
         }

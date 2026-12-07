@@ -8567,6 +8567,24 @@ if ($nobody === 0) {
     }
 }
 
+// A line the core refuses to remove, after the tool's own check let it
+// through: the demo data holds no such line, so the refusal is read from
+// the message the core throws, and it must name the line it was given.
+++$calls;
+try {
+    $reason = new ReflectionMethod(SomcpToolDeleteOrderProduct::class, 'reason');
+    $reason->setAccessible(true);
+    $said = (string) $reason->invoke(null, new Exception('The order detail does not belong to the order.'), 424242);
+    $expected = SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', 424242, 'somcp_get_order');
+    if ($said !== $expected) {
+        $failures[] = 'somcp_delete_order_product, a line the core refuses: expected "' . $expected . '", got "' . $said . '"';
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_delete_order_product names the line the core refuses');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'somcp_delete_order_product, a line the core refuses: ' . get_class($e) . ' - ' . $e->getMessage();
+}
+
 // The messages of the assistant under a table prefix that starts with a
 // digit, which PrestaShop's installer proposes more than one time in four:
 // Neuron AI's own store refuses the name, the module's writes, pages,

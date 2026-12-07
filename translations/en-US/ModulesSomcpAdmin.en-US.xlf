@@ -2527,6 +2527,11 @@
       <source>Get the theme and page layouts</source>
       <target>Get the theme and page layouts</target>
     </trans-unit>
+    <!-- Get the pages configuration -->
+    <trans-unit id="c18bbee543dc77dbb5e866da5f6106a8" resname="Get the pages configuration">
+      <source>Get the pages configuration</source>
+      <target>Get the pages configuration</target>
+    </trans-unit>
     <!-- Add a main menu entry -->
     <trans-unit id="5659bec49c28f3fafe12d31f741132f4" resname="Add a main menu entry">
       <source>Add a main menu entry</source>

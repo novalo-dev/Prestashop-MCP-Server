@@ -47,7 +47,7 @@ class SomcpToolGetTheme
                 . 'the four logos as download_ref for somcp_download_file (mail and invoice null when the header logo stands in for them), the layouts the '
                 . 'theme offers, the default layout and the layout of every page of Choose layouts. Read only. For '
                 . 'the meta titles and URLs of the pages use somcp_list_meta_pages; for the main menu, '
-                . 'somcp_list_menu_links.',
+                . 'somcp_list_menu_links; for the modules that build each page, somcp_get_pages_configuration.',
             [
                 'type' => 'object',
                 'properties' => [

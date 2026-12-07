@@ -698,6 +698,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
 | `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
+| `somcp_get_pages_configuration` | ● Get the pages configuration | Theme & Logo › view |
 | `somcp_list_module_positions` | ● List module positions | Positions › view |
 | `somcp_move_module_position` | ✎ Move a module in a hook | Positions › edit |
 | `somcp_hook_module` | ✎ Hook a module | Positions › add |

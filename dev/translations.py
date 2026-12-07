@@ -2014,6 +2014,10 @@ T = {
  "Obtenir le thème et la mise en page des pages",
  "Obtener el tema y el diseño de las páginas",
  "Theme und Seitenlayouts abrufen"),
+"Get the pages configuration": (
+ "Obtenir la configuration des pages",
+ "Obtener la configuración de las páginas",
+ "Seitenkonfiguration abrufen"),
 "Add a main menu entry": (
  "Ajouter une entrée au menu principal",
  "Añadir una entrada al menú principal",

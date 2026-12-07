@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the map of the demo shop: the three pages, the headings of the screen, the featured products block of the home page with the tools that change it", "arguments": {}, "expect": "ok", "contains": ["\"page\": \"homepage\"", "\"page\": \"category_page\"", "\"page\": \"product_page\"", "\"group\": \"home_products\"", "\"name\": \"ps_featuredproducts\"", "somcp_update_featured_products_block", "\"next\""]},
+    {"why": "the tool takes no argument: a page asked for is refused, naming it, and nothing is read", "arguments": {"page": "homepage"}, "expect": "error", "contains": ["Nothing was read.", "- page: not a field of this tool"]}
+  ]
+}

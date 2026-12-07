@@ -46,6 +46,7 @@
     "somcp_get_newsletter_settings",
     "somcp_update_newsletter_settings",
     "somcp_get_theme",
+    "somcp_get_pages_configuration",
     "somcp_list_module_positions",
     "somcp_move_module_position",
     "somcp_hook_module",

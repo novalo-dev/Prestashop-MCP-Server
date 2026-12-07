@@ -10675,7 +10675,7 @@ The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_ac
 
 **Does** - returns the theme of the token's shop as **Design > Theme & Logo** shows it: the theme in use and the other installed themes, the four logos of the **Logo** panel, and the layout of every page of **Choose layouts**.
 
-**Do not use for** - the meta titles and URLs of the pages (→ `somcp_list_meta_pages` / `somcp_update_meta_page`); changing a page layout (→ `somcp_update_theme_setting`); the main menu (→ `somcp_list_menu_links`).
+**Do not use for** - the meta titles and URLs of the pages (→ `somcp_list_meta_pages` / `somcp_update_meta_page`); changing a page layout (→ `somcp_update_theme_setting`); the main menu (→ `somcp_list_menu_links`); the modules that build each page (→ `somcp_get_pages_configuration`).
 
 **Parameters**
 
@@ -10687,9 +10687,56 @@ The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_ac
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the **Advanced Customization** tab of `ps_themecusto` are not part of this tool; **Pages Configuration** → `somcp_get_pages_configuration`; **Use this theme** → `somcp_use_theme`.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
+
+#### `somcp_get_pages_configuration`
+**State**: written · [issue #570](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/570)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`, as `somcp_get_theme`
+
+**Does** - reads **Design > Theme & Logo > Pages Configuration** (the tab of the module `ps_themecusto`): for each page of the storefront - **Homepage**, **Category page**, **Product page** - the showcase modules that build it, grouped under the headings of the screen, with their state on the token's shop, and the tools that configure each one. The map an assistant needs before dressing a Classic or Hummingbird shop: which block is where, which is off, and which tool changes it. Read only.
+
+**Do not use for** - enabling, disabling or switching a module for mobiles (**Disable**, **Disable mobile** / **Enable mobile** of the screen → `somcp_set_module_active`); installing a module (→ `somcp_install_module`); where a block shows (→ `somcp_list_module_positions`); every module of the shop (→ `somcp_list_modules`). **Uninstall** and **Reset** of the screen have no tool yet.
+
+**What the screen shows**
+
+| Page | Heading on screen (key) | Modules, in this order |
+|---|---|---|
+| **Homepage** | **Menu** (`menu`) | `ps_mainmenu` |
+| | **Slider** (`slider`) | `ps_imageslider` |
+| | **Home Products** (`home_products`) | `ps_featuredproducts`, `ps_bestsellers`, `ps_newproducts`, `ps_specials` |
+| | **Text block** (`block_text`) | `ps_customtext` |
+| | **Banner** (`banner`) | `ps_banner` |
+| | **Social & Newsletter** (`social_newsletter`) | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** (`footer`) | `blockreassurance`, `ps_linklist` |
+| **Category page** | **Menu** | `ps_mainmenu` |
+| | **Navigation column** (`navigation_column`) | `ps_categorytree`, `ps_facetedsearch` |
+| | **Social & Newsletter** | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** | `blockreassurance`, `ps_linklist` |
+| **Product page** | **Menu** | `ps_mainmenu` |
+| | **Product detail** (`product_detail`) | `blockreassurance`, `ps_sharebuttons`, `productcomments` |
+| | **Product block** (`product_block`) | `ps_categoryproducts`, `ps_viewedproduct`, `ps_crossselling` |
+| | **Social & Newsletter** | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** | `ps_linklist` |
+
+The headings **Categories**, **content** and **Product management** of the screen hold only links to other pages of the back office (Categories, Pagination, Catalog, Stock, Product attributes, Shop details): not answered, a tool never returns an address of the back office.
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`, in the envelope `Nothing was read. Correct these and call again:`.
+
+**Returns**
+
+- `pages[]`, in the order above: `page` (`homepage`, `category_page`, `product_page`), `label` (**Homepage**, **Category page**, **Product page**), `groups[]`: `group` (the key above), `label` (the heading, in English as above), `modules[]`, installed first then in the order above (`sortArrayInstalledModulesFirst()`), each `name`, `display_name`, `installed`, `active`, `active_on_mobile` (the row of `SomcpModules::row()`, the same keys and values as `somcp_list_modules`), and `tools`: the names of the registered tools that declare this module with `->onModule()`, sorted; `[]` when none;
+- `next`: `Enable, disable or switch a module for mobiles with somcp_set_module_active; install one with somcp_install_module; change where a block shows with somcp_list_module_positions; configure a block with the tools listed under it.`
+
+**Errors** - an unknown key: `<name>: not a field of this tool`.
+
+**Notes**
+- The pages, headings and modules are one constant of the tool (`PAGES`), copied from `AdminPsThemeCustoConfiguration` (`getHomepageListConfiguration()`, `getCategoryListConfiguration()`, `getProductListConfiguration()`, the labels of `$categoryList`; `ps_themecusto` 1.2.1 on 8.0.1, 1.2.5 on 9.0.0): the lists are written in the controller, not read from the theme, so they are the same for Classic and Hummingbird, and the tool does not need `ps_themecusto` installed.
+- A module that is not on disk is left out (`Module::getModulesOnDisk()`), and never downloaded as the module would on a PrestaShop Ready shop. The disk and the states of the token's shop are read once for the whole map.
+- The tools of a module are read from the registry (`SomcpToolRegistry::all()`, `getNativeModules()`), so a tool added later shows with no list to keep.
+
+**Differences between 8.0.1 and 9.0.0** - the lists are the same. On 8.0.1 the heading reads **Social &  Newsletter** (two spaces), on 9.0.0 **Social & Newsletter**: the tool answers the second. On 8.0.1 the Slider shows `pshomeslider` instead of `ps_imageslider` on a PrestaShop Ready shop only: not followed, the tools work on `ps_imageslider`. Demo data (shop 1): the 20 modules of the table installed and enabled on both; `active_on_mobile` false for `ps_imageslider` and `ps_banner` on 8.0.1, true for every module on 9.0.0.
 
 #### `somcp_list_module_positions`
 **State**: written · [issue #553](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/553)
@@ -10723,7 +10770,7 @@ read whole: no page.
 
 - `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
 - `count`: the hooks answered;
-- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions.`
+- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions. See which block builds each page of the storefront with somcp_get_pages_configuration.`
 
 The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
 answers one entry of `hooks`, for the writes.

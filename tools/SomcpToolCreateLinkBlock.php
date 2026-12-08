@@ -223,6 +223,9 @@ class SomcpToolCreateLinkBlock
         $read = array_key_exists('language', $arguments) ? SomcpTool::readLanguage($arguments, $idShop) : null;
         $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
         $languages = SomcpToolCreateProduct::languages($arguments, $idShop, $errors);
+        if ($current !== null && $languages !== null) {
+            $arguments = self::withoutGivenBack($arguments, $current, $languages);
+        }
 
         // id_lang: the language the answer reads the block in, that of the
         // call, the shop default otherwise.
@@ -315,6 +318,50 @@ class SomcpToolCreateLinkBlock
         }
 
         return $errors === [] ? $block : null;
+    }
+
+    /**
+     * The block's read given back, without the texts it answers as they are.
+     *
+     * somcp_list_link_blocks answers the name and the custom links in one
+     * language, as plain texts. On a shop with several languages texts()
+     * refuses a plain text as naming no language; equal to what the block
+     * holds in one language, it is the read given back, which changes
+     * nothing, so it is left out and the block keeps it.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $current what the block holds
+     * @param array{filled: array<int, string>, all: array<int, int>, fallback: int} $languages
+     *
+     * @return array<string, mixed>
+     */
+    private static function withoutGivenBack(array $arguments, array $current, array $languages): array
+    {
+        if (array_key_exists('name', $arguments)
+            && SomcpToolCreateProduct::givenBackAsRead($arguments['name'], array_map('strval', $current['names']), $languages)) {
+            unset($arguments['name']);
+        }
+        if (array_key_exists('custom_links', $arguments) && is_array($arguments['custom_links'])
+            && count($languages['filled']) > 1) {
+            foreach ($current['custom'] as $json) {
+                $decoded = is_string($json) ? json_decode($json, true) : null;
+                $read = [];
+                foreach (is_array($decoded) ? $decoded : [] as $link) {
+                    if (is_array($link) && array_key_exists('title', $link) && array_key_exists('url', $link)) {
+                        $read[] = ['title' => (string) $link['title'], 'url' => (string) $link['url']];
+                    }
+                }
+                // The read answers a block with no custom link as [], which
+                // replaces nothing either way: only a list of plain texts
+                // needs leaving out.
+                if ($read !== [] && $read === $arguments['custom_links']) {
+                    unset($arguments['custom_links']);
+                    break;
+                }
+            }
+        }
+
+        return $arguments;
     }
 
     /**

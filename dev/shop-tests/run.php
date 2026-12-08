@@ -9675,6 +9675,65 @@ if ($listRegistrations !== null && Module::isEnabled('ps_emailsubscription')) {
             printf("  %-6s %s\n", 'ok', 'somcp_list_newsletter_registrations (a visitor)');
         }
 
+        // The file of somcp_export_newsletter_addresses, read back the way
+        // somcp_download_file reads it: the subscribed account among the
+        // accounts, the visitor with the N of the module among the visitors,
+        // and a country that leaves the visitors out, as the module does.
+        $exportNewsletter = $registry->get('somcp_export_newsletter_addresses');
+        if ($exportNewsletter !== null && $idVisitor > 0) {
+            $runExport = static function (array $arguments) use ($exportNewsletter, $idShopRun, $employee, $context): array {
+                $result = $exportNewsletter->call($arguments, [
+                    'id_shop' => $idShopRun,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $exportNewsletter->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $answer = json_decode(SomcpTool::resultText($result), true);
+                $answer = is_array($answer) ? $answer : ['error' => SomcpTool::resultText($result)];
+                $query = SomcpDownload::query((string) ($answer['file'][SomcpDownload::ARG_REF] ?? ''));
+                $file = SomcpDownload::check($query, (int) $employee->id, $idShopRun) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], $idShopRun)
+                    : null;
+                $answer['_bytes'] = is_array($file) ? (string) $file['bytes'] : '';
+
+                return $answer;
+            };
+
+            $calls += 3;
+            $accounts = $runExport(['subscribers' => 'with_account']);
+            if (($accounts['exported'] ?? null) !== true
+                || strpos($accounts['_bytes'], "id;shop_name;gender;lastname;firstname;email;subscribed;subscribed_on;iso_language\n") !== 0
+                || strpos($accounts['_bytes'], ';somcp-create-2@example.com;1;') === false
+                || strpos($accounts['_bytes'], 'shop-test-visitor@example.com') !== false) {
+                $failures[] = 'somcp_export_newsletter_addresses (with an account): expected the subscribed account in the file - '
+                    . json_encode($accounts);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (with an account)');
+            }
+
+            $visitors = $runExport(['subscribers' => 'without_account']);
+            if (($visitors['exported'] ?? null) !== true || (int) ($visitors['visitors'] ?? 0) !== 1
+                || strpos($visitors['_bytes'], "\nN" . $idVisitor . ';') === false
+                || strpos($visitors['_bytes'], ';shop-test-visitor@example.com;1;') === false) {
+                $failures[] = 'somcp_export_newsletter_addresses (without an account): expected the visitor, numbered N' . $idVisitor . ' - '
+                    . json_encode($visitors);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (without an account)');
+            }
+
+            $country = $runExport(['subscribers' => 'without_account', 'id_country' => (int) Configuration::get('PS_COUNTRY_DEFAULT')]);
+            if (($country['visitors_left_out'] ?? null) !== true || (int) ($country['visitors'] ?? -1) !== 0) {
+                $failures[] = 'somcp_export_newsletter_addresses (a country): expected the visitors left out - ' . json_encode($country);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (a country)');
+            }
+        }
+
         // The same row switched off by somcp_unsubscribe_newsletter_visitor,
         // as the Subscribed switch does: kept with active 0, gone from the
         // list, and a second call writes nothing.

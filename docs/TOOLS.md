@@ -65,7 +65,8 @@ file is who may run the tool that reads that kind of file
 (`SomcpDownload::KINDS`), with its scopes and back office rights. A new kind of
 file is one entry of `KINDS` and of `SomcpDownload::stored()`, never a link
 built in the tool; a file the shop builds for one download (the
-`translation_export` pack of `somcp_export_translations`) is kept by
+`translation_export` pack of `somcp_export_translations`, the
+`newsletter_export` file of `somcp_export_newsletter_addresses`) is kept by
 `SomcpDownload::keepExport()` in `var/somcp/exports/` for 15 minutes. The
 Tools and prompts check refuses a file of `tools/` that calls
 `getMediaLink()`, `getImageLink()` or the other link builders of files.
@@ -9439,13 +9440,13 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 
 Any other key through `SomcpTool::unknownFields()`. Every problem at once.
 
-**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false), a visitor with somcp_unsubscribe_newsletter_visitor (id_registration).`
+**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false), a visitor with somcp_unsubscribe_newsletter_visitor (id_registration). The whole list as a CSV file: somcp_export_newsletter_addresses.`
 
 Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
 
 **Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
 
-**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) stays a capability for later. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
+**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
 
 **Differences between 8.0.1 and 9.0.0** - none in the list (module 2.7.0 and 2.8.2, the same queries).
 
@@ -9472,6 +9473,35 @@ Any other key through `SomcpTool::unknownFields()`; `id_customer` is refused wit
 **Notes** - the switch of the module posts `subscribedmerged` with the row's `N` identifier and runs `UPDATE emailsubscription SET active = 0` on it: the row stays, switched off, and leaves the list, which keeps `active` = 1. The module has no object for this table, so the tool writes the same update with `Db::getInstance()->update()`, limited to the token's shop, and nothing else: no mail, no hook. The screen never switches a visitor on again, and neither does the tool: only a new subscription in the block does. The change is written in the module's journal, by its number only.
 
 **Differences between 8.0.1 and 9.0.0** - none (module 2.7.0 and 2.8.2, the same code).
+
+#### `somcp_export_newsletter_addresses`
+**State**: written · [issue #581](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/581)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_list_newsletter_registrations` · **Scope**: `mcp.customers.read`, as `somcp_list_newsletter_registrations`
+
+**Does** - exports the newsletter addresses as a CSV file, as the panel **Export customers' addresses** and its button **Export .CSV file** (**Module Manager > Configure** `ps_emailsubscription`). The file is handed over through `somcp_download_file`, as `somcp_export_translations` hands over its pack.
+
+**Do not use for** - reading the registrations a page at a time (→ `somcp_list_newsletter_registrations`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_country` | integer | no | **Customers' country** (`COUNTRY`), from `somcp_list_countries`; left out or 0: **All countries** |
+| `subscribers` | enum | no | **Newsletter subscribers** (`SUSCRIBERS`): `all` (**All subscribers**, 0, the default), `with_account` (**Subscribers with account**, 1), `without_account` (**Subscribers without account**, 2), `non_subscribers` (**Non-subscribers**, 3) |
+| `partner_offers` | enum | no | **Partner offers subscribers** (`OPTIN`): `all` (**All customers**, 0, the default), `subscribers` (**Partner offers subscribers**, 2), `non_subscribers` (**Partner offers non-subscribers**, 1) |
+| `language` | string | no | ISO code of an active language for the social titles, as `somcp_list_newsletter_registrations` takes it; the shop default when left out |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem at once.
+
+**Returns** - `exported`, `count`, `customers`, `visitors`, `visitors_left_out` (true when the visitors were asked for but left out by a country or **Partner offers non-subscribers**), `filters` (the four values used), `file` (`{"download_ref": "newsletter_export.<id>.<expiry>.<signature>"}`, kind `newsletter_export` of `SomcpDownload::KINDS`, only when exported), `bytes`, `expires_at`, `then` (`somcp_download_file with this download_ref`), as `somcp_export_translations`. With no row: `exported: false`, `count: 0` and `message`: **No customers found with these filters!**, no file.
+
+The file has the module's header row `id;shop_name;gender;lastname;firstname;email;subscribed;subscribed_on;iso_language`, then one row per address: a customer's `id_customer`, a visitor's id prefixed with `N`; `gender` is the social title in `language`, empty for a visitor; `subscribed_on` as stored (`newsletter_date_add`).
+
+**Errors** - an unknown key; `id_country` not a whole number (`SomcpTool::notAnIdentifier()`) or not a country of the token's shop (`SomcpTool::notFound('id_country', 'country', ...)` naming `somcp_list_countries`); `subscribers` or `partner_offers` outside its list (`SomcpTool::oneOf()`); an unknown language: all in one refusal under `Nothing was exported. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`. The file not kept: `The addresses could not be exported: the file could not be kept.`, no folder of the server named.
+
+**Notes** - changes nothing in the shop. The same selection as `getCustomers()` of the module: customers with `newsletter` = 1 (0 for **Non-subscribers**), `optin` = 1 or 0 for the partner offers filter, and with a country only those with an address (`address.deleted` = 0) in it; visitors (`emailsubscription.active` = 1) for **All subscribers** and **Subscribers without account**, left out with a country or **Partner offers non-subscribers** since a visitor has neither. The module exports every shop outside a shop context; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The file is built by the tool with `fputcsv()` and `;`, never by the module's `export_csv()` nor in its folder: a value holding `;` or a quote is quoted, where the module's `implode()` would shift the row. It is kept 15 minutes with `SomcpDownload::keepExport()` in `SomcpDownload::EXPORTS`. The journal keeps the filters and the count, never an address (`newsletter_exported`).
+
+**Differences between 8.0.1 and 9.0.0** - none (module 2.7.0 and 2.8.2, the same form and queries).
 
 ### Statistics
 

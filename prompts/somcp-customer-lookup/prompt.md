@@ -15,6 +15,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_update_customer`
 - `somcp_list_newsletter_registrations`
 - `somcp_unsubscribe_newsletter_visitor`
+- `somcp_export_newsletter_addresses`
 
 ## Know which shop you are in
 
@@ -82,7 +83,11 @@ address with `email`. It needs the Newsletter subscription module enabled. A
 customer is unsubscribed with `somcp_update_customer` (`newsletter` false), a
 visitor with `somcp_unsubscribe_newsletter_visitor` (its `id_registration`):
 the visitor leaves the list and only a new subscription in the block puts them
-back.
+back. For the whole list as a file, to move it to a mailing service, use
+`somcp_export_newsletter_addresses`: the filters of Export customers'
+addresses (country, newsletter, partner offers), a CSV file handed over with
+`somcp_download_file`. A country or partner offers non-subscribers leaves the
+visitors out, as the module does: say so when `visitors_left_out` is true.
 
 ## Reading the list
 

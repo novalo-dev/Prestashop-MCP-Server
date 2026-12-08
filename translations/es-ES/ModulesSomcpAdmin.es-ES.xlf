@@ -1687,6 +1687,11 @@
       <source>Unsubscribe a newsletter visitor</source>
       <target>Dar de baja a un visitante del boletín</target>
     </trans-unit>
+    <!-- Export newsletter addresses -->
+    <trans-unit id="7efdcc29184de4451d6a75c5fcb3f5d7" resname="Export newsletter addresses">
+      <source>Export newsletter addresses</source>
+      <target>Exportar las direcciones del boletín</target>
+    </trans-unit>
     <!-- Remove a product from a merchandise return -->
     <trans-unit id="01911317409492860bb971f0dd36bb50" resname="Remove a product from a merchandise return">
       <source>Remove a product from a merchandise return</source>

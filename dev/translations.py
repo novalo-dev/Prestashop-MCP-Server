@@ -1342,6 +1342,10 @@ T = {
  "Désinscrire un visiteur de la newsletter",
  "Dar de baja a un visitante del boletín",
  "Einen Besucher vom Newsletter abmelden"),
+"Export newsletter addresses": (
+ "Exporter les adresses de la newsletter",
+ "Exportar las direcciones del boletín",
+ "Newsletter-Adressen exportieren"),
 "Remove a product from a merchandise return": (
  "Retirer un produit d'un retour produit",
  "Quitar un producto de una devolución de mercancía",

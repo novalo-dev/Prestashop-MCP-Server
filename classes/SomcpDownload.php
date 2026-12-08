@@ -86,6 +86,7 @@ class SomcpDownload
         'slide_image' => ['reader' => 'somcp_list_slides'],
         'reassurance_icon' => ['reader' => 'somcp_list_reassurance_blocks'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
+        'newsletter_export' => ['reader' => 'somcp_export_newsletter_addresses'],
     ];
 
     /**
@@ -95,6 +96,11 @@ class SomcpDownload
      * are files the shop built to be taken away, and each lives TTL seconds.
      */
     public const EXPORTS = 'var/somcp/exports/';
+
+    /**
+     * @var string[] the kinds of file a tool may keep in EXPORTS: a translation pack, a list of addresses
+     */
+    private const EXPORT_EXTENSIONS = ['zip', 'csv'];
 
     /**
      * @var array<string, string> The logos of a shop, by the name somcp_get_theme gives them, and their setting.
@@ -733,6 +739,14 @@ class SomcpDownload
                 $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.zip';
 
                 return is_file($path) ? ['path' => $path, 'name' => 'translations_export-' . $id . '.zip'] : null;
+            case 'newsletter_export':
+                // The name the module made when it kept the file, as a pack.
+                if (preg_match('/^[0-9]{14}-[0-9a-f]{16}$/', $id) !== 1) {
+                    return null;
+                }
+                $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.csv';
+
+                return is_file($path) ? ['path' => $path, 'name' => 'newsletter_export-' . $id . '.csv'] : null;
             default:
                 return null;
         }
@@ -844,25 +858,27 @@ class SomcpDownload
     }
 
     /**
-     * Moves a file the core built for one download into the module's folder,
+     * Moves a file the core or a tool built for one download into the module's folder,
      * under a name the module makes, and gives that name as the id of a
      * reference. Moved at once: PrestaShop 8 empties its own export folder at
      * the next export, which would take the file away from under a reference.
      *
-     * @param string $source the file the core wrote
+     * @param string $source the file the core or a tool wrote
+     * @param string $extension the kind of file, from a closed list, so the
+     *                          kept name is always one the module made
      *
      * @return string the id, empty when the file could not be kept
      */
-    public static function keepExport(string $source): string
+    public static function keepExport(string $source, string $extension = 'zip'): string
     {
         $directory = SomcpUpload::closedFolder(self::EXPORTS);
-        if ($directory === '' || !is_file($source)) {
+        if ($directory === '' || !is_file($source) || !in_array($extension, self::EXPORT_EXTENSIONS, true)) {
             return '';
         }
         self::purgeExports($directory);
 
         $id = date('YmdHis') . '-' . bin2hex(random_bytes(8));
-        $target = $directory . $id . '.zip';
+        $target = $directory . $id . '.' . $extension;
         // rename() fails across two devices, where the cache folder may be.
         if (!@rename($source, $target)) {
             if (!@copy($source, $target)) {
@@ -885,7 +901,7 @@ class SomcpDownload
         $entries = @scandir($directory);
         foreach (is_array($entries) ? $entries : [] as $entry) {
             $path = $directory . $entry;
-            if (preg_match('/^[0-9]{14}-[0-9a-f]{16}\.zip$/', $entry) === 1 && is_file($path) && (int) @filemtime($path) < time() - self::TTL) {
+            if (preg_match('/^[0-9]{14}-[0-9a-f]{16}\.(zip|csv)$/', $entry) === 1 && is_file($path) && (int) @filemtime($path) < time() - self::TTL) {
                 @unlink($path);
             }
         }

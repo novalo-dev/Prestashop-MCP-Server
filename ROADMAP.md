@@ -56,7 +56,7 @@ merchant does it:
   home page, its new products block, its top-sellers block and its specials
   block are read and changed, and the link blocks of the footer are read,
   added, changed, moved and deleted, and the settings of the newsletter
-  block are read and changed and its registrations listed, a visitor unsubscribed, and the module positions of **Design >
+  block are read and changed and its registrations listed, exported as a file and a visitor unsubscribed, and the module positions of **Design >
   Positions** are read, a module is hooked, moved within its hook and
   unhooked, and the pages it is hidden on are changed, and the map of
   **Pages Configuration** - the blocks that build the home, category and

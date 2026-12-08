@@ -31,13 +31,13 @@ class SomcpToolUndoCall
         return new SomcpTool(
             'somcp_undo_call',
             Somcp::t('Undo a call'),
-            'Undoes one call of somcp_list_history, or with id_changes only some of its changes: an updated '
-                . 'object or row gets its values back, an added one is deleted, a deleted brand, supplier, content '
-                . 'page, address, tag, alias, contact or tax is created again under its identifier. What is asked is '
-                . 'undone whole or not at all: refused, with the reasons, when a value changed since, an object is '
-                . 'gone, or the change is an order, a payment, a message or a deletion of more than was kept. '
-                . 'Pictures and files are not put back. Takes the rights of the tool that made the call. Undoing '
-                . 'the undo puts them back.',
+            'Undoes one call of somcp_list_history, whatever the tool, or only some changes with id_changes: '
+                . 'an updated object or row gets its values back, an added one is deleted with what was '
+                . 'written for it, a deleted one is created again under its identifier, and a file written, '
+                . 'replaced or removed is put back. Undone whole or not at all: refused, with the '
+                . 'reasons, when a value changed since, an object is gone, or what was removed held a password or '
+                . 'a key, never kept. An e-mail sent stays sent: listed under stays. Takes the rights of the tool '
+                . 'that made the call. Undoing the undo puts the changes back.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -121,11 +121,23 @@ class SomcpToolUndoCall
             ]);
         }
 
-        $all = SomcpHistory::changesOf($idCall, $idShop);
+        // What records something that happened stays, whatever is undone:
+        // set apart here, told in the answer.
+        $traces = [];
+        $all = [];
+        foreach (SomcpHistory::changesOf($idCall, $idShop) as $change) {
+            if (SomcpHistory::isTrace($change)) {
+                $traces[(int) $change['id_change']] = $change;
+            } else {
+                $all[] = $change;
+            }
+        }
         if ($asked !== null) {
             $known = array_column($all, 'undone_at', 'id_change');
             foreach ($asked as $one) {
-                if (!array_key_exists($one, $known)) {
+                if (isset($traces[$one])) {
+                    $errors[] = 'id_changes: ' . $one . ' is ' . SomcpHistory::STAYS;
+                } elseif (!array_key_exists($one, $known)) {
                     $errors[] = 'id_changes: ' . $one . ' is not a change of call ' . $idCall . ' - read them with somcp_list_history';
                 } elseif ($known[$one] !== null) {
                     $errors[] = 'id_changes: ' . $one . ' is already undone';
@@ -173,8 +185,13 @@ class SomcpToolUndoCall
         // modules write rows of their own when an object is saved, and the
         // rows of the call are put back over those.
         $ordered = array_reverse($changes);
-        usort($ordered, static function (array $a, array $b): int {
-            return (int) SomcpRows::is((string) $a['class']) <=> (int) SomcpRows::is((string) $b['class']);
+        // The files last: a picture PrestaShop removed with the object it
+        // belonged to is written back once the object is there again.
+        $rank = static function (array $change): int {
+            return SomcpFiles::is((string) $change['class']) ? 2 : (int) SomcpRows::is((string) $change['class']);
+        };
+        usort($ordered, static function (array $a, array $b) use ($rank): int {
+            return $rank($a) <=> $rank($b);
         });
         foreach ($ordered as $change) {
             $label = $change['class'] . ' ' . $change['id'];
@@ -200,6 +217,15 @@ class SomcpToolUndoCall
             );
         }
 
+        // A value PrestaShop worked out again while the rest was undone
+        // goes back to what it was.
+        foreach ($ordered as $change) {
+            try {
+                SomcpHistory::settle($change);
+            } catch (Throwable $e) {
+            }
+        }
+
         $done = $asked;
         // What could not stay once those were undone goes back with them.
         $along = SomcpHistory::takeAlong($others);
@@ -218,6 +244,9 @@ class SomcpToolUndoCall
             // Changes of the call that were not asked for and could not stay
             // without the ones undone: taken back with them.
             'along' => $along,
+            // What the call left on record and no undo takes back: an
+            // e-mail that was sent stays sent.
+            'stays' => array_map([SomcpHistory::class, 'described'], array_values($traces)),
             'left' => count($all) - count(array_filter($all, static function (array $change): bool {
                 return $change['undone_at'] !== null;
             })) - count($done) - count($along),

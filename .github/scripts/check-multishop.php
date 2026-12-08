@@ -47,6 +47,9 @@ $children = [
     'somcp_assistant_message' => 'somcp_assistant_thread',
     'somcp_assistant_run' => 'somcp_assistant_thread',
     'somcp_relay_job' => 'somcp_relay',
+    // The file a change of the history names by its fingerprint: the change
+    // carries the shop, and the same content is kept once for all of them.
+    'somcp_file' => 'somcp_change',
 ];
 
 // The built-in assistant's merchant settings. Each is something the merchant

@@ -141,11 +141,11 @@ if ((string) getenv('HISTORY_CALL') !== '') {
             } else {
                 $outcome = (int) $m[1] === 1 ? 'ok' : 'error';
             }
-            echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcome]);
+            echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcome, 'blind' => SomcpHistory::blind()]);
             exit(0);
         }
         $result = SomcpToolRegistry::run($tool, $arguments, $contextFor($tool, $arguments));
-        echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcomeOf($result)]);
+        echo "\n@@RESULT@@" . json_encode(['text' => SomcpTool::resultText($result), 'outcome' => $outcomeOf($result), 'blind' => SomcpHistory::blind()]);
     } catch (Throwable $e) {
         echo "\n@@RESULT@@" . json_encode(['thrown' => get_class($e) . ' - ' . $e->getMessage()]);
     }
@@ -214,6 +214,10 @@ foreach (array_keys($shipped) as $name) {
             continue;
         }
         ++$line['calls'];
+        if (!empty($answer['blind'])) {
+            // A change the history did not see is one nobody can undo.
+            $failures[] = "$label: says it changed the shop, and the history saw nothing";
+        }
         $forget();
         $idCall = (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call` WHERE `tool` = "' . pSQL($name) . '" AND `outcome` = "done"', false);
         if ($idCall <= $lastBefore) {
@@ -232,63 +236,63 @@ foreach (array_keys($shipped) as $name) {
         }
 
         // 2. The undo.
+        // What records something that happened stays, and is not judged.
+        $changes = array_values(array_filter($changes, static function (array $change): bool {
+            return !SomcpHistory::isTrace($change);
+        }));
+        if ($changes === []) {
+            continue;
+        }
+        // Whatever a tool just did is undone: a call the history cannot
+        // take back right after it was made is a hole in the history.
         $obstacles = array_values(array_filter(array_map([SomcpHistory::class, 'obstacle'], $changes)));
         if ($obstacles !== []) {
             $line['undo_refused'][preg_replace('/^\S+ \d+: /', '', $obstacles[0])] = true;
+            $failures[] = "$label: cannot be undone right after the call - " . substr($obstacles[0], 0, 160);
             continue;
         }
-        $adds = array_filter($changes, static function (array $change): bool {
-            return $change['action'] === SomcpHistory::ADDED && !SomcpRows::is($change['class']);
-        });
-        if ($adds !== []) {
-            // Deleting an object the call added could remove a picture or a
-            // file for good, which the rollback below would not bring back:
-            // checked as undoable, not undone.
-            ++$line['undo_checked'];
-            continue;
-        }
-        // One change alone: it goes back, and the others stay as the call
-        // left them.
-        if (count($changes) > 1) {
-            $db->execute('START TRANSACTION');
-            try {
-                $one = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall, 'id_changes' => [(int) $changes[0]['id_change']]], $contextFor($undoTool, [], $tool));
-                if ($outcomeOf($one) === 'ok') {
-                    $forget();
-                    // What was not asked for is either as the call left it
-                    // or back to what it was before: never in between.
-                    $after = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
-                    $moved = [];
-                    foreach (array_slice($after, 1) as $other) {
-                        if ($other['undone_at'] === null && !SomcpHistory::inPlace($other)) {
-                            $moved[] = $other['class'] . ' ' . $other['id'];
-                        }
-                    }
-                    if ($moved === []) {
-                        ++$line['undo_one'];
-                    } else {
-                        $failures[] = "$label: one change undone left others neither in place nor undone - " . implode(', ', array_slice($moved, 0, 3));
-                    }
-                }
-            } catch (Throwable $e) {
-                $failures[] = "$label: the undo of one change threw " . get_class($e) . ' - ' . $e->getMessage();
-            }
-            $db->execute('ROLLBACK');
-            $forget();
-        }
-        $db->execute('START TRANSACTION');
+        // A file put back stays put back, whatever the database is rolled
+        // back to: a call that touched one is undone for good, so that the
+        // shop is whole again, rows and files, as it was before the call.
+        $files = array_filter($changes, static function (array $change): bool {
+            return SomcpFiles::is($change['class']);
+        }) !== [];
+        $db->execute($files ? 'SELECT 1' : 'START TRANSACTION');
         try {
             $undone = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall], $contextFor($undoTool, [], $tool));
             if ($outcomeOf($undone) !== 'ok') {
                 $line['undo_refused']['refused when run: ' . substr(SomcpTool::resultText($undone), 0, 120)] = true;
+                $failures[] = "$label: the undo was refused when run - " . substr(SomcpTool::resultText($undone), 0, 200);
             } else {
                 $wrong = [];
+                $added = array_filter($changes, static function (array $change): bool {
+                    return $change['action'] === SomcpHistory::ADDED;
+                }) !== [];
                 foreach ($changes as $change) {
+                    if (SomcpFiles::is($change['class'])) {
+                        // Back to the very bytes it held, or gone again.
+                        $now = SomcpFiles::current($change);
+                        if (($now['sha1'] ?? null) !== ($change['before']['sha1'] ?? null)) {
+                            $wrong[] = $change['class'] . ' is not the file it was';
+                        }
+                        continue;
+                    }
                     $now = SomcpRows::is($change['class']) ? SomcpRows::current($change) : SomcpHistory::stateOf($change['class'], $change['id']);
                     if ($change['action'] === SomcpHistory::DELETED) {
                         if ($now === null) {
                             $wrong[] = $change['class'] . ' ' . $change['id'] . ' was not created again';
                         }
+                        continue;
+                    }
+                    if ($change['action'] === SomcpHistory::ADDED) {
+                        if ($now !== null) {
+                            $wrong[] = $change['class'] . ' ' . $change['id'] . ' is still there';
+                        }
+                        continue;
+                    }
+                    if ($now === null && $added) {
+                        // Changed by the call on something the call had
+                        // added: gone with it.
                         continue;
                     }
                     foreach ((array) $change['before'] as $field => $value) {
@@ -310,8 +314,47 @@ foreach (array_keys($shipped) as $name) {
         } catch (Throwable $e) {
             $failures[] = "$label: the undo threw " . get_class($e) . ' - ' . $e->getMessage();
         }
-        $db->execute('ROLLBACK');
+        $db->execute($files ? 'SELECT 1' : 'ROLLBACK');
         $forget();
+        // Deleting an object can end the transaction on its own (a module
+        // that empties a table of its index): the undo then stayed, there
+        // is nothing left to undo one change of, and the call is done with.
+        $still = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
+        if (array_filter(array_column($still, 'undone_at')) !== []) {
+            continue;
+        }
+        // One change alone: it goes back, and the others stay as the call
+        // left them.
+        if (count($changes) > 1) {
+            $db->execute('START TRANSACTION');
+            try {
+                $one = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall, 'id_changes' => [(int) $changes[0]['id_change']]], $contextFor($undoTool, [], $tool));
+                if ($outcomeOf($one) === 'ok') {
+                    $forget();
+                    // What was not asked for is either as the call left it
+                    // or back to what it was before: never in between.
+                    $after = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
+                    $moved = [];
+                    foreach ($after as $other) {
+                        if ((int) $other['id_change'] === (int) $changes[0]['id_change'] || SomcpHistory::isTrace($other)) {
+                            continue;
+                        }
+                        if ($other['undone_at'] === null && !SomcpHistory::inPlace($other)) {
+                            $moved[] = $other['class'] . ' ' . $other['id'];
+                        }
+                    }
+                    if ($moved === []) {
+                        ++$line['undo_one'];
+                    } else {
+                        $failures[] = "$label: one change undone left others neither in place nor undone - " . implode(', ', array_slice($moved, 0, 3));
+                    }
+                }
+            } catch (Throwable $e) {
+                $failures[] = "$label: the undo of one change threw " . get_class($e) . ' - ' . $e->getMessage();
+            }
+            $db->execute('ROLLBACK');
+            $forget();
+        }
     }
 
     if ($line['calls'] > 0) {

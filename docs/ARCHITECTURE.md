@@ -539,10 +539,10 @@ page or redirect names it.
 
 ## Data
 
-Nineteen tables, created by `sql/install.sql` and dropped by
+Twenty tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
-refresh tokens, consents, the security log, the journal of calls and the
-history of their changes, deposits and deposited files, the
+refresh tokens, consents, the security log, the journal of calls, the
+history of their changes and the files it keeps, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
 messages, runs) and the counters of the public addresses.
 
@@ -586,18 +586,37 @@ changes** is off.
   (`SomcpRows::withoutObjects()`), as are the tables PrestaShop fills from the
   others (an index, a cache). A statement that cannot be read row by row is
   kept as a statement, which refuses the undo of its call.
-- **What is kept.** `somcp_change`: the class or `row:<table>`, the state
-  before and the state after, as JSON. Never a field or a setting named like a
+- **The files.** For the time of the call `SomcpWatchedFiles` stands where
+  PHP's own handling of local files stands, hands every operation over
+  unchanged, and tells `SomcpFiles` about a file right before it is written,
+  removed or moved: no tool says what it writes, and what the core or another
+  module writes is seen too (the pictures PrestaShop removes with an object).
+  At the end of the call a file that is no longer what it was becomes a change
+  `file:<path>`, and the file as it was goes to `somcp_file`, once per
+  content. Left out: what PrestaShop builds again (`DERIVED`: caches, logs,
+  temporary pictures), a file that holds the keys of the shop (`SECRET`), and
+  beyond 2 MB a file or 16 MB a call, which are listed and refuse the undo.
+  What PHP writes without its streams (an archive unpacked) is not seen.
+- **What is kept.** `somcp_change`: the class, `row:<table>` or `file:<path>`,
+  the state before and the state after, as JSON. Never a field or a setting named like a
   password, a key or a token (`SomcpHistory::isSecret()`,
   `SomcpRows::kept()`), never the arguments of a call. Thirty days
   (`KEEP_DAYS`), purged once a day; a customer deleted takes their lines with
-  them (`forgetCustomer()`), and uninstalling drops both tables.
-- **Undo.** `somcp_undo_call` checks every change asked for first
-  (`obstacle()`): a fact (`FACTS`, an order, a payment), a deletion of more
-  than was kept, a value changed since. Then objects are put back before rows,
-  only the fields the call moved are written, and NULL goes back to NULL. A
-  change of the same call that can no longer stay once the others are undone
-  is taken back with them (`takeAlong()`). Each change keeps the call that
+  them (`forgetCustomer()`), a copy of a file goes once no call needed it for
+  that long (`SomcpFiles::purge()`), and uninstalling drops the three tables.
+- **Undo.** Everything a tool changes is undone. `somcp_undo_call` checks
+  every change asked for first (`obstacle()`): a value changed since, an
+  object that is gone, a row removed that held a value never kept. Then
+  objects are put back before rows and rows before files, only the fields the
+  call moved are written, and NULL goes back to NULL. An object that was
+  deleted is put back from the rows the call removed (`ownRows()`), not saved
+  again: PrestaShop would work out a place in a tree or a stock of its own
+  over them. A value PrestaShop worked out again while the rest was undone is
+  put back a second time (`settle()`), and a change of the same call that can
+  no longer stay once the others are undone is taken back with them
+  (`takeAlong()`). The record of something that happened (`TRACES`: an e-mail
+  sent, a line of the log) is never in the way and never taken back: the
+  answer lists it under `stays`. Each change keeps the call that
   undid it (`undone_by`), and the undo keeps the call it undid (`undoes`): an
   undo is a call of the history, so undoing it puts back exactly what it took
   back.
@@ -608,7 +627,11 @@ changes** is off.
   assistant and for the merchant.
 - **The test.** `dev/shop-tests/history.php` plays every scenario, each call
   in a process of its own, checks its line and undoes it inside a transaction
-  that is rolled back, one change alone then the whole call. With `--batch`
+  that is rolled back, the whole call then one change alone. It fails on a
+  call that cannot be undone right after it was made, on an undo that does
+  not give every value and every file back, and on a call that says it
+  changed the shop while the history saw nothing (`SomcpHistory::blind()`),
+  which `run.php` checks too, with every one of its calls. With `--batch`
   each call goes through `somcp_run_write_batch` as a list of one item. The
   Integration workflow runs both on the three releases it attacks.
 

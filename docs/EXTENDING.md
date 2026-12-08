@@ -642,10 +642,18 @@ What helps the undo, and what it cannot see:
   row your tool updated cannot be put back.
 - Write through `Db::getInstance()`. A connection of your own, or Doctrine's,
   is not read: the call is listed with what was seen and nothing else.
-- What leaves the database is not undone: a file, a cache, a request to
-  another server. Say so in the tool's description.
+- A file your tool writes, replaces or removes under the shop is kept and
+  put back like a row, with nothing to declare, as long as PHP writes it
+  through its own file functions. Unpack an archive and the files it leaves
+  are not seen.
+- What leaves the shop is not undone: a request to another server, an
+  e-mail. Say so in the tool's description.
 - A column or a setting named like a password, a key or a token is never
-  copied, so a row holding one is listed and not put back.
+  copied: a row holding one that your tool deletes is listed and not put
+  back.
+- When your tool answers `"changed": true`, `"created": true` or
+  `"deleted": true`, the history must have seen something: the tests of a
+  shop fail on a change announced that left no trace.
 - In compact mode `somcp_run_write_batch` runs your tool once per item of a
   list. Each item is a call of its own: nothing to write for it.
 

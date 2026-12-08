@@ -61,17 +61,12 @@ class SomcpRows
     ];
 
     /**
-     * @var string[] Tables that hold a fact, as SomcpHistory::FACTS does for
-     *               the objects: seen, shown, never put back. Whole names: the
-     *               statuses of an order or a cart rule are settings
+     * @var string[] Tables that hold the record of something that happened,
+     *               as SomcpHistory::TRACES does for the objects: an e-mail
+     *               that left, a sign-in. Seen, shown, left where they are by
+     *               an undo and never in its way. Whole names
      */
-    private const FACTS = [
-        'orders', 'order_detail', 'order_detail_tax', 'order_history', 'order_invoice', 'order_invoice_payment',
-        'order_invoice_tax', 'order_payment', 'order_carrier', 'order_slip', 'order_slip_detail', 'order_return',
-        'order_return_detail', 'order_cart_rule', 'cart', 'cart_product', 'cart_cart_rule', 'message',
-        'message_readed', 'customer_message', 'customer_thread', 'mail', 'stock_mvt', 'employee', 'employee_shop',
-        'employee_session', 'customer_session',
-    ];
+    private const TRACES = ['mail', 'employee_session', 'customer_session'];
 
     /** What the name of a setting says when its value is one the history never keeps. */
     private const SECRET_NAME = '/pass|pwd|secret|token|key|salt|hash|sign|credential|auth|iban|bic/i';
@@ -624,6 +619,15 @@ class SomcpRows
     }
 
     /**
+     * Whether the rows of this table are the record of something that
+     * happened, which an undo leaves in place.
+     */
+    public static function isTrace(string $class): bool
+    {
+        return strpos($class, self::ROW) === 0 && in_array(substr($class, strlen(self::ROW)), self::TRACES, true);
+    }
+
+    /**
      * Why a row or a statement of a call cannot be undone, or ''.
      *
      * @param array<string, mixed> $change
@@ -645,9 +649,6 @@ class SomcpRows
 
         if ($change['undone_at'] !== null) {
             return $label . ': already undone';
-        }
-        if (in_array($table, self::FACTS, true)) {
-            return $label . ': an order, a payment, a message or a movement is not undone';
         }
         if ($key['key'] === [] || count($where) !== count($key['key'])) {
             return $label . ': its table has no key to find it again by';
@@ -671,13 +672,6 @@ class SomcpRows
         }
         if ($current === null) {
             return $label . ': it no longer exists';
-        }
-        if ($change['action'] === SomcpHistory::UPDATED) {
-            foreach (self::columns($db, _DB_PREFIX_ . $table) as $column) {
-                if (!array_key_exists($column, (array) $before)) {
-                    return $label . ': it holds a value the history never keeps (' . $column . ')';
-                }
-            }
         }
         $moved = [];
         foreach ((array) $after as $column => $value) {
@@ -730,8 +724,10 @@ class SomcpRows
         $where = self::where(self::pick($after, $key['key']));
         if ($change['action'] === SomcpHistory::UPDATED && self::rowAt($db, $table, self::pick($after, $key['key'])) === null) {
             // Gone since obstacle() saw it: putting an object of the same
-            // call back made PrestaShop or a module drop its rows.
-            return (bool) $db->execute($insert);
+            // call back made PrestaShop or a module drop its rows. A row
+            // that held a value the history never keeps is not written
+            // again without it.
+            return count($before) === count(self::columns($db, $table)) && (bool) $db->execute($insert);
         }
         if ($change['action'] === SomcpHistory::ADDED) {
             return (bool) $db->execute('DELETE FROM `' . bqSQL($table) . '` WHERE ' . $where . ' LIMIT 1');
@@ -804,6 +800,11 @@ class SomcpRows
         foreach ($changes as $change) {
             $class = (string) $change['class'];
             if (self::is($class) || !class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+                continue;
+            }
+            // The rows of an object that was deleted are what it is put
+            // back from: they stay beside it.
+            if ($change['action'] === SomcpHistory::DELETED && SomcpHistory::putBackByRows($class)) {
                 continue;
             }
             $definition = ObjectModel::getDefinition($class);

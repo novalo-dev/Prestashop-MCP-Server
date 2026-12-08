@@ -147,12 +147,14 @@ Every change an assistant makes is a line of the log, with an eye at the end.
 | Repeat | Shown once a change is undone: puts the change in place again |
 | Undo everything | Takes back every change of the call still in place |
 
-What is never undone:
+Everything a tool changes can be undone: a setting, an order with its lines and its stock, a deleted category, a logo or a picture.
 
-- An order, a payment, a refund, a message, a stock movement.
-- The deletion of a product, a category or a customer.
+What an undo leaves:
+
 - A value changed again since: the newer value is kept.
-- A picture or a file.
+- An e-mail that was sent: the change is undone, the e-mail stays sent. The line says **Stays**.
+- A deleted customer: passwords are never kept, so the account is not created again.
+- A payment made at the payment provider: refund it there.
 
 > [!NOTE]
 > Passwords and keys are never kept in the history. When a customer is deleted, what the history held about them goes too.

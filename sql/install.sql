@@ -425,3 +425,20 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_change` (
     KEY `idx_object` (`object_class`, `id_object`),
     KEY `idx_date` (`date_add`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_file - the files of the shop as they were before a call replaced or
+-- removed them, which an undo writes back: a logo, robots.txt, the picture
+-- of a category. One row per content, found by its fingerprint, whatever the
+-- number of changes of `somcp_change` that name it; `date_upd` is the last
+-- time a call needed it, and a content no call needed for as long as the
+-- history is kept goes with it. Never a cache, a log, nor a file that holds
+-- the keys of the shop.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_file` (
+    `id_file`  INT(11)    NOT NULL AUTO_INCREMENT,
+    `sha1`     CHAR(40)   NOT NULL,
+    `content`  LONGTEXT   NOT NULL COMMENT 'base64',
+    `date_upd` DATETIME   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_file`),
+    UNIQUE KEY `idx_sha1` (`sha1`),
+    KEY `idx_date` (`date_upd`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

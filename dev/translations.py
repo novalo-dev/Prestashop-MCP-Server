@@ -786,6 +786,10 @@ T = {
  "Ne peut pas être annulée :",
  "No se puede deshacer:",
  "Kann nicht rückgängig gemacht werden:"),
+"Stays: it records something that happened": (
+ "Reste : c'est la trace de quelque chose qui a eu lieu",
+ "Se queda: es el registro de algo que ocurrió",
+ "Bleibt: Es hält fest, was geschehen ist"),
 "Changed": (
  "Modifié",
  "Modificado",

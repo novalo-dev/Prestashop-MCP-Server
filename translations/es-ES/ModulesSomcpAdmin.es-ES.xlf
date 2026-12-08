@@ -992,6 +992,11 @@
       <source>Cannot be undone:</source>
       <target>No se puede deshacer:</target>
     </trans-unit>
+    <!-- Stays: it records something that happened -->
+    <trans-unit id="ce3db9189a439048a8d123e73cdecfdd" resname="Stays: it records something that happened">
+      <source>Stays: it records something that happened</source>
+      <target>Se queda: es el registro de algo que ocurrió</target>
+    </trans-unit>
     <!-- Changed -->
     <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
       <source>Changed</source>

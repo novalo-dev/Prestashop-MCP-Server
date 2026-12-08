@@ -1204,6 +1204,8 @@
                                 {if $smarty.foreach.fields.first}
                                     {if $change.undone}
                                         {l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}
+                                    {elseif $change.stays}
+                                        {l s='Stays: it records something that happened' d='Modules.Somcp.Admin'}
                                     {elseif $change.reason}
                                         {l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}
                                     {else}

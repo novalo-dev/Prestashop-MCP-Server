@@ -286,11 +286,20 @@ its own calls and undo one with the rights of the tool that made it.
 On the three releases that are attacked, the workflow then plays the
 scenarios twice more with `dev/shop-tests/history.php`, on the database as the
 install left it. Each tool that changes the shop is called, its line read in
-the journal with the changes the history kept, and undone: one change alone,
-then the whole call. The second pass adds `--batch` and sends each call
+the journal with the changes the history kept, and undone: the whole call,
+then one change alone. The second pass adds `--batch` and sends each call
 through `somcp_run_write_batch`, the runner of compact mode, which must leave
 the same line and come back the same way. A new tool needs nothing more than
 its scenario to be covered by both.
+
+Everything a tool changes must be undone, so these runs fail on a call that
+cannot be undone right after it was made, on an undo that does not give back
+every value, every row and every file, and on a tool that answers
+`"changed": true`, `"created": true` or `"deleted": true` while the history
+saw nothing. `run.php` checks that last rule too, on every pair of the
+matrix: each of its calls goes through the history. When your tool writes a
+file, write it with PHP's own file functions and it is kept and put back
+with nothing to declare.
 
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version
 that release accepts, runs PHPStan against that release on that PHP, and

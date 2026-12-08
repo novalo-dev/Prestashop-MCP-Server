@@ -24,20 +24,24 @@ an assistant, or wants one of those changes taken back.
 5. The undo is a call of the history too: `somcp_undo_call` on it puts the
    change in place again.
 
-## What cannot be undone
+## What an undo does and leaves
 
-- An order, a payment, a refund, a message or a stock movement.
-- A product, a category, a customer or anything else whose deletion removes
-  more than its own row. A brand, a supplier, a content page, an address, a
-  tag, a search alias, a contact and a tax are created again.
-- A value that was changed again since: the newer value is never overwritten.
-- A picture or a file: only the values of the objects are put back.
+Everything a tool changed is undone: values, an order with its lines, its
+payment and its stock, an object that was deleted with what hung on it, and
+the files (a logo, `robots.txt`, a picture).
+
+- A value that was changed again since: the newer value is never overwritten,
+  and the undo is refused with the name of the field.
+- What left the shop stays. An e-mail sent by the call is listed under
+  `stays`: say to the merchant that the customer received it.
+- A customer that was deleted is not created again: the history never copies
+  a password. A row removed that held a key is refused the same way.
 - A call with no change beside it in the history.
 
 ## Do not use when
 
-- The merchant wants to cancel an order or refund a customer: that is a tool
-  of the orders, not an undo.
+- The merchant wants to refund a customer: the money is given back at the
+  payment provider, not by an undo.
 - The change was made in the back office by hand: the history only holds what
   went through an assistant.
 

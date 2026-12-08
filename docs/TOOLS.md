@@ -7654,8 +7654,11 @@ call. The arguments of a call are never kept: they can hold a customer's name.
 A reading is only listed while the journal of the module is switched on. Kept
 `SomcpHistory::KEEP_DAYS` days. Read from `SomcpHistory`, which listens to the
 objects PrestaShop saves while a tool runs and, through `SomcpRows`, reads the
-rows of every other statement that writes: a change is an object (`object`,
-`id`) or a row (`row_of`, `key`). A statement that could not be read row by
+rows of every other statement that writes, and through `SomcpFiles` every file
+written or removed: a change is an object (`object`, `id`), a row (`row_of`,
+`key`) or a file (`file`, with its size before and after). A change marked
+`stays` records something that happened, an e-mail sent or a line of the log:
+no undo takes it back. A statement that could not be read row by
 row is listed as `statement`, and its call is not undone. The value of a
 setting whose name says password, key or token is never kept.
 
@@ -7663,22 +7666,26 @@ setting whose name says password, key or token is never kept.
 **State**: written
 **Nature**: no permission of its own; the tool that made the call must be available to the connection · **Scope**: `mcp.access`
 
-**Does** - puts back what one call changed: an object it updated gets the
-values it had, an object it added is deleted, and a brand, a supplier, a
-content page, an address, a tag, a search alias, a contact or a tax it deleted
-is created again under the same identifier. A row written beside the objects
-(a setting, an association, the table of a module) gets its values back, is
-deleted or is inserted again the same way.
+**Does** - puts back what one call changed, whatever the tool: an object it
+updated gets the values it had, an object it added is deleted with what was
+written for it (an order with its lines, its payment and its stock), and an
+object it deleted is created again under the same identifier, from the rows
+the call removed. A row written beside the objects (a setting, an
+association, the table of a module) gets its values back, is deleted or is
+inserted again the same way, and a file the call wrote, replaced or removed
+(a logo, `robots.txt`, a picture) is given back as it was.
 
-**Do not use for** - cancelling an order, refunding a customer or putting a
-status back: an order, a payment, a message and a stock movement are facts and
-are never undone. Restoring a picture or a file.
+**Do not use for** - taking back what left the shop: an e-mail that was sent
+stays sent, and the answer lists it under `stays`. Refunding a customer at
+the payment provider. Creating again a customer that was deleted: the
+history never copies a password.
 
 **Parameters** - `id_call` (required), and `id_changes`: the `id_change`
 values of that call to undo, left out for every change not undone yet.
 
 **Returns** - `undone`, `id_call`, `tool`, the `changes` put back, `count`,
-`along` (the `id_change` values taken back with them) and `left`, how many
+`along` (the `id_change` values taken back with them), `stays` (what the call
+left on record and no undo takes back) and `left`, how many
 changes of the call are still in place.
 
 **Notes** - whole or not at all, for what is asked: every change asked for is

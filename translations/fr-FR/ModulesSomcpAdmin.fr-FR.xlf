@@ -992,6 +992,11 @@
       <source>Cannot be undone:</source>
       <target>Ne peut pas être annulée :</target>
     </trans-unit>
+    <!-- Stays: it records something that happened -->
+    <trans-unit id="ce3db9189a439048a8d123e73cdecfdd" resname="Stays: it records something that happened">
+      <source>Stays: it records something that happened</source>
+      <target>Reste : c'est la trace de quelque chose qui a eu lieu</target>
+    </trans-unit>
     <!-- Changed -->
     <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
       <source>Changed</source>

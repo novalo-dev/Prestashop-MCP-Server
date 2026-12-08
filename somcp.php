@@ -105,6 +105,8 @@ class Somcp extends Module
         'SomcpModules',
         'SomcpRows',
         'SomcpWatchedDb',
+        'SomcpFiles',
+        'SomcpWatchedFiles',
         'SomcpHistory',
         'SomcpToolRegistry',
         'SomcpPrompt',
@@ -1966,7 +1968,7 @@ class Somcp extends Module
                 }
             }
             $changes[] = [
-                'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['statement'] ?? ''),
+                'what' => (string) ($line['object'] ?? $line['row_of'] ?? $line['file'] ?? $line['statement'] ?? ''),
                 'id' => isset($line['object']) ? (string) $line['id'] : self::shownKey((array) ($line['key'] ?? [])),
                 'name' => (string) ($line['name'] ?? ''),
                 'action' => (string) $line['action'] === SomcpHistory::ADDED
@@ -1985,6 +1987,8 @@ class Somcp extends Module
                     ? $this->paneUrl('log', ['somcp_undo' => (int) $line['undone_by']])
                     : '',
                 'reason' => (string) ($line['cannot_undo_because'] ?? ''),
+                // An e-mail that left, a line of the log: no undo takes it back.
+                'stays' => isset($line['stays']),
                 'fields' => $fields,
             ];
         }

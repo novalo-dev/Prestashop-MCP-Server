@@ -58,29 +58,35 @@ class SomcpHistory
     public const OUTCOME_ERROR = 'error';
     public const OUTCOME_INPUT = 'input';
 
+    /** How the answer of a tool says that it changed the shop. */
+    private const SAYS_CHANGED = '/"(changed|created|deleted|removed|added|generated|written)": true/';
+
+    /** What a trace says of itself in the history. */
+    public const STAYS = 'the record of something that happened (an e-mail sent, a line of the log): an undo leaves it';
+
     public const ADDED = 'add';
     public const UPDATED = 'update';
     public const DELETED = 'delete';
 
     /** @var string Raised by setReady(): what a shop updated in place still lacks is added once. */
     private const READY = 'SOMCP_HISTORY_READY';
-    private const READY_VALUE = '3';
+    private const READY_VALUE = '4';
     private const PURGED_AT = 'SOMCP_HISTORY_PURGED_AT';
 
     /**
-     * @var string[] Objects whose change is never undone: an order, a payment,
-     *               a message sent or a sign-in is a fact, not a setting. Read
-     *               as the start of a class name.
+     * @var string[] Objects that are the record of something that happened,
+     *               not a state of the shop: an e-mail that left, a line of
+     *               the log, a visit. Taking the line away would not take the
+     *               e-mail back, so an undo leaves them where they are, says
+     *               so, and is never stopped by them. Whole class names.
      */
-    private const FACTS = [
-        'Order', 'Cart', 'Message', 'CustomerThread', 'CustomerMessage', 'Mail', 'Connection',
-        'Guest', 'StockMvt', 'Employee', 'PrestaShopLogger', 'Referrer',
-    ];
+    private const TRACES = ['Mail', 'PrestaShopLogger', 'Connection', 'ConnectionsSource', 'Guest', 'Referrer'];
 
     /**
-     * @var string[] Objects a deletion of which is put back: one row and its
-     *               texts, nothing PrestaShop removes along with it that the
-     *               history did not see. Their pictures are not kept.
+     * @var string[] Objects a deletion of which is put back through the
+     *               object itself: one row and its texts, which PrestaShop
+     *               writes again as it wrote them. Any other is put back row
+     *               by row, from the rows the call removed (ownRows()).
      */
     private const RESTORED = ['Manufacturer', 'Supplier', 'CMS', 'Address', 'Tag', 'Alias', 'Contact', 'Tax'];
 
@@ -96,6 +102,20 @@ class SomcpHistory
 
     /** @var array<string, mixed>|null the call being watched */
     private static $open;
+
+    /** @var string[] the tools that said they changed the shop while the history saw nothing, in this request */
+    private static $blind = [];
+
+    /**
+     * The tools whose call, in this request, said it changed the shop and
+     * left nothing in the history.
+     *
+     * @return string[]
+     */
+    public static function blind(): array
+    {
+        return self::$blind;
+    }
 
     /**
      * Starts watching a call.
@@ -136,8 +156,11 @@ class SomcpHistory
 
         try {
             self::setReady();
-            // From here every statement that writes is read with its rows.
+            // From here every statement that writes is read with its rows,
+            // and every file is read before it is written or removed.
             SomcpWatchedDb::install();
+            SomcpFiles::reset();
+            SomcpWatchedFiles::install();
         } catch (Throwable $e) {
             // A journal that cannot be prepared must not stop the tool.
         }
@@ -171,6 +194,9 @@ class SomcpHistory
             // The values after, read while the watching is still on: what a
             // later undo compares the shop with.
             foreach ($open['changes'] as $key => $change) {
+                if (SomcpFiles::is($change['class'])) {
+                    continue;
+                }
                 if (SomcpRows::is($change['class'])) {
                     // A row was read again right after its statement: one
                     // written back to what it was is no change of the call.
@@ -178,13 +204,45 @@ class SomcpHistory
                         unset($open['changes'][$key]);
                     }
                 } elseif ($change['action'] !== self::DELETED) {
-                    $open['changes'][$key]['after'] = self::stateOf($change['class'], $change['id']);
+                    $after = self::stateOf($change['class'], $change['id']);
+                    if ($after !== null) {
+                        $open['changes'][$key]['after'] = $after;
+                    } elseif ($change['action'] === self::ADDED) {
+                        // Added through the object, removed by a statement
+                        // before the call ended: nothing is left of it.
+                        unset($open['changes'][$key]);
+                    } else {
+                        // Changed, then removed by a statement the object
+                        // was not told about: for the shop, a deletion.
+                        $open['changes'][$key]['action'] = self::DELETED;
+                    }
                 }
             }
             $open['changes'] = SomcpRows::withoutObjects($open['changes']);
         } catch (Throwable $e) {
         }
+        // Local files go back to PHP whatever happened above.
+        SomcpWatchedFiles::remove();
         self::$open = null;
+        if ($open['writes']) {
+            // A file written again with the bytes it held is no change, and
+            // is not a change the history missed either.
+            $wrote = SomcpFiles::touched();
+            try {
+                // The files the call touched that are no longer what they
+                // were. Once the watching is over: their copies are written
+                // to the history's own table, which is no change of the call.
+                $open['changes'] += SomcpFiles::changes();
+            } catch (Throwable $e) {
+            }
+            if ($open['changes'] === [] && !$wrote && $outcome === self::OUTCOME_DONE
+                && preg_match(self::SAYS_CHANGED, SomcpTool::resultText($result)) === 1) {
+                // The tool says it changed the shop and the history saw
+                // nothing: a change no one could undo. The tests of a shop
+                // read this list and fail on it.
+                self::$blind[] = (string) $open['tool'];
+            }
+        }
 
         try {
             self::record($open, $outcome);
@@ -478,6 +536,9 @@ class SomcpHistory
      */
     public static function described(array $change): array
     {
+        if (SomcpFiles::is((string) $change['class'])) {
+            return SomcpFiles::described($change);
+        }
         if (SomcpRows::is((string) $change['class'])) {
             return SomcpRows::described($change);
         }
@@ -676,6 +737,9 @@ class SomcpHistory
      */
     public static function inPlace(array $change): bool
     {
+        if (SomcpFiles::is((string) $change['class'])) {
+            return SomcpFiles::inPlace($change);
+        }
         $row = SomcpRows::is((string) $change['class']);
         $now = $row ? SomcpRows::current($change) : self::stateOf((string) $change['class'], (int) $change['id']);
         if ($change['action'] === self::DELETED) {
@@ -720,10 +784,15 @@ class SomcpHistory
                 continue;
             }
             try {
+                if (SomcpFiles::is((string) $change['class'])) {
+                    // A file is its own: nothing goes with another change.
+                    continue;
+                }
                 $row = SomcpRows::is((string) $change['class']);
                 $gone = ($row ? SomcpRows::current($change) : self::stateOf((string) $change['class'], (int) $change['id'])) === null;
-                if ($change['action'] === self::ADDED && $gone) {
-                    // Removed with what it hung on: nothing is left to undo.
+                if ($change['action'] !== self::DELETED && $gone) {
+                    // Removed with what it hung on, whether the call had
+                    // added it or only changed it: nothing is left to undo.
                     Db::getInstance()->update('somcp_change', ['undone_at' => date('Y-m-d H:i:s')], '`id_change` = ' . (int) $change['id_change']);
                     $along[] = (int) $change['id_change'];
                 } elseif (self::undo($change)) {
@@ -804,7 +873,11 @@ class SomcpHistory
             // them is undone without the others.
             $line = ['id_change' => (int) $change['id_change']] + self::described($change);
             $line['undone'] = $change['undone_at'] !== null;
-            if ($line['undone']) {
+            if (self::isTrace($change)) {
+                // Neither undone nor to undo: it is not a line of the count.
+                $line['can_undo'] = false;
+                $line['stays'] = self::STAYS;
+            } elseif ($line['undone']) {
                 $line['undone_by'] = (int) $change['undone_by'];
             } else {
                 $obstacle = self::obstacle($change);
@@ -817,7 +890,7 @@ class SomcpHistory
             $changes[] = $line;
         }
         $left = array_filter($changes, static function (array $line): bool {
-            return !$line['undone'];
+            return !$line['undone'] && !isset($line['stays']);
         });
 
         return [
@@ -848,6 +921,12 @@ class SomcpHistory
     public static function obstacle(array $change): string
     {
         $class = (string) $change['class'];
+        if (self::isTrace($change)) {
+            return '';
+        }
+        if (SomcpFiles::is($class)) {
+            return SomcpFiles::obstacle($change);
+        }
         if (SomcpRows::is($class)) {
             return SomcpRows::obstacle($change);
         }
@@ -855,25 +934,32 @@ class SomcpHistory
         if ($change['undone_at'] !== null) {
             return $label . ': already undone';
         }
-        foreach (self::FACTS as $fact) {
-            if (strpos($class, $fact) === 0) {
-                return $label . ': an order, a payment, a message or a movement is not undone';
-            }
-        }
         if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
             return $label . ': this kind of object is no longer known to the shop';
         }
         $current = self::stateOf($class, (int) $change['id']);
 
         if ($change['action'] === self::DELETED) {
-            if (!in_array($class, self::RESTORED, true)) {
-                return $label . ': a deletion of this kind removes more than the history kept, and is not put back';
+            if ($current !== null) {
+                return $label . ': an object with this identifier exists again';
             }
-            if (!is_array($change['before'])) {
-                return $label . ': its values were not kept';
+            if (in_array($class, self::RESTORED, true)) {
+                return is_array($change['before']) ? '' : $label . ': its values were not kept';
+            }
+            // Put back by its rows: each of them says for itself whether it
+            // can be, and without one there is nothing to put back from.
+            $rows = self::ownRows($change);
+            if ($rows === []) {
+                return $label . ': the rows it was made of were not kept';
+            }
+            foreach ($rows as $row) {
+                $obstacle = SomcpRows::obstacle($row);
+                if ($obstacle !== '') {
+                    return $label . ': ' . $obstacle;
+                }
             }
 
-            return $current === null ? '' : $label . ': an object with this identifier exists again';
+            return '';
         }
         if ($current === null) {
             return $label . ': it no longer exists';
@@ -905,11 +991,45 @@ class SomcpHistory
         $class = (string) $change['class'];
         $id = (int) $change['id'];
 
-        if (SomcpRows::is($class)) {
+        // Put back since the caller read it: the rows of a deleted object
+        // go back with the object, and come up again further in the list.
+        if (self::undoneSince($change)) {
+            return true;
+        }
+        if (self::isTrace($change)) {
+            // Left where it is: nothing was put back, so nothing is marked.
+            return true;
+        }
+
+        if (SomcpFiles::is($class)) {
+            $done = SomcpFiles::undo($change);
+        } elseif (SomcpRows::is($class)) {
             $done = SomcpRows::undo($change);
         } elseif ($change['action'] === self::ADDED) {
             $object = new $class($id);
             $done = Validate::isLoadedObject($object) && (bool) $object->delete();
+        } elseif ($change['action'] === self::DELETED && self::putBackByRows($class)) {
+            // Row by row, as the call removed them: saving the object again
+            // would have PrestaShop work out a place in a tree, a stock or
+            // an index of its own, over the rows that are put back as well.
+            $done = true;
+            foreach (self::ownRows($change) as $row) {
+                if (!SomcpRows::undo($row)) {
+                    $done = false;
+
+                    break;
+                }
+                Db::getInstance()->update('somcp_change', ['undone_at' => date('Y-m-d H:i:s')], '`id_change` = ' . (int) $row['id_change']);
+            }
+            // What PrestaShop keeps of the object in memory is from before.
+            Cache::clean('*');
+            // The rows are as the call removed them. When the call had
+            // changed the object first, its values from before that go
+            // back over them.
+            $now = $done ? self::stateOf($class, $id) : null;
+            if (is_array($now) && is_array($change['before'])) {
+                $done = self::writeBack($class, $id, $change['before'], self::moved($change['before'], $now));
+            }
         } elseif ($change['action'] === self::DELETED) {
             $object = new $class();
             foreach ((array) $change['before'] as $field => $value) {
@@ -926,23 +1046,7 @@ class SomcpHistory
             if (!Validate::isLoadedObject($object)) {
                 return false;
             }
-            // Only the fields the call moved are written: a whole save would
-            // also turn every empty field kept as NULL into an empty text.
-            $written = [];
-            foreach (self::moved((array) $change['before'], (array) $change['after']) as $field) {
-                if (property_exists($object, $field) && array_key_exists($field, (array) $change['before'])) {
-                    $object->{$field} = $change['before'][$field];
-                    $written[$field] = is_array($change['before'][$field])
-                        ? array_fill_keys(array_keys($change['before'][$field]), true)
-                        : true;
-                }
-            }
-            if ($written === []) {
-                $done = true;
-            } else {
-                $object->setFieldsToUpdate($written);
-                $done = (bool) $object->update() && self::emptyAsBefore($class, $id, (array) $change['before'], array_keys($written));
-            }
+            $done = self::writeBack($class, $id, (array) $change['before'], self::moved((array) $change['before'], (array) $change['after']));
         }
 
         if ($done) {
@@ -950,6 +1054,167 @@ class SomcpHistory
         }
 
         return $done;
+    }
+
+    /**
+     * Puts a value back a second time when undoing the rest of the call
+     * moved it again.
+     *
+     * PrestaShop works some values out from others: the stock of a product
+     * is the sum of its combinations, so removing the combination a call
+     * added writes the stock once more, over the figure the undo had just
+     * put back. Asked for each change once every one of them is undone.
+     *
+     * @param array<string, mixed> $change a change that was just undone
+     */
+    public static function settle(array $change): void
+    {
+        $class = (string) $change['class'];
+        if ($change['action'] !== self::UPDATED || self::isTrace($change) || SomcpFiles::is($class) || !is_array($change['before'])) {
+            return;
+        }
+        if (SomcpRows::is($class)) {
+            if (strpos($class, SomcpRows::ROW) === 0 && SomcpRows::current($change) !== null) {
+                SomcpRows::undo($change);
+            }
+
+            return;
+        }
+        $now = self::stateOf($class, (int) $change['id']);
+        if (!is_array($now)) {
+            return;
+        }
+        $before = $change['before'];
+        $fields = array_values(array_filter(
+            self::moved($before, (array) $change['after']),
+            static function (string $field) use ($now, $before): bool {
+                return ($now[$field] ?? null) !== ($before[$field] ?? null);
+            }
+        ));
+        if ($fields !== []) {
+            self::writeBack($class, (int) $change['id'], $before, $fields);
+        }
+    }
+
+    /**
+     * Gives an object the values it had, for the fields named and no other.
+     *
+     * Only those are written: a whole save would also turn every empty
+     * field kept as NULL into an empty text.
+     *
+     * @param array<string, mixed> $before
+     * @param string[] $fields
+     */
+    private static function writeBack(string $class, int $id, array $before, array $fields): bool
+    {
+        $object = new $class($id);
+        if (!Validate::isLoadedObject($object)) {
+            return false;
+        }
+        $written = [];
+        foreach ($fields as $field) {
+            if (in_array($field, self::DERIVED, true)) {
+                continue;
+            }
+            if (property_exists($object, $field) && array_key_exists($field, $before)) {
+                $object->{$field} = $before[$field];
+                $written[$field] = is_array($before[$field]) ? array_fill_keys(array_keys($before[$field]), true) : true;
+            }
+        }
+        if ($written === []) {
+            return true;
+        }
+        $object->setFieldsToUpdate($written);
+
+        return (bool) $object->update() && self::emptyAsBefore($class, $id, $before, array_keys($written));
+    }
+
+    /**
+     * Whether a change is the record of something that happened, which an
+     * undo leaves in place: an e-mail that left, a line of the log.
+     *
+     * @param array<string, mixed> $change
+     */
+    public static function isTrace(array $change): bool
+    {
+        $class = (string) $change['class'];
+
+        if (SomcpFiles::is($class)) {
+            return false;
+        }
+
+        return SomcpRows::is($class) ? SomcpRows::isTrace($class) : in_array($class, self::TRACES, true);
+    }
+
+    /**
+     * Whether a change was undone since the copy at hand was read.
+     *
+     * @param array<string, mixed> $change
+     */
+    private static function undoneSince(array $change): bool
+    {
+        return $change['undone_at'] === null && (bool) Db::getInstance()->getValue(
+            'SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_change` WHERE `id_change` = ' . (int) $change['id_change'] . ' AND `undone_at` IS NOT NULL',
+            false
+        );
+    }
+
+    /**
+     * The rows of its own tables a call removed with an object it deleted:
+     * the row of the object, its texts and its shops. What the object is
+     * put back from when PrestaShop cannot simply save it again.
+     *
+     * @param array<string, mixed> $change the deletion of an object
+     *
+     * @return array<int, array<string, mixed>> those not undone yet
+     */
+    private static function ownRows(array $change): array
+    {
+        $class = (string) $change['class'];
+        if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+            return [];
+        }
+        $definition = ObjectModel::getDefinition($class);
+        $tables = [];
+        foreach (['', '_lang', '_shop'] as $suffix) {
+            $tables[] = "'" . pSQL(SomcpRows::ROW . $definition['table'] . $suffix) . "'";
+        }
+        $rows = Db::getInstance()->executeS(
+            'SELECT r.* FROM `' . _DB_PREFIX_ . 'somcp_change` c
+             INNER JOIN `' . _DB_PREFIX_ . 'somcp_change` r ON r.`id_call` = c.`id_call`
+             WHERE c.`id_change` = ' . (int) $change['id_change'] . ' AND r.`object_class` IN (' . implode(', ', $tables) . ")
+               AND r.`action` = '" . pSQL(self::DELETED) . "' AND r.`undone_at` IS NULL
+             ORDER BY r.`id_change` DESC",
+            true,
+            false
+        );
+        $own = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $before = $row['state_before'] === null ? null : json_decode((string) $row['state_before'], true);
+            if (is_array($before) && (int) ($before[$definition['primary']] ?? 0) === (int) $change['id']) {
+                $own[] = [
+                    'id_change' => (int) $row['id_change'],
+                    'class' => (string) $row['object_class'],
+                    'id' => (int) $row['id_object'],
+                    'action' => self::DELETED,
+                    'before' => $before,
+                    'after' => null,
+                    'undone_at' => null,
+                    'undone_by' => 0,
+                ];
+            }
+        }
+
+        return $own;
+    }
+
+    /**
+     * Whether a deleted object of this class is put back from its rows, and
+     * not by saving it again: its rows are then kept beside it.
+     */
+    public static function putBackByRows(string $class): bool
+    {
+        return !in_array($class, self::RESTORED, true);
     }
 
     /**
@@ -1053,6 +1318,7 @@ class SomcpHistory
         $db = Db::getInstance();
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_change` WHERE `date_add` < "' . pSQL($limit) . '"');
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `date_add` < "' . pSQL($limit) . '"');
+        SomcpFiles::purge(self::KEEP_DAYS);
     }
 
     /**
@@ -1073,5 +1339,9 @@ class SomcpHistory
         $db = Db::getInstance();
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_change`' . $where);
         $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_call`' . $where);
+        if ((int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change`', false) === 0) {
+            // No change of any shop is left to need a copy of a file.
+            SomcpFiles::clear();
+        }
     }
 }

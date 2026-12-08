@@ -268,13 +268,17 @@ wrote them, and no tool has anything to declare.
 | **Repeat** | Put back a change you undid |
 | Your assistant | `somcp_list_history` and `somcp_undo_call`, with the rights of the tool that made the call |
 
-An undo is refused, with the reason, when a value changed again since, when an
-object is gone, and for what is a fact rather than a setting: an order, a
-payment, a message, a stock movement, or the deletion of a product, a category
-or a customer. Pictures and files are not put back. Passwords, keys and tokens
-are never copied, a setting named like one included, and what the history
-holds of a customer goes when that customer is deleted. **Security log >
-Settings > Keep the history of changes** switches the whole of it off.
+Everything a tool changes is undone: a setting, an order with its lines, its
+payment and its stock, a category that was deleted with all that hung on it,
+and the files too - a logo, `robots.txt`, the picture of a product. An undo is
+refused, with the reason, only when a value changed again since, when an
+object is gone, or when what was removed held a password or a key, which the
+history never copies: a deleted customer is not created again. What records
+something that happened stays, and the undo says so: an e-mail that was sent
+is not taken back. Passwords, keys and tokens are never copied, a setting
+named like one included, and what the history holds of a customer goes when
+that customer is deleted. **Security log > Settings > Keep the history of
+changes** switches the whole of it off.
 
 ### With PrestaShop's MCP server
 

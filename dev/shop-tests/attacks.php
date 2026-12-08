@@ -711,9 +711,71 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
     } else {
         echo "  ok    same answer for a wrong password and an unknown email\n";
     }
+    // The same page, and the same time: PrestaShop only hashes a password
+    // when an active employee has the e-mail. The work of a comparison is
+    // measured here, on the machine that serves the shop, and two refusals
+    // may differ by half of it at most.
+    $timed = static function (string $email) use ($http, $authorizeUrl, $withCookie, $solve, &$lastPage, $csrf, $db): float {
+        // The limits would answer in place of the sign-in.
+        $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_rate_limit`');
+        // Solved before the clock starts: it is the visitor's work.
+        $body = http_build_query([
+            'somcp_step' => 'signin',
+            'somcp_csrf' => $csrf,
+            'somcp_email' => $email,
+            'somcp_password' => 'not-the-password',
+            'somcp_altcha' => $solve($lastPage),
+        ]);
+        $start = microtime(true);
+        $response = $http('POST', $authorizeUrl, $withCookie, $body);
+        $taken = microtime(true) - $start;
+        if (strpos($response['body'], 'challenge="') !== false) {
+            $lastPage = $response;
+        }
+
+        return $taken;
+    };
+    $median = static function (array $times): float {
+        sort($times);
+
+        return $times[(int) (count($times) / 2)];
+    };
+    $hashStart = microtime(true);
+    password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10)]);
+    $hashTime = microtime(true) - $hashStart;
+    $nobody = 'nobody-' . bin2hex(random_bytes(4)) . '@example.com';
+    $known = $unknown = $off = [];
+    // One of each in turn: a server that warms up or slows down between two
+    // series would otherwise read as a difference between them.
+    for ($round = 0; $round < 5; ++$round) {
+        $known[] = $timed((string) $signinEmployee->email);
+        $unknown[] = $timed($nobody);
+        $signinEmployee->active = false;
+        $signinEmployee->update();
+        $off[] = $timed((string) $signinEmployee->email);
+        $signinEmployee->active = true;
+        $signinEmployee->update();
+    }
+    $knownTime = $median($known);
+    $unknownTime = $median($unknown);
+    $offTime = $median($off);
+    ++$checks;
+    if (abs($knownTime - $unknownTime) > $hashTime / 2 || abs($knownTime - $offTime) > $hashTime / 2) {
+        $failures[] = sprintf(
+            'a refused sign-in does not take the same time whatever the e-mail: %d ms for an active employee, %d ms for an unknown e-mail, %d ms for an account switched off (a comparison costs %d ms)',
+            $knownTime * 1000,
+            $unknownTime * 1000,
+            $offTime * 1000,
+            $hashTime * 1000
+        );
+        echo "  FAIL  same time for a wrong password, an unknown email and an account switched off\n";
+    } else {
+        printf("  ok    same time for a wrong password, an unknown email and an account switched off (%d, %d, %d ms)\n", $knownTime * 1000, $unknownTime * 1000, $offTime * 1000);
+    }
+    $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_rate_limit`');
     $refusedPage('right password without the form token', $signin((string) $signinEmployee->email, $signinPassword, 'forged'));
     $refusedPage('right password without the anti-robot check', $signin((string) $signinEmployee->email, $signinPassword, $csrf, ''));
-    // Three failures so far; the counter starts again so the checks below
+    // Failures counted again; the counter starts again so the checks below
     // stay under the block, which has its own check further down.
     $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_rate_limit`');
     $usedOnce = $solve($lastPage);

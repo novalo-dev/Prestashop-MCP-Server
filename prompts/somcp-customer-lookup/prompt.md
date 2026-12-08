@@ -10,6 +10,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_get_customer`
 - `somcp_get_customer_required_fields`
 - `somcp_update_customer_required_fields`
+- `somcp_get_address_required_fields`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -78,6 +79,17 @@ merchant asks before moving a customer. Tell the merchant each change from the
 answer's `changes`, old and new value. The password is never changed here: the
 customer uses "Forgot your password?" on the shop. If the answer is lost, read
 `somcp_get_customer` again before calling a second time.
+
+## Addresses
+
+When the merchant asks which fields an address must hold, or before you check
+an address read with `somcp_get_customer`, read
+`somcp_get_address_required_fields`: the fields among `company`, `address2`,
+`postcode`, `other`, `phone`, `phone_mobile`, `vat_number` and `dni` that the
+shop requires, under the names `somcp_get_customer` gives them. The setting is
+shared by every shop of the installation. A country can still require the
+postcode or the dni on its own: say so, never claim a field is optional for
+every country.
 
 ## The newsletter
 

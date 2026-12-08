@@ -1454,6 +1454,10 @@ T = {
  "Lire les champs clients obligatoires",
  "Leer los campos de cliente obligatorios",
  "Die Pflichtfelder der Kunden lesen"),
+"Read the required address fields": (
+ "Lire les champs d'adresse obligatoires",
+ "Leer los campos de dirección obligatorios",
+ "Die Pflichtfelder der Adressen lesen"),
 "Read the customer settings": (
  "Lire les paramètres clients",
  "Leer los parámetros de clientes",

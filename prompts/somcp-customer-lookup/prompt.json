@@ -12,6 +12,7 @@
     "somcp_get_customer",
     "somcp_get_customer_required_fields",
     "somcp_update_customer_required_fields",
+    "somcp_get_address_required_fields",
     "somcp_list_customer_groups",
     "somcp_get_customer_group",
     "somcp_search_orders",

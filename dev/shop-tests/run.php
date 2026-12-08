@@ -6463,6 +6463,45 @@ if ($getRequiredCustomer !== null && $updateRequiredCustomer !== null) {
     }
 }
 
+// The required address fields (#587), against required_field as the core
+// reads it: the JSON scenario cannot know what an earlier test or the shop
+// stored, so the answer is compared with the rows of the table.
+$getRequiredAddress = $registry->get('somcp_get_address_required_fields');
+if ($getRequiredAddress !== null) {
+    ++$calls;
+    $arguments = [];
+    $result = $getRequiredAddress->call($arguments, [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getRequiredAddress->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $rows = array_map('strval', array_column(Db::getInstance()->executeS('SELECT field_name FROM `' . _DB_PREFIX_ . "required_field` WHERE object_name = 'CustomerAddress'") ?: [], 'field_name'));
+    // The eight boxes of the screen, written out so the test does not take
+    // the list from the code it checks.
+    $addressBoxes = ['company', 'address2', 'postcode', 'other', 'phone', 'phone_mobile', 'vat_number', 'dni'];
+    $expected = [];
+    foreach ($addressBoxes as $field) {
+        $expected[$field] = in_array($field, $rows, true);
+    }
+    $others = array_values(array_unique(array_diff($rows, $addressBoxes)));
+    sort($others);
+    if (!empty($result['isError']) || !is_array($read)
+        || ($read['required_fields'] ?? null) !== $expected
+        || ($read['also_required'] ?? null) !== $others
+        || ($read['shared_by_all_shops'] ?? null) !== true) {
+        $failures[] = 'somcp_get_address_required_fields (against required_field): ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_address_required_fields (against required_field)');
+    }
+}
+
 // The merchandise return options changed (#572): the JSON scenario cannot
 // give a read back nor put a prefix back, so the read is given back as it
 // is, an English prefix is written and read again, and the prefix read first

@@ -9403,7 +9403,7 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 
 **Does** - reads **Set required fields for this section** of **Customers > Customers**: which fields of the account form the shop requires beyond the core's own. An assistant setting up a shop checks it before promising a customer that a box is optional, or before `somcp_create_customer` without `partner_offers`.
 
-**Do not use for** - one customer's account (→ `somcp_get_customer`); the required fields of addresses, which are another setting.
+**Do not use for** - one customer's account (→ `somcp_get_customer`); the required fields of addresses, which are another setting (→ `somcp_get_address_required_fields`).
 
 **Parameters** - none. Any key through `SomcpTool::unknownFields()`.
 
@@ -9444,6 +9444,32 @@ and `next`: `Change it with somcp_update_customer_required_fields.` The keys are
 **Returns** - `changed`, `changes` (`field`, `old`, `new`), as the other settings updates, and `required_fields`, `also_required`, `shared_by_all_shops` read again after the save.
 
 **Errors** - `required_fields` missing or not an object; `partner_offers` not a boolean; an unknown key; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_get_address_required_fields`
+**State**: written · [issue #587](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/587)
+**Nature**: `acts(VIEW, 'AdminAddresses')` · **Scope**: `mcp.customers.read`, as `somcp_get_customer`
+
+**Does** - reads **Set required fields for this section** of **Customers > Addresses**: which of the eight optional fields of an address the shop requires. An assistant creating or checking an address knows beforehand what the address forms of the storefront and of the back office will refuse.
+
+**Do not use for** - the addresses of one customer (→ `somcp_get_customer`); the required fields of the customer account form (→ `somcp_get_customer_required_fields`); what a country requires (→ `somcp_get_country`).
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetAddressRequiredFields::settings()`, public for the update, read with `(new CustomerAddress())->getFieldsRequiredDatabase()` as `AbstractCustomerAddressHandler` reads it:
+
+| Field | On screen | Value |
+|---|---|---|
+| `required_fields` | the eight checkboxes of **Set required fields for this section**, labelled with the field names | an object of `company`, `address2`, `postcode`, `other`, `phone`, `phone_mobile`, `vat_number`, `dni`, each a boolean, the names `somcp_get_customer` gives the fields of an address; true when a `required_field` row has `object_name` `CustomerAddress` and that `field_name` |
+| `also_required` | - | the other `field_name` values stored for `CustomerAddress`, sorted, so nothing stored is hidden |
+| `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
+
+No `next` until `somcp_update_address_required_fields` is written.
+
+**Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. Empty on both demo shops: the eight fields false, `also_required` empty. A country still requires the postcode or the dni on its own, whatever this setting says (`need_zip_code` and `need_identification_number` of `somcp_get_country`): the description says so.
 
 **Differences between 8.0.1 and 9.0.0** - none.
 

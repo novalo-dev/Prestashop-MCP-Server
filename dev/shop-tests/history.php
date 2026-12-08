@@ -86,6 +86,8 @@ $registry = SomcpToolRegistry::getInstance();
 $db = Db::getInstance();
 $prefix = _DB_PREFIX_;
 
+$written = json_decode((string) @file_get_contents(__DIR__ . '/history-calls.json'), true)['calls'] ?? [];
+
 $forget = static function (): void {
     Cache::clean('*');
     Configuration::loadConfiguration();
@@ -191,9 +193,17 @@ foreach (array_keys($shipped) as $name) {
         'undo_one' => 0,
     ];
 
-    foreach (is_array($scenario['calls'] ?? null) ? $scenario['calls'] : [] as $i => $call) {
+    // The calls of the scenario, then the ones written for the history: a
+    // scenario that only holds refusals and calls that change nothing would
+    // leave its tool with nothing to undo.
+    $calls = is_array($scenario['calls'] ?? null) ? $scenario['calls'] : [];
+    foreach ($written[$name] ?? [] as $call) {
+        $calls[] = $call + ['history' => true];
+    }
+    foreach ($calls as $i => $call) {
         $arguments = is_array($call['arguments'] ?? null) ? $call['arguments'] : [];
-        $label = $name . ' #' . ($i + 1);
+        $own = !empty($call['history']);
+        $label = $name . ($own ? ' (written for the history)' : '') . ' #' . ($i + 1);
 
         // 1. The call, and what the history kept of it.
         $lastBefore = (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call`', false);
@@ -209,8 +219,12 @@ foreach (array_keys($shipped) as $name) {
         }
         $done = $answer['outcome'] === 'ok';
         // The scenarios are judged by run.php: only a call that did something
-        // has something to undo.
+        // has something to undo. A call written for the history is judged
+        // here: it is there to change the shop.
         if (!$done) {
+            if ($own) {
+                $failures[] = "$label: did not run - " . substr((string) $answer['text'], 0, 200);
+            }
             continue;
         }
         ++$line['calls'];
@@ -227,6 +241,9 @@ foreach (array_keys($shipped) as $name) {
         $changes = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
         if ($changes === []) {
             ++$line['unseen'];
+            if ($own) {
+                $failures[] = "$label: changed nothing the history saw - " . substr((string) $answer['text'], 0, 160);
+            }
             continue;
         }
         ++$line['seen'];
@@ -254,7 +271,9 @@ foreach (array_keys($shipped) as $name) {
         // A file put back stays put back, whatever the database is rolled
         // back to: a call that touched one is undone for good, so that the
         // shop is whole again, rows and files, as it was before the call.
-        $files = array_filter($changes, static function (array $change): bool {
+        // The same for a call written for the history: its undo stays, so
+        // the next scenario finds the shop as the install left it.
+        $files = $own || array_filter($changes, static function (array $change): bool {
             return SomcpFiles::is($change['class']);
         }) !== [];
         $db->execute($files ? 'SELECT 1' : 'START TRANSACTION');

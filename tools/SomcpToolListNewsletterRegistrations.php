@@ -200,7 +200,8 @@ class SomcpToolListNewsletterRegistrations
             'total_count' => $customerCount + $visitorCount,
             'offset' => $offset,
             'language' => $iso,
-            'next' => 'Unsubscribe a customer with somcp_update_customer (newsletter false).',
+            'next' => 'Unsubscribe a customer with somcp_update_customer (newsletter false), a visitor with '
+                . 'somcp_unsubscribe_newsletter_visitor (id_registration).',
         ]);
     }
 

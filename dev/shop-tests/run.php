@@ -9674,6 +9674,61 @@ if ($listRegistrations !== null && Module::isEnabled('ps_emailsubscription')) {
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_list_newsletter_registrations (a visitor)');
         }
+
+        // The same row switched off by somcp_unsubscribe_newsletter_visitor,
+        // as the Subscribed switch does: kept with active 0, gone from the
+        // list, and a second call writes nothing.
+        $unsubscribe = $registry->get('somcp_unsubscribe_newsletter_visitor');
+        if ($unsubscribe !== null && $idVisitor > 0) {
+            $runUnsubscribe = static function () use ($unsubscribe, $idVisitor, $idShopRun, $employee, $context): array {
+                $arguments = ['id_registration' => $idVisitor];
+
+                return $unsubscribe->call($arguments, [
+                    'id_shop' => $idShopRun,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $unsubscribe->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+            };
+
+            ++$calls;
+            $result = $runUnsubscribe();
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $active = Db::getInstance()->getValue('SELECT `active` FROM `' . _DB_PREFIX_ . 'emailsubscription` WHERE `id` = ' . $idVisitor);
+            $arguments = ['kind' => 'visitor'];
+            $listed = json_decode(SomcpTool::resultText($listRegistrations->call($arguments, [
+                'id_shop' => $idShopRun,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $listRegistrations->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ])), true);
+            if (!empty($result['isError']) || !is_array($answer) || $answer['changed'] !== true || $answer['subscribed'] !== false
+                || (int) $answer['id_registration'] !== $idVisitor || $active === false || (int) $active !== 0
+                || !is_array($listed) || (int) $listed['total_count'] !== 0) {
+                $failures[] = 'somcp_unsubscribe_newsletter_visitor (a visitor): expected the row kept, switched off and gone from the list - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unsubscribe_newsletter_visitor (a visitor)');
+            }
+
+            ++$calls;
+            $result = $runUnsubscribe();
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || !is_array($answer) || $answer['changed'] !== false) {
+                $failures[] = 'somcp_unsubscribe_newsletter_visitor (already off): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unsubscribe_newsletter_visitor (already off)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'newsletter registrations: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {

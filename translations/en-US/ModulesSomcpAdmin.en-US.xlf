@@ -1682,6 +1682,11 @@
       <source>List the newsletter registrations</source>
       <target>List the newsletter registrations</target>
     </trans-unit>
+    <!-- Unsubscribe a newsletter visitor -->
+    <trans-unit id="b5b619e8a6629f22ab4a2ab2aa8e6713" resname="Unsubscribe a newsletter visitor">
+      <source>Unsubscribe a newsletter visitor</source>
+      <target>Unsubscribe a newsletter visitor</target>
+    </trans-unit>
     <!-- Remove a product from a merchandise return -->
     <trans-unit id="01911317409492860bb971f0dd36bb50" resname="Remove a product from a merchandise return">
       <source>Remove a product from a merchandise return</source>

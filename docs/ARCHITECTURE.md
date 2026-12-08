@@ -358,7 +358,7 @@ fails CI. It writes the table below, and the line of `llms.txt`.
 | `ps_bestsellers` | The best sellers block | `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block` | 2.0.0 |
 | `ps_specials` | The specials block | `somcp_get_specials_block`, `somcp_update_specials_block` | 2.0.0 |
 | `ps_socialfollow` | The links to social networks | `somcp_get_social_links`, `somcp_update_social_links` | 2.3.3 |
-| `ps_emailsubscription` | The newsletter form | `somcp_get_newsletter_settings`, `somcp_list_newsletter_registrations`, `somcp_update_newsletter_settings` | 3.0.1 |
+| `ps_emailsubscription` | The newsletter form | `somcp_get_newsletter_settings`, `somcp_list_newsletter_registrations`, `somcp_unsubscribe_newsletter_visitor`, `somcp_update_newsletter_settings` | 3.0.1 |
 | `ps_facetedsearch` | The faceted search, for the fields it adds to features and attributes | `somcp_create_attribute_group`, `somcp_create_attribute_value`, `somcp_create_feature`, `somcp_create_feature_value`, `somcp_get_attribute_group`, `somcp_get_attribute_value`, `somcp_get_feature`, `somcp_get_feature_value`, `somcp_update_attribute_group`, `somcp_update_attribute_value`, `somcp_update_feature`, `somcp_update_feature_value` | 5.1.0 |
 | `gsitemap` | The XML sitemaps | `somcp_audit_sitemap` | 5.0.0 |
 | `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |

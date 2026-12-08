@@ -14,6 +14,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_create_customer`
 - `somcp_update_customer`
 - `somcp_list_newsletter_registrations`
+- `somcp_unsubscribe_newsletter_visitor`
 
 ## Know which shop you are in
 
@@ -78,7 +79,10 @@ account are not customers: `somcp_list_newsletter_registrations` lists both,
 the customers first (`kind` customer, with their `id_customer`), then the
 visitors (`kind` visitor, `id_registration`), and searches part of an e-mail
 address with `email`. It needs the Newsletter subscription module enabled. A
-customer is unsubscribed with `somcp_update_customer` (`newsletter` false).
+customer is unsubscribed with `somcp_update_customer` (`newsletter` false), a
+visitor with `somcp_unsubscribe_newsletter_visitor` (its `id_registration`):
+the visitor leaves the list and only a new subscription in the block puts them
+back.
 
 ## Reading the list
 

@@ -9439,15 +9439,39 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 
 Any other key through `SomcpTool::unknownFields()`. Every problem at once.
 
-**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false).`
+**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false), a visitor with somcp_unsubscribe_newsletter_visitor (id_registration).`
 
 Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
 
 **Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
 
-**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) stays a capability for later. A fresh shop has one row: customer 2, John DOE, `pub@prestashop.com`.
+**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) stays a capability for later. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
 
 **Differences between 8.0.1 and 9.0.0** - none in the list (module 2.7.0 and 2.8.2, the same queries).
+
+#### `somcp_unsubscribe_newsletter_visitor`
+**State**: written · [issue #580](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/580)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_update_newsletter_settings` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - unsubscribes a visitor registered from the newsletter block, as the **Subscribed** switch of a visitor row in **Newsletter registrations** (**Module Manager > Configure** `ps_emailsubscription`).
+
+**Do not use for** - a customer (→ `somcp_update_customer`, `newsletter` false, which writes the field the switch flips on a customer row); the settings of the block (→ `somcp_update_newsletter_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_registration` | integer | yes | the `id_registration` of a `kind` visitor row of `somcp_list_newsletter_registrations` (`emailsubscription.id`) |
+
+Any other key through `SomcpTool::unknownFields()`; `id_customer` is refused with `id_customer: a customer is unsubscribed with somcp_update_customer (newsletter false)`.
+
+**Returns** - `id_registration`, `email`, `changed` (`false` when the row was already switched off, nothing written), `subscribed` (`false`).
+
+**Errors** - `id_registration` missing, not a whole number above 0 (`SomcpTool::notAnIdentifier()`), or not a row of the token's shop (`SomcpTool::notFound('id_registration', 'newsletter registration', ...)` naming `somcp_list_newsletter_registrations`); `id_customer` given; an unknown key: all in one refusal under `Nothing was changed. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`.
+
+**Notes** - the switch of the module posts `subscribedmerged` with the row's `N` identifier and runs `UPDATE emailsubscription SET active = 0` on it: the row stays, switched off, and leaves the list, which keeps `active` = 1. The module has no object for this table, so the tool writes the same update with `Db::getInstance()->update()`, limited to the token's shop, and nothing else: no mail, no hook. The screen never switches a visitor on again, and neither does the tool: only a new subscription in the block does. The change is written in the module's journal, by its number only.
+
+**Differences between 8.0.1 and 9.0.0** - none (module 2.7.0 and 2.8.2, the same code).
 
 ### Statistics
 

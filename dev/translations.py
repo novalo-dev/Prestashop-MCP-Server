@@ -1338,6 +1338,10 @@ T = {
  "Lister les inscriptions à la newsletter",
  "Listar las suscripciones al boletín",
  "Die Newsletter-Anmeldungen auflisten"),
+"Unsubscribe a newsletter visitor": (
+ "Désinscrire un visiteur de la newsletter",
+ "Dar de baja a un visitante del boletín",
+ "Einen Besucher vom Newsletter abmelden"),
 "Remove a product from a merchandise return": (
  "Retirer un produit d'un retour produit",
  "Quitar un producto de una devolución de mercancía",

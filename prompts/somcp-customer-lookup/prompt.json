@@ -15,7 +15,8 @@
     "somcp_search_orders",
     "somcp_create_customer",
     "somcp_update_customer",
-    "somcp_list_newsletter_registrations"
+    "somcp_list_newsletter_registrations",
+    "somcp_unsubscribe_newsletter_visitor"
   ],
   "controller": "AdminCustomers",
   "action": "view",

@@ -120,7 +120,8 @@ Found a vulnerability? Please do not open an issue: see [SECURITY.md](SECURITY.m
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how a request travels through
   the module, OAuth, MCP, multistore, data.
 - [docs/EXTENDING.md](docs/EXTENDING.md): publish tools and prompts from your
-  own module, with a complete [example module](docs/example/mymodule).
+  own module, with a complete [example module](docs/example/mymodule)
+  for the hooks and [another](docs/example/mymcpmodule) for PHP attributes.
 - [docs/TOOLS.md](docs/TOOLS.md): the conventions every tool follows, and each
   tool in detail.
 - [CHANGELOG.md](CHANGELOG.md): what each release changed, and what waits

@@ -11,6 +11,10 @@ A complete working module is in [`example/mymodule`](example/mymodule). Copy it
 to `modules/mymodule`, install it next to somcp, and its tool and prompt show up
 in the assistant.
 
+That one uses the hooks. [`example/mymcpmodule`](example/mymcpmodule) declares
+a tool and a prompt with PHP attributes instead, with no hook: they are two
+modules because a module subscribed to the hooks is read by its hooks alone.
+
 ---
 
 ## Tools and prompts declared with PHP attributes
@@ -31,7 +35,7 @@ install, and a module using the attributes is left out below PrestaShop 8.2,
 the first version PrestaShop's MCP server installs on: nobody has run those
 tools on an older one. Declare the versions you test.
 An attribute does everything the hooks below do. What it
-has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
+has no place for goes in its `meta`, under the `mcp/` keys, and the rules of
 the hook sections apply as written.
 
 - The name is your module folder, a dash and the tool's name.
@@ -671,4 +675,4 @@ What helps the undo, and what it cannot see:
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
 4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
-   names, and the `somcp/` keys of an attribute's meta.
+   names, or the `$somcpContext` parameter of a method with attributes.

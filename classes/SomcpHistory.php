@@ -93,6 +93,13 @@ class SomcpHistory
      */
     private const RESTORED = ['Manufacturer', 'Supplier', 'CMS', 'Address', 'Tag', 'Alias', 'Contact', 'Tax'];
 
+    /**
+     * @var string[] Objects whose values go back straight to their row: saving
+     *               one does more than save it. PrestaShop 8.0 copies a tax
+     *               rules group that orders use each time it is saved.
+     */
+    private const STRAIGHT = ['TaxRulesGroup'];
+
     /** @var string[] Fields never kept, whatever the object: read as a part of the name. */
     private const SECRET = ['passw', 'secure_key', 'token', 'secret', 'hash', 'api_key'];
 
@@ -1016,7 +1023,20 @@ class SomcpHistory
             $done = SomcpRows::undo($change);
         } elseif ($change['action'] === self::ADDED) {
             $object = new $class($id);
-            $done = Validate::isLoadedObject($object) && (bool) $object->delete();
+            // From every shop it was given to: PrestaShop only removes an
+            // object from the shop of the request while another still has
+            // it, and an object the call made is the call's on all of them.
+            $context = Shop::isFeatureActive() ? [Shop::getContext(), Shop::getContextShopID(true), Shop::getContextShopGroupID(true)] : null;
+            if ($context !== null) {
+                Shop::setContext(Shop::CONTEXT_ALL);
+            }
+            try {
+                $done = Validate::isLoadedObject($object) && (bool) $object->delete();
+            } finally {
+                if ($context !== null) {
+                    Shop::setContext($context[0], $context[0] === Shop::CONTEXT_SHOP ? $context[1] : ($context[0] === Shop::CONTEXT_GROUP ? $context[2] : null));
+                }
+            }
         } elseif ($change['action'] === self::DELETED && self::putBackByRows($class)) {
             // Row by row, as the call removed them: saving the object again
             // would have PrestaShop work out a place in a tree, a stock or
@@ -1228,6 +1248,12 @@ class SomcpHistory
         }
         if ($written === []) {
             return true;
+        }
+        if (in_array($class, self::STRAIGHT, true)) {
+            $done = self::exactAsBefore($class, $id, $before, array_keys($written));
+            Cache::clean('*');
+
+            return $done;
         }
         $object->setFieldsToUpdate($written);
 

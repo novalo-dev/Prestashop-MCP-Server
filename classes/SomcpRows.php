@@ -851,6 +851,20 @@ class SomcpRows
             $row = (array) ($change['after'] ?? $change['before']);
             foreach ($told[$table] ?? [] as $primary => $ids) {
                 if (isset($row[$primary], $ids[(int) $row[$primary]])) {
+                    // The row of the object itself, written before the
+                    // object was saved: PrestaShop copies an object with a
+                    // statement of its own (a tax rules group in use is
+                    // copied when it is edited), then saves the copy. The
+                    // call made that object, whatever its hook said.
+                    foreach ($changes as $object => $told_by) {
+                        if ($change['action'] === SomcpHistory::ADDED && $told_by['action'] === SomcpHistory::UPDATED
+                            && (int) $told_by['id'] === (int) $row[$primary] && !self::is((string) $told_by['class'])
+                            && class_exists((string) $told_by['class'])
+                            && (string) ObjectModel::getDefinition((string) $told_by['class'])['table'] === $table) {
+                            $changes[$object]['action'] = SomcpHistory::ADDED;
+                            $changes[$object]['before'] = null;
+                        }
+                    }
                     unset($changes[$name]);
                     break;
                 }

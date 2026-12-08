@@ -474,11 +474,9 @@ class SomcpFiles
      */
     public static function removeCopies(): void
     {
-        self::dropCopies(PHP_INT_MAX);
-        $folder = self::root() . self::COPIES;
-        if (is_dir($folder)) {
-            Tools::deleteDirectory($folder);
-        }
+        // Every file of the folder, the two that close it included, then the
+        // module's own folder under var/ once nothing is left there.
+        SomcpUpload::removeFolder(self::COPIES);
     }
 
     /**
@@ -487,7 +485,8 @@ class SomcpFiles
     private static function dropCopies(int $before): void
     {
         $folder = self::root() . self::COPIES;
-        foreach ((array) @scandir($folder) as $name) {
+        // Made with the first copy: a shop that never kept one has no folder.
+        foreach (is_dir($folder) ? (array) scandir($folder) : [] as $name) {
             // The copies only: the two files that close the folder stay.
             if (is_string($name) && preg_match('/^([0-9a-f]{40}|wait-[0-9a-f]{32})$/', $name) && (int) @filemtime($folder . $name) < $before) {
                 self::drop($folder . $name);
@@ -510,7 +509,8 @@ class SomcpFiles
             $waiting = [''];
             while ($waiting !== [] && count($found) < self::MAX_FILES) {
                 $inside = array_pop($waiting);
-                foreach ((array) @scandir($folder . '/' . $inside) as $name) {
+                // A folder that is not there holds nothing: no warning to raise.
+                foreach (is_dir($folder . '/' . $inside) ? (array) scandir($folder . '/' . $inside) : [] as $name) {
                     if (!is_string($name) || $name === '.' || $name === '..') {
                         continue;
                     }

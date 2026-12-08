@@ -38,6 +38,7 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/SomcpToolListLinkBlocks.php';
 require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 require_once __DIR__ . '/SomcpToolCreateProduct.php';
+require_once __DIR__ . '/SomcpToolUpdateCmsSeo.php';
 
 class SomcpToolCreateLinkBlock
 {
@@ -60,7 +61,7 @@ class SomcpToolCreateLinkBlock
     private const COMPUTED = ['id_link_block', 'id_hook', 'position'];
 
     /** @var array<int, string> The fields a block is written from, shared with the update. */
-    public const FIELDS = ['name', 'hook', 'cms', 'product_pages', 'static_pages', 'categories', 'custom_links', 'language'];
+    public const FIELDS = ['name', 'hook', 'cms', 'product_pages', 'static_pages', 'categories', 'custom_links', 'languages', 'language'];
 
     /**
      * @return SomcpTool
@@ -93,8 +94,8 @@ class SomcpToolCreateLinkBlock
         $text = static function (string $what): array {
             return [
                 'type' => ['object', 'string'],
-                'description' => $what . ' per ISO code, or one text with language. A language left out takes the '
-                    . 'default language\'s.',
+                'description' => $what . ' per ISO code among languages, or one text with language. A language left '
+                    . 'out takes the default language\'s.',
             ];
         };
         $properties = [
@@ -130,9 +131,15 @@ class SomcpToolCreateLinkBlock
                     . 'with language, both required in the default language.',
                 'items' => ['type' => 'object'],
             ],
+            'languages' => [
+                'type' => 'array',
+                'description' => 'ISO codes of the languages to write, among the active languages of the shop. All '
+                    . 'of them by default; the others take the default language\'s texts.',
+                'items' => ['type' => 'string'],
+            ],
             'language' => [
                 'type' => 'string',
-                'description' => 'The language plain texts are in. The shop default when left out.',
+                'description' => 'The language plain texts are in, written alone when languages is left out.',
             ],
         ];
         foreach (self::COMPUTED as $field) {
@@ -204,26 +211,22 @@ class SomcpToolCreateLinkBlock
      */
     public static function fields(array $arguments, int $idShop, array &$errors, ?array $current): ?array
     {
-        $active = [];
-        foreach (SomcpTool::activeLanguages($idShop) as $idLang => $iso) {
-            $active[Tools::strtolower($iso)] = (int) $idLang;
-        }
         $idDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
         $isoDefault = Tools::strtolower((string) Language::getIsoById($idDefault));
         // Every language of the shop gets its row, inactive ones included,
         // as the module's updateLanguages() writes them.
         $all = array_map('intval', Language::getIDs(false));
 
-        // The language of the plain texts; a code the shop does not have is
-        // refused once, whichever field was given as a plain text.
-        $plain = SomcpTool::readLanguage($arguments, $idShop);
-        if ($plain === null) {
-            $errors[] = SomcpTool::languageProblem($idShop);
-        }
+        // The languages to write, read as every other write reads them: a
+        // language of a read given back fills that one language, and plain
+        // texts are only taken when one language is being filled.
+        $read = array_key_exists('language', $arguments) ? SomcpTool::readLanguage($arguments, $idShop) : null;
+        $arguments = SomcpToolUpdateCmsSeo::withLanguage($arguments, $idShop, $errors);
+        $languages = SomcpToolCreateProduct::languages($arguments, $idShop, $errors);
 
         // id_lang: the language the answer reads the block in, that of the
         // call, the shop default otherwise.
-        $block = ['id_hook' => 0, 'hook' => '', 'content' => '', 'names' => [], 'custom' => [], 'id_lang' => $plain[0] ?? $idDefault];
+        $block = ['id_hook' => 0, 'hook' => '', 'content' => '', 'names' => [], 'custom' => [], 'id_lang' => $read[0] ?? $idDefault];
 
         // Hook, by name: its id differs between installations.
         if (array_key_exists('hook', $arguments)) {
@@ -242,15 +245,16 @@ class SomcpToolCreateLinkBlock
             $block['hook'] = (string) $current['hook'];
         }
 
-        // Name of the block: a language left out or left empty takes the
-        // default language's (prepareData()); changing a block, a language
-        // left out keeps its own.
-        $given = array_key_exists('name', $arguments)
-            ? (self::texts($arguments['name'], 'name', $active, $plain, $errors) ?? [])
+        // Name of the block: a language not being filled, or left empty,
+        // takes the default language's (prepareData()); changing a block, a
+        // language not being filled keeps its own.
+        $given = $languages !== null && array_key_exists('name', $arguments)
+            ? (SomcpToolCreateProduct::texts($arguments, 'name', 'name', $languages, $errors) ?? [])
             : [];
         $defaultName = trim((string) ($given[$idDefault] ?? ($current['names'][$idDefault] ?? '')));
-        if ($defaultName === '') {
+        if ($defaultName === '' && $languages !== null) {
             // The only name that can still be empty: the form refuses it.
+            // Not said when the languages were refused: the name was not read.
             $errors[] = 'name (' . $isoDefault . '): required in the shop\'s default language, as the page asks';
         }
         foreach ($all as $idLang) {
@@ -302,8 +306,8 @@ class SomcpToolCreateLinkBlock
 
         // Custom content: given, it replaces the links of every language;
         // left out, each language keeps its own.
-        if (array_key_exists('custom_links', $arguments)) {
-            $block['custom'] = self::customLinks($arguments['custom_links'], $active, $plain, $all, $idDefault, $isoDefault, $errors, $current['custom'] ?? []);
+        if (array_key_exists('custom_links', $arguments) && $languages !== null) {
+            $block['custom'] = self::customLinks($arguments['custom_links'], $languages, $all, $idDefault, $isoDefault, $errors, $current['custom'] ?? []);
         } else {
             foreach ($all as $idLang) {
                 $block['custom'][$idLang] = $current['custom'][$idLang] ?? null;
@@ -311,49 +315,6 @@ class SomcpToolCreateLinkBlock
         }
 
         return $errors === [] ? $block : null;
-    }
-
-    /**
-     * One translated text, by language identifier: an object keyed by ISO
-     * code among the shop's active languages, or a plain string in the
-     * language of the call.
-     *
-     * @param mixed $value
-     * @param string $path
-     * @param array<string, int> $active the active languages, ISO code to identifier
-     * @param array{0: int, 1: string}|null $plain the language of the plain texts, null when refused
-     * @param array<int, string> $errors
-     *
-     * @return array<int, string>|null null when refused
-     */
-    private static function texts($value, string $path, array $active, ?array $plain, array &$errors): ?array
-    {
-        if (is_string($value)) {
-            // Already refused by language when it names no language of the shop.
-            return $plain === null ? null : [$plain[0] => $value];
-        }
-        if (!is_array($value) || $value === [] || array_is_list($value)) {
-            $errors[] = $path . ': an object keyed by ISO code, for example {"' . (string) array_key_first($active)
-                . '": "..."}, or one text with language';
-
-            return null;
-        }
-        $texts = [];
-        foreach ($value as $iso => $text) {
-            $iso = Tools::strtolower((string) $iso);
-            if (!isset($active[$iso])) {
-                $errors[] = $path . ': "' . $iso . '" is not an active language of this shop, which has '
-                    . implode(', ', array_keys($active));
-                continue;
-            }
-            if (!is_string($text)) {
-                $errors[] = $path . ' (' . $iso . '): a text';
-                continue;
-            }
-            $texts[$active[$iso]] = $text;
-        }
-
-        return $texts;
     }
 
     /**
@@ -467,8 +428,7 @@ class SomcpToolCreateLinkBlock
      * (prepareData()); both are required in the default language.
      *
      * @param mixed $value
-     * @param array<string, int> $active
-     * @param array{0: int, 1: string}|null $plain
+     * @param array{filled: array<int, string>, all: array<int, int>, fallback: int} $languages the languages being filled
      * @param array<int, int> $all every language identifier of the shop
      * @param int $idDefault
      * @param string $isoDefault
@@ -479,7 +439,7 @@ class SomcpToolCreateLinkBlock
      *
      * @return array<int, string|null>
      */
-    private static function customLinks($value, array $active, ?array $plain, array $all, int $idDefault, string $isoDefault, array &$errors, array $current = []): array
+    private static function customLinks($value, array $languages, array $all, int $idDefault, string $isoDefault, array &$errors, array $current = []): array
     {
         $stored = [];
         foreach ($current as $idLang => $json) {
@@ -501,7 +461,7 @@ class SomcpToolCreateLinkBlock
             array_push($errors, ...SomcpTool::unknownFields($link, ['title', 'url'], [], $path . '.'));
             $parts = [];
             foreach (['title', 'url'] as $part) {
-                $texts = array_key_exists($part, $link) ? self::texts($link[$part], $path . '.' . $part, $active, $plain, $errors) : [];
+                $texts = array_key_exists($part, $link) ? SomcpToolCreateProduct::texts($link, $part, $path . '.' . $part, $languages, $errors) : [];
                 $texts = $texts ?? [];
                 $default = trim((string) ($texts[$idDefault] ?? ($stored[$idDefault][$i][$part] ?? '')));
                 if ($default === '') {

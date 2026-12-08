@@ -6,6 +6,8 @@
     {"why": "a hook that is no display hook, with a new name", "arguments": {"id_link_block": 1, "name": "x", "hook": "nothing"}, "expect": "error", "contains": ["Nothing was changed.", "hook: no display hook of this shop has the name nothing - find it with somcp_list_link_blocks"]},
     {"why": "a product page the form does not offer", "arguments": {"id_link_block": 1, "product_pages": ["cart"]}, "expect": "error", "contains": ["product_pages: one of prices-drop, new-products, best-sales"]},
     {"why": "the same name again changes nothing", "arguments": {"id_link_block": 1, "name": "Products", "language": "en"}, "expect": "ok", "contains": ["\"changed\": false", "The block already holds every value given."]},
+    {"why": "the same name in the languages to write changes nothing", "arguments": {"id_link_block": 1, "name": "Products", "languages": ["en"]}, "expect": "ok", "contains": ["\"changed\": false", "The block already holds every value given."]},
+    {"why": "a language the shop does not have is refused, naming the field", "arguments": {"id_link_block": 1, "languages": ["xx"]}, "expect": "error", "contains": ["Nothing was changed.", "languages: \"xx\" is not an active language of this shop"]},
     {"why": "an unknown field", "arguments": {"id_link_block": 1, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- x: not a field of this tool"]}
   ]
 }

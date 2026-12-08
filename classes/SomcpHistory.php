@@ -73,6 +73,9 @@ class SomcpHistory
     private const READY_VALUE = '4';
     private const PURGED_AT = 'SOMCP_HISTORY_PURGED_AT';
 
+    /** The classes of other modules the history holds objects of, with the file each is declared in. */
+    private const MODULE_CLASSES = 'SOMCP_HISTORY_CLASSES';
+
     /**
      * @var string[] Objects that are the record of something that happened,
      *               not a state of the shop: an e-mail that left, a line of
@@ -140,6 +143,7 @@ class SomcpHistory
             'id_client' => (int) ($context['id_client'] ?? 0),
             'started' => microtime(true),
             'changes' => [],
+            'classes' => [],
             'undoes' => 0,
             'undid' => [],
         ];
@@ -161,6 +165,7 @@ class SomcpHistory
             SomcpWatchedDb::install();
             SomcpFiles::reset();
             SomcpWatchedFiles::install();
+            self::watchDoctrine();
         } catch (Throwable $e) {
             // A journal that cannot be prepared must not stop the tool.
         }
@@ -272,6 +277,7 @@ class SomcpHistory
             $open['changes'] = [];
         }
         self::purgeIfDue();
+        self::keepClasses((array) ($open['classes'] ?? []));
 
         $db = Db::getInstance();
         $db->insert('somcp_call', [
@@ -392,6 +398,7 @@ class SomcpHistory
         if (self::$open === null || !self::$open['writes'] || (int) $object->id <= 0) {
             return;
         }
+        self::noteClass($object);
         $class = get_class($object);
         $key = $class . '#' . (int) $object->id;
         if (!isset(self::$open['changes'][$key]) && count(self::$open['changes']) < self::MAX_CHANGES * 2) {
@@ -407,6 +414,7 @@ class SomcpHistory
         if (self::$open === null || !self::$open['writes'] || (int) $object->id <= 0) {
             return;
         }
+        self::noteClass($object);
         $class = get_class($object);
         $key = $class . '#' . (int) $object->id;
         // Only the first time: the values before the call, not between two
@@ -434,6 +442,7 @@ class SomcpHistory
         if (self::$open === null || !self::$open['writes'] || (int) $object->id <= 0) {
             return;
         }
+        self::noteClass($object);
         $class = get_class($object);
         $key = $class . '#' . (int) $object->id;
         $before = self::stateOf($class, (int) $object->id);
@@ -460,7 +469,7 @@ class SomcpHistory
     public static function stateOf(string $class, int $id): ?array
     {
         try {
-            if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+            if (!self::known($class) || !is_subclass_of($class, 'ObjectModel')) {
                 return null;
             }
             $definition = ObjectModel::getDefinition($class);
@@ -934,7 +943,7 @@ class SomcpHistory
         if ($change['undone_at'] !== null) {
             return $label . ': already undone';
         }
-        if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+        if (!self::known($class) || !is_subclass_of($class, 'ObjectModel')) {
             return $label . ': this kind of object is no longer known to the shop';
         }
         $current = self::stateOf($class, (int) $change['id']);
@@ -1057,6 +1066,102 @@ class SomcpHistory
     }
 
     /**
+     * Whether a class the history names exists, once its module is loaded.
+     *
+     * The object of a module (a slide, a reassurance block) is known while
+     * its module runs, which is not the case of the request that undoes the
+     * call: the file the class was declared in is kept when the object is
+     * first seen, and loaded from here.
+     */
+    public static function known(string $class): bool
+    {
+        if (class_exists($class)) {
+            return true;
+        }
+        $kept = json_decode((string) Configuration::getGlobalValue(self::MODULE_CLASSES), true);
+        $entry = is_array($kept) ? ($kept[$class] ?? null) : null;
+        if (!is_array($entry) || !preg_match('/^[a-zA-Z0-9_-]+$/', (string) ($entry['module'] ?? ''))) {
+            return false;
+        }
+        try {
+            // The module first: its main file usually loads its classes.
+            Module::getInstanceByName((string) $entry['module']);
+            $file = _PS_MODULE_DIR_ . $entry['module'] . '/' . ltrim((string) ($entry['file'] ?? ''), '/');
+            if (!class_exists($class, false) && strpos((string) $entry['file'], '..') === false
+                && substr($file, -4) === '.php' && is_file($file)) {
+                require_once $file;
+            }
+        } catch (Throwable $e) {
+        }
+
+        return class_exists($class, false);
+    }
+
+    /**
+     * Notes where the class of an object is declared when it is a module's.
+     */
+    private static function noteClass(ObjectModel $object): void
+    {
+        $class = get_class($object);
+        if (isset(self::$open['classes'][$class])) {
+            return;
+        }
+        self::$open['classes'][$class] = null;
+        try {
+            $file = str_replace('\\', '/', (string) (new ReflectionClass($object))->getFileName());
+            $modules = str_replace('\\', '/', _PS_MODULE_DIR_);
+            if (strpos($file, $modules) === 0) {
+                $relative = substr($file, strlen($modules));
+                $module = (string) strstr($relative, '/', true);
+                self::$open['classes'][$class] = ['module' => $module, 'file' => substr($relative, strlen($module) + 1)];
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
+    /**
+     * Keeps the classes of modules a call touched, for the request that
+     * will undo it.
+     *
+     * @param array<string, array<string, string>|null> $classes
+     */
+    private static function keepClasses(array $classes): void
+    {
+        $classes = array_filter($classes);
+        if ($classes === []) {
+            return;
+        }
+        $kept = json_decode((string) Configuration::getGlobalValue(self::MODULE_CLASSES), true);
+        $kept = is_array($kept) ? $kept : [];
+        if (array_diff_key($classes, $kept) === [] && array_intersect_key($kept, $classes) == $classes) {
+            return;
+        }
+        Configuration::updateGlobalValue(self::MODULE_CLASSES, (string) json_encode($classes + $kept));
+    }
+
+    /**
+     * Listens to the connection of Doctrine, when PrestaShop has one built.
+     *
+     * Asked when a call opens, and again by whoever boots PrestaShop's
+     * kernel in the middle of a call (SomcpBackOffice::asBackOffice()): the
+     * connection does not exist before.
+     */
+    public static function watchDoctrine(): void
+    {
+        if (!self::watching() || !class_exists('SomcpWatchedDoctrine', false)) {
+            return;
+        }
+        try {
+            $container = PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance();
+            if ($container !== null && $container->has('doctrine.dbal.default_connection')) {
+                SomcpWatchedDoctrine::install($container->get('doctrine.dbal.default_connection'));
+            }
+        } catch (Throwable $e) {
+            // Without it the history sees what goes through Db, as before.
+        }
+    }
+
+    /**
      * Puts a value back a second time when undoing the rest of the call
      * moved it again.
      *
@@ -1126,7 +1231,73 @@ class SomcpHistory
         }
         $object->setFieldsToUpdate($written);
 
-        return (bool) $object->update() && self::emptyAsBefore($class, $id, $before, array_keys($written));
+        return (bool) $object->update() && self::emptyAsBefore($class, $id, $before, array_keys($written))
+            && self::exactAsBefore($class, $id, $before, array_keys($written));
+    }
+
+    /**
+     * Writes straight to its row a value the object did not save as it was.
+     *
+     * An object of PrestaShop does not always store what it is given: the
+     * text of a page is cleaned again on its way in, a module's object works
+     * one field out from another. The value the call replaced is the one
+     * that was in the row, so that is where it goes back.
+     *
+     * @param array<string, mixed> $before
+     * @param string[] $fields the fields the undo wrote
+     */
+    private static function exactAsBefore(string $class, int $id, array $before, array $fields): bool
+    {
+        $definition = ObjectModel::getDefinition($class);
+        $now = self::stateOf($class, $id) ?? [];
+        $table = _DB_PREFIX_ . bqSQL((string) $definition['table']);
+        $where = ' WHERE `' . bqSQL((string) $definition['primary']) . '` = ' . $id;
+        $idShop = (int) Context::getContext()->shop->id;
+        $quoted = static function ($value): string {
+            if ($value === null) {
+                return 'NULL';
+            }
+            if (is_bool($value)) {
+                return $value ? '1' : '0';
+            }
+
+            return "'" . pSQL((string) $value, true) . "'";
+        };
+        $db = Db::getInstance();
+        $done = true;
+        foreach ($fields as $field) {
+            $was = $before[$field] ?? null;
+            $is = $now[$field] ?? null;
+            $kind = $definition['fields'][$field] ?? null;
+            if ($was === $is || !is_array($kind)) {
+                continue;
+            }
+            $column = '`' . bqSQL($field) . '`';
+            if (!empty($kind['lang'])) {
+                if (!is_array($was)) {
+                    continue;
+                }
+                // The texts of the shop of the call, where the object keeps
+                // one text per shop.
+                $ofShop = !empty($definition['multilang_shop']) ? ' AND `id_shop` = ' . $idShop : '';
+                foreach ($was as $idLang => $value) {
+                    if ((is_array($is) ? ($is[$idLang] ?? null) : null) !== $value) {
+                        $done = $db->execute('UPDATE `' . $table . '_lang` SET ' . $column . ' = ' . $quoted($value) . $where . ' AND `id_lang` = ' . (int) $idLang . $ofShop) && $done;
+                    }
+                }
+            } elseif (is_scalar($was) || $was === null) {
+                $done = $db->execute(
+                    'UPDATE `' . $table . (!empty($kind['shop']) ? '_shop' : '') . '` SET ' . $column . ' = ' . $quoted($was) . $where
+                    . (!empty($kind['shop']) ? ' AND `id_shop` = ' . $idShop : '')
+                ) && $done;
+            }
+        }
+        if (!$done) {
+            return false;
+        }
+        Cache::clean('objectmodel_' . ($definition['classname'] ?? $class) . '_' . $id . '_*');
+
+        return true;
     }
 
     /**
@@ -1171,7 +1342,7 @@ class SomcpHistory
     private static function ownRows(array $change): array
     {
         $class = (string) $change['class'];
-        if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+        if (!self::known($class) || !is_subclass_of($class, 'ObjectModel')) {
             return [];
         }
         $definition = ObjectModel::getDefinition($class);
@@ -1328,6 +1499,7 @@ class SomcpHistory
     {
         Configuration::deleteByName(self::READY);
         Configuration::deleteByName(self::PURGED_AT);
+        Configuration::deleteByName(self::MODULE_CLASSES);
     }
 
     /**

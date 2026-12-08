@@ -586,6 +586,19 @@ changes** is off.
   (`SomcpRows::withoutObjects()`), as are the tables PrestaShop fills from the
   others (an index, a cache). A statement that cannot be read row by row is
   kept as a statement, which refuses the undo of its call.
+- **Doctrine.** What the newer half of PrestaShop saves does not go through
+  `Db`: a translation, most of what the pages of PrestaShop 9 write.
+  `SomcpWatchedDoctrine` listens to the statements of PrestaShop's Doctrine
+  connection, puts their values in place and hands them to `SomcpRows` like
+  any other, read on Doctrine's own link so that a statement inside a
+  transaction is read with what the transaction wrote. It starts listening
+  when the call opens, and again when a tool boots PrestaShop's kernel
+  (`SomcpBackOffice::asBackOffice()`), since the connection does not exist
+  before.
+- **The objects of a module.** A slide or a reassurance block is an object of
+  its module, whose class the request that undoes the call does not know:
+  the file a module's class is declared in is kept when its object is first
+  seen (`SomcpHistory::known()`), and loaded from there.
 - **The files.** For the time of the call `SomcpWatchedFiles` stands where
   PHP's own handling of local files stands, hands every operation over
   unchanged, and tells `SomcpFiles` about a file right before it is written,
@@ -608,7 +621,9 @@ changes** is off.
   every change asked for first (`obstacle()`): a value changed since, an
   object that is gone, a row removed that held a value never kept. Then
   objects are put back before rows and rows before files, only the fields the
-  call moved are written, and NULL goes back to NULL. An object that was
+  call moved are written, NULL goes back to NULL, and a value the object does
+  not save as it was (a text PrestaShop cleans on its way in) is written
+  straight to its row (`exactAsBefore()`). An object that was
   deleted is put back from the rows the call removed (`ownRows()`), not saved
   again: PrestaShop would work out a place in a tree or a stock of its own
   over them. A value PrestaShop worked out again while the rest was undone is

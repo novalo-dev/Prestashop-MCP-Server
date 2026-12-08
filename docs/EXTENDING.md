@@ -640,8 +640,9 @@ What helps the undo, and what it cannot see:
 
 - Give your tables a primary key. A row is found again by it; without one, a
   row your tool updated cannot be put back.
-- Write through `Db::getInstance()`. A connection of your own, or Doctrine's,
-  is not read: the call is listed with what was seen and nothing else.
+- Write through `Db::getInstance()` or through PrestaShop's Doctrine
+  connection. A connection of your own is not read: the call is listed with
+  what was seen and nothing else.
 - A file your tool writes, replaces or removes under the shop is kept and
   put back like a row, with nothing to declare, as long as PHP writes it
   through its own file functions. Unpack an archive and the files it leaves

@@ -426,8 +426,17 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             ['Product', (int) $product->id]
         );
 
+        // A picture that was refused is not a change: when the call asked
+        // for pictures only and every one of them was refused, nothing was
+        // written, and the answer says so.
+        $written = array_filter($plan['changes'], static function (array $change): bool {
+            return strpos((string) ($change['field'] ?? ''), 'images[') !== 0;
+        }) !== [] || array_filter(is_array($images) ? $images : [], static function ($image): bool {
+            return !is_array($image) || !isset($image['refused']);
+        }) !== [];
+
         return SomcpTool::json([
-            'changed' => true,
+            'changed' => $written,
             'id_product' => (int) $product->id,
             'changes' => $plan['changes'],
             'seo_warnings' => $warnings === [] ? new stdClass() : $warnings,

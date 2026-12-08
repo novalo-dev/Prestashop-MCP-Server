@@ -105,6 +105,7 @@ class Somcp extends Module
         'SomcpModules',
         'SomcpRows',
         'SomcpWatchedDb',
+        'SomcpWatchedDoctrine',
         'SomcpFiles',
         'SomcpWatchedFiles',
         'SomcpHistory',

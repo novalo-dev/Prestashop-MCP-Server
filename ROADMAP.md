@@ -68,7 +68,8 @@ merchant does it:
   SMTP password and the DKIM key staying with the merchant; the order, customer
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
-  social titles, and the merchandise return options are read and changed;
+  social titles, and the merchandise return options are read and changed,
+  and the return requests customers send are listed;
   the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled

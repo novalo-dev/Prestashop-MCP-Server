@@ -1980,7 +1980,7 @@ and `next`: `Change them with somcp_update_return_settings.` The keys are the on
 
 **Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns and the page of one return have no tool yet.
+**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns is read with `somcp_list_merchandise_returns`; the page of one return has no tool yet.
 
 **Differences between 8.0.1 and 9.0.0** - none.
 
@@ -2010,6 +2010,36 @@ Only the fields given change. `next` of the read is accepted unchanged only, so 
 **Notes** - the stored values are read for every active language before comparing, so a prefix not given is kept. Written for the token's shop only, never the global value nor the other shops of its group, as `somcp_update_newsletter_settings`: `PS_ORDER_RETURN` and `PS_ORDER_RETURN_NB_DAYS` as whole numbers, `PS_RETURN_PREFIX` as one array of every language. `AdminReturnController::$fields_options` declares no `validation` for the three fields. Logged `return_settings_updated` or `return_settings_update_failed`, with the field names only. Turn returns on or off only when the merchant asks. Replayable: the same values again change nothing.
 
 **Differences between 8.0.1 and 9.0.0** - none in the controller; on 9.0.0 the demo shop has one language, so `{"return_prefix": "#RE"}` alone is the usual call there.
+
+#### `somcp_list_merchandise_returns`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - lists the merchandise returns of **Customer Service > Merchandise Returns**, as the list of that page: the return requests customers sent from their account, with the columns **ID**, **Order ID**, **Status** and **Date issued**, newest first. An assistant asked "which returns are waiting?" reads them here.
+
+**Do not use for** - the steps a return goes through (→ `somcp_list_return_statuses`); products the merchant takes back and refunds from the order page (→ `somcp_return_order_products`); the options of the card **Merchandise return (RMA) options** (→ `somcp_get_return_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | no | exact identifier, a whole number above 0 (**ID**) |
+| `id_order` | integer | no | exact identifier of the order, a whole number above 0 (**Order ID**), the field `somcp_search_orders` and `somcp_get_order` give |
+| `status_id` | integer | no | a return status, `id_order_return_state` of `somcp_list_return_statuses` (**Status**); one that does not exist is refused through `SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')` |
+| `date_from` / `date_to` | string | no | `YYYY-MM-DD`, both days included (**Date issued**), the rule and message of `somcp_search_orders` |
+| `sort` | enum | no | `id_desc` (default), `id_asc` (**ID**), `order_desc`, `order_asc` (**Order ID**), `status_asc`, `status_desc` (**Status**, by the name in the language read), `date_desc`, `date_asc` (**Date issued**); equal values end on `id_order_return` the same way, so pages never overlap |
+| `language` | string | no | ISO code of one of the shop's active languages, for the status names; the shop default when left out; given back as `language`; the rule of `somcp_list_return_statuses` (`SomcpTool::languageProblem()`) |
+| `limit` / `offset` | integer | no | 20 by default, 100 at most, as `somcp_search_orders` |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem is given at once.
+
+**Returns** - `returns[]`, per return: `id_order_return`, `id_order`, `order_reference` (`orders.reference`), `id_customer`, `status_id`, `status` (name in the language read), `status_color`, `date_add` (through `SomcpTool::isoDate()`); plus `returned`, `total_count`, `offset` and `language`. Read through one query (`order_return` joined to `orders` for the shop and the reference, `order_return_state` and `order_return_state_lang` for the status); the count joins the same tables, so `total_count` follows every filter.
+
+**Errors** - an unknown key, a number that is not a whole number above 0, a date that is not `YYYY-MM-DD`, a `sort` outside the list, an unknown `status_id`, an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`, with the wording of `somcp_search_orders`. An `id_order_return` or `id_order` no return has answers an empty list, as `somcp_search_orders` does.
+
+**Notes** - read only. The back office list keeps the returns of the shop of their order (`Shop::addSqlRestriction(false, 'o')`): the tool reads the token's shop only, `orders.id_shop`. The customer's name and the products are not in the list of the page either. A fresh shop has no return.
+
+**Differences between 8.0.1 and 9.0.0** - none in the list or the controller.
 
 ### Billing
 

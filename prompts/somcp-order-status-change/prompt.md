@@ -14,6 +14,7 @@ of it can be undone by calling again.
 - `somcp_list_return_statuses`
 - `somcp_get_return_settings`
 - `somcp_update_return_settings`
+- `somcp_list_merchandise_returns`
 - `somcp_list_carriers`
 - `somcp_get_carrier`
 - `somcp_list_zones`
@@ -263,6 +264,13 @@ the call.
   opens returns to every customer, not only for this order.
 - Never repeat the call on a lost answer: check `quantity_refunded` and
   `documents.credit_slips` with `somcp_get_order`.
+
+The return requests customers send from their account are listed on
+**Customer Service > Merchandise Returns**, read with
+`somcp_list_merchandise_returns`: filter on the order (`id_order`), the
+status (`status_id` from `somcp_list_return_statuses`) or the period. A
+request is not a refund: the products are refunded with
+`somcp_return_order_products` once the merchant has received them.
 
 ## A product added to an order
 

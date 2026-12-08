@@ -9485,6 +9485,68 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     Shop::resetStaticCache();
 }
 
+// A merchandise return, read back by the tools of Customer Service >
+// Merchandise Returns: a fresh shop has none, and the JSON scenarios cannot
+// write one. Order 1 of the demo data (XKBKNABJK) has two lines, 1 and 2, of
+// one product each on every version; the return is removed afterwards.
+$listReturns = $registry->get('somcp_list_merchandise_returns');
+if ($listReturns !== null) {
+    $returnCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        return $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+    };
+    $idReturn = 0;
+    try {
+        $return = new OrderReturn();
+        $return->id_order = 1;
+        $return->id_customer = (int) (new Order(1))->id_customer;
+        $return->state = 1;
+        $return->question = 'Shop test';
+        if (!$return->add()) {
+            throw new RuntimeException('the return could not be written');
+        }
+        $idReturn = (int) $return->id;
+        // PrestaShop 8 asks for the customized lines too, 9 no longer does:
+        // empty on both, and the extra arguments are ignored on 9.
+        $return->addReturnDetail([1, 2], [1, 1], [], []);
+
+        ++$calls;
+        $result = $returnCall($listReturns, ['id_order' => 1]);
+        $listed = json_decode(SomcpTool::resultText($result), true);
+        $row = is_array($listed) ? ($listed['returns'][0] ?? null) : null;
+        if (!empty($result['isError']) || !is_array($row) || (int) $row['id_order_return'] !== $idReturn
+            || (int) $row['status_id'] !== 1 || $row['order_reference'] !== 'XKBKNABJK') {
+            $failures[] = 'somcp_list_merchandise_returns (a return of order 1): expected it with status 1 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_merchandise_returns (a return of order 1)');
+        }
+
+        ++$calls;
+        $result = $returnCall($listReturns, ['status_id' => 999999]);
+        if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'somcp_list_return_statuses') === false) {
+            $failures[] = 'somcp_list_merchandise_returns (an unknown status): expected a refusal naming somcp_list_return_statuses - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_merchandise_returns (an unknown status refused)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'merchandise returns: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        if ($idReturn > 0) {
+            Db::getInstance()->delete('order_return_detail', '`id_order_return` = ' . $idReturn);
+            Db::getInstance()->delete('order_return', '`id_order_return` = ' . $idReturn);
+        }
+    }
+}
+
 // The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
 // of the module and of every module that declares its own fit whole, where
 // a VARCHAR(500) cut them in the middle of a name.

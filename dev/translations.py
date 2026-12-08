@@ -1446,6 +1446,10 @@ T = {
  "Modifier les paramètres des produits",
  "Cambiar los parámetros de productos",
  "Die Produkteinstellungen ändern"),
+"Read the required customer fields": (
+ "Lire les champs clients obligatoires",
+ "Leer los campos de cliente obligatorios",
+ "Die Pflichtfelder der Kunden lesen"),
 "Read the customer settings": (
  "Lire les paramètres clients",
  "Leer los parámetros de clientes",

@@ -8,6 +8,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_ping`
 - `somcp_search_customers`
 - `somcp_get_customer`
+- `somcp_get_customer_required_fields`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -53,7 +54,9 @@ When the merchant asks for a new customer, first read `somcp_search_customers`
 with the email: a registered email is used by one account only. Then call
 `somcp_create_customer` with what the merchant gave: first name, last name and
 email are required, every other field is theirs to choose, never yours to
-invent. No password goes through the conversation: tell the merchant the
+invent. `somcp_get_customer_required_fields` tells whether the shop also
+requires Partner offers (`partner_offers`): when it does, an account without
+them is refused, so ask the merchant before calling. No password goes through the conversation: tell the merchant the
 customer chooses theirs with "Forgot your password?" on the shop, and that no
 email is sent. If the answer is lost, search the email again before calling a
 second time.

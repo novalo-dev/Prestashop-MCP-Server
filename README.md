@@ -665,6 +665,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 |---|---|---|
 | `somcp_search_customers` | ● Search customers | Customers › view |
 | `somcp_get_customer` | ● Get a customer | Customers › view |
+| `somcp_get_customer_required_fields` | ● Read the required customer fields | Customers › view |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
 | `somcp_list_newsletter_registrations` | ● List the newsletter registrations | Module Manager › view |

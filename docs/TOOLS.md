@@ -9397,6 +9397,30 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 - **Purchased products**: 8.0.1 lists the valid orders only, 9.0.0 every order; the tool lists every order's lines on both, with `valid`. **Viewed products** is shown on 8.0.1 only; returned on both.
 - 9.0.0 shows **Customer type** (`is_guest`, returned on both) and marks the default group.
 
+#### `somcp_get_customer_required_fields`
+**State**: written · [issue #585](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/585)
+**Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.customers.read`, as `somcp_get_customer`
+
+**Does** - reads **Set required fields for this section** of **Customers > Customers**: which fields of the account form the shop requires beyond the core's own. An assistant setting up a shop checks it before promising a customer that a box is optional, or before `somcp_create_customer` without `partner_offers`.
+
+**Do not use for** - one customer's account (→ `somcp_get_customer`); the required fields of addresses, which are another setting.
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetCustomerRequiredFields::settings()`, public for the update, read with `(new Customer())->getFieldsRequiredDatabase()` as the core reads it:
+
+| Field | On screen | Value |
+|---|---|---|
+| `required_fields` | the checkboxes of **Set required fields for this section** | `{"partner_offers": <bool>}`, under the name `somcp_create_customer` and `somcp_update_customer` give the field; true when a `required_field` row has `object_name` `Customer` and `field_name` `optin` |
+| `also_required` | - | the other `field_name` values stored for `Customer`, sorted (`newsletter` is allowed by the core command but not shown on the screen), so nothing stored is hidden |
+| `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
+
+**Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. Empty on both demo shops: `partner_offers` false, `also_required` empty. The screen offers one choice (`CustomerRequiredFieldsChoiceProvider`), the command allows `optin` and `newsletter` (`RequiredField`).
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_create_customer`
 **State**: written
 **Nature**: `acts(ADD, 'AdminCustomers')` · **Scope**: `mcp.customers.write`

@@ -6386,6 +6386,38 @@ if ($getInvoiceOptions !== null && $updateInvoiceOptions !== null && Language::g
     }
 }
 
+// The required customer fields (#585), against required_field as the core
+// reads it: the JSON scenario cannot know what an earlier test or the shop
+// stored, so the answer is compared with the rows of the table.
+$getRequiredCustomer = $registry->get('somcp_get_customer_required_fields');
+if ($getRequiredCustomer !== null) {
+    ++$calls;
+    $arguments = [];
+    $result = $getRequiredCustomer->call($arguments, [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getRequiredCustomer->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $rows = array_column(Db::getInstance()->executeS('SELECT field_name FROM `' . _DB_PREFIX_ . "required_field` WHERE object_name = 'Customer'") ?: [], 'field_name');
+    $others = array_values(array_unique(array_diff(array_map('strval', $rows), ['optin'])));
+    sort($others);
+    if (!empty($result['isError']) || !is_array($read)
+        || ($read['required_fields']['partner_offers'] ?? null) !== in_array('optin', $rows, true)
+        || ($read['also_required'] ?? null) !== $others
+        || ($read['shared_by_all_shops'] ?? null) !== true) {
+        $failures[] = 'somcp_get_customer_required_fields (against required_field): ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_customer_required_fields (against required_field)');
+    }
+}
+
 // The merchandise return options changed (#572): the JSON scenario cannot
 // give a read back nor put a prefix back, so the read is given back as it
 // is, an English prefix is written and read again, and the prefix read first

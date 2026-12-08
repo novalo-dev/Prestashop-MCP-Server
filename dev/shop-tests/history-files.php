@@ -27,6 +27,7 @@ declare(strict_types=1);
  * here by a tool made for the test, through the same door as any tool
  * (SomcpToolRegistry::run()) and undone by somcp_undo_call:
  *
+ * 0. The rights of a path, which a call must be told as outside it.
  * 1. A file too large for the database, replaced then removed.
  * 2. A folder renamed into the shop as a whole, as an uploaded module is.
  * 3. A folder moved aside and replaced by another, as an upgraded module is.
@@ -171,6 +172,42 @@ $case = static function (string $what, callable $does, array $expects) use (&$to
 };
 
 echo "The files PHP tells nothing of\n";
+
+// 0. Watching must change nothing of what a call is told. PHP asks the
+// system whether its own files can be written, and works it out from the
+// owner and the mode for any other handling of files: the two differ for
+// the superuser and under an access list, and PrestaShop's kernel refuses to
+// start on a logs folder it is told it cannot write to.
+$locked = $aside . '/locked.txt';
+file_put_contents($locked, 'x');
+chmod($locked, 0444);
+$asked = [$psRoot . '/var/logs', $psRoot . '/var', $psRoot . '/config/config.inc.php', $psRoot . '/modules', $locked, $aside . '/nothing-here'];
+$rights = static function () use ($asked): array {
+    clearstatcache();
+    $read = [];
+    foreach ($asked as $path) {
+        $read[$path] = [is_readable($path), is_writable($path), is_executable($path), file_exists($path), is_dir($path)];
+    }
+
+    return $read;
+};
+$outside = $rights();
+$inside = [];
+$todo = static function () use (&$inside, $rights): void {
+    $inside = $rights();
+};
+$call($tool, []);
+$differ = [];
+foreach ($outside as $path => $told) {
+    if (($inside[$path] ?? null) !== $told) {
+        $differ[] = basename($path);
+    }
+}
+if ($differ !== []) {
+    $failures[] = 'a call is not told the same rights as outside it for: ' . implode(', ', $differ);
+}
+printf("  %-5s %s\n", $differ === [] ? 'ok' : 'FAIL', 'a call reads the rights of a path as PHP gives them outside it');
+chmod($locked, 0644);
 
 // 1. Three megabytes: over what the database keeps of one file.
 mkdir($place, 0755, true);

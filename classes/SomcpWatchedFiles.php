@@ -272,8 +272,46 @@ class SomcpWatchedFiles
                 return is_link($path) || file_exists($path) ? @lstat($path) : false;
             }
 
-            return file_exists($path) ? @stat($path) : false;
+            return file_exists($path) ? self::asAccessed($path, @stat($path)) : false;
         });
+    }
+
+    /**
+     * What stat() says of a path, with the rights this process really has.
+     *
+     * For its own handling of files PHP asks the system whether a path can
+     * be read, written or run. For any other it works the answer out from
+     * the owner, the group and the mode stat() gives, which is not the same
+     * thing: the superuser may write where the mode says nobody else can, a
+     * shop may be writable through an access list the mode does not show.
+     * Symfony refused to start PrestaShop's kernel on a logs folder it could
+     * in fact write to. So where the two disagree, the bits PHP will read
+     * are set to what the system answers, and nothing else is touched.
+     *
+     * @param array<int|string, int>|false $stat
+     *
+     * @return array<int|string, int>|false
+     */
+    private static function asAccessed(string $path, $stat)
+    {
+        if (!is_array($stat) || !function_exists('posix_getuid')) {
+            return $stat;
+        }
+        // The same choice PHP makes: the owner's bits, the group's or the others'.
+        $shift = 0;
+        if ((int) $stat['uid'] === posix_getuid()) {
+            $shift = 6;
+        } elseif ((int) $stat['gid'] === posix_getgid() || in_array((int) $stat['gid'], (array) posix_getgroups(), true)) {
+            $shift = 3;
+        }
+        $real = (is_readable($path) ? 4 : 0) | (is_writable($path) ? 2 : 0) | (is_executable($path) ? 1 : 0);
+        $mode = ((int) $stat['mode'] & ~(7 << $shift)) | ($real << $shift);
+        if ($mode !== (int) $stat['mode']) {
+            $stat['mode'] = $mode;
+            $stat[2] = $mode;
+        }
+
+        return $stat;
     }
 
     public function unlink(string $path): bool

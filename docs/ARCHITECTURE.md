@@ -623,6 +623,11 @@ changes** is off.
   pictures), a file that holds the keys of the shop (`SECRET`), and what is
   over those sizes, which is listed with the reason and refuses the undo:
   the backup of the shop is where it comes back from.
+  While it watches, a call must be told nothing different: PHP works the
+  rights of a path out from its owner and its mode for any handling of files
+  but its own, so `url_stat()` answers with the rights the system really
+  gives the process (`asAccessed()`), or Symfony would not start the back
+  office's kernel on a folder the superuser or an access list lets it write.
   `dev/shop-tests/history-files.php` plays each of these on a shop.
 - **What is kept.** `somcp_change`: the class, `row:<table>` or `file:<path>`,
   the state before and the state after, as JSON. Never a field or a setting named like a

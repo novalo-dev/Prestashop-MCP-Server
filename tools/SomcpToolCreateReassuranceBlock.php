@@ -131,7 +131,7 @@ class SomcpToolCreateReassuranceBlock
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE)->reachesOutside();
     }
 
     /**

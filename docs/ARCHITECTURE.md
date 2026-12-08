@@ -398,6 +398,10 @@ argument names each field that takes one (`images`, `virtual_file.file`,
 `SomcpUpload::images()`. The field itself is an object with `url` or
 `upload_ref`, described by `SomcpUpload::schema()` and read by
 `SomcpUpload::source()`, `argument()` and `fetchImage()` or `receive()`.
+Given a `url`, the shop fetches the file from another site, so such a tool ends
+its `define()` with `->reachesOutside()`, which announces it with
+`openWorldHint: true`; `.github/scripts/check-tools.php` refuses one that
+forgets it.
 
 An `upload_ref` comes from a deposit. `somcp_upload_file` opens one for a tool
 and a field, with that field's rules - an assistant cannot widen what a tool

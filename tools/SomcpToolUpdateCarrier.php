@@ -83,7 +83,7 @@ class SomcpToolUpdateCarrier
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_carrier',
             Somcp::t('Change a carrier'),
             'Changes a carrier of Shipping > Carriers: Carrier name, Transit time, Speed grade, Logo, Tracking '
@@ -102,7 +102,7 @@ class SomcpToolUpdateCarrier
             // The right the carrier edit page asks for in Team, Permissions.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminCarriers'),
             files: ['logo' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

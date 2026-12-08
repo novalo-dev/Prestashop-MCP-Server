@@ -222,6 +222,28 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
+// openWorldHint as the registry announces it: true on the tools that fetch a
+// file from an address, false on those that stay inside the shop.
+$openWorld = [
+    'somcp_create_attribute_value' => true, 'somcp_create_carrier' => true, 'somcp_create_category' => true,
+    'somcp_create_language' => true, 'somcp_create_manufacturer' => true, 'somcp_create_order_status' => true,
+    'somcp_create_product' => true, 'somcp_create_reassurance_block' => true, 'somcp_create_slide' => true,
+    'somcp_create_store' => true, 'somcp_create_supplier' => true, 'somcp_create_title' => true,
+    'somcp_update_banner' => true, 'somcp_update_carrier' => true, 'somcp_update_category' => true,
+    'somcp_update_language' => true, 'somcp_update_logos' => true, 'somcp_update_manufacturer' => true,
+    'somcp_update_order_status' => true, 'somcp_update_product' => true, 'somcp_update_reassurance_block' => true,
+    'somcp_update_slide' => true, 'somcp_update_supplier' => true, 'somcp_upload_file' => true,
+    'somcp_get_product' => false, 'somcp_upload_module' => false,
+];
+foreach ($openWorld as $name => $open) {
+    $listed = $registry->get($name);
+    $hint = $listed === null ? null : ($listed->describe()['annotations']['openWorldHint'] ?? null);
+    if ($hint !== $open) {
+        $failures[] = 'openWorldHint: ' . $name . ' should be announced with ' . json_encode($open) . ', got ' . json_encode($hint);
+    }
+}
+printf("  %-6s %s\n", 'ok', 'openWorldHint of the tools that take a file by url');
+
 // A stock change made where an assistant connected over MCP makes it. The
 // endpoint is a front controller with no kernel, and the core then skipped
 // the movement without a word: this script boots one, which hid it. The

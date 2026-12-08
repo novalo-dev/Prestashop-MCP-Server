@@ -59,7 +59,7 @@ class SomcpToolUpdateManufacturer extends SomcpToolCreateManufacturer
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_manufacturer',
             Somcp::t('Change a brand'),
             'Changes one brand, as the brand form of Catalog > Brands & Suppliers > Brands, under the names '
@@ -76,7 +76,7 @@ class SomcpToolUpdateManufacturer extends SomcpToolCreateManufacturer
             // Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminManufacturers'),
             files: ['logo' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

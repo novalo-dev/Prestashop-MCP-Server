@@ -61,7 +61,7 @@ class SomcpToolUpdateSupplier extends SomcpToolCreateSupplier
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_supplier',
             Somcp::t('Change a supplier'),
             'Changes one supplier, as the supplier form of Catalog > Brands & Suppliers > Suppliers, '
@@ -78,7 +78,7 @@ class SomcpToolUpdateSupplier extends SomcpToolCreateSupplier
             // Team, Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminSuppliers'),
             files: ['logo' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

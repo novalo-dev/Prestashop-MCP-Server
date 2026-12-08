@@ -129,7 +129,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_product',
             Somcp::t('Change a product'),
             'Changes one existing product, with the fields and rules of somcp_create_product. Only what is '
@@ -146,7 +146,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             // Team, Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminProducts'),
             files: ['images' => SomcpUpload::images(), 'virtual_file.file' => SomcpUpload::rule(SomcpUpload::accepted(), [self::class, 'virtualFileBytes'])]
-        );
+        ))->reachesOutside();
     }
 
     /**

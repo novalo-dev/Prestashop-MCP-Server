@@ -358,7 +358,8 @@ class SomcpTool
                 // create a duplicate, or send a second mail to a customer for a
                 // call whose answer was merely lost on the way back.
                 'idempotentHint' => $reads,
-                // The shop is a closed world: nothing here reaches beyond it.
+                // The shop is a closed world. A tool that fetches something
+                // from outside says so with reachesOutside().
                 'openWorldHint' => false,
             ],
         ];
@@ -437,6 +438,25 @@ class SomcpTool
     public function getNativeModules(): array
     {
         return $this->nativeModules;
+    }
+
+    /**
+     * The same tool, said to reach outside the shop.
+     *
+     * For a tool that takes a file by url: given an address, the shop fetches
+     * it from another site, and the assistant has to be told, since that is
+     * what decides whether a client asks before the call. Every other hint is
+     * kept. .github/scripts/check-tools.php refuses a tool that takes a file
+     * by SomcpUpload without it, so the next image field cannot forget it.
+     *
+     * @return SomcpTool
+     */
+    public function reachesOutside(): SomcpTool
+    {
+        $copy = clone $this;
+        $copy->annotations['openWorldHint'] = true;
+
+        return $copy;
     }
 
     /**

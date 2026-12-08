@@ -423,8 +423,11 @@ any tool whose `acts()` is not a `view`.
    and goes through PrestaShop's own objects so every hook fires. A tool that
    takes a file declares the field in `files:` (`SomcpUpload::rule()` or
    `SomcpUpload::images()`), describes it with `SomcpUpload::schema()` and
-   reads it with `SomcpUpload::source()`; one that finds a file answers with
-   `SomcpDownload::offer()`, a `download_ref` for `somcp_download_file`, and
+   reads it with `SomcpUpload::source()`, and ends its `define()` with
+   `->reachesOutside()`, since given a `url` the shop fetches it from another
+   site (the Tools and prompts check refuses it otherwise); one that finds a
+   file answers with `SomcpDownload::offer()`, a `download_ref` for
+   `somcp_download_file`, and
    never with an address it builds itself - no exception, a photo or a logo
    included (the Tools and prompts check refuses it). A new kind of file is an
    entry of `SomcpDownload::KINDS` naming the tool that reads it, and a new way

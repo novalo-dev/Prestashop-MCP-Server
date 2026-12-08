@@ -54,7 +54,7 @@ class SomcpToolCreateTitle extends SomcpToolCreateProduct
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_title',
             Somcp::t('Create a social title'),
             'Creates a social title of Shop Parameters > Customer Settings, tab Titles, as Add new title: its name '
@@ -69,7 +69,7 @@ class SomcpToolCreateTitle extends SomcpToolCreateProduct
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::ADD, 'AdminGenders'),
             files: ['image' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

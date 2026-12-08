@@ -66,7 +66,7 @@ class SomcpToolUpdateLogos
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_logos',
             Somcp::t('Change the shop logos'),
             'Changes the Header logo, the Mail logo, the Invoice logo and the Favicon of Design > Theme & Logo, as '
@@ -101,7 +101,7 @@ class SomcpToolUpdateLogos
                 'invoice' => SomcpUpload::images(),
                 'favicon' => SomcpUpload::favicon(),
             ]
-        );
+        ))->reachesOutside();
     }
 
     /**

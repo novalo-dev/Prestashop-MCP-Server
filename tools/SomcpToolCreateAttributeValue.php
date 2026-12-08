@@ -88,7 +88,7 @@ class SomcpToolCreateAttributeValue extends SomcpToolCreateFeature
             // attributes page, with the right to add there.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminAttributesGroups'),
             files: ['texture' => SomcpUpload::images()]
-        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH)->reachesOutside();
     }
 
     /**

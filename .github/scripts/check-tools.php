@@ -289,6 +289,18 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A tool that takes a file through SomcpUpload takes it by url too: given an
+// address, the shop fetches it from another site. The assistant is told so by
+// openWorldHint, which SomcpTool::reachesOutside() sets; acts() alone says the
+// tool stays inside the shop.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    $source = (string) file_get_contents($file);
+    if (preg_match('/SomcpUpload::(schema|source|argument|fetchImage|receive|fromUrl)\(/', $source, $call)
+        && strpos($source, '->reachesOutside()') === false) {
+        $errors[] = 'tools/' . basename($file) . ": calls SomcpUpload::{$call[1]}() but its definition does not call reachesOutside(); a tool that takes a file by url reaches outside the shop";
+    }
+}
+
 // A list read page by page answers returned beside total_count and offset:
 // the assistant knows a page is the last one by comparing the two, and a list
 // without returned leaves it counting the items itself or asking for a page

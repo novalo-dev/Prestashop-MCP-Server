@@ -67,7 +67,7 @@ class SomcpToolUpdateCategory extends SomcpToolCreateCategory
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_category',
             Somcp::t('Change a category'),
             'Changes one category, as Catalog > Categories > Edit, under the names and rules of '
@@ -88,7 +88,7 @@ class SomcpToolUpdateCategory extends SomcpToolCreateCategory
                 'thumbnail_image' => SomcpUpload::images(),
                 'menu_thumbnails' => SomcpUpload::images(),
             ]
-        );
+        ))->reachesOutside();
     }
 
     /**

@@ -63,7 +63,7 @@ class SomcpToolUpdateOrderStatus extends SomcpToolCreateOrderStatus
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_order_status',
             Somcp::t('Edit an order status'),
             'Changes one order status, as its Edit form of Shop Parameters > Order Settings > Statuses, under '
@@ -80,7 +80,7 @@ class SomcpToolUpdateOrderStatus extends SomcpToolCreateOrderStatus
             // in Team, Permissions, as the form's save checks it.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminStatuses'),
             files: ['icon' => SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->reachesOutside();
     }
 
     /**

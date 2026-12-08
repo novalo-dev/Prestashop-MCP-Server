@@ -142,7 +142,7 @@ class SomcpToolCreateProduct
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_product',
             Somcp::t('Create a product'),
             'Creates one product in this shop, inactive unless options.active is set. Takes everything '
@@ -160,7 +160,7 @@ class SomcpToolCreateProduct
             // somcp_update_product.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminProducts'),
             files: ['images' => SomcpUpload::images(), 'virtual_file.file' => SomcpUpload::rule(SomcpUpload::accepted(), [self::class, 'virtualFileBytes'])]
-        );
+        ))->reachesOutside();
     }
 
     /**

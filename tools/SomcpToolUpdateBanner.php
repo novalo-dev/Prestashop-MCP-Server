@@ -112,7 +112,7 @@ class SomcpToolUpdateBanner
             // Manager, takes the edit right there, as somcp_update_custom_text.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(SomcpUpload::IMAGES, self::IMAGE_MAX_BYTES)]
-        ))->onModule(SomcpNativeModules::PS_BANNER);
+        ))->onModule(SomcpNativeModules::PS_BANNER)->reachesOutside();
     }
 
     /**

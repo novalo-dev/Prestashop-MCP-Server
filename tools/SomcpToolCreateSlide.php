@@ -106,7 +106,7 @@ class SomcpToolCreateSlide
             // Manager, takes the edit right there, as the other slide writes.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER)->reachesOutside();
     }
 
     /**

@@ -63,7 +63,7 @@ class SomcpToolUpdateLanguage
         $computed = ['description' => 'Worked out by the shop: taken only as somcp_list_languages gives it, so a '
             . 'row of that list can be given back whole.'];
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_language',
             Somcp::t('Change a language'),
             'Changes one language of International > Localization > Languages, as its Edit page: Name, ISO code, '
@@ -126,7 +126,7 @@ class SomcpToolUpdateLanguage
             // ask for in Team, Permissions; adding one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminLanguages'),
             files: ['flag' => SomcpUpload::images(), 'no_picture' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

@@ -53,6 +53,7 @@ of it can be undone by calling again.
 - `somcp_update_order_product`
 - `somcp_delete_order_product`
 - `somcp_get_invoice_settings`
+- `somcp_update_invoice_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -191,8 +192,11 @@ wants it.
 An order paid by bank wire may need its invoice before the status changes.
 `somcp_get_invoice_settings` says whether invoices are enabled, with their
 prefix, numbering and legal texts: the generation is refused while
-`invoices_enabled` is false. Generate it with `somcp_generate_order_invoice` (the order only), then change
-the status if the merchant wants the customer to receive it: generating an
+`invoices_enabled` is false. Turn them on with
+`somcp_update_invoice_settings` only when the merchant asks, which also
+changes the prefix, the numbering and the texts; turning them off is
+confirmed with the merchant first. Generate it with
+`somcp_generate_order_invoice` (the order only), then change the status if the merchant wants the customer to receive it: generating an
 invoice emails nobody, and only a status that attaches the invoice sends it.
 
 - `generated: false` means the order already had one: it is in the answer,

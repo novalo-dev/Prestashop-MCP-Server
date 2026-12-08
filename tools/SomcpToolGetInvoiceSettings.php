@@ -49,6 +49,11 @@ class SomcpToolGetInvoiceSettings
     public const DEFAULT_MODEL = 'invoice';
 
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change them with somcp_update_invoice_settings.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -61,7 +66,8 @@ class SomcpToolGetInvoiceSettings
                 . 'language, how they are numbered (current year, yearly reset, position of the year, the number '
                 . 'to start from and next_invoice_number, the number the next invoice takes), the invoice model '
                 . 'with the models the shop has, and the disk cache of PDF invoices. Read it before '
-                . 'somcp_generate_order_invoice, which refuses while invoices are off. Read only.',
+                . 'somcp_generate_order_invoice, which refuses while invoices are off. The answer can be given back '
+                . 'whole to somcp_update_invoice_settings. Read only.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -100,7 +106,10 @@ class SomcpToolGetInvoiceSettings
             return SomcpTool::refused('read', $problems);
         }
 
-        return SomcpTool::json(self::settings($idShop, $languages['filled']));
+        $result = self::settings($idShop, $languages['filled']);
+        $result['next'] = self::NEXT;
+
+        return SomcpTool::json($result);
     }
 
     /**

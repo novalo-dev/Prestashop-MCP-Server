@@ -2215,13 +2215,42 @@ Any other key through `SomcpTool::unknownFields()`.
 | `invoice_models` | the choices of **Invoice model** | - | `invoice`, then each `invoice-*.tpl` of the theme's `pdf/` folder and of the core's `pdf/` folder, as `InvoiceModelByNameChoiceProvider` lists them |
 | `pdf_disk_cache` | **Use the disk as cache for PDF invoices** | `PS_PDF_USE_CACHE` | boolean |
 
-and `languages` (the codes answered). No `next` yet: the update will add it.
+and `languages` (the codes answered), and `next`: `Change them with somcp_update_invoice_settings.` The keys are the ones `somcp_update_invoice_settings` takes, so the answer can be given back to it whole.
 
 **Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
 
 **Notes** - read only. A fresh shop has invoices on, the model `invoice` and the prefix `#IN` (`#FA` in French); `next_invoice_number` depends on the invoices the shop already made (order 5 of the 8.x demo data has one), so a test compares it with `Order::getLastInvoiceNumber() + 1`, never with a fixed number. The invoice models are looked up directly in the two folders the core's finder reads (`prestashop.core.file.finder.invoice_model`), sorted by name.
 
 **Differences between 8.0.1 and 9.0.0** - none in the fields; 9.0.0 reads them through the multistore shop constraint, which `Configuration::get()` with the token's shop and its group matches. Only the help of **Enable invoices** differs (**If enabled, ...** on 8.0.1, **When enabled, ...** on 9.0.0).
+
+#### `somcp_update_invoice_settings`
+**State**: written · [issue #584](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/584)
+**Nature**: `acts(EDIT, 'AdminInvoices')` · **Scope**: `mcp.orders.write`, as `somcp_update_return_settings`
+
+**Does** - changes the block **Invoice options** of **Orders > Invoices**, as its **Save**, field by field: only what the call gives is written, for the token's shop. The read of `somcp_get_invoice_settings` given back as it is changes nothing.
+
+**Do not use for** - the invoice of one order (→ `somcp_generate_order_invoice`, `somcp_set_invoice_note`).
+
+**Parameters** - every key of the read, with the same name and format, all optional:
+
+| Name | Type | Rule (from the core) |
+|---|---|---|
+| `invoices_enabled`, `tax_breakdown`, `product_images`, `add_current_year`, `reset_number_annually`, `pdf_disk_cache` | boolean | |
+| `invoice_prefix`, `legal_free_text`, `footer_text` | object indexed by ISO code, or a string for one language | through `SomcpToolCreateProduct::languages()` and `texts()`, as `return_prefix` of `somcp_update_return_settings`; the languages not given keep their values. One line of plain text: the core saves them without HTML (`pSQL()` strips tags and joins lines), so a tag or a line break is refused rather than stored otherwise than given |
+| `languages` | array of strings | the languages the texts are given in, as `somcp_update_return_settings` |
+| `year_position` | string | `after` or `before` (0 or 1 stored) |
+| `invoice_number` | integer | 0 or more; above 0 it must be greater than `next_invoice_number`, otherwise `invoice_number: must be 0 or above <next_invoice_number> - the core refuses a number already used (Invalid invoice number.)` (`InvoiceOptionsDataProvider::validate()`) |
+| `invoice_model` | string | one of `invoice_models` of the read |
+
+`next_invoice_number`, `invoice_models` and `next` are accepted when equal to the read, refused otherwise with the field named. Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - each changed key written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop, the texts with `array_replace()` over every language stored, as `SomcpToolUpdateReturnSettings::apply()`. Compared with the read before writing: a value already held writes nothing, and nothing changed answers `changed: false`. The description tells the assistant to ask the merchant before turning **Enable invoices** off (the orders that follow get no invoice, `somcp_generate_order_invoice` refuses), and that `invoice_number` above 0 is a one-time start: the next invoice takes it and the core empties it (`Order::setLastInvoiceNumber()`). The log line names the fields, never the texts.
+
+**Returns** - `changed`, `changes` (`field`, `language` for a text, `old`, `new`), as the other settings updates, and `settings` (`SomcpToolGetInvoiceSettings::settings()` after the save, in the languages answered).
+
+**Errors** - an unknown key; a type or value outside the rules above; an unknown language; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields or rules. 8.0.1 writes all twelve keys at each **Save**, 9.0.0 through the resolver of `InvoiceOptionsConfiguration`: this tool writes only the keys that change, on both.
 
 #### `somcp_set_invoice_note`
 **State**: written

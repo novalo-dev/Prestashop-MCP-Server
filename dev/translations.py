@@ -1330,6 +1330,10 @@ T = {
  "Modifier les paramètres généraux",
  "Modificar los parámetros generales",
  "Die allgemeinen Einstellungen ändern"),
+"Change the invoice options": (
+ "Modifier les options de facturation",
+ "Modificar las opciones de facturación",
+ "Die Rechnungsoptionen ändern"),
 "Change the merchandise return options": (
  "Modifier les options de retour produits",
  "Modificar las opciones de devolución de mercancía",

@@ -1672,6 +1672,11 @@
       <source>Change the general settings</source>
       <target>Die allgemeinen Einstellungen ändern</target>
     </trans-unit>
+    <!-- Change the invoice options -->
+    <trans-unit id="96a01941eb5c6e07af1c0d4d6f6e4055" resname="Change the invoice options">
+      <source>Change the invoice options</source>
+      <target>Die Rechnungsoptionen ändern</target>
+    </trans-unit>
     <!-- Change the merchandise return options -->
     <trans-unit id="fda9124af31d7f7b335359fd3b80f05e" resname="Change the merchandise return options">
       <source>Change the merchandise return options</source>

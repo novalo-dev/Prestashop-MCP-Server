@@ -71,7 +71,8 @@ merchant does it:
   social titles, and the merchandise return options are read and changed,
   and the return requests customers send are listed, read, moved from
   one status to the next and their products taken out, with their Returns
-  form handed over; the invoice options of **Orders > Invoices** are read;
+  form handed over; the invoice options of **Orders > Invoices** are read and
+  changed;
   the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled

@@ -508,6 +508,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_order_product` | ✎ Edit a product line of an order | Orders › edit |
 | `somcp_delete_order_product` | ✎ Remove a product line from an order | Orders › edit |
 | `somcp_get_invoice_settings` | ● Read the invoice options | Invoices › view |
+| `somcp_update_invoice_settings` | ✎ Change the invoice options | Invoices › edit |
 | `somcp_generate_order_invoice` | ✎ Generate the invoice of an order | Orders › edit |
 | `somcp_set_invoice_note` | ✎ Set the note on an invoice | Orders › edit |
 | `somcp_get_order_document` | ● Get a document of an order | Orders › view |

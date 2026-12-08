@@ -43,6 +43,11 @@ class SomcpToolGetCustomerRequiredFields
     public const FIELDS = ['optin' => 'partner_offers'];
 
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change it with somcp_update_customer_required_fields.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -54,7 +59,8 @@ class SomcpToolGetCustomerRequiredFields
                 . '(partner_offers) is required, so the storefront and the back office refuse an account without '
                 . 'them, and also_required, any other field of the customer stored as required. The setting is '
                 . 'shared by every shop of the installation. Read it before telling a customer a box is optional, '
-                . 'or before somcp_create_customer without partner_offers. Read only.',
+                . 'or before somcp_create_customer without partner_offers. The answer can be given back whole to '
+                . 'somcp_update_customer_required_fields. Read only.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -81,7 +87,10 @@ class SomcpToolGetCustomerRequiredFields
             return SomcpTool::refused('read', $problems);
         }
 
-        return SomcpTool::json(self::settings());
+        $result = self::settings();
+        $result['next'] = self::NEXT;
+
+        return SomcpTool::json($result);
     }
 
     /**

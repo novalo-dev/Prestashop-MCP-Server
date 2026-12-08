@@ -1817,6 +1817,11 @@
       <source>Change the product settings</source>
       <target>Modifier les paramètres des produits</target>
     </trans-unit>
+    <!-- Change the required customer fields -->
+    <trans-unit id="70d9511d05c83f09ea99f91449b20519" resname="Change the required customer fields">
+      <source>Change the required customer fields</source>
+      <target>Modifier les champs clients obligatoires</target>
+    </trans-unit>
     <!-- Read the required customer fields -->
     <trans-unit id="1fb39e68c87d39ea570a52622c06d135" resname="Read the required customer fields">
       <source>Read the required customer fields</source>

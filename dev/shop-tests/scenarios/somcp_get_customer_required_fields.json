@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "the box of the screen, under the name the customer tools give it, and the setting shared by every shop", "arguments": {}, "expect": "ok", "contains": ["\"required_fields\": {", "\"partner_offers\": ", "\"also_required\": [", "\"shared_by_all_shops\": true"]},
+    {"why": "the box of the screen, under the name the customer tools give it, and the setting shared by every shop", "arguments": {}, "expect": "ok", "contains": ["\"required_fields\": {", "\"partner_offers\": ", "\"also_required\": [", "\"shared_by_all_shops\": true", "\"next\": \"Change it with somcp_update_customer_required_fields.\""]},
     {"why": "the read takes no field", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}
   ]
 }

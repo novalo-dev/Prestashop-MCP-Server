@@ -9415,9 +9415,35 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 | `also_required` | - | the other `field_name` values stored for `Customer`, sorted (`newsletter` is allowed by the core command but not shown on the screen), so nothing stored is hidden |
 | `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
 
+and `next`: `Change it with somcp_update_customer_required_fields.` The keys are the ones `somcp_update_customer_required_fields` takes, so the answer can be given back to it whole.
+
 **Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
 
 **Notes** - read only. Empty on both demo shops: `partner_offers` false, `also_required` empty. The screen offers one choice (`CustomerRequiredFieldsChoiceProvider`), the command allows `optin` and `newsletter` (`RequiredField`).
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_update_customer_required_fields`
+**State**: written · [issue #586](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/586)
+**Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - sets **Set required fields for this section** of **Customers > Customers** and its **Save**: whether **Partner offers** is required on every account form, of the storefront and of the back office. The setting is the installation's: `required_field` has no shop column.
+
+**Do not use for** - one customer's partner offers (→ `somcp_update_customer`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `required_fields` | object | yes | `{"partner_offers": <bool>}`, the read of `somcp_get_customer_required_fields` given back as it is |
+
+`also_required`, `shared_by_all_shops` and `next` of the read are accepted when equal to the read, refused otherwise. Any other key through `SomcpTool::unknownFields()`; any key of `required_fields` other than `partner_offers` refused with `required_fields.<key>: not a field of this section - the screen offers partner_offers only`.
+
+**Behaviour** - compared with the read: the same value writes nothing, `changed: false`. Otherwise `(new Customer())->addFieldsRequiredDatabase($fields)`, as `SetRequiredFieldsForCustomerHandler`, with `optin` when true plus every `also_required` value already stored: the screen's **Save** would drop a stored `newsletter` row it does not show, and this tool changes only what the call names. `addFieldsRequiredDatabase()` returning false answers `The required fields could not be saved.`, nothing reported as changed. The description says the setting is shared by every shop and that an account without partner offers is refused from then on. The log line names the field.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), as the other settings updates, and `required_fields`, `also_required`, `shared_by_all_shops` read again after the save.
+
+**Errors** - `required_fields` missing or not an object; `partner_offers` not a boolean; an unknown key; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
 
 **Differences between 8.0.1 and 9.0.0** - none.
 

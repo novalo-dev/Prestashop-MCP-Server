@@ -6418,6 +6418,51 @@ if ($getRequiredCustomer !== null) {
     }
 }
 
+// The required customer fields changed (#586): Partner offers made
+// required, read back, the read given back changing nothing, then the rows
+// the shop held put back in a finally, whatever they were.
+$updateRequiredCustomer = $registry->get('somcp_update_customer_required_fields');
+if ($getRequiredCustomer !== null && $updateRequiredCustomer !== null) {
+    $requiredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $heldRows = array_map('strval', array_column((new Customer())->getFieldsRequiredDatabase() ?: [], 'field_name'));
+    try {
+        $calls += 3;
+        [$result, $written] = $requiredCall($updateRequiredCustomer, ['required_fields' => ['partner_offers' => true]]);
+        [, $readBack] = $requiredCall($getRequiredCustomer, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== (!in_array('optin', $heldRows, true))
+            || ($readBack['required_fields']['partner_offers'] ?? null) !== true) {
+            $failures[] = 'somcp_update_customer_required_fields (Partner offers required): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_required_fields (Partner offers required, read back)');
+        }
+        [$result, $same] = $requiredCall($updateRequiredCustomer, $readBack);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_customer_required_fields (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_required_fields (the read given back, nothing written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_customer_required_fields: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        (new Customer())->addFieldsRequiredDatabase($heldRows);
+    }
+}
+
 // The merchandise return options changed (#572): the JSON scenario cannot
 // give a read back nor put a prefix back, so the read is given back as it
 // is, an English prefix is written and read again, and the prefix read first

@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the boxes are required, naming the field", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "required_fields: required, an object such as {\"partner_offers\": true}"]},
+    {"why": "a field the screen does not offer is refused, naming the one it offers", "arguments": {"required_fields": {"newsletter": true}}, "expect": "error", "contains": ["Nothing was changed.", "required_fields.newsletter: not a field of this section - the screen offers partner_offers only"]},
+    {"why": "a box given as a word is refused, naming the field", "arguments": {"required_fields": {"partner_offers": "yes"}}, "expect": "error", "contains": ["Nothing was changed.", "required_fields.partner_offers: true or false"]},
+    {"why": "a field the tool does not take", "arguments": {"required_fields": {"partner_offers": false}, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
+  ]
+}

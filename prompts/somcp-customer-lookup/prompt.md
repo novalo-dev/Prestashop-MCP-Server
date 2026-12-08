@@ -9,6 +9,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_search_customers`
 - `somcp_get_customer`
 - `somcp_get_customer_required_fields`
+- `somcp_update_customer_required_fields`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -56,7 +57,10 @@ with the email: a registered email is used by one account only. Then call
 email are required, every other field is theirs to choose, never yours to
 invent. `somcp_get_customer_required_fields` tells whether the shop also
 requires Partner offers (`partner_offers`): when it does, an account without
-them is refused, so ask the merchant before calling. No password goes through the conversation: tell the merchant the
+them is refused, so ask the merchant before calling. Make it required or
+optional with `somcp_update_customer_required_fields` only when the merchant
+asks: the setting reaches every shop of the installation. No password goes
+through the conversation: tell the merchant the
 customer chooses theirs with "Forgot your password?" on the shop, and that no
 email is sent. If the answer is lost, search the email again before calling a
 second time.

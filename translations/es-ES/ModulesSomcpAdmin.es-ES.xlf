@@ -1677,6 +1677,11 @@
       <source>Change the merchandise return options</source>
       <target>Modificar las opciones de devolución de mercancía</target>
     </trans-unit>
+    <!-- Change the status of a merchandise return -->
+    <trans-unit id="b45e6c788ea4e7712c2125c8765ea31a" resname="Change the status of a merchandise return">
+      <source>Change the status of a merchandise return</source>
+      <target>Cambiar el estado de una devolución de mercancía</target>
+    </trans-unit>
     <!-- Read a merchandise return -->
     <trans-unit id="645d1c400028dbdd99b15e1a2f65e09f" resname="Read a merchandise return">
       <source>Read a merchandise return</source>

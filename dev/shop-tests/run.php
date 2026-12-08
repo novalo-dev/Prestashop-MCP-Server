@@ -9553,6 +9553,45 @@ if ($listReturns !== null) {
                 printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the return of order 1)');
             }
         }
+
+        // The status changed as Save does, then the same status again
+        // changes nothing: the read given back must not e-mail the customer
+        // a second time.
+        $updateReturn = $registry->get('somcp_update_merchandise_return');
+        if ($updateReturn !== null) {
+            ++$calls;
+            $result = $returnCall($updateReturn, ['id_order_return' => $idReturn, 'status_id' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $stored = (int) Db::getInstance()->getValue('SELECT `state` FROM `' . _DB_PREFIX_ . 'order_return` WHERE `id_order_return` = ' . $idReturn);
+            if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || (int) ($answer['previous_status_id'] ?? 0) !== 1
+                || (int) ($answer['status_id'] ?? 0) !== 2 || $stored !== 2) {
+                $failures[] = 'somcp_update_merchandise_return (status 1 to 2): expected changed, previous 1 and the row at 2 - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (status 1 to 2)');
+            }
+
+            ++$calls;
+            $result = $returnCall($updateReturn, ['id_order_return' => $idReturn, 'status_id' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false || array_key_exists('email_sent', is_array($answer) ? $answer : [])) {
+                $failures[] = 'somcp_update_merchandise_return (the status already held): expected changed false and no mail - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (the status already held)');
+            }
+
+            // The read given back whole, with the status it now holds.
+            if ($getReturn !== null) {
+                ++$calls;
+                $read = json_decode(SomcpTool::resultText($returnCall($getReturn, ['id_order_return' => $idReturn])), true);
+                $result = $returnCall($updateReturn, is_array($read) ? $read : []);
+                $answer = json_decode(SomcpTool::resultText($result), true);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_merchandise_return (the read given back): expected changed false - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (the read given back)');
+                }
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'merchandise returns: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {

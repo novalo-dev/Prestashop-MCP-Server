@@ -524,6 +524,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_return_settings` | ✎ Change the merchandise return options | Merchandise Returns › edit |
 | `somcp_list_merchandise_returns` | ● List the merchandise returns | Merchandise Returns › view |
 | `somcp_get_merchandise_return` | ● Read a merchandise return | Merchandise Returns › view |
+| `somcp_update_merchandise_return` | ✎ Change the status of a merchandise return | Merchandise Returns › edit |
 | `somcp_create_order_status` | ✎ Create an order status | Statuses › add |
 | `somcp_update_order_status` | ✎ Edit an order status | Statuses › edit |
 | `somcp_delete_order_status` | ✎ Delete an order status | Statuses › delete |

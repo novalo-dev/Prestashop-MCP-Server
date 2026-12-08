@@ -33,6 +33,12 @@ if (!defined('_PS_VERSION_')) {
 class SomcpToolGetMerchandiseReturn
 {
     /**
+     * @var string the next step of the read, compared by the update when it is given back
+     */
+    public const NEXT = 'Change the status with somcp_update_merchandise_return. Return statuses: '
+        . 'somcp_list_return_statuses.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -103,11 +109,28 @@ class SomcpToolGetMerchandiseReturn
         }
         [$idLang, $iso] = $language;
 
+        return SomcpTool::json(self::read($return, $idLang, $iso));
+    }
+
+    /**
+     * The return as this tool answers it.
+     *
+     * Public so the update compares what it is given back with the very
+     * reading of this tool: an answer given back whole changes nothing.
+     *
+     * @param OrderReturn $return
+     * @param int $idLang
+     * @param string $iso
+     *
+     * @return array<string, mixed>
+     */
+    public static function read(OrderReturn $return, int $idLang, string $iso): array
+    {
         $order = new Order((int) $return->id_order);
         $customer = new Customer((int) $return->id_customer);
         $state = new OrderReturnState((int) $return->state, $idLang);
 
-        return SomcpTool::json([
+        return [
             'id_order_return' => (int) $return->id,
             'id_order' => (int) $order->id,
             'order_reference' => (string) $order->reference,
@@ -125,8 +148,8 @@ class SomcpToolGetMerchandiseReturn
             'date_upd' => SomcpTool::isoDate((string) $return->date_upd),
             'products' => self::products((int) $return->id, $order),
             'language' => $iso,
-            'next' => 'Return statuses: somcp_list_return_statuses.',
-        ]);
+            'next' => self::NEXT,
+        ];
     }
 
     /**

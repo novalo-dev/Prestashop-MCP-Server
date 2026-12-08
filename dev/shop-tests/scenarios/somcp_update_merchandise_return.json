@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "a return no order of this shop has is refused, naming the list", "arguments": {"id_order_return": 999999, "status_id": 2}, "expect": "error", "contains": ["Nothing was changed.", "id_order_return: no merchandise return of this shop has the identifier 999999 - find it with somcp_list_merchandise_returns"]},
+    {"why": "the status is required", "arguments": {"id_order_return": 999999}, "expect": "error", "contains": ["Nothing was changed.", "status_id: required - find it with somcp_list_return_statuses", "find it with somcp_list_merchandise_returns"]},
+    {"why": "an unknown return and an unknown status are refused at once", "arguments": {"id_order_return": 999999, "status_id": 999999}, "expect": "error", "contains": ["Nothing was changed.", "find it with somcp_list_merchandise_returns", "status_id: no return status of this shop has the identifier 999999 - find it with somcp_list_return_statuses"]},
+    {"why": "a status that is not a whole number above 0", "arguments": {"id_order_return": 999999, "status_id": "two"}, "expect": "error", "contains": ["status_id: a whole number above 0"]},
+    {"why": "a field of the form the tool does not take", "arguments": {"id_order_return": 1, "status_id": 2, "state": 2}, "expect": "error", "contains": ["Nothing was changed.", "state: not a field of this tool"]}
+  ]
+}

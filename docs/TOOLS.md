@@ -2070,13 +2070,38 @@ Any other key through `SomcpTool::unknownFields()`.
 | `date_add`, `date_upd` | - | the return's dates, `SomcpTool::isoDate()` |
 | `products[]` | **Products**: **Reference**, **Product name**, **Quantity** | per row of `order_return_detail` (`OrderReturn::getOrdersReturnDetail()`), matched with `$order->getProducts()`: `id_order_detail`, `id_product`, `id_product_attribute`, `id_customization` (`0` for a line without one), `reference`, `name`, `quantity` (the quantity returned); the names `somcp_get_order` gives the same line |
 
-and `language`, `next`: `Return statuses: somcp_list_return_statuses.`
+and `language`, `next`: `Change the status with somcp_update_merchandise_return. Return statuses: somcp_list_return_statuses.`
 
 **Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`) or not a whole number above 0 (`SomcpTool::notAnIdentifier()`); a return no order of this shop has: `SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`; an unknown key; an unknown or inactive language. All at once, under `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only. `SomcpToolGetMerchandiseReturn::find(int $idOrderReturn, int $idShop): ?OrderReturn` is public, for the tools that change a return or remove a line, so every return tool refuses the same returns: one whose order belongs to another shop is unknown. The lines are read row by row rather than through `OrderReturn::getOrdersReturnProducts()`, which adds the rows of one order line together and keeps one customization. A product name is the one the order recorded, in the language of the order. **Returns form** is a PDF the customer prints from their account once the return is accepted; the tool does not hand it over.
+**Notes** - read only. `SomcpToolGetMerchandiseReturn::read()` is public, so the update compares what it is given back with this very reading. `SomcpToolGetMerchandiseReturn::find(int $idOrderReturn, int $idShop): ?OrderReturn` is public, for the tools that change a return or remove a line, so every return tool refuses the same returns: one whose order belongs to another shop is unknown. The lines are read row by row rather than through `OrderReturn::getOrdersReturnProducts()`, which adds the rows of one order line together and keeps one customization. A product name is the one the order recorded, in the language of the order. **Returns form** is a PDF the customer prints from their account once the return is accepted; the tool does not hand it over.
 
 **Differences between 8.0.1 and 9.0.0** - none in the form or the classes read.
+
+#### `somcp_update_merchandise_return`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - changes the status of one merchandise return, as **Status** then **Save** on **Customer Service > Merchandise Returns > Edit**: accept the return (**Waiting for package**), confirm the package arrived, deny it or close it. The customer is e-mailed the new status, as the back office does.
+
+**Do not use for** - refunding the products (→ `somcp_return_order_products`); the statuses themselves (→ `somcp_list_return_statuses`, `somcp_update_return_status`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `status_id` | integer | yes | **Status**: `id_order_return_state` of `somcp_list_return_statuses` |
+
+The other fields of `somcp_get_merchandise_return` are accepted given back unchanged (compared with `SomcpToolGetMerchandiseReturn::read()` in the `language` given, through `SomcpToolGetSeoSettings::sameAsRead()`); any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `id_order_return`, `changed`, `status_id`, `status` (name in the shop's default language), `previous_status_id`, and `email_sent` (true or false; left out when nothing changed). The change goes in the history of the module, as every write.
+
+**Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`), not a whole number above 0 (`SomcpTool::notAnIdentifier()`) or unknown (`SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`); `status_id` missing (`status_id: required - find it with somcp_list_return_statuses`), not a whole number above 0, or no return status has it (`SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')`); a field of the read given back changed (`<field>: worked out by the shop`); an unknown key; an unknown or inactive language. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Notes** - Save loads the return, sets `state` and calls `save()`, then sends `order_return_state` (`Mail::Send`) in the order's language, subject `Your order return status has changed` (`Emails.Subject`, in that language's locale), variables `{lastname}`, `{firstname}`, `{id_order_return}`, `{state_order_return}` (the status name in the order's language, the default language's when it has none), for the shop of the order: the tool makes the very same call, without stopping on a mail error. Save sends the mail even when the status does not change; the tool changes nothing and sends nothing for the status already held, so the read given back changes nothing. A mail that does not leave does not undo the change: `email_sent: false`. The core takes any number as status; the tool only takes a status the shop has, the ones the screen offers.
+
+**Differences between 8.0.1 and 9.0.0** - none in what Save does.
 
 ### Billing
 

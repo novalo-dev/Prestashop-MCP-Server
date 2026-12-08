@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the options of a fresh shop, with the default model among the models", "arguments": {}, "expect": "ok", "contains": ["\"invoices_enabled\": ", "\"invoice_model\": \"invoice\"", "\"invoice_models\": [", "\"next_invoice_number\": ", "\"year_position\": \"after\""]},
+    {"why": "the texts in the languages asked for", "arguments": {"languages": ["en"]}, "expect": "ok", "contains": ["\"invoice_prefix\": {", "\"en\": \"#IN\"", "\"languages\": ["]},
+    {"why": "a language the shop does not have is refused, naming the field", "arguments": {"languages": ["xx"]}, "expect": "error", "contains": ["Nothing was read.", "languages: \"xx\" is not an active language of this shop"]},
+    {"why": "a field of the block the read does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}
+  ]
+}

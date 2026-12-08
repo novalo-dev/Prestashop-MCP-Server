@@ -6282,6 +6282,59 @@ if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('
     }
 }
 
+// The invoice options read (#583), against the settings of the shop as the
+// core reads them, and the next invoice number as the help of Invoice number
+// works it out: the demo data of 8.x has an invoice where 9.x has none, so
+// no JSON scenario can hold the number.
+$getInvoices = $registry->get('somcp_get_invoice_settings');
+if ($getInvoices !== null) {
+    ++$calls;
+    $idShopRun = (int) $context->shop->id;
+    $idGroupRun = (int) Shop::getGroupFromShop($idShopRun);
+    $arguments = [];
+    $result = $getInvoices->call($arguments, [
+        'id_shop' => $idShopRun,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getInvoices->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $expected = [
+        'invoices_enabled' => (bool) Configuration::get('PS_INVOICE', null, $idGroupRun, $idShopRun),
+        'tax_breakdown' => (bool) Configuration::get('PS_INVOICE_TAXES_BREAKDOWN', null, $idGroupRun, $idShopRun),
+        'product_images' => (bool) Configuration::get('PS_PDF_IMG_INVOICE', null, $idGroupRun, $idShopRun),
+        'add_current_year' => (bool) Configuration::get('PS_INVOICE_USE_YEAR', null, $idGroupRun, $idShopRun),
+        'reset_number_annually' => (bool) Configuration::get('PS_INVOICE_RESET', null, $idGroupRun, $idShopRun),
+        'invoice_number' => (int) Configuration::get('PS_INVOICE_START_NUMBER', null, $idGroupRun, $idShopRun),
+        'pdf_disk_cache' => (bool) Configuration::get('PS_PDF_USE_CACHE', null, $idGroupRun, $idShopRun),
+        'next_invoice_number' => (int) Order::getLastInvoiceNumber() + 1,
+    ];
+    $mismatch = [];
+    foreach ($expected as $field => $value) {
+        if (!is_array($read) || !array_key_exists($field, $read) || $read[$field] !== $value) {
+            $mismatch[] = $field;
+        }
+    }
+    $idDefaultLang = (int) Configuration::get('PS_LANG_DEFAULT');
+    $isoDefault = (string) Language::getIsoById($idDefaultLang);
+    if (!is_array($read) || ($read['invoice_prefix'][$isoDefault] ?? null) !== (string) Configuration::get('PS_INVOICE_PREFIX', $idDefaultLang, $idGroupRun, $idShopRun)) {
+        $mismatch[] = 'invoice_prefix';
+    }
+    if (!is_array($read) || !in_array($read['invoice_model'] ?? null, $read['invoice_models'] ?? [], true)) {
+        $mismatch[] = 'invoice_model';
+    }
+    if (!empty($result['isError']) || $mismatch !== []) {
+        $failures[] = 'somcp_get_invoice_settings (against the settings of the shop): ' . implode(', ', $mismatch) . ' - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_invoice_settings (against the settings of the shop)');
+    }
+}
+
 // The merchandise return options changed (#572): the JSON scenario cannot
 // give a read back nor put a prefix back, so the read is given back as it
 // is, an English prefix is written and read again, and the prefix read first

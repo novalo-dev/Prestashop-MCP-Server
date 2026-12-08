@@ -2180,6 +2180,49 @@ shape, never sent raw.
 - Not replayable, even with the guard: a lost answer is checked with `somcp_get_order` (`documents.invoices`).
 - No difference between 8.0.1 and 9.0.0.
 
+#### `somcp_get_invoice_settings`
+**State**: written · [issue #583](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/583)
+**Nature**: `acts(VIEW, 'AdminInvoices')` · **Scope**: `mcp.orders.read`, as `somcp_get_return_settings`
+
+**Does** - reads the block **Invoice options** of **Orders > Invoices**, every field as the form shows it, so an assistant setting up a shop can check what the invoices will carry before the first order. `somcp_generate_order_invoice` refuses while **Enable invoices** is off: this tool tells it beforehand.
+
+**Do not use for** - the invoice of one order (→ `somcp_get_order`, `somcp_get_order_document`); generating one (→ `somcp_generate_order_invoice`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for the three texts, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_return_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetInvoiceSettings::settings(int $idShop, array $idLangs)`, public for the update, every value read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`); a setting never stored reads as false, 0 or empty text:
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `invoices_enabled` | **Enable invoices** | `PS_INVOICE` | boolean |
+| `tax_breakdown` | **Enable tax breakdown** | `PS_INVOICE_TAXES_BREAKDOWN` | boolean |
+| `product_images` | **Enable product image** | `PS_PDF_IMG_INVOICE` | boolean |
+| `invoice_prefix` | **Invoice prefix** | `PS_INVOICE_PREFIX` (per language) | object keyed by ISO code, `{"en": "#IN"}` |
+| `add_current_year` | **Add current year to invoice number** | `PS_INVOICE_USE_YEAR` | boolean |
+| `reset_number_annually` | **Reset sequential invoice number at the beginning of the year** | `PS_INVOICE_RESET` | boolean |
+| `year_position` | **Position of the year date** | `PS_INVOICE_YEAR_POS` | `after` (**After the sequential number**, 0) or `before` (**Before the sequential number**, 1) |
+| `invoice_number` | **Invoice number** | `PS_INVOICE_START_NUMBER` | integer, `0` keeping the current number |
+| `next_invoice_number` | the number in the help of **Invoice number** (*... the current number (which is #%number%)*) | `Order::getLastInvoiceNumber() + 1` | integer, read only |
+| `legal_free_text` | **Legal free text** | `PS_INVOICE_LEGAL_FREE_TEXT` (per language) | object keyed by ISO code |
+| `footer_text` | **Footer text** | `PS_INVOICE_FREE_TEXT` (per language) | object keyed by ISO code |
+| `invoice_model` | **Invoice model** | `PS_INVOICE_MODEL` | the file name without `.tpl`; `invoice`, the form's default, when none is stored |
+| `invoice_models` | the choices of **Invoice model** | - | `invoice`, then each `invoice-*.tpl` of the theme's `pdf/` folder and of the core's `pdf/` folder, as `InvoiceModelByNameChoiceProvider` lists them |
+| `pdf_disk_cache` | **Use the disk as cache for PDF invoices** | `PS_PDF_USE_CACHE` | boolean |
+
+and `languages` (the codes answered). No `next` yet: the update will add it.
+
+**Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. A fresh shop has invoices on, the model `invoice` and the prefix `#IN` (`#FA` in French); `next_invoice_number` depends on the invoices the shop already made (order 5 of the 8.x demo data has one), so a test compares it with `Order::getLastInvoiceNumber() + 1`, never with a fixed number. The invoice models are looked up directly in the two folders the core's finder reads (`prestashop.core.file.finder.invoice_model`), sorted by name.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields; 9.0.0 reads them through the multistore shop constraint, which `Configuration::get()` with the token's shop and its group matches. Only the help of **Enable invoices** differs (**If enabled, ...** on 8.0.1, **When enabled, ...** on 9.0.0).
+
 #### `somcp_set_invoice_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

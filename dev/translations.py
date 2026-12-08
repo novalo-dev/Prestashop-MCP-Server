@@ -1362,6 +1362,10 @@ T = {
  "Lister les retours produits",
  "Listar las devoluciones de mercancía",
  "Die Warenrücksendungen auflisten"),
+"Read the invoice options": (
+ "Lire les options de facturation",
+ "Leer las opciones de facturación",
+ "Die Rechnungsoptionen lesen"),
 "Read the merchandise return options": (
  "Lire les options de retour produits",
  "Leer las opciones de devolución de mercancía",

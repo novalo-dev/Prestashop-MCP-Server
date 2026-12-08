@@ -35,8 +35,10 @@ if (!defined('_PS_VERSION_')) {
  * difference in what is said: an operation that fails answers false as it
  * always did, and the warning PHP gives for a file that cannot be opened
  * comes from PHP itself; the ones for a file that cannot be removed, moved
- * or created are not repeated. What PHP writes without its streams (an
- * archive unpacked, an upload moved) is not seen.
+ * or created are not repeated. A folder renamed as a whole is told file by
+ * file, and so is an archive PHP unpacks. What is written from outside PHP (a
+ * command) is not seen from here: the tool that runs it says where,
+ * SomcpFiles::unpackingInto().
  */
 class SomcpWatchedFiles
 {
@@ -285,6 +287,12 @@ class SomcpWatchedFiles
 
     public function rename(string $from, string $to): bool
     {
+        if (self::native(static function () use ($from): bool {
+            return is_dir($from) && !is_link($from);
+        })) {
+            // One move for PHP, every file of the folder for the shop.
+            SomcpFiles::movingFolder($from, $to);
+        }
         SomcpFiles::touching($from);
         SomcpFiles::touching($to);
         $context = $this->context;
@@ -300,6 +308,7 @@ class SomcpWatchedFiles
 
     public function mkdir(string $path, int $mode, int $options): bool
     {
+        SomcpFiles::makingFolder($path, (bool) ($options & STREAM_MKDIR_RECURSIVE));
         return (bool) self::native(static function () use ($path, $mode, $options) {
             return !file_exists($path) && @mkdir($path, $mode, (bool) ($options & STREAM_MKDIR_RECURSIVE));
         });

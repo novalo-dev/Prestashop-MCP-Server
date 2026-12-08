@@ -35,7 +35,13 @@ the files (a logo, `robots.txt`, a picture).
 - What left the shop stays. An e-mail sent by the call is listed under
   `stays`: say to the merchant that the customer received it.
 - A customer that was deleted is not created again: the history never copies
-  a password. A row removed that held a key is refused the same way.
+  a password, and it forgets a customer who is deleted. A row removed that
+  held a key is refused the same way. Say what to do instead: the customer
+  signs up again, the employee or the key is created again with a new
+  password. Next time, switching an account off is undone like any change.
+- A file over 64 MB is listed with its size and not copied: its change says
+  so in `cannot_undo_because`, and the file comes back from a backup of the
+  shop.
 - A call with no change beside it in the history.
 
 ## Do not use when

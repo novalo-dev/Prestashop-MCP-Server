@@ -147,14 +147,24 @@ Every change an assistant makes is a line of the log, with an eye at the end.
 | Repeat | Shown once a change is undone: puts the change in place again |
 | Undo everything | Takes back every change of the call still in place |
 
-Everything a tool changes can be undone: a setting, an order with its lines and its stock, a deleted category, a logo or a picture.
+Everything a tool changes can be undone: a setting, an order with its lines and its stock, a deleted category, a logo or a picture, the files of a module replaced by a new version.
 
-What an undo leaves:
+Some lines say **Stays** in place of the **Undo** button: an e-mail that left, a line of the log. Undoing the call takes back everything else and leaves them.
 
-- A value changed again since: the newer value is kept.
-- An e-mail that was sent: the change is undone, the e-mail stays sent. The line says **Stays**.
-- A deleted customer: passwords are never kept, so the account is not created again.
-- A payment made at the payment provider: refund it there.
+![A call that sent an e-mail: the message is undone, the e-mail stays](images/22-call-stays.png)
+
+A file is shown by its path and its size: a logo, a picture, `robots.txt`.
+
+What an undo leaves, and what to do then:
+
+| What stays | What to do |
+|---|---|
+| A value changed again since: the newer value is kept | Undo the later change first, or type the value yourself |
+| An e-mail that was sent: the line says **Stays** | Send a correction to the customer |
+| A deleted customer: passwords are never kept | Switch an account off instead of deleting it: that can be undone. A deleted customer signs up again |
+| A deleted employee or webservice key | Create it again, with a new password or key |
+| A file over 64 MB: the line gives its size | Put it back from the backup of your shop |
+| A payment made at the payment provider | Refund it there |
 
 > [!NOTE]
 > Passwords and keys are never kept in the history. When a customer is deleted, what the history held about them goes too.

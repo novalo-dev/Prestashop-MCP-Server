@@ -501,6 +501,7 @@ class Somcp extends Module
         $this->undeclareToolHook();
         SomcpUpload::removeStore();
         SomcpDownload::removeExports();
+        SomcpFiles::removeCopies();
         SomcpConfig::purge();
         SomcpUpdate::purge();
         SomcpContributors::purge();
@@ -1961,6 +1962,12 @@ class Somcp extends Module
             if ((string) $line['action'] !== SomcpHistory::UPDATED) {
                 $deleted = (string) $line['action'] === SomcpHistory::DELETED;
                 $state = (array) ($deleted ? ($kept[$i]['before'] ?? []) : ($kept[$i]['after'] ?? []));
+                if (isset($line['file'])) {
+                    // A file is its path and its size for whoever reads the
+                    // window: its fingerprint and how its copy is kept are
+                    // the history's own business.
+                    $state = array_intersect_key($state, ['size' => true]);
+                }
                 foreach ($state as $name => $value) {
                     $shown = self::shownValue($value);
                     if ($shown !== '' && $shown !== '[]' && $shown !== '{}') {

@@ -648,9 +648,18 @@ What helps the undo, and what it cannot see:
   connection. A connection of your own is not read: the call is listed with
   what was seen and nothing else.
 - A file your tool writes, replaces or removes under the shop is kept and
-  put back like a row, with nothing to declare, as long as PHP writes it
-  through its own file functions. Unpack an archive and the files it leaves
-  are not seen.
+  put back like a row, with nothing to declare, as long as PHP writes it:
+  its file functions, a folder renamed as a whole, an archive opened with
+  `ZipArchive`. Up to 64 MB a file, 256 MB and 5,000 files a call.
+- What a command writes (`exec('unzip ...')`) is the one case PHP shows
+  nothing of. Say where before you run it, and the folder is read before and
+  after like any other:
+
+  ```php
+  if (class_exists('SomcpFiles')) {
+      SomcpFiles::unpackingInto(_PS_MODULE_DIR_ . 'mymodule/data');
+  }
+  ```
 - What leaves the shop is not undone: a request to another server, an
   e-mail. Say so in the tool's description.
 - A column or a setting named like a password, a key or a token is never

@@ -293,6 +293,12 @@ through `somcp_run_write_batch`, the runner of compact mode, which must leave
 the same line and come back the same way. A new tool needs nothing more than
 its scenario to be covered by both.
 
+`dev/shop-tests/history-files.php` then plays the writes no scenario can: a
+file too large for the database, a folder moved into the shop as a whole as
+an uploaded module is, a folder replaced by another, an archive unpacked, the
+files a command writes. After each undo the folder must hold what it held
+before, byte for byte.
+
 Everything a tool changes must be undone, so these runs fail on a call that
 cannot be undone right after it was made, on an undo that does not give back
 every value, every row and every file, and on a tool that answers

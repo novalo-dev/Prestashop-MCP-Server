@@ -123,11 +123,42 @@ class SomcpRows
 
             // Not read row by row: the tables it names are read whole, when
             // they are small enough for that.
-            return $watch ?? self::snapshot($db, $sql, self::tablesIn($masked));
+            $watch = $watch ?? self::snapshot($db, $sql, self::tablesIn($masked));
         } catch (Throwable $e) {
             // The statement is the tool's: reading it must never stop it.
-            return ['kind' => 'statement', 'sql' => $sql];
+            $watch = ['kind' => 'statement', 'sql' => $sql];
         }
+        // Not read, because it writes the rows of a table the shop does not
+        // have: it writes nothing. PrestaShop 9.2 empties the `_extra` table
+        // of every object it deletes, whether a module ever created it or not.
+        if ($watch['kind'] === 'statement' && self::missing($db, self::tablesIn($masked))) {
+            return ['kind' => 'skip'];
+        }
+
+        return $watch;
+    }
+
+    /**
+     * Whether one of the tables a statement writes is not in the database.
+     *
+     * @param string[] $tables
+     */
+    private static function missing(Db $db, array $tables): bool
+    {
+        try {
+            foreach ($tables as $table) {
+                // Asked of the catalogue: LIKE would read the _ of a name as any letter.
+                if (!$db->getValue(
+                    'SELECT 1 FROM `information_schema`.`TABLES` WHERE `TABLE_SCHEMA` = DATABASE() AND `TABLE_NAME` = \'' . pSQL($table) . '\'',
+                    false
+                )) {
+                    return true;
+                }
+            }
+        } catch (Throwable $e) {
+        }
+
+        return false;
     }
 
     /**
@@ -830,7 +861,8 @@ class SomcpRows
     }
 
     /**
-     * A row without the values the history never keeps.
+     * A row without the values the history never keeps, its numbers as
+     * texts.
      *
      * @param array<string, mixed>|null $row
      *
@@ -844,6 +876,14 @@ class SomcpRows
         foreach (array_keys($row) as $column) {
             if (SomcpHistory::isSecret((string) $column)) {
                 unset($row[$column]);
+            } elseif (is_int($row[$column]) || is_float($row[$column])) {
+                // A number is read as a number or as a text, by the version
+                // of PrestaShop and by the connection (its own, Doctrine's):
+                // kept as a text, a row reads the same wherever it is read
+                // again, and 7 is never a change of "7".
+                $row[$column] = (string) $row[$column];
+            } elseif (is_bool($row[$column])) {
+                $row[$column] = $row[$column] ? '1' : '0';
             }
         }
         // A setting is a name and its value: the value of a password, a key

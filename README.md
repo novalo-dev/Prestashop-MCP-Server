@@ -270,15 +270,25 @@ wrote them, and no tool has anything to declare.
 
 Everything a tool changes is undone: a setting, an order with its lines, its
 payment and its stock, a category that was deleted with all that hung on it,
-and the files too - a logo, `robots.txt`, the picture of a product. An undo is
-refused, with the reason, only when a value changed again since, when an
-object is gone, or when what was removed held a password or a key, which the
-history never copies: a deleted customer is not created again. What records
-something that happened stays, and the undo says so: an e-mail that was sent
-is not taken back. Passwords, keys and tokens are never copied, a setting
-named like one included, and what the history holds of a customer goes when
-that customer is deleted. **Security log > Settings > Keep the history of
-changes** switches the whole of it off.
+and the files too - a logo, `robots.txt`, the picture of a product, the folder
+of a module replaced by its new version. A file of up to 2 MB is kept with the
+history in the database; a larger one, up to 64 MB, is copied to
+`var/somcp/history/`, a folder nothing serves.
+
+A few things an undo leaves as they are, each for a reason, and each with a
+way to get the same result:
+
+| What stays | Why | What to do |
+|---|---|---|
+| A value changed again since the call | The newer value is somebody's work | Undo the later call first, or set the value by hand |
+| An e-mail that was sent, a line of the log | It happened: listed under **Stays**, never a refusal | Send a correction |
+| A deleted customer | Deleting a customer also erases what the history held about them, and a password is never copied | Switch an account off instead of deleting it: that is undone. A deleted customer signs up again |
+| A deleted employee or webservice key | A password or a key is never copied | Create it again with a new password or key |
+| A file over 64 MB, or a call that touches more than 256 MB or 5,000 files | Too large to copy during a call | Listed with its size: restore it from the backup of the shop |
+| A payment taken by the payment provider | It left the shop | Refund it at the provider |
+
+**Security log > Settings > Keep the history of changes** switches the whole
+of it off.
 
 ### With PrestaShop's MCP server
 

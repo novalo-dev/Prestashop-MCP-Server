@@ -295,6 +295,13 @@ jobs:
         run: |
           mysql -h127.0.0.1 -uroot -proot prestashop < fresh.sql
           php module/dev/shop-tests/history.php shop --batch
+      # A module moved in as a folder, a file too large for the database, an
+      # archive: the writes no scenario of a tool can play on this shop.
+      - name: History and undo of the files a call moves in bulk
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: |
+          mysql -h127.0.0.1 -uroot -proot prestashop < fresh.sql
+          php module/dev/shop-tests/history-files.php shop
       - name: Put the database back
         if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
         run: mysql -h127.0.0.1 -uroot -proot prestashop < used.sql

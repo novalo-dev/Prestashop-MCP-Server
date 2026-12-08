@@ -36,13 +36,6 @@ class SomcpWatchedDb extends DbPDO
     /** @var bool one of this class's own readings is running */
     private $reading = false;
 
-    /**
-     * @var bool Doctrine's link gives a number as a number where PrestaShop's
-     *           gives its text: read through this class, a row is the same
-     *           whichever link it came by
-     */
-    private $asTexts = false;
-
     /** @var int|null the identifier MySQL gave to the last write, which a reading after it would hide */
     private $writtenId;
 
@@ -80,53 +73,8 @@ class SomcpWatchedDb extends DbPDO
         $reader->link = $link;
         $reader->is_cache_enabled = false;
         $reader->reading = true;
-        $reader->asTexts = true;
 
         return $reader;
-    }
-
-    /**
-     * @param bool|PDOStatement $result
-     *
-     * @return array<string, mixed>|false|null
-     */
-    public function nextRow($result = false)
-    {
-        $row = parent::nextRow($result);
-
-        return $this->asTexts && is_array($row) ? self::texts($row) : $row;
-    }
-
-    /**
-     * @param bool|PDOStatement $result
-     *
-     * @return array<int, array<string, mixed>>|false|null
-     */
-    protected function getAll($result = false)
-    {
-        $rows = parent::getAll($result);
-
-        return $this->asTexts && is_array($rows) ? array_map([self::class, 'texts'], $rows) : $rows;
-    }
-
-    /**
-     * A row as PrestaShop's own connection reads it: every value a text.
-     *
-     * @param array<string, mixed> $row
-     *
-     * @return array<string, mixed>
-     */
-    private static function texts(array $row): array
-    {
-        foreach ($row as $column => $value) {
-            if (is_int($value) || is_float($value)) {
-                $row[$column] = (string) $value;
-            } elseif (is_bool($value)) {
-                $row[$column] = $value ? '1' : '0';
-            }
-        }
-
-        return $row;
     }
 
     /**

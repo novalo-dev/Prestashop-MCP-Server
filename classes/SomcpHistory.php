@@ -437,7 +437,7 @@ class SomcpHistory
     {
         if ($object instanceof Customer && (int) $object->id > 0) {
             // Whoever deletes a customer, what the history kept of them goes.
-            self::forgetCustomer((int) $object->id);
+            self::forgetCustomer((int) $object->id, (string) $object->email);
         }
         if (self::$open === null || !self::$open['writes'] || (int) $object->id <= 0) {
             return;
@@ -1423,10 +1423,13 @@ class SomcpHistory
     }
 
     /**
-     * Removes what the history kept of a customer and of their addresses.
+     * Removes what the history kept of a customer and of their addresses,
+     * and what names them by their e-mail address: the record of an e-mail
+     * sent to them holds it.
      */
-    public static function forgetCustomer(int $idCustomer): void
+    public static function forgetCustomer(int $idCustomer, string $email = ''): void
     {
+        $email = Tools::strtolower(trim($email));
         try {
             $db = Db::getInstance();
             $table = _DB_PREFIX_ . 'somcp_change';
@@ -1434,11 +1437,18 @@ class SomcpHistory
             // An address of theirs, and any row written beside the objects
             // that names them.
             $rows = $db->executeS('SELECT `id_change`, `state_before`, `state_after` FROM `' . $table . '`
-                WHERE `object_class` = "Address" OR `object_class` LIKE "' . pSQL(SomcpRows::ROW) . '%"');
+                WHERE `object_class` IN ("Address", "Mail") OR `object_class` LIKE "' . pSQL(SomcpRows::ROW) . '%"');
             foreach (is_array($rows) ? $rows : [] as $row) {
                 foreach (['state_before', 'state_after'] as $column) {
                     $state = $row[$column] === null ? null : json_decode((string) $row[$column], true);
-                    if (is_array($state) && (int) ($state['id_customer'] ?? 0) === $idCustomer) {
+                    if (!is_array($state)) {
+                        continue;
+                    }
+                    $named = $email !== '' && in_array($email, [
+                        Tools::strtolower((string) ($state['recipient'] ?? '')),
+                        Tools::strtolower((string) ($state['email'] ?? '')),
+                    ], true);
+                    if ($named || (int) ($state['id_customer'] ?? 0) === $idCustomer) {
                         $db->execute('DELETE FROM `' . $table . '` WHERE `id_change` = ' . (int) $row['id_change']);
                         break;
                     }

@@ -605,18 +605,34 @@ changes** is off.
   removed or moved: no tool says what it writes, and what the core or another
   module writes is seen too (the pictures PrestaShop removes with an object).
   At the end of the call a file that is no longer what it was becomes a change
-  `file:<path>`, and the file as it was goes to `somcp_file`, once per
-  content. Left out: what PrestaShop builds again (`DERIVED`: caches, logs,
-  temporary pictures), a file that holds the keys of the shop (`SECRET`), and
-  beyond 2 MB a file or 16 MB a call, which are listed and refuse the undo.
-  What PHP writes without its streams (an archive unpacked) is not seen.
+  `file:<path>`, and the file as it was is kept once per content: in
+  `somcp_file` up to 2 MB a file and 16 MB a call, beyond that as a copy made
+  before the write in `var/somcp/history/` (`COPIES`, closed as the deposits
+  are), up to 64 MB a file, 256 MB and 5,000 files a call. An undo copies it
+  back file to file. Three ways of writing need more than a file opened:
+  - a folder renamed as a whole (an uploaded module moved in, an upgraded one
+    moved aside) is one move for PHP: `movingFolder()` reads every file that
+    leaves and every place a file arrives at;
+  - a folder made for a file (`makingFolder()`, or the folder a file was
+    moved in with) is kept with the file as `made`, and an undo removes it
+    once empty - never a folder that was there before;
+  - an archive PHP unpacks (`ZipArchive`) writes through the same functions
+    and needs nothing; what a command run outside PHP writes is only known to
+    the tool that runs it, which says where first: `SomcpFiles::unpackingInto()`.
+  Left out: what PrestaShop builds again (`DERIVED`: caches, logs, temporary
+  pictures), a file that holds the keys of the shop (`SECRET`), and what is
+  over those sizes, which is listed with the reason and refuses the undo:
+  the backup of the shop is where it comes back from.
+  `dev/shop-tests/history-files.php` plays each of these on a shop.
 - **What is kept.** `somcp_change`: the class, `row:<table>` or `file:<path>`,
   the state before and the state after, as JSON. Never a field or a setting named like a
   password, a key or a token (`SomcpHistory::isSecret()`,
   `SomcpRows::kept()`), never the arguments of a call. Thirty days
   (`KEEP_DAYS`), purged once a day; a customer deleted takes their lines with
-  them (`forgetCustomer()`), a copy of a file goes once no call needed it for
-  that long (`SomcpFiles::purge()`), and uninstalling drops the three tables.
+  them (`forgetCustomer()`: their object, their addresses, the rows that name
+  them, and the record of an e-mail sent to their address), a copy of a file goes once no call needed it for
+  that long (`SomcpFiles::purge()`), and uninstalling drops the three tables
+  and the folder of the copies.
 - **Undo.** Everything a tool changes is undone. `somcp_undo_call` checks
   every change asked for first (`obstacle()`): a value changed since, an
   object that is gone, a row removed that held a value never kept. Then
@@ -647,8 +663,11 @@ changes** is off.
   not give every value and every file back, and on a call that says it
   changed the shop while the history saw nothing (`SomcpHistory::blind()`),
   which `run.php` checks too, with every one of its calls. With `--batch`
-  each call goes through `somcp_run_write_batch` as a list of one item. The
-  Integration workflow runs both on the three releases it attacks.
+  each call goes through `somcp_run_write_batch` as a list of one item.
+  `history-files.php` plays the writes of files no scenario can (a large
+  file, a folder moved in or replaced as a whole, an archive, a command) and
+  compares the folder byte for byte after each undo. The Integration
+  workflow runs the three on the three releases it attacks.
 
 ---
 

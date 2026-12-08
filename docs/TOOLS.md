@@ -7673,7 +7673,10 @@ object it deleted is created again under the same identifier, from the rows
 the call removed. A row written beside the objects (a setting, an
 association, the table of a module) gets its values back, is deleted or is
 inserted again the same way, and a file the call wrote, replaced or removed
-(a logo, `robots.txt`, a picture) is given back as it was.
+(a logo, `robots.txt`, a picture, the folder of a module replaced by its new
+version) is given back as it was, with the folders the call made for it
+removed once empty. A file is kept up to 64 MB, a call up to 256 MB and 5,000
+files: beyond, the change says so and the file comes back from a backup.
 
 **Do not use for** - taking back what left the shop: an e-mail that was sent
 stays sent, and the answer lists it under `stays`. Refunding a customer at

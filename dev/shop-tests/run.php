@@ -233,6 +233,7 @@ $openWorld = [
     'somcp_update_language' => true, 'somcp_update_logos' => true, 'somcp_update_manufacturer' => true,
     'somcp_update_order_status' => true, 'somcp_update_product' => true, 'somcp_update_reassurance_block' => true,
     'somcp_update_slide' => true, 'somcp_update_supplier' => true, 'somcp_upload_file' => true,
+    'somcp_update_attribute_value' => true, 'somcp_update_store' => true, 'somcp_update_title' => true,
     'somcp_get_product' => false, 'somcp_upload_module' => false,
 ];
 foreach ($openWorld as $name => $open) {

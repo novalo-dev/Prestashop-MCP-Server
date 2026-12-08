@@ -401,7 +401,11 @@ argument names each field that takes one (`images`, `virtual_file.file`,
 Given a `url`, the shop fetches the file from another site, so such a tool ends
 its `define()` with `->reachesOutside()`, which announces it with
 `openWorldHint: true`; `.github/scripts/check-tools.php` refuses one that
-forgets it.
+forgets it, read from the upload functions it calls and from the fields it
+declares in `files:`, so an update that reaches its file through the functions
+of its create is held too. A field declared with `false` as the third argument
+of `SomcpUpload::rule()` takes its file by `upload_ref` only and stays inside
+the shop.
 
 An `upload_ref` comes from a deposit. `somcp_upload_file` opens one for a tool
 and a field, with that field's rules - an assistant cannot widen what a tool

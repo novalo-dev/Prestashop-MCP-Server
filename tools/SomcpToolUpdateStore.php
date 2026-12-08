@@ -66,7 +66,7 @@ class SomcpToolUpdateStore extends SomcpToolCreateStore
             ];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_store',
             Somcp::t('Change a store'),
             'Changes a store of Shop Parameters > Contact > Stores, as Edit then Save, or switches it on or off as '
@@ -79,7 +79,7 @@ class SomcpToolUpdateStore extends SomcpToolCreateStore
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminStores'),
             files: ['image' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

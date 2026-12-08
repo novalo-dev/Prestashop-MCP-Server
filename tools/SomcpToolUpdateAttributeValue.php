@@ -75,7 +75,7 @@ class SomcpToolUpdateAttributeValue extends SomcpToolCreateAttributeValue
             // edit right of the attributes page in Team, Permissions.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminAttributesGroups'),
             files: ['texture' => SomcpUpload::images()]
-        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH)->reachesOutside();
     }
 
     /**

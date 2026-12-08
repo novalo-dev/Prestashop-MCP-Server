@@ -1334,6 +1334,10 @@ T = {
  "Modifier les options de retour produits",
  "Modificar las opciones de devolución de mercancía",
  "Die Optionen für Warenrücksendungen ändern"),
+"List the newsletter registrations": (
+ "Lister les inscriptions à la newsletter",
+ "Listar las suscripciones al boletín",
+ "Die Newsletter-Anmeldungen auflisten"),
 "Remove a product from a merchandise return": (
  "Retirer un produit d'un retour produit",
  "Quitar un producto de una devolución de mercancía",

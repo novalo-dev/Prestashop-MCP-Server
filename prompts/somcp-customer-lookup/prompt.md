@@ -13,6 +13,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_search_orders`
 - `somcp_create_customer`
 - `somcp_update_customer`
+- `somcp_list_newsletter_registrations`
 
 ## Know which shop you are in
 
@@ -68,6 +69,16 @@ merchant asks before moving a customer. Tell the merchant each change from the
 answer's `changes`, old and new value. The password is never changed here: the
 customer uses "Forgot your password?" on the shop. If the answer is lost, read
 `somcp_get_customer` again before calling a second time.
+
+## The newsletter
+
+`somcp_search_customers` with `newsletter` true finds the customers
+subscribed. The visitors who subscribed from the newsletter block without an
+account are not customers: `somcp_list_newsletter_registrations` lists both,
+the customers first (`kind` customer, with their `id_customer`), then the
+visitors (`kind` visitor, `id_registration`), and searches part of an e-mail
+address with `email`. It needs the Newsletter subscription module enabled. A
+customer is unsubscribed with `somcp_update_customer` (`newsletter` false).
 
 ## Reading the list
 

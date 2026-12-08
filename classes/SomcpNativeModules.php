@@ -185,7 +185,9 @@ class SomcpNativeModules
             'what' => 'the newsletter form',
             'tested' => '3.0.1',
             'source' => 'PrestaShop/ps_emailsubscription',
-            'tables' => [],
+            'tables' => [
+                'emailsubscription' => ['id', 'id_shop', 'email', 'newsletter_date_add', 'active', 'id_lang'],
+            ],
             'files' => [],
         ],
         self::PS_FACETEDSEARCH => [

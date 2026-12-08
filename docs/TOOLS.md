@@ -9420,6 +9420,35 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 - The edit form has the same fields on both versions (with and without B2B mode); 9.0.0 adds the hint "Password should be at least 5 characters long." and the count in **Select all (3)**.
 - **Customer type** (guest or registered) is shown on the customer page of 9.0.0 only; the tool behaves the same on both.
 
+#### `somcp_list_newsletter_registrations`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_get_newsletter_settings` · **Scope**: `mcp.customers.read`
+
+**Does** - lists the newsletter registrations of the **Newsletter subscription** module, as **Search for addresses** and **Newsletter registrations** on its configuration page (**Module Manager > Configure** `ps_emailsubscription`): the customers who ticked the newsletter, then the visitors who subscribed from the block without an account.
+
+**Do not use for** - the customers alone with their accounts (→ `somcp_search_customers`, `newsletter` true); the settings of the block (→ `somcp_get_newsletter_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `email` | string | no | part of an e-mail address, as **Email address to search** (`@prestashop.com` keeps a domain): `LIKE '%...%'` in both parts, as the module |
+| `kind` | enum | no | `customer` or `visitor`, to read one part only; both when left out |
+| `language` | string | no | ISO code for the social titles, the rule of `somcp_search_customers`; the shop default when left out; given back as `language` |
+| `limit` / `offset` | integer | no | 50 by default as the list, 100 at most, as `somcp_search_customers` |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem at once.
+
+**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false).`
+
+Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
+
+**Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
+
+**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) stays a capability for later. A fresh shop has one row: customer 2, John DOE, `pub@prestashop.com`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the list (module 2.7.0 and 2.8.2, the same queries).
+
 ### Statistics
 
 Figures over a period, computed from valid orders.

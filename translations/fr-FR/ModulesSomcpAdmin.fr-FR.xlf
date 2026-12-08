@@ -1677,6 +1677,11 @@
       <source>Change the merchandise return options</source>
       <target>Modifier les options de retour produits</target>
     </trans-unit>
+    <!-- List the newsletter registrations -->
+    <trans-unit id="44370929202cbfdd302649d1108ebb9d" resname="List the newsletter registrations">
+      <source>List the newsletter registrations</source>
+      <target>Lister les inscriptions à la newsletter</target>
+    </trans-unit>
     <!-- Remove a product from a merchandise return -->
     <trans-unit id="01911317409492860bb971f0dd36bb50" resname="Remove a product from a merchandise return">
       <source>Remove a product from a merchandise return</source>

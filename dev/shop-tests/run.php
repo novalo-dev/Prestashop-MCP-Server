@@ -9634,6 +9634,55 @@ if ($listReturns !== null) {
     }
 }
 
+// A visitor registered from the newsletter block, read back by
+// somcp_list_newsletter_registrations: a fresh shop has none, and the JSON
+// scenarios cannot write one. The row is removed afterwards.
+$listRegistrations = $registry->get('somcp_list_newsletter_registrations');
+if ($listRegistrations !== null && Module::isEnabled('ps_emailsubscription')) {
+    $idVisitor = 0;
+    try {
+        $idShopRun = (int) $context->shop->id;
+        Db::getInstance()->insert('emailsubscription', [
+            'id_shop' => $idShopRun,
+            'id_shop_group' => (int) Shop::getGroupFromShop($idShopRun),
+            'email' => 'shop-test-visitor@example.com',
+            'newsletter_date_add' => date('Y-m-d H:i:s'),
+            'ip_registration_newsletter' => '127.0.0.1',
+            'active' => 1,
+            'id_lang' => (int) Configuration::get('PS_LANG_DEFAULT'),
+        ]);
+        $idVisitor = (int) Db::getInstance()->Insert_ID();
+
+        ++$calls;
+        $arguments = ['kind' => 'visitor'];
+        $result = $listRegistrations->call($arguments, [
+            'id_shop' => $idShopRun,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $listRegistrations->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $listed = json_decode(SomcpTool::resultText($result), true);
+        $row = is_array($listed) ? ($listed['registrations'][0] ?? null) : null;
+        if (!empty($result['isError']) || !is_array($row) || $row['kind'] !== 'visitor' || (int) $row['id_registration'] !== $idVisitor
+            || $row['email'] !== 'shop-test-visitor@example.com' || (int) $listed['total_count'] !== 1) {
+            $failures[] = 'somcp_list_newsletter_registrations (a visitor): expected the row written, alone - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_newsletter_registrations (a visitor)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'newsletter registrations: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        if ($idVisitor > 0) {
+            Db::getInstance()->delete('emailsubscription', '`id` = ' . $idVisitor);
+        }
+    }
+}
+
 // The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
 // of the module and of every module that declares its own fit whole, where
 // a VARCHAR(500) cut them in the middle of a name.

@@ -59,6 +59,7 @@ $scenarioDir = __DIR__ . '/scenarios';
 $moduleDir = $psRoot . '/modules/somcp/';
 
 require __DIR__ . '/boot.php';
+require __DIR__ . '/module-archive.php';
 
 $kernelClass = class_exists('AdminKernel') ? 'AdminKernel' : 'AppKernel';
 $kernel = new $kernelClass('prod', false);
@@ -88,9 +89,25 @@ $prefix = _DB_PREFIX_;
 
 $written = json_decode((string) @file_get_contents(__DIR__ . '/history-calls.json'), true)['calls'] ?? [];
 
-$forget = static function (): void {
+$forget = static function () use (&$kernel, $kernelClass): void {
     Cache::clean('*');
     Configuration::loadConfiguration();
+    // A call that empties PrestaShop's cache removes the files this
+    // process's container loads its services from, one by one, when they are
+    // first asked for: on a shop each request builds its own, so here the
+    // kernel is started again once its files are gone.
+    try {
+        $built = (new ReflectionObject($kernel->getContainer()))->getFileName();
+        if (is_string($built) && !is_file($built)) {
+            $kernel->shutdown();
+            $kernel = new $kernelClass('prod', false);
+            $kernel->boot();
+            if (class_exists('PrestaShop\\PrestaShop\\Adapter\\SymfonyContainer')) {
+                PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+            }
+        }
+    } catch (Throwable $e) {
+    }
 };
 $contextFor = static function (SomcpTool $tool, array $arguments, ?SomcpTool $made = null) use ($context, $employee): array {
     return [
@@ -175,6 +192,18 @@ printf("PrestaShop %s, PHP %s, %d tools%s\n\n", _PS_VERSION_, PHP_VERSION, count
 $failures = [];
 $report = [];
 $undoTool = $registry->get('somcp_undo_call');
+// The calls that prepared the shop for another, to undo once it was judged.
+$prepared = [];
+$settle = static function () use (&$prepared, &$failures, $undoTool, $contextFor, $outcomeOf, $forget): void {
+    foreach (array_reverse($prepared) as [$made, $idCall]) {
+        $undone = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall], $contextFor($undoTool, [], $made));
+        if ($outcomeOf($undone) !== 'ok') {
+            $failures[] = $made->getName() . ' (to prepare the shop): not undone - ' . substr(SomcpTool::resultText($undone), 0, 160);
+        }
+    }
+    $prepared = [];
+    $forget();
+};
 // HISTORY_ONLY=<pattern> runs the tools whose name matches, to look at a few.
 $only = (string) getenv('HISTORY_ONLY');
 
@@ -201,9 +230,63 @@ foreach (array_keys($shipped) as $name) {
         $calls[] = $call + ['history' => true];
     }
     foreach ($calls as $i => $call) {
+        // What the call before this one had to prepare is taken back first.
+        $settle();
         $arguments = is_array($call['arguments'] ?? null) ? $call['arguments'] : [];
         $own = !empty($call['history']);
         $label = $name . ($own ? ' (written for the history)' : '') . ' #' . ($i + 1);
+        // A call written for the history may need the shop prepared: a
+        // second currency before an order changes currency. Each step is a
+        // call of a tool, undone for good once the call was judged, and may
+        // hand the call a value of its answer.
+        foreach ((array) ($call['first'] ?? []) as $step) {
+            $firstTool = $registry->get((string) ($step['tool'] ?? ''));
+            $stepAnswer = $firstTool === null ? ['outcome' => 'error', 'text' => 'no such tool'] : $request($firstTool->getName(), (array) ($step['arguments'] ?? []));
+            if (($stepAnswer['outcome'] ?? '') !== 'ok') {
+                $failures[] = "$label: could not prepare the shop with " . (string) ($step['tool'] ?? '') . ' - ' . substr((string) ($stepAnswer['text'] ?? $stepAnswer['thrown'] ?? ''), 0, 160);
+                continue 2;
+            }
+            // "take": a value of the step's answer the call needs, such as
+            // the identifier of what the step created.
+            $said = json_decode((string) ($stepAnswer['text'] ?? ''), true);
+            if (is_array($said) && isset($said['results'][0]['content'][0]['text'])) {
+                // Run from a list: the answer of the tool is the text of the
+                // first result.
+                $said = json_decode((string) $said['results'][0]['content'][0]['text'], true);
+            }
+            foreach ((array) ($step['take'] ?? []) as $argument => $from) {
+                if (is_array($said) && isset($said[$from])) {
+                    $arguments[(string) $argument] = $said[$from];
+                }
+            }
+            $prepared[] = [$firstTool, (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call` WHERE `tool` = "' . pSQL($firstTool->getName()) . '"', false)];
+        }
+        // Or a file deposited, as an assistant deposits one: a picture, or
+        // the archive of a module made for the test. Its reference goes in
+        // the argument named.
+        if (is_array($call['deposit'] ?? null)) {
+            $field = (string) ($call['deposit']['field'] ?? '');
+            $reference = SomcpUpload::inviteFor((int) $employee->id, $tool, $field);
+            $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+            $archive = (string) ($call['deposit']['module'] ?? '');
+            $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
+                $invitation,
+                'data',
+                $archive !== ''
+                    ? 'data:application/zip;base64,' . base64_encode(somcpTestModuleArchive($archive, '1.0.0'))
+                    : 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')),
+                $archive !== '' ? $archive . '.zip' : 'logo.png'
+            );
+            if ($entered !== '') {
+                $failures[] = "$label: the file could not be deposited - " . substr($entered, 0, 160);
+                continue;
+            }
+            if ($field === SomcpUpload::ARG_REF) {
+                $arguments[$field] = $reference;
+            } else {
+                $arguments[$field] = [SomcpUpload::ARG_REF => $reference];
+            }
+        }
 
         // 1. The call, and what the history kept of it.
         $lastBefore = (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call`', false);
@@ -376,6 +459,7 @@ foreach (array_keys($shipped) as $name) {
         }
     }
 
+    $settle();
     if ($line['calls'] > 0) {
         $line['classes'] = array_keys($line['classes']);
         $line['undo_refused'] = array_keys($line['undo_refused']);

@@ -1,10 +1,12 @@
 {
-    "why": "Calls that change the shop, for the tools whose scenario only holds refusals and calls that change nothing. history.php runs them after the scenario, checks what the history kept and undoes each for good, so the shop is as before for the next one.",
+    "why": "Calls that change the shop, for the tools whose scenario only holds refusals and calls that change nothing. history.php runs them after the scenario, checks what the history kept and undoes each for good, so the shop is as before for the next one. A call may name what it needs first: \"first\", calls of other tools that prepare the shop and are undone afterwards (with \"take\", a value of their answer becomes an argument), and \"deposit\", a file deposited for one of its fields (a picture, or with \"module\" the archive of a module made for the test).",
     "calls": {
         "somcp_move_link_block": [{"arguments": {"id_link_block": 1, "position": 1}}],
         "somcp_move_module_position": [{"arguments": {"hook": "displayHome", "module": "ps_imageslider", "position": 2}}],
         "somcp_move_reassurance_block": [{"arguments": {"id_block": 1, "position": 2}}],
         "somcp_move_slide": [{"arguments": {"id_slide": 1, "position": 2}}],
+        "somcp_set_order_carrier": [{"first": [{"tool": "somcp_create_carrier", "arguments": {"name": "Somcp history carrier", "delay": {"en": "2 days"}, "languages": ["en"], "active": true, "is_free": true, "zones": [1, 2, 3, 4, 5, 6, 7, 8]}, "take": {"id_carrier": "id_carrier"}}], "arguments": {"id_order": 4}}],
+        "somcp_set_order_currency": [{"first": [{"tool": "somcp_create_currency", "arguments": {"iso_code": "USD", "conversion_rate": 1.1}}], "arguments": {"id_order": 4, "currency": "USD"}}],
         "somcp_set_reassurance_block_active": [{"arguments": {"id_block": 1, "active": false}}],
         "somcp_set_slide_active": [{"arguments": {"id_slide": 1, "active": false}}],
         "somcp_update_banner": [{"arguments": {"description": "Somcp history banner", "language": "en"}}],
@@ -13,15 +15,19 @@
         "somcp_update_contact_details": [{"arguments": {"contact_details": {"shop_name": "Somcp history shop"}}}],
         "somcp_update_country_options": [{"arguments": {"restrict_to_carriers": true}}],
         "somcp_update_customer_group": [{"arguments": {"id_group": 3, "show_prices": false}}],
+        "somcp_update_default_groups": [{"arguments": {"visitors_group": 2}}],
         "somcp_update_featured_products_block": [{"arguments": {"products_to_display": 6}}],
         "somcp_update_general_settings": [{"arguments": {"round_mode": "half_down"}}],
+        "somcp_update_invoice_settings": [{"arguments": {"year_position": "before"}}],
         "somcp_update_link_block": [{"arguments": {"id_link_block": 1, "name": "Somcp history links", "language": "en"}}],
+        "somcp_update_logos": [{"deposit": {"field": "header"}, "arguments": {}}],
         "somcp_update_maintenance_settings": [{"arguments": {"store_enabled": false}}],
         "somcp_update_module_exceptions": [{"arguments": {"hook": "displayHome", "module": "ps_banner", "exceptions": ["cart"]}}],
         "somcp_update_newsletter_settings": [{"arguments": {"verification_email": true}}],
         "somcp_update_product_settings": [{"arguments": {"new_product_days": 25}}],
         "somcp_update_reassurance_block": [{"arguments": {"id_block": 1, "title": "Somcp history block", "language": "en"}}],
         "somcp_update_reassurance_settings": [{"arguments": {"product_page": "none"}}],
+        "somcp_update_return_settings": [{"arguments": {"time_limit_days": 21}}],
         "somcp_update_search_engine": [{"arguments": {"id_search_engine": 1, "get_variable": "query"}}],
         "somcp_update_seo_settings": [{"arguments": {"accented_urls": true}}],
         "somcp_update_slide": [{"arguments": {"id_slide": 1, "title": "Somcp history slide", "language": "en"}}],
@@ -29,6 +35,7 @@
         "somcp_update_store": [{"arguments": {"id_store": 1, "phone": "0102030405"}}],
         "somcp_update_tax_rule": [{"arguments": {"id_tax_rules_group": 1, "name": "Somcp history tax rule"}}],
         "somcp_update_theme_setting": [{"arguments": {"page": "contact", "layout": "layout-full-width"}}],
-        "somcp_update_url_schema": [{"arguments": {"routes": {"category": {"pattern": "{id}-cat-{rewrite}"}}}}]
+        "somcp_update_url_schema": [{"arguments": {"routes": {"category": {"pattern": "{id}-cat-{rewrite}"}}}}],
+        "somcp_upload_module": [{"deposit": {"field": "upload_ref", "module": "somcphistorytest"}, "arguments": {}}]
     }
 }

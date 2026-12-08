@@ -127,7 +127,7 @@ class SomcpWatchedFiles
         }
         $this->handle = $handle;
         if ($usePath) {
-            $opened = (string) (stream_get_meta_data($handle)['uri'] ?? $path);
+            $opened = (string) stream_get_meta_data($handle)['uri'];
         }
 
         return true;
@@ -347,6 +347,7 @@ class SomcpWatchedFiles
     public function mkdir(string $path, int $mode, int $options): bool
     {
         SomcpFiles::makingFolder($path, (bool) ($options & STREAM_MKDIR_RECURSIVE));
+
         return (bool) self::native(static function () use ($path, $mode, $options) {
             return !file_exists($path) && @mkdir($path, $mode, (bool) ($options & STREAM_MKDIR_RECURSIVE));
         });

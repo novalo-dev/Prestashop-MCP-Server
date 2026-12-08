@@ -88,7 +88,7 @@ class OrderTools
     public function orderBacklog(string $status = ''): string
     {
         return "Tell the merchant how many orders wait in one status.\n\n"
-            . "1. Find the identifier of the status"
+            . '1. Find the identifier of the status'
             . ($status === '' ? ': ask the merchant which status they mean, do not pick one yourself.' : ' named "' . $status . '".')
             . "\n2. Call `mymcpmodule-count_orders_by_status` with that identifier.\n"
             . '3. Answer in one line, with the name of the status and the number.';

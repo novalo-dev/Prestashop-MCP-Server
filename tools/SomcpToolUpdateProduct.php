@@ -431,8 +431,8 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         // written, and the answer says so.
         $written = array_filter($plan['changes'], static function (array $change): bool {
             return strpos((string) ($change['field'] ?? ''), 'images[') !== 0;
-        }) !== [] || array_filter(is_array($images) ? $images : [], static function ($image): bool {
-            return !is_array($image) || !isset($image['refused']);
+        }) !== [] || array_filter($images, static function (array $image): bool {
+            return !isset($image['refused']);
         }) !== [];
 
         return SomcpTool::json([

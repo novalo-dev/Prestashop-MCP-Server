@@ -1252,7 +1252,7 @@ class SomcpHistory
         $now = self::stateOf($class, $id) ?? [];
         $table = _DB_PREFIX_ . bqSQL((string) $definition['table']);
         $where = ' WHERE `' . bqSQL((string) $definition['primary']) . '` = ' . $id;
-        $idShop = (int) Context::getContext()->shop->id;
+        $idShop = Somcp::currentShopId();
         $quoted = static function ($value): string {
             if ($value === null) {
                 return 'NULL';

@@ -12,6 +12,7 @@ of it can be undone by calling again.
 - `somcp_update_order_status`
 - `somcp_delete_order_status`
 - `somcp_list_return_statuses`
+- `somcp_get_return_settings`
 - `somcp_list_carriers`
 - `somcp_get_carrier`
 - `somcp_list_zones`
@@ -254,8 +255,9 @@ the call.
   `somcp_get_order`, with a whole quantity: the line's price is refunded. The
   shipping only with `refund_shipping`.
 - It needs merchandise returns on (**Customer Service > Merchandise
-  Returns**) and a delivered order; an order not delivered yet goes to
-  `somcp_issue_standard_refund`.
+  Returns**, read with `somcp_get_return_settings`, with the number of days
+  after delivery they are taken) and a delivered order; an order not
+  delivered yet goes to `somcp_issue_standard_refund`.
 - Never repeat the call on a lost answer: check `quantity_refunded` and
   `documents.credit_slips` with `somcp_get_order`.
 

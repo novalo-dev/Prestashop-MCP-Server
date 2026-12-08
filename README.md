@@ -520,6 +520,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_return_status` | ✎ Create a return status | Statuses › add |
 | `somcp_update_return_status` | ✎ Change a return status | Statuses › edit |
 | `somcp_delete_return_status` | ✎ Delete a return status | Statuses › delete |
+| `somcp_get_return_settings` | ● Read the merchandise return options | Merchandise Returns › view |
 | `somcp_create_order_status` | ✎ Create an order status | Statuses › add |
 | `somcp_update_order_status` | ✎ Edit an order status | Statuses › edit |
 | `somcp_delete_order_status` | ✎ Delete an order status | Statuses › delete |

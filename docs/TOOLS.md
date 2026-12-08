@@ -1952,6 +1952,38 @@ lost answer is checked with `somcp_list_return_statuses`.
 - Only a whole number is an identifier. An unknown identifier is refused like in the other tools, pointing to `somcp_list_return_statuses`. Whether the status is gone is read back rather than inferred from `delete()`: a second call is refused, never read as a success.
 - Not replayable: the read tool to check is `somcp_list_return_statuses`.
 
+#### `somcp_get_return_settings`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - reads the card **Merchandise return (RMA) options** of **Customer Service > Merchandise Returns**: whether customers may ask for a return, how many days after delivery they may, and the prefix of a return's name in each language. An assistant setting up a shop needs it before writing the returns page, and `somcp_return_order_products` refuses an order while returns are off.
+
+**Do not use for** - the steps of a return (→ `somcp_list_return_statuses`); returning products of an order (→ `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for `return_prefix`, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_maintenance_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetReturnSettings::settings(int $idShop, array $idLangs)`, public for the update, every value read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`):
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `returns_enabled` | **Enable returns** | `PS_ORDER_RETURN` | boolean |
+| `time_limit_days` | **Time limit of validity** | `PS_ORDER_RETURN_NB_DAYS` | integer, `0` meaning no limit (`Order::getNumberOfDays()`: any delivered order stays returnable) |
+| `return_prefix` | **Returns prefix** | `PS_RETURN_PREFIX` (per language) | object keyed by ISO code, `{"en": "#RE"}`, `""` for a language with none |
+
+and `next`: `Order statuses of returns: somcp_list_return_statuses.` The keys are the ones the update will take, so the answer can be given back to it whole.
+
+**Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns and the page of one return have no tool yet.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 ### Billing
 
 The accounting records an order produces: invoices, credit slips, delivery

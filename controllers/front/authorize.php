@@ -397,14 +397,14 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
      * password was set. A hash that names none (the MD5 of a shop that came
      * from PrestaShop 1.6) is compared in no time: nothing is spent then.
      *
-     * @return bool whether a hash was made
+     * @return string the hash made, which nobody reads, or '' when none was
      */
-    private function spendHash(string $password, string $like): bool
+    private function spendHash(string $password, string $like): string
     {
         $cost = (int) (password_get_info($like)['options']['cost'] ?? 0);
 
         // Bounded: a row nobody expected must not make a sign-in last minutes.
-        return $cost >= 4 && $cost <= 14 && password_hash($password, PASSWORD_BCRYPT, ['cost' => $cost]) !== '';
+        return $cost >= 4 && $cost <= 14 ? password_hash($password, PASSWORD_BCRYPT, ['cost' => $cost]) : '';
     }
 
     /**

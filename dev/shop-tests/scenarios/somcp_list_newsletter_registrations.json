@@ -1,7 +1,7 @@
 {
   "calls": [
-    {"why": "the demo customer subscribed to the newsletter", "arguments": {}, "expect": "ok", "contains": ["pub@prestashop.com", "\"kind\": \"customer\"", "\"id_customer\": 2"]},
-    {"why": "the search on part of an address keeps a domain", "arguments": {"email": "@prestashop.com"}, "expect": "ok", "contains": ["pub@prestashop.com"]},
+    {"why": "the customer somcp_create_customer subscribed to the newsletter (the demo data of 9.1 and later subscribe none)", "arguments": {}, "expect": "ok", "contains": ["somcp-create-2@example.com", "\"kind\": \"customer\""]},
+    {"why": "the search on part of an address keeps a domain", "arguments": {"email": "@example.com"}, "expect": "ok", "contains": ["somcp-create-2@example.com"]},
     {"why": "an address no registration holds gives an empty list", "arguments": {"email": "nobody-subscribed@example.invalid"}, "expect": "ok", "contains": ["\"total_count\": 0"]},
     {"why": "a kind outside the two is refused, naming it", "arguments": {"kind": "guest"}, "expect": "error", "contains": ["Nothing was read.", "kind:"]},
     {"why": "a filter of the customers list the tool does not take", "arguments": {"active": true}, "expect": "error", "contains": ["Nothing was read.", "active: not a field of this tool"]}

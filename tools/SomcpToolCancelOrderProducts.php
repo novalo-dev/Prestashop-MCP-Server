@@ -146,8 +146,8 @@ class SomcpToolCancelOrderProducts
         // what cancels the whole order instead.
         if (!(bool) Configuration::get('PS_ORDER_RETURN', null, null, (int) $order->id_shop)) {
             $problems[] = 'id_order: merchandise returns are disabled (Customer Service > Merchandise Returns), '
-                . 'so the order page has no Cancel products - switch them on there, or cancel the whole order '
-                . 'with somcp_set_order_status';
+                . 'so the order page has no Cancel products - switch them on with somcp_update_return_settings, '
+                . 'or cancel the whole order with somcp_set_order_status';
         }
         // Said up front with the tool that does the job instead: the page
         // shows another button in each of these cases.

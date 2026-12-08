@@ -1672,6 +1672,11 @@
       <source>Change the general settings</source>
       <target>Modifier les paramètres généraux</target>
     </trans-unit>
+    <!-- Change the merchandise return options -->
+    <trans-unit id="fda9124af31d7f7b335359fd3b80f05e" resname="Change the merchandise return options">
+      <source>Change the merchandise return options</source>
+      <target>Modifier les options de retour produits</target>
+    </trans-unit>
     <!-- Read the merchandise return options -->
     <trans-unit id="304cccb42c468bf37f9c70d05ba38421" resname="Read the merchandise return options">
       <source>Read the merchandise return options</source>

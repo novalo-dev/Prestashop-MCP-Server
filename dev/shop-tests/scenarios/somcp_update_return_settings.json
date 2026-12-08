@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the time limit the demo shop already has: nothing written", "arguments": {"time_limit_days": 14}, "expect": "ok", "contains": ["\"changed\": false", "\"time_limit_days\": 14"]},
+    {"why": "a negative number of days is refused, naming the field", "arguments": {"time_limit_days": -1}, "expect": "error", "contains": ["Nothing was changed.", "time_limit_days: a whole number of days, 0 or more"]},
+    {"why": "a switch given as a word is refused, naming the field", "arguments": {"returns_enabled": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "returns_enabled: true or false"]},
+    {"why": "a prefix with a tag is refused, naming the language", "arguments": {"languages": ["en"], "return_prefix": {"en": "<b>RE</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "return_prefix (en): plain text - the storefront shows tags as they are"]},
+    {"why": "a language the shop does not have is refused, naming it", "arguments": {"languages": ["zz"], "return_prefix": {"zz": "RE"}}, "expect": "error", "contains": ["Nothing was changed.", "languages: \"zz\" is not an active language of this shop"]},
+    {"why": "a field the card does not have", "arguments": {"enabled": true}, "expect": "error", "contains": ["Nothing was changed.", "enabled: not a field of this tool"]}
+  ]
+}

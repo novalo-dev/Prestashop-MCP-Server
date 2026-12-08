@@ -1330,6 +1330,10 @@ T = {
  "Modifier les paramètres généraux",
  "Modificar los parámetros generales",
  "Die allgemeinen Einstellungen ändern"),
+"Change the merchandise return options": (
+ "Modifier les options de retour produits",
+ "Modificar las opciones de devolución de mercancía",
+ "Die Optionen für Warenrücksendungen ändern"),
 "Read the merchandise return options": (
  "Lire les options de retour produits",
  "Leer las opciones de devolución de mercancía",

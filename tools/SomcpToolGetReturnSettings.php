@@ -39,6 +39,11 @@ require_once __DIR__ . '/SomcpToolCreateProduct.php';
 class SomcpToolGetReturnSettings
 {
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change them with somcp_update_return_settings.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -50,7 +55,8 @@ class SomcpToolGetReturnSettings
                 . 'customers may ask for a return (returns_enabled), how many days after delivery they may '
                 . '(time_limit_days, 0 for no limit), and the Returns prefix in each language. Read it before '
                 . 'writing a returns page or returning products of an order with somcp_return_order_products, '
-                . 'which refuses while returns are off. The return statuses: somcp_list_return_statuses.',
+                . 'which refuses while returns are off. Changed with somcp_update_return_settings; the return '
+                . 'statuses: somcp_list_return_statuses.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -89,7 +95,7 @@ class SomcpToolGetReturnSettings
         }
 
         $result = self::settings($idShop, $languages['filled']);
-        $result['next'] = 'Order statuses of returns: somcp_list_return_statuses.';
+        $result['next'] = self::NEXT;
 
         return SomcpTool::json($result);
     }

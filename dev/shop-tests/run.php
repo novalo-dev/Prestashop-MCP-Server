@@ -6281,6 +6281,57 @@ if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('
     }
 }
 
+// The merchandise return options changed (#572): the JSON scenario cannot
+// give a read back nor put a prefix back, so the read is given back as it
+// is, an English prefix is written and read again, and the prefix read first
+// is written back in a finally. Returns are never turned on here.
+$getReturns = $registry->get('somcp_get_return_settings');
+$updateReturns = $registry->get('somcp_update_return_settings');
+if ($getReturns !== null && $updateReturns !== null && Language::getIdByIso('en')) {
+    $returnsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $returnsRead] = $returnsCall($getReturns, []);
+    $demoPrefix = (string) ($returnsRead['return_prefix']['en'] ?? '#RE');
+    try {
+        $calls += 3;
+        [$result, $same] = $returnsCall($updateReturns, $returnsRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_return_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_return_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $returnsCall($updateReturns, ['languages' => ['en'], 'return_prefix' => ['en' => 'RET']]);
+        [, $readBack] = $returnsCall($getReturns, ['languages' => ['en']]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['return_prefix']['en'] ?? null) !== 'RET'
+            || ($readBack['return_prefix']['en'] ?? null) !== 'RET'
+            || ($readBack['returns_enabled'] ?? null) !== ($returnsRead['returns_enabled'] ?? null)) {
+            $failures[] = 'somcp_update_return_settings (an English prefix): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_return_settings (an English prefix, written and read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_return_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $returnsCall($updateReturns, ['languages' => ['en'], 'return_prefix' => ['en' => $demoPrefix]]);
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored

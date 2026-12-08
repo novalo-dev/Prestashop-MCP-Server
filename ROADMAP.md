@@ -68,7 +68,8 @@ merchant does it:
   SMTP password and the DKIM key staying with the merchant; the order, customer
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
-  social titles; the shop's e-mails come next.
+  social titles, and the merchandise return options are read and changed;
+  the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
@@ -84,13 +85,13 @@ one object per call.
 ## Batch writes
 
 A write tool changes one object per call, and that stays: each change is
-checked, confirmed and reported on its own. What is coming is a way to run the
-same write tool over a list in one call - thirty orders set to Shipped, or
-twenty products switched off - with an answer item by item, each one saying
-whether it went through or why it was refused, and every item checked against
-the employee's rights as if it were called alone. The runner lives in the
-search library the module already installs, `novalo/mcp-tool-discovery`, which
-ships it off by default; the module installs that version and turns it on next.
+checked, confirmed and reported on its own. In compact mode,
+`somcp_run_write_batch` runs the same write tool over a list in one call -
+thirty orders set to Shipped, or twenty products switched off - with an answer
+item by item, each one saying whether it went through or why it was refused.
+Every item is checked against the employee's rights as if it were called
+alone, and has its own line in the history and its own undo; a list that is
+malformed or too long is refused whole before anything runs.
 
 ## Tests
 

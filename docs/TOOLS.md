@@ -1976,13 +1976,40 @@ Any other key through `SomcpTool::unknownFields()`.
 | `time_limit_days` | **Time limit of validity** | `PS_ORDER_RETURN_NB_DAYS` | integer, `0` meaning no limit (`Order::getNumberOfDays()`: any delivered order stays returnable) |
 | `return_prefix` | **Returns prefix** | `PS_RETURN_PREFIX` (per language) | object keyed by ISO code, `{"en": "#RE"}`, `""` for a language with none |
 
-and `next`: `Order statuses of returns: somcp_list_return_statuses.` The keys are the ones the update will take, so the answer can be given back to it whole.
+and `next`: `Change them with somcp_update_return_settings.` The keys are the ones `somcp_update_return_settings` takes, so the answer can be given back to it whole.
 
 **Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
 
 **Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns and the page of one return have no tool yet.
 
 **Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_update_return_settings`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - changes the card **Merchandise return (RMA) options** of **Customer Service > Merchandise Returns**, as its **Save** does, for the fields given only: **Enable returns**, **Time limit of validity** and **Returns prefix** per language. Turning returns on is what lets `somcp_return_order_products` work and puts the return request on the customer's order page.
+
+**Do not use for** - the steps of a return (→ `somcp_update_return_status`); returning products of an order (→ `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `returns_enabled` | boolean | no | **Enable returns** |
+| `time_limit_days` | integer | no | **Time limit of validity**, in days after delivery, `0` or more; `0` means no limit (`Order::getNumberOfDays()`); read with `SomcpToolCreateProduct::integer()` |
+| `languages` | array of strings | no | ISO codes whose `return_prefix` is given; the rule of `somcp_update_newsletter_settings` (`SomcpToolCreateProduct::languages()`) |
+| `return_prefix` | object or string | no | **Returns prefix**, keyed by ISO code, `{"en": "#RE"}`; one text alone when one language is given (`SomcpToolCreateProduct::texts()`). Plain text: refused when it holds `<` or `>`. Empty is accepted, as on the screen. A language left out keeps its prefix |
+
+Only the fields given change. `next` of the read is accepted unchanged only, so the answer of `somcp_get_return_settings` given back whole changes nothing. Any other key through `SomcpTool::unknownFields()`, every problem in one answer.
+
+**Returns** - `changed`; `changes[]` with `field`, `old`, `new`, and `language` for `return_prefix`; `settings`, the card read back through `SomcpToolGetReturnSettings::settings()` in the languages of the call (every active language when `languages` is left out); `warning`, only when the call sets `returns_enabled` to true while `time_limit_days` is `0`: `Returns are open with no time limit: any delivered order can be returned.` A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
+
+**Errors** - `returns_enabled: true or false`; `time_limit_days: a whole number of days, 0 or more`; `return_prefix (<iso>): plain text - the storefront shows tags as they are`; an unknown or inactive language and an unknown key through the shared functions, under `Nothing was changed. Correct these and call again:`.
+
+**Notes** - the stored values are read for every active language before comparing, so a prefix not given is kept. Written for the token's shop only, never the global value nor the other shops of its group, as `somcp_update_newsletter_settings`: `PS_ORDER_RETURN` and `PS_ORDER_RETURN_NB_DAYS` as whole numbers, `PS_RETURN_PREFIX` as one array of every language. `AdminReturnController::$fields_options` declares no `validation` for the three fields. Logged `return_settings_updated` or `return_settings_update_failed`, with the field names only. Turn returns on or off only when the merchant asks. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the controller; on 9.0.0 the demo shop has one language, so `{"return_prefix": "#RE"}` alone is the usual call there.
 
 ### Billing
 

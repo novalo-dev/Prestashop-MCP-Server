@@ -336,6 +336,15 @@ class SomcpToolUpdateInvoiceSettings
             );
         }
 
+        // A fresh shop has no row for the footer and legal texts, so the core
+        // never learnt they are kept per language: Configuration::set() fills
+        // the values but not that type, and the answer would read the text
+        // just written as empty until the next request. Reloaded from the
+        // database, it reads as the next page will, as somcp_update_social_links does.
+        if ($plan['texts'] !== []) {
+            Configuration::loadConfiguration();
+        }
+
         // The field names only: the texts stay out of the log, which keeps
         // no merchant text.
         SomcpLogger::log('invoice_settings_updated', SomcpLogger::OUTCOME_SUCCESS, 'invoice settings: ' . implode(', ', $fields), '', $idEmployee);

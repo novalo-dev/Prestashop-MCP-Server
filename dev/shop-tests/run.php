@@ -9433,6 +9433,17 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     Shop::resetStaticCache();
 }
 
+// The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
+// of the module and of every module that declares its own fit whole, where
+// a VARCHAR(500) cut them in the middle of a name.
+++$calls;
+if (SomcpOAuthServer::scopesCapacity() < 65535) {
+    $failures[] = 'scopes columns: expected TEXT in the five tables that keep a list, the narrowest holds '
+        . SomcpOAuthServer::scopesCapacity() . ' characters';
+} else {
+    printf("  %-6s %s\n", 'ok', 'scopes columns (a list of scopes is kept whole)');
+}
+
 echo "\n";
 if ($failures !== []) {
     foreach ($failures as $failure) {

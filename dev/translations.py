@@ -1334,6 +1334,10 @@ T = {
  "Modifier les options de retour produits",
  "Modificar las opciones de devolución de mercancía",
  "Die Optionen für Warenrücksendungen ändern"),
+"Read a merchandise return": (
+ "Lire un retour produit",
+ "Leer una devolución de mercancía",
+ "Eine Warenrücksendung lesen"),
 "List the merchandise returns": (
  "Lister les retours produits",
  "Listar las devoluciones de mercancía",

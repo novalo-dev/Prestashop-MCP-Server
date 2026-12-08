@@ -195,6 +195,7 @@ class SomcpToolListMerchandiseReturns
             'offset' => $offset,
             // The language of the status names, as the write tools key texts.
             'language' => $iso,
+            'next' => 'Read one with somcp_get_merchandise_return.',
         ]);
     }
 

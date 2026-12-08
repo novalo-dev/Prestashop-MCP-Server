@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "a return no order of this shop has is refused, naming the list", "arguments": {"id_order_return": 999999}, "expect": "error", "contains": ["Nothing was read.", "id_order_return: no merchandise return of this shop has the identifier 999999 - find it with somcp_list_merchandise_returns"]},
+    {"why": "the return to read is required", "arguments": {}, "expect": "error", "contains": ["Nothing was read.", "id_order_return: required - find it with somcp_list_merchandise_returns"]},
+    {"why": "an identifier that is not a whole number above 0", "arguments": {"id_order_return": "one"}, "expect": "error", "contains": ["id_order_return: a whole number above 0"]},
+    {"why": "a field of the form the read does not take", "arguments": {"id_order_return": 1, "state": 1}, "expect": "error", "contains": ["Nothing was read.", "state: not a field of this tool"]}
+  ]
+}

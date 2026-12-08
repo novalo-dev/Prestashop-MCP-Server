@@ -1980,7 +1980,7 @@ and `next`: `Change them with somcp_update_return_settings.` The keys are the on
 
 **Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns is read with `somcp_list_merchandise_returns`; the page of one return has no tool yet.
+**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns is read with `somcp_list_merchandise_returns`, one return with `somcp_get_merchandise_return`.
 
 **Differences between 8.0.1 and 9.0.0** - none.
 
@@ -2033,13 +2033,50 @@ Only the fields given change. `next` of the read is accepted unchanged only, so 
 
 Any other key through `SomcpTool::unknownFields()`. Every problem is given at once.
 
-**Returns** - `returns[]`, per return: `id_order_return`, `id_order`, `order_reference` (`orders.reference`), `id_customer`, `status_id`, `status` (name in the language read), `status_color`, `date_add` (through `SomcpTool::isoDate()`); plus `returned`, `total_count`, `offset` and `language`. Read through one query (`order_return` joined to `orders` for the shop and the reference, `order_return_state` and `order_return_state_lang` for the status); the count joins the same tables, so `total_count` follows every filter.
+**Returns** - `returns[]`, per return: `id_order_return`, `id_order`, `order_reference` (`orders.reference`), `id_customer`, `status_id`, `status` (name in the language read), `status_color`, `date_add` (through `SomcpTool::isoDate()`); plus `returned`, `total_count`, `offset`, `language` and `next`: `Read one with somcp_get_merchandise_return.` Read through one query (`order_return` joined to `orders` for the shop and the reference, `order_return_state` and `order_return_state_lang` for the status); the count joins the same tables, so `total_count` follows every filter.
 
 **Errors** - an unknown key, a number that is not a whole number above 0, a date that is not `YYYY-MM-DD`, a `sort` outside the list, an unknown `status_id`, an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`, with the wording of `somcp_search_orders`. An `id_order_return` or `id_order` no return has answers an empty list, as `somcp_search_orders` does.
 
 **Notes** - read only. The back office list keeps the returns of the shop of their order (`Shop::addSqlRestriction(false, 'o')`): the tool reads the token's shop only, `orders.id_shop`. The customer's name and the products are not in the list of the page either. A fresh shop has no return.
 
 **Differences between 8.0.1 and 9.0.0** - none in the list or the controller.
+
+#### `somcp_get_merchandise_return`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - reads one merchandise return as **Customer Service > Merchandise Returns > Edit** shows it (**Return Merchandise Authorization (RMA)**): who asked, for which order, why, its status and the products in the package. An assistant needs it to answer the customer and before changing the status or removing a line.
+
+**Do not use for** - several returns (→ `somcp_list_merchandise_returns`); the order itself (→ `somcp_get_order`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `language` | string | no | ISO code for the status name, the rule of `somcp_list_return_statuses`; given back as `language` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns**
+
+| Field | On screen | Read from |
+|---|---|---|
+| `id_order_return` | - | `order_return.id_order_return` |
+| `id_order`, `order_reference`, `order_date` | **Order** (`Order #%id% from %date%`) | `order_return.id_order`; `order_date` is the order's `date_upd`, as the form shows it (`SomcpTool::isoDate()`) |
+| `id_customer`, `customer_name` | **Customer** | `order_return.id_customer`, first name then last name |
+| `explanation` | **Customer explanation** | `order_return.question`, tags removed, line breaks kept as `\n` |
+| `status_id`, `status`, `status_color` | **Status** | `order_return.state`, its name in the language read and its colour |
+| `date_add`, `date_upd` | - | the return's dates, `SomcpTool::isoDate()` |
+| `products[]` | **Products**: **Reference**, **Product name**, **Quantity** | per row of `order_return_detail` (`OrderReturn::getOrdersReturnDetail()`), matched with `$order->getProducts()`: `id_order_detail`, `id_product`, `id_product_attribute`, `id_customization` (`0` for a line without one), `reference`, `name`, `quantity` (the quantity returned); the names `somcp_get_order` gives the same line |
+
+and `language`, `next`: `Return statuses: somcp_list_return_statuses.`
+
+**Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`) or not a whole number above 0 (`SomcpTool::notAnIdentifier()`); a return no order of this shop has: `SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`; an unknown key; an unknown or inactive language. All at once, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. `SomcpToolGetMerchandiseReturn::find(int $idOrderReturn, int $idShop): ?OrderReturn` is public, for the tools that change a return or remove a line, so every return tool refuses the same returns: one whose order belongs to another shop is unknown. The lines are read row by row rather than through `OrderReturn::getOrdersReturnProducts()`, which adds the rows of one order line together and keeps one customization. A product name is the one the order recorded, in the language of the order. **Returns form** is a PDF the customer prints from their account once the return is accepted; the tool does not hand it over.
+
+**Differences between 8.0.1 and 9.0.0** - none in the form or the classes read.
 
 ### Billing
 

@@ -9537,6 +9537,22 @@ if ($listReturns !== null) {
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_list_merchandise_returns (an unknown status refused)');
         }
+
+        $getReturn = $registry->get('somcp_get_merchandise_return');
+        if ($getReturn !== null) {
+            ++$calls;
+            $result = $returnCall($getReturn, ['id_order_return' => $idReturn]);
+            $read = json_decode(SomcpTool::resultText($result), true);
+            $lines = is_array($read) && is_array($read['products'] ?? null) ? $read['products'] : [];
+            $details = array_map('intval', array_column($lines, 'id_order_detail'));
+            sort($details);
+            if (!empty($result['isError']) || (int) ($read['status_id'] ?? 0) !== 1 || ($read['explanation'] ?? null) !== 'Shop test'
+                || $details !== [1, 2] || array_map('intval', array_column($lines, 'quantity')) !== [1, 1]) {
+                $failures[] = 'somcp_get_merchandise_return (the return of order 1): expected status 1, the explanation and lines 1 and 2 of one each - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the return of order 1)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'merchandise returns: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {

@@ -9592,6 +9592,38 @@ if ($listReturns !== null) {
                 }
             }
         }
+
+        // A line taken out as the Delete button of the form does, then the
+        // last line kept, and a line the return no longer holds refused
+        // where the core would report a deletion of nothing.
+        $deleteLine = $registry->get('somcp_delete_merchandise_return_product');
+        if ($deleteLine !== null) {
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $rows = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'order_return_detail` WHERE `id_order_return` = ' . $idReturn);
+            if (!empty($result['isError']) || (int) ($answer['products_left'] ?? 0) !== 1 || (int) ($answer['line']['id_order_detail'] ?? 0) !== 2 || $rows !== 1) {
+                $failures[] = 'somcp_delete_merchandise_return_product (line 2): expected it removed, one line left - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (line 2)');
+            }
+
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 1]);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'keeps at least one product') === false) {
+                $failures[] = 'somcp_delete_merchandise_return_product (the last line): expected a refusal - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (the last line refused)');
+            }
+
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 2]);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'no line of this merchandise return has the identifier 2') === false) {
+                $failures[] = 'somcp_delete_merchandise_return_product (a line already removed): expected a refusal - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (a line already removed refused)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'merchandise returns: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {

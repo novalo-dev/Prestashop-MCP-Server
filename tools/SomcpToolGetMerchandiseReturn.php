@@ -35,8 +35,8 @@ class SomcpToolGetMerchandiseReturn
     /**
      * @var string the next step of the read, compared by the update when it is given back
      */
-    public const NEXT = 'Change the status with somcp_update_merchandise_return. Return statuses: '
-        . 'somcp_list_return_statuses.';
+    public const NEXT = 'Change the status with somcp_update_merchandise_return, remove a product with '
+        . 'somcp_delete_merchandise_return_product. Return statuses: somcp_list_return_statuses.';
 
     /**
      * @return SomcpTool

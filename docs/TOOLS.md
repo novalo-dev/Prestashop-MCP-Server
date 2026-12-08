@@ -2070,7 +2070,7 @@ Any other key through `SomcpTool::unknownFields()`.
 | `date_add`, `date_upd` | - | the return's dates, `SomcpTool::isoDate()` |
 | `products[]` | **Products**: **Reference**, **Product name**, **Quantity** | per row of `order_return_detail` (`OrderReturn::getOrdersReturnDetail()`), matched with `$order->getProducts()`: `id_order_detail`, `id_product`, `id_product_attribute`, `id_customization` (`0` for a line without one), `reference`, `name`, `quantity` (the quantity returned); the names `somcp_get_order` gives the same line |
 
-and `language`, `next`: `Change the status with somcp_update_merchandise_return. Return statuses: somcp_list_return_statuses.`
+and `language`, `next`: `Change the status with somcp_update_merchandise_return, remove a product with somcp_delete_merchandise_return_product. Return statuses: somcp_list_return_statuses.`
 
 **Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`) or not a whole number above 0 (`SomcpTool::notAnIdentifier()`); a return no order of this shop has: `SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`; an unknown key; an unknown or inactive language. All at once, under `Nothing was read. Correct these and call again:`.
 
@@ -2102,6 +2102,32 @@ The other fields of `somcp_get_merchandise_return` are accepted given back uncha
 **Notes** - Save loads the return, sets `state` and calls `save()`, then sends `order_return_state` (`Mail::Send`) in the order's language, subject `Your order return status has changed` (`Emails.Subject`, in that language's locale), variables `{lastname}`, `{firstname}`, `{id_order_return}`, `{state_order_return}` (the status name in the order's language, the default language's when it has none), for the shop of the order: the tool makes the very same call, without stopping on a mail error. Save sends the mail even when the status does not change; the tool changes nothing and sends nothing for the status already held, so the read given back changes nothing. A mail that does not leave does not undo the change: `email_sent: false`. The core takes any number as status; the tool only takes a status the shop has, the ones the screen offers.
 
 **Differences between 8.0.1 and 9.0.0** - none in what Save does.
+
+#### `somcp_delete_merchandise_return_product`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - removes one product line from a merchandise return, as the **Delete** button of a line in **Products** on **Customer Service > Merchandise Returns > Edit**: the customer asked to return a product they keep after all. The last line cannot be removed.
+
+**Do not use for** - denying the whole return (→ `somcp_update_merchandise_return`); a product of the order itself (→ `somcp_cancel_order_products`, `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `id_order_detail` | integer | yes | a line of `products` of `somcp_get_merchandise_return` |
+| `id_customization` | integer | no | the `id_customization` of that line, `0` by default, as the button sends it |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_order_return`, `line` (`id_order_detail`, `id_customization`, `reference`, `name`, `quantity`, read before the deletion through `SomcpToolGetMerchandiseReturn::read()`) and `products_left` (`OrderReturn::countProduct()`). The change goes in the history of the module, as every write.
+
+**Errors** - `id_order_return` missing, not a whole number above 0 or unknown, as `somcp_update_merchandise_return`; `id_order_detail` missing (`id_order_detail: required - find it with somcp_get_merchandise_return`) or not a whole number above 0; `id_customization` not a whole number of 0 or more; a line the return does not hold with that customization: `SomcpTool::notFoundOf('id_order_detail', 'line', 'this merchandise return', $value, 'somcp_get_merchandise_return')`; the last line: `id_order_detail: a merchandise return keeps at least one product - change its status with somcp_update_merchandise_return to deny it instead`; an unknown key. All at once, under `Nothing was deleted. Correct these and call again:`, as the other deletes.
+
+**Notes** - Delete needs the delete right of the page, refuses a return holding one line or fewer (`countProduct()`, **You need at least one product.**) and calls `OrderReturn::deleteOrderReturnDetail($idOrderReturn, $idOrderDetail, $idCustomization)`, which deletes the matching row of `order_return_detail`: no mail, no stock, no status change. The core deletes nothing and still answers success for a line that is not in the return; the tool refuses it. Annotated destructive; the description asks the merchant to confirm the product by name.
+
+**Differences between 8.0.1 and 9.0.0** - 8.0.1 stops with an empty error on an unknown return and comes back to the list without its confirmation; 9.0.0 names the return and comes back to it. The row deleted is the same, and so is the tool.
 
 ### Billing
 

@@ -1677,6 +1677,11 @@
       <source>Change the merchandise return options</source>
       <target>Die Optionen für Warenrücksendungen ändern</target>
     </trans-unit>
+    <!-- Remove a product from a merchandise return -->
+    <trans-unit id="01911317409492860bb971f0dd36bb50" resname="Remove a product from a merchandise return">
+      <source>Remove a product from a merchandise return</source>
+      <target>Ein Produkt aus einer Warenrücksendung entfernen</target>
+    </trans-unit>
     <!-- Change the status of a merchandise return -->
     <trans-unit id="b45e6c788ea4e7712c2125c8765ea31a" resname="Change the status of a merchandise return">
       <source>Change the status of a merchandise return</source>

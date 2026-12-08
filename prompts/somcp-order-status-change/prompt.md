@@ -17,6 +17,7 @@ of it can be undone by calling again.
 - `somcp_list_merchandise_returns`
 - `somcp_get_merchandise_return`
 - `somcp_update_merchandise_return`
+- `somcp_delete_merchandise_return_product`
 - `somcp_list_carriers`
 - `somcp_get_carrier`
 - `somcp_list_zones`
@@ -277,7 +278,10 @@ the `id_order_detail` of `somcp_get_order`. Its status is changed with
 `somcp_update_merchandise_return` (`status_id` from
 `somcp_list_return_statuses`: accept it, confirm the package arrived, deny
 or close it): the customer is e-mailed the new status, so show the merchant
-the status first and ask. A request is not a refund: the products are refunded with
+the status first and ask. A product the customer keeps after all is taken
+out of the return with `somcp_delete_merchandise_return_product`, once the
+merchant confirmed it by name; the last product stays, and the return is
+denied instead. A request is not a refund: the products are refunded with
 `somcp_return_order_products` once the merchant has received them.
 
 ## A product added to an order

@@ -1334,6 +1334,10 @@ T = {
  "Modifier les options de retour produits",
  "Modificar las opciones de devolución de mercancía",
  "Die Optionen für Warenrücksendungen ändern"),
+"Remove a product from a merchandise return": (
+ "Retirer un produit d'un retour produit",
+ "Quitar un producto de una devolución de mercancía",
+ "Ein Produkt aus einer Warenrücksendung entfernen"),
 "Change the status of a merchandise return": (
  "Modifier le statut d'un retour produit",
  "Cambiar el estado de una devolución de mercancía",

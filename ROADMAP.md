@@ -69,8 +69,8 @@ merchant does it:
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
   social titles, and the merchandise return options are read and changed,
-  and the return requests customers send are listed, read and moved from
-  one status to the next;
+  and the return requests customers send are listed, read, moved from
+  one status to the next and their products taken out;
   the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled

@@ -67,6 +67,7 @@ class SomcpDownload
         'invoice' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_INVOICE'],
         'delivery_slip' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_DELIVERY_SLIP'],
         'credit_slip' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_ORDER_SLIP'],
+        'return_form' => ['reader' => 'somcp_get_merchandise_return', 'pdf' => 'TEMPLATE_ORDER_RETURN'],
         'product_image' => ['reader' => 'somcp_get_product'],
         'product_file' => ['reader' => 'somcp_get_product'],
         'attachment' => ['reader' => 'somcp_list_attachments'],
@@ -96,6 +97,11 @@ class SomcpDownload
      * are files the shop built to be taken away, and each lives TTL seconds.
      */
     public const EXPORTS = 'var/somcp/exports/';
+
+    /**
+     * @var int the status of a return, Waiting for package, at which its page offers the Returns form
+     */
+    public const RETURN_WAITING_FOR_PACKAGE = 2;
 
     /**
      * @var string[] the kinds of file a tool may keep in EXPORTS: a translation pack, a list of addresses
@@ -281,7 +287,7 @@ class SomcpDownload
      * slip identifier, so it never meets the 9.0.0 redirect that the id_order
      * entry points take. render(false) returns its bytes.
      *
-     * @param ObjectModel $object the OrderInvoice or OrderSlip
+     * @param ObjectModel $object the OrderInvoice, OrderSlip or OrderReturn
      * @param string $kind
      * @param string $template a PDF::TEMPLATE_* value
      *
@@ -950,6 +956,15 @@ class SomcpDownload
         if ($kind === 'credit_slip') {
             $object = new OrderSlip($id);
             if (!Validate::isLoadedObject($object)) {
+                return 'gone';
+            }
+            $idOrder = (int) $object->id_order;
+        } elseif ($kind === 'return_form') {
+            $object = new OrderReturn($id);
+            // The page of a return offers its Returns form only while it waits
+            // for the package: before, the return is not accepted; after, the
+            // parcel has arrived and the form has nothing left to do.
+            if (!Validate::isLoadedObject($object) || (int) $object->state !== self::RETURN_WAITING_FOR_PACKAGE) {
                 return 'gone';
             }
             $idOrder = (int) $object->id_order;

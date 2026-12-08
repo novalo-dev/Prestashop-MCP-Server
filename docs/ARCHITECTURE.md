@@ -497,7 +497,11 @@ read from its own declaration (`mayHave()`). A file the shop builds for one
 download (the translation pack of `somcp_export_translations`, kind
 `translation_export`, or the CSV file of `somcp_export_newsletter_addresses`,
 kind `newsletter_export`) is kept by `SomcpDownload::keepExport()` in
-`var/somcp/exports/` under a name the module makes, for fifteen minutes. `somcp_download_file` checks the
+`var/somcp/exports/` under a name the module makes, for fifteen minutes. The
+documents rendered on demand are the kinds with a `pdf` template: the invoice,
+delivery slip and credit slip of an order, and the Returns form of a
+merchandise return (`return_form`, read by `somcp_get_merchandise_return`,
+only while the return is Waiting for package). `somcp_download_file` checks the
 reference, then that right, and only then looks the file up
 (`SomcpDownload::file()`): a document is built on demand with the core `PDF`
 class, any other file is read where the core keeps it (`stored()`), on the

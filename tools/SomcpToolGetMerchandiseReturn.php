@@ -36,7 +36,8 @@ class SomcpToolGetMerchandiseReturn
      * @var string the next step of the read, compared by the update when it is given back
      */
     public const NEXT = 'Change the status with somcp_update_merchandise_return, remove a product with '
-        . 'somcp_delete_merchandise_return_product. Return statuses: somcp_list_return_statuses.';
+        . 'somcp_delete_merchandise_return_product. Return statuses: somcp_list_return_statuses. Returns form: '
+        . 'somcp_download_file with its download_ref.';
 
     /**
      * @return SomcpTool
@@ -50,7 +51,9 @@ class SomcpToolGetMerchandiseReturn
                 . 'the order and its date, the explanation the customer wrote, the status, and the products in the '
                 . 'package with the quantity sent back. id_order_return comes from somcp_list_merchandise_returns: '
                 . 'never guess one. A product line is named by the id_order_detail somcp_get_order gives the same '
-                . 'line.',
+                . 'line. returns_form is the PDF the customer prints and puts in the parcel, as a download_ref for '
+                . 'somcp_download_file: it exists only while the return is Waiting for package (status 2), null '
+                . 'otherwise.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -147,6 +150,11 @@ class SomcpToolGetMerchandiseReturn
             'date_add' => SomcpTool::isoDate((string) $return->date_add),
             'date_upd' => SomcpTool::isoDate((string) $return->date_upd),
             'products' => self::products((int) $return->id, $order),
+            // The Returns form of the page, which offers it at Waiting for
+            // package only; the shop is the order's, which find() checked.
+            'returns_form' => (int) $return->state === SomcpDownload::RETURN_WAITING_FOR_PACKAGE
+                ? SomcpDownload::offer('return_form', (int) $return->id, (int) $order->id_shop)
+                : null,
             'language' => $iso,
             'next' => self::NEXT,
         ];

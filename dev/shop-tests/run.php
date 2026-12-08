@@ -9546,9 +9546,11 @@ if ($listReturns !== null) {
             $lines = is_array($read) && is_array($read['products'] ?? null) ? $read['products'] : [];
             $details = array_map('intval', array_column($lines, 'id_order_detail'));
             sort($details);
+            // No Returns form before the return is accepted, as the page shows --.
             if (!empty($result['isError']) || (int) ($read['status_id'] ?? 0) !== 1 || ($read['explanation'] ?? null) !== 'Shop test'
+                || !is_array($read) || !array_key_exists('returns_form', $read) || $read['returns_form'] !== null
                 || $details !== [1, 2] || array_map('intval', array_column($lines, 'quantity')) !== [1, 1]) {
-                $failures[] = 'somcp_get_merchandise_return (the return of order 1): expected status 1, the explanation and lines 1 and 2 of one each - ' . excerpt($result);
+                $failures[] = 'somcp_get_merchandise_return (the return of order 1): expected status 1, no Returns form, the explanation and lines 1 and 2 of one each - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the return of order 1)');
             }
@@ -9583,6 +9585,21 @@ if ($listReturns !== null) {
             if ($getReturn !== null) {
                 ++$calls;
                 $read = json_decode(SomcpTool::resultText($returnCall($getReturn, ['id_order_return' => $idReturn])), true);
+
+                // Waiting for package: the Returns form, rendered the way
+                // somcp_download_file reads it.
+                ++$calls;
+                $query = SomcpDownload::query((string) ($read['returns_form'][SomcpDownload::ARG_REF] ?? ''));
+                $form = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : 'refused';
+                if (!is_array($form) || $form['mime'] !== 'application/pdf' || strncmp($form['bytes'], '%PDF', 4) !== 0) {
+                    $failures[] = 'somcp_get_merchandise_return (the Returns form at status 2): expected a PDF - '
+                        . json_encode(is_array($form) ? ['name' => $form['name'], 'mime' => $form['mime']] : [$form, $read['returns_form'] ?? null]);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the Returns form at status 2)');
+                }
+
                 $result = $returnCall($updateReturn, is_array($read) ? $read : []);
                 $answer = json_decode(SomcpTool::resultText($result), true);
                 if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {

@@ -45,7 +45,7 @@ class SomcpToolUpdateMerchandiseReturn
      */
     private const COMPUTED = [
         'id_order', 'order_reference', 'order_date', 'id_customer', 'customer_name', 'explanation', 'status',
-        'status_color', 'date_add', 'date_upd', 'products', 'language', 'next',
+        'status_color', 'date_add', 'date_upd', 'products', 'returns_form', 'language', 'next',
     ];
 
     /**
@@ -158,7 +158,13 @@ class SomcpToolUpdateMerchandiseReturn
                 if ($field === 'language' || !array_key_exists($field, $arguments)) {
                     continue;
                 }
-                if (!SomcpToolGetSeoSettings::sameAsRead($arguments[$field], $read[$field])) {
+                // A download_ref is renewed at every read: the one given back
+                // is the same form when it names this return.
+                $same = $field === 'returns_form'
+                    ? ($arguments[$field] === null ? $read[$field] === null
+                        : $read[$field] !== null && SomcpUpload::same($arguments[$field], 'return_form', (string) $return->id))
+                    : SomcpToolGetSeoSettings::sameAsRead($arguments[$field], $read[$field]);
+                if (!$same) {
                     $errors[] = $field . ($field === 'status'
                         ? ': worked out by the shop - change it with status_id'
                         : ': worked out by the shop');

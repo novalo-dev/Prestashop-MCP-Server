@@ -70,7 +70,8 @@ merchant does it:
   created and deleted, the groups given by default to visitors, guests and new customers, and the
   social titles, and the merchandise return options are read and changed,
   and the return requests customers send are listed, read, moved from
-  one status to the next and their products taken out;
+  one status to the next and their products taken out, with their Returns
+  form handed over;
   the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled

@@ -582,10 +582,12 @@ A new language is a new column in the table and a new entry in `LANGS`.
   when a release is published. The version in `server.json` is not one to
   change either: the MCP Registry workflow sets it from `config.xml` when
   Build for Release publishes the module to the official MCP Registry.
-- How the maintainer numbers a version X.Y.Z: X moves for a major version;
-  Y moves when the release ships a file in `upgrade/`, so a shop that skips
-  it still knows a script has to run; Z moves for every other release, fixes
-  and new tools alike.
+- How the maintainer numbers a version X.Y.Z: every release moves the last
+  number only, a fix as a new tool, with or without a file in `upgrade/`.
+  The last number runs from 0 to 99, the other two from 0 to 9: after X.Y.99
+  comes X.(Y+1).0, and after X.9.99 comes (X+1).0.0. A shop that skips a
+  release still runs every script it missed: PrestaShop runs each file of
+  `upgrade/` between the version the shop has and the one it installs.
 - A change to the database schema goes in `sql/install.sql` and
   `sql/uninstall.sql`, and the pull request says so in its description, so the
   upgrade for shops already running the module is not forgotten at release

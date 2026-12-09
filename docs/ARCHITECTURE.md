@@ -644,7 +644,12 @@ changes** is off.
   objects are put back before rows and rows before files, only the fields the
   call moved are written, NULL goes back to NULL, and a value the object does
   not save as it was (a text PrestaShop cleans on its way in) is written
-  straight to its row (`exactAsBefore()`). An object that was
+  straight to its row (`exactAsBefore()`). A tax rules group always is
+  (`STRAIGHT`): PrestaShop 8.0 copies a group that orders use each time
+  it is saved. That copy is written by a statement of its own before the
+  object is saved, so the change its hook calls an update is read as the
+  object the call added (`SomcpRows::withoutObjects()`), and an undo
+  removes it. An object that was
   deleted is put back from the rows the call removed (`ownRows()`), not saved
   again: PrestaShop would work out a place in a tree or a stock of its own
   over them. A value PrestaShop worked out again while the rest was undone is

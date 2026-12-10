@@ -16,6 +16,8 @@ are:
 
 ## Unreleased
 
+## 2.1.2 - 2026-12-10
+
 ### Added
 
 - **Know which address fields your shop requires.** The new tool somcp_get_address_required_fields reads Set required fields for this section of Customers > Addresses: which of company, address2, postcode, other, phone, phone_mobile, vat_number and dni an address must hold, so an address without them is refused, and any other address field stored as required. An assistant checks it before creating or checking an address. The setting is shared by every shop of the installation, and the answer says so.

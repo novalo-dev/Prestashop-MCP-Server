@@ -45,8 +45,8 @@ class SomcpRows
 
     /**
      * What a call wrote past the changes the history keeps for one call:
-     * seen, not kept. Read as a statement is, so it stands in the way of
-     * undoing the call as a whole.
+     * seen, not kept. An undo leaves this line as it leaves a trace, and it
+     * says what is not put back.
      */
     public const BEYOND = 'statement:beyond';
 

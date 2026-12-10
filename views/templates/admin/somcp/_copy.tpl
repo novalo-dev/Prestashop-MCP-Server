@@ -148,10 +148,32 @@
                 return;
             }
             var rows = group ? Array.prototype.slice.call(group.querySelectorAll('[data-somcp-paged]')) : [];
-            var size = parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5;
+            var most = parseInt(nav.getAttribute('data-somcp-pager'), 10) || 5;
             var search = group ? group.querySelector('[data-somcp-search]') : null;
+            // Cards in a row that never wraps: a page holds what the row has
+            // room for at the width of a card, so a narrow screen shows fewer
+            // cards rather than the same number crushed. The room is what the
+            // cards that are always there leave.
+            var each = parseInt(nav.getAttribute('data-somcp-fit'), 10) || 0;
+            var fitting = function () {
+                var row = each > 0 && rows.length ? rows[0].parentNode : null;
+                if (!row || row.clientWidth === 0) {
+                    return most;
+                }
+                var room = row.clientWidth;
+                Array.prototype.forEach.call(row.children, function (child) {
+                    if (!child.hasAttribute('data-somcp-paged')) {
+                        room -= child.offsetWidth + 8;
+                    }
+                });
 
-            if (rows.length <= size && !search) {
+                return Math.max(1, Math.min(most, Math.floor(room / each)));
+            };
+            var size = fitting();
+
+            // Cards that all fit today may not once the window is narrower:
+            // their pager is kept, hidden while it has nothing to do.
+            if (rows.length <= size && !search && each === 0) {
                 return;
             }
 
@@ -213,6 +235,17 @@
                 search.addEventListener('keydown', function (event) {
                     if (event.key === 'Enter') {
                         event.preventDefault();
+                    }
+                });
+            }
+
+            if (each > 0) {
+                window.addEventListener('resize', function () {
+                    var now = fitting();
+                    if (now !== size) {
+                        size = now;
+                        page = 0;
+                        draw();
                     }
                 });
             }
@@ -372,6 +405,58 @@
                 }
             });
         });
+
+        // The preview of a call of the log. Its link leads to the same page
+        // with the window filled: the window is taken from that page and
+        // opened here, so the list stays where it is. Close, Escape and a
+        // click on the backdrop close it; a link that fails is followed.
+        (function () {
+            var callDialog = document.getElementById('somcp-call-dialog');
+            if (!callDialog || typeof callDialog.showModal !== 'function') {
+                return;
+            }
+            var wire = function () {
+                callDialog.querySelectorAll('[data-somcp-dialog-close]').forEach(function (button) {
+                    button.addEventListener('click', function (event) {
+                        event.preventDefault();
+                        callDialog.close();
+                    });
+                });
+            };
+            callDialog.addEventListener('click', function (event) {
+                if (event.target === callDialog) {
+                    callDialog.close();
+                }
+            });
+            wire();
+            if (callDialog.hasAttribute('data-somcp-call-open')) {
+                callDialog.showModal();
+            }
+            document.querySelectorAll('[data-somcp-call-preview]').forEach(function (link) {
+                link.addEventListener('click', function (event) {
+                    if (typeof window.fetch !== 'function' || typeof window.DOMParser !== 'function') {
+                        return;
+                    }
+                    event.preventDefault();
+                    window.fetch(link.href, { credentials: 'same-origin' }).then(function (response) {
+                        return response.ok ? response.text() : Promise.reject(new Error('refused'));
+                    }).then(function (html) {
+                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#somcp-call-dialog [data-somcp-call-content]');
+                        var content = callDialog.querySelector('[data-somcp-call-content]');
+                        if (!fetched || !fetched.children.length || !content) {
+                            throw new Error('empty');
+                        }
+                        content.replaceWith(document.importNode(fetched, true));
+                        wire();
+                        if (!callDialog.open) {
+                            callDialog.showModal();
+                        }
+                    }).catch(function () {
+                        window.location.href = link.href;
+                    });
+                });
+            });
+        }());
 
         // Windows opened from a link on the page, such as the update details.
         // The link still leads somewhere useful in a browser without dialogs;

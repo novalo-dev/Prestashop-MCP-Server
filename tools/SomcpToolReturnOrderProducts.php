@@ -222,8 +222,8 @@ class SomcpToolReturnOrderProducts
         // in each of these cases.
         if (!(bool) Configuration::get('PS_ORDER_RETURN', null, null, (int) $order->id_shop)) {
             $problems[] = 'id_order: merchandise returns are disabled (Customer Service > Merchandise Returns), '
-                . 'so the order page has no Return products - switch them on there, or use '
-                . 'somcp_issue_partial_refund, which needs neither';
+                . 'so the order page has no Return products - switch them on with somcp_update_return_settings, '
+                . 'or use somcp_issue_partial_refund, which needs neither';
         }
         if (!$order->hasBeenDelivered()) {
             $problems[] = 'id_order: this order is not delivered yet - products are returned only after '

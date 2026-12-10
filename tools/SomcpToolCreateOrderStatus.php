@@ -107,7 +107,7 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_order_status',
             Somcp::t('Create an order status'),
             'Creates one order status, as the Add new order status form of Shop Parameters > Order Settings > '
@@ -124,7 +124,7 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
             // Team, Permissions; the same page as the return statuses.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminStatuses'),
             files: ['icon' => SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->reachesOutside();
     }
 
     /**

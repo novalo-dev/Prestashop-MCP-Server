@@ -132,7 +132,8 @@ class SomcpToolGenerateOrderInvoice
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::refused('generated', ['id_order: the invoice could not be generated - check the order with '
@@ -147,7 +148,8 @@ class SomcpToolGenerateOrderInvoice
             $invoice === null ? SomcpLogger::OUTCOME_FAILURE : SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ($invoice === null ? ', no invoice read back' : ', ' . $invoice['number']),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         if ($invoice === null) {

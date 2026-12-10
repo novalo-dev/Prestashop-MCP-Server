@@ -70,7 +70,7 @@ class SomcpToolUpdateBanner
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_banner',
             Somcp::t('Change the home page banner'),
             'Changes the Banner module (ps_banner), the picture with a link Classic and Hummingbird show on the '
@@ -112,7 +112,7 @@ class SomcpToolUpdateBanner
             // Manager, takes the edit right there, as somcp_update_custom_text.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(SomcpUpload::IMAGES, self::IMAGE_MAX_BYTES)]
-        );
+        ))->onModule(SomcpNativeModules::PS_BANNER)->reachesOutside();
     }
 
     /**

@@ -67,6 +67,7 @@ class SomcpDownload
         'invoice' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_INVOICE'],
         'delivery_slip' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_DELIVERY_SLIP'],
         'credit_slip' => ['reader' => 'somcp_get_order_document', 'pdf' => 'TEMPLATE_ORDER_SLIP'],
+        'return_form' => ['reader' => 'somcp_get_merchandise_return', 'pdf' => 'TEMPLATE_ORDER_RETURN'],
         'product_image' => ['reader' => 'somcp_get_product'],
         'product_file' => ['reader' => 'somcp_get_product'],
         'attachment' => ['reader' => 'somcp_list_attachments'],
@@ -86,6 +87,7 @@ class SomcpDownload
         'slide_image' => ['reader' => 'somcp_list_slides'],
         'reassurance_icon' => ['reader' => 'somcp_list_reassurance_blocks'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
+        'newsletter_export' => ['reader' => 'somcp_export_newsletter_addresses'],
     ];
 
     /**
@@ -95,6 +97,16 @@ class SomcpDownload
      * are files the shop built to be taken away, and each lives TTL seconds.
      */
     public const EXPORTS = 'var/somcp/exports/';
+
+    /**
+     * @var int the status of a return, Waiting for package, at which its page offers the Returns form
+     */
+    public const RETURN_WAITING_FOR_PACKAGE = 2;
+
+    /**
+     * @var string[] the kinds of file a tool may keep in EXPORTS: a translation pack, a list of addresses
+     */
+    private const EXPORT_EXTENSIONS = ['zip', 'csv'];
 
     /**
      * @var array<string, string> The logos of a shop, by the name somcp_get_theme gives them, and their setting.
@@ -275,7 +287,7 @@ class SomcpDownload
      * slip identifier, so it never meets the 9.0.0 redirect that the id_order
      * entry points take. render(false) returns its bytes.
      *
-     * @param ObjectModel $object the OrderInvoice or OrderSlip
+     * @param ObjectModel $object the OrderInvoice, OrderSlip or OrderReturn
      * @param string $kind
      * @param string $template a PDF::TEMPLATE_* value
      *
@@ -733,6 +745,14 @@ class SomcpDownload
                 $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.zip';
 
                 return is_file($path) ? ['path' => $path, 'name' => 'translations_export-' . $id . '.zip'] : null;
+            case 'newsletter_export':
+                // The name the module made when it kept the file, as a pack.
+                if (preg_match('/^[0-9]{14}-[0-9a-f]{16}$/', $id) !== 1) {
+                    return null;
+                }
+                $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.csv';
+
+                return is_file($path) ? ['path' => $path, 'name' => 'newsletter_export-' . $id . '.csv'] : null;
             default:
                 return null;
         }
@@ -794,8 +814,9 @@ class SomcpDownload
      */
     public static function slideImage(int $idSlide, int $idLang): ?string
     {
-        // Without the module its tables may not exist.
-        if ($idSlide <= 0 || $idLang <= 0 || !Module::isInstalled('ps_imageslider')) {
+        // Without the module, or with a version of it the tools do not
+        // know, its tables may not be what is read here.
+        if ($idSlide <= 0 || $idLang <= 0 || !SomcpNativeModules::usable(SomcpNativeModules::PS_IMAGESLIDER)) {
             return null;
         }
         $value = Db::getInstance()->getValue(
@@ -824,8 +845,9 @@ class SomcpDownload
      */
     public static function reassuranceIcon(int $idBlock): ?string
     {
-        // Without the module its tables may not exist.
-        if ($idBlock <= 0 || !Module::isInstalled('blockreassurance')) {
+        // Without the module, or with a version of it the tools do not
+        // know, its tables may not be what is read here.
+        if ($idBlock <= 0 || !SomcpNativeModules::usable(SomcpNativeModules::BLOCKREASSURANCE)) {
             return null;
         }
         $value = Db::getInstance()->getValue(
@@ -842,25 +864,27 @@ class SomcpDownload
     }
 
     /**
-     * Moves a file the core built for one download into the module's folder,
+     * Moves a file the core or a tool built for one download into the module's folder,
      * under a name the module makes, and gives that name as the id of a
      * reference. Moved at once: PrestaShop 8 empties its own export folder at
      * the next export, which would take the file away from under a reference.
      *
-     * @param string $source the file the core wrote
+     * @param string $source the file the core or a tool wrote
+     * @param string $extension the kind of file, from a closed list, so the
+     *                          kept name is always one the module made
      *
      * @return string the id, empty when the file could not be kept
      */
-    public static function keepExport(string $source): string
+    public static function keepExport(string $source, string $extension = 'zip'): string
     {
         $directory = SomcpUpload::closedFolder(self::EXPORTS);
-        if ($directory === '' || !is_file($source)) {
+        if ($directory === '' || !is_file($source) || !in_array($extension, self::EXPORT_EXTENSIONS, true)) {
             return '';
         }
         self::purgeExports($directory);
 
         $id = date('YmdHis') . '-' . bin2hex(random_bytes(8));
-        $target = $directory . $id . '.zip';
+        $target = $directory . $id . '.' . $extension;
         // rename() fails across two devices, where the cache folder may be.
         if (!@rename($source, $target)) {
             if (!@copy($source, $target)) {
@@ -883,7 +907,7 @@ class SomcpDownload
         $entries = @scandir($directory);
         foreach (is_array($entries) ? $entries : [] as $entry) {
             $path = $directory . $entry;
-            if (preg_match('/^[0-9]{14}-[0-9a-f]{16}\.zip$/', $entry) === 1 && is_file($path) && (int) @filemtime($path) < time() - self::TTL) {
+            if (preg_match('/^[0-9]{14}-[0-9a-f]{16}\.(zip|csv)$/', $entry) === 1 && is_file($path) && (int) @filemtime($path) < time() - self::TTL) {
                 @unlink($path);
             }
         }
@@ -932,6 +956,15 @@ class SomcpDownload
         if ($kind === 'credit_slip') {
             $object = new OrderSlip($id);
             if (!Validate::isLoadedObject($object)) {
+                return 'gone';
+            }
+            $idOrder = (int) $object->id_order;
+        } elseif ($kind === 'return_form') {
+            $object = new OrderReturn($id);
+            // The page of a return offers its Returns form only while it waits
+            // for the package: before, the return is not accepted; after, the
+            // parcel has arrived and the form has nothing left to do.
+            if (!Validate::isLoadedObject($object) || (int) $object->state !== self::RETURN_WAITING_FOR_PACKAGE) {
                 return 'gone';
             }
             $idOrder = (int) $object->id_order;

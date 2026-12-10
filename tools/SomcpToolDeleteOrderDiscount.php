@@ -142,8 +142,7 @@ class SomcpToolDeleteOrderDiscount
         if ($idOrderCartRule > 0) {
             $orderCartRule = new OrderCartRule($idOrderCartRule);
             if (!Validate::isLoadedObject($orderCartRule) || (int) $orderCartRule->id_order !== (int) $order->id) {
-                $problems[] = 'id_order_cart_rule: no discount of this order has the identifier ' . $idOrderCartRule
-                    . ' - find it with somcp_get_order.';
+                $problems[] = SomcpTool::notFoundOf('id_order_cart_rule', 'discount', 'this order', $idOrderCartRule, 'somcp_get_order');
                 $orderCartRule = null;
             }
         }
@@ -201,7 +200,8 @@ class SomcpToolDeleteOrderDiscount
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::refused('deleted', [
@@ -214,7 +214,8 @@ class SomcpToolDeleteOrderDiscount
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json(self::answer(

@@ -2,7 +2,8 @@ name: Dependencies
 
 # Every three days, and on demand: is a newer version out of something the
 # module ships or follows - Neuron AI, the other pinned libraries, the ALTCHA
-# widget, the MCP specification, the official PHP SDK, PrestaShop itself - and does anything the
+# widget, the MCP specification, the official PHP SDK, PrestaShop itself, the
+# modules shipped with PrestaShop that the tools work on - and does anything the
 # module ships have a known vulnerability? Each opens an issue - one per
 # version, never a duplicate - with what to read before moving. Nothing is
 # upgraded here: a version moves in a commit, checked by the CI.
@@ -197,3 +198,49 @@ jobs:
             gh issue create --title "$TITLE" --label dependencies --body "PrestaShop **$V** is published and missing from the matrix of \`.github/workflows/integration.yml\`. Add it with each PHP version it supports, and to \`ps_versions_compliancy\` if it is past the current maximum." \
               || gh issue create --title "$TITLE" --body "PrestaShop $V is out and not in the Integration matrix."
           done
+
+      # Some tools work on a module shipped with PrestaShop - the slider, the
+      # main menu, the reassurance blocks - which a merchant updates without
+      # changing PrestaShop. SomcpNativeModules names each one with the
+      # version the tools were run against: a release above it is a module no
+      # test here has seen. The list is read from the class, so a module
+      # added there is watched from the next run.
+      - name: Modules of PrestaShop the tools work on
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          php .github/scripts/check-native-modules.php . --list \
+            | php -r 'foreach (json_decode(stream_get_contents(STDIN), true) as $name => $m) { echo $name, " ", $m["tested"], " ", $m["source"], "\n"; }' > /tmp/native.txt
+          UNREAD=""
+          while read -r NAME TESTED SOURCE; do
+            # The highest x.y.z tag: a module is published by its tag, with
+            # or without a release beside it.
+            LATEST=$(gh api "repos/$SOURCE/tags?per_page=100" --jq '.[].name' 2>/dev/null \
+              | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sed 's/^v//' | sort -V | tail -1)
+            if ! echo "$LATEST" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+              # A repository renamed or without a release must not pass for
+              # "nothing new": the module would go unwatched for good.
+              UNREAD="$UNREAD $NAME"
+              echo "| $NAME | tested $TESTED, latest could not be read from $SOURCE |" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            echo "| $NAME | tested $TESTED, latest $LATEST |" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$(printf '%s\n%s\n' "$TESTED" "$LATEST" | sort -V | tail -1)" = "$TESTED" ]; then
+              continue
+            fi
+            TITLE="$NAME $LATEST is out (tools tested up to $TESTED)"
+            gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . && continue
+            gh issue create --title "$TITLE" --label dependencies --body "Version **$LATEST** of \`$NAME\`, a module shipped with PrestaShop, is published. The tools that work on it were run against **$TESTED** (\`SomcpNativeModules\`), and a merchant gets the new one from the back office without changing PrestaShop.
+
+          1. Read what changed, above all in its tables, its classes and its settings: https://github.com/$SOURCE/releases and https://github.com/$SOURCE/compare/v$TESTED...v$LATEST
+          2. Run **Integration** from the Actions tab: its pair marked **newest modules of PrestaShop** puts the newest release of each module on a shop and calls every tool on it.
+          3. Green: raise \`tested\` for \`$NAME\` in \`classes/SomcpNativeModules.php\`, then \`php .github/scripts/check-native-modules.php . --write\`.
+          4. Red: the job names the tool and what the module no longer holds. Make the tools work on both versions, add what they now read to the tables and files of the list, then raise \`tested\`.
+
+          Until then a shop on $LATEST is not left to fail: a tool whose table, column or file is gone refuses with a sentence and changes nothing." \
+              || gh issue create --title "$TITLE" --body "$NAME $LATEST is published; the tools were tested up to $TESTED. See https://github.com/$SOURCE/releases"
+          done < /tmp/native.txt
+          if [ -n "$UNREAD" ]; then
+            echo "::error::the latest release could not be read for:$UNREAD"; exit 1
+          fi

@@ -43,8 +43,9 @@ declare(strict_types=1);
  *
  * Then the permissions: every tool must be refused to an employee whose
  * profile holds no right, to an account that does not exist and to a token
- * without its scope, and only somcp_ping and the two file tools, which check
- * the rights of what they reach, may ask for no right of their own.
+ * without its scope, and only somcp_ping, the two file tools and the two
+ * tools of the history, which check the rights of what they reach, may ask
+ * for no right of their own.
  *
  * Usage: php dev/shop-tests/run.php <prestashop root>
  * Exit code 0 when every call behaved, 1 otherwise.
@@ -167,7 +168,7 @@ foreach (array_keys($shipped) as $name) {
         try {
             // The same context the endpoint hands a tool, for a superadmin
             // whose token carries exactly the scopes this tool needs.
-            $result = $tool->call($arguments, [
+            $result = SomcpToolRegistry::run($tool, $arguments, [
                 'id_shop' => (int) $context->shop->id,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -221,6 +222,29 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
+// openWorldHint as the registry announces it: true on the tools that fetch a
+// file from an address, false on those that stay inside the shop.
+$openWorld = [
+    'somcp_create_attribute_value' => true, 'somcp_create_carrier' => true, 'somcp_create_category' => true,
+    'somcp_create_language' => true, 'somcp_create_manufacturer' => true, 'somcp_create_order_status' => true,
+    'somcp_create_product' => true, 'somcp_create_reassurance_block' => true, 'somcp_create_slide' => true,
+    'somcp_create_store' => true, 'somcp_create_supplier' => true, 'somcp_create_title' => true,
+    'somcp_update_banner' => true, 'somcp_update_carrier' => true, 'somcp_update_category' => true,
+    'somcp_update_language' => true, 'somcp_update_logos' => true, 'somcp_update_manufacturer' => true,
+    'somcp_update_order_status' => true, 'somcp_update_product' => true, 'somcp_update_reassurance_block' => true,
+    'somcp_update_slide' => true, 'somcp_update_supplier' => true, 'somcp_upload_file' => true,
+    'somcp_update_attribute_value' => true, 'somcp_update_store' => true, 'somcp_update_title' => true,
+    'somcp_get_product' => false, 'somcp_upload_module' => false,
+];
+foreach ($openWorld as $name => $open) {
+    $listed = $registry->get($name);
+    $hint = $listed === null ? null : ($listed->describe()['annotations']['openWorldHint'] ?? null);
+    if ($hint !== $open) {
+        $failures[] = 'openWorldHint: ' . $name . ' should be announced with ' . json_encode($open) . ', got ' . json_encode($hint);
+    }
+}
+printf("  %-6s %s\n", 'ok', 'openWorldHint of the tools that take a file by url');
+
 // A stock change made where an assistant connected over MCP makes it. The
 // endpoint is a front controller with no kernel, and the core then skipped
 // the movement without a word: this script boots one, which hid it. The
@@ -236,7 +260,7 @@ if ($stockTool !== null) {
         $kernel = null;
         PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
         try {
-            $result = $stockTool->call($arguments, [
+            $result = SomcpToolRegistry::run($stockTool, $arguments, [
                 'id_shop' => (int) $context->shop->id, 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id, 'id_client' => 0,
                 'scopes' => implode(' ', $stockTool->getRequiredScopes()),
@@ -362,7 +386,7 @@ if ($upload !== null) {
         $failures[] = 'somcp_upload_module (an archive installed): the archive was not deposited - ' . $entered;
     } else {
         try {
-            $result = $upload->call([SomcpUpload::ARG_REF => $reference], [
+            $result = SomcpToolRegistry::run($upload, [SomcpUpload::ARG_REF => $reference], [
                 'id_shop' => (int) $context->shop->id,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -452,7 +476,7 @@ if ($upgradeTool !== null) {
         } elseif ($entered !== '') {
             $failures[] = 'somcp_upgrade_module (a module without config.xml): the archive was not deposited - ' . $entered;
         } else {
-            $result = $upgradeTool->call([SomcpUpload::ARG_REF => $reference], [
+            $result = SomcpToolRegistry::run($upgradeTool, [SomcpUpload::ARG_REF => $reference], [
                 'id_shop' => (int) $context->shop->id,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -511,12 +535,16 @@ $attrFiles = [
         . "        \$this->displayName = 'Somcp test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n}\n",
     'classes/SomcptestattrBase.php' => "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\nabstract class SomcptestattrBase extends Module\n{\n"
         . "    public function isMcpCompliant()\n    {\n        return true;\n    }\n}\n",
-    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.')]\n"
+    'src/BaseTools.php' => $attrTool('BaseTools', "    #[PsMcpTool(name: 'inherited_tool', description: 'Declared on an abstract class.', meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
         . "    public function inherited(): string\n    {\n        return 'inherited ' . static::class;\n    }\n"),
-    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.')]\n"
+    'src/ParentTools.php' => $attrTool('ParentTools', "    #[PsMcpTool(name: 'parent_tool', description: 'Declared on a class another one extends.', meta: ['somcp/permission' => ['edit', 'AdminOrders']])]\n"
         . "    public function fromParent(): string\n    {\n        return 'parent ' . static::class;\n    }\n", 'BaseTools'),
-    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.')]\n"
+    'src/ChildTools.php' => $attrTool('ChildTools', "    #[PsMcpTool(name: 'static_tool', description: 'A static method.', meta: ['somcp/permission' => ['edit', 'AdminOrders'], 'mcp/permission' => ['view', 'AdminCustomers']])]\n"
         . "    public static function counted(int \$times = 2): string\n    {\n        return 'static ' . \$times;\n    }\n", 'ParentTools'),
+    'src/HintTools.php' => $attrTool('HintTools', "    #[PsMcpTool(name: 'open_tool', description: 'Reaches a service outside the shop.', annotations: new \\PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations(readOnlyHint: true, openWorldHint: true), meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
+        . "    public function open(): string\n    {\n        return 'open';\n    }\n\n"
+        . "    #[PsMcpTool(name: 'closed_tool', description: 'Stays inside the shop.', annotations: new \\PrestaShop\\Module\\PsMcpServer\\Server\\Attributes\\PsMcpToolAnnotations(readOnlyHint: true, openWorldHint: false), meta: ['mcp/permission' => ['view', 'AdminOrders']])]\n"
+        . "    public function closed(): string\n    {\n        return 'closed';\n    }\n"),
     'src/index.php' => $attrTool('IndexTools', "    #[PsMcpTool(name: 'index_tool', description: 'In index.php, which neither server reads.')]\n"
         . "    public function index(): string\n    {\n        return 'index';\n    }\n"),
 ];
@@ -560,7 +588,9 @@ try {
         $names = array_keys($declared);
         sort($names);
         $expected = [
+            'closed_tool' => [[], 'closed'],
             'inherited_tool' => [[], 'inherited SomcpTestAttr\\ChildTools'],
+            'open_tool' => [[], 'open'],
             'parent_tool' => [[], 'parent SomcpTestAttr\\ParentTools'],
             'static_tool' => [['times' => 3], 'static 3'],
         ];
@@ -573,7 +603,30 @@ try {
                     $failures[] = 'attributes: ' . $tool . ' answered ' . json_encode($result) . ', expected "' . $answer . '"';
                 }
             }
-            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out)');
+            // The right a tool names in its meta: under mcp/, under the
+            // somcp/ of 2.1.1 that a module already written still uses, and
+            // mcp/ when both are there. A right no longer read would not
+            // fail anywhere: the tool would only ask for less.
+            $rights = [
+                'inherited_tool' => ['view', 'AdminOrders'],
+                'parent_tool' => ['edit', 'AdminOrders'],
+                'static_tool' => ['view', 'AdminCustomers'],
+            ];
+            foreach ($rights as $tool => $right) {
+                if (($declared[$tool]['permission'] ?? null) !== $right) {
+                    $failures[] = 'attributes: ' . $tool . ' names the right ' . json_encode($right) . ' in its meta, read as ' . json_encode($declared[$tool]['permission'] ?? null);
+                }
+            }
+            // openWorldHint as the module wrote it: true is kept, false and
+            // silence leave the tool announced as working inside the shop.
+            foreach (['open_tool' => true, 'closed_tool' => false, 'inherited_tool' => false] as $tool => $open) {
+                $contracted = SomcpContract::tool($declared[$tool], $attrName);
+                $hint = $contracted === null ? null : ($contracted->describe()['annotations']['openWorldHint'] ?? null);
+                if ($hint !== $open) {
+                    $failures[] = 'attributes: ' . $tool . ' should be announced with openWorldHint ' . json_encode($open) . ', got ' . json_encode($hint);
+                }
+            }
+            printf("  %-6s %s\n", 'ok', 'attributes (read once searched for, an inherited isMcpCompliant(), inherited and static methods, index.php left out, the right of a meta under mcp/ and under somcp/, openWorldHint)');
         }
     }
 } catch (Throwable $e) {
@@ -611,7 +664,11 @@ $hookModule = static function (string $name, string $max): string {
         . "        return ['tools' => [[\n            'name' => 'ping',\n            'title' => 'Ping',\n"
         . "            'description' => 'Answers pong. A tool of the shop tests.',\n"
         . "            'input' => ['type' => 'object', 'properties' => ['word' => ['type' => 'string', 'description' => 'Any word.']], 'additionalProperties' => false],\n"
-        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
+        . "            'annotations' => ['readOnlyHint' => true],\n            'handler' => [\$this, 'ping'],\n        ], [\n"
+        . "            'name' => 'reach',\n            'description' => 'Reaches a service outside the shop. A tool of the shop tests.',\n"
+        . "            'annotations' => ['readOnlyHint' => true, 'openWorldHint' => true],\n            'handler' => [\$this, 'ping'],\n        ], [\n"
+        . "            'name' => 'closed',\n            'description' => 'Stays inside the shop. A tool of the shop tests.',\n"
+        . "            'annotations' => ['readOnlyHint' => true, 'openWorldHint' => false],\n            'handler' => [\$this, 'ping'],\n        ]]];\n    }\n\n"
         . "    public function ping(array \$args, array \$context): array\n    {\n        return ['text' => 'pong'];\n    }\n}\n";
 };
 $foundBefore = Configuration::getGlobalValue(SomcpModuleSearch::FOUND);
@@ -646,6 +703,17 @@ try {
         $failures[] = 'hook search: the tool of a module found by the search is not listed, or the module still waits';
     } else {
         printf("  %-6s %s\n", 'ok', 'hook search (a hook module waits for Find compatible modules, then is listed)');
+
+        // openWorldHint from the hook's annotations: true is kept, false and
+        // silence leave the tool announced as working inside the shop.
+        $hintRegistry = $freshRegistry();
+        foreach (['reach' => true, 'closed' => false, 'ping' => false] as $tool => $open) {
+            $listed = $hintRegistry->get(SomcpToolRegistry::qualify($tool, $hookName));
+            $hint = $listed === null ? null : ($listed->describe()['annotations']['openWorldHint'] ?? null);
+            if ($hint !== $open) {
+                $failures[] = 'hook search: ' . $tool . ' should be announced with openWorldHint ' . json_encode($open) . ', got ' . json_encode($hint);
+            }
+        }
 
         // The same module, as if made for another version of PrestaShop: it
         // installs as it is, then says it only runs up to 1.7. Built for the
@@ -751,7 +819,7 @@ if ($updateProduct !== null && $idLangEn > 0) {
     $tagsBefore = Tag::getProductTags($idIndexed);
     Configuration::updateValue('PS_SEARCH_INDEXATION', 1);
     try {
-        $result = $updateProduct->call([
+        $result = SomcpToolRegistry::run($updateProduct, [
             'id_product' => $idIndexed,
             'languages' => ['en'],
             'seo' => ['tags' => ['en' => 'somcpreindexed']],
@@ -800,7 +868,7 @@ $createStatus = $registry->get('somcp_create_order_status');
 $deleteStatus = $registry->get('somcp_delete_order_status');
 if ($createStatus !== null && $deleteStatus !== null) {
     $statusCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -900,7 +968,7 @@ $listTitles = $registry->get('somcp_list_titles');
 if ($createTitle !== null && $listTitles !== null) {
     $calls += 2;
     $titleCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1037,7 +1105,7 @@ $listGroups = $registry->get('somcp_list_customer_groups');
 if ($listGroups !== null) {
     $calls += 3;
     $listCall = static function (array $arguments) use ($listGroups, $context, $employee): array {
-        $result = $listGroups->call($arguments, [
+        $result = SomcpToolRegistry::run($listGroups, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1111,7 +1179,7 @@ $searchCustomers = $registry->get('somcp_search_customers');
 if ($searchCustomers !== null) {
     $calls += 2;
     $searchCall = static function (array $arguments) use ($searchCustomers, $context, $employee): array {
-        $result = $searchCustomers->call($arguments, [
+        $result = SomcpToolRegistry::run($searchCustomers, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1187,7 +1255,7 @@ $updateGroup = $registry->get('somcp_update_customer_group');
 if ($getGroup !== null && $updateGroup !== null) {
     $calls += 11;
     $groupCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1305,7 +1373,7 @@ $listRoles = $registry->get('somcp_list_customer_groups');
 if ($updateDefaults !== null && $listRoles !== null) {
     $calls += 2;
     $rolesCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1374,7 +1442,7 @@ if ($createGroup !== null && $readGroup !== null) {
     $calls += 4;
     $deleteGroup = $registry->get('somcp_delete_customer_group');
     $newGroupCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1479,7 +1547,7 @@ $exportTranslations = $registry->get('somcp_export_translations');
 if ($exportTranslations !== null) {
     $calls += 2;
     $exportCall = static function (array $arguments) use ($exportTranslations, $context, $employee): array {
-        $result = $exportTranslations->call($arguments, [
+        $result = SomcpToolRegistry::run($exportTranslations, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1549,7 +1617,7 @@ $updateMetaPage = $registry->get('somcp_update_meta_page');
 if ($listMetaPages !== null && $updateMetaPage !== null) {
     $calls += 5;
     $metaCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1632,7 +1700,7 @@ $updateTranslation = $registry->get('somcp_update_translation');
 $listTranslations = $registry->get('somcp_list_translations');
 if ($updateTranslation !== null && $listTranslations !== null) {
     $translationCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1704,7 +1772,7 @@ $listStores = $registry->get('somcp_list_stores');
 if ($listStores !== null) {
     ++$calls;
     try {
-        $result = $listStores->call([], [
+        $result = SomcpToolRegistry::run($listStores, [], [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1758,7 +1826,7 @@ $updateContactDetails = $registry->get('somcp_update_contact_details');
 $getContactDetails = $registry->get('somcp_get_contact_details');
 if ($updateContactDetails !== null && $getContactDetails !== null) {
     $contactCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -1839,7 +1907,7 @@ $createStore = $registry->get('somcp_create_store');
 $listStoresAgain = $registry->get('somcp_list_stores');
 if ($createStore !== null && $listStoresAgain !== null) {
     $storeCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -2006,6 +2074,76 @@ if ($createStore !== null && $listStoresAgain !== null) {
     }
 }
 
+// A line sent to PrestaShop's logs names what it is about (#450, #451): with
+// Also write in PrestaShop's logs on, the note of order 1, then the private
+// note of customer 1, changed and put back each leave a line whose Object
+// type and Object ID columns are that class and 1, so the merchant finds the
+// lines of one order or one customer on the Logs page. The notes and the
+// switch are put back as they were read.
+$shopLogCases = [
+    ['somcp_set_order_note', 'Order', 'id_order', 'note', 'order_note_changed'],
+    ['somcp_update_customer', 'Customer', 'id_customer', 'private_note', 'customer_updated'],
+];
+$shopLogWas = SomcpConfig::get(SomcpConfig::LOG_SHOP);
+$shopLogOwn = Configuration::hasKey(SomcpConfig::LOG_SHOP, null, null, $idShopNow);
+try {
+    SomcpConfig::set(SomcpConfig::LOG_SHOP, '1');
+    foreach ($shopLogCases as [$toolName, $class, $idField, $noteField, $event]) {
+        $noteTool = $registry->get($toolName);
+        $object = new $class(1);
+        if ($noteTool === null || !Validate::isLoadedObject($object)) {
+            continue;
+        }
+        $noteCall = static function (array $arguments) use ($noteTool, $context, $employee): array {
+            return SomcpToolRegistry::run($noteTool, $arguments, [
+                'id_shop' => (int) $context->shop->id,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $noteTool->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ]);
+        };
+        $label = $toolName . ' (a line of PrestaShop\'s logs)';
+        $noteWas = (string) $object->note;
+        $calls += 1;
+        try {
+            $lastLog = (int) Db::getInstance()->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'log`');
+            $result = $noteCall([$idField => 1, $noteField => 'Somcp shop log ' . bin2hex(random_bytes(4))]);
+            $line = Db::getInstance()->getRow(
+                'SELECT `object_type`, `object_id` FROM `' . _DB_PREFIX_ . 'log`
+                 WHERE `id_log` > ' . $lastLog . " AND `message` = 'O\\'So MCP Server: " . pSQL($event) . " (success)'
+                 ORDER BY `id_log` DESC"
+            );
+            if (!empty($result['isError'])) {
+                $failures[] = $label . ': the note was not changed - ' . excerpt($result);
+            } elseif (!is_array($line) || $line['object_type'] !== $class || (int) $line['object_id'] !== 1) {
+                $failures[] = $label . ': expected ' . $class . ' 1 in the Object type and Object ID columns, read '
+                    . (is_array($line) ? $line['object_type'] . ' ' . $line['object_id'] : 'no line');
+            } else {
+                printf("  %-6s %s\n", 'ok', $label . ' names ' . $class . ' 1');
+            }
+        } catch (Throwable $e) {
+            $failures[] = $label . ': ' . get_class($e) . ' - ' . $e->getMessage();
+        } finally {
+            try {
+                $noteCall([$idField => 1, $noteField => $noteWas]);
+            } catch (Throwable $e) {
+                $failures[] = $toolName . ' (the note put back): ' . get_class($e) . ' - ' . $e->getMessage();
+            }
+        }
+    }
+} finally {
+    if (Shop::isFeatureActive() && !$shopLogOwn) {
+        Configuration::deleteFromContext(SomcpConfig::LOG_SHOP);
+    } else {
+        SomcpConfig::set(SomcpConfig::LOG_SHOP, $shopLogWas);
+    }
+}
+
 // A logged e-mail deleted twice (#424): the recipients of the demo lines are
 // real addresses and the test e-mail is not logged, so the line is written
 // here through the Mail object, as Mail::send() writes it. Deleting it must
@@ -2014,7 +2152,7 @@ if ($createStore !== null && $listStoresAgain !== null) {
 $deleteEmailLog = $registry->get('somcp_delete_email_log');
 if ($deleteEmailLog !== null) {
     $logCall = static function (array $arguments) use ($deleteEmailLog, $context, $employee): array {
-        return $deleteEmailLog->call($arguments, [
+        return SomcpToolRegistry::run($deleteEmailLog, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -2080,7 +2218,7 @@ $updateTaxRule = $registry->get('somcp_update_tax_rule');
 $deleteTaxRule = $registry->get('somcp_delete_tax_rule');
 if ($createTaxRule !== null && $updateTaxRule !== null && $deleteTaxRule !== null) {
     $taxRuleCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -2452,7 +2590,7 @@ if ($createTaxRule !== null && $updateTaxRule !== null && $deleteTaxRule !== nul
 $createTax = $registry->get('somcp_create_tax');
 if ($createTax !== null) {
     $taxCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -2653,7 +2791,7 @@ if ($createTax !== null) {
 $createZone = $registry->get('somcp_create_zone');
 if ($createZone !== null) {
     $zoneCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -2828,7 +2966,7 @@ if ($createState !== null) {
     $calls += 1;
     $idState = 0;
     try {
-        $result = $createState->call(
+        $result = SomcpToolRegistry::run($createState, 
             ['country' => 'IT', 'name' => 'somcp state', 'iso_code' => 'zz', 'id_zone' => 1],
             [
                 'id_shop' => (int) $context->shop->id,
@@ -2902,7 +3040,7 @@ if ($updateState !== null) {
             'a change' => ['"changed": true', '"field": "name"', '"old": "somcp state"', '"new": "somcp state 2"', '"field": "active"'],
             'the same change again' => ['"changed": false', 'The state already holds every value given.'],
         ] as $label => $needles) {
-            $result = $updateState->call($change, $stateContext);
+            $result = SomcpToolRegistry::run($updateState, $change, $stateContext);
             $text = '';
             foreach ($result['content'] ?? [] as $block) {
                 $text .= (string) ($block['text'] ?? '') . "\n";
@@ -2940,7 +3078,7 @@ $getCurrency = $registry->get('somcp_get_currency');
 if ($listCurrencies !== null && $getCurrency !== null) {
     ++$calls;
     $currencyCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -3435,7 +3573,7 @@ if ($updateCountry !== null && $getCountry !== null && $idFrance > 0) {
 
         return is_array($answer) && empty($result['isError']) ? $answer : [];
     };
-    $read = $countryAnswer($getCountry->call(['id_country' => $idFrance], $countryContext($getCountry)));
+    $read = $countryAnswer(SomcpToolRegistry::run($getCountry, ['id_country' => $idFrance], $countryContext($getCountry)));
     $lines = is_array($read['address_format'] ?? null) ? $read['address_format'] : [];
     try {
         if ($lines === []) {
@@ -3446,7 +3584,7 @@ if ($updateCountry !== null && $getCountry !== null && $idFrance > 0) {
                 'the stored lines given back' => [$lines, true],
                 'the same call again' => [$lines, false],
             ] as $label => [$format, $expected]) {
-                $result = $updateCountry->call(['id_country' => $idFrance, 'address_format' => $format], $countryContext($updateCountry));
+                $result = SomcpToolRegistry::run($updateCountry, ['id_country' => $idFrance, 'address_format' => $format], $countryContext($updateCountry));
                 $answer = $countryAnswer($result);
                 $stored = $answer['country']['address_format'] ?? null;
                 if (($answer['changed'] ?? null) !== $expected || $stored !== $format) {
@@ -3529,7 +3667,7 @@ if ($deleteState !== null) {
         }
         $calls += count($usedChecks);
         foreach ($usedChecks as $label => [$tool, $arguments, $needles]) {
-            $result = $tool->call($arguments, ['scopes' => implode(' ', $tool->getRequiredScopes())] + $stateContext);
+            $result = SomcpToolRegistry::run($tool, $arguments, ['scopes' => implode(' ', $tool->getRequiredScopes())] + $stateContext);
             $text = '';
             foreach ($result['content'] ?? [] as $block) {
                 $text .= (string) ($block['text'] ?? '') . "\n";
@@ -3550,7 +3688,7 @@ if ($deleteState !== null) {
             'a state no address uses' => [false, ['"deleted": true', '"iso_code": "ZZ"']],
             'the same state again' => [true, ['Nothing was deleted.', 'no state of this shop has the identifier']],
         ] as $label => [$error, $needles]) {
-            $result = $deleteState->call(['id_state' => $idState], $stateContext);
+            $result = SomcpToolRegistry::run($deleteState, ['id_state' => $idState], $stateContext);
             $text = '';
             foreach ($result['content'] ?? [] as $block) {
                 $text .= (string) ($block['text'] ?? '') . "\n";
@@ -3607,7 +3745,7 @@ if ($updateCountry !== null && $idAfghanistan > 0) {
             'the same call again' => [$change, ['"changed": false', 'The country already holds every value given.']],
             'put back' => [['id_country' => $idAfghanistan, 'active' => $wasActive, 'display_tax_label' => $wasLabel], ['"changed": true']],
         ] as $label => [$arguments, $needles]) {
-            $result = $updateCountry->call($arguments, $countryContext);
+            $result = SomcpToolRegistry::run($updateCountry, $arguments, $countryContext);
             $text = '';
             foreach ($result['content'] ?? [] as $block) {
                 $text .= (string) ($block['text'] ?? '') . "\n";
@@ -3690,7 +3828,7 @@ if ($listRules !== null) {
             'priority_desc' => [['sort' => 'priority_desc'], 2, $listed['B']],
             'expiration_date_asc' => [['sort' => 'expiration_date_asc'], 2, $listed['A']],
         ] as $label => [$filters, $count, $idFirst]) {
-            $result = $listRules->call(['name' => 'Somcp list filter'] + $filters, $listContext);
+            $result = SomcpToolRegistry::run($listRules, ['name' => 'Somcp list filter'] + $filters, $listContext);
             $text = '';
             foreach ($result['content'] ?? [] as $block) {
                 $text .= (string) ($block['text'] ?? '');
@@ -3750,7 +3888,7 @@ if ($deleteRule !== null && $createForDelete !== null && $getForDelete !== null)
     $featureBefore = (string) Configuration::getGlobalValue('PS_CART_RULE_FEATURE_ACTIVE');
     $idDeleted = 0;
     try {
-        $created = $createForDelete->call([
+        $created = SomcpToolRegistry::run($createForDelete, [
             'languages' => ['en'],
             'name' => ['en' => 'Somcp deleted'],
             'code' => 'SOMCPDELETE',
@@ -3758,9 +3896,9 @@ if ($deleteRule !== null && $createForDelete !== null && $getForDelete !== null)
         ], $deleteContext);
         $idDeleted = (int) (json_decode(trim($deleteText($created)), true)['id_cart_rule'] ?? 0);
         $featureOn = (bool) Configuration::getGlobalValue('PS_CART_RULE_FEATURE_ACTIVE');
-        $deleted = $idDeleted > 0 ? $deleteRule->call(['id_cart_rule' => $idDeleted], $deleteContext) : $created;
+        $deleted = $idDeleted > 0 ? SomcpToolRegistry::run($deleteRule, ['id_cart_rule' => $idDeleted], $deleteContext) : $created;
         $text = $deleteText($deleted);
-        $read = $idDeleted > 0 ? $getForDelete->call(['id_cart_rule' => $idDeleted], $deleteContext) : [];
+        $read = $idDeleted > 0 ? SomcpToolRegistry::run($getForDelete, ['id_cart_rule' => $idDeleted], $deleteContext) : [];
         // The core sets the key again from the active rules left, so it is
         // compared with what they say rather than with its value before: a
         // creation turns it on even for a rule created off.
@@ -3823,7 +3961,7 @@ if ($createMeta !== null && $listMetaPages !== null) {
     $idMetaAdded = 0;
     $addPage = '';
     try {
-        $before = json_decode(trim($addText($listMetaPages->call([], $addContext))), true);
+        $before = json_decode(trim($addText(SomcpToolRegistry::run($listMetaPages, [], $addContext))), true);
         foreach (is_array($before['addable_pages'] ?? null) ? $before['addable_pages'] : [] as $candidate) {
             $value = (string) ($candidate['page'] ?? '');
             if (strpos($value, 'module-') === 0 && strpos($value, 'module-somcp-') !== 0) {
@@ -3838,7 +3976,7 @@ if ($createMeta !== null && $listMetaPages !== null) {
             foreach (Language::getLanguages(true, (int) $context->shop->id) as $language) {
                 $isos[] = Tools::strtolower((string) $language['iso_code']);
             }
-            $bad = $createMeta->call(['page' => $addPage, 'link_rewrite' => array_fill_keys($isos, 'a b')], $addContext);
+            $bad = SomcpToolRegistry::run($createMeta, ['page' => $addPage, 'link_rewrite' => array_fill_keys($isos, 'a b')], $addContext);
             $badText = $addText($bad);
             if (empty($bad['isError']) || strpos($badText, '"Only letters and hyphens are allowed."') === false
                 || (int) Db::getInstance()->getValue('SELECT `id_meta` FROM `' . _DB_PREFIX_ . 'meta` WHERE `page` = \'' . pSQL($addPage) . '\'') > 0) {
@@ -3846,10 +3984,10 @@ if ($createMeta !== null && $listMetaPages !== null) {
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_create_meta_page (a Rewritten URL with a space, refused, nothing created)');
             }
-            $created = $createMeta->call(['page' => $addPage, 'link_rewrite' => array_fill_keys($isos, 'somcp-test-page')], $addContext);
+            $created = SomcpToolRegistry::run($createMeta, ['page' => $addPage, 'link_rewrite' => array_fill_keys($isos, 'somcp-test-page')], $addContext);
             $answer = json_decode(trim($addText($created)), true);
             $idMetaAdded = (int) ($answer['id_meta'] ?? 0);
-            $after = json_decode(trim($addText($listMetaPages->call([], $addContext))), true);
+            $after = json_decode(trim($addText(SomcpToolRegistry::run($listMetaPages, [], $addContext))), true);
             $listedIds = array_map('intval', array_column(is_array($after['pages'] ?? null) ? $after['pages'] : [], 'id_meta'));
             $offered = array_column(is_array($after['addable_pages'] ?? null) ? $after['addable_pages'] : [], 'page');
             if (!empty($created['isError']) || ($answer['created'] ?? null) !== true || $idMetaAdded <= 0
@@ -3929,9 +4067,9 @@ if ($deleteMeta !== null && $listMeta !== null) {
             }
             $made->add();
             $idMetaMade = (int) $made->id;
-            $deleted = $idMetaMade > 0 ? $deleteMeta->call(['id_meta' => $idMetaMade], $metaContext) : [];
+            $deleted = $idMetaMade > 0 ? SomcpToolRegistry::run($deleteMeta, ['id_meta' => $idMetaMade], $metaContext) : [];
             $text = $metaText($deleted);
-            $listed = $metaText($listMeta->call([], $metaContext));
+            $listed = $metaText(SomcpToolRegistry::run($listMeta, [], $metaContext));
             $answer = json_decode(trim($text), true);
             $listedPages = json_decode(trim($listed), true)['pages'] ?? null;
             $isos = array_keys(is_array($answer['texts'] ?? null) ? $answer['texts'] : []);
@@ -3992,10 +4130,10 @@ if ($createEngine !== null && $updateEngine !== null && $deleteEngine !== null &
     };
     $idEngineAdded = 0;
     try {
-        $created = $createEngine->call(['server' => 'somcp-test-engine', 'get_variable' => 'q'], $engineContext);
+        $created = SomcpToolRegistry::run($createEngine, ['server' => 'somcp-test-engine', 'get_variable' => 'q'], $engineContext);
         $answer = json_decode(trim($engineText($created)), true);
         $idEngineAdded = (int) ($answer['id_search_engine'] ?? 0);
-        $listed = json_decode(trim($engineText($listEngines->call(['server' => 'somcp-test-engine'], $engineContext))), true);
+        $listed = json_decode(trim($engineText(SomcpToolRegistry::run($listEngines, ['server' => 'somcp-test-engine'], $engineContext))), true);
         $rows = is_array($listed['search_engines'] ?? null) ? $listed['search_engines'] : [];
         $expected = ['id_search_engine' => $idEngineAdded, 'server' => 'somcp-test-engine', 'get_variable' => 'q'];
         if (!empty($created['isError']) || ($answer['created'] ?? null) !== true || $idEngineAdded <= 0
@@ -4006,7 +4144,7 @@ if ($createEngine !== null && $updateEngine !== null && $deleteEngine !== null &
             printf("  %-6s %s\n", 'ok', 'somcp_create_search_engine (a search engine added, then listed as answered)');
         }
         if ($idEngineAdded > 0) {
-            $changed = $updateEngine->call(['id_search_engine' => $idEngineAdded, 'get_variable' => 'query'], $engineContext);
+            $changed = SomcpToolRegistry::run($updateEngine, ['id_search_engine' => $idEngineAdded, 'get_variable' => 'query'], $engineContext);
             $change = json_decode(trim($engineText($changed)), true);
             $after = ['id_search_engine' => $idEngineAdded, 'server' => 'somcp-test-engine', 'get_variable' => 'query'];
             if (!empty($changed['isError']) || ($change['changed'] ?? null) !== true
@@ -4016,16 +4154,16 @@ if ($createEngine !== null && $updateEngine !== null && $deleteEngine !== null &
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_search_engine (the GET variable of a row changed)');
             }
-            $same = $updateEngine->call($after, $engineContext);
+            $same = SomcpToolRegistry::run($updateEngine, $after, $engineContext);
             $again = json_decode(trim($engineText($same)), true);
             if (!empty($same['isError']) || ($again['changed'] ?? null) !== false || ($again['search_engine'] ?? null) !== $after) {
                 $failures[] = 'somcp_update_search_engine (the row given back as answered changes nothing): unexpected - ' . excerpt($same);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_search_engine (the row given back as answered changes nothing)');
             }
-            $deleted = $deleteEngine->call(['id_search_engine' => $idEngineAdded], $engineContext);
+            $deleted = SomcpToolRegistry::run($deleteEngine, ['id_search_engine' => $idEngineAdded], $engineContext);
             $removal = json_decode(trim($engineText($deleted)), true);
-            $left = json_decode(trim($engineText($listEngines->call(['server' => 'somcp-test-engine'], $engineContext))), true);
+            $left = json_decode(trim($engineText(SomcpToolRegistry::run($listEngines, ['server' => 'somcp-test-engine'], $engineContext))), true);
             if (!empty($deleted['isError']) || ($removal['deleted'] ?? null) !== true
                 || ($removal['id_search_engine'] ?? null) !== $idEngineAdded || ($removal['search_engine'] ?? null) !== $after
                 || strpos((string) ($removal['warning'] ?? ''), 'Visitors sent by somcp-test-engine are no longer told apart') !== 0
@@ -4034,7 +4172,7 @@ if ($createEngine !== null && $updateEngine !== null && $deleteEngine !== null &
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_delete_search_engine (a row deleted, then no longer listed)');
             }
-            $twice = $deleteEngine->call(['id_search_engine' => $idEngineAdded], $engineContext);
+            $twice = SomcpToolRegistry::run($deleteEngine, ['id_search_engine' => $idEngineAdded], $engineContext);
             if (empty($twice['isError']) || strpos($engineText($twice), 'no search engine of this shop has the identifier ' . $idEngineAdded) === false) {
                 $failures[] = 'somcp_delete_search_engine (a row deleted twice is unknown the second time): unexpected - ' . excerpt($twice);
             } else {
@@ -4084,12 +4222,12 @@ if ($updateSchema !== null && $getSeo !== null) {
 
         return $text;
     };
-    $seoBefore = json_decode(trim($schemaText($getSeo->call([], $schemaContext))), true);
+    $seoBefore = json_decode(trim($schemaText(SomcpToolRegistry::run($getSeo, [], $schemaContext))), true);
     $supplierDefault = (string) ($seoBefore['routes']['supplier']['pattern'] ?? '');
     try {
-        $moved = $updateSchema->call(['routes' => ['supplier' => ['pattern' => 'suppliers/{id}-{rewrite}']]], $schemaContext);
+        $moved = SomcpToolRegistry::run($updateSchema, ['routes' => ['supplier' => ['pattern' => 'suppliers/{id}-{rewrite}']]], $schemaContext);
         $move = json_decode(trim($schemaText($moved)), true);
-        $seoAfter = json_decode(trim($schemaText($getSeo->call([], $schemaContext))), true);
+        $seoAfter = json_decode(trim($schemaText(SomcpToolRegistry::run($getSeo, [], $schemaContext))), true);
         $expected = ['pattern' => 'suppliers/{id}-{rewrite}', 'customized' => true];
         if (!empty($moved['isError']) || ($move['changed'] ?? null) !== true
             || ($move['changes'] ?? null) !== [['route' => 'supplier', 'old' => $supplierDefault, 'new' => 'suppliers/{id}-{rewrite}']]
@@ -4102,7 +4240,7 @@ if ($updateSchema !== null && $getSeo !== null) {
     } catch (Throwable $e) {
         $failures[] = 'somcp_update_url_schema: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
-        $back = $updateSchema->call(['routes' => ['supplier' => ['pattern' => $supplierDefault]]], $schemaContext);
+        $back = SomcpToolRegistry::run($updateSchema, ['routes' => ['supplier' => ['pattern' => $supplierDefault]]], $schemaContext);
         $restored = json_decode(trim($schemaText($back)), true);
         if (!empty($back['isError']) || ($restored['routes']['supplier'] ?? null) !== ['pattern' => $supplierDefault, 'customized' => false]
             || (string) Configuration::get('PS_ROUTE_supplier_rule', null, null, (int) $context->shop->id) !== '') {
@@ -4140,15 +4278,15 @@ if ($updateSeo !== null && $readSeo !== null) {
 
         return $text;
     };
-    $firstRead = json_decode(trim($seoText($readSeo->call([], $seoContext))), true);
+    $firstRead = json_decode(trim($seoText(SomcpToolRegistry::run($readSeo, [], $seoContext))), true);
     $firstRead = is_array($firstRead) ? $firstRead : [];
     $wasShown = ($firstRead['product_attributes_in_title'] ?? null) === true;
     $switched = false;
     try {
-        $toggled = $updateSeo->call(['product_attributes_in_title' => !$wasShown], $seoContext);
+        $toggled = SomcpToolRegistry::run($updateSeo, ['product_attributes_in_title' => !$wasShown], $seoContext);
         $toggle = json_decode(trim($seoText($toggled)), true);
         $switched = ($toggle['changed'] ?? null) === true;
-        $secondRead = json_decode(trim($seoText($readSeo->call([], $seoContext))), true);
+        $secondRead = json_decode(trim($seoText(SomcpToolRegistry::run($readSeo, [], $seoContext))), true);
         if (!empty($toggled['isError']) || !$switched
             || ($toggle['changes'] ?? null) !== [['field' => 'product_attributes_in_title', 'old' => $wasShown, 'new' => !$wasShown]]
             || ($toggle['settings']['product_attributes_in_title'] ?? null) !== !$wasShown
@@ -4162,7 +4300,7 @@ if ($updateSeo !== null && $readSeo !== null) {
         $failures[] = 'somcp_update_seo_settings: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
         if ($firstRead !== []) {
-            $back = $updateSeo->call($firstRead, $seoContext);
+            $back = SomcpToolRegistry::run($updateSeo, $firstRead, $seoContext);
             $restored = json_decode(trim($seoText($back)), true);
             if (!empty($back['isError']) || ($restored['changed'] ?? null) !== $switched
                 || ($restored['settings']['product_attributes_in_title'] ?? null) !== $wasShown) {
@@ -4209,7 +4347,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
         return $text;
     };
     try {
-        $created = $createRule->call([
+        $created = SomcpToolRegistry::run($createRule, [
             'languages' => ['en'],
             'name' => ['en' => 'Somcp group restriction'],
             'code' => 'SOMCPGROUP',
@@ -4231,7 +4369,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
                 'product selection lifted' => [$updateRule, ['id_cart_rule' => $idRule, 'restrictions' => ['product' => null]], ['"changed": true', '"field": "restrictions.product"', '"new": null']],
                 'no product selection left' => [$getRule, ['id_cart_rule' => $idRule], ['"product": null']],
             ] as $label => [$tool, $arguments, $needles]) {
-                $result = $tool->call($arguments, $ruleContext);
+                $result = SomcpToolRegistry::run($tool, $arguments, $ruleContext);
                 $text = $answer($result);
                 $missing = array_values(array_filter($needles, static function (string $needle) use ($text): bool {
                     return strpos($text, $needle) === false;
@@ -4279,7 +4417,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
             // here for the tool to read the rule as stored.
             Cache::clean('objectmodel_CartRule_' . $idRule . '_*');
             // somcp_get_cart_rule answers the rule under cart_rule.
-            $read = json_decode(trim($answer($getRule->call(['id_cart_rule' => $idRule], $ruleContext))), true);
+            $read = json_decode(trim($answer(SomcpToolRegistry::run($getRule, ['id_cart_rule' => $idRule], $ruleContext))), true);
             $readSelection = $read['cart_rule']['restrictions']['product'] ?? null;
             $raised = is_array($readSelection) ? $readSelection : [];
             foreach ($raised as $g => $group) {
@@ -4289,7 +4427,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
                 'quantity 0 given back' => [['product' => $readSelection], ['"changed": false']],
                 'quantity 0 raised to 1' => [['product' => $raised], ['"changed": true', '"field": "restrictions.product"']],
             ] as $label => [$restrictions, $needles]) {
-                $result = $updateRule->call(['id_cart_rule' => $idRule, 'restrictions' => $restrictions], $ruleContext);
+                $result = SomcpToolRegistry::run($updateRule, ['id_cart_rule' => $idRule, 'restrictions' => $restrictions], $ruleContext);
                 $text = $answer($result);
                 $missing = array_values(array_filter($needles, static function (string $needle) use ($text): bool {
                     return strpos($text, $needle) === false;
@@ -4335,7 +4473,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
     $made = [];
     try {
         foreach (['SOMCPMIXA', 'SOMCPMIXB'] as $code) {
-            $created = $createRule->call([
+            $created = SomcpToolRegistry::run($createRule, [
                 'languages' => ['en'],
                 'name' => ['en' => 'Somcp ' . $code],
                 'code' => $code,
@@ -4355,7 +4493,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
             'combines with all' => [$updateRule, ['id_cart_rule' => $idA, 'restrictions' => ['cart_rule' => null]], ['"changed": true', '"new": null']],
             'back on the list of the other' => [$getRule, ['id_cart_rule' => $idB], ['"id_cart_rule": ' . $idA]],
         ] as $label => [$tool, $arguments, $needles]) {
-            $result = $tool->call($arguments, $ruleContext);
+            $result = SomcpToolRegistry::run($tool, $arguments, $ruleContext);
             $text = $answer($result);
             $missing = array_values(array_filter($needles, static function (string $needle) use ($text): bool {
                 return strpos($text, $needle) === false;
@@ -4380,7 +4518,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
             if ($restrictions !== []) {
                 $arguments['restrictions'] = $restrictions;
             }
-            $result = $createRule->call($arguments, $ruleContext);
+            $result = SomcpToolRegistry::run($createRule, $arguments, $ruleContext);
             $text = $answer($result);
             $decoded = json_decode(trim($text), true);
             if ((int) ($decoded['id_cart_rule'] ?? 0) > 0) {
@@ -4396,7 +4534,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
             }
         }
         if (isset($ids['C'], $ids['D'])) {
-            $result = $getRule->call(['id_cart_rule' => $ids['C']], $ruleContext);
+            $result = SomcpToolRegistry::run($getRule, ['id_cart_rule' => $ids['C']], $ruleContext);
             if (!empty($result['isError']) || strpos($answer($result), '"id_cart_rule": ' . $ids['D']) === false) {
                 $failures[] = 'somcp_create_cart_rule (new rule on the list of C): expected ' . $ids['D'] . ' - ' . excerpt($result);
             } else {
@@ -4426,7 +4564,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
     $calls += 2;
     $idRule = 0;
     try {
-        $created = $createRule->call([
+        $created = SomcpToolRegistry::run($createRule, [
             'languages' => ['en'],
             'name' => ['en' => 'Somcp group at creation'],
             'code' => 'SOMCPGROUPNEW',
@@ -4440,7 +4578,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
             $failures[] = 'somcp_create_cart_rule (restrictions): expected the rule with group 3 - ' . excerpt($created);
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_create_cart_rule (restrictions)');
-            $result = $getRule->call(['id_cart_rule' => $idRule], $ruleContext);
+            $result = SomcpToolRegistry::run($getRule, ['id_cart_rule' => $idRule], $ruleContext);
             $text = $answer($result);
             if (!empty($result['isError']) || strpos($text, '"group": [') === false || strpos($text, '"id_group": 3') === false) {
                 $failures[] = 'somcp_create_cart_rule (restrictions read back): expected group 3 - ' . excerpt($result);
@@ -4479,7 +4617,7 @@ if ($createRule !== null && $updateRule !== null && $getRule !== null) {
         ++$calls;
         $idRule = 0;
         try {
-            $created = $createRule->call($arguments, $ruleContext);
+            $created = SomcpToolRegistry::run($createRule, $arguments, $ruleContext);
             $text = $answer($created);
             $decoded = json_decode(trim($text), true);
             $idRule = (int) ($decoded['id_cart_rule'] ?? 0);
@@ -4517,7 +4655,7 @@ $getCarrier = $registry->get('somcp_get_carrier');
 $updateCarrier = $registry->get('somcp_update_carrier');
 if ($getCarrier !== null && $updateCarrier !== null) {
     $carrierCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -4851,7 +4989,7 @@ $getCmsPage = $registry->get('somcp_get_cms_page');
 if ($updateCmsPage !== null && $getCmsPage !== null) {
     $calls += 4;
     $pageCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -4929,7 +5067,7 @@ $listCmsPages = $registry->get('somcp_list_cms_pages');
 if ($deleteCmsPage !== null && $listCmsPages !== null) {
     $calls += 3;
     $cmsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5000,7 +5138,7 @@ $createCmsPage = $registry->get('somcp_create_cms_page');
 if ($createCmsPage !== null && $deleteCmsPage !== null) {
     $calls += 2;
     $cmsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5074,7 +5212,7 @@ $deleteCmsCategory = $registry->get('somcp_delete_cms_category');
 if ($createCmsCategory !== null && $updateCmsCategory !== null) {
     $calls += $deleteCmsCategory !== null ? ($createCmsPage !== null ? 5 : 4) : 2;
     $categoryCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5193,7 +5331,7 @@ if ($updateLogos !== null && $getTheme !== null && function_exists('imagepng')) 
     $idShopGroup = (int) Shop::getGroupFromShop($idShop);
     $timeBefore = Configuration::get('PS_IMG_UPDATE_TIME', null, $idShopGroup, $idShop);
     $logoCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5295,7 +5433,7 @@ if ($updateLogos !== null) {
         $rowsBefore[(int) $row['id_configuration']] = (string) $row['value'];
     }
     $iconCall = static function (array $arguments) use ($context, $employee, $updateLogos): array {
-        $result = $updateLogos->call($arguments, [
+        $result = SomcpToolRegistry::run($updateLogos, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5389,7 +5527,7 @@ if ($moveModulePosition !== null) {
     $idHome = (int) Hook::getIdByName('displayHome', false);
     $home = $idHome > 0 ? SomcpToolListModulePositions::hook($idHome, (int) $context->shop->id, (int) $context->language->id) : null;
     $moveCall = static function (array $arguments) use ($context, $employee, $moveModulePosition): array {
-        $result = $moveModulePosition->call($arguments, [
+        $result = SomcpToolRegistry::run($moveModulePosition, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5471,7 +5609,7 @@ if ($unhookModule !== null && $moveModulePosition !== null) {
         $failures[] = 'somcp_unhook_module: ps_banner is not on displayHome on the demo shop';
     } else {
         $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-            $result = $tool->call($arguments, [
+            $result = SomcpToolRegistry::run($tool, $arguments, [
                 'id_shop' => (int) $context->shop->id,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -5537,7 +5675,7 @@ if ($hookModule !== null && $unhookModule !== null) {
         $failures[] = 'somcp_hook_module: displayHome is empty or already holds ps_linklist on the demo shop';
     } else {
         $toolCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-            $result = $tool->call($arguments, [
+            $result = SomcpToolRegistry::run($tool, $arguments, [
                 'id_shop' => (int) $context->shop->id,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -5603,7 +5741,7 @@ if ($updateModuleExceptions !== null) {
         return null;
     };
     $exceptionsCall = static function (array $arguments) use ($context, $employee, $updateModuleExceptions): array {
-        $result = $updateModuleExceptions->call($arguments, [
+        $result = SomcpToolRegistry::run($updateModuleExceptions, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5657,7 +5795,7 @@ $createChild = $registry->get('somcp_create_child_theme');
 if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')) {
     $calls += 2;
     $childCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -5862,7 +6000,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
 $getSocialLinks = $registry->get('somcp_get_social_links');
 if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
     ++$calls;
-    $result = $getSocialLinks->call([], [
+    $result = SomcpToolRegistry::run($getSocialLinks, [], [
         'id_shop' => (int) $context->shop->id,
         'id_employee' => (int) $employee->id,
         'id_lang' => (int) $context->language->id,
@@ -5924,7 +6062,7 @@ if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     ++$calls;
     $idNewBlock = 0;
     try {
-        $result = $createLinkBlock->call([
+        $result = SomcpToolRegistry::run($createLinkBlock, [
             'name' => 'Test',
             'hook' => 'displayFooter',
             'cms' => [1],
@@ -5957,7 +6095,7 @@ if ($createLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
         if ($deleteLinkBlock !== null && $idNewBlock > 0) {
             $calls += 2;
             $deleteCall = static function (array $arguments) use ($deleteLinkBlock, $context, $employee): array {
-                $result = $deleteLinkBlock->call($arguments, [
+                $result = SomcpToolRegistry::run($deleteLinkBlock, $arguments, [
                     'id_shop' => (int) $context->shop->id,
                     'id_employee' => (int) $employee->id,
                     'id_lang' => (int) $context->language->id,
@@ -6007,7 +6145,7 @@ if ($updateLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
     $calls += 2;
     $linkCall = static function (array $arguments) use ($updateLinkBlock, $context, $employee): array {
-        $result = $updateLinkBlock->call($arguments, [
+        $result = SomcpToolRegistry::run($updateLinkBlock, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6054,7 +6192,7 @@ if ($moveLinkBlock !== null && class_exists('SomcpToolListLinkBlocks')
     && Module::isEnabled(SomcpToolListLinkBlocks::MODULE)) {
     $calls += 2;
     $moveCall = static function (array $arguments) use ($moveLinkBlock, $context, $employee): array {
-        $result = $moveLinkBlock->call($arguments, [
+        $result = SomcpToolRegistry::run($moveLinkBlock, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6103,7 +6241,7 @@ $getNewsletter = $registry->get('somcp_get_newsletter_settings');
 $updateNewsletter = $registry->get('somcp_update_newsletter_settings');
 if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('ps_emailsubscription')) {
     $newsletterCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6144,6 +6282,277 @@ if ($getNewsletter !== null && $updateNewsletter !== null && Module::isEnabled('
     }
 }
 
+// The invoice options read (#583), against the settings of the shop as the
+// core reads them, and the next invoice number as the help of Invoice number
+// works it out: the demo data of 8.x has an invoice where 9.x has none, so
+// no JSON scenario can hold the number.
+$getInvoices = $registry->get('somcp_get_invoice_settings');
+if ($getInvoices !== null) {
+    ++$calls;
+    $idShopRun = (int) $context->shop->id;
+    $idGroupRun = (int) Shop::getGroupFromShop($idShopRun);
+    $arguments = [];
+    $result = $getInvoices->call($arguments, [
+        'id_shop' => $idShopRun,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getInvoices->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $expected = [
+        'invoices_enabled' => (bool) Configuration::get('PS_INVOICE', null, $idGroupRun, $idShopRun),
+        'tax_breakdown' => (bool) Configuration::get('PS_INVOICE_TAXES_BREAKDOWN', null, $idGroupRun, $idShopRun),
+        'product_images' => (bool) Configuration::get('PS_PDF_IMG_INVOICE', null, $idGroupRun, $idShopRun),
+        'add_current_year' => (bool) Configuration::get('PS_INVOICE_USE_YEAR', null, $idGroupRun, $idShopRun),
+        'reset_number_annually' => (bool) Configuration::get('PS_INVOICE_RESET', null, $idGroupRun, $idShopRun),
+        'invoice_number' => (int) Configuration::get('PS_INVOICE_START_NUMBER', null, $idGroupRun, $idShopRun),
+        'pdf_disk_cache' => (bool) Configuration::get('PS_PDF_USE_CACHE', null, $idGroupRun, $idShopRun),
+        'next_invoice_number' => (int) Order::getLastInvoiceNumber() + 1,
+    ];
+    $mismatch = [];
+    foreach ($expected as $field => $value) {
+        if (!is_array($read) || !array_key_exists($field, $read) || $read[$field] !== $value) {
+            $mismatch[] = $field;
+        }
+    }
+    $idDefaultLang = (int) Configuration::get('PS_LANG_DEFAULT');
+    $isoDefault = (string) Language::getIsoById($idDefaultLang);
+    if (!is_array($read) || ($read['invoice_prefix'][$isoDefault] ?? null) !== (string) Configuration::get('PS_INVOICE_PREFIX', $idDefaultLang, $idGroupRun, $idShopRun)) {
+        $mismatch[] = 'invoice_prefix';
+    }
+    if (!is_array($read) || !in_array($read['invoice_model'] ?? null, $read['invoice_models'] ?? [], true)) {
+        $mismatch[] = 'invoice_model';
+    }
+    if (!empty($result['isError']) || $mismatch !== []) {
+        $failures[] = 'somcp_get_invoice_settings (against the settings of the shop): ' . implode(', ', $mismatch) . ' - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_invoice_settings (against the settings of the shop)');
+    }
+}
+
+// The invoice options changed (#584): the JSON scenario cannot give a read
+// back nor put a text back, so the read is given back whole, an English
+// footer text is written and read again, and the text read first is written
+// back in a finally. Invoices are never turned off here.
+$getInvoiceOptions = $registry->get('somcp_get_invoice_settings');
+$updateInvoiceOptions = $registry->get('somcp_update_invoice_settings');
+if ($getInvoiceOptions !== null && $updateInvoiceOptions !== null && Language::getIdByIso('en')) {
+    $invoiceCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $invoiceRead] = $invoiceCall($getInvoiceOptions, []);
+    $demoFooter = (string) ($invoiceRead['footer_text']['en'] ?? '');
+    try {
+        $calls += 3;
+        [$result, $same] = $invoiceCall($updateInvoiceOptions, $invoiceRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_invoice_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_invoice_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $invoiceCall($updateInvoiceOptions, ['languages' => ['en'], 'footer_text' => ['en' => 'Thank you for your order']]);
+        [, $readBack] = $invoiceCall($getInvoiceOptions, ['languages' => ['en']]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['footer_text']['en'] ?? null) !== 'Thank you for your order'
+            || ($readBack['footer_text']['en'] ?? null) !== 'Thank you for your order'
+            || ($readBack['invoices_enabled'] ?? null) !== ($invoiceRead['invoices_enabled'] ?? null)) {
+            $failures[] = 'somcp_update_invoice_settings (an English footer text): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_invoice_settings (an English footer text, written and read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_invoice_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $invoiceCall($updateInvoiceOptions, ['languages' => ['en'], 'footer_text' => ['en' => $demoFooter]]);
+    }
+}
+
+// The required customer fields (#585), against required_field as the core
+// reads it: the JSON scenario cannot know what an earlier test or the shop
+// stored, so the answer is compared with the rows of the table.
+$getRequiredCustomer = $registry->get('somcp_get_customer_required_fields');
+if ($getRequiredCustomer !== null) {
+    ++$calls;
+    $arguments = [];
+    $result = $getRequiredCustomer->call($arguments, [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getRequiredCustomer->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $rows = array_column(Db::getInstance()->executeS('SELECT field_name FROM `' . _DB_PREFIX_ . "required_field` WHERE object_name = 'Customer'") ?: [], 'field_name');
+    $others = array_values(array_unique(array_diff(array_map('strval', $rows), ['optin'])));
+    sort($others);
+    if (!empty($result['isError']) || !is_array($read)
+        || ($read['required_fields']['partner_offers'] ?? null) !== in_array('optin', $rows, true)
+        || ($read['also_required'] ?? null) !== $others
+        || ($read['shared_by_all_shops'] ?? null) !== true) {
+        $failures[] = 'somcp_get_customer_required_fields (against required_field): ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_customer_required_fields (against required_field)');
+    }
+}
+
+// The required customer fields changed (#586): Partner offers made
+// required, read back, the read given back changing nothing, then the rows
+// the shop held put back in a finally, whatever they were.
+$updateRequiredCustomer = $registry->get('somcp_update_customer_required_fields');
+if ($getRequiredCustomer !== null && $updateRequiredCustomer !== null) {
+    $requiredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $heldRows = array_map('strval', array_column((new Customer())->getFieldsRequiredDatabase() ?: [], 'field_name'));
+    try {
+        $calls += 3;
+        [$result, $written] = $requiredCall($updateRequiredCustomer, ['required_fields' => ['partner_offers' => true]]);
+        [, $readBack] = $requiredCall($getRequiredCustomer, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== (!in_array('optin', $heldRows, true))
+            || ($readBack['required_fields']['partner_offers'] ?? null) !== true) {
+            $failures[] = 'somcp_update_customer_required_fields (Partner offers required): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_required_fields (Partner offers required, read back)');
+        }
+        [$result, $same] = $requiredCall($updateRequiredCustomer, $readBack);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_customer_required_fields (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_required_fields (the read given back, nothing written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_customer_required_fields: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        (new Customer())->addFieldsRequiredDatabase($heldRows);
+    }
+}
+
+// The required address fields (#587), against required_field as the core
+// reads it: the JSON scenario cannot know what an earlier test or the shop
+// stored, so the answer is compared with the rows of the table.
+$getRequiredAddress = $registry->get('somcp_get_address_required_fields');
+if ($getRequiredAddress !== null) {
+    ++$calls;
+    $arguments = [];
+    $result = $getRequiredAddress->call($arguments, [
+        'id_shop' => (int) $context->shop->id,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getRequiredAddress->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $rows = array_map('strval', array_column(Db::getInstance()->executeS('SELECT field_name FROM `' . _DB_PREFIX_ . "required_field` WHERE object_name = 'CustomerAddress'") ?: [], 'field_name'));
+    // The eight boxes of the screen, written out so the test does not take
+    // the list from the code it checks.
+    $addressBoxes = ['company', 'address2', 'postcode', 'other', 'phone', 'phone_mobile', 'vat_number', 'dni'];
+    $expected = [];
+    foreach ($addressBoxes as $field) {
+        $expected[$field] = in_array($field, $rows, true);
+    }
+    $others = array_values(array_unique(array_diff($rows, $addressBoxes)));
+    sort($others);
+    if (!empty($result['isError']) || !is_array($read)
+        || ($read['required_fields'] ?? null) !== $expected
+        || ($read['also_required'] ?? null) !== $others
+        || ($read['shared_by_all_shops'] ?? null) !== true) {
+        $failures[] = 'somcp_get_address_required_fields (against required_field): ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_address_required_fields (against required_field)');
+    }
+}
+
+// The merchandise return options changed (#572): the JSON scenario cannot
+// give a read back nor put a prefix back, so the read is given back as it
+// is, an English prefix is written and read again, and the prefix read first
+// is written back in a finally. Returns are never turned on here.
+$getReturns = $registry->get('somcp_get_return_settings');
+$updateReturns = $registry->get('somcp_update_return_settings');
+if ($getReturns !== null && $updateReturns !== null && Language::getIdByIso('en')) {
+    $returnsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $returnsRead] = $returnsCall($getReturns, []);
+    $demoPrefix = (string) ($returnsRead['return_prefix']['en'] ?? '#RE');
+    try {
+        $calls += 3;
+        [$result, $same] = $returnsCall($updateReturns, $returnsRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_return_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_return_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $returnsCall($updateReturns, ['languages' => ['en'], 'return_prefix' => ['en' => 'RET']]);
+        [, $readBack] = $returnsCall($getReturns, ['languages' => ['en']]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['return_prefix']['en'] ?? null) !== 'RET'
+            || ($readBack['return_prefix']['en'] ?? null) !== 'RET'
+            || ($readBack['returns_enabled'] ?? null) !== ($returnsRead['returns_enabled'] ?? null)) {
+            $failures[] = 'somcp_update_return_settings (an English prefix): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_return_settings (an English prefix, written and read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_return_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $returnsCall($updateReturns, ['languages' => ['en'], 'return_prefix' => ['en' => $demoPrefix]]);
+    }
+}
+
 // The banner (#511): the JSON scenario cannot follow a download_ref, so the
 // picture offered is downloaded and checked as a picture of the type its name
 // says (a PNG or a JPEG, depending on the version of the demo), and with no link stored
@@ -6152,7 +6561,7 @@ $getBanner = $registry->get('somcp_get_banner');
 if ($getBanner !== null && Module::isEnabled('ps_banner')) {
     ++$calls;
     try {
-        $result = $getBanner->call(['language' => 'en'], [
+        $result = SomcpToolRegistry::run($getBanner, ['language' => 'en'], [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6201,7 +6610,7 @@ $listSlides = $registry->get('somcp_list_slides');
 if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
     ++$calls;
     try {
-        $result = $listSlides->call(['language' => 'en'], [
+        $result = SomcpToolRegistry::run($listSlides, ['language' => 'en'], [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6241,7 +6650,7 @@ if ($listSlides !== null && Module::isEnabled('ps_imageslider')) {
 $updateSliderSettings = $registry->get('somcp_update_slider_settings');
 if ($listSlides !== null && $updateSliderSettings !== null && Module::isEnabled('ps_imageslider')) {
     $sliderCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6381,7 +6790,7 @@ if ($listSlides !== null && $createSlide !== null && isset($sliderCall) && funct
                     'url' => 'https://example.com',
                     'language' => 'en',
                 ];
-                $result = $createSlide->call($arguments, [
+                $result = SomcpToolRegistry::run($createSlide, $arguments, [
                     'id_shop' => (int) $context->shop->id,
                     'id_employee' => (int) $employee->id,
                     'id_lang' => (int) $context->language->id,
@@ -6499,7 +6908,7 @@ if ($getBanner !== null && $updateBanner !== null && Module::isEnabled('ps_banne
     $idEn = (int) Language::getIdByIso('en');
     $bannerFolder = _PS_MODULE_DIR_ . 'ps_banner/img/';
     $bannerCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6609,7 +7018,7 @@ if ($getBanner !== null && $updateBanner !== null && Module::isEnabled('ps_banne
 $updateSocialLinks = $registry->get('somcp_update_social_links');
 if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled('ps_socialfollow') && defined('Ps_Socialfollow::SOCIAL_NETWORKS')) {
     $socialCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6669,7 +7078,7 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
 $updateReassurance = $registry->get('somcp_update_reassurance_settings');
 if ($updateReassurance !== null && Module::isEnabled('blockreassurance')) {
     $reassuranceCall = static function (array $arguments) use ($updateReassurance, $context, $employee): array {
-        $result = $updateReassurance->call($arguments, [
+        $result = SomcpToolRegistry::run($updateReassurance, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6720,7 +7129,7 @@ $listReassurance = $registry->get('somcp_list_reassurance_blocks');
 $setReassuranceActive = $registry->get('somcp_set_reassurance_block_active');
 if ($listReassurance !== null && $setReassuranceActive !== null && Module::isEnabled('blockreassurance')) {
     $blockCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6840,7 +7249,7 @@ if ($createReassurance !== null && isset($blockCall) && function_exists('imagepn
             // the call it was opened for.
             [$result, $created] = $asMcp(static function () use ($context, $employee, $createReassurance, $reference): array {
                 $arguments = ['image' => ['upload_ref' => $reference], 'title' => 'Test', 'language' => 'en'];
-                $result = $createReassurance->call($arguments, [
+                $result = SomcpToolRegistry::run($createReassurance, $arguments, [
                     'id_shop' => (int) $context->shop->id,
                     'id_employee' => (int) $employee->id,
                     'id_lang' => (int) $context->language->id,
@@ -6938,7 +7347,7 @@ $getNewProducts = $registry->get('somcp_get_new_products_block');
 $updateNewProducts = $registry->get('somcp_update_new_products_block');
 if ($getNewProducts !== null && $updateNewProducts !== null && Module::isEnabled('ps_newproducts')) {
     $newProductsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -6986,7 +7395,7 @@ $getSpecials = $registry->get('somcp_get_specials_block');
 $updateSpecials = $registry->get('somcp_update_specials_block');
 if ($getSpecials !== null && $updateSpecials !== null && Module::isEnabled('ps_specials')) {
     $specialsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7034,7 +7443,7 @@ $getTopSellers = $registry->get('somcp_get_top_sellers_block');
 $updateTopSellers = $registry->get('somcp_update_top_sellers_block');
 if ($getTopSellers !== null && $updateTopSellers !== null && Module::isEnabled('ps_bestsellers')) {
     $topSellersCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7082,7 +7491,7 @@ $getFeatured = $registry->get('somcp_get_featured_products_block');
 $updateFeatured = $registry->get('somcp_update_featured_products_block');
 if ($getFeatured !== null && $updateFeatured !== null && Module::isEnabled('ps_featuredproducts')) {
     $featuredCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7166,7 +7575,7 @@ $getCustomText = $registry->get('somcp_get_custom_text');
 $updateCustomText = $registry->get('somcp_update_custom_text');
 if ($getCustomText !== null && $updateCustomText !== null && Module::isEnabled('ps_customtext')) {
     $textCall = static function ($tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7281,7 +7690,7 @@ $getTaxOptions = $registry->get('somcp_get_tax_options');
 $updateTaxOptions = $registry->get('somcp_update_tax_options');
 if ($getTaxOptions !== null && $updateTaxOptions !== null) {
     $optionsCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7394,7 +7803,7 @@ if ($updateCountryOptions !== null) {
             'the same call again, nothing written' => ['"changed": false', 'Nothing was written.'],
         ];
         foreach ($steps as $why => $needles) {
-            $result = $updateCountryOptions->call(['restrict_to_carriers' => true], [
+            $result = SomcpToolRegistry::run($updateCountryOptions, ['restrict_to_carriers' => true], [
                 'id_shop' => $idShopCountry,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -7452,7 +7861,7 @@ if ($getLocalization !== null && $updateLocalization !== null) {
     };
     $calls += 4;
     try {
-        $read = $getLocalization->call([], $localContext($getLocalization, []));
+        $read = SomcpToolRegistry::run($getLocalization, [], $localContext($getLocalization, []));
         $decoded = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($decoded) || !isset($decoded['localization']) || !is_array($decoded['localization'])) {
             $failures[] = 'somcp_update_localization_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7465,7 +7874,7 @@ if ($getLocalization !== null && $updateLocalization !== null) {
                 ['the time zone put back', ['timezone' => $decoded['localization']['timezone']], ['"changed": true', '"field": "timezone"']],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateLocalization->call($arguments, $localContext($updateLocalization, $arguments));
+                $result = SomcpToolRegistry::run($updateLocalization, $arguments, $localContext($updateLocalization, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7516,7 +7925,7 @@ if ($getShipping !== null && $updateShipping !== null) {
     };
     $calls += 4;
     try {
-        $read = $getShipping->call([], $shippingContext($getShipping, []));
+        $read = SomcpToolRegistry::run($getShipping, [], $shippingContext($getShipping, []));
         $decoded = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($decoded) || !isset($decoded['carrier_order'])) {
             $failures[] = 'somcp_update_shipping_preferences (the preferences read first): expected them read - ' . excerpt($read);
@@ -7528,7 +7937,7 @@ if ($getShipping !== null && $updateShipping !== null) {
                 ['Order by put back', ['carrier_order' => $decoded['carrier_order']], ['"changed": true', '"field": "carrier_order"']],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateShipping->call($arguments, $shippingContext($updateShipping, $arguments));
+                $result = SomcpToolRegistry::run($updateShipping, $arguments, $shippingContext($updateShipping, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7590,7 +7999,7 @@ if ($getPayment !== null && $updatePayment !== null) {
     };
     $calls += 4;
     try {
-        $read = $getPayment->call(['name' => 'ps_checkpayment'], $paymentContext($getPayment, ['name' => 'ps_checkpayment']));
+        $read = SomcpToolRegistry::run($getPayment, ['name' => 'ps_checkpayment'], $paymentContext($getPayment, ['name' => 'ps_checkpayment']));
         $decoded = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         $module = is_array($decoded) ? ($decoded['payment_modules'][0] ?? null) : null;
         if (!empty($read['isError']) || !is_array($module) || $idModulePayment === 0) {
@@ -7604,7 +8013,7 @@ if ($getPayment !== null && $updatePayment !== null) {
                     : ['France added to the countries', ['name' => 'ps_checkpayment', 'countries' => array_merge($paymentRowsWere['country'], [$idFrance])], ['"changed": true', '"field": "countries"', '"iso_code": "FR"']],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updatePayment->call($arguments, $paymentContext($updatePayment, $arguments));
+                $result = SomcpToolRegistry::run($updatePayment, $arguments, $paymentContext($updatePayment, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7658,7 +8067,7 @@ if ($getEmail !== null && $updateEmail !== null) {
     };
     $calls += 3;
     try {
-        $read = $getEmail->call([], $emailContext($getEmail, []));
+        $read = SomcpToolRegistry::run($getEmail, [], $emailContext($getEmail, []));
         $settings = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($settings) || !array_key_exists('log_emails', $settings)) {
             $failures[] = 'somcp_update_email_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7669,7 +8078,7 @@ if ($getEmail !== null && $updateEmail !== null) {
                 ['Log Emails turned to the other value', ['log_emails' => $toggled], ['"changed": true', '"field": "log_emails"', '"log_emails": ' . ($toggled ? 'true' : 'false')]],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateEmail->call($arguments, $emailContext($updateEmail, $arguments));
+                $result = SomcpToolRegistry::run($updateEmail, $arguments, $emailContext($updateEmail, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7718,7 +8127,7 @@ if ($getOrderSettings !== null && $updateOrderSettings !== null) {
     };
     $calls += 4;
     try {
-        $read = $getOrderSettings->call([], $orderSettingsContext($getOrderSettings, []));
+        $read = SomcpToolRegistry::run($getOrderSettings, [], $orderSettingsContext($getOrderSettings, []));
         $settings = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($settings) || !array_key_exists('recycled_packaging', $settings)) {
             $failures[] = 'somcp_update_order_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7730,7 +8139,7 @@ if ($getOrderSettings !== null && $updateOrderSettings !== null) {
                 ['Offer recycled packaging put back', ['recycled_packaging' => !$toggled], ['"changed": true', '"field": "recycled_packaging"', '"recycled_packaging": ' . ($toggled ? 'false' : 'true')]],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateOrderSettings->call($arguments, $orderSettingsContext($updateOrderSettings, $arguments));
+                $result = SomcpToolRegistry::run($updateOrderSettings, $arguments, $orderSettingsContext($updateOrderSettings, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7787,7 +8196,7 @@ if ($getProductSettings !== null && $updateProductSettings !== null) {
     };
     $calls += $deniedWas !== false ? 4 : 3;
     try {
-        $read = $getProductSettings->call([], $productSettingsContext($getProductSettings, []));
+        $read = SomcpToolRegistry::run($getProductSettings, [], $productSettingsContext($getProductSettings, []));
         $settings = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($settings) || !array_key_exists('products_per_page', $settings)) {
             $failures[] = 'somcp_update_product_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7806,7 +8215,7 @@ if ($getProductSettings !== null && $updateProductSettings !== null) {
                 ];
             }
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateProductSettings->call($arguments, $productSettingsContext($updateProductSettings, $arguments));
+                $result = SomcpToolRegistry::run($updateProductSettings, $arguments, $productSettingsContext($updateProductSettings, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7862,7 +8271,7 @@ if ($getCustomerSettings !== null && $updateCustomerSettings !== null) {
     };
     $calls += 3;
     try {
-        $read = $getCustomerSettings->call([], $customerSettingsContext($getCustomerSettings, []));
+        $read = SomcpToolRegistry::run($getCustomerSettings, [], $customerSettingsContext($getCustomerSettings, []));
         $settings = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($settings) || !array_key_exists('redisplay_cart_at_login', $settings)) {
             $failures[] = 'somcp_update_customer_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7873,7 +8282,7 @@ if ($getCustomerSettings !== null && $updateCustomerSettings !== null) {
                 ['Re-display cart at login changed', ['redisplay_cart_at_login' => $cartFollowing], ['"changed": true', '"field": "redisplay_cart_at_login"', '"redisplay_cart_at_login": ' . ($cartFollowing ? 'true' : 'false')]],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateCustomerSettings->call($arguments, $customerSettingsContext($updateCustomerSettings, $arguments));
+                $result = SomcpToolRegistry::run($updateCustomerSettings, $arguments, $customerSettingsContext($updateCustomerSettings, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -7915,7 +8324,7 @@ if ($importPack !== null) {
     $arguments = ['country' => $packIso, 'content' => ['units']];
     ++$calls;
     try {
-        $result = $importPack->call($arguments, [
+        $result = SomcpToolRegistry::run($importPack, $arguments, [
             'id_shop' => $idShopPack,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -7970,7 +8379,7 @@ if ($getGeneral !== null && $updateGeneral !== null) {
     };
     $calls += 4;
     try {
-        $read = $getGeneral->call([], $generalContext($getGeneral, []));
+        $read = SomcpToolRegistry::run($getGeneral, [], $generalContext($getGeneral, []));
         $decoded = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($decoded) || !array_key_exists('display_suppliers', $decoded)) {
             $failures[] = 'somcp_update_general_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -7982,7 +8391,7 @@ if ($getGeneral !== null && $updateGeneral !== null) {
                 ['Display suppliers put back', ['display_suppliers' => $suppliers], ['"changed": true', '"field": "display_suppliers"', '"new": ' . ($suppliers ? 'true' : 'false')]],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateGeneral->call($arguments, $generalContext($updateGeneral, $arguments));
+                $result = SomcpToolRegistry::run($updateGeneral, $arguments, $generalContext($updateGeneral, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -8035,7 +8444,7 @@ if ($getMaintenance !== null && $updateMaintenance !== null) {
     };
     $calls += 4;
     try {
-        $read = $getMaintenance->call([], $maintenanceContext($getMaintenance, []));
+        $read = SomcpToolRegistry::run($getMaintenance, [], $maintenanceContext($getMaintenance, []));
         $decoded = json_decode((string) ($read['content'][0]['text'] ?? ''), true);
         if (!empty($read['isError']) || !is_array($decoded) || !isset($decoded['maintenance_text'][$isoMaintenance])) {
             $failures[] = 'somcp_update_maintenance_settings (the settings read first): expected them read - ' . excerpt($read);
@@ -8047,7 +8456,7 @@ if ($getMaintenance !== null && $updateMaintenance !== null) {
                 ['the text put back', ['languages' => [$isoMaintenance], 'maintenance_text' => [$isoMaintenance => $original]], ['"changed": true', '"field": "maintenance_text (' . $isoMaintenance . ')"']],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
-                $result = $updateMaintenance->call($arguments, $maintenanceContext($updateMaintenance, $arguments));
+                $result = SomcpToolRegistry::run($updateMaintenance, $arguments, $maintenanceContext($updateMaintenance, $arguments));
                 $text = '';
                 foreach ($result['content'] ?? [] as $block) {
                     $text .= (string) ($block['text'] ?? '') . "\n";
@@ -8084,7 +8493,7 @@ if ($createSupplier !== null) {
     $calls += 1;
     try {
         $arguments = ['languages' => ['en'], 'description' => ['en' => '<p>' . str_repeat('a', 65536) . '</p>']];
-        $result = $createSupplier->call($arguments, [
+        $result = SomcpToolRegistry::run($createSupplier, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -8127,7 +8536,7 @@ if ($createProduct !== null) {
             'basics' => ['name' => ['en' => 'Somcp long description'], 'description' => ['en' => '<p>' . str_repeat('a', 65536) . '</p>']],
             'pricing' => [],
         ];
-        $result = $createProduct->call($arguments, [
+        $result = SomcpToolRegistry::run($createProduct, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -8210,7 +8619,7 @@ if ($deleteCategory !== null) {
 
         try {
             $arguments = ['id_category' => $idParentTree, 'products' => $mode];
-            $result = $deleteCategory->call($arguments, [
+            $result = SomcpToolRegistry::run($deleteCategory, $arguments, [
                 'id_shop' => $idShopTree,
                 'id_employee' => (int) $employee->id,
                 'id_lang' => (int) $context->language->id,
@@ -8273,7 +8682,7 @@ if ($sendTestEmail !== null) {
     ];
     ++$calls;
     try {
-        $result = $sendTestEmail->call([], $sendTestContext);
+        $result = SomcpToolRegistry::run($sendTestEmail, [], $sendTestContext);
         $text = '';
         foreach ($result['content'] ?? [] as $block) {
             $text .= (string) ($block['text'] ?? '') . "\n";
@@ -8290,7 +8699,7 @@ if ($sendTestEmail !== null) {
     ++$calls;
     Configuration::updateValue('PS_MAIL_METHOD', 1);
     try {
-        $result = $sendTestEmail->call([], $sendTestContext);
+        $result = SomcpToolRegistry::run($sendTestEmail, [], $sendTestContext);
         $text = '';
         foreach ($result['content'] ?? [] as $block) {
             $text .= (string) ($block['text'] ?? '') . "\n";
@@ -8329,7 +8738,7 @@ $createContact = $registry->get('somcp_create_contact');
 $listContacts = $registry->get('somcp_list_contacts');
 if ($createContact !== null && $listContacts !== null) {
     $contactCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): string {
-        $result = $tool->call($arguments, [
+        $result = SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -8463,7 +8872,7 @@ $eraseEmailLogs = $registry->get('somcp_erase_email_logs');
 $listEmailLogs = $registry->get('somcp_list_email_logs');
 if ($eraseEmailLogs !== null && $listEmailLogs !== null) {
     $eraseCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
-        return $tool->call($arguments, [
+        return SomcpToolRegistry::run($tool, $arguments, [
             'id_shop' => (int) $context->shop->id,
             'id_employee' => (int) $employee->id,
             'id_lang' => (int) $context->language->id,
@@ -8530,11 +8939,13 @@ if ($nobody === 0) {
         $required = $tool->getRequiredPermissions();
         $checks += 5;
 
-        // Only three tools are meant to ask for no back-office right: the
-        // connection check, which reads no shop data, and the two file tools,
+        // Only five tools are meant to ask for no back-office right: the
+        // connection check, which reads no shop data, the two file tools,
         // whose handlers check the rights of what they reach - the tool a
-        // deposit is for, the document a reference points at.
-        if ($required === [] && !in_array($name, ['somcp_ping', 'somcp_upload_file', 'somcp_download_file'], true)) {
+        // deposit is for, the document a reference points at - and the two
+        // of the history, which show an account its own calls and undo one
+        // with the rights of the tool that made it.
+        if ($required === [] && !in_array($name, ['somcp_ping', 'somcp_upload_file', 'somcp_download_file', 'somcp_list_history', 'somcp_undo_call'], true)) {
             $failures[] = "$name: asks for no back-office permission - declare it with SomcpTool::acts()";
         }
         if (!$tool->isAvailableTo($scopes, (int) $employee->id)) {
@@ -8551,6 +8962,24 @@ if ($nobody === 0) {
             $failures[] = "$name: open to an employee that does not exist";
         }
     }
+}
+
+// A line the core refuses to remove, after the tool's own check let it
+// through: the demo data holds no such line, so the refusal is read from
+// the message the core throws, and it must name the line it was given.
+++$calls;
+try {
+    $reason = new ReflectionMethod(SomcpToolDeleteOrderProduct::class, 'reason');
+    $reason->setAccessible(true);
+    $said = (string) $reason->invoke(null, new Exception('The order detail does not belong to the order.'), 424242);
+    $expected = SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', 424242, 'somcp_get_order');
+    if ($said !== $expected) {
+        $failures[] = 'somcp_delete_order_product, a line the core refuses: expected "' . $expected . '", got "' . $said . '"';
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_delete_order_product names the line the core refuses');
+    }
+} catch (Throwable $e) {
+    $failures[] = 'somcp_delete_order_product, a line the core refuses: ' . get_class($e) . ' - ' . $e->getMessage();
 }
 
 // The messages of the assistant under a table prefix that starts with a
@@ -9274,6 +9703,358 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         Configuration::updateGlobalValue('PS_MULTISHOP_FEATURE_ACTIVE', (string) $multistoreWas);
     }
     Shop::resetStaticCache();
+}
+
+// A merchandise return, read back by the tools of Customer Service >
+// Merchandise Returns: a fresh shop has none, and the JSON scenarios cannot
+// write one. Order 1 of the demo data (XKBKNABJK) has two lines, 1 and 2, of
+// one product each on every version; the return is removed afterwards.
+$listReturns = $registry->get('somcp_list_merchandise_returns');
+if ($listReturns !== null) {
+    $returnCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        return SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+    };
+    $idReturn = 0;
+    try {
+        $return = new OrderReturn();
+        $return->id_order = 1;
+        $return->id_customer = (int) (new Order(1))->id_customer;
+        $return->state = 1;
+        $return->question = 'Shop test';
+        if (!$return->add()) {
+            throw new RuntimeException('the return could not be written');
+        }
+        $idReturn = (int) $return->id;
+        // PrestaShop 8 asks for the customized lines too, 9 no longer does:
+        // empty on both, and the extra arguments are ignored on 9.
+        $return->addReturnDetail([1, 2], [1, 1], [], []);
+
+        ++$calls;
+        $result = $returnCall($listReturns, ['id_order' => 1]);
+        $listed = json_decode(SomcpTool::resultText($result), true);
+        $row = is_array($listed) ? ($listed['returns'][0] ?? null) : null;
+        if (!empty($result['isError']) || !is_array($row) || (int) $row['id_order_return'] !== $idReturn
+            || (int) $row['status_id'] !== 1 || $row['order_reference'] !== 'XKBKNABJK') {
+            $failures[] = 'somcp_list_merchandise_returns (a return of order 1): expected it with status 1 - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_merchandise_returns (a return of order 1)');
+        }
+
+        ++$calls;
+        $result = $returnCall($listReturns, ['status_id' => 999999]);
+        if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'somcp_list_return_statuses') === false) {
+            $failures[] = 'somcp_list_merchandise_returns (an unknown status): expected a refusal naming somcp_list_return_statuses - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_merchandise_returns (an unknown status refused)');
+        }
+
+        $getReturn = $registry->get('somcp_get_merchandise_return');
+        if ($getReturn !== null) {
+            ++$calls;
+            $result = $returnCall($getReturn, ['id_order_return' => $idReturn]);
+            $read = json_decode(SomcpTool::resultText($result), true);
+            $lines = is_array($read) && is_array($read['products'] ?? null) ? $read['products'] : [];
+            $details = array_map('intval', array_column($lines, 'id_order_detail'));
+            sort($details);
+            // No Returns form before the return is accepted, as the page shows --.
+            if (!empty($result['isError']) || (int) ($read['status_id'] ?? 0) !== 1 || ($read['explanation'] ?? null) !== 'Shop test'
+                || !is_array($read) || !array_key_exists('returns_form', $read) || $read['returns_form'] !== null
+                || $details !== [1, 2] || array_map('intval', array_column($lines, 'quantity')) !== [1, 1]) {
+                $failures[] = 'somcp_get_merchandise_return (the return of order 1): expected status 1, no Returns form, the explanation and lines 1 and 2 of one each - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the return of order 1)');
+            }
+        }
+
+        // The status changed as Save does, then the same status again
+        // changes nothing: the read given back must not e-mail the customer
+        // a second time.
+        $updateReturn = $registry->get('somcp_update_merchandise_return');
+        if ($updateReturn !== null) {
+            ++$calls;
+            $result = $returnCall($updateReturn, ['id_order_return' => $idReturn, 'status_id' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $stored = (int) Db::getInstance()->getValue('SELECT `state` FROM `' . _DB_PREFIX_ . 'order_return` WHERE `id_order_return` = ' . $idReturn);
+            if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || (int) ($answer['previous_status_id'] ?? 0) !== 1
+                || (int) ($answer['status_id'] ?? 0) !== 2 || $stored !== 2) {
+                $failures[] = 'somcp_update_merchandise_return (status 1 to 2): expected changed, previous 1 and the row at 2 - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (status 1 to 2)');
+            }
+
+            ++$calls;
+            $result = $returnCall($updateReturn, ['id_order_return' => $idReturn, 'status_id' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false || array_key_exists('email_sent', is_array($answer) ? $answer : [])) {
+                $failures[] = 'somcp_update_merchandise_return (the status already held): expected changed false and no mail - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (the status already held)');
+            }
+
+            // The read given back whole, with the status it now holds.
+            if ($getReturn !== null) {
+                ++$calls;
+                $read = json_decode(SomcpTool::resultText($returnCall($getReturn, ['id_order_return' => $idReturn])), true);
+
+                // Waiting for package: the Returns form, rendered the way
+                // somcp_download_file reads it.
+                ++$calls;
+                $query = SomcpDownload::query((string) ($read['returns_form'][SomcpDownload::ARG_REF] ?? ''));
+                $form = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : 'refused';
+                if (!is_array($form) || $form['mime'] !== 'application/pdf' || strncmp($form['bytes'], '%PDF', 4) !== 0) {
+                    $failures[] = 'somcp_get_merchandise_return (the Returns form at status 2): expected a PDF - '
+                        . json_encode(is_array($form) ? ['name' => $form['name'], 'mime' => $form['mime']] : [$form, $read['returns_form'] ?? null]);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_merchandise_return (the Returns form at status 2)');
+                }
+
+                $result = $returnCall($updateReturn, is_array($read) ? $read : []);
+                $answer = json_decode(SomcpTool::resultText($result), true);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_merchandise_return (the read given back): expected changed false - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_merchandise_return (the read given back)');
+                }
+            }
+        }
+
+        // A line taken out as the Delete button of the form does, then the
+        // last line kept, and a line the return no longer holds refused
+        // where the core would report a deletion of nothing.
+        $deleteLine = $registry->get('somcp_delete_merchandise_return_product');
+        if ($deleteLine !== null) {
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 2]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $rows = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'order_return_detail` WHERE `id_order_return` = ' . $idReturn);
+            if (!empty($result['isError']) || (int) ($answer['products_left'] ?? 0) !== 1 || (int) ($answer['line']['id_order_detail'] ?? 0) !== 2 || $rows !== 1) {
+                $failures[] = 'somcp_delete_merchandise_return_product (line 2): expected it removed, one line left - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (line 2)');
+            }
+
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 1]);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'keeps at least one product') === false) {
+                $failures[] = 'somcp_delete_merchandise_return_product (the last line): expected a refusal - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (the last line refused)');
+            }
+
+            ++$calls;
+            $result = $returnCall($deleteLine, ['id_order_return' => $idReturn, 'id_order_detail' => 2]);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'no line of this merchandise return has the identifier 2') === false) {
+                $failures[] = 'somcp_delete_merchandise_return_product (a line already removed): expected a refusal - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_merchandise_return_product (a line already removed refused)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'merchandise returns: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        if ($idReturn > 0) {
+            Db::getInstance()->delete('order_return_detail', '`id_order_return` = ' . $idReturn);
+            Db::getInstance()->delete('order_return', '`id_order_return` = ' . $idReturn);
+        }
+    }
+}
+
+// A visitor registered from the newsletter block, read back by
+// somcp_list_newsletter_registrations: a fresh shop has none, and the JSON
+// scenarios cannot write one. The row is removed afterwards.
+$listRegistrations = $registry->get('somcp_list_newsletter_registrations');
+if ($listRegistrations !== null && Module::isEnabled('ps_emailsubscription')) {
+    $idVisitor = 0;
+    try {
+        $idShopRun = (int) $context->shop->id;
+        Db::getInstance()->insert('emailsubscription', [
+            'id_shop' => $idShopRun,
+            'id_shop_group' => (int) Shop::getGroupFromShop($idShopRun),
+            'email' => 'shop-test-visitor@example.com',
+            'newsletter_date_add' => date('Y-m-d H:i:s'),
+            'ip_registration_newsletter' => '127.0.0.1',
+            'active' => 1,
+            'id_lang' => (int) Configuration::get('PS_LANG_DEFAULT'),
+        ]);
+        $idVisitor = (int) Db::getInstance()->Insert_ID();
+
+        ++$calls;
+        $arguments = ['kind' => 'visitor'];
+        $result = $listRegistrations->call($arguments, [
+            'id_shop' => $idShopRun,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $listRegistrations->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $listed = json_decode(SomcpTool::resultText($result), true);
+        $row = is_array($listed) ? ($listed['registrations'][0] ?? null) : null;
+        if (!empty($result['isError']) || !is_array($row) || $row['kind'] !== 'visitor' || (int) $row['id_registration'] !== $idVisitor
+            || $row['email'] !== 'shop-test-visitor@example.com' || (int) $listed['total_count'] !== 1) {
+            $failures[] = 'somcp_list_newsletter_registrations (a visitor): expected the row written, alone - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_newsletter_registrations (a visitor)');
+        }
+
+        // The file of somcp_export_newsletter_addresses, read back the way
+        // somcp_download_file reads it: the subscribed account among the
+        // accounts, the visitor with the N of the module among the visitors,
+        // and a country that leaves the visitors out, as the module does.
+        $exportNewsletter = $registry->get('somcp_export_newsletter_addresses');
+        if ($exportNewsletter !== null && $idVisitor > 0) {
+            $runExport = static function (array $arguments) use ($exportNewsletter, $idShopRun, $employee, $context): array {
+                $result = $exportNewsletter->call($arguments, [
+                    'id_shop' => $idShopRun,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $exportNewsletter->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+                $answer = json_decode(SomcpTool::resultText($result), true);
+                $answer = is_array($answer) ? $answer : ['error' => SomcpTool::resultText($result)];
+                $query = SomcpDownload::query((string) ($answer['file'][SomcpDownload::ARG_REF] ?? ''));
+                $file = SomcpDownload::check($query, (int) $employee->id, $idShopRun) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], $idShopRun)
+                    : null;
+                $answer['_bytes'] = is_array($file) ? (string) $file['bytes'] : '';
+
+                return $answer;
+            };
+
+            $calls += 3;
+            $accounts = $runExport(['subscribers' => 'with_account']);
+            if (($accounts['exported'] ?? null) !== true
+                || strpos($accounts['_bytes'], "id;shop_name;gender;lastname;firstname;email;subscribed;subscribed_on;iso_language\n") !== 0
+                || strpos($accounts['_bytes'], ';somcp-create-2@example.com;1;') === false
+                || strpos($accounts['_bytes'], 'shop-test-visitor@example.com') !== false) {
+                $failures[] = 'somcp_export_newsletter_addresses (with an account): expected the subscribed account in the file - '
+                    . json_encode($accounts);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (with an account)');
+            }
+
+            $visitors = $runExport(['subscribers' => 'without_account']);
+            if (($visitors['exported'] ?? null) !== true || (int) ($visitors['visitors'] ?? 0) !== 1
+                || strpos($visitors['_bytes'], "\nN" . $idVisitor . ';') === false
+                || strpos($visitors['_bytes'], ';shop-test-visitor@example.com;1;') === false) {
+                $failures[] = 'somcp_export_newsletter_addresses (without an account): expected the visitor, numbered N' . $idVisitor . ' - '
+                    . json_encode($visitors);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (without an account)');
+            }
+
+            $country = $runExport(['subscribers' => 'without_account', 'id_country' => (int) Configuration::get('PS_COUNTRY_DEFAULT')]);
+            if (($country['visitors_left_out'] ?? null) !== true || (int) ($country['visitors'] ?? -1) !== 0) {
+                $failures[] = 'somcp_export_newsletter_addresses (a country): expected the visitors left out - ' . json_encode($country);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_newsletter_addresses (a country)');
+            }
+        }
+
+        // The same row switched off by somcp_unsubscribe_newsletter_visitor,
+        // as the Subscribed switch does: kept with active 0, gone from the
+        // list, and a second call writes nothing.
+        $unsubscribe = $registry->get('somcp_unsubscribe_newsletter_visitor');
+        if ($unsubscribe !== null && $idVisitor > 0) {
+            $runUnsubscribe = static function () use ($unsubscribe, $idVisitor, $idShopRun, $employee, $context): array {
+                $arguments = ['id_registration' => $idVisitor];
+
+                return $unsubscribe->call($arguments, [
+                    'id_shop' => $idShopRun,
+                    'id_employee' => (int) $employee->id,
+                    'id_lang' => (int) $context->language->id,
+                    'id_client' => 0,
+                    'scopes' => implode(' ', $unsubscribe->getRequiredScopes()),
+                    'responses' => [],
+                    'resumed' => [],
+                    'capabilities' => [],
+                    'arguments' => $arguments,
+                ]);
+            };
+
+            ++$calls;
+            $result = $runUnsubscribe();
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            $active = Db::getInstance()->getValue('SELECT `active` FROM `' . _DB_PREFIX_ . 'emailsubscription` WHERE `id` = ' . $idVisitor);
+            $arguments = ['kind' => 'visitor'];
+            $listed = json_decode(SomcpTool::resultText($listRegistrations->call($arguments, [
+                'id_shop' => $idShopRun,
+                'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id,
+                'id_client' => 0,
+                'scopes' => implode(' ', $listRegistrations->getRequiredScopes()),
+                'responses' => [],
+                'resumed' => [],
+                'capabilities' => [],
+                'arguments' => $arguments,
+            ])), true);
+            if (!empty($result['isError']) || !is_array($answer) || $answer['changed'] !== true || $answer['subscribed'] !== false
+                || (int) $answer['id_registration'] !== $idVisitor || $active === false || (int) $active !== 0
+                || !is_array($listed) || (int) $listed['total_count'] !== 0) {
+                $failures[] = 'somcp_unsubscribe_newsletter_visitor (a visitor): expected the row kept, switched off and gone from the list - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unsubscribe_newsletter_visitor (a visitor)');
+            }
+
+            ++$calls;
+            $result = $runUnsubscribe();
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || !is_array($answer) || $answer['changed'] !== false) {
+                $failures[] = 'somcp_unsubscribe_newsletter_visitor (already off): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_unsubscribe_newsletter_visitor (already off)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'newsletter registrations: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        if ($idVisitor > 0) {
+            Db::getInstance()->delete('emailsubscription', '`id` = ' . $idVisitor);
+        }
+    }
+}
+
+// The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
+// of the module and of every module that declares its own fit whole, where
+// a VARCHAR(500) cut them in the middle of a name.
+++$calls;
+if (SomcpOAuthServer::scopesCapacity() < 65535) {
+    $failures[] = 'scopes columns: expected TEXT in the five tables that keep a list, the narrowest holds '
+        . SomcpOAuthServer::scopesCapacity() . ' characters';
+} else {
+    printf("  %-6s %s\n", 'ok', 'scopes columns (a list of scopes is kept whole)');
+}
+
+// The history: every call above went through the door of the registry, so
+// each tool was run with the history watching the database and the files.
+// A tool that says it changed the shop while the history saw nothing made
+// a change nobody could undo.
+++$calls;
+$blind = array_values(array_unique(SomcpHistory::blind()));
+if ($blind !== []) {
+    $failures[] = 'history: changed the shop without the history seeing it - ' . implode(', ', $blind);
+} else {
+    printf("  %-6s %s\n", 'ok', 'history (every change a tool announced was seen)');
 }
 
 echo "\n";

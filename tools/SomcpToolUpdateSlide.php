@@ -61,7 +61,7 @@ class SomcpToolUpdateSlide
             $computed[$field] = ['description' => 'As somcp_list_slides returns it, accepted unchanged only.'];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_slide',
             Somcp::t('Change a home page slide'),
             'Changes one slide of the Image slider module (ps_imageslider), the home page carousel, as Edit then '
@@ -101,7 +101,7 @@ class SomcpToolUpdateSlide
             // Manager, takes the edit right there, as the other slide writes.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER)->reachesOutside();
     }
 
     /**

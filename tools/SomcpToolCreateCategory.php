@@ -81,7 +81,7 @@ class SomcpToolCreateCategory extends SomcpToolCreateProduct
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_category',
             Somcp::t('Create a category'),
             'Creates one category, as Catalog > Categories > Add new category: name, parent, Displayed, '
@@ -103,7 +103,7 @@ class SomcpToolCreateCategory extends SomcpToolCreateProduct
                 'thumbnail_image' => SomcpUpload::images(),
                 'menu_thumbnails' => SomcpUpload::images(),
             ]
-        );
+        ))->reachesOutside();
     }
 
     /**

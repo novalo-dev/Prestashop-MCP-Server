@@ -318,8 +318,7 @@ class SomcpToolCreateOrder
         $customer = new Customer($idCustomer);
         if (!Validate::isLoadedObject($customer) || (int) $customer->id_shop !== $idShop
             || (int) $customer->deleted === 1) {
-            $problems[] = 'id_customer: no customer of this shop has the identifier ' . $idCustomer
-                . ' - find one with somcp_search_customers';
+            $problems[] = SomcpTool::notFound('id_customer', 'customer', $idCustomer, 'somcp_search_customers');
 
             return null;
         }
@@ -388,8 +387,7 @@ class SomcpToolCreateOrder
             }
             $product = new Product($idProduct, false, null, $idShop);
             if (!Validate::isLoadedObject($product) || !SomcpToolAddOrderProduct::inShop($idProduct, $idShop)) {
-                $problems[] = $path . '.id_product: no product of this shop has the identifier ' . $idProduct
-                    . ' - find it with somcp_search_products';
+                $problems[] = SomcpTool::notFound($path . '.id_product', 'product', $idProduct, 'somcp_search_products');
                 continue;
             }
             if (!(bool) $product->available_for_order) {
@@ -751,7 +749,8 @@ class SomcpToolCreateOrder
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . $idOrder . ', customer ' . (int) $customer->id . ', cart ' . (int) $cart->id,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', $idOrder]
         );
 
         return SomcpTool::json([

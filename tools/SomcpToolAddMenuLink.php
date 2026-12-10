@@ -72,7 +72,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             return ['type' => 'integer', 'minimum' => 1, 'description' => $description];
         };
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_add_menu_link',
             Somcp::t('Add a main menu entry'),
             'Adds one entry to the storefront\'s main menu, as Add then Save in the Menu Top Link panel of the '
@@ -147,7 +147,7 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             // edits the module's configuration, under the Module Manager's
             // right, as somcp_set_module_active.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_MAINMENU);
     }
 
     /**
@@ -275,10 +275,10 @@ class SomcpToolAddMenuLink extends SomcpToolCreateProduct
             // The module's own lookup names the object, so whatever it cannot
             // name would show nowhere on the storefront either.
             if (SomcpToolListMenuLinks::entry($item, $idLang, $idShop, $links) === null) {
-                // notFound() would word a shop "no shop of this shop"; the
-                // shops are listed by somcp_list_shops.
+                // A shop belongs to the installation, not to a shop: notFound()
+                // would word it "no shop of this shop".
                 $errors[] = $type === 'shop'
-                    ? 'id_shop: no shop of this installation has the identifier ' . $id . ' - find it with somcp_list_shops'
+                    ? SomcpTool::notFoundOf('id_shop', 'shop', 'this installation', $id, 'somcp_list_shops')
                     : SomcpTool::notFound((string) $idField, self::FOUND_IN[$type][0], $id, self::FOUND_IN[$type][1]);
             } elseif (in_array($item, $items, true)) {
                 // The screen no longer offers what is already selected.

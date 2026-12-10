@@ -192,7 +192,8 @@ class SomcpToolSetOrderNote
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::text('The note could not be saved. Nothing was changed.', true);
@@ -203,7 +204,8 @@ class SomcpToolSetOrderNote
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ($note === '' ? ', cleared' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

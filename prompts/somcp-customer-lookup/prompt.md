@@ -8,11 +8,17 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_ping`
 - `somcp_search_customers`
 - `somcp_get_customer`
+- `somcp_get_customer_required_fields`
+- `somcp_update_customer_required_fields`
+- `somcp_get_address_required_fields`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
 - `somcp_create_customer`
 - `somcp_update_customer`
+- `somcp_list_newsletter_registrations`
+- `somcp_unsubscribe_newsletter_visitor`
+- `somcp_export_newsletter_addresses`
 
 ## Know which shop you are in
 
@@ -50,7 +56,12 @@ When the merchant asks for a new customer, first read `somcp_search_customers`
 with the email: a registered email is used by one account only. Then call
 `somcp_create_customer` with what the merchant gave: first name, last name and
 email are required, every other field is theirs to choose, never yours to
-invent. No password goes through the conversation: tell the merchant the
+invent. `somcp_get_customer_required_fields` tells whether the shop also
+requires Partner offers (`partner_offers`): when it does, an account without
+them is refused, so ask the merchant before calling. Make it required or
+optional with `somcp_update_customer_required_fields` only when the merchant
+asks: the setting reaches every shop of the installation. No password goes
+through the conversation: tell the merchant the
 customer chooses theirs with "Forgot your password?" on the shop, and that no
 email is sent. If the answer is lost, search the email again before calling a
 second time.
@@ -68,6 +79,34 @@ merchant asks before moving a customer. Tell the merchant each change from the
 answer's `changes`, old and new value. The password is never changed here: the
 customer uses "Forgot your password?" on the shop. If the answer is lost, read
 `somcp_get_customer` again before calling a second time.
+
+## Addresses
+
+When the merchant asks which fields an address must hold, or before you check
+an address read with `somcp_get_customer`, read
+`somcp_get_address_required_fields`: the fields among `company`, `address2`,
+`postcode`, `other`, `phone`, `phone_mobile`, `vat_number` and `dni` that the
+shop requires, under the names `somcp_get_customer` gives them. The setting is
+shared by every shop of the installation. A country can still require the
+postcode or the dni on its own: say so, never claim a field is optional for
+every country.
+
+## The newsletter
+
+`somcp_search_customers` with `newsletter` true finds the customers
+subscribed. The visitors who subscribed from the newsletter block without an
+account are not customers: `somcp_list_newsletter_registrations` lists both,
+the customers first (`kind` customer, with their `id_customer`), then the
+visitors (`kind` visitor, `id_registration`), and searches part of an e-mail
+address with `email`. It needs the Newsletter subscription module enabled. A
+customer is unsubscribed with `somcp_update_customer` (`newsletter` false), a
+visitor with `somcp_unsubscribe_newsletter_visitor` (its `id_registration`):
+the visitor leaves the list and only a new subscription in the block puts them
+back. For the whole list as a file, to move it to a mailing service, use
+`somcp_export_newsletter_addresses`: the filters of Export customers'
+addresses (country, newsletter, partner offers), a CSV file handed over with
+`somcp_download_file`. A country or partner offers non-subscribers leaves the
+visitors out, as the module does: say so when `visitors_left_out` is true.
 
 ## Reading the list
 

@@ -220,7 +220,7 @@ class SomcpToolAddOrderDiscount
             } else {
                 $invoice = new OrderInvoice($idOrderInvoice);
                 if (!Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
-                    $problems[] = 'id_order_invoice: not an invoice of this order (somcp_get_order lists them).';
+                    $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idOrderInvoice, 'somcp_get_order');
                 }
             }
         }
@@ -286,7 +286,8 @@ class SomcpToolAddOrderDiscount
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             // The handler saves the cart rule, then the cart, then the order
@@ -308,7 +309,8 @@ class SomcpToolAddOrderDiscount
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', ' . $type,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([
@@ -343,7 +345,8 @@ class SomcpToolAddOrderDiscount
             SomcpLogger::OUTCOME_FAILURE,
             'order ' . (int) $order->id . ', value refused',
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         switch ($e->getCode()) {

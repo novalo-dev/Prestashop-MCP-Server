@@ -129,7 +129,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_product',
             Somcp::t('Change a product'),
             'Changes one existing product, with the fields and rules of somcp_create_product. Only what is '
@@ -146,7 +146,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             // Team, Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminProducts'),
             files: ['images' => SomcpUpload::images(), 'virtual_file.file' => SomcpUpload::rule(SomcpUpload::accepted(), [self::class, 'virtualFileBytes'])]
-        );
+        ))->reachesOutside();
     }
 
     /**
@@ -372,7 +372,8 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 'product ' . (int) $product->id . ': ' . Tools::substr($result['error'], 0, 500)
                     . ($written === [] ? '' : ', already written: ' . implode(', ', $written)),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Product', (int) $product->id]
             );
 
             return SomcpTool::text(
@@ -421,11 +422,21 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'product ' . (int) $product->id . ', ' . count($plan['changes']) . ' change(s)',
             '',
-            $idEmployee
+            $idEmployee,
+            ['Product', (int) $product->id]
         );
 
+        // A picture that was refused is not a change: when the call asked
+        // for pictures only and every one of them was refused, nothing was
+        // written, and the answer says so.
+        $written = array_filter($plan['changes'], static function (array $change): bool {
+            return strpos((string) ($change['field'] ?? ''), 'images[') !== 0;
+        }) !== [] || array_filter($images, static function (array $image): bool {
+            return !isset($image['refused']);
+        }) !== [];
+
         return SomcpTool::json([
-            'changed' => true,
+            'changed' => $written,
             'id_product' => (int) $product->id,
             'changes' => $plan['changes'],
             'seo_warnings' => $warnings === [] ? new stdClass() : $warnings,

@@ -73,7 +73,7 @@ class SomcpToolCreateManufacturer extends SomcpToolCreateCategory
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_manufacturer',
             Somcp::t('Create a brand'),
             'Creates one brand, as the brand form of Catalog > Brands & Suppliers > Brands, enabled unless '
@@ -89,7 +89,7 @@ class SomcpToolCreateManufacturer extends SomcpToolCreateCategory
             // Permissions; editing one is a different right.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminManufacturers'),
             files: ['logo' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

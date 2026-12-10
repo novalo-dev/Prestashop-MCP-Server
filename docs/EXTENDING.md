@@ -11,6 +11,10 @@ A complete working module is in [`example/mymodule`](example/mymodule). Copy it
 to `modules/mymodule`, install it next to somcp, and its tool and prompt show up
 in the assistant.
 
+That one uses the hooks. [`example/mymcpmodule`](example/mymcpmodule) declares
+a tool and a prompt with PHP attributes instead, with no hook: they are two
+modules because a module subscribed to the hooks is read by its hooks alone.
+
 ---
 
 ## Tools and prompts declared with PHP attributes
@@ -31,7 +35,7 @@ install, and a module using the attributes is left out below PrestaShop 8.2,
 the first version PrestaShop's MCP server installs on: nobody has run those
 tools on an older one. Declare the versions you test.
 An attribute does everything the hooks below do. What it
-has no place for goes in its `meta`, under the `somcp/` keys, and the rules of
+has no place for goes in its `meta`, under the `mcp/` keys, and the rules of
 the hook sections apply as written.
 
 - The name is your module folder, a dash and the tool's name.
@@ -46,17 +50,26 @@ the hook sections apply as written.
 
 | `meta` key | On | Same as the hook's |
 |---|---|---|
-| `somcp/permission` | tool, prompt | `permission`: `['edit', 'AdminOrders']` |
-| `somcp/scopes` | tool, prompt | `scopes`: declared as name to label, or cited by name (a prompt cites names only) |
-| `somcp/files` | tool | `accepts_files`: `true`, with the `$somcpContext` parameter below |
-| `somcp/domain` | tool, prompt | the domain your `trans()` calls use, such as `Modules.Mymodule.Admin` |
-| `somcp/tools` | prompt | `tools` |
-| `somcp/icon` | prompt | `icon` |
+| `mcp/permission` | tool, prompt | `permission`: `['edit', 'AdminOrders']` |
+| `mcp/scopes` | tool, prompt | `scopes`: declared as name to label, or cited by name (a prompt cites names only) |
+| `mcp/files` | tool | `accepts_files`: `true`, with the `$somcpContext` parameter below |
+| `mcp/domain` | tool, prompt | the domain your `trans()` calls use, such as `Modules.Mymodule.Admin` |
+| `mcp/tools` | prompt | `tools` |
+| `mcp/icon` | prompt | `icon` |
 
-The attribute's `readOnlyHint` plays the part of a hook tool's `annotations`.
+Up to 2.1.1 these keys were written `somcp/permission`, `somcp/scopes` and so
+on. Both prefixes are read, and `mcp/` wins when a module gives the two: a
+module written for the older name keeps its rights and its scopes without a
+change. Write `mcp/` in new code.
+
+The attribute's `readOnlyHint` and `openWorldHint` play the part of a hook
+tool's `annotations`.
 Every rule of the [table](#anatomy-of-a-tool) applies: without a right, the
 Modules page, so an employee allowed to change modules could run a tool that
-changes orders. Name the page, and mark your reads.
+changes orders. Name the page, and mark your reads. A tool that reaches a
+service outside the shop says so with `openWorldHint: true`: only `true` is
+read, it makes the assistant more careful, and the other hints still follow
+the right the tool asks for.
 
 ```php
 #[PsMcpTool(
@@ -65,9 +78,9 @@ changes orders. Name the page, and mark your reads.
     description: 'Count the orders of the shop that have a given status.',
     annotations: new PsMcpToolAnnotations(readOnlyHint: true),
     meta: [
-        'somcp/permission' => ['view', 'AdminOrders'],
-        'somcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
-        'somcp/domain' => 'Modules.Mymodule.Admin',
+        'mcp/permission' => ['view', 'AdminOrders'],
+        'mcp/scopes' => ['orders.read' => 'Count the orders of this shop by status'],
+        'mcp/domain' => 'Modules.Mymodule.Admin',
     ]
 )]
 public function countOrdersByStatus(int $statusId): string
@@ -94,7 +107,7 @@ server's convention: what it returns is sent as data. The official server does
 not know the parameter and lists it as an optional argument: a tool written
 for both servers leaves it out.
 
-A tool that takes files says so with `somcp/files` and asks for them as a hook
+A tool that takes files says so with `mcp/files` and asks for them as a hook
 tool does ([Asking the merchant for files](#asking-the-merchant-for-files)).
 Without `$somcpContext` it is refused (`tool_declaration_refused`): the files
 could never reach it.
@@ -104,9 +117,9 @@ could never reach it.
     name: 'attach_photos',
     description: 'Attach photos of a damaged parcel to an order.',
     meta: [
-        'somcp/permission' => ['edit', 'AdminOrders'],
-        'somcp/scopes' => ['orders.write' => 'Attach photos to the orders of this shop'],
-        'somcp/files' => true,
+        'mcp/permission' => ['edit', 'AdminOrders'],
+        'mcp/scopes' => ['orders.write' => 'Attach photos to the orders of this shop'],
+        'mcp/files' => true,
     ]
 )]
 public function attachPhotos(int $orderId, array $somcpContext = []): array
@@ -146,10 +159,10 @@ exception, logged first as `prompt_render_failed`.
     name: 'customer-overview',
     title: 'Customer overview',
     meta: [
-        'somcp/domain' => 'Modules.Mymodule.Admin',
-        'somcp/scopes' => ['customers.read'],
-        'somcp/tools' => ['mymodule-count_customers'],
-        'somcp/permission' => ['view', 'AdminCustomers'],
+        'mcp/domain' => 'Modules.Mymodule.Admin',
+        'mcp/scopes' => ['customers.read'],
+        'mcp/tools' => ['mymodule-count_customers'],
+        'mcp/permission' => ['view', 'AdminCustomers'],
     ]
 )]
 public function customerOverview(string $since = ''): string
@@ -166,7 +179,7 @@ What the merchant reads is translated: a tool's title, the labels of its
 scopes, a prompt's title, description and field descriptions. A tool's
 description is read by the assistant and kept as written, as a hook tool's is.
 
-- **With `somcp/domain`**, each text is looked up in that domain, as
+- **With `mcp/domain`**, each text is looked up in that domain, as
   `trans()` does: your `translations/<locale>/` catalogues, or the
   translations the merchant made in the back office.
 - **Without it**, the legacy way, in `translations/<iso>.php`, under the name
@@ -300,7 +313,7 @@ own to be told apart.
 | `input` | no | JSON Schema of the arguments. Root `type: object`. | An object with no properties. |
 | `scopes` | no | Names cited (`customers.read`, or `mcp.mymodule.customers.read`), or declared on the spot as name to label. A name cited must be declared somewhere. | `mcp.declared.read` when the permission is `view`, `mcp.declared.write` otherwise. |
 | `permission` | no | `[action, tab]`, see below. | The Modules page: `view` when `annotations` mark the tool read-only, `edit` otherwise. |
-| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. | The action of `permission` decides. |
+| `annotations` | no | `['readOnlyHint' => true]` or `false`: what the tool does. A tool marked `false` that asks only for `view` is refused. `'openWorldHint' => true` when the tool reaches a service outside the shop (a marketplace, a carrier, a payment provider): only `true` is read, the other hints follow `permission`. | The action of `permission` decides, and the tool is announced as working inside the shop. |
 | `accepts_files` | no | `true` if the tool may ask the merchant for files. | Required for file deposits, see below. |
 
 A tool that breaks one of these rules is refused on its own and the reason goes
@@ -617,6 +630,47 @@ the other. A tool needing none of your scopes is listed under **Module tools -
 read** or **Module tools - changes**, groups shared with every other module that
 declares none.
 
+### The history and the undo
+
+Your tools are in the history without declaring anything. While one of them
+runs, somcp reads what it changes: the objects it saves through PrestaShop's
+`ObjectModel`, and the rows of every `INSERT`, `UPDATE` and `DELETE` it sends
+through `Db`, on your own tables as on PrestaShop's. The merchant then reads
+the call on the **Security log** page and undoes it, one change or all of
+them, and an assistant does the same with `somcp_list_history` and
+`somcp_undo_call`.
+
+What helps the undo, and what it cannot see:
+
+- Give your tables a primary key. A row is found again by it; without one, a
+  row your tool updated cannot be put back.
+- Write through `Db::getInstance()` or through PrestaShop's Doctrine
+  connection. A connection of your own is not read: the call is listed with
+  what was seen and nothing else.
+- A file your tool writes, replaces or removes under the shop is kept and
+  put back like a row, with nothing to declare, as long as PHP writes it:
+  its file functions, a folder renamed as a whole, an archive opened with
+  `ZipArchive`. Up to 64 MB a file, 256 MB and 5,000 files a call.
+- What a command writes (`exec('unzip ...')`) is the one case PHP shows
+  nothing of. Say where before you run it, and the folder is read before and
+  after like any other:
+
+  ```php
+  if (class_exists('SomcpFiles')) {
+      SomcpFiles::unpackingInto(_PS_MODULE_DIR_ . 'mymodule/data');
+  }
+  ```
+- What leaves the shop is not undone: a request to another server, an
+  e-mail. Say so in the tool's description.
+- A column or a setting named like a password, a key or a token is never
+  copied: a row holding one that your tool deletes is listed and not put
+  back.
+- When your tool answers `"changed": true`, `"created": true` or
+  `"deleted": true`, the history must have seen something: the tests of a
+  shop fail on a change announced that left no trace.
+- In compact mode `somcp_run_write_batch` runs your tool once per item of a
+  list. Each item is a call of its own: nothing to write for it.
+
 ---
 
 ## Checking your integration
@@ -630,4 +684,4 @@ declares none.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
 4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
-   names, and the `somcp/` keys of an attribute's meta.
+   names, or the `$somcpContext` parameter of a method with attributes.

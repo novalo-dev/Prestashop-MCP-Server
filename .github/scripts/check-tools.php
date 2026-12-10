@@ -289,6 +289,56 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A tool that takes a file through SomcpUpload takes it by url too: given an
+// address, the shop fetches it from another site. The assistant is told so by
+// openWorldHint, which SomcpTool::reachesOutside() sets; acts() alone says the
+// tool stays inside the shop.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    $source = (string) file_get_contents($file);
+    if (preg_match('/SomcpUpload::(schema|source|argument|fetchImage|receive|fromUrl)\(/', $source, $call)
+        && strpos($source, '->reachesOutside()') === false) {
+        $errors[] = 'tools/' . basename($file) . ": calls SomcpUpload::{$call[1]}() but its definition does not call reachesOutside(); a tool that takes a file by url reaches outside the shop";
+    }
+}
+
+// The same rule read from the file fields a definition declares: an update
+// often reaches its image through the functions of its create and only names
+// the rule of the field itself. A rule takes the file by url unless its third
+// argument is false, so images(), favicon() and such a rule() reach outside.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    $source = (string) file_get_contents($file);
+    if (strpos($source, 'files: [') === false || strpos($source, '->reachesOutside()') !== false) {
+        continue;
+    }
+    $byUrl = preg_match('/SomcpUpload::(images|favicon)\(\)/', $source, $call) === 1 ? $call[1] : null;
+    $offset = 0;
+    while ($byUrl === null && ($at = strpos($source, 'SomcpUpload::rule(', $offset)) !== false) {
+        // The arguments of rule(), split at the commas of its own level, so
+        // an array or a call given as an argument is read whole.
+        $depth = 0;
+        $arguments = [''];
+        for ($i = $at + strlen('SomcpUpload::rule('); $i < strlen($source); ++$i) {
+            $char = $source[$i];
+            if ($depth === 0 && $char === ')') {
+                break;
+            }
+            if ($depth === 0 && $char === ',') {
+                $arguments[] = '';
+                continue;
+            }
+            $depth += in_array($char, ['(', '['], true) ? 1 : (in_array($char, [')', ']'], true) ? -1 : 0);
+            $arguments[count($arguments) - 1] .= $char;
+        }
+        if (strtolower(trim($arguments[2] ?? 'true')) !== 'false') {
+            $byUrl = 'rule';
+        }
+        $offset = $i;
+    }
+    if ($byUrl !== null) {
+        $errors[] = 'tools/' . basename($file) . ": declares a file field with SomcpUpload::{$byUrl}(), taken by url, but its definition does not call reachesOutside(); a tool that takes a file by url reaches outside the shop";
+    }
+}
+
 // A list read page by page answers returned beside total_count and offset:
 // the assistant knows a page is the last one by comparing the two, and a list
 // without returned leaves it counting the items itself or asking for a page

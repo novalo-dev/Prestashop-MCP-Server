@@ -40,7 +40,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_oauth_request` (
     `id_shop`                INT(11)      NOT NULL DEFAULT 1,
     `id_client`              INT(11)      NOT NULL,
     `redirect_uri`           VARCHAR(500) NOT NULL,
-    `scopes`                 VARCHAR(500) NOT NULL DEFAULT '',
+    `scopes`                 TEXT         NOT NULL,
     `state`                  VARCHAR(500) NOT NULL DEFAULT '',
     `code_challenge`         VARCHAR(128) NOT NULL,
     `code_challenge_method`  VARCHAR(10)  NOT NULL DEFAULT 'S256',
@@ -70,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_oauth_code` (
     `id_client`              INT(11)      NOT NULL,
     `id_employee`            INT(11)      NOT NULL,
     `redirect_uri`           VARCHAR(500) NOT NULL,
-    `scopes`                 VARCHAR(500) NOT NULL DEFAULT '',
+    `scopes`                 TEXT         NOT NULL,
     `resource`               VARCHAR(500) NOT NULL DEFAULT '',
     `code_challenge`         VARCHAR(128) NOT NULL,
     `code_challenge_method`  VARCHAR(10)  NOT NULL DEFAULT 'S256',
@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_oauth_access_token` (
     `id_shop`         INT(11)      NOT NULL DEFAULT 1,
     `id_client`       INT(11)      NOT NULL,
     `id_employee`     INT(11)      NOT NULL,
-    `scopes`          VARCHAR(500) NOT NULL DEFAULT '',
+    `scopes`          TEXT         NOT NULL,
     `resource`        VARCHAR(500) NOT NULL DEFAULT '',
     `id_family`       VARCHAR(64)  NOT NULL,
     `expires_at`      DATETIME     NOT NULL,
@@ -113,7 +113,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_oauth_refresh_token` (
     `id_shop`          INT(11)      NOT NULL DEFAULT 1,
     `id_client`        INT(11)      NOT NULL,
     `id_employee`      INT(11)      NOT NULL,
-    `scopes`           VARCHAR(500) NOT NULL DEFAULT '',
+    `scopes`           TEXT         NOT NULL,
     `resource`         VARCHAR(500) NOT NULL DEFAULT '',
     `id_family`        VARCHAR(64)  NOT NULL,
     `rotated_to`       VARCHAR(64)  NOT NULL DEFAULT '',
@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_oauth_consent` (
     `id_shop`     INT(11)      NOT NULL DEFAULT 1,
     `id_client`   INT(11)      NOT NULL,
     `id_employee` INT(11)      NOT NULL,
-    `scopes`      VARCHAR(500) NOT NULL DEFAULT '',
+    `scopes`      TEXT         NOT NULL,
     `date_add`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `date_upd`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_consent`),
@@ -373,4 +373,72 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_rate_limit` (
     `window_end` DATETIME  NOT NULL,
     PRIMARY KEY (`bucket`),
     KEY `idx_window_end` (`window_end`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_call - the journal of calls: one line per call of a tool, by whom, how
+-- it ended and how many objects it changed. Never the arguments: they can
+-- hold a customer's name or an address.
+-- Kept SomcpHistory::KEEP_DAYS days.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_call` (
+    `id_call`     INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`     INT(11)      NOT NULL DEFAULT 1,
+    `id_employee` INT(11)      NOT NULL DEFAULT 0,
+    `id_client`   INT(11)      NOT NULL DEFAULT 0,
+    `tool`        VARCHAR(190) NOT NULL DEFAULT '',
+    `writes`      TINYINT(1)   NOT NULL DEFAULT 0,
+    `outcome`     VARCHAR(12)  NOT NULL DEFAULT 'done' COMMENT 'done, error or input',
+    `changes`     INT(11)      NOT NULL DEFAULT 0,
+    `duration_ms` INT(11)      NOT NULL DEFAULT 0,
+    `undoes`      INT(11)      NOT NULL DEFAULT 0 COMMENT 'the call this one undid, for an undo',
+    `date_add`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_call`),
+    KEY `idx_shop_date` (`id_shop`, `date_add`),
+    KEY `idx_employee` (`id_employee`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_change - the history: what a call replaced, object by object, so the
+-- call can be undone. `object_class` is a class of PrestaShop, or `row:` and
+-- a table for a row written beside the objects (its key is in its state), or
+-- `statement:` and the shape of a statement whose rows could not be read.
+-- `state_before` is the object before the call (absent for
+-- an addition), `state_after` what the call left, which an undo compares the
+-- shop with: a value changed since is never overwritten. Passwords, keys and
+-- tokens are never copied. A change is undone on its own: `undone_by` is the
+-- call that undid it, which is undone in its turn to put it back. Rows go
+-- with their call, and with the customer
+-- they describe when that customer is deleted.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_change` (
+    `id_change`    INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_call`      INT(11)      NOT NULL,
+    `id_shop`      INT(11)      NOT NULL DEFAULT 1,
+    `id_employee`  INT(11)      NOT NULL DEFAULT 0,
+    `object_class` VARCHAR(190) NOT NULL DEFAULT '',
+    `id_object`    INT(11)      NOT NULL DEFAULT 0,
+    `action`       VARCHAR(8)   NOT NULL DEFAULT 'update' COMMENT 'add, update or delete',
+    `state_before` MEDIUMTEXT,
+    `state_after`  MEDIUMTEXT,
+    `undone_at`    DATETIME     DEFAULT NULL,
+    `undone_by`    INT(11)      NOT NULL DEFAULT 0 COMMENT 'the call that undid this change',
+    `date_add`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_change`),
+    KEY `idx_call` (`id_call`),
+    KEY `idx_object` (`object_class`, `id_object`),
+    KEY `idx_date` (`date_add`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_file - the files of the shop as they were before a call replaced or
+-- removed them, which an undo writes back: a logo, robots.txt, the picture
+-- of a category. One row per content, found by its fingerprint, whatever the
+-- number of changes of `somcp_change` that name it; `date_upd` is the last
+-- time a call needed it, and a content no call needed for as long as the
+-- history is kept goes with it. Never a cache, a log, nor a file that holds
+-- the keys of the shop.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_file` (
+    `id_file`  INT(11)    NOT NULL AUTO_INCREMENT,
+    `sha1`     CHAR(40)   NOT NULL,
+    `content`  LONGTEXT   NOT NULL COMMENT 'base64',
+    `date_upd` DATETIME   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_file`),
+    UNIQUE KEY `idx_sha1` (`sha1`),
+    KEY `idx_date` (`date_upd`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

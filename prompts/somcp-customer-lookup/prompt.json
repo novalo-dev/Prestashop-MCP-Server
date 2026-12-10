@@ -10,11 +10,17 @@
     "somcp_ping",
     "somcp_search_customers",
     "somcp_get_customer",
+    "somcp_get_customer_required_fields",
+    "somcp_update_customer_required_fields",
+    "somcp_get_address_required_fields",
     "somcp_list_customer_groups",
     "somcp_get_customer_group",
     "somcp_search_orders",
     "somcp_create_customer",
-    "somcp_update_customer"
+    "somcp_update_customer",
+    "somcp_list_newsletter_registrations",
+    "somcp_unsubscribe_newsletter_visitor",
+    "somcp_export_newsletter_addresses"
   ],
   "controller": "AdminCustomers",
   "action": "view",

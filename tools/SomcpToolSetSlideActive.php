@@ -43,7 +43,7 @@ class SomcpToolSetSlideActive
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_set_slide_active',
             Somcp::t('Enable or disable a home page slide'),
             'Enables or disables one slide of the Image slider module (ps_imageslider), the carousel at the top of '
@@ -71,7 +71,7 @@ class SomcpToolSetSlideActive
             // The button sits on the module's configuration page, opened from
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
     }
 
     /**

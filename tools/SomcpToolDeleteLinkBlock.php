@@ -47,7 +47,7 @@ class SomcpToolDeleteLinkBlock
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_delete_link_block',
             Somcp::t('Delete a link block'),
             'Deletes one link block of Design > Link List (the ps_linklist module, the footer link columns), as '
@@ -71,7 +71,7 @@ class SomcpToolDeleteLinkBlock
             // Delete sits on the Link List page of Design and takes the
             // delete right there, as the module asks it.
             SomcpTool::acts(SomcpPermission::DELETE, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

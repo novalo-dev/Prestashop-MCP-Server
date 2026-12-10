@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "a return no order of this shop has is refused, naming the list", "arguments": {"id_order_return": 999999, "id_order_detail": 1}, "expect": "error", "contains": ["Nothing was deleted.", "id_order_return: no merchandise return of this shop has the identifier 999999 - find it with somcp_list_merchandise_returns"]},
+    {"why": "the line is required", "arguments": {"id_order_return": 999999}, "expect": "error", "contains": ["Nothing was deleted.", "id_order_detail: required - find it with somcp_get_merchandise_return", "find it with somcp_list_merchandise_returns"]},
+    {"why": "a customization below 0", "arguments": {"id_order_return": 999999, "id_order_detail": 1, "id_customization": -1}, "expect": "error", "contains": ["id_customization: a whole number, 0 or more"]},
+    {"why": "a field the button does not send", "arguments": {"id_order_return": 1, "id_order_detail": 1, "quantity": 1}, "expect": "error", "contains": ["Nothing was deleted.", "quantity: not a field of this tool"]}
+  ]
+}

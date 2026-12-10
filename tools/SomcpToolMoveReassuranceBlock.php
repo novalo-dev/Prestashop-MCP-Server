@@ -42,7 +42,7 @@ class SomcpToolMoveReassuranceBlock
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_move_reassurance_block',
             Somcp::t('Move a reassurance block'),
             'Moves one block of the Customer Reassurance module (blockreassurance), the blocks of the product '
@@ -70,7 +70,7 @@ class SomcpToolMoveReassuranceBlock
             // The drag and drop sits on the module's configuration page,
             // opened from Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the subscribers with an account, among them the customer somcp_create_customer subscribed, as a file to download", "arguments": {"subscribers": "with_account"}, "expect": "ok", "contains": ["\"exported\": true", "\"download_ref\": \"newsletter_export.", "\"subscribers\": \"with_account\""]},
+    {"why": "a country leaves the visitors out, as the module does", "arguments": {"subscribers": "without_account", "id_country": 8}, "expect": "ok", "contains": ["\"visitors_left_out\": true"]},
+    {"why": "a country the shop does not have is refused, naming the list", "arguments": {"id_country": 999999}, "expect": "error", "contains": ["Nothing was exported.", "id_country: no country of this shop has the identifier 999999 - find it with somcp_list_countries"]},
+    {"why": "a choice the panel does not have is refused, naming it", "arguments": {"subscribers": "x"}, "expect": "error", "contains": ["Nothing was exported.", "subscribers:"]},
+    {"why": "a field of the panel the tool does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was exported.", "x: not a field of this tool"]}
+  ]
+}

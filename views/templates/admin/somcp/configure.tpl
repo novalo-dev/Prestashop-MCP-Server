@@ -119,7 +119,7 @@
 
         <div class="panel">
             <div class="panel-heading"><i class="icon-link"></i> {l s='Address to give to your assistant' d='Modules.Somcp.Admin'}</div>
-            <p>{l s='Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.' d='Modules.Somcp.Admin'}</p>
+            <p>{l s='Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.' d='Modules.Somcp.Admin'}</p>
         {include file='./_endpoints.tpl'}
 
         <p class="nv-note">
@@ -216,6 +216,10 @@
                                    module's hundred tools read as a short list. Each tool's name
                                    sits above its code. A search or a page hides rows, never
                                    removes them, so the switches of every row are still posted. *}
+                                {* The rows scroll in a box of their own, both ways: the search
+                                   above and the pages below stay in view, and on a narrow
+                                   screen the columns keep their width instead of being cut. *}
+                                <div class="nv-scroll somcp-list-scroll">
                                 <table class="table nv-list" data-somcp-grouped>
                                     <thead>
                                     <tr>
@@ -275,6 +279,7 @@
                                         </tbody>
                                     {/foreach}
                                 </table>
+                                </div>
                                 <p class="text-muted" data-somcp-nothing hidden></p>
                                 {* Paged in the browser, with every row left in the form:
                                    paging on the server would post only the switches on
@@ -327,6 +332,10 @@
                                            aria-label="{l s='Search a prompt' d='Modules.Somcp.Admin'}"
                                            data-somcp-none="{l s='No prompt matches this search.' d='Modules.Somcp.Admin'}">
                                 </div>
+                                {* The rows scroll in a box of their own, both ways: the search
+                                   above and the pages below stay in view, and on a narrow
+                                   screen the columns keep their width instead of being cut. *}
+                                <div class="nv-scroll somcp-list-scroll">
                                 <table class="table nv-list" data-somcp-grouped>
                                     <thead>
                                     <tr>
@@ -376,6 +385,7 @@
                                         </tbody>
                                     {/foreach}
                                 </table>
+                                </div>
                                 <p class="text-muted" data-somcp-nothing hidden></p>
                                 {* Paged in the browser, with every row left in the form:
                                    paging on the server would post only the switches on
@@ -416,7 +426,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Compact list of tools' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Compact list of tools' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_TOOLS_COMPACT'}
                         <span class="switch prestashop-switch fixed-width-lg">
@@ -1139,6 +1149,87 @@
     </div>
 
     <div class="somcp-pane" id="somcp-pane-log" data-somcp-pane="log" role="tabpanel"{if $somcp_pane !== 'log'} hidden{/if}>
+        {* What one call of a tool changed, in a window over the log. Preview
+           is a link: its page carries this window already filled, and the
+           script of the page fetches it to open the window without leaving
+           the list. Without a script the link opens the same window. *}
+        <dialog class="somcp-dialog somcp-update-dialog" id="somcp-call-dialog"{if $somcp_call} data-somcp-call-open{/if}>
+            <div class="modal-content" data-somcp-call-content>
+            {if $somcp_call}
+                <div class="modal-header">
+                    <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                    <h4 class="modal-title">{l s='Preview' d='Modules.Somcp.Admin'} - {$somcp_call.tool|escape:'html':'UTF-8'}</h4>
+                </div>
+                {* Plain on purpose: the facts of the call as a native list, then
+                   one native table for its changes, as the log under the
+                   window is drawn. No colour, no frame inside the frame. *}
+                <div class="modal-body">
+                    <div class="row">
+                    {foreach from=$somcp_call.facts item=fact name=facts}
+                        {if $smarty.foreach.facts.index % 5 == 0}<div class="col-lg-6"><dl class="dl-horizontal">{/if}
+                            <dt>{$fact.label|escape:'html':'UTF-8'}</dt>
+                            <dd>{$fact.value|escape:'html':'UTF-8'}</dd>
+                        {if $smarty.foreach.facts.index % 5 == 4 || $smarty.foreach.facts.last}</dl></div>{/if}
+                    {/foreach}
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{l s='Object' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Action' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Field' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='After' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Status' d='Modules.Somcp.Admin'}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        {foreach from=$somcp_call.changes item=change}
+                            {* One row per field, or one row for a change that
+                               names none. The change and what can be done
+                               with it stand on its first row. *}
+                            {assign var=rows value=$change.fields}
+                            {if !$rows}{assign var=rows value=[['name' => '', 'from' => '', 'to' => '']]}{/if}
+                            {foreach from=$rows item=field name=fields}
+                            <tr>
+                                <td>{if $smarty.foreach.fields.first}{$change.what|escape:'html':'UTF-8'} {$change.id|escape:'html':'UTF-8'}{if $change.name} - {$change.name|escape:'html':'UTF-8'}{/if}{/if}</td>
+                                <td>{if $smarty.foreach.fields.first}{$change.action|escape:'html':'UTF-8'}{/if}</td>
+                                <td>{$field.name|escape:'html':'UTF-8'}</td>
+                                <td>{$field.from|escape:'html':'UTF-8'}</td>
+                                <td>{$field.to|escape:'html':'UTF-8'}</td>
+                                {* What state the change is in, then what can be
+                                   done with it: a column each. *}
+                                <td>
+                                {if $smarty.foreach.fields.first}
+                                    {if $change.undone}
+                                        {l s='Undone' d='Modules.Somcp.Admin'} {$change.undone_at|escape:'html':'UTF-8'}
+                                    {elseif $change.stays}
+                                        {l s='Stays: it records something that happened' d='Modules.Somcp.Admin'}
+                                    {elseif $change.reason}
+                                        {l s='Cannot be undone:' d='Modules.Somcp.Admin'} {$change.reason|escape:'html':'UTF-8'}
+                                    {else}
+                                        {l s='In place' d='Modules.Somcp.Admin'}
+                                    {/if}
+                                {/if}
+                                </td>
+                            </tr>
+                            {/foreach}
+                        {/foreach}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
+                    {if $somcp_call.undo_url}
+                    <a class="btn btn-default" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}">{l s='Undo' d='Modules.Somcp.Admin'}</a>
+                    {elseif $somcp_call.repeat_url}
+                    <a class="btn btn-default" href="{$somcp_call.repeat_url|escape:'html':'UTF-8'}">{l s='Repeat' d='Modules.Somcp.Admin'}</a>
+                    {/if}
+                </div>
+            {/if}
+            </div>
+        </dialog>
+
         <div class="panel">
             <div class="panel-heading"><i class="icon-list"></i> {l s='Security log' d='Modules.Somcp.Admin'}</div>
         {if $somcp_logs}
@@ -1150,6 +1241,7 @@
                         {if $somcp_multistore}<th>{l s='Shop' d='Modules.Somcp.Admin'}</th>{/if}
                         <th>{l s='Application' d='Modules.Somcp.Admin'}</th>
                         <th>{l s='Detail' d='Modules.Somcp.Admin'}</th>
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -1160,13 +1252,19 @@
                         {if $somcp_multistore}<td>{$line.shop_name|escape:'html':'UTF-8'}</td>{/if}
                         <td>{$line.client_id|escape:'html':'UTF-8'}</td>
                         <td>{$line.message|escape:'html':'UTF-8'}</td>
+                        <td class="text-right somcp-log-actions">
+                        {if $line.id_call}
+                            <a class="somcp-log-eye" href="{$line.preview_url|escape:'html':'UTF-8'}" data-somcp-call-preview title="{l s='Preview' d='Modules.Somcp.Admin'}" aria-label="{l s='Preview' d='Modules.Somcp.Admin'}"><i class="icon-eye" aria-hidden="true"></i></a>
+                        {/if}
+                        </td>
                     </tr>
                 {/foreach}
                 </tbody>
             </table>
 
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}">
-                <button type="submit" name="submitSomcpClearLog" value="1" class="btn btn-default">
+                <button type="submit" name="submitSomcpClearLog" value="1" class="btn btn-default"
+                        data-somcp-confirm="{l s='The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?' d='Modules.Somcp.Admin'}">
                     {l s='Empty the log' d='Modules.Somcp.Admin'}
                 </button>
             </form>
@@ -1203,6 +1301,19 @@
                             <label for="SOMCP_LOG_SHOP_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
                             <input form="somcp-settings" type="radio" name="SOMCP_LOG_SHOP" id="SOMCP_LOG_SHOP_off" value="0"{if $somcp_settings.SOMCP_LOG_SHOP !== '1'} checked{/if}>
                             <label for="SOMCP_LOG_SHOP_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Keep the history of changes' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_HISTORY_ENABLED' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_HISTORY_ENABLED" id="SOMCP_HISTORY_ENABLED_on" value="1"{if $somcp_settings.SOMCP_HISTORY_ENABLED === '1'} checked{/if}>
+                            <label for="SOMCP_HISTORY_ENABLED_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_HISTORY_ENABLED" id="SOMCP_HISTORY_ENABLED_off" value="0"{if $somcp_settings.SOMCP_HISTORY_ENABLED !== '1'} checked{/if}>
+                            <label for="SOMCP_HISTORY_ENABLED_off">{l s='No' d='Modules.Somcp.Admin'}</label>
                             <a class="slide-button btn"></a>
                         </span>
                     </div>
@@ -1330,7 +1441,7 @@
                 <div class="somcp-contributor{if $smarty.foreach.people.first} somcp-contributor-top{/if}"{if !$smarty.foreach.people.first} data-somcp-paged{/if}>
                     <a href="{$person.profile|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer" title="{$person.login|escape:'html':'UTF-8'}">
                     {if $person.avatar}
-                        <img src="{$person.avatar|escape:'html':'UTF-8'}" alt="" width="48" height="48" loading="lazy" referrerpolicy="no-referrer">
+                        <img src="{$person.avatar|escape:'html':'UTF-8'}" alt="" width="64" height="64" loading="lazy" referrerpolicy="no-referrer">
                     {/if}
                         <span class="somcp-contributor-name">{$person.login|escape:'html':'UTF-8'}</span>
                     </a>
@@ -1359,7 +1470,9 @@
                 <a class="btn btn-default" href="{$somcp_links.contributing|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">
                     <i class="icon-code-fork"></i> {l s='Become a contributor' d='Modules.Somcp.Admin'}
                 </a>
-                <div class="somcp-tools-nav" data-somcp-pager="6" hidden>
+                {* Six cards a page at most, fewer where the row is too narrow to
+                   hold them at their width: 160 is a card and the gap after it. *}
+                <div class="somcp-tools-nav" data-somcp-pager="6" data-somcp-fit="160" hidden>
                     <button type="button" class="btn btn-default btn-sm" data-somcp-page="-1">
                         &laquo; {l s='Previous' d='Modules.Somcp.Admin'}
                     </button>

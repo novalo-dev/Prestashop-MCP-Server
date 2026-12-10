@@ -5,8 +5,10 @@ server, back office permissions, multistore, file deposits, the contract that
 lets other modules publish tools and prompts, the reading of the tools they
 declare with PHP attributes, the assistant built into the back
 office, the relay to an assistant running on the merchant's own computer,
-compact mode for assistants that cap the number of tools, and its six tools
-and its prompts given to PrestaShop's own MCP server. What is listed here
+compact mode for assistants that cap the number of tools, with one write run
+over a list in a single call, a history of what every call changed with a way
+back, and its seven tools and its prompts given to PrestaShop's own MCP
+server. What is listed here
 is the work that would make the module useful to many more shops.
 
 Each item can be taken on its own. Comment on the matching issue, or open one,
@@ -56,17 +58,25 @@ merchant does it:
   home page, its new products block, its top-sellers block and its specials
   block are read and changed, and the link blocks of the footer are read,
   added, changed, moved and deleted, and the settings of the newsletter
-  block are read and changed, and the module positions of **Design >
+  block are read and changed and its registrations listed, exported as a file and a visitor unsubscribed, and the module positions of **Design >
   Positions** are read, a module is hooked, moved within its hook and
-  unhooked, and the pages it is hidden on are changed; next, the other blocks
-  of the theme.
+  unhooked, and the pages it is hidden on are changed, and the map of
+  **Pages Configuration** - the blocks that build the home, category and
+  product pages, their state and the tools of each - is read; next, the other
+  blocks of the theme.
 - **Pages**: the pages of **Design > Pages** and their categories are read,
   created, changed and deleted.
 - **E-mails and preferences**: the e-mail settings are read and changed, the
   SMTP password and the DKIM key staying with the merchant; the order, customer
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
-  social titles; the shop's e-mails come next.
+  social titles, and the merchandise return options are read and changed,
+  and the return requests customers send are listed, read, moved from
+  one status to the next and their products taken out, with their Returns
+  form handed over; the invoice options of **Orders > Invoices** are read and
+  changed, and the required fields of the customer account form are read and
+  changed, and those of addresses are read;
+  the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
@@ -78,17 +88,6 @@ Every tool is described in `docs/TOOLS.md` before it is written, follows the
 conventions at the top of that file, and is tied to the back office page where
 a merchant would do the same thing by hand. Reads first; a write tool changes
 one object per call.
-
-## Batch writes
-
-A write tool changes one object per call, and that stays: each change is
-checked, confirmed and reported on its own. What is coming is a way to run the
-same write tool over a list in one call - thirty orders set to Shipped, or
-twenty products switched off - with an answer item by item, each one saying
-whether it went through or why it was refused, and every item checked against
-the employee's rights as if it were called alone. The runner lives in the
-search library the module already installs, `novalo/mcp-tool-discovery`, which
-ships it off by default; the module installs that version and turns it on next.
 
 ## Tests
 
@@ -110,7 +109,7 @@ The clients the module works with are listed once, under
 
 - For a client of that list: connect, run the tools, report what works and
   document its exact configuration for the
-  [wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant).
+  [guide](docs/guide/en.md#connect).
 - Any MCP client with OAuth support missing from the list.
 
 A client that behaves differently from the specification is worth an issue

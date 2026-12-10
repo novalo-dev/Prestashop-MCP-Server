@@ -37,14 +37,14 @@ require_once __DIR__ . '/SomcpToolGetProductSettings.php';
 class SomcpToolGetNewProductsBlock
 {
     /** Technical name of the New products module. */
-    public const MODULE = 'ps_newproducts';
+    public const MODULE = SomcpNativeModules::PS_NEWPRODUCTS;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_new_products_block',
             Somcp::t('Get the new products block'),
             'Reads the New products module (ps_newproducts), the latest products Classic and Hummingbird show on '
@@ -62,7 +62,7 @@ class SomcpToolGetNewProductsBlock
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_get_banner.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_NEWPRODUCTS);
     }
 
     /**

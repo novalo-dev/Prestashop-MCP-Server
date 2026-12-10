@@ -184,6 +184,11 @@ jobs:
           tools: none
       - name: Every tool documented, scoped and in a prompt
         run: php .github/scripts/check-tools.php .
+      # A tool that reaches into a module shipped with PrestaShop without
+      # going through SomcpNativeModules is neither watched, gated nor tested.
+      - name: Every module of PrestaShop a tool works on declared
+        if: ${{ !cancelled() }}
+        run: php .github/scripts/check-native-modules.php .
       # The entry the MCP Registry workflow publishes, held to the registry's
       # own schema here, so a bad edit fails a pull request and not a release.
       - name: server.json valid for the MCP Registry

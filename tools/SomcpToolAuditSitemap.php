@@ -75,7 +75,7 @@ class SomcpToolAuditSitemap
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_audit_sitemap',
             Somcp::t('Audit the shop\'s sitemaps'),
             'Reads the XML sitemaps the Google sitemap module generated for this shop: files and address counts, '
@@ -106,7 +106,7 @@ class SomcpToolAuditSitemap
             // The same right as the other SEO reads: what search engines are
             // given is managed from Shop Parameters > Traffic & SEO.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminMeta')
-        );
+        ))->onModule(SomcpNativeModules::GSITEMAP);
     }
 
     /**
@@ -162,9 +162,7 @@ class SomcpToolAuditSitemap
         if (!$installed) {
             return null;
         }
-        $version = (string) Db::getInstance()->getValue(
-            'SELECT `version` FROM `' . _DB_PREFIX_ . 'module` WHERE `name` = \'gsitemap\''
-        );
+        $version = SomcpNativeModules::version(SomcpNativeModules::GSITEMAP);
         if ($version === '' || version_compare($version, '4.3.1', '>=')) {
             return null;
         }
@@ -181,8 +179,8 @@ class SomcpToolAuditSitemap
      */
     private static function audit(int $idShop, array $languages, int $sample): array
     {
-        $installed = (bool) Module::isInstalled('gsitemap');
-        $active = $installed && Module::isEnabled('gsitemap');
+        $installed = (bool) Module::isInstalled(SomcpNativeModules::GSITEMAP);
+        $active = $installed && Module::isEnabled(SomcpNativeModules::GSITEMAP);
         $warnings = [];
         if (!$active) {
             $warnings[] = [

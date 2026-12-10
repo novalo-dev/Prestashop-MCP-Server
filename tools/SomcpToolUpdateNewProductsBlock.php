@@ -68,7 +68,7 @@ class SomcpToolUpdateNewProductsBlock
             ];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_new_products_block',
             Somcp::t('Change the new products block'),
             'Changes the Settings panel of the New products module (ps_newproducts), the latest products the home '
@@ -86,7 +86,7 @@ class SomcpToolUpdateNewProductsBlock
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_slider_settings.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_NEWPRODUCTS);
     }
 
     /**

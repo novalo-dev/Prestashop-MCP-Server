@@ -52,7 +52,7 @@ once, in a few seconds, with your GitHub account.
   dependency on somcp's classes, so those modules still pass the Addons
   validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools and prompts to PrestaShop's own MCP server**
-  (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the six tools of
+  (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the seven tools of
   compact mode, whose search and runners reach every other tool, and the
   prompts of `prompts/`, written by `dev/ps-mcp-server.php`, as the back office
   account chosen in the settings.
@@ -114,20 +114,22 @@ Found a vulnerability? Please do not open an issue: see [SECURITY.md](SECURITY.m
 
 ## Documentation
 
-- [Wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki): the module
-  documentation for merchants - requirements, installation, configuration,
-  connecting an assistant and the built-in assistant.
+- [docs/guide/en.md](docs/guide/en.md): the guide of the module for
+  merchants - requirements, installation, configuration, connecting an
+  assistant and the built-in assistant. The PDF a release carries is built
+  from it (`dev/guide/build.py`).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how a request travels through
   the module, OAuth, MCP, multistore, data.
 - [docs/EXTENDING.md](docs/EXTENDING.md): publish tools and prompts from your
-  own module, with a complete [example module](docs/example/mymodule).
+  own module, with a complete [example module](docs/example/mymodule)
+  for the hooks and [another](docs/example/mymcpmodule) for PHP attributes.
 - [docs/TOOLS.md](docs/TOOLS.md): the conventions every tool follows, and each
   tool in detail.
 - [CHANGELOG.md](CHANGELOG.md): what each release changed, and what waits
   under Unreleased for the next one.
 - [llms.txt](llms.txt): what the module is and where its documentation lives,
   for the AI assistants and answer engines that read the repository. It gives
-  the number of tools and prompts and links every wiki page: a change to any
+  the number of tools and prompts and links every chapter of the guide: a change to any
   of those updates it in the same commit.
 
 ## Where to help
@@ -216,15 +218,28 @@ php .github/scripts/check-translations.php .
 # (add --write to put the counts in; the README badges count by themselves)
 php .github/scripts/check-tools.php .
 
+# Every module shipped with PrestaShop that a tool works on named through
+# SomcpNativeModules and declared by the tool, the table of
+# docs/ARCHITECTURE.md and the line of llms.txt up to date (add --write to
+# put them in)
+php .github/scripts/check-native-modules.php .
+
+# What that list says each of those modules holds, against the ones of a
+# shop, and a tool refused when one of them lost a column: needs a shop
+# running the module of this checkout
+php dev/shop-tests/native-modules.php /path/to/prestashop
+
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
-# src/PsMcpServer/CompactTools.php and Prompts.php, the six tools of compact
+# src/PsMcpServer/CompactTools.php and Prompts.php, the seven tools of compact
 # mode and the prompts of prompts/ as PrestaShop's own MCP server reads them,
 # as they describe themselves: needs a shop running the module of this
 # checkout. The Integration job runs it on each version it tests; without
-# --check, it writes the files. A change to those six tools, to compact mode or
-# to the title, description or arguments of a prompt changes them
+# --check, it writes the files. A change to those seven tools, to compact mode or
+# to the title, description or arguments of a prompt changes them. It refuses
+# a tool or a prompt that would put more than 80 characters on that server's
+# page: give it a line in SomcpPsMcpServer::PAGE_LINES
 php dev/ps-mcp-server.php /path/to/prestashop --check
 
 # No method of the core that needs the back office's container called outside
@@ -264,9 +279,35 @@ in the pull request before adding any `nosemgrep` or `@psalm-suppress`.
 
 The shop test also checks permissions: every tool is refused to an employee
 whose profile has no right, to an account that does not exist and to a token
-without its scope. Only `somcp_ping`, which reads no shop data, and
-`somcp_upload_file` and `somcp_download_file`, which check the rights of what
-they reach in their handler, may skip `SomcpTool::acts()`.
+without its scope. Only five tools may skip `SomcpTool::acts()`:
+`somcp_ping`, which reads no shop data, `somcp_upload_file` and
+`somcp_download_file`, which check the rights of what they reach in their
+handler, and `somcp_list_history` and `somcp_undo_call`, which show an account
+its own calls and undo one with the rights of the tool that made it.
+
+On the three releases that are attacked, the workflow then plays the
+scenarios twice more with `dev/shop-tests/history.php`, on the database as the
+install left it. Each tool that changes the shop is called, its line read in
+the journal with the changes the history kept, and undone: the whole call,
+then one change alone. The second pass adds `--batch` and sends each call
+through `somcp_run_write_batch`, the runner of compact mode, which must leave
+the same line and come back the same way. A new tool needs nothing more than
+its scenario to be covered by both.
+
+`dev/shop-tests/history-files.php` then plays the writes no scenario can: a
+file too large for the database, a folder moved into the shop as a whole as
+an uploaded module is, a folder replaced by another, an archive unpacked, the
+files a command writes. After each undo the folder must hold what it held
+before, byte for byte.
+
+Everything a tool changes must be undone, so these runs fail on a call that
+cannot be undone right after it was made, on an undo that does not give back
+every value, every row and every file, and on a tool that answers
+`"changed": true`, `"created": true` or `"deleted": true` while the history
+saw nothing. `run.php` checks that last rule too, on every pair of the
+matrix: each of its calls goes through the history. When your tool writes a
+file, write it with PHP's own file functions and it is kept and put back
+with nothing to declare.
 
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version
 that release accepts, runs PHPStan against that release on that PHP, and
@@ -399,14 +440,21 @@ any tool whose `acts()` is not a `view`.
    and goes through PrestaShop's own objects so every hook fires. A tool that
    takes a file declares the field in `files:` (`SomcpUpload::rule()` or
    `SomcpUpload::images()`), describes it with `SomcpUpload::schema()` and
-   reads it with `SomcpUpload::source()`; one that finds a file answers with
-   `SomcpDownload::offer()`, a `download_ref` for `somcp_download_file`, and
+   reads it with `SomcpUpload::source()`, and ends its `define()` with
+   `->reachesOutside()`, since given a `url` the shop fetches it from another
+   site (the Tools and prompts check refuses it otherwise); one that finds a
+   file answers with `SomcpDownload::offer()`, a `download_ref` for
+   `somcp_download_file`, and
    never with an address it builds itself - no exception, a photo or a logo
    included (the Tools and prompts check refuses it). A new kind of file is an
    entry of `SomcpDownload::KINDS` naming the tool that reads it, and a new way
    for an assistant to send a file is an entry of `SomcpUpload::ENTRIES`,
    never a tool of its own. See [Files in and
-   out](docs/ARCHITECTURE.md#files-in-and-out).
+   out](docs/ARCHITECTURE.md#files-in-and-out). A tool that works on a module
+   shipped with PrestaShop - its tables, its objects, its settings - names it
+   by its constant of `SomcpNativeModules` and ends its `define()` with
+   `->onModule(...)`; see [A module shipped with
+   PrestaShop](#a-module-shipped-with-prestashop).
 4. **Add the scope** if the entry names one `SomcpScope` does not declare yet
    (the first tool of a section does): a constant, its place in `core()`, and
    its label in `describe()`, which the merchant reads on the consent screen.
@@ -447,6 +495,41 @@ write", without its scope, its CHANGELOG line or a prompt fails the build.
 Tools for your own module do not belong here: publish them from your module,
 see [docs/EXTENDING.md](docs/EXTENDING.md).
 
+## A module shipped with PrestaShop
+
+Some tools work on a module PrestaShop ships rather than on the core: the
+slider, the main menu, the reassurance blocks. A merchant updates such a
+module from the back office without changing PrestaShop, so the tools must
+know which ones they reach into, and what they need there.
+`classes/SomcpNativeModules.php` is that list, and the only place a module of
+PrestaShop is named.
+
+To write a tool on a module the list already holds:
+
+1. Name the module by its constant, `SomcpNativeModules::PS_IMAGESLIDER`,
+   wherever the tool asks PrestaShop about it or opens one of its files.
+2. End `define()` with `->onModule(SomcpNativeModules::PS_IMAGESLIDER)`. The
+   tool is then refused, before it runs, on a shop whose module lost a table,
+   a column or a file the list names.
+3. If the tool reads a table, a column or a class file the list does not name
+   yet, add it to the module's `tables` or `files`.
+
+To reach a module the list does not hold, add it first: its constant, then
+its entry with `what` (what it is to a merchant), `tested` (the version you
+ran the tool on), `source` (the GitHub repository of its releases) and the
+`tables` and `files` the tool needs. From that line on, the module is watched
+for new releases, gated on every call and tested on its newest release by
+Integration: nothing else to write.
+
+Then run `php .github/scripts/check-native-modules.php . --write`, which puts
+the module in the table of `docs/ARCHITECTURE.md` and in `llms.txt`, and
+`php dev/shop-tests/native-modules.php /path/to/prestashop` on a shop.
+
+CI refuses a module named by hand, a table of the list read by a file that
+does not declare its module, and a module of the list no tool reaches any
+more. When a module publishes a release above `tested`, the Dependencies
+workflow opens an issue that says what to do.
+
 ## Writing a prompt
 
 There is one prompt per section, specified at the end of
@@ -464,6 +547,12 @@ of the first tool of its section, and each later tool of that section adds
 itself to it. Its title, description and argument descriptions are translated
 like any other text. A new prompt also goes into the list of prompts in
 `llms.txt`, with the number beside it.
+
+PrestaShop's own MCP server lists a prompt on its page under its description,
+for a merchant, and `dev/ps-mcp-server.php` refuses more than 80 characters
+there. A prompt whose description is longer keeps it, since assistants read it
+on this module's endpoint, and gets a shorter line in
+`SomcpPsMcpServer::PAGE_LINES`, in English, that says what it is for.
 
 ## Translations
 
@@ -494,10 +583,12 @@ A new language is a new column in the table and a new entry in `LANGS`.
   when a release is published. The version in `server.json` is not one to
   change either: the MCP Registry workflow sets it from `config.xml` when
   Build for Release publishes the module to the official MCP Registry.
-- How the maintainer numbers a version X.Y.Z: X moves for a major version;
-  Y moves when the release ships a file in `upgrade/`, so a shop that skips
-  it still knows a script has to run; Z moves for every other release, fixes
-  and new tools alike.
+- How the maintainer numbers a version X.Y.Z: every release moves the last
+  number only, a fix as a new tool, with or without a file in `upgrade/`.
+  The last number runs from 0 to 99, the other two from 0 to 9: after X.Y.99
+  comes X.(Y+1).0, and after X.9.99 comes (X+1).0.0. A shop that skips a
+  release still runs every script it missed: PrestaShop runs each file of
+  `upgrade/` between the version the shop has and the one it installs.
 - A change to the database schema goes in `sql/install.sql` and
   `sql/uninstall.sql`, and the pull request says so in its description, so the
   upgrade for shops already running the module is not forgotten at release

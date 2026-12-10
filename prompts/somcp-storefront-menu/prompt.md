@@ -47,6 +47,7 @@ any time.
 - `somcp_get_newsletter_settings`
 - `somcp_update_newsletter_settings`
 - `somcp_get_theme`
+- `somcp_get_pages_configuration`
 - `somcp_list_module_positions`
 - `somcp_move_module_position`
 - `somcp_hook_module`
@@ -450,6 +451,21 @@ each page.
   not available from these tools: point to **Design > Theme & Logo** for that.
 - `parent`, on `theme` and on each of `other_themes`, names the theme a child
   theme extends, and is `null` for a theme of its own.
+
+## Reading the map of the pages
+
+`somcp_get_pages_configuration` reads **Pages Configuration**, the tab of
+**Design > Theme & Logo**: for the **Homepage**, the **Category page** and the
+**Product page**, the blocks that build it under the headings of the screen,
+whether each is installed, enabled and shown on mobiles, and the tools that
+configure it. Start here when the merchant asks to dress the storefront and
+does not name a block.
+
+- `tools` under a module is the list of tools to read and change that block;
+  `[]` means no tool configures it yet: say so rather than guess.
+- A block that is off is enabled with `somcp_set_module_active`, after
+  asking the merchant: it shows on the storefront at once.
+- Where a block shows on the page is `somcp_list_module_positions`.
 
 ## Reading the module positions
 

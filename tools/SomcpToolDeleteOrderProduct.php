@@ -128,8 +128,7 @@ class SomcpToolDeleteOrderProduct
                 }
             }
             if ($line === null) {
-                $problems[] = 'id_order_detail: no line of this order has the identifier ' . $idOrderDetail
-                    . ' - find it with somcp_get_order';
+                $problems[] = SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', $idOrderDetail, 'somcp_get_order');
             }
         }
 
@@ -196,10 +195,11 @@ class SomcpToolDeleteOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
-            return SomcpToolIssuePartialRefund::refused([self::reason($e)]);
+            return SomcpToolIssuePartialRefund::refused([self::reason($e, $idOrderDetail)]);
         }
 
         $order = new Order((int) $order->id);
@@ -210,7 +210,8 @@ class SomcpToolDeleteOrderProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', line ' . $idOrderDetail,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([
@@ -230,10 +231,11 @@ class SomcpToolDeleteOrderProduct
      * throws a plain OrderException for each case.
      *
      * @param Throwable $e
+     * @param int $idOrderDetail the line the call named, so the refusal can say which one
      *
      * @return string
      */
-    private static function reason(Throwable $e): string
+    private static function reason(Throwable $e, int $idOrderDetail): string
     {
         $message = $e->getMessage();
 
@@ -241,7 +243,7 @@ class SomcpToolDeleteOrderProduct
             return 'id_order: this order was delivered, so its lines can no longer be removed';
         }
         if (stripos($message, 'does not belong') !== false || stripos($message, 'could not be found') !== false) {
-            return 'id_order_detail: no line of this order has the identifier - find it with somcp_get_order';
+            return SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', $idOrderDetail, 'somcp_get_order');
         }
 
         return 'the line could not be removed';

@@ -46,7 +46,7 @@ class SomcpToolListSearchTerms
     private const DEFAULT_MIN_SEARCHES = 2;
 
     /** @var string The module that records the searches. */
-    private const MODULE = 'statssearch';
+    private const MODULE = SomcpNativeModules::STATSSEARCH;
 
     /** @var array<int, string> */
     private const FIELDS = ['date_from', 'date_to', 'min_searches', 'no_results_only', 'limit', 'offset'];
@@ -56,7 +56,7 @@ class SomcpToolListSearchTerms
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_search_terms',
             Somcp::t('List shop search terms'),
             'Lists what visitors typed in the shop\'s own search box over a period, as Stats > Shop search: '
@@ -101,7 +101,7 @@ class SomcpToolListSearchTerms
             [SomcpScope::SALES_READ],
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminStats')
-        );
+        ))->onModule(SomcpNativeModules::STATSSEARCH);
     }
 
     /**

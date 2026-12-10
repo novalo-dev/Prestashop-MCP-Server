@@ -350,6 +350,9 @@ class SomcpBackOffice
         $kernel = $booted;
         $context->container = $booted->getContainer();
         PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        // The connection of Doctrine exists from here: the history of the
+        // call that is running listens to it too.
+        SomcpHistory::watchDoctrine();
 
         return static function () use ($previousKernel, $previousContainer, $context): void {
             global $kernel;

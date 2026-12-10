@@ -37,7 +37,7 @@ final class CompactTools extends Tools
     #[PsMcpTool(
         name: 'somcp_ping',
         title: 'Test the connection',
-        description: 'Tests that the connection to this PrestaShop shop works, and reports what it reached: which shop answered, the PrestaShop version, the languages, currency and time zone its values are expressed in, and the employee account the connection acts under.',
+        description: 'Tests that the connection to this shop works.',
         annotations: new PsMcpToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
         meta: ['category' => 'Compact mode']
     )]
@@ -45,7 +45,7 @@ final class CompactTools extends Tools
         'type' => 'object',
         'properties' => new \stdClass(),
         'additionalProperties' => false,
-        'description' => 'On a multistore installation it also names the shops this connection cannot reach. Reads only, changes nothing.',
+        'description' => 'Tests that the connection to this PrestaShop shop works, and reports what it reached: which shop answered, the PrestaShop version, the languages, currency and time zone its values are expressed in, and the employee account the connection acts under. On a multistore installation it also names the shops this connection cannot reach. Reads only, changes nothing.',
     ])]
     public function ping(): string
     {
@@ -55,7 +55,7 @@ final class CompactTools extends Tools
     #[PsMcpTool(
         name: 'somcp_upload_file',
         title: 'Put a file on the shop',
-        description: 'Puts a file on the shop for another tool and answers with its upload_ref, used once.',
+        description: 'Puts a file on the shop for another tool.',
         annotations: new PsMcpToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: false, openWorldHint: true),
         meta: ['category' => 'Compact mode']
     )]
@@ -116,7 +116,7 @@ final class CompactTools extends Tools
             ],
         ],
         'additionalProperties' => false,
-        'description' => 'Name the tool (for) and its field, or give the upload_ref of a deposit a tool asked you to fill; the shop applies its formats and size. Bring the file in the call: file (one the person attached, as your client passes it), data (its bytes as a data URI, its name in name) or url (a public address). Each call adds a file, never replaces one. Without a file, the answer says how to send it. Then pass upload_ref to the tool. A file attached in this module\'s back office chat already has one.',
+        'description' => 'Puts a file on the shop for another tool and answers with its upload_ref, used once. Name the tool (for) and its field, or give the upload_ref of a deposit a tool asked you to fill; the shop applies its formats and size. Bring the file in the call: file (one the person attached, as your client passes it), data (its bytes as a data URI, its name in name) or url (a public address). Each call adds a file, never replaces one. Without a file, the answer says how to send it. Then pass upload_ref to the tool. A file attached in this module\'s back office chat already has one.',
     ])]
     public function uploadFile($for = null, $field = null, $upload_ref = null, $name = null, $url = null, $data = null, $file = null): string
     {
@@ -134,7 +134,7 @@ final class CompactTools extends Tools
     #[PsMcpTool(
         name: 'somcp_download_file',
         title: 'Get a file from the shop',
-        description: 'Gives the file behind a download_ref - a document, photo, logo or attachment another tool found - attached to this answer (an image as an image): read it or show it, never a link instead.',
+        description: 'Gives a file another tool found on the shop.',
         annotations: new PsMcpToolAnnotations(readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false),
         meta: ['category' => 'Compact mode']
     )]
@@ -150,7 +150,7 @@ final class CompactTools extends Tools
             'download_ref',
         ],
         'additionalProperties' => false,
-        'description' => 'Only a file too large to attach comes as an address to fetch yourself (GET, 15 minutes) and a back office page for the merchant. The reference is made for this account and expires after 15 minutes; ask the tool that gave it again after that.',
+        'description' => 'Gives the file behind a download_ref - a document, photo, logo or attachment another tool found - attached to this answer (an image as an image): read it or show it, never a link instead. Only a file too large to attach comes as an address to fetch yourself (GET, 15 minutes) and a back office page for the merchant. The reference is made for this account and expires after 15 minutes; ask the tool that gave it again after that.',
     ])]
     public function downloadFile($download_ref = null): string
     {
@@ -277,6 +277,50 @@ final class CompactTools extends Tools
         return $this->call('somcp_run_write_tool', [
             'name' => $name,
             'arguments' => $arguments,
+            'search_id' => $search_id,
+        ]);
+    }
+
+    #[PsMcpTool(
+        name: 'somcp_run_write_batch',
+        title: 'Run one change on several items',
+        description: 'Runs the same change on several items of the shop in one call.',
+        annotations: new PsMcpToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false),
+        meta: ['category' => 'Compact mode']
+    )]
+    #[PsMcpSchema(definition: [
+        'type' => 'object',
+        'properties' => [
+            'name' => [
+                'type' => 'string',
+                'description' => 'The exact name of the tool, as the search gave it. One tool for the whole list.',
+            ],
+            'items' => [
+                'type' => 'array',
+                'items' => [
+                    'type' => 'object',
+                ],
+                'minItems' => 1,
+                'maxItems' => 30,
+                'description' => 'The arguments of each run, one object per item, each following the tool\'s inputSchema.',
+            ],
+            'search_id' => [
+                'type' => 'string',
+                'description' => 'The search_id the search gave with the tool, if it gave one, so the next searches find it sooner.',
+            ],
+        ],
+        'required' => [
+            'name',
+            'items',
+        ],
+        'additionalProperties' => false,
+        'description' => 'Runs one tool that changes something, found with somcp_search_tools, once for each item of a list, in one call: up to 30 items. Before the call, show the person the complete list of items with what will change for each, and ask once for the whole list. Each item is checked and run on its own, as a call of somcp_run_write_tool would be; the answer says for each item whether it succeeded or why it was refused, and one failure never stops the others. A tool that only reads is refused here: run it with somcp_run_read_tool.',
+    ])]
+    public function runWriteBatch($name = null, $items = null, $search_id = null): string
+    {
+        return $this->call('somcp_run_write_batch', [
+            'name' => $name,
+            'items' => $items,
             'search_id' => $search_id,
         ]);
     }

@@ -48,7 +48,7 @@ class SomcpToolUpdateSliderSettings
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_slider_settings',
             Somcp::t('Change the home page slider settings'),
             'Changes the Settings panel of the Image slider module (ps_imageslider), the carousel at the top of '
@@ -80,7 +80,7 @@ class SomcpToolUpdateSliderSettings
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_social_links.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
     }
 
     /**

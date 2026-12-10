@@ -79,7 +79,7 @@ class SomcpToolCreateReassuranceBlock
             ];
         };
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_reassurance_block',
             Somcp::t('Add a reassurance block'),
             'Adds a block to the Customer Reassurance module (blockreassurance), shown on product and cart pages, '
@@ -131,7 +131,7 @@ class SomcpToolCreateReassuranceBlock
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE)->reachesOutside();
     }
 
     /**

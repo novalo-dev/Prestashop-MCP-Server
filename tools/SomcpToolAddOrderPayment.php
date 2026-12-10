@@ -203,9 +203,8 @@ class SomcpToolAddOrderPayment
                 } elseif (SomcpTool::id($arguments, 'id_order_invoice') === 0) {
                     $problems[] = SomcpTool::notAnIdentifier('id_order_invoice');
                 } else {
-                    $problems[] = 'id_order_invoice: no invoice of this order has the identifier '
-                        . SomcpTool::id($arguments, 'id_order_invoice') . ' - find it with somcp_get_order; its '
-                        . 'invoices: ' . $listed;
+                    $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', SomcpTool::id($arguments, 'id_order_invoice'), 'somcp_get_order')
+                        . '; its invoices: ' . $listed;
                 }
             }
         }
@@ -264,7 +263,8 @@ class SomcpToolAddOrderPayment
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::text('The payment could not be recorded. Nothing was added.', true);
@@ -276,7 +276,8 @@ class SomcpToolAddOrderPayment
             'order ' . (int) $order->id . ', payment ' . ($idPayment > $before ? $idPayment : 0)
                 . ($added ? '' : ', order not fully updated'),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         $orderCurrency = new Currency((int) $order->id_currency);

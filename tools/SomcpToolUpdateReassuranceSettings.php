@@ -67,7 +67,7 @@ class SomcpToolUpdateReassuranceSettings
             return ['type' => 'string', 'enum' => array_keys(self::POSITIONS[$field]), 'description' => $description];
         };
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_reassurance_settings',
             Somcp::t('Change the reassurance display'),
             'Changes the Display and Appearance tabs of the Customer Reassurance module (blockreassurance), for '
@@ -98,7 +98,7 @@ class SomcpToolUpdateReassuranceSettings
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_slider_settings.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

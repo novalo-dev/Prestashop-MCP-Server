@@ -286,8 +286,8 @@ class SomcpToolGetSeoSettings
      */
     private static function sitemapModule(int $idShop): array
     {
-        $idModule = (int) Module::getModuleIdByName('gsitemap');
-        $installed = $idModule > 0 && Module::isInstalled('gsitemap');
+        $idModule = (int) Module::getModuleIdByName(SomcpNativeModules::GSITEMAP);
+        $installed = $idModule > 0 && Module::isInstalled(SomcpNativeModules::GSITEMAP);
 
         // module_shop is read for the shop of the token: Module::isEnabled()
         // answers for the shop of the global context.

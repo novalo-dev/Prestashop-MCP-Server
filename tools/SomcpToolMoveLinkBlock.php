@@ -48,7 +48,7 @@ class SomcpToolMoveLinkBlock
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_move_link_block',
             Somcp::t('Move a link block'),
             'Moves one link block of Design > Link List (the ps_linklist module) to another place within its hook, '
@@ -77,7 +77,7 @@ class SomcpToolMoveLinkBlock
             // The drag and drop sits on the Link List page of Design and
             // takes the edit right there, as the module asks it.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

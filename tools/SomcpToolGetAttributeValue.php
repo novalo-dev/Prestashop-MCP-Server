@@ -47,7 +47,7 @@ class SomcpToolGetAttributeValue
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_attribute_value',
             Somcp::t('Get an attribute value'),
             'Returns what the value form of Catalog > Attributes & Features > Attributes shows for one value (M '
@@ -76,7 +76,7 @@ class SomcpToolGetAttributeValue
             // Values are managed under their group, on the back office
             // attributes page, and that is the page a merchant would open.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminAttributesGroups')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

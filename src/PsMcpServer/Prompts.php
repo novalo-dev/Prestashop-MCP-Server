@@ -39,7 +39,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'aeo-audit',
         title: 'Get recommended by AI assistants',
-        description: 'Check that answer engines and AI assistants can read the shop and trust its product data, and fix what they would miss.',
+        description: 'Check that answer engines and assistants can read the shop\'s product data.',
         meta: ['category' => 'somcp']
     )]
     public function aeoAudit(?string $product = null): array
@@ -52,7 +52,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'cache-maintenance',
         title: 'Cache maintenance',
-        description: 'Check how the PrestaShop shop caches and clear the cache when changes do not show.',
+        description: 'Check how the shop caches and clear the cache when changes do not show.',
         meta: ['category' => 'somcp']
     )]
     public function cacheMaintenance(): array
@@ -66,7 +66,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'catalogue-manage',
         title: 'Manage products',
-        description: 'Find, read and change products and categories in the PrestaShop shop, one at a time, without guessing an identifier.',
+        description: 'Find, read and change products and categories, one at a time.',
         meta: ['category' => 'somcp']
     )]
     public function catalogueManage(?string $product = null): array
@@ -79,7 +79,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'connection-check',
         title: 'Check the shop connection',
-        description: 'Check that the connection to the PrestaShop shop works, and report what it reached - which shop, which account, which language and currency the answers are in.',
+        description: 'Check that the connection to the shop works and report what it reached.',
         meta: ['category' => 'somcp']
     )]
     public function connectionCheck(): array
@@ -109,7 +109,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'customer-lookup',
         title: 'Find a customer',
-        description: 'Find a customer of the PrestaShop shop, read their account and orders, and update it when asked.',
+        description: 'Find a customer, read their account and orders, and update it when asked.',
         meta: ['category' => 'somcp']
     )]
     public function customerLookup(?string $customer = null): array
@@ -125,7 +125,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'modules-review',
         title: 'Review modules',
-        description: 'See which modules the PrestaShop shop runs, their version and state, and install or switch one when asked.',
+        description: 'See which modules the shop runs, and install or switch one when asked.',
         meta: ['category' => 'somcp']
     )]
     public function modulesReview(?string $module = null): array
@@ -141,7 +141,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'order-lookup',
         title: 'Find an order',
-        description: 'Find orders in the PrestaShop shop and read one in full - search by reference, customer, date, status or amount, then open the order that matters.',
+        description: 'Find orders in the shop and read one in full.',
         meta: ['category' => 'somcp']
     )]
     public function orderLookup(?string $order = null): array
@@ -158,7 +158,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'order-status-change',
         title: 'Change an order status',
-        description: 'Change the status of an order in the PrestaShop shop, one order at a time, with the checks that keep a customer from being emailed twice.',
+        description: 'Change the status of an order, one at a time, with its checks.',
         meta: ['category' => 'somcp']
     )]
     public function orderStatusChange(?string $order = null, ?string $status = null): array
@@ -175,7 +175,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'sales-boost',
         title: 'Boost sales',
-        description: 'Find the products, searches and carts where sales are lost, and set up promotions with the merchant\'s approval.',
+        description: 'Find where sales are lost and set up promotions with the merchant\'s approval.',
         meta: ['category' => 'somcp']
     )]
     public function salesBoost(?string $period = null): array
@@ -191,7 +191,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'sales-report',
         title: 'Sales report',
-        description: 'Report the PrestaShop shop\'s sales over a period: revenue, orders, average basket, best sellers.',
+        description: 'Report the shop\'s sales over a period: revenue, orders, basket, best sellers.',
         meta: ['category' => 'somcp']
     )]
     public function salesReport(?string $period = null): array
@@ -207,7 +207,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'seo-audit',
         title: 'Audit and improve SEO',
-        description: 'Find what holds the shop back in search results, fix it with the merchant\'s approval, and check the public pages afterwards.',
+        description: 'Find what holds the shop back in search results and fix it with approval.',
         meta: ['category' => 'somcp']
     )]
     public function seoAudit(?string $focus = null): array
@@ -223,7 +223,7 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'stock-check',
         title: 'Check and adjust stock',
-        description: 'See what runs low in the PrestaShop shop and set quantities, one product or combination at a time.',
+        description: 'See what runs low in the shop and set quantities, one product at a time.',
         meta: ['category' => 'somcp']
     )]
     public function stockCheck(?string $threshold = null): array
@@ -236,11 +236,22 @@ final class Prompts extends Tools
     #[PsMcpPrompt(
         name: 'storefront-menu',
         title: 'Storefront menu and layout',
-        description: 'Read and change the main menu of the PrestaShop storefront and the page layouts of its theme.',
+        description: 'Read and change the main menu of the storefront and its page layouts.',
         meta: ['category' => 'somcp']
     )]
     public function storefrontMenu(): array
     {
         return $this->prompt('somcp-storefront-menu', []);
+    }
+
+    #[PsMcpPrompt(
+        name: 'undo-change',
+        title: 'Undo a change',
+        description: 'See what an assistant changed in the shop and take a change back.',
+        meta: ['category' => 'somcp']
+    )]
+    public function undoChange(): array
+    {
+        return $this->prompt('somcp-undo-change', []);
     }
 }

@@ -71,7 +71,7 @@ class SomcpToolCreateLanguage
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_language',
             Somcp::t('Add a language'),
             'Adds one language to International > Localization > Languages, as Add new language: Name, ISO code, '
@@ -126,7 +126,7 @@ class SomcpToolCreateLanguage
             // Permissions; editing one is a different right.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminLanguages'),
             files: ['flag' => SomcpUpload::images(), 'no_picture' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

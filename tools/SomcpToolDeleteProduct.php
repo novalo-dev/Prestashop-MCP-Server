@@ -122,7 +122,8 @@ class SomcpToolDeleteProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'product ' . $idProduct . ($gone ? ' removed, clean-up incomplete' : ' still in the shop'),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Product', $idProduct]
             );
 
             return SomcpTool::text(
@@ -141,7 +142,8 @@ class SomcpToolDeleteProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'product ' . $idProduct . ($stillInShops > 0 ? ', still in ' . $stillInShops . ' other shop(s)' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Product', $idProduct]
         );
 
         return SomcpTool::json([

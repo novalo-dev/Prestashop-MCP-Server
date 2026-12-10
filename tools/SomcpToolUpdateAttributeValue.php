@@ -59,7 +59,7 @@ class SomcpToolUpdateAttributeValue extends SomcpToolCreateAttributeValue
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_attribute_value',
             Somcp::t('Change an attribute value'),
             'Changes one attribute value, as the value form of Catalog > Attributes & Features > Attributes, under '
@@ -75,7 +75,7 @@ class SomcpToolUpdateAttributeValue extends SomcpToolCreateAttributeValue
             // edit right of the attributes page in Team, Permissions.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminAttributesGroups'),
             files: ['texture' => SomcpUpload::images()]
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH)->reachesOutside();
     }
 
     /**

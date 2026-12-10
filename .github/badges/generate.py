@@ -93,7 +93,7 @@ BADGES = {
     "multistore": dict(label="multistore", message="native", colour="#2E7D32"),
     "license":    dict(label="license", message="AFL-3.0", colour="#007EC6"),
     "prs":        dict(label="PRs", message="welcome", colour="#4C1"),
-    "docs":       dict(label="docs", message="wiki", colour="#007EC6"),
+    "docs":       dict(label="docs", message="guide", colour="#007EC6"),
 }
 
 out = os.path.join(os.path.dirname(os.path.abspath(__file__)))

@@ -15,3 +15,6 @@ DROP TABLE IF EXISTS `PREFIX_somcp_oauth_code`;
 DROP TABLE IF EXISTS `PREFIX_somcp_oauth_request`;
 DROP TABLE IF EXISTS `PREFIX_somcp_oauth_client`;
 DROP TABLE IF EXISTS `PREFIX_somcp_rate_limit`;
+DROP TABLE IF EXISTS `PREFIX_somcp_change`;
+DROP TABLE IF EXISTS `PREFIX_somcp_file`;
+DROP TABLE IF EXISTS `PREFIX_somcp_call`;

@@ -133,7 +133,8 @@ class SomcpToolListModulePositions
         return SomcpTool::json([
             'hooks' => $hooks,
             'count' => count($hooks),
-            'next' => 'Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions.',
+            'next' => 'Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions. '
+                . 'See which block builds each page of the storefront with somcp_get_pages_configuration.',
         ]);
     }
 

@@ -42,7 +42,13 @@ jobs:
     # Only PrestaShop 9: the composer.lock of PrestaShop 8 holds core packages
     # that declare PHP 8.0 at most, so Composer refuses any package needing
     # 8.1 there whatever the platform says. PrestaShop 8 installs from the zip.
-    name: PrestaShop ${{ matrix.prestashop }} on PHP ${{ matrix.php }}
+    #
+    # native: the modules shipped with PrestaShop that the tools work on
+    # (SomcpNativeModules) are brought to their newest release before the
+    # tools are called. A merchant updates them without changing PrestaShop,
+    # so the versions a release came with are not the ones shops run. One
+    # pair, on the newest PrestaShop: the others keep the modules of theirs.
+    name: PrestaShop ${{ matrix.prestashop }} on PHP ${{ matrix.php }}${{ matrix.native && ', newest modules of PrestaShop' || '' }}
     # Pinned: on the Ubuntu 26.04 image ubuntu-latest moved to, apt and the
     # shop install fail to resolve the archive and package hosts, which turns
     # every run red for a reason unrelated to the module.
@@ -128,7 +134,7 @@ jobs:
           - { prestashop: '9.2.0', php: '8.5' }
           - { prestashop: '9.2.1', php: '8.1' }
           - { prestashop: '9.2.1', php: '8.2' }
-          - { prestashop: '9.2.1', php: '8.3' }
+          - { prestashop: '9.2.1', php: '8.3', native: true }
           - { prestashop: '9.2.1', php: '8.4', composer: true }
           - { prestashop: '9.2.1', php: '8.5', attack: true }
     services:
@@ -209,6 +215,11 @@ jobs:
           done
           echo "::error title=Install failed::$(tail -n 40 ../install.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"
           exit 1
+      # Only their files: the step after the install of somcp installs or
+      # upgrades them from inside the shop.
+      - name: Newest release of the modules of PrestaShop the tools work on
+        if: ${{ matrix.native }}
+        run: bash module/.github/scripts/newest-native-modules.sh module shop
       - name: Install somcp
         id: install
         run: |
@@ -243,10 +254,59 @@ jobs:
           fi
           php shop/bin/console prestashop:module install somcp 2>&1 | tee module.log \
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      # The database as the install left it, for the steps that play the
+      # scenarios a second and a third time.
+      - name: Keep the fresh database
+        if: ${{ matrix.attack }}
+        run: mysqldump -h127.0.0.1 -uroot -proot --no-tablespaces prestashop > fresh.sql
+      # What SomcpNativeModules says each of those modules holds, against
+      # the ones of this shop, and the gate that refuses a tool when one of
+      # them lost what it needs. On every pair: each PrestaShop came with its
+      # own versions of them, and a column the list asks for that an old one
+      # lacks would refuse every tool of that module there.
+      - name: Modules of PrestaShop hold what the tools need
+        run: php module/dev/shop-tests/native-modules.php shop ${{ matrix.native && '--newest' || '' }}
       - name: Call every tool
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: php module/dev/shop-tests/run.php shop
+      # Every tool that changes the shop, called again for what it leaves
+      # behind: its line in the journal, the changes the history kept, and an
+      # undo that puts each value back. Then the whole of it once more with
+      # each call sent through somcp_run_write_batch, the runner of compact
+      # mode, which must leave the same line and come back the same way.
+      #
+      # The scenarios are written for a freshly installed shop, and the calls
+      # above used it: the database is put back as the install left it before
+      # each of the two runs, then as the calls above left it, so the steps
+      # below find what they found before these existed.
+      #
+      # On the three releases that are attacked: each call is a process of
+      # its own, which makes this the longest step of the job.
+      - name: Keep the database the tools left
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: mysqldump -h127.0.0.1 -uroot -proot --no-tablespaces prestashop > used.sql
+      - name: History and undo of every tool
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: |
+          mysql -h127.0.0.1 -uroot -proot prestashop < fresh.sql
+          php module/dev/shop-tests/history.php shop
+      - name: History and undo of every tool run from a list
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: |
+          mysql -h127.0.0.1 -uroot -proot prestashop < fresh.sql
+          php module/dev/shop-tests/history.php shop --batch
+      # A module moved in as a folder, a file too large for the database, an
+      # archive: the writes no scenario of a tool can play on this shop.
+      - name: History and undo of the files a call moves in bulk
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: |
+          mysql -h127.0.0.1 -uroot -proot prestashop < fresh.sql
+          php module/dev/shop-tests/history-files.php shop
+      - name: Put the database back
+        if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
+        run: mysql -h127.0.0.1 -uroot -proot prestashop < used.sql
       # src/PsMcpServer/CompactTools.php and Prompts.php are how the official
-      # MCP server of PrestaShop reads the six tools of compact mode and the
+      # MCP server of PrestaShop reads the seven tools of compact mode and the
       # prompts: written by dev/ps-mcp-server.php from what they describe.
       # Changed without running it again, they would describe to that server
       # what they no longer do. The same files on every release: a pair that

@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given: the registration is required", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "id_registration: required - find it with somcp_list_newsletter_registrations"]},
+    {"why": "a registration that does not exist", "arguments": {"id_registration": 999999}, "expect": "error", "contains": ["Nothing was changed.", "id_registration: no newsletter registration of this shop has the identifier 999999 - find it with somcp_list_newsletter_registrations"]},
+    {"why": "a word is not an identifier", "arguments": {"id_registration": "x"}, "expect": "error", "contains": ["id_registration: a whole number above 0"]},
+    {"why": "a customer is unsubscribed elsewhere", "arguments": {"id_customer": 2}, "expect": "error", "contains": ["id_customer: a customer is unsubscribed with somcp_update_customer (newsletter false)", "id_registration: required"]},
+    {"why": "every mistake in one answer", "arguments": {"id_registration": 999999, "x": 1}, "expect": "error", "contains": ["- x: not a field of this tool", "- id_registration: no newsletter registration of this shop"]}
+  ]
+}

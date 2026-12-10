@@ -164,9 +164,8 @@ class SomcpToolSetOrderTracking
                 } elseif (SomcpTool::id($arguments, 'id_order_carrier') === 0) {
                     $problems[] = SomcpTool::notAnIdentifier('id_order_carrier');
                 } else {
-                    $problems[] = 'id_order_carrier: no shipment of this order has the identifier '
-                        . SomcpTool::id($arguments, 'id_order_carrier') . ' - find it with somcp_get_order; its shipments: '
-                        . $listed;
+                    $problems[] = SomcpTool::notFoundOf('id_order_carrier', 'shipment', 'this order', SomcpTool::id($arguments, 'id_order_carrier'), 'somcp_get_order')
+                        . '; its shipments: ' . $listed;
                 }
             }
         }
@@ -243,7 +242,8 @@ class SomcpToolSetOrderTracking
                     SomcpLogger::OUTCOME_FAILURE,
                     'order ' . (int) $order->id . ', shipment ' . (int) $orderCarrier->id,
                     '',
-                    $idEmployee
+                    $idEmployee,
+                    ['Order', (int) $order->id]
                 );
 
                 return SomcpTool::text(
@@ -290,7 +290,8 @@ class SomcpToolSetOrderTracking
             $failed ? SomcpLogger::OUTCOME_FAILURE : SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', shipment ' . (int) $orderCarrier->id . ($failed ? ', email failed' : ''),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

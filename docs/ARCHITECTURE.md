@@ -72,6 +72,14 @@ The pieces, in `classes/`:
   so the host checked is the host the browser goes to. The host is checked
   again on every authorization request, and one off the list gets the shop's
   "page not found".
+- A connection stays bound to these settings. Each call of an assistant, each
+  renewal of its tokens and the trade of its code ask
+  `SomcpOAuthServer::keeps()` whether its client's return addresses are still
+  on the list of hosts and its employee's profile may still connect one; when
+  they are not, the connection ends: its tokens stop working, its consent goes
+  and the log says `connection_ended`. Saving the settings that decide it runs
+  the same check on every connection at once (`endDisallowedConnections()`),
+  and allowing the host or the profile again does not bring one back.
 - `SomcpOAuthServer` runs the authorization request and the consent.
 - `SomcpOAuthToken` issues codes and tokens. Everything is stored **hashed**.
   Tokens are bound to the resource they were issued for (RFC 8707), so a token
@@ -207,17 +215,22 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   `tools/list` for everyone.
 - The other way round, PrestaShop's own MCP server (`ps_mcp_server`) reads
   this module's tools from `src/PsMcpServer/` (`somcp.php` answers
-  `isMcpCompliant()`): the six of compact mode, whatever its setting, one
+  `isMcpCompliant()`): the seven of compact mode, whatever its setting, one
   method marked `#[PsMcpTool]` each in `CompactTools`, written by
   `dev/ps-mcp-server.php` from `SomcpCompact::offered()`. That server keeps
   what it read until it discovers again, so it is only given what never
-  changes: the pinned tools, the search and the two runners, and the prompts
+  changes: the pinned tools, the search and the three runners, and the prompts
   of `prompts/`, one method marked `#[PsMcpPrompt]` each in `Prompts`, written
   by the same script. A prompt's method hands its arguments to
   `SomcpPsMcpServer::prompt()`, which finds it with
   `SomcpPromptRegistry::locate()` for the same account, as `prompts/get` does,
   and puts `SomcpCompact::promptBlock()` first, since that server only lists
-  the tools of compact mode. A tool's method only
+  the tools of compact mode. That server's page shows a tool or a prompt
+  under one line, to a merchant: 80 characters at most
+  (`SomcpPsMcpServer::PAGE_LINE_MAX`), the first sentence of the description
+  when it fits and a line of `PAGE_LINES` otherwise, with the description of
+  a tool whole in the `description` of its input, which the assistant reads
+  and the page does not show. The script refuses a longer line. A tool's method only
   hands its arguments to `SomcpPsMcpServer::call()`, which acts as the account
   of `SomcpConfig::PS_MCP_EMPLOYEE` (that server signs in users of its own,
   who need not be employees; 0 refuses everything), through the same
@@ -265,12 +278,16 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   pinned in `composer.json` and loaded by `Somcp::dependencies()`.
   `tools/list` carries the pinned tools - `somcp_ping`, and the two file tools,
   whose `_meta` and file fields a client reads only from the tools it lists -
-  and three tools: `somcp_search_tools`
+  and four tools: `somcp_search_tools`
   returns the tools the token may use with their schemas, found by the
   library's search over the fields the assistant fills in (action, object,
   description, or free keywords), and `somcp_run_read_tool` /
-  `somcp_run_write_tool` name the tool to run. Each runner refuses the tools of
-  the other kind, because a client reads the runner's flags to decide whether
+  `somcp_run_write_tool` name the tool to run, and `somcp_run_write_batch`
+  runs one change tool once for each item of a list, up to
+  `SomcpCompact::BATCH_LIMIT`: each item passes the gate as a call of its own,
+  so it has its own line in the history and its own undo, and the list is
+  refused whole before anything runs when it is malformed. Each runner refuses
+  the tools of the other kind, because a client reads the runner's flags to decide whether
   to ask the merchant first. What a caller sees is decided by the shop's gate,
   `Novalo\Somcp\Discovery\ShopGate`: what the full list would carry for the
   token - switched on, covered by the scopes, allowed by the back office
@@ -282,7 +299,7 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   under the tool's own name, which the runner's replay brings back to.
   `prompts/get` puts a block in front of a guide saying which runner each of
   its tools goes through, and which pinned tools it calls directly; the
-  server's instructions say the same of the whole server. The three tools are answered whatever the mode, so a
+  server's instructions say the same of the whole server. The four tools are answered whatever the mode, so a
   client holding the other list until it expires still works.
   `dev/package/contract.php` checks the part of the library the module calls.
 - `SomcpContract` is the translation layer for other modules: they return
@@ -291,6 +308,62 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
 
 The tools themselves, and the conventions every tool follows, are in
 [TOOLS.md](TOOLS.md).
+
+### Tools on a module shipped with PrestaShop
+
+Some tools do not act on the core but on a module PrestaShop ships: the
+slider, the main menu, the reassurance blocks. They read its tables, build its
+objects and write its settings, and that module moves on its own: a merchant
+updates it from the back office without changing PrestaShop, so a shop can run
+a version no test here has seen.
+
+`SomcpNativeModules` is the one list of those modules. For each: the version
+the tools were run against (`tested`), the repository its releases are read
+from, and the tables, columns and files the tools need. Three things read it,
+so a module added there gets all three at once:
+
+- **The watch.** `Dependencies` opens an issue when a module publishes a
+  version above `tested`.
+- **The gate.** A tool declares its module where it is built,
+  `->onModule(SomcpNativeModules::PS_IMAGESLIDER)`, and `SomcpTool::call()` asks
+  `SomcpNativeModules::refusal()` before the handler runs. When a table, a
+  column or a file the list names is gone, the tool answers one sentence - the
+  module, its version, what is missing, the version tested - and reads or
+  changes nothing. The version alone never refuses: a newer release that still
+  holds everything works. A module that is not installed is the tool's own
+  business, which says how to install it. A tool of the core that only looks
+  into a module on the way asks `usable()` and goes on without it.
+- **The tests.** `dev/shop-tests/native-modules.php` runs on every shop of
+  Integration: the list against the modules that PrestaShop came with, and the
+  gate with a column taken away. One pair, on the newest PrestaShop, first
+  brings each module to its newest release
+  (`.github/scripts/newest-native-modules.sh`), then every tool is called on
+  them.
+
+`.github/scripts/check-native-modules.php` keeps it closed: a module named by
+hand, or a table of the list read by a file that does not declare its module,
+fails CI. It writes the table below, and the line of `llms.txt`.
+
+<!-- native-modules:begin - written by .github/scripts/check-native-modules.php --write -->
+| Module | What it holds | Tools | Tested up to |
+|---|---|---|---|
+| `ps_mainmenu` | The main menu of the storefront | `somcp_add_menu_link`, `somcp_list_menu_links`, `somcp_update_menu_link` | 2.3.6 |
+| `ps_linklist` | The blocks of links, in the footer and elsewhere | `somcp_create_link_block`, `somcp_delete_link_block`, `somcp_list_link_blocks`, `somcp_move_link_block`, `somcp_update_link_block` | 7.0.1 |
+| `ps_imageslider` | The slider of the home page | `somcp_create_slide`, `somcp_delete_slide`, `somcp_list_slides`, `somcp_move_slide`, `somcp_set_slide_active`, `somcp_update_slide`, `somcp_update_slider_settings` | 3.2.2 |
+| `ps_banner` | The banner | `somcp_get_banner`, `somcp_update_banner` | 3.0.0 |
+| `ps_customtext` | The text block of the home page | `somcp_get_custom_text`, `somcp_update_custom_text` | 4.2.2 |
+| `blockreassurance` | The reassurance blocks | `somcp_create_reassurance_block`, `somcp_delete_reassurance_block`, `somcp_list_reassurance_blocks`, `somcp_move_reassurance_block`, `somcp_set_reassurance_block_active`, `somcp_update_reassurance_block`, `somcp_update_reassurance_settings` | 6.0.0 |
+| `ps_featuredproducts` | The featured products of the home page | `somcp_get_featured_products_block`, `somcp_update_featured_products_block` | 3.0.0 |
+| `ps_newproducts` | The new products block | `somcp_get_new_products_block`, `somcp_update_new_products_block` | 2.0.1 |
+| `ps_bestsellers` | The best sellers block | `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block` | 2.0.0 |
+| `ps_specials` | The specials block | `somcp_get_specials_block`, `somcp_update_specials_block` | 2.0.0 |
+| `ps_socialfollow` | The links to social networks | `somcp_get_social_links`, `somcp_update_social_links` | 2.3.3 |
+| `ps_emailsubscription` | The newsletter form | `somcp_export_newsletter_addresses`, `somcp_get_newsletter_settings`, `somcp_list_newsletter_registrations`, `somcp_unsubscribe_newsletter_visitor`, `somcp_update_newsletter_settings` | 3.0.1 |
+| `ps_facetedsearch` | The faceted search, for the fields it adds to features and attributes | `somcp_create_attribute_group`, `somcp_create_attribute_value`, `somcp_create_feature`, `somcp_create_feature_value`, `somcp_get_attribute_group`, `somcp_get_attribute_value`, `somcp_get_feature`, `somcp_get_feature_value`, `somcp_update_attribute_group`, `somcp_update_attribute_value`, `somcp_update_feature`, `somcp_update_feature_value` | 5.1.0 |
+| `gsitemap` | The XML sitemaps | `somcp_audit_sitemap` | 5.0.0 |
+| `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |
+| `statsdata` | The pages visitors opened | `somcp_list_viewed_not_sold` | 2.1.2 |
+<!-- native-modules:end -->
 
 ---
 
@@ -325,6 +398,14 @@ argument names each field that takes one (`images`, `virtual_file.file`,
 `SomcpUpload::images()`. The field itself is an object with `url` or
 `upload_ref`, described by `SomcpUpload::schema()` and read by
 `SomcpUpload::source()`, `argument()` and `fetchImage()` or `receive()`.
+Given a `url`, the shop fetches the file from another site, so such a tool ends
+its `define()` with `->reachesOutside()`, which announces it with
+`openWorldHint: true`; `.github/scripts/check-tools.php` refuses one that
+forgets it, read from the upload functions it calls and from the fields it
+declares in `files:`, so an update that reaches its file through the functions
+of its create is held too. A field declared with `false` as the third argument
+of `SomcpUpload::rule()` takes its file by `upload_ref` only and stays inside
+the shop.
 
 An `upload_ref` comes from a deposit. `somcp_upload_file` opens one for a tool
 and a field, with that field's rules - an assistant cannot widen what a tool
@@ -412,7 +493,15 @@ calls a link builder of files (`getMediaLink()`, `getImageLink()`...).
 
 `SomcpDownload::KINDS` lists the kinds, each with the tool that reads it: who
 may have a file is who may run that tool, its scopes and back office rights
-read from its own declaration (`mayHave()`). `somcp_download_file` checks the
+read from its own declaration (`mayHave()`). A file the shop builds for one
+download (the translation pack of `somcp_export_translations`, kind
+`translation_export`, or the CSV file of `somcp_export_newsletter_addresses`,
+kind `newsletter_export`) is kept by `SomcpDownload::keepExport()` in
+`var/somcp/exports/` under a name the module makes, for fifteen minutes. The
+documents rendered on demand are the kinds with a `pdf` template: the invoice,
+delivery slip and credit slip of an order, and the Returns form of a
+merchandise return (`return_form`, read by `somcp_get_merchandise_return`,
+only while the return is Waiting for package). `somcp_download_file` checks the
 reference, then that right, and only then looks the file up
 (`SomcpDownload::file()`): a document is built on demand with the core `PDF`
 class, any other file is read where the core keeps it (`stored()`), on the
@@ -450,21 +539,154 @@ page or redirect names it.
 
 ## Data
 
-Seventeen tables, created by `sql/install.sql` and dropped by
+Twenty tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
-refresh tokens, consents, the security log, deposits and deposited files, the
+refresh tokens, consents, the security log, the journal of calls, the
+history of their changes and the files it keeps, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
 messages, runs) and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
-code or a secret. With **Also write in PrestaShop's logs** on, each event also
+code or a secret. Its lines are kept thirty days: `SomcpLogger::purgeIfDue()`
+removes the older ones once a day, before a line is written or the log is
+read and on the back office's pages, whether the log is on or off. With **Also write in PrestaShop's logs** on, each event also
 goes to PrestaShop's own logs, as its name, its outcome and the employee only:
-PrestaShop never empties them and its GDPR erase does not reach them.
+PrestaShop never empties them and its GDPR erase does not reach them. A line
+about an order, a customer or a product also names it in their Object type
+and Object ID columns (`Order`, `Customer` or `Product` and its number, the
+sixth argument of `SomcpLogger::log()`), so the lines of one of them can be
+found there. A line about a connection names none: an OAuth client is not an
+object of PrestaShop.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.
+
+---
+
+## History of calls
+
+`SomcpToolRegistry::run()` is the one door every tool goes through - the MCP
+endpoint, the runners of compact mode, the built-in assistant, PrestaShop's own
+MCP server - and it opens each call in `SomcpHistory` and closes it there. A
+call that only reads leaves a line of `somcp_call` while the security log is
+on. A call that changes the shop is watched, unless **Keep the history of
+changes** is off.
+
+- **Two ways of seeing a change.** The hooks of `SomcpHistory::HOOKS` tell the
+  objects PrestaShop adds, updates and deletes, read before and after
+  (`stateOf()`). Everything else is a statement: `SomcpWatchedDb` takes the
+  place of the connection PrestaShop opened (`Db::$instance`, the same link,
+  no override) and shows each statement that writes to `SomcpRows`, which
+  reads the rows it is about to touch and reads them again once it ran: one
+  table or several joined, a list of values, `INSERT ... SET`, a row replaced,
+  and a small table read whole when the rows come from another query. A row
+  an object of the same call already tells is left out
+  (`SomcpRows::withoutObjects()`), as are the tables PrestaShop fills from the
+  others (an index, a cache). A statement that cannot be read row by row is
+  kept as a statement, which refuses the undo of its call.
+- **Doctrine.** What the newer half of PrestaShop saves does not go through
+  `Db`: a translation, most of what the pages of PrestaShop 9 write.
+  `SomcpWatchedDoctrine` listens to the statements of PrestaShop's Doctrine
+  connection, puts their values in place and hands them to `SomcpRows` like
+  any other, read on Doctrine's own link so that a statement inside a
+  transaction is read with what the transaction wrote. It starts listening
+  when the call opens, and again when a tool boots PrestaShop's kernel
+  (`SomcpBackOffice::asBackOffice()`), since the connection does not exist
+  before.
+- **The objects of a module.** A slide or a reassurance block is an object of
+  its module, whose class the request that undoes the call does not know:
+  the file a module's class is declared in is kept when its object is first
+  seen (`SomcpHistory::known()`), and loaded from there.
+- **The files.** For the time of the call `SomcpWatchedFiles` stands where
+  PHP's own handling of local files stands, hands every operation over
+  unchanged, and tells `SomcpFiles` about a file right before it is written,
+  removed or moved: no tool says what it writes, and what the core or another
+  module writes is seen too (the pictures PrestaShop removes with an object).
+  At the end of the call a file that is no longer what it was becomes a change
+  `file:<path>`, and the file as it was is kept once per content: in
+  `somcp_file` up to 2 MB a file and 16 MB a call, beyond that as a copy made
+  before the write in `var/somcp/history/` (`COPIES`, closed as the deposits
+  are), up to 64 MB a file, 256 MB and 5,000 files a call. An undo copies it
+  back file to file. Three ways of writing need more than a file opened:
+  - a folder renamed as a whole (an uploaded module moved in, an upgraded one
+    moved aside) is one move for PHP: `movingFolder()` reads every file that
+    leaves and every place a file arrives at;
+  - a folder made for a file (`makingFolder()`, or the folder a file was
+    moved in with) is kept with the file as `made`, and an undo removes it
+    once empty - never a folder that was there before;
+  - an archive PHP unpacks (`ZipArchive`) writes through the same functions
+    and needs nothing; what a command run outside PHP writes is only known to
+    the tool that runs it, which says where first: `SomcpFiles::unpackingInto()`.
+  Left out: what PrestaShop builds again (`DERIVED`: caches, logs, temporary
+  pictures), a file that holds the keys of the shop (`SECRET`), and what is
+  over those sizes, which is listed with the reason and refuses the undo:
+  the backup of the shop is where it comes back from.
+  While it watches, a call must be told nothing different: PHP works the
+  rights of a path out from its owner and its mode for any handling of files
+  but its own, so `url_stat()` answers with the rights the system really
+  gives the process (`asAccessed()`), or Symfony would not start the back
+  office's kernel on a folder the superuser or an access list lets it write.
+  `dev/shop-tests/history-files.php` plays each of these on a shop.
+- **What is kept.** `somcp_change`: the class, `row:<table>` or `file:<path>`,
+  the state before and the state after, as JSON. A call keeps `MAX_KEPT`
+  changes: past that one more line, `SomcpRows::BEYOND`, says that there were
+  more: an undo leaves that line as it leaves a trace (`isTrace()`) and
+  takes back what was kept, and the line says
+  what is not put back (`NOT_KEPT`). A call is undone at once whatever the
+  number of its changes. A
+  statement kept without its rows (`STATEMENT`) has no row to read:
+  `SomcpRows::current()` answers nothing for it. **Empty the log** empties
+  the history of the shops of the context with the log (`clear()`). Never a field or a setting named like a
+  password, a key or a token (`SomcpHistory::isSecret()`,
+  `SomcpRows::kept()`), never the arguments of a call. Thirty days
+  (`KEEP_DAYS`), purged once a day; a customer deleted takes their lines with
+  them (`forgetCustomer()`: their object, their addresses, the rows that name
+  them, and the record of an e-mail sent to their address), a copy of a file goes once no call needed it for
+  that long (`SomcpFiles::purge()`), and uninstalling drops the three tables
+  and the folder of the copies.
+- **Undo.** Everything a tool changes is undone. `somcp_undo_call` checks
+  every change asked for first (`obstacle()`): a value changed since, an
+  object that is gone, a row removed that held a value never kept. Then
+  objects are put back before rows and rows before files, only the fields the
+  call moved are written, NULL goes back to NULL, and a value the object does
+  not save as it was (a text PrestaShop cleans on its way in) is written
+  straight to its row (`exactAsBefore()`). A tax rules group always is
+  (`STRAIGHT`): PrestaShop 8.0 copies a group that orders use each time
+  it is saved. That copy is written by a statement of its own before the
+  object is saved, so the change its hook calls an update is read as the
+  object the call added (`SomcpRows::withoutObjects()`), and an undo
+  removes it. An object that was
+  deleted is put back from the rows the call removed (`ownRows()`), not saved
+  again: PrestaShop would work out a place in a tree or a stock of its own
+  over them. A value PrestaShop worked out again while the rest was undone is
+  put back a second time (`settle()`). A call is undone with every change it
+  made, on the page as by the tool: one button, no change taken back alone.
+  The number a call shows leaves out a deleted object put back from its rows
+  (`counted()`), so a deletion and its undo count the same. The record of something that happened (`TRACES`: an e-mail
+  sent, a line of the log) is never in the way and never taken back: the
+  answer lists it under `stays`. Each change keeps the call that
+  undid it (`undone_by`), and the undo keeps the call it undid (`undoes`): an
+  undo is a call of the history, so undoing it puts back exactly what it took
+  back.
+- **The page.** The Security log lists the calls that changed something among
+  its events (`Somcp::logLines()`). The eye of a line opens the window of the
+  call, built by `SomcpHistory::detail()` as the tool's own answer is, and its
+  Undo and Repeat run `somcp_undo_call` through the registry: one rule for the
+  assistant and for the merchant.
+- **The test.** `dev/shop-tests/history.php` plays every scenario, each call
+  in a process of its own, checks its line and undoes it inside a transaction
+  that is rolled back, the whole call then one change alone. It fails on a
+  call that cannot be undone right after it was made, on an undo that does
+  not give every value and every file back, and on a call that says it
+  changed the shop while the history saw nothing (`SomcpHistory::blind()`),
+  which `run.php` checks too, with every one of its calls. With `--batch`
+  each call goes through `somcp_run_write_batch` as a list of one item.
+  `history-files.php` plays the writes of files no scenario can (a large
+  file, a folder moved in or replaced as a whole, an archive, a command) and
+  compares the folder byte for byte after each undo. The Integration
+  workflow runs the three on the three releases it attacks.
 
 ---
 

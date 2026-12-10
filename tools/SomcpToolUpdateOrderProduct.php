@@ -197,8 +197,7 @@ class SomcpToolUpdateOrderProduct
                 }
             }
             if ($current === null) {
-                $problems[] = 'id_order_detail: no line of this order has the identifier ' . $idOrderDetail
-                    . ' - find it with somcp_get_order';
+                $problems[] = SomcpTool::notFoundOf('id_order_detail', 'line', 'this order', $idOrderDetail, 'somcp_get_order');
             }
         }
 
@@ -206,9 +205,10 @@ class SomcpToolUpdateOrderProduct
         $wantsInvoice = array_key_exists('id_order_invoice', $arguments);
         if ($wantsInvoice) {
             $invoice = new OrderInvoice($idInvoice);
-            if ($idInvoice <= 0 || !Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
-                $problems[] = 'id_order_invoice: not an invoice of this order - read them in documents.invoices of '
-                    . 'somcp_get_order';
+            if ($idInvoice <= 0) {
+                $problems[] = SomcpTool::notAnIdentifier('id_order_invoice');
+            } elseif (!Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
+                $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idInvoice, 'somcp_get_order');
             }
         }
 
@@ -440,7 +440,8 @@ class SomcpToolUpdateOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpToolIssuePartialRefund::refused([self::reason($e)]);
@@ -462,7 +463,8 @@ class SomcpToolUpdateOrderProduct
             SomcpLogger::OUTCOME_SUCCESS,
             'order ' . (int) $order->id . ', line ' . $idOrderDetail . ', ' . implode(' ', array_column($changes, 'field')),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

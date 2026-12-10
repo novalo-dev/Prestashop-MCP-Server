@@ -171,8 +171,7 @@ class SomcpToolAddOrderProduct
         } else {
             $product = new Product($idProduct, false, null, $idShop);
             if (!Validate::isLoadedObject($product) || !self::inShop($idProduct, $idShop)) {
-                $problems[] = 'id_product: no product of this shop has the identifier ' . $idProduct
-                    . ' - find it with somcp_search_products';
+                $problems[] = SomcpTool::notFound('id_product', 'product', $idProduct, 'somcp_search_products');
                 $product = null;
             }
         }
@@ -213,9 +212,10 @@ class SomcpToolAddOrderProduct
         }
         if (array_key_exists('id_order_invoice', $arguments)) {
             $invoice = new OrderInvoice($idInvoice);
-            if ($idInvoice <= 0 || !Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
-                $problems[] = 'id_order_invoice: not an invoice of this order - read them in documents.invoices of '
-                    . 'somcp_get_order';
+            if ($idInvoice <= 0) {
+                $problems[] = SomcpTool::notAnIdentifier('id_order_invoice');
+            } elseif (!Validate::isLoadedObject($invoice) || (int) $invoice->id_order !== (int) $order->id) {
+                $problems[] = SomcpTool::notFoundOf('id_order_invoice', 'invoice', 'this order', $idInvoice, 'somcp_get_order');
             } elseif ($freeShipping !== null) {
                 $problems[] = 'free_shipping: only with a new invoice, leave out id_order_invoice';
             }
@@ -419,7 +419,8 @@ class SomcpToolAddOrderProduct
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ', ' . get_class($e) . ' ' . (int) $e->getCode(),
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpToolIssuePartialRefund::refused([self::reason($e)]);
@@ -448,7 +449,8 @@ class SomcpToolAddOrderProduct
             'order ' . (int) $order->id . ', product ' . $idProduct . ($idCombination > 0 ? ':' . $idCombination : '')
                 . ' x' . $quantity,
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         return SomcpTool::json([

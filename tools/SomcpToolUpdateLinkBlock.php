@@ -64,9 +64,14 @@ class SomcpToolUpdateLinkBlock
         ] + $schema['properties'];
         $schema['properties']['id_hook']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: give hook by name.';
         $schema['properties']['position']['description'] = 'As somcp_list_link_blocks returns it, accepted unchanged only: somcp_move_link_block changes it.';
+        // Changing a block, a language left out keeps what it holds.
+        $schema['properties']['name']['description'] = 'Merchant. Name of the block, 40 characters at most, per ISO code '
+            . 'among languages, or one text with language. A language left out keeps its name.';
+        $schema['properties']['languages']['description'] = 'ISO codes of the languages to write, among the active '
+            . 'languages of the shop. All of them by default; the others keep their texts.';
         $schema['required'] = ['id_link_block'];
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_link_block',
             Somcp::t('Change a link block'),
             'Changes one link block of Design > Link List (ps_linklist, the footer links), as Edit then Save: the '
@@ -79,7 +84,7 @@ class SomcpToolUpdateLinkBlock
             [self::class, 'handle'],
             // Save on the form Edit the link block.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminLinkWidget')
-        );
+        ))->onModule(SomcpNativeModules::PS_LINKLIST);
     }
 
     /**

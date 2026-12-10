@@ -37,7 +37,7 @@ if (!defined('_PS_VERSION_')) {
 class SomcpToolListMenuLinks
 {
     /** @var string The module that owns the main menu. */
-    public const MODULE = 'ps_mainmenu';
+    public const MODULE = SomcpNativeModules::PS_MAINMENU;
 
     /**
      * The prefixes of the stored codes, with the type returned and the name
@@ -64,7 +64,7 @@ class SomcpToolListMenuLinks
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_menu_links',
             Somcp::t('List main menu entries'),
             'Lists the entries of the storefront\'s main menu, the Selected items of the Menu Top Link panel '
@@ -91,7 +91,7 @@ class SomcpToolListMenuLinks
             // A module's configuration page has no tab of its own: the right
             // that opens it is the Module Manager's.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_MAINMENU);
     }
 
     /**

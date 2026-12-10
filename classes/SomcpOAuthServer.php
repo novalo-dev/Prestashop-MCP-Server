@@ -37,6 +37,12 @@ class SomcpOAuthServer
     /** @var string Name of the cookie that links a browser to its pending request. */
     public const REQUEST_COOKIE = 'somcp_authreq';
 
+    /** @var array<int, string> The tables that keep a list of scopes, without the prefix. */
+    private const SCOPES_TABLES = ['somcp_oauth_request', 'somcp_oauth_code', 'somcp_oauth_access_token', 'somcp_oauth_refresh_token', 'somcp_oauth_consent'];
+
+    /** @var int The size of the scopes column before it took TEXT. */
+    private const SCOPES_NARROWEST = 500;
+
     /**
      * Checks an authorization request.
      *
@@ -131,6 +137,14 @@ class SomcpOAuthServer
         if ($unknown !== []) {
             return $refuse('invalid_scope', 'unsupported scope: ' . implode(' ', $unknown), true, $data);
         }
+        // A list longer than the column holds would be cut where it is kept,
+        // leaving half a scope name and losing every scope after it: refused
+        // whole instead, so the connection never holds less than was granted.
+        $capacity = self::scopesCapacity();
+        if (Tools::strlen(SomcpScope::toString($scopes)) > $capacity) {
+            return $refuse('invalid_scope', 'the list of scopes is longer than this shop can keep (' . $capacity
+                . ' characters at most) - ask for fewer scopes', true, $data);
+        }
 
         $data['scopes'] = $scopes;
         $data['resource'] = $resource !== '' ? $resource : SomcpConfig::resourceUri();
@@ -138,6 +152,36 @@ class SomcpOAuthServer
         $data['code_challenge_method'] = $method;
 
         return ['ok' => true, 'redirectable' => true, 'hidden' => false, 'error' => '', 'description' => '', 'data' => $data];
+    }
+
+    /**
+     * How many characters a list of scopes may take where it is kept.
+     *
+     * Read from the columns themselves, the narrowest of the five tables that
+     * keep a list: a shop installed before they took TEXT still holds 500.
+     * Public so the shop tests check what a fresh install gives.
+     *
+     * @return int
+     */
+    public static function scopesCapacity(): int
+    {
+        static $capacity = null;
+        if ($capacity === null) {
+            $tables = [];
+            foreach (self::SCOPES_TABLES as $table) {
+                $tables[] = '\'' . pSQL(_DB_PREFIX_ . $table) . '\'';
+            }
+            $size = Db::getInstance()->getValue(
+                'SELECT MIN(`CHARACTER_MAXIMUM_LENGTH`) FROM `information_schema`.`COLUMNS`'
+                . ' WHERE `TABLE_SCHEMA` = DATABASE() AND `COLUMN_NAME` = \'scopes\''
+                . ' AND `TABLE_NAME` IN (' . implode(', ', $tables) . ')'
+            );
+            // Unreadable: the narrowest the module ever declared, so nothing
+            // is cut whatever the shop holds.
+            $capacity = (int) $size > 0 ? (int) $size : self::SCOPES_NARROWEST;
+        }
+
+        return $capacity;
     }
 
     /**

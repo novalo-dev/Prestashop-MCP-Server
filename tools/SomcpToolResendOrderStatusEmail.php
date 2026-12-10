@@ -144,7 +144,7 @@ class SomcpToolResendOrderStatusEmail
         $line = self::line($order, $idLang, $idOrderHistory);
         if ($line === null) {
             return SomcpTool::refused('sent', [
-                'id_order_history: not a status line of this order - find it in history of somcp_get_order',
+                SomcpTool::notFoundOf('id_order_history', 'status line', 'this order', $idOrderHistory, 'somcp_get_order'),
             ]);
         }
 
@@ -218,7 +218,8 @@ class SomcpToolResendOrderStatusEmail
             'order ' . (int) $order->id . ', history ' . (int) $history->id . ', status ' . (int) $state->id
                 . ($sent ? '' : ', email failed' . ('' !== $failure ? ': ' . $failure : '')),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         $answer = [

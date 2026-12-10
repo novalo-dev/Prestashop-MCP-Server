@@ -7,10 +7,10 @@
       <source>O'So MCP Server</source>
       <target>O'So MCP Server</target>
     </trans-unit>
-    <!-- Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do. -->
-    <trans-unit id="9d1fc41b76e6431ef0d8a17f69aac1eb" resname="Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.">
-      <source>Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.</source>
-      <target>Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Le Chat, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen.</target>
+    <!-- Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do. -->
+    <trans-unit id="9953b238a469ffd553d1ba346cf53cfb" resname="Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.">
+      <source>Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.</source>
+      <target>Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Mistral, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen.</target>
     </trans-unit>
     <!-- Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue? -->
     <trans-unit id="b17b5c231379ed57cdf75f825772084b" resname="Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue?">
@@ -37,10 +37,15 @@
       <source>The assistant has been disconnected.</source>
       <target>Der Assistent wurde getrennt.</target>
     </trans-unit>
-    <!-- The log has been emptied. -->
-    <trans-unit id="deb10b3f10ecb1b89b34d6d44a8c04ba" resname="The log has been emptied.">
-      <source>The log has been emptied.</source>
-      <target>Das Protokoll wurde geleert.</target>
+    <!-- The log and the history of changes have been emptied. -->
+    <trans-unit id="15fcc532c81eda8db2815af8d5cd609a" resname="The log and the history of changes have been emptied.">
+      <source>The log and the history of changes have been emptied.</source>
+      <target>Das Protokoll und der Änderungsverlauf wurden geleert.</target>
+    </trans-unit>
+    <!-- The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue? -->
+    <trans-unit id="372f7bf1691ea40087d4b2e1363c5be4" resname="The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?">
+      <source>The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?</source>
+      <target>Das Protokoll und der Änderungsverlauf werden geleert: Danach lässt sich nichts mehr rückgängig machen, was ein Assistent geändert hat. Fortfahren?</target>
     </trans-unit>
     <!-- Connections ended, as their application or their employee is no longer allowed: %count%. -->
     <trans-unit id="6421cb4bff43c5bf927c482b6a1f13c4" resname="Connections ended, as their application or their employee is no longer allowed: %count%.">
@@ -517,10 +522,10 @@
       <source>Address to give to your assistant</source>
       <target>Adresse für Ihren Assistenten</target>
     </trans-unit>
-    <!-- Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection. -->
-    <trans-unit id="f7b9237081dd6d7f16e41026d5f351cd" resname="Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.">
-      <source>Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</source>
-      <target>Fügen Sie diese Adresse in Claude, ChatGPT, Le Chat oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben.</target>
+    <!-- Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection. -->
+    <trans-unit id="a59eb1640feca2cd74b6b4d6bf0dfe1d" resname="Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.">
+      <source>Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</source>
+      <target>Fügen Sie diese Adresse in Claude, ChatGPT, Mistral oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben.</target>
     </trans-unit>
     <!-- Authorization server: -->
     <trans-unit id="d4edc75f9b6c7005cace0159f0c5f12a" resname="Authorization server:">
@@ -867,6 +872,286 @@
       <source>Detail</source>
       <target>Detail</target>
     </trans-unit>
+    <!-- %count% changes, undone -->
+    <trans-unit id="3034ee84009dd0936cfb609543aa0f3f" resname="%count% changes, undone">
+      <source>%count% changes, undone</source>
+      <target>%count% Änderungen, rückgängig gemacht</target>
+    </trans-unit>
+    <!-- This call is no longer in the history. -->
+    <trans-unit id="098b303f3d6876b8be14b07502b80206" resname="This call is no longer in the history.">
+      <source>This call is no longer in the history.</source>
+      <target>Dieser Aufruf ist nicht mehr im Verlauf.</target>
+    </trans-unit>
+    <!-- The change is in place again. -->
+    <trans-unit id="cd29834c215043eeea50cbdf4ad9374e" resname="The change is in place again.">
+      <source>The change is in place again.</source>
+      <target>Die Änderung ist wieder in Kraft.</target>
+    </trans-unit>
+    <!-- The call has been undone. -->
+    <trans-unit id="6a5ce6df8e710609cf0a944de6efeaca" resname="The call has been undone.">
+      <source>The call has been undone.</source>
+      <target>Der Aufruf wurde rückgängig gemacht.</target>
+    </trans-unit>
+    <!-- This call could not be undone. The preview says why. -->
+    <trans-unit id="fd56901262eff7e54289d9134cf6f2a7" resname="This call could not be undone. The preview says why.">
+      <source>This call could not be undone. The preview says why.</source>
+      <target>Dieser Aufruf konnte nicht rückgängig gemacht werden. Die Vorschau nennt den Grund.</target>
+    </trans-unit>
+    <!-- Preview -->
+    <trans-unit id="31fde7b05ac8952dacf4af8a704074ec" resname="Preview">
+      <source>Preview</source>
+      <target>Vorschau</target>
+    </trans-unit>
+    <!-- Field -->
+    <trans-unit id="6f16a5f8ff5d75ab84c018adacdfcbb7" resname="Field">
+      <source>Field</source>
+      <target>Feld</target>
+    </trans-unit>
+    <!-- Before -->
+    <trans-unit id="9060587edeb01a63e3d3edc959678d1e" resname="Before">
+      <source>Before</source>
+      <target>Vorher</target>
+    </trans-unit>
+    <!-- After -->
+    <trans-unit id="7bfcadb5535fe8aad5032762b7bfe159" resname="After">
+      <source>After</source>
+      <target>Nachher</target>
+    </trans-unit>
+    <!-- Undone -->
+    <trans-unit id="1fdc47dbbd417e4bbe81a7a53cd3117b" resname="Undone">
+      <source>Undone</source>
+      <target>Rückgängig gemacht</target>
+    </trans-unit>
+    <!-- Repeat -->
+    <trans-unit id="7020426cfb0a204051be4b3053d2acc8" resname="Repeat">
+      <source>Repeat</source>
+      <target>Wiederholen</target>
+    </trans-unit>
+    <!-- Keep the history of changes -->
+    <trans-unit id="00a5d853886c0c04fd921ec22b93d480" resname="Keep the history of changes">
+      <source>Keep the history of changes</source>
+      <target>Den Änderungsverlauf führen</target>
+    </trans-unit>
+    <!-- What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone. -->
+    <trans-unit id="078c41069de69fac7ab94af895a84fb7" resname="What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.">
+      <source>What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.</source>
+      <target>Was jedes Tool ändert, wird dreißig Tage mit den ersetzten Werten aufbewahrt, damit ein Aufruf auf dieser Seite angesehen und rückgängig gemacht werden kann. Passwörter und Schlüssel werden nie aufbewahrt. Ausgeschaltet wird nichts aufbewahrt und nichts kann rückgängig gemacht werden.</target>
+    </trans-unit>
+    <!-- Call -->
+    <trans-unit id="c3755e61202abd74da5885d2e9c9160e" resname="Call">
+      <source>Call</source>
+      <target>Aufruf</target>
+    </trans-unit>
+    <!-- Employee -->
+    <trans-unit id="f8c8b903cb2e4f297e4b96d4b9c1e98a" resname="Employee">
+      <source>Employee</source>
+      <target>Mitarbeiter</target>
+    </trans-unit>
+    <!-- Back office -->
+    <trans-unit id="b28aaa7d2f8c959ac0a42ec3859a39b4" resname="Back office">
+      <source>Back office</source>
+      <target>Back Office</target>
+    </trans-unit>
+    <!-- Result -->
+    <trans-unit id="8eea62084ca7e541d918e823422bd82e" resname="Result">
+      <source>Result</source>
+      <target>Ergebnis</target>
+    </trans-unit>
+    <!-- The tool answered an error -->
+    <trans-unit id="1c6d10de26f766d9bea074c20c6fb02f" resname="The tool answered an error">
+      <source>The tool answered an error</source>
+      <target>Das Tool hat mit einem Fehler geantwortet</target>
+    </trans-unit>
+    <!-- Done -->
+    <trans-unit id="f92965e2c8a7afb3c1b9a5c09a263636" resname="Done">
+      <source>Done</source>
+      <target>Erledigt</target>
+    </trans-unit>
+    <!-- Duration -->
+    <trans-unit id="e02d2ae03de9d493df2b6b2d2813d302" resname="Duration">
+      <source>Duration</source>
+      <target>Dauer</target>
+    </trans-unit>
+    <!-- %count% kept, %undone% undone -->
+    <trans-unit id="2b4127e20043df6eea7ffae8bccd0175" resname="%count% kept, %undone% undone">
+      <source>%count% kept, %undone% undone</source>
+      <target>%count% aufbewahrt, %undone% rückgängig gemacht</target>
+    </trans-unit>
+    <!-- Undoes -->
+    <trans-unit id="668f827ffabc189a6b431f3eca05f7cb" resname="Undoes">
+      <source>Undoes</source>
+      <target>Macht rückgängig</target>
+    </trans-unit>
+    <!-- already undone -->
+    <trans-unit id="12b3dedb8898de5ac8b8e69ddf5916d4" resname="already undone">
+      <source>already undone</source>
+      <target>bereits rückgängig gemacht</target>
+    </trans-unit>
+    <!-- this kind of object is no longer known to the shop -->
+    <trans-unit id="a6e3ff343135e77ef72b3894b62bb80e" resname="this kind of object is no longer known to the shop">
+      <source>this kind of object is no longer known to the shop</source>
+      <target>diese Art von Objekt kennt der Shop nicht mehr</target>
+    </trans-unit>
+    <!-- an object with this identifier exists again -->
+    <trans-unit id="606314c2ee52bc78625a5be6ed0fc889" resname="an object with this identifier exists again">
+      <source>an object with this identifier exists again</source>
+      <target>ein Objekt mit dieser Kennung existiert wieder</target>
+    </trans-unit>
+    <!-- its values were not kept -->
+    <trans-unit id="eb3df34fc210b48b94378688e7ac37bf" resname="its values were not kept">
+      <source>its values were not kept</source>
+      <target>seine Werte wurden nicht aufbewahrt</target>
+    </trans-unit>
+    <!-- the rows it was made of were not kept -->
+    <trans-unit id="c25f18e454ce5b5349879f181cb88e12" resname="the rows it was made of were not kept">
+      <source>the rows it was made of were not kept</source>
+      <target>die Zeilen, aus denen es bestand, wurden nicht aufbewahrt</target>
+    </trans-unit>
+    <!-- it no longer exists -->
+    <trans-unit id="4a96f380cfb029ad28aa047f53408de1" resname="it no longer exists">
+      <source>it no longer exists</source>
+      <target>existiert nicht mehr</target>
+    </trans-unit>
+    <!-- changed since -->
+    <trans-unit id="59e5ca8f9979b3631eb63938df85fa45" resname="changed since">
+      <source>changed since</source>
+      <target>seitdem geändert</target>
+    </trans-unit>
+    <!-- its table has no key to find it again by -->
+    <trans-unit id="0ad96168f70db2ddd09eb1a0f5914fb8" resname="its table has no key to find it again by">
+      <source>its table has no key to find it again by</source>
+      <target>ihre Tabelle hat keinen Schlüssel, um sie wiederzufinden</target>
+    </trans-unit>
+    <!-- a row with this key exists again -->
+    <trans-unit id="aa960e03327d2d6934358c7f33c22fc2" resname="a row with this key exists again">
+      <source>a row with this key exists again</source>
+      <target>eine Zeile mit diesem Schlüssel existiert wieder</target>
+    </trans-unit>
+    <!-- it held a value the history never keeps -->
+    <trans-unit id="5f97f78baa876fb147284b382cb297c5" resname="it held a value the history never keeps">
+      <source>it held a value the history never keeps</source>
+      <target>sie enthielt einen Wert, den der Verlauf nie aufbewahrt</target>
+    </trans-unit>
+    <!-- its copy is no longer kept -->
+    <trans-unit id="758173f1751b8c0670621ad2ca3b5311" resname="its copy is no longer kept">
+      <source>its copy is no longer kept</source>
+      <target>seine Kopie wird nicht mehr aufbewahrt</target>
+    </trans-unit>
+    <!-- no copy of it -->
+    <trans-unit id="f6f368bac05d2de11e9e5f31de2e5cc1" resname="no copy of it">
+      <source>no copy of it</source>
+      <target>keine Kopie</target>
+    </trans-unit>
+    <!-- its copy could not be stored -->
+    <trans-unit id="262116ae20eeedf2e8cc0f171bf0f458" resname="its copy could not be stored">
+      <source>its copy could not be stored</source>
+      <target>seine Kopie konnte nicht gespeichert werden</target>
+    </trans-unit>
+    <!-- it holds the keys of the shop -->
+    <trans-unit id="cc48fa700d8b2514af1cf188d1ec88ee" resname="it holds the keys of the shop">
+      <source>it holds the keys of the shop</source>
+      <target>sie enthält die Schlüssel des Shops</target>
+    </trans-unit>
+    <!-- it could not be read -->
+    <trans-unit id="9f772ea491d2a069e44108c19f506924" resname="it could not be read">
+      <source>it could not be read</source>
+      <target>sie konnte nicht gelesen werden</target>
+    </trans-unit>
+    <!-- it could not be copied -->
+    <trans-unit id="d787ad453f0d1adc091a3ad3db96a060" resname="it could not be copied">
+      <source>it could not be copied</source>
+      <target>sie konnte nicht kopiert werden</target>
+    </trans-unit>
+    <!-- a statement the history saw without its rows, and cannot put back -->
+    <trans-unit id="3ddd8cd0eaa3d11e2fb4faac7f3ae9b3" resname="a statement the history saw without its rows, and cannot put back">
+      <source>a statement the history saw without its rows, and cannot put back</source>
+      <target>eine Anweisung, die der Verlauf ohne ihre Zeilen gesehen hat und nicht zurücksetzen kann</target>
+    </trans-unit>
+    <!-- not kept -->
+    <trans-unit id="9b5e2eb72e88e9069e702fc10ad3e808" resname="not kept">
+      <source>not kept</source>
+      <target>nicht aufbewahrt</target>
+    </trans-unit>
+    <!-- the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup -->
+    <trans-unit id="86a4f0517c391126eac0f24cc0b4832a" resname="the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup">
+      <source>the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup</source>
+      <target>der Aufruf hat mehr geändert, als der Verlauf für einen Aufruf aufbewahrt: Was er darüber hinaus geschrieben hat, wurde nicht aufbewahrt, und ein Rückgängigmachen stellt es nicht wieder her. Stellen Sie es von Hand oder aus einer Sicherung wieder her</target>
+    </trans-unit>
+    <!-- larger than %size% MB -->
+    <trans-unit id="dadbcdfe61b49e1bcea8e68d20711f65" resname="larger than %size% MB">
+      <source>larger than %size% MB</source>
+      <target>größer als %size% MB</target>
+    </trans-unit>
+    <!-- the call touched more than %count% files -->
+    <trans-unit id="8f2d039bb6ed6f623b7c766556092a16" resname="the call touched more than %count% files">
+      <source>the call touched more than %count% files</source>
+      <target>der Aufruf hat mehr als %count% Dateien berührt</target>
+    </trans-unit>
+    <!-- the call touched more than %size% MB of files -->
+    <trans-unit id="f2f6aa0ca02973b476e0b65672bb8ec9" resname="the call touched more than %size% MB of files">
+      <source>the call touched more than %size% MB of files</source>
+      <target>der Aufruf hat mehr als %size% MB an Dateien berührt</target>
+    </trans-unit>
+    <!-- row of -->
+    <trans-unit id="de339f6152b3b4f801af8b17e00cbc27" resname="row of">
+      <source>row of</source>
+      <target>Zeile von</target>
+    </trans-unit>
+    <!-- file -->
+    <trans-unit id="8c7dd922ad47494fc02c388e12c00eac" resname="file">
+      <source>file</source>
+      <target>Datei</target>
+    </trans-unit>
+    <!-- Cannot be undone: -->
+    <trans-unit id="511e94c3cd05ea411fa07f3598bff7bc" resname="Cannot be undone:">
+      <source>Cannot be undone:</source>
+      <target>Kann nicht rückgängig gemacht werden:</target>
+    </trans-unit>
+    <!-- Stays: it records something that happened -->
+    <trans-unit id="ce3db9189a439048a8d123e73cdecfdd" resname="Stays: it records something that happened">
+      <source>Stays: it records something that happened</source>
+      <target>Bleibt: Es hält fest, was geschehen ist</target>
+    </trans-unit>
+    <!-- Changed -->
+    <trans-unit id="820dbd2b8f606aff866c0bbfb6b737c1" resname="Changed">
+      <source>Changed</source>
+      <target>Geändert</target>
+    </trans-unit>
+    <!-- Action -->
+    <trans-unit id="004bf6c9a40003140292e97330236c53" resname="Action">
+      <source>Action</source>
+      <target>Aktion</target>
+    </trans-unit>
+    <!-- Status -->
+    <trans-unit id="ec53a8c4f07baed5d8825072c89799be" resname="Status">
+      <source>Status</source>
+      <target>Status</target>
+    </trans-unit>
+    <!-- In place -->
+    <trans-unit id="f26aaf75ba81f8b8b61f42716dce122d" resname="In place">
+      <source>In place</source>
+      <target>In Kraft</target>
+    </trans-unit>
+    <!-- Undo -->
+    <trans-unit id="1cdc076b28f70afac5fcedadf99fa119" resname="Undo">
+      <source>Undo</source>
+      <target>Rückgängig</target>
+    </trans-unit>
+    <!-- Object -->
+    <trans-unit id="497031794414a552435f90151ac3b54b" resname="Object">
+      <source>Object</source>
+      <target>Objekt</target>
+    </trans-unit>
+    <!-- Added -->
+    <trans-unit id="f29ddbfb905eb2593fdcdfb243f9af85" resname="Added">
+      <source>Added</source>
+      <target>Hinzugefügt</target>
+    </trans-unit>
+    <!-- Deleted -->
+    <trans-unit id="5fe6005bf6e415c950c011fb65f12b8f" resname="Deleted">
+      <source>Deleted</source>
+      <target>Gelöscht</target>
+    </trans-unit>
     <!-- Empty the log -->
     <trans-unit id="8eeb936d9079e16bba905b285a363405" resname="Empty the log">
       <source>Empty the log</source>
@@ -1197,6 +1482,26 @@
       <source>Delete a return status</source>
       <target>Einen Rückgabestatus löschen</target>
     </trans-unit>
+    <!-- List the history of changes -->
+    <trans-unit id="8b1f21437e3a51261206a7f2a511a575" resname="List the history of changes">
+      <source>List the history of changes</source>
+      <target>Den Änderungsverlauf auflisten</target>
+    </trans-unit>
+    <!-- Undo a call -->
+    <trans-unit id="cb23302eb02493f0d8f1c129b6404397" resname="Undo a call">
+      <source>Undo a call</source>
+      <target>Einen Aufruf rückgängig machen</target>
+    </trans-unit>
+    <!-- Undo a change -->
+    <trans-unit id="ebe9fc474271d76a848a52d2ae8a21f7" resname="Undo a change">
+      <source>Undo a change</source>
+      <target>Eine Änderung rückgängig machen</target>
+    </trans-unit>
+    <!-- Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call. -->
+    <trans-unit id="6b6cb85a85e378558425015925c3364e" resname="Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.">
+      <source>Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.</source>
+      <target>Finden, was ein Assistent im Shop geändert hat, und es zurücksetzen - der Verlauf der Aufrufe, was jeder geändert hat, und das Rückgängigmachen eines Aufrufs.</target>
+    </trans-unit>
     <!-- Test the connection -->
     <trans-unit id="660fc9e01f52fb7f8a715e51167c4f8d" resname="Test the connection">
       <source>Test the connection</source>
@@ -1487,6 +1792,61 @@
       <source>Change the general settings</source>
       <target>Die allgemeinen Einstellungen ändern</target>
     </trans-unit>
+    <!-- Change the invoice options -->
+    <trans-unit id="96a01941eb5c6e07af1c0d4d6f6e4055" resname="Change the invoice options">
+      <source>Change the invoice options</source>
+      <target>Die Rechnungsoptionen ändern</target>
+    </trans-unit>
+    <!-- Change the merchandise return options -->
+    <trans-unit id="fda9124af31d7f7b335359fd3b80f05e" resname="Change the merchandise return options">
+      <source>Change the merchandise return options</source>
+      <target>Die Optionen für Warenrücksendungen ändern</target>
+    </trans-unit>
+    <!-- List the newsletter registrations -->
+    <trans-unit id="44370929202cbfdd302649d1108ebb9d" resname="List the newsletter registrations">
+      <source>List the newsletter registrations</source>
+      <target>Die Newsletter-Anmeldungen auflisten</target>
+    </trans-unit>
+    <!-- Unsubscribe a newsletter visitor -->
+    <trans-unit id="b5b619e8a6629f22ab4a2ab2aa8e6713" resname="Unsubscribe a newsletter visitor">
+      <source>Unsubscribe a newsletter visitor</source>
+      <target>Einen Besucher vom Newsletter abmelden</target>
+    </trans-unit>
+    <!-- Export newsletter addresses -->
+    <trans-unit id="7efdcc29184de4451d6a75c5fcb3f5d7" resname="Export newsletter addresses">
+      <source>Export newsletter addresses</source>
+      <target>Newsletter-Adressen exportieren</target>
+    </trans-unit>
+    <!-- Remove a product from a merchandise return -->
+    <trans-unit id="01911317409492860bb971f0dd36bb50" resname="Remove a product from a merchandise return">
+      <source>Remove a product from a merchandise return</source>
+      <target>Ein Produkt aus einer Warenrücksendung entfernen</target>
+    </trans-unit>
+    <!-- Change the status of a merchandise return -->
+    <trans-unit id="b45e6c788ea4e7712c2125c8765ea31a" resname="Change the status of a merchandise return">
+      <source>Change the status of a merchandise return</source>
+      <target>Den Status einer Warenrücksendung ändern</target>
+    </trans-unit>
+    <!-- Read a merchandise return -->
+    <trans-unit id="645d1c400028dbdd99b15e1a2f65e09f" resname="Read a merchandise return">
+      <source>Read a merchandise return</source>
+      <target>Eine Warenrücksendung lesen</target>
+    </trans-unit>
+    <!-- List the merchandise returns -->
+    <trans-unit id="fd88ca7262486213ea83565d81fd8a27" resname="List the merchandise returns">
+      <source>List the merchandise returns</source>
+      <target>Die Warenrücksendungen auflisten</target>
+    </trans-unit>
+    <!-- Read the invoice options -->
+    <trans-unit id="018f61ef2d8ad3e36fc3ac79bf565be2" resname="Read the invoice options">
+      <source>Read the invoice options</source>
+      <target>Die Rechnungsoptionen lesen</target>
+    </trans-unit>
+    <!-- Read the merchandise return options -->
+    <trans-unit id="304cccb42c468bf37f9c70d05ba38421" resname="Read the merchandise return options">
+      <source>Read the merchandise return options</source>
+      <target>Die Optionen für Warenrücksendungen lesen</target>
+    </trans-unit>
     <!-- Read the maintenance settings -->
     <trans-unit id="245260641c96cc624fce84fd42130807" resname="Read the maintenance settings">
       <source>Read the maintenance settings</source>
@@ -1576,6 +1936,21 @@
     <trans-unit id="6a282665fd476920712ddfc0d2baa341" resname="Change the product settings">
       <source>Change the product settings</source>
       <target>Die Produkteinstellungen ändern</target>
+    </trans-unit>
+    <!-- Change the required customer fields -->
+    <trans-unit id="70d9511d05c83f09ea99f91449b20519" resname="Change the required customer fields">
+      <source>Change the required customer fields</source>
+      <target>Die Pflichtfelder der Kunden ändern</target>
+    </trans-unit>
+    <!-- Read the required customer fields -->
+    <trans-unit id="1fb39e68c87d39ea570a52622c06d135" resname="Read the required customer fields">
+      <source>Read the required customer fields</source>
+      <target>Die Pflichtfelder der Kunden lesen</target>
+    </trans-unit>
+    <!-- Read the required address fields -->
+    <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
+      <source>Read the required address fields</source>
+      <target>Die Pflichtfelder der Adressen lesen</target>
     </trans-unit>
     <!-- Read the customer settings -->
     <trans-unit id="4802e482989a29e240adff3e21120e05" resname="Read the customer settings">
@@ -2267,10 +2642,10 @@
       <source>Compact list of tools</source>
       <target>Kompakte Werkzeugliste</target>
     </trans-unit>
-    <!-- Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected. -->
-    <trans-unit id="a050e5818615e6737453b15756eb9914" resname="Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.">
-      <source>Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</source>
-      <target>Verbundene Assistenten erhalten sechs Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen.</target>
+    <!-- Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected. -->
+    <trans-unit id="6ef36e6a561c47271ab70175fbd030a5" resname="Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.">
+      <source>Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</source>
+      <target>Verbundene Assistenten erhalten sieben Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen.</target>
     </trans-unit>
     <!-- Compact mode on -->
     <trans-unit id="44a7fa8ca50864d82d0bd2acf1a27883" resname="Compact mode on">
@@ -2291,6 +2666,11 @@
     <trans-unit id="9ab6f4eec943d62cd8f91f70528fe706" resname="Run a read tool">
       <source>Run a read tool</source>
       <target>Ein Lesewerkzeug ausführen</target>
+    </trans-unit>
+    <!-- Run one change on several items -->
+    <trans-unit id="dc6ba80208a0631a998b115d979a8820" resname="Run one change on several items">
+      <source>Run one change on several items</source>
+      <target>Dieselbe Änderung für mehrere Elemente ausführen</target>
     </trans-unit>
     <!-- Run a tool that changes the shop -->
     <trans-unit id="cafd8fa4863facfa0e0bd3a2f588aca8" resname="Run a tool that changes the shop">
@@ -2526,6 +2906,11 @@
     <trans-unit id="fe701cba607ad92c1073e216c6087865" resname="Get the theme and page layouts">
       <source>Get the theme and page layouts</source>
       <target>Theme und Seitenlayouts abrufen</target>
+    </trans-unit>
+    <!-- Get the pages configuration -->
+    <trans-unit id="c18bbee543dc77dbb5e866da5f6106a8" resname="Get the pages configuration">
+      <source>Get the pages configuration</source>
+      <target>Seitenkonfiguration abrufen</target>
     </trans-unit>
     <!-- Add a main menu entry -->
     <trans-unit id="5659bec49c28f3fafe12d31f741132f4" resname="Add a main menu entry">

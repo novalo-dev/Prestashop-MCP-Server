@@ -36,14 +36,14 @@ require_once __DIR__ . '/SomcpToolListSlides.php';
 class SomcpToolGetTopSellersBlock
 {
     /** Technical name of the Top-sellers block module. */
-    public const MODULE = 'ps_bestsellers';
+    public const MODULE = SomcpNativeModules::PS_BESTSELLERS;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_top_sellers_block',
             Somcp::t('Get the top-sellers block'),
             'Reads the Top-sellers block module (ps_bestsellers), the best-selling products Classic and Hummingbird '
@@ -60,7 +60,7 @@ class SomcpToolGetTopSellersBlock
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_get_banner.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_BESTSELLERS);
     }
 
     /**

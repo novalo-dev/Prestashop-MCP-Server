@@ -67,7 +67,7 @@ class SomcpToolUpdateCategory extends SomcpToolCreateCategory
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_category',
             Somcp::t('Change a category'),
             'Changes one category, as Catalog > Categories > Edit, under the names and rules of '
@@ -88,7 +88,7 @@ class SomcpToolUpdateCategory extends SomcpToolCreateCategory
                 'thumbnail_image' => SomcpUpload::images(),
                 'menu_thumbnails' => SomcpUpload::images(),
             ]
-        );
+        ))->reachesOutside();
     }
 
     /**
@@ -802,8 +802,18 @@ class SomcpToolUpdateCategory extends SomcpToolCreateCategory
             $idEmployee
         );
 
+        // A picture that was refused is not a change: when the call asked
+        // for pictures only and none was stored or removed, nothing was
+        // written, and the answer says so.
+        $pictures = ['cover_image', 'thumbnail_image', 'menu_thumbnails'];
+        $written = array_filter($plan['changes'], static function (array $change) use ($pictures): bool {
+            return !in_array((string) ($change['field'] ?? ''), $pictures, true);
+        }) !== [] || array_filter($images, static function (array $image): bool {
+            return !isset($image['refused']);
+        }) !== [];
+
         return SomcpTool::json([
-            'changed' => true,
+            'changed' => $written,
             'id_category' => $idCategory,
             'changes' => $plan['changes'],
             'seo_warnings' => $warnings === [] ? new stdClass() : $warnings,

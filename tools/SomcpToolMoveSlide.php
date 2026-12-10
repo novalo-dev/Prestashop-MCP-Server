@@ -39,7 +39,7 @@ class SomcpToolMoveSlide
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_move_slide',
             Somcp::t('Move a home page slide'),
             'Moves one slide of the Image slider module (ps_imageslider) to another place in the home page '
@@ -66,7 +66,7 @@ class SomcpToolMoveSlide
             // The drag and drop sits on the module's configuration page,
             // opened from Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
     }
 
     /**

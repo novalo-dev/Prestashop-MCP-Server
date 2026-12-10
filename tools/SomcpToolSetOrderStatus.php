@@ -198,7 +198,8 @@ class SomcpToolSetOrderStatus
                 SomcpLogger::OUTCOME_FAILURE,
                 'order ' . (int) $order->id . ' to status ' . (int) $target->id,
                 '',
-                $idEmployee
+                $idEmployee,
+                ['Order', (int) $order->id]
             );
 
             return SomcpTool::text(
@@ -214,7 +215,8 @@ class SomcpToolSetOrderStatus
             $done ? SomcpLogger::OUTCOME_SUCCESS : SomcpLogger::OUTCOME_FAILURE,
             'order ' . (int) $order->id . ' to status ' . (int) $target->id . ($done ? '' : ', email failed'),
             '',
-            $idEmployee
+            $idEmployee,
+            ['Order', (int) $order->id]
         );
 
         $answer = [

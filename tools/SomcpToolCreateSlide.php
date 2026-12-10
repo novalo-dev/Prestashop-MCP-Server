@@ -66,7 +66,7 @@ class SomcpToolCreateSlide
             ];
         };
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_slide',
             Somcp::t('Add a home page slide'),
             'Adds a slide to the Image slider module (ps_imageslider), the home page carousel, as Add new then '
@@ -106,7 +106,7 @@ class SomcpToolCreateSlide
             // Manager, takes the edit right there, as the other slide writes.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
             files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER)->reachesOutside();
     }
 
     /**

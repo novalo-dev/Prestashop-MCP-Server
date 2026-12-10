@@ -39,7 +39,7 @@ require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 class SomcpToolListSlides
 {
     /** Technical name of the Image slider module. */
-    public const MODULE = 'ps_imageslider';
+    public const MODULE = SomcpNativeModules::PS_IMAGESLIDER;
 
     /** The module's object of a slide, which only the module declares. */
     private const SLIDE_CLASS = 'Ps_HomeSlide';
@@ -49,7 +49,7 @@ class SomcpToolListSlides
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_list_slides',
             Somcp::t('List the home page slides'),
             'Reads the Image slider module (ps_imageslider), the home page carousel, as its configuration page '
@@ -80,7 +80,7 @@ class SomcpToolListSlides
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_list_menu_links.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_IMAGESLIDER);
     }
 
     /**

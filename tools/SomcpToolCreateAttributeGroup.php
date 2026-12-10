@@ -70,7 +70,7 @@ class SomcpToolCreateAttributeGroup extends SomcpToolCreateFeature
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_attribute_group',
             Somcp::t('Create an attribute group'),
             'Creates one attribute group (Size, Colour...), as the attribute form of Catalog > Attributes & '
@@ -85,7 +85,7 @@ class SomcpToolCreateAttributeGroup extends SomcpToolCreateFeature
             // Adding a group is what the attributes page asks for in Team,
             // Permissions; editing one is a different right.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminAttributesGroups')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

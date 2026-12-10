@@ -90,6 +90,7 @@ class SomcpModuleSettings
             SomcpConfig::REDIRECT_HOSTS => ['tab' => $access, 'label' => 'Only allow these return addresses', 'kind' => 'text'],
             SomcpConfig::LOG_ENABLED => ['tab' => $log, 'label' => 'Keep a security log', 'kind' => 'switch'],
             SomcpConfig::LOG_SHOP => ['tab' => $log, 'label' => 'Also write in PrestaShop\'s logs', 'kind' => 'switch'],
+            SomcpConfig::HISTORY_ENABLED => ['tab' => $log, 'label' => 'Keep the history of changes', 'kind' => 'switch'],
             SomcpAssistant::PROFILE => ['tab' => $builtin, 'label' => 'Employees allowed to use the built-in assistant', 'kind' => 'profile'],
             SomcpAssistant::TOKEN_CAP => ['tab' => $builtin, 'label' => 'Monthly cap, all assistants', 'kind' => 'tokens'],
             SomcpAssistant::INSTRUCTIONS => ['tab' => $builtin, 'label' => 'Instructions for the shop', 'kind' => 'text'],

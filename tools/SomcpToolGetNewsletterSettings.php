@@ -41,14 +41,14 @@ require_once __DIR__ . '/SomcpToolListCartRules.php';
 class SomcpToolGetNewsletterSettings
 {
     /** Technical name of the Newsletter subscription module. */
-    public const MODULE = 'ps_emailsubscription';
+    public const MODULE = SomcpNativeModules::PS_EMAILSUBSCRIPTION;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_newsletter_settings',
             Somcp::t('Read the newsletter settings'),
             'Reads the Settings panel of the Newsletter subscription module (ps_emailsubscription), the newsletter '
@@ -72,7 +72,7 @@ class SomcpToolGetNewsletterSettings
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_get_banner.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_EMAILSUBSCRIPTION);
     }
 
     /**

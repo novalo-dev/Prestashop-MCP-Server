@@ -13,10 +13,10 @@ T = {
  "O'So MCP Server",
  "O'So MCP Server",
  "O'So MCP Server"),
-"Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.": (
- "Permet aux assistants IA comme Claude, ChatGPT ou Le Chat de se connecter à cette boutique, chaque employé validant ce qu'ils ont le droit de faire.",
- "Permite que asistentes de IA como Claude, ChatGPT o Le Chat se conecten a esta tienda, y cada empleado aprueba lo que pueden hacer.",
- "Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Le Chat, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen."),
+"Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.": (
+ "Permet aux assistants IA comme Claude, ChatGPT ou Mistral de se connecter à cette boutique, chaque employé validant ce qu'ils ont le droit de faire.",
+ "Permite que asistentes de IA como Claude, ChatGPT o Mistral se conecten a esta tienda, y cada empleado aprueba lo que pueden hacer.",
+ "Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Mistral, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen."),
 "Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue?": (
  "La désinstallation supprime tous les assistants connectés, les autorisations et les jetons. Les assistants connectés en ce moment perdent leur accès immédiatement. Continuer ?",
  "La desinstalación elimina todos los asistentes conectados, las autorizaciones y los tokens. Los asistentes conectados ahora mismo pierden su acceso de inmediato. ¿Continuar?",
@@ -37,10 +37,14 @@ T = {
  "L'assistant a été déconnecté.",
  "El asistente ha sido desconectado.",
  "Der Assistent wurde getrennt."),
-"The log has been emptied.": (
- "Le journal a été vidé.",
- "El registro se ha vaciado.",
- "Das Protokoll wurde geleert."),
+"The log and the history of changes have been emptied.": (
+ "Le journal et l'historique des modifications ont été vidés.",
+ "El registro y el historial de cambios se han vaciado.",
+ "Das Protokoll und der Änderungsverlauf wurden geleert."),
+"The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?": (
+ "Le journal et l'historique des modifications seront vidés : plus rien de ce qu'un assistant a modifié ne pourra être annulé ensuite. Continuer ?",
+ "El registro y el historial de cambios se vaciarán: después no se podrá deshacer nada de lo que un asistente haya cambiado. ¿Continuar?",
+ "Das Protokoll und der Änderungsverlauf werden geleert: Danach lässt sich nichts mehr rückgängig machen, was ein Assistent geändert hat. Fortfahren?"),
 "Connections ended, as their application or their employee is no longer allowed: %count%.": (
  "Connexions terminées, car leur application ou leur employé n'est plus autorisé : %count%.",
  "Conexiones terminadas, porque su aplicación o su empleado ya no está permitido: %count%.",
@@ -421,10 +425,10 @@ T = {
  "Adresse à donner à votre assistant",
  "Dirección que debe dar a su asistente",
  "Adresse für Ihren Assistenten"),
-"Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.": (
- "Collez cette adresse dans Claude, ChatGPT, Le Chat ou tout autre assistant compatible MCP. Il vous demandera de vous connecter à cette boutique et d'autoriser la connexion.",
- "Pegue esta dirección en Claude, ChatGPT, Le Chat o cualquier otro asistente compatible con MCP. Le pedirá que inicie sesión en esta tienda y que autorice la conexión.",
- "Fügen Sie diese Adresse in Claude, ChatGPT, Le Chat oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben."),
+"Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.": (
+ "Collez cette adresse dans Claude, ChatGPT, Mistral ou tout autre assistant compatible MCP. Il vous demandera de vous connecter à cette boutique et d'autoriser la connexion.",
+ "Pegue esta dirección en Claude, ChatGPT, Mistral o cualquier otro asistente compatible con MCP. Le pedirá que inicie sesión en esta tienda y que autorice la conexión.",
+ "Fügen Sie diese Adresse in Claude, ChatGPT, Mistral oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben."),
 "Authorization server:": (
  "Serveur d'autorisation :",
  "Servidor de autorización:",
@@ -686,6 +690,230 @@ T = {
  "Détail",
  "Detalle",
  "Detail"),
+"%count% changes, undone": (
+ "%count% modifications, annulées",
+ "%count% cambios, deshechos",
+ "%count% Änderungen, rückgängig gemacht"),
+"This call is no longer in the history.": (
+ "Cet appel n'est plus dans l'historique.",
+ "Esta llamada ya no está en el historial.",
+ "Dieser Aufruf ist nicht mehr im Verlauf."),
+"The change is in place again.": (
+ "La modification est de nouveau en place.",
+ "El cambio vuelve a estar aplicado.",
+ "Die Änderung ist wieder in Kraft."),
+"The call has been undone.": (
+ "L'appel a été annulé.",
+ "La llamada se ha deshecho.",
+ "Der Aufruf wurde rückgängig gemacht."),
+"This call could not be undone. The preview says why.": (
+ "Cet appel n'a pas pu être annulé. L'aperçu dit pourquoi.",
+ "No se ha podido deshacer esta llamada. La vista previa indica por qué.",
+ "Dieser Aufruf konnte nicht rückgängig gemacht werden. Die Vorschau nennt den Grund."),
+"Preview": (
+ "Aperçu",
+ "Vista previa",
+ "Vorschau"),
+"Field": (
+ "Champ",
+ "Campo",
+ "Feld"),
+"Before": (
+ "Avant",
+ "Antes",
+ "Vorher"),
+"After": (
+ "Après",
+ "Después",
+ "Nachher"),
+"Undone": (
+ "Annulé",
+ "Deshecho",
+ "Rückgängig gemacht"),
+"Repeat": (
+ "Refaire",
+ "Repetir",
+ "Wiederholen"),
+"Keep the history of changes": (
+ "Tenir l'historique des modifications",
+ "Mantener el historial de cambios",
+ "Den Änderungsverlauf führen"),
+"What each tool changes is kept for thirty days with the values it replaced, so a call can be previewed and undone from this page. Passwords and keys are never kept. Off, nothing is kept and nothing can be undone.": (
+ "Ce que chaque outil modifie est gardé trente jours avec les valeurs remplacées : un appel peut ainsi être consulté et annulé depuis cette page. Les mots de passe et les clés ne sont jamais gardés. Désactivé, rien n'est gardé et rien ne peut être annulé.",
+ "Lo que cambia cada herramienta se conserva treinta días con los valores sustituidos, para poder consultar y deshacer una llamada desde esta página. Las contraseñas y las claves nunca se conservan. Desactivado, no se conserva nada y nada se puede deshacer.",
+ "Was jedes Tool ändert, wird dreißig Tage mit den ersetzten Werten aufbewahrt, damit ein Aufruf auf dieser Seite angesehen und rückgängig gemacht werden kann. Passwörter und Schlüssel werden nie aufbewahrt. Ausgeschaltet wird nichts aufbewahrt und nichts kann rückgängig gemacht werden."),
+"Call": (
+ "Appel",
+ "Llamada",
+ "Aufruf"),
+"Employee": (
+ "Employé",
+ "Empleado",
+ "Mitarbeiter"),
+"Back office": (
+ "Back-office",
+ "Back office",
+ "Back Office"),
+"Result": (
+ "Résultat",
+ "Resultado",
+ "Ergebnis"),
+"The tool answered an error": (
+ "L'outil a répondu par une erreur",
+ "La herramienta respondió con un error",
+ "Das Tool hat mit einem Fehler geantwortet"),
+"Done": (
+ "Fait",
+ "Hecho",
+ "Erledigt"),
+"Duration": (
+ "Durée",
+ "Duración",
+ "Dauer"),
+"%count% kept, %undone% undone": (
+ "%count% gardées, %undone% annulées",
+ "%count% conservados, %undone% deshechos",
+ "%count% aufbewahrt, %undone% rückgängig gemacht"),
+"Undoes": (
+ "Annule l'appel",
+ "Deshace la llamada",
+ "Macht rückgängig"),
+"already undone": (
+ "déjà annulée",
+ "ya deshecha",
+ "bereits rückgängig gemacht"),
+"this kind of object is no longer known to the shop": (
+ "ce type d'objet n'est plus connu de la boutique",
+ "la tienda ya no conoce este tipo de objeto",
+ "diese Art von Objekt kennt der Shop nicht mehr"),
+"an object with this identifier exists again": (
+ "un objet avec cet identifiant existe de nouveau",
+ "vuelve a existir un objeto con este identificador",
+ "ein Objekt mit dieser Kennung existiert wieder"),
+"its values were not kept": (
+ "ses valeurs n'ont pas été gardées",
+ "sus valores no se guardaron",
+ "seine Werte wurden nicht aufbewahrt"),
+"the rows it was made of were not kept": (
+ "les lignes dont il était fait n'ont pas été gardées",
+ "las filas que lo componían no se guardaron",
+ "die Zeilen, aus denen es bestand, wurden nicht aufbewahrt"),
+"it no longer exists": (
+ "n'existe plus",
+ "ya no existe",
+ "existiert nicht mehr"),
+"changed since": (
+ "modifié depuis",
+ "modificado desde entonces",
+ "seitdem geändert"),
+"its table has no key to find it again by": (
+ "sa table n'a pas de clé pour la retrouver",
+ "su tabla no tiene clave para volver a encontrarla",
+ "ihre Tabelle hat keinen Schlüssel, um sie wiederzufinden"),
+"a row with this key exists again": (
+ "une ligne avec cette clé existe de nouveau",
+ "vuelve a existir una fila con esta clave",
+ "eine Zeile mit diesem Schlüssel existiert wieder"),
+"it held a value the history never keeps": (
+ "elle contenait une valeur que l'historique ne garde jamais",
+ "contenía un valor que el historial nunca guarda",
+ "sie enthielt einen Wert, den der Verlauf nie aufbewahrt"),
+"its copy is no longer kept": (
+ "sa copie n'est plus gardée",
+ "su copia ya no se guarda",
+ "seine Kopie wird nicht mehr aufbewahrt"),
+"no copy of it": (
+ "aucune copie",
+ "ninguna copia",
+ "keine Kopie"),
+"its copy could not be stored": (
+ "sa copie n'a pas pu être enregistrée",
+ "su copia no se pudo guardar",
+ "seine Kopie konnte nicht gespeichert werden"),
+"it holds the keys of the shop": (
+ "il contient les clés de la boutique",
+ "contiene las claves de la tienda",
+ "sie enthält die Schlüssel des Shops"),
+"it could not be read": (
+ "il n'a pas pu être lu",
+ "no se pudo leer",
+ "sie konnte nicht gelesen werden"),
+"it could not be copied": (
+ "il n'a pas pu être copié",
+ "no se pudo copiar",
+ "sie konnte nicht kopiert werden"),
+"a statement the history saw without its rows, and cannot put back": (
+ "une requête que l'historique a vue sans ses lignes, et qu'il ne peut pas remettre",
+ "una consulta que el historial vio sin sus filas y que no puede restablecer",
+ "eine Anweisung, die der Verlauf ohne ihre Zeilen gesehen hat und nicht zurücksetzen kann"),
+"not kept": (
+ "non gardé",
+ "no guardado",
+ "nicht aufbewahrt"),
+"the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup": (
+ "l'appel a modifié plus que ce que l'historique garde pour un appel : ce qu'il a écrit au-delà n'a pas été gardé, et une annulation ne le remet pas. Remettez-le à la main ou depuis une sauvegarde",
+ "la llamada modificó más de lo que el historial guarda para una llamada: lo que escribió más allá no se guardó, y deshacer no lo restablece. Restablézcalo a mano o desde una copia de seguridad",
+ "der Aufruf hat mehr geändert, als der Verlauf für einen Aufruf aufbewahrt: Was er darüber hinaus geschrieben hat, wurde nicht aufbewahrt, und ein Rückgängigmachen stellt es nicht wieder her. Stellen Sie es von Hand oder aus einer Sicherung wieder her"),
+"larger than %size% MB": (
+ "plus de %size% Mo",
+ "más de %size% MB",
+ "größer als %size% MB"),
+"the call touched more than %count% files": (
+ "l'appel a touché plus de %count% fichiers",
+ "la llamada tocó más de %count% archivos",
+ "der Aufruf hat mehr als %count% Dateien berührt"),
+"the call touched more than %size% MB of files": (
+ "l'appel a touché plus de %size% Mo de fichiers",
+ "la llamada tocó más de %size% MB de archivos",
+ "der Aufruf hat mehr als %size% MB an Dateien berührt"),
+"row of": (
+ "ligne de",
+ "fila de",
+ "Zeile von"),
+"file": (
+ "fichier",
+ "archivo",
+ "Datei"),
+"Cannot be undone:": (
+ "Ne peut pas être annulée :",
+ "No se puede deshacer:",
+ "Kann nicht rückgängig gemacht werden:"),
+"Stays: it records something that happened": (
+ "Reste : c'est la trace de quelque chose qui a eu lieu",
+ "Se queda: es el registro de algo que ocurrió",
+ "Bleibt: Es hält fest, was geschehen ist"),
+"Changed": (
+ "Modifié",
+ "Modificado",
+ "Geändert"),
+"Action": (
+ "Action",
+ "Acción",
+ "Aktion"),
+"Status": (
+ "État",
+ "Estado",
+ "Status"),
+"In place": (
+ "En place",
+ "Aplicado",
+ "In Kraft"),
+"Undo": (
+ "Annuler",
+ "Deshacer",
+ "Rückgängig"),
+"Object": (
+ "Objet",
+ "Objeto",
+ "Objekt"),
+"Added": (
+ "Ajouté",
+ "Añadido",
+ "Hinzugefügt"),
+"Deleted": (
+ "Supprimé",
+ "Eliminado",
+ "Gelöscht"),
 "Empty the log": (
  "Vider le journal",
  "Vaciar el registro",
@@ -950,6 +1178,22 @@ T = {
  "Supprimer un statut de retour",
  "Eliminar un estado de devolución",
  "Einen Rückgabestatus löschen"),
+"List the history of changes": (
+ "Lister l'historique des modifications",
+ "Listar el historial de cambios",
+ "Den Änderungsverlauf auflisten"),
+"Undo a call": (
+ "Annuler un appel",
+ "Deshacer una llamada",
+ "Einen Aufruf rückgängig machen"),
+"Undo a change": (
+ "Annuler une modification",
+ "Deshacer un cambio",
+ "Eine Änderung rückgängig machen"),
+"Find what an assistant changed in the shop and put it back - the history of calls, what each one changed, and the undo of one call.": (
+ "Retrouver ce qu'un assistant a modifié dans la boutique et le remettre - l'historique des appels, ce que chacun a modifié, et l'annulation d'un appel.",
+ "Encontrar lo que un asistente cambió en la tienda y restaurarlo - el historial de llamadas, lo que cambió cada una y la anulación de una llamada.",
+ "Finden, was ein Assistent im Shop geändert hat, und es zurücksetzen - der Verlauf der Aufrufe, was jeder geändert hat, und das Rückgängigmachen eines Aufrufs."),
 "Test the connection": (
  "Tester la connexion",
  "Probar la conexión",
@@ -1182,6 +1426,50 @@ T = {
  "Modifier les paramètres généraux",
  "Modificar los parámetros generales",
  "Die allgemeinen Einstellungen ändern"),
+"Change the invoice options": (
+ "Modifier les options de facturation",
+ "Modificar las opciones de facturación",
+ "Die Rechnungsoptionen ändern"),
+"Change the merchandise return options": (
+ "Modifier les options de retour produits",
+ "Modificar las opciones de devolución de mercancía",
+ "Die Optionen für Warenrücksendungen ändern"),
+"List the newsletter registrations": (
+ "Lister les inscriptions à la newsletter",
+ "Listar las suscripciones al boletín",
+ "Die Newsletter-Anmeldungen auflisten"),
+"Unsubscribe a newsletter visitor": (
+ "Désinscrire un visiteur de la newsletter",
+ "Dar de baja a un visitante del boletín",
+ "Einen Besucher vom Newsletter abmelden"),
+"Export newsletter addresses": (
+ "Exporter les adresses de la newsletter",
+ "Exportar las direcciones del boletín",
+ "Newsletter-Adressen exportieren"),
+"Remove a product from a merchandise return": (
+ "Retirer un produit d'un retour produit",
+ "Quitar un producto de una devolución de mercancía",
+ "Ein Produkt aus einer Warenrücksendung entfernen"),
+"Change the status of a merchandise return": (
+ "Modifier le statut d'un retour produit",
+ "Cambiar el estado de una devolución de mercancía",
+ "Den Status einer Warenrücksendung ändern"),
+"Read a merchandise return": (
+ "Lire un retour produit",
+ "Leer una devolución de mercancía",
+ "Eine Warenrücksendung lesen"),
+"List the merchandise returns": (
+ "Lister les retours produits",
+ "Listar las devoluciones de mercancía",
+ "Die Warenrücksendungen auflisten"),
+"Read the invoice options": (
+ "Lire les options de facturation",
+ "Leer las opciones de facturación",
+ "Die Rechnungsoptionen lesen"),
+"Read the merchandise return options": (
+ "Lire les options de retour produits",
+ "Leer las opciones de devolución de mercancía",
+ "Die Optionen für Warenrücksendungen lesen"),
 "Read the maintenance settings": (
  "Lire les paramètres de maintenance",
  "Leer los parámetros de mantenimiento",
@@ -1254,6 +1542,18 @@ T = {
  "Modifier les paramètres des produits",
  "Cambiar los parámetros de productos",
  "Die Produkteinstellungen ändern"),
+"Change the required customer fields": (
+ "Modifier les champs clients obligatoires",
+ "Modificar los campos de cliente obligatorios",
+ "Die Pflichtfelder der Kunden ändern"),
+"Read the required customer fields": (
+ "Lire les champs clients obligatoires",
+ "Leer los campos de cliente obligatorios",
+ "Die Pflichtfelder der Kunden lesen"),
+"Read the required address fields": (
+ "Lire les champs d'adresse obligatoires",
+ "Leer los campos de dirección obligatorios",
+ "Die Pflichtfelder der Adressen lesen"),
 "Read the customer settings": (
  "Lire les paramètres clients",
  "Leer los parámetros de clientes",
@@ -1806,10 +2106,10 @@ T = {
  "Liste compacte des outils",
  "Lista compacta de herramientas",
  "Kompakte Werkzeugliste"),
-"Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.": (
- "Les assistants connectés reçoivent six outils au lieu de la liste complète : ils cherchent l'outil dont ils ont besoin, puis le lancent. Plus léger pour les assistants que trop d'outils gênent ; ils font un ou deux appels de plus avant d'agir. Les mêmes droits et les mêmes interrupteurs s'appliquent. Après un changement, les assistants qui utilisent la dernière version du protocole le suivent après le délai ci-dessus ; les autres, dont ChatGPT aujourd'hui, une fois leurs outils rafraîchis dans leurs réglages. L'assistant intégré n'est pas concerné.",
- "Los asistentes conectados reciben seis herramientas en lugar de la lista completa: buscan la herramienta que necesitan y luego la ejecutan. Más ligero para los asistentes a los que molestan muchas herramientas; hacen una o dos llamadas más antes de actuar. Se aplican los mismos permisos e interruptores. Tras un cambio, los asistentes que usan la última versión del protocolo lo siguen tras el plazo indicado arriba; los demás, entre ellos ChatGPT hoy, cuando actualice sus herramientas en sus ajustes. El asistente integrado no se ve afectado.",
- "Verbundene Assistenten erhalten sechs Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen."),
+"Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.": (
+ "Les assistants connectés reçoivent sept outils au lieu de la liste complète : ils cherchent l'outil dont ils ont besoin, puis le lancent. Plus léger pour les assistants que trop d'outils gênent ; ils font un ou deux appels de plus avant d'agir. Les mêmes droits et les mêmes interrupteurs s'appliquent. Après un changement, les assistants qui utilisent la dernière version du protocole le suivent après le délai ci-dessus ; les autres, dont ChatGPT aujourd'hui, une fois leurs outils rafraîchis dans leurs réglages. L'assistant intégré n'est pas concerné.",
+ "Los asistentes conectados reciben siete herramientas en lugar de la lista completa: buscan la herramienta que necesitan y luego la ejecutan. Más ligero para los asistentes a los que molestan muchas herramientas; hacen una o dos llamadas más antes de actuar. Se aplican los mismos permisos e interruptores. Tras un cambio, los asistentes que usan la última versión del protocolo lo siguen tras el plazo indicado arriba; los demás, entre ellos ChatGPT hoy, cuando actualice sus herramientas en sus ajustes. El asistente integrado no se ve afectado.",
+ "Verbundene Assistenten erhalten sieben Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen."),
 "Compact mode on": (
  "Mode compact activé",
  "Modo compacto activado",
@@ -1826,6 +2126,10 @@ T = {
  "Lancer un outil de lecture",
  "Ejecutar una herramienta de lectura",
  "Ein Lesewerkzeug ausführen"),
+"Run one change on several items": (
+ "Lancer une même modification sur plusieurs éléments",
+ "Ejecutar un mismo cambio en varios elementos",
+ "Dieselbe Änderung für mehrere Elemente ausführen"),
 "Run a tool that changes the shop": (
  "Lancer un outil qui modifie la boutique",
  "Ejecutar una herramienta que modifica la tienda",
@@ -2014,6 +2318,10 @@ T = {
  "Obtenir le thème et la mise en page des pages",
  "Obtener el tema y el diseño de las páginas",
  "Theme und Seitenlayouts abrufen"),
+"Get the pages configuration": (
+ "Obtenir la configuration des pages",
+ "Obtener la configuración de las páginas",
+ "Seitenkonfiguration abrufen"),
 "Add a main menu entry": (
  "Ajouter une entrée au menu principal",
  "Añadir una entrada al menú principal",

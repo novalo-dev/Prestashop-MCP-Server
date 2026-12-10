@@ -65,7 +65,8 @@ file is who may run the tool that reads that kind of file
 (`SomcpDownload::KINDS`), with its scopes and back office rights. A new kind of
 file is one entry of `KINDS` and of `SomcpDownload::stored()`, never a link
 built in the tool; a file the shop builds for one download (the
-`translation_export` pack of `somcp_export_translations`) is kept by
+`translation_export` pack of `somcp_export_translations`, the
+`newsletter_export` file of `somcp_export_newsletter_addresses`) is kept by
 `SomcpDownload::keepExport()` in `var/somcp/exports/` for 15 minutes. The
 Tools and prompts check refuses a file of `tools/` that calls
 `getMediaLink()`, `getImageLink()` or the other link builders of files.
@@ -186,6 +187,21 @@ declaration, from which the module takes the permission required and what the
 assistant is told about the call. `view` is read-only and repeatable; `add`,
 `edit` and `delete` ask the merchant first and are never retried.
 
+**Modules shipped with PrestaShop.** A tool that works on one - the slider,
+the main menu, the reassurance blocks - names it by its constant of
+`SomcpNativeModules`, never by hand, and declares it where it is built:
+`->onModule(SomcpNativeModules::PS_IMAGESLIDER)`. That list holds, for each
+module, the version the tools were tested on and the tables, columns and files
+they need. Before the tool runs, a module of the shop that lost one of them
+refuses it with a sentence naming the module, its version and what is missing,
+and nothing is read or changed; a module that is not installed stays the
+tool's own answer, with how to install it. A tool of the core that only looks
+into such a module on the way asks `SomcpNativeModules::usable()` first and
+goes on without it. A module the tools did not reach yet is added to the list
+first, with what they read there; CI refuses a module or one of its tables
+named outside it. See [Tools on a module shipped with
+PrestaShop](ARCHITECTURE.md#tools-on-a-module-shipped-with-prestashop).
+
 **Tools from other modules.** Another module publishes its own through the
 `actionSomcpRegisterTools` hook, which is fired once per module so the registry
 knows who it is serving. The name that module chose is prefixed with its folder
@@ -195,7 +211,7 @@ and what stops a third party from publishing `somcp_get_order`. A name over 64
 characters is refused rather than cut, so two tools can never land on the same
 stub. A module that declares tools with the `#[PsMcpTool]` PHP attribute gets
 them published the same way without a hook, its `meta` holding under
-`somcp/scopes` and `somcp/permission` what a hook tool writes under `scopes`
+`mcp/scopes` and `mcp/permission` what a hook tool writes under `scopes`
 and `permission`. Either way, one rule: a tool naming no right asks for view
 on the Modules page when marked read-only and for edit otherwise, and a tool
 naming no scope gets `mcp.declared.read` when it only reads and
@@ -398,6 +414,22 @@ fetched over HTTP - so a deposit kept there relies on a rule nobody wrote for
 it; the `.htaccess` the module writes covers Apache and is ignored by nginx.
 Nothing under `var/` is linked to, and the configurations that deny a directory
 outright already deny that one.
+
+**History.** A tool does nothing to be in the history: every call goes through
+`SomcpToolRegistry::run()`, which opens it in `SomcpHistory`. While a tool that
+changes the shop runs, the objects PrestaShop saves are told by their hooks,
+and every other statement that writes is read with its rows by `SomcpRows`, on
+the connection `SomcpWatchedDb` puts in place for the call. So a tool writes
+as it always did, with an object or with `Db`, and a tool of another module is
+kept the same way. What the history does not see is what leaves the database:
+a file, a cache, a request to another server. The merchant switches the
+history off with `SomcpConfig::HISTORY_ENABLED`, and reads it on the Security
+log page, whose Undo and Repeat run `somcp_undo_call` as an assistant would:
+an undo keeps the call it undid (`undoes`), so undoing the undo puts the
+change in place again. `dev/shop-tests/history.php
+<shop>` runs every scenario, checks its line in the journal and undoes it, and
+fails on an undo that did not put the values back; with `--batch` it sends
+each call through `somcp_run_write_batch`. The CI runs both.
 
 ---
 
@@ -1253,7 +1285,9 @@ missing or unknown in the shop; `id_product` or `id_product_attribute` given
 but not a whole number above 0 (`<field>: a whole number above 0`, as in every
 tool); `id_product_attribute` missing, unknown or not of the product;
 `quantity` below 1; prices not numbers, below 0, or not agreeing with the tax
-rate; `id_order_invoice` not an invoice of the order; `free_shipping` without
+rate; `id_order_invoice` not a whole number above 0, or `id_order_invoice: no
+invoice of this order has the identifier <n> - find it with somcp_get_order`;
+`free_shipping` without
 a new invoice; a shipped order; a product already in the order or in the
 invoice (that line is changed instead); PrestaShop 9.2 or later, where the
 order page adds the product together with its shipments (after the other
@@ -1319,7 +1353,9 @@ as `<path>: <problem>` under "Nothing was recorded. Correct these and call again
 not found or a reference shared by several orders; `id_order_detail` missing or
 not a line of the order; `quantity` 0 (pointing to `somcp_delete_order_product`)
 or below; prices not numbers, below 0, or not agreeing with the tax rate;
-`id_order_invoice` not an invoice of the order; no field to change given;
+`id_order_invoice` not a whole number above 0, or `id_order_invoice: no invoice
+of this order has the identifier <n> - find it with somcp_get_order`; no field
+to change given;
 PrestaShop 9.2 or later, where the order page edits the line together with its
 shipments (after the other checks, pointing to the **Edit** action of the order
 page). Then the core's refusals, each in plain English: a delivered order, a
@@ -1425,8 +1461,8 @@ under "Nothing was recorded. Correct these and call again:": `name` missing, emp
 `amount_tax_incl`, given for `free_shipping`, at or below 0, above 100 for a
 percent, or above the total for an amount; the order not
 found or a reference shared by several orders; `id_order_invoice` given on an
-order without invoices, or not an invoice of this order (naming
-`somcp_get_order`). The core's own refusals are put in the same shape, with
+order without invoices, or `id_order_invoice: no invoice of this order has the
+identifier <n> - find it with somcp_get_order`. The core's own refusals are put in the same shape, with
 what the core compared: an amount above the total tax included of the invoice
 given, of the smallest invoice of the order when none is given (the amount must
 fit each invoice), or of the order when it has no invoice, naming that invoice
@@ -1592,8 +1628,9 @@ function), and `currency`. The carrier already in place is `changed: false` with
 under "Nothing was changed. Correct these and call again:": a field the tool does not take; the order not
 found or a reference shared by several orders; `id_carrier` missing or not a
 whole number; `id_order_carrier: required, this order has <n> shipments` or
-`id_order_carrier: not a shipment of this order`, followed by the shipments
-(`id_order_carrier`, `date`, `carrier`, `weight`, `tracking_number`);
+`id_order_carrier: no shipment of this order has the identifier <n> - find it
+with somcp_get_order`, followed by the shipments (`id_order_carrier`, `date`,
+`carrier`, `weight`, `tracking_number`);
 `id_carrier: not a carrier this order can use - find one with
 somcp_list_carriers`, followed by the carriers the order may use
 (`id_carrier`, `name`, `delay`). A failure inside the core is reported without
@@ -1692,8 +1729,8 @@ the answer: it goes to the module's log only.
 **Errors** - every problem at once, nothing sent when one check fails, each
 under "Nothing was sent. Correct these and call again:": a field the tool does not take; the order not found
 or a reference shared by several orders; `id_order_history` missing or not a
-whole number; `id_order_history: not a status line of this order - find it in
-history of somcp_get_order`; `id_order_history: the status <name> sends no
+whole number; `id_order_history: no status line of this order has the
+identifier <n> - find it with somcp_get_order`; `id_order_history: the status <name> sends no
 email` when the status's `send_email` is 0.
 
 **Notes** - the core path (`ResendOrderEmailCommand` then
@@ -1916,6 +1953,184 @@ lost answer is checked with `somcp_list_return_statuses`.
 - Only a whole number is an identifier. An unknown identifier is refused like in the other tools, pointing to `somcp_list_return_statuses`. Whether the status is gone is read back rather than inferred from `delete()`: a second call is refused, never read as a success.
 - Not replayable: the read tool to check is `somcp_list_return_statuses`.
 
+#### `somcp_get_return_settings`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - reads the card **Merchandise return (RMA) options** of **Customer Service > Merchandise Returns**: whether customers may ask for a return, how many days after delivery they may, and the prefix of a return's name in each language. An assistant setting up a shop needs it before writing the returns page, and `somcp_return_order_products` refuses an order while returns are off.
+
+**Do not use for** - the steps of a return (→ `somcp_list_return_statuses`); returning products of an order (→ `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for `return_prefix`, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_maintenance_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetReturnSettings::settings(int $idShop, array $idLangs)`, public for the update, every value read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`):
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `returns_enabled` | **Enable returns** | `PS_ORDER_RETURN` | boolean |
+| `time_limit_days` | **Time limit of validity** | `PS_ORDER_RETURN_NB_DAYS` | integer, `0` meaning no limit (`Order::getNumberOfDays()`: any delivered order stays returnable) |
+| `return_prefix` | **Returns prefix** | `PS_RETURN_PREFIX` (per language) | object keyed by ISO code, `{"en": "#RE"}`, `""` for a language with none |
+
+and `next`: `Change them with somcp_update_return_settings.` The keys are the ones `somcp_update_return_settings` takes, so the answer can be given back to it whole.
+
+**Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. The card and `AdminReturnController::$fields_options` are the same on 8.0.1 and 9.0.0. A fresh shop has returns off, 14 days and `#RE` in every language. The list of returns is read with `somcp_list_merchandise_returns`, one return with `somcp_get_merchandise_return`.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_update_return_settings`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - changes the card **Merchandise return (RMA) options** of **Customer Service > Merchandise Returns**, as its **Save** does, for the fields given only: **Enable returns**, **Time limit of validity** and **Returns prefix** per language. Turning returns on is what lets `somcp_return_order_products` work and puts the return request on the customer's order page.
+
+**Do not use for** - the steps of a return (→ `somcp_update_return_status`); returning products of an order (→ `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `returns_enabled` | boolean | no | **Enable returns** |
+| `time_limit_days` | integer | no | **Time limit of validity**, in days after delivery, `0` or more; `0` means no limit (`Order::getNumberOfDays()`); read with `SomcpToolCreateProduct::integer()` |
+| `languages` | array of strings | no | ISO codes whose `return_prefix` is given; the rule of `somcp_update_newsletter_settings` (`SomcpToolCreateProduct::languages()`) |
+| `return_prefix` | object or string | no | **Returns prefix**, keyed by ISO code, `{"en": "#RE"}`; one text alone when one language is given (`SomcpToolCreateProduct::texts()`). Plain text: refused when it holds `<` or `>`. Empty is accepted, as on the screen. A language left out keeps its prefix |
+
+Only the fields given change. `next` of the read is accepted unchanged only, so the answer of `somcp_get_return_settings` given back whole changes nothing. Any other key through `SomcpTool::unknownFields()`, every problem in one answer.
+
+**Returns** - `changed`; `changes[]` with `field`, `old`, `new`, and `language` for `return_prefix`; `settings`, the card read back through `SomcpToolGetReturnSettings::settings()` in the languages of the call (every active language when `languages` is left out); `warning`, only when the call sets `returns_enabled` to true while `time_limit_days` is `0`: `Returns are open with no time limit: any delivered order can be returned.` A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
+
+**Errors** - `returns_enabled: true or false`; `time_limit_days: a whole number of days, 0 or more`; `return_prefix (<iso>): plain text - the storefront shows tags as they are`; an unknown or inactive language and an unknown key through the shared functions, under `Nothing was changed. Correct these and call again:`.
+
+**Notes** - the stored values are read for every active language before comparing, so a prefix not given is kept. Written for the token's shop only, never the global value nor the other shops of its group, as `somcp_update_newsletter_settings`: `PS_ORDER_RETURN` and `PS_ORDER_RETURN_NB_DAYS` as whole numbers, `PS_RETURN_PREFIX` as one array of every language. `AdminReturnController::$fields_options` declares no `validation` for the three fields. Logged `return_settings_updated` or `return_settings_update_failed`, with the field names only. Turn returns on or off only when the merchant asks. Replayable: the same values again change nothing.
+
+**Differences between 8.0.1 and 9.0.0** - none in the controller; on 9.0.0 the demo shop has one language, so `{"return_prefix": "#RE"}` alone is the usual call there.
+
+#### `somcp_list_merchandise_returns`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - lists the merchandise returns of **Customer Service > Merchandise Returns**, as the list of that page: the return requests customers sent from their account, with the columns **ID**, **Order ID**, **Status** and **Date issued**, newest first. An assistant asked "which returns are waiting?" reads them here.
+
+**Do not use for** - the steps a return goes through (→ `somcp_list_return_statuses`); products the merchant takes back and refunds from the order page (→ `somcp_return_order_products`); the options of the card **Merchandise return (RMA) options** (→ `somcp_get_return_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | no | exact identifier, a whole number above 0 (**ID**) |
+| `id_order` | integer | no | exact identifier of the order, a whole number above 0 (**Order ID**), the field `somcp_search_orders` and `somcp_get_order` give |
+| `status_id` | integer | no | a return status, `id_order_return_state` of `somcp_list_return_statuses` (**Status**); one that does not exist is refused through `SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')` |
+| `date_from` / `date_to` | string | no | `YYYY-MM-DD`, both days included (**Date issued**), the rule and message of `somcp_search_orders` |
+| `sort` | enum | no | `id_desc` (default), `id_asc` (**ID**), `order_desc`, `order_asc` (**Order ID**), `status_asc`, `status_desc` (**Status**, by the name in the language read), `date_desc`, `date_asc` (**Date issued**); equal values end on `id_order_return` the same way, so pages never overlap |
+| `language` | string | no | ISO code of one of the shop's active languages, for the status names; the shop default when left out; given back as `language`; the rule of `somcp_list_return_statuses` (`SomcpTool::languageProblem()`) |
+| `limit` / `offset` | integer | no | 20 by default, 100 at most, as `somcp_search_orders` |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem is given at once.
+
+**Returns** - `returns[]`, per return: `id_order_return`, `id_order`, `order_reference` (`orders.reference`), `id_customer`, `status_id`, `status` (name in the language read), `status_color`, `date_add` (through `SomcpTool::isoDate()`); plus `returned`, `total_count`, `offset`, `language` and `next`: `Read one with somcp_get_merchandise_return.` Read through one query (`order_return` joined to `orders` for the shop and the reference, `order_return_state` and `order_return_state_lang` for the status); the count joins the same tables, so `total_count` follows every filter.
+
+**Errors** - an unknown key, a number that is not a whole number above 0, a date that is not `YYYY-MM-DD`, a `sort` outside the list, an unknown `status_id`, an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`, with the wording of `somcp_search_orders`. An `id_order_return` or `id_order` no return has answers an empty list, as `somcp_search_orders` does.
+
+**Notes** - read only. The back office list keeps the returns of the shop of their order (`Shop::addSqlRestriction(false, 'o')`): the tool reads the token's shop only, `orders.id_shop`. The customer's name and the products are not in the list of the page either. A fresh shop has no return.
+
+**Differences between 8.0.1 and 9.0.0** - none in the list or the controller.
+
+#### `somcp_get_merchandise_return`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminReturn')` · **Scope**: `mcp.orders.read`
+
+**Does** - reads one merchandise return as **Customer Service > Merchandise Returns > Edit** shows it (**Return Merchandise Authorization (RMA)**): who asked, for which order, why, its status and the products in the package. An assistant needs it to answer the customer and before changing the status or removing a line.
+
+**Do not use for** - several returns (→ `somcp_list_merchandise_returns`); the order itself (→ `somcp_get_order`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `language` | string | no | ISO code for the status name, the rule of `somcp_list_return_statuses`; given back as `language` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns**
+
+| Field | On screen | Read from |
+|---|---|---|
+| `id_order_return` | - | `order_return.id_order_return` |
+| `id_order`, `order_reference`, `order_date` | **Order** (`Order #%id% from %date%`) | `order_return.id_order`; `order_date` is the order's `date_upd`, as the form shows it (`SomcpTool::isoDate()`) |
+| `id_customer`, `customer_name` | **Customer** | `order_return.id_customer`, first name then last name |
+| `explanation` | **Customer explanation** | `order_return.question`, tags removed, line breaks kept as `\n` |
+| `status_id`, `status`, `status_color` | **Status** | `order_return.state`, its name in the language read and its colour |
+| `date_add`, `date_upd` | - | the return's dates, `SomcpTool::isoDate()` |
+| `products[]` | **Products**: **Reference**, **Product name**, **Quantity** | per row of `order_return_detail` (`OrderReturn::getOrdersReturnDetail()`), matched with `$order->getProducts()`: `id_order_detail`, `id_product`, `id_product_attribute`, `id_customization` (`0` for a line without one), `reference`, `name`, `quantity` (the quantity returned); the names `somcp_get_order` gives the same line |
+| `returns_form` | **Returns form** (**Print out**) | the PDF the customer prints and puts in the parcel (`PDF::TEMPLATE_ORDER_RETURN`, `HTMLTemplateOrderReturn`), as `{"download_ref": "return_form.<id_order_return>.<expiry>.<signature>"}` (`SomcpDownload::offer()`, kind `return_form` of `SomcpDownload::KINDS`) for `somcp_download_file`, only while `status_id` is 2 (**Waiting for package**), as the page offers it; `null` otherwise, the page's `--` |
+
+and `language`, `next`: `Change the status with somcp_update_merchandise_return, remove a product with somcp_delete_merchandise_return_product. Return statuses: somcp_list_return_statuses. Returns form: somcp_download_file with its download_ref.`
+
+**Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`) or not a whole number above 0 (`SomcpTool::notAnIdentifier()`); a return no order of this shop has: `SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`; an unknown key; an unknown or inactive language. All at once, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. `SomcpToolGetMerchandiseReturn::read()` is public, so the update compares what it is given back with this very reading. `SomcpToolGetMerchandiseReturn::find(int $idOrderReturn, int $idShop): ?OrderReturn` is public, for the tools that change a return or remove a line, so every return tool refuses the same returns: one whose order belongs to another shop is unknown. The lines are read row by row rather than through `OrderReturn::getOrdersReturnProducts()`, which adds the rows of one order line together and keeps one customization. A product name is the one the order recorded, in the language of the order. **Returns form** is handed over at status 2 only, as the back office page offers **Print out** then (`AdminReturnController::renderForm()`); the shop's front controller `PdfOrderReturnController` renders it from status 2 on, for the customer's own account. The PDF is rendered on demand by `SomcpDownload::document()`, which checks the return is still at status 2 and its order of the token's shop.
+
+**Differences between 8.0.1 and 9.0.0** - none in the form or the classes read.
+
+#### `somcp_update_merchandise_return`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - changes the status of one merchandise return, as **Status** then **Save** on **Customer Service > Merchandise Returns > Edit**: accept the return (**Waiting for package**), confirm the package arrived, deny it or close it. The customer is e-mailed the new status, as the back office does.
+
+**Do not use for** - refunding the products (→ `somcp_return_order_products`); the statuses themselves (→ `somcp_list_return_statuses`, `somcp_update_return_status`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `status_id` | integer | yes | **Status**: `id_order_return_state` of `somcp_list_return_statuses` |
+
+The other fields of `somcp_get_merchandise_return` are accepted given back unchanged (compared with `SomcpToolGetMerchandiseReturn::read()` in the `language` given, through `SomcpToolGetSeoSettings::sameAsRead()`; `returns_form` through `SomcpUpload::same()`, since a `download_ref` read again is a new one); any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `id_order_return`, `changed`, `status_id`, `status` (name in the shop's default language), `previous_status_id`, and `email_sent` (true or false; left out when nothing changed). The change goes in the history of the module, as every write.
+
+**Errors** - `id_order_return` missing (`id_order_return: required - find it with somcp_list_merchandise_returns`), not a whole number above 0 (`SomcpTool::notAnIdentifier()`) or unknown (`SomcpTool::notFound('id_order_return', 'merchandise return', $value, 'somcp_list_merchandise_returns')`); `status_id` missing (`status_id: required - find it with somcp_list_return_statuses`), not a whole number above 0, or no return status has it (`SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')`); a field of the read given back changed (`<field>: worked out by the shop`); an unknown key; an unknown or inactive language. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Notes** - Save loads the return, sets `state` and calls `save()`, then sends `order_return_state` (`Mail::Send`) in the order's language, subject `Your order return status has changed` (`Emails.Subject`, in that language's locale), variables `{lastname}`, `{firstname}`, `{id_order_return}`, `{state_order_return}` (the status name in the order's language, the default language's when it has none), for the shop of the order: the tool makes the very same call, without stopping on a mail error. Save sends the mail even when the status does not change; the tool changes nothing and sends nothing for the status already held, so the read given back changes nothing. A mail that does not leave does not undo the change: `email_sent: false`. The core takes any number as status; the tool only takes a status the shop has, the ones the screen offers.
+
+**Differences between 8.0.1 and 9.0.0** - none in what Save does.
+
+#### `somcp_delete_merchandise_return_product`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminReturn')` · **Scope**: `mcp.orders.write`
+
+**Does** - removes one product line from a merchandise return, as the **Delete** button of a line in **Products** on **Customer Service > Merchandise Returns > Edit**: the customer asked to return a product they keep after all. The last line cannot be removed.
+
+**Do not use for** - denying the whole return (→ `somcp_update_merchandise_return`); a product of the order itself (→ `somcp_cancel_order_products`, `somcp_return_order_products`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
+| `id_order_detail` | integer | yes | a line of `products` of `somcp_get_merchandise_return` |
+| `id_customization` | integer | no | the `id_customization` of that line, `0` by default, as the button sends it |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `deleted: true`, `id_order_return`, `line` (`id_order_detail`, `id_customization`, `reference`, `name`, `quantity`, read before the deletion through `SomcpToolGetMerchandiseReturn::read()`) and `products_left` (`OrderReturn::countProduct()`). The change goes in the history of the module, as every write.
+
+**Errors** - `id_order_return` missing, not a whole number above 0 or unknown, as `somcp_update_merchandise_return`; `id_order_detail` missing (`id_order_detail: required - find it with somcp_get_merchandise_return`) or not a whole number above 0; `id_customization` not a whole number of 0 or more; a line the return does not hold with that customization: `SomcpTool::notFoundOf('id_order_detail', 'line', 'this merchandise return', $value, 'somcp_get_merchandise_return')`; the last line: `id_order_detail: a merchandise return keeps at least one product - change its status with somcp_update_merchandise_return to deny it instead`; an unknown key. All at once, under `Nothing was deleted. Correct these and call again:`, as the other deletes.
+
+**Notes** - Delete needs the delete right of the page, refuses a return holding one line or fewer (`countProduct()`, **You need at least one product.**) and calls `OrderReturn::deleteOrderReturnDetail($idOrderReturn, $idOrderDetail, $idCustomization)`, which deletes the matching row of `order_return_detail`: no mail, no stock, no status change. The core deletes nothing and still answers success for a line that is not in the return; the tool refuses it. Annotated destructive; the description asks the merchant to confirm the product by name.
+
+**Differences between 8.0.1 and 9.0.0** - 8.0.1 stops with an empty error on an unknown return and comes back to the list without its confirmation; 9.0.0 names the return and comes back to it. The row deleted is the same, and so is the tool.
+
 ### Billing
 
 The accounting records an order produces: invoices, credit slips, delivery
@@ -1965,6 +2180,78 @@ shape, never sent raw.
 - Not replayable, even with the guard: a lost answer is checked with `somcp_get_order` (`documents.invoices`).
 - No difference between 8.0.1 and 9.0.0.
 
+#### `somcp_get_invoice_settings`
+**State**: written · [issue #583](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/583)
+**Nature**: `acts(VIEW, 'AdminInvoices')` · **Scope**: `mcp.orders.read`, as `somcp_get_return_settings`
+
+**Does** - reads the block **Invoice options** of **Orders > Invoices**, every field as the form shows it, so an assistant setting up a shop can check what the invoices will carry before the first order. `somcp_generate_order_invoice` refuses while **Enable invoices** is off: this tool tells it beforehand.
+
+**Do not use for** - the invoice of one order (→ `somcp_get_order`, `somcp_get_order_document`); generating one (→ `somcp_generate_order_invoice`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for the three texts, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_return_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetInvoiceSettings::settings(int $idShop, array $idLangs)`, public for the update, every value read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`); a setting never stored reads as false, 0 or empty text:
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `invoices_enabled` | **Enable invoices** | `PS_INVOICE` | boolean |
+| `tax_breakdown` | **Enable tax breakdown** | `PS_INVOICE_TAXES_BREAKDOWN` | boolean |
+| `product_images` | **Enable product image** | `PS_PDF_IMG_INVOICE` | boolean |
+| `invoice_prefix` | **Invoice prefix** | `PS_INVOICE_PREFIX` (per language) | object keyed by ISO code, `{"en": "#IN"}` |
+| `add_current_year` | **Add current year to invoice number** | `PS_INVOICE_USE_YEAR` | boolean |
+| `reset_number_annually` | **Reset sequential invoice number at the beginning of the year** | `PS_INVOICE_RESET` | boolean |
+| `year_position` | **Position of the year date** | `PS_INVOICE_YEAR_POS` | `after` (**After the sequential number**, 0) or `before` (**Before the sequential number**, 1) |
+| `invoice_number` | **Invoice number** | `PS_INVOICE_START_NUMBER` | integer, `0` keeping the current number |
+| `next_invoice_number` | the number in the help of **Invoice number** (*... the current number (which is #%number%)*) | `Order::getLastInvoiceNumber() + 1` | integer, read only |
+| `legal_free_text` | **Legal free text** | `PS_INVOICE_LEGAL_FREE_TEXT` (per language) | object keyed by ISO code |
+| `footer_text` | **Footer text** | `PS_INVOICE_FREE_TEXT` (per language) | object keyed by ISO code |
+| `invoice_model` | **Invoice model** | `PS_INVOICE_MODEL` | the file name without `.tpl`; `invoice`, the form's default, when none is stored |
+| `invoice_models` | the choices of **Invoice model** | - | `invoice`, then each `invoice-*.tpl` of the theme's `pdf/` folder and of the core's `pdf/` folder, as `InvoiceModelByNameChoiceProvider` lists them |
+| `pdf_disk_cache` | **Use the disk as cache for PDF invoices** | `PS_PDF_USE_CACHE` | boolean |
+
+and `languages` (the codes answered), and `next`: `Change them with somcp_update_invoice_settings.` The keys are the ones `somcp_update_invoice_settings` takes, so the answer can be given back to it whole.
+
+**Errors** - an unknown key; an unknown or inactive language, both through the shared functions above, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. A fresh shop has invoices on, the model `invoice` and the prefix `#IN` (`#FA` in French); `next_invoice_number` depends on the invoices the shop already made (order 5 of the 8.x demo data has one), so a test compares it with `Order::getLastInvoiceNumber() + 1`, never with a fixed number. The invoice models are looked up directly in the two folders the core's finder reads (`prestashop.core.file.finder.invoice_model`), sorted by name.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields; 9.0.0 reads them through the multistore shop constraint, which `Configuration::get()` with the token's shop and its group matches. Only the help of **Enable invoices** differs (**If enabled, ...** on 8.0.1, **When enabled, ...** on 9.0.0).
+
+#### `somcp_update_invoice_settings`
+**State**: written · [issue #584](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/584)
+**Nature**: `acts(EDIT, 'AdminInvoices')` · **Scope**: `mcp.orders.write`, as `somcp_update_return_settings`
+
+**Does** - changes the block **Invoice options** of **Orders > Invoices**, as its **Save**, field by field: only what the call gives is written, for the token's shop. The read of `somcp_get_invoice_settings` given back as it is changes nothing.
+
+**Do not use for** - the invoice of one order (→ `somcp_generate_order_invoice`, `somcp_set_invoice_note`).
+
+**Parameters** - every key of the read, with the same name and format, all optional:
+
+| Name | Type | Rule (from the core) |
+|---|---|---|
+| `invoices_enabled`, `tax_breakdown`, `product_images`, `add_current_year`, `reset_number_annually`, `pdf_disk_cache` | boolean | |
+| `invoice_prefix`, `legal_free_text`, `footer_text` | object indexed by ISO code, or a string for one language | through `SomcpToolCreateProduct::languages()` and `texts()`, as `return_prefix` of `somcp_update_return_settings`; the languages not given keep their values. One line of plain text: the core saves them without HTML (`pSQL()` strips tags and joins lines), so a tag or a line break is refused rather than stored otherwise than given |
+| `languages` | array of strings | the languages the texts are given in, as `somcp_update_return_settings` |
+| `year_position` | string | `after` or `before` (0 or 1 stored) |
+| `invoice_number` | integer | 0 or more; above 0 it must be greater than `next_invoice_number`, otherwise `invoice_number: must be 0 or above <next_invoice_number> - the core refuses a number already used (Invalid invoice number.)` (`InvoiceOptionsDataProvider::validate()`) |
+| `invoice_model` | string | one of `invoice_models` of the read |
+
+`next_invoice_number`, `invoice_models` and `next` are accepted when equal to the read, refused otherwise with the field named. Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - each changed key written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop, the texts with `array_replace()` over every language stored, as `SomcpToolUpdateReturnSettings::apply()`. Compared with the read before writing: a value already held writes nothing, and nothing changed answers `changed: false`. The description tells the assistant to ask the merchant before turning **Enable invoices** off (the orders that follow get no invoice, `somcp_generate_order_invoice` refuses), and that `invoice_number` above 0 is a one-time start: the next invoice takes it and the core empties it (`Order::setLastInvoiceNumber()`). The log line names the fields, never the texts.
+
+**Returns** - `changed`, `changes` (`field`, `language` for a text, `old`, `new`), as the other settings updates, and `settings` (`SomcpToolGetInvoiceSettings::settings()` after the save, in the languages answered).
+
+**Errors** - an unknown key; a type or value outside the rules above; an unknown language; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields or rules. 8.0.1 writes all twelve keys at each **Save**, 9.0.0 through the resolver of `InvoiceOptionsConfiguration`: this tool writes only the keys that change, on both.
+
 #### `somcp_set_invoice_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`
@@ -1994,8 +2281,9 @@ and answers `changed: false`.
 
 **Errors** - every problem at once, nothing changed when one check fails, each
 as `<path>: <problem>` under "Nothing was generated. Correct these and call again:": unknown fields; neither
-`id_order` nor `reference`, or the order not found; `id_order_invoice` missing
-or not an invoice of this order; `note` missing, holding HTML (`isCleanHtml`),
+`id_order` nor `reference`, or the order not found; `id_order_invoice` missing,
+or `id_order_invoice: no invoice of this order has the identifier <n> - find it
+with somcp_get_order`; `note` missing, holding HTML (`isCleanHtml`),
 or longer than the limit.
 
 **Notes**
@@ -7336,6 +7624,86 @@ connection cannot reach.
 **Notes** - outside the permission system by design: it is how an assistant with
 no rights anywhere can still say which account it is connected as.
 
+#### `somcp_list_history`
+**State**: written
+**Nature**: `actsOnNothing()` - no permission required · **Scope**: `mcp.access`
+
+**Does** - lists the calls of tools made on the shop through the assistants,
+the most recent first, and with `id_call` what one call changed: each object,
+whether it was added, updated or deleted, and each field from its value to the
+new one. `can_undo` says whether `somcp_undo_call` would take the call, and
+`cannot_undo_because` why not.
+
+**Do not use for** - the security log of the module (refusals, sign-ins): that
+is another journal, read in the back office. What was changed by hand in the
+back office: the history only holds what went through a tool.
+
+**Parameters** - `id_call`, `changes_only` (true by default), `limit` (1 to
+100, 20 by default), `offset`.
+
+**Returns** - `calls` with `id_call`, `tool`, `date`, `id_employee`, `outcome`
+(`done`, `error`, `input`), `changes`, `undone`; then `returned`,
+`total_count`, `offset`, `everyone` and `kept_days`. With `id_call`, the line
+of the call, its `changes`, `can_undo` and `cannot_undo_because`. Each change
+carries its `id_change` and, while it is in place, what stands in the way of
+the undo (`can_undo`, `cannot_undo_because`); once undone, `undone` and
+`undone_by`, the call that undid it. `changes` and `undone` count a deleted
+object by the rows it is put back from, so a deletion and its undo show the
+same number.
+
+**Notes** - an employee reads their own calls, a super administrator every
+call. The arguments of a call are never kept: they can hold a customer's name.
+A reading is only listed while the journal of the module is switched on. Kept
+`SomcpHistory::KEEP_DAYS` days. Read from `SomcpHistory`, which listens to the
+objects PrestaShop saves while a tool runs and, through `SomcpRows`, reads the
+rows of every other statement that writes, and through `SomcpFiles` every file
+written or removed: a change is an object (`object`, `id`), a row (`row_of`,
+`key`) or a file (`file`, with its size before and after). A change marked
+`stays` records something that happened, an e-mail sent or a line of the log:
+no undo takes it back. A statement that could not be read row by
+row is listed as `statement`, and its call is not undone. The value of a
+setting whose name says password, key or token is never kept.
+
+#### `somcp_undo_call`
+**State**: written
+**Nature**: no permission of its own; the tool that made the call must be available to the connection · **Scope**: `mcp.access`
+
+**Does** - puts back what one call changed, whatever the tool: an object it
+updated gets the values it had, an object it added is deleted with what was
+written for it (an order with its lines, its payment and its stock), and an
+object it deleted is created again under the same identifier, from the rows
+the call removed. A row written beside the objects (a setting, an
+association, the table of a module) gets its values back, is deleted or is
+inserted again the same way, and a file the call wrote, replaced or removed
+(a logo, `robots.txt`, a picture, the folder of a module replaced by its new
+version) is given back as it was, with the folders the call made for it
+removed once empty. A file is kept up to 64 MB, a call up to 256 MB and 5,000
+files: beyond, the change says so and the file comes back from a backup.
+
+**Do not use for** - taking back what left the shop: an e-mail that was sent
+stays sent, and the answer lists it under `stays`. Refunding a customer at
+the payment provider. Creating again a customer that was deleted: the
+history never copies a password.
+
+**Parameters** - `id_call` (required). A call is undone with every change it
+made: there is no undoing one of them alone.
+
+**Returns** - `undone`, `id_call`, `tool`, the `changes` put back, `count`,
+`stays` (what the call
+left on record and no undo takes back, and the line `not_kept` of a call that
+changed more than the 1,000 changes the history keeps for one call).
+
+**Notes** - whole or not at all: every change of the call is checked first
+(`SomcpHistory::obstacle()`), and the call is refused with every reason when
+one cannot be undone. A change is marked with the call that undid it
+(`undone_by`), so undoing that call puts back exactly what it had taken back.
+A value changed again since the call is never
+overwritten: only the fields the call moved are compared. The rights are those
+of the tool that made the call, read as they are today, and its switch must be
+on. The objects are put back before the rows, which PrestaShop and the modules
+rewrite when an object is saved. The undo goes through the same objects and
+statements, so it is itself a call of the history and can be undone.
+
 #### `somcp_upload_file`
 **State**: written
 **Nature**: no permission of its own; the tool named must be available to the connection · **Scope**: `mcp.access`
@@ -7725,7 +8093,8 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 - Two specific prices that would apply to the same customers, combination, quantity and dates are refused before anything is written: the database accepts only one.
 - Every check runs before the first write, so a call refused for a reason the shop can foresee changes nothing. Everything or nothing cannot hold past that point: undoing the creation means deleting the product, which an update cannot do, and a database transaction does not hold either, because hooks commit it - `ps_facetedsearch`, shipped with every shop, truncates its cache table on each product save. If a write still fails, the answer names the steps already written, and the assistant reads the product before anything else. Images come last and are reported without failing.
 - After every call that writes, the product's search index is rebuilt as the back office does on each save, whatever changed: the index also holds the tags, categories, features, brand, references and combinations. A product the shop search can find (active, visible everywhere or in search) is indexed when Search > Indexation is on; one it can no longer find leaves the index.
-- Written through the core classes (`Product::update()`, `Combination`, `StockAvailable`, `SpecificPrice`, `ProductSupplier`, `Image`) so hooks fire, in the shop of the token only: on a multistore installation the other shops keep their prices, texts and options.
+- Written through the core classes (`Product::update()`, `Combination`, `StockAvailable`, `SpecificPrice`, `ProductSupplier`, `Image`) so hooks fire, in the shop of the token only. `Product::update()` writes the fields of the call alone (`setFieldsToUpdate()`): a full save copies the shop's own fields into the row the shops share, so a new reference would also have carried this shop's price, status and visibility to the others. On a multistore installation the other shops keep their prices, texts and options.
+- A quantity, of the product or of a combination, goes the way of `somcp_set_stock_quantity` (`SomcpToolSetStockQuantity::moveTo()`): a stock movement of the employee of the token, with the employee edition reason, then the physical quantity brought in line, as the Stock page does.
 - Each value is compared with what the shop holds before writing: calling it again with the same values changes nothing and says `changed: false`, except for an image added by `url`, which would be added twice. The read tool to check first is `somcp_get_product`.
 
 #### `somcp_set_product_active`
@@ -9036,6 +9405,82 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 - **Purchased products**: 8.0.1 lists the valid orders only, 9.0.0 every order; the tool lists every order's lines on both, with `valid`. **Viewed products** is shown on 8.0.1 only; returned on both.
 - 9.0.0 shows **Customer type** (`is_guest`, returned on both) and marks the default group.
 
+#### `somcp_get_customer_required_fields`
+**State**: written · [issue #585](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/585)
+**Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.customers.read`, as `somcp_get_customer`
+
+**Does** - reads **Set required fields for this section** of **Customers > Customers**: which fields of the account form the shop requires beyond the core's own. An assistant setting up a shop checks it before promising a customer that a box is optional, or before `somcp_create_customer` without `partner_offers`.
+
+**Do not use for** - one customer's account (→ `somcp_get_customer`); the required fields of addresses, which are another setting (→ `somcp_get_address_required_fields`).
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetCustomerRequiredFields::settings()`, public for the update, read with `(new Customer())->getFieldsRequiredDatabase()` as the core reads it:
+
+| Field | On screen | Value |
+|---|---|---|
+| `required_fields` | the checkboxes of **Set required fields for this section** | `{"partner_offers": <bool>}`, under the name `somcp_create_customer` and `somcp_update_customer` give the field; true when a `required_field` row has `object_name` `Customer` and `field_name` `optin` |
+| `also_required` | - | the other `field_name` values stored for `Customer`, sorted (`newsletter` is allowed by the core command but not shown on the screen), so nothing stored is hidden |
+| `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
+
+and `next`: `Change it with somcp_update_customer_required_fields.` The keys are the ones `somcp_update_customer_required_fields` takes, so the answer can be given back to it whole.
+
+**Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. Empty on both demo shops: `partner_offers` false, `also_required` empty. The screen offers one choice (`CustomerRequiredFieldsChoiceProvider`), the command allows `optin` and `newsletter` (`RequiredField`).
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_update_customer_required_fields`
+**State**: written · [issue #586](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/586)
+**Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - sets **Set required fields for this section** of **Customers > Customers** and its **Save**: whether **Partner offers** is required on every account form, of the storefront and of the back office. The setting is the installation's: `required_field` has no shop column.
+
+**Do not use for** - one customer's partner offers (→ `somcp_update_customer`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `required_fields` | object | yes | `{"partner_offers": <bool>}`, the read of `somcp_get_customer_required_fields` given back as it is |
+
+`also_required`, `shared_by_all_shops` and `next` of the read are accepted when equal to the read, refused otherwise. Any other key through `SomcpTool::unknownFields()`; any key of `required_fields` other than `partner_offers` refused with `required_fields.<key>: not a field of this section - the screen offers partner_offers only`.
+
+**Behaviour** - compared with the read: the same value writes nothing, `changed: false`. Otherwise `(new Customer())->addFieldsRequiredDatabase($fields)`, as `SetRequiredFieldsForCustomerHandler`, with `optin` when true plus every `also_required` value already stored: the screen's **Save** would drop a stored `newsletter` row it does not show, and this tool changes only what the call names. `addFieldsRequiredDatabase()` returning false answers `The required fields could not be saved.`, nothing reported as changed. The description says the setting is shared by every shop and that an account without partner offers is refused from then on. The log line names the field.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), as the other settings updates, and `required_fields`, `also_required`, `shared_by_all_shops` read again after the save.
+
+**Errors** - `required_fields` missing or not an object; `partner_offers` not a boolean; an unknown key; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_get_address_required_fields`
+**State**: written · [issue #587](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/587)
+**Nature**: `acts(VIEW, 'AdminAddresses')` · **Scope**: `mcp.customers.read`, as `somcp_get_customer`
+
+**Does** - reads **Set required fields for this section** of **Customers > Addresses**: which of the eight optional fields of an address the shop requires. An assistant creating or checking an address knows beforehand what the address forms of the storefront and of the back office will refuse.
+
+**Do not use for** - the addresses of one customer (→ `somcp_get_customer`); the required fields of the customer account form (→ `somcp_get_customer_required_fields`); what a country requires (→ `somcp_get_country`).
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetAddressRequiredFields::settings()`, public for the update, read with `(new CustomerAddress())->getFieldsRequiredDatabase()` as `AbstractCustomerAddressHandler` reads it:
+
+| Field | On screen | Value |
+|---|---|---|
+| `required_fields` | the eight checkboxes of **Set required fields for this section**, labelled with the field names | an object of `company`, `address2`, `postcode`, `other`, `phone`, `phone_mobile`, `vat_number`, `dni`, each a boolean, the names `somcp_get_customer` gives the fields of an address; true when a `required_field` row has `object_name` `CustomerAddress` and that `field_name` |
+| `also_required` | - | the other `field_name` values stored for `CustomerAddress`, sorted, so nothing stored is hidden |
+| `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
+
+No `next` until `somcp_update_address_required_fields` is written.
+
+**Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only. Empty on both demo shops: the eight fields false, `also_required` empty. A country still requires the postcode or the dni on its own, whatever this setting says (`need_zip_code` and `need_identification_number` of `somcp_get_country`): the description says so.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_create_customer`
 **State**: written
 **Nature**: `acts(ADD, 'AdminCustomers')` · **Scope**: `mcp.customers.write`
@@ -9132,6 +9577,88 @@ Plus `language` (the ISO code the names were read in). Dates in ISO 8601.
 **Differences between 8.0.1 and 9.0.0**
 - The edit form has the same fields on both versions (with and without B2B mode); 9.0.0 adds the hint "Password should be at least 5 characters long." and the count in **Select all (3)**.
 - **Customer type** (guest or registered) is shown on the customer page of 9.0.0 only; the tool behaves the same on both.
+
+#### `somcp_list_newsletter_registrations`
+**State**: written
+**Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_get_newsletter_settings` · **Scope**: `mcp.customers.read`
+
+**Does** - lists the newsletter registrations of the **Newsletter subscription** module, as **Search for addresses** and **Newsletter registrations** on its configuration page (**Module Manager > Configure** `ps_emailsubscription`): the customers who ticked the newsletter, then the visitors who subscribed from the block without an account.
+
+**Do not use for** - the customers alone with their accounts (→ `somcp_search_customers`, `newsletter` true); the settings of the block (→ `somcp_get_newsletter_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `email` | string | no | part of an e-mail address, as **Email address to search** (`@prestashop.com` keeps a domain): `LIKE '%...%'` in both parts, as the module |
+| `kind` | enum | no | `customer` or `visitor`, to read one part only; both when left out |
+| `language` | string | no | ISO code for the social titles, the rule of `somcp_search_customers`; the shop default when left out; given back as `language` |
+| `limit` / `offset` | integer | no | 50 by default as the list, 100 at most, as `somcp_search_customers` |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem at once.
+
+**Returns** - `registrations[]`, per row: `kind` (`customer` or `visitor`), `id_customer` (customer rows, the field `somcp_get_customer` takes) or `id_registration` (visitor rows, `emailsubscription.id`, the number the page writes after its `N`), `social_title` (**Gender**, `gender_lang.name` in the language read, as `somcp_search_customers` names it), `lastname`, `firstname` (empty for a visitor), `email`, `language` (ISO code of the row's language), `subscribed_on` (`newsletter_date_add` through `SomcpTool::isoDate()`). Plus `returned`, `total_count`, `offset`, `language` and `next`: `Unsubscribe a customer with somcp_update_customer (newsletter false), a visitor with somcp_unsubscribe_newsletter_visitor (id_registration). The whole list as a CSV file: somcp_export_newsletter_addresses.`
+
+Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
+
+**Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
+
+**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
+
+**Differences between 8.0.1 and 9.0.0** - none in the list (module 2.7.0 and 2.8.2, the same queries).
+
+#### `somcp_unsubscribe_newsletter_visitor`
+**State**: written · [issue #580](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/580)
+**Nature**: `acts(EDIT, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_update_newsletter_settings` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - unsubscribes a visitor registered from the newsletter block, as the **Subscribed** switch of a visitor row in **Newsletter registrations** (**Module Manager > Configure** `ps_emailsubscription`).
+
+**Do not use for** - a customer (→ `somcp_update_customer`, `newsletter` false, which writes the field the switch flips on a customer row); the settings of the block (→ `somcp_update_newsletter_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_registration` | integer | yes | the `id_registration` of a `kind` visitor row of `somcp_list_newsletter_registrations` (`emailsubscription.id`) |
+
+Any other key through `SomcpTool::unknownFields()`; `id_customer` is refused with `id_customer: a customer is unsubscribed with somcp_update_customer (newsletter false)`.
+
+**Returns** - `id_registration`, `email`, `changed` (`false` when the row was already switched off, nothing written), `subscribed` (`false`).
+
+**Errors** - `id_registration` missing, not a whole number above 0 (`SomcpTool::notAnIdentifier()`), or not a row of the token's shop (`SomcpTool::notFound('id_registration', 'newsletter registration', ...)` naming `somcp_list_newsletter_registrations`); `id_customer` given; an unknown key: all in one refusal under `Nothing was changed. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`.
+
+**Notes** - the switch of the module posts `subscribedmerged` with the row's `N` identifier and runs `UPDATE emailsubscription SET active = 0` on it: the row stays, switched off, and leaves the list, which keeps `active` = 1. The module has no object for this table, so the tool writes the same update with `Db::getInstance()->update()`, limited to the token's shop, and nothing else: no mail, no hook. The screen never switches a visitor on again, and neither does the tool: only a new subscription in the block does. The change is written in the module's journal, by its number only.
+
+**Differences between 8.0.1 and 9.0.0** - none (module 2.7.0 and 2.8.2, the same code).
+
+#### `somcp_export_newsletter_addresses`
+**State**: written · [issue #581](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/581)
+**Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_list_newsletter_registrations` · **Scope**: `mcp.customers.read`, as `somcp_list_newsletter_registrations`
+
+**Does** - exports the newsletter addresses as a CSV file, as the panel **Export customers' addresses** and its button **Export .CSV file** (**Module Manager > Configure** `ps_emailsubscription`). The file is handed over through `somcp_download_file`, as `somcp_export_translations` hands over its pack.
+
+**Do not use for** - reading the registrations a page at a time (→ `somcp_list_newsletter_registrations`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_country` | integer | no | **Customers' country** (`COUNTRY`), from `somcp_list_countries`; left out or 0: **All countries** |
+| `subscribers` | enum | no | **Newsletter subscribers** (`SUSCRIBERS`): `all` (**All subscribers**, 0, the default), `with_account` (**Subscribers with account**, 1), `without_account` (**Subscribers without account**, 2), `non_subscribers` (**Non-subscribers**, 3) |
+| `partner_offers` | enum | no | **Partner offers subscribers** (`OPTIN`): `all` (**All customers**, 0, the default), `subscribers` (**Partner offers subscribers**, 2), `non_subscribers` (**Partner offers non-subscribers**, 1) |
+| `language` | string | no | ISO code of an active language for the social titles, as `somcp_list_newsletter_registrations` takes it; the shop default when left out |
+
+Any other key through `SomcpTool::unknownFields()`. Every problem at once.
+
+**Returns** - `exported`, `count`, `customers`, `visitors`, `visitors_left_out` (true when the visitors were asked for but left out by a country or **Partner offers non-subscribers**), `filters` (the four values used), `file` (`{"download_ref": "newsletter_export.<id>.<expiry>.<signature>"}`, kind `newsletter_export` of `SomcpDownload::KINDS`, only when exported), `bytes`, `expires_at`, `then` (`somcp_download_file with this download_ref`), as `somcp_export_translations`. With no row: `exported: false`, `count: 0` and `message`: **No customers found with these filters!**, no file.
+
+The file has the module's header row `id;shop_name;gender;lastname;firstname;email;subscribed;subscribed_on;iso_language`, then one row per address: a customer's `id_customer`, a visitor's id prefixed with `N`; `gender` is the social title in `language`, empty for a visitor; `subscribed_on` as stored (`newsletter_date_add`).
+
+**Errors** - an unknown key; `id_country` not a whole number (`SomcpTool::notAnIdentifier()`) or not a country of the token's shop (`SomcpTool::notFound('id_country', 'country', ...)` naming `somcp_list_countries`); `subscribers` or `partner_offers` outside its list (`SomcpTool::oneOf()`); an unknown language: all in one refusal under `Nothing was exported. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`. The file not kept: `The addresses could not be exported: the file could not be kept.`, no folder of the server named.
+
+**Notes** - changes nothing in the shop. The same selection as `getCustomers()` of the module: customers with `newsletter` = 1 (0 for **Non-subscribers**), `optin` = 1 or 0 for the partner offers filter, and with a country only those with an address (`address.deleted` = 0) in it; visitors (`emailsubscription.active` = 1) for **All subscribers** and **Subscribers without account**, left out with a country or **Partner offers non-subscribers** since a visitor has neither. The module exports every shop outside a shop context; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The file is built by the tool with `fputcsv()` and `;`, never by the module's `export_csv()` nor in its folder: a value holding `;` or a quote is quoted, where the module's `implode()` would shift the row. It is kept 15 minutes with `SomcpDownload::keepExport()` in `SomcpDownload::EXPORTS`. The journal keeps the filters and the count, never an address (`newsletter_exported`).
+
+**Differences between 8.0.1 and 9.0.0** - none (module 2.7.0 and 2.8.2, the same form and queries).
 
 ### Statistics
 
@@ -9775,14 +10302,15 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 | Name | On screen | Type | Required | Rule |
 |---|---|---|---|---|
-| `name` | **Name of the block** | object or string | yes, in the default language | per language keyed by ISO code, or a plain string with `language`; 40 characters at most (`name (<iso>): 40 characters at most`), plain text; a language left out or empty takes the default language's, as the page's `prepareData()` does; empty in the default language: `name (<iso>): required in the shop's default language, as the page asks` |
+| `name` | **Name of the block** | object or string | yes, in the default language | per language keyed by ISO code among `languages` (`SomcpToolCreateProduct::texts()`), or a plain string when one language is being filled; 40 characters at most (`name (<iso>): 40 characters at most`), plain text; a language not being filled, or empty, takes the default language's, as the page's `prepareData()` does; empty in the default language: `name (<iso>): required in the shop's default language, as the page asks` |
 | `hook` | **Hook** | string | yes | a display hook by name, as `somcp_list_link_blocks` answers it (`hook`), never an id; otherwise `SomcpTool::notFound('hook', 'display hook', ..., 'somcp_list_link_blocks', 'name')` |
 | `cms` | **Content pages** | array | no | `id_cms` values of the shop, or the `cms` entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_cms_pages`; stored as strings, as the form stores them |
 | `product_pages` | **Product pages** | array | no | among `prices-drop`, `new-products`, `best-sales`, or the entries of the read: `product_pages: one of ...` |
 | `static_pages` | **Static content** | array | no | among `contact`, `sitemap`, `stores`, `authentication`, `my-account`, and `registration` where the shop has its meta page (9.0.0), or the entries of the read: `static_pages: one of <the list of this shop>` |
 | `categories` | **Categories** | array | no | `id_category` values of the shop, or the entries of the read; unknown: `SomcpTool::notFound()` naming `somcp_list_categories` |
-| `custom_links` | **Custom content** | array of objects | no | each `{"title", "url"}`, each per ISO code or a plain string with `language`; both required in the default language (`custom_links[<i>].title (<iso>): required in the shop's default language, as the page asks`); a language left out takes the default language's; `url` trimmed, `Validate::isUrl()`: `custom_links[<i>].url (<iso>): not an address the module takes` |
-| `language` | | string | no | the language of the plain strings (`SomcpTool::readLanguage()`); the shop default when left out |
+| `custom_links` | **Custom content** | array of objects | no | each `{"title", "url"}`, each per ISO code among `languages` or a plain string when one language is being filled; both required in the default language (`custom_links[<i>].title (<iso>): required in the shop's default language, as the page asks`); a language left out takes the default language's; `url` trimmed, `Validate::isUrl()`: `custom_links[<i>].url (<iso>): not an address the module takes` |
+| `languages` | | array | no | ISO codes of the languages to write, among the active languages of the shop (`SomcpToolCreateProduct::languages()`); all of them by default; unknown: `languages: "<iso>" is not an active language of this shop, which has ...` |
+| `language` | | string | no | the language of the plain strings, written alone when `languages` is left out (`SomcpToolUpdateCmsSeo::withLanguage()`); not among `languages`: `language: not one of languages`; it is also the language of the answer, the shop default when left out |
 
 A block of `somcp_list_link_blocks` is taken as it is: its entries are read by their identifier alone. The fields the shop gives (`id_link_block`, `id_hook`, `position`): `<key>: not taken when adding a block - the shop gives it`. Any other key through `SomcpTool::unknownFields()`. Duplicates in a list are written once.
 
@@ -9806,7 +10334,7 @@ A block of `somcp_list_link_blocks` is taken as it is: its entries are read by t
 
 `id_link_block` (required): the `id_link_block` of `somcp_list_link_blocks`; unknown or not shown by the token's shop (no `link_block_shop` row): `SomcpTool::notFound('id_link_block', 'link block', ..., 'somcp_list_link_blocks')`.
 
-Then every field of `somcp_create_link_block` (`name`, `hook`, `cms`, `product_pages`, `static_pages`, `categories`, `custom_links`, `language`), each optional, with the same rules and messages through `SomcpToolCreateLinkBlock::fields()` with the block's stored values as `$current`: a field left out keeps its stored value; a list given replaces the whole group, `[]` empties it (stored `[false]`); `name` or the title or URL of a custom link given in some languages only: the other languages keep their stored text (a custom link by its place in the list). The answer of `somcp_list_link_blocks` for this block is taken back as it is: `id_hook` and `position` accepted when they equal the stored ones (`id_hook: give hook by name`, `position: not changed by this tool - use somcp_move_link_block`), and a page or category the block names that is gone since (`missing: true`) kept as stored.
+Then every field of `somcp_create_link_block` (`name`, `hook`, `cms`, `product_pages`, `static_pages`, `categories`, `custom_links`, `languages`, `language`), each optional, with the same rules and messages through `SomcpToolCreateLinkBlock::fields()` with the block's stored values as `$current`: a field left out keeps its stored value; a list given replaces the whole group, `[]` empties it (stored `[false]`); a language not among `languages` keeps its stored `name` and the stored title and URL of its custom links (a custom link by its place in the list). The answer of `somcp_list_link_blocks` for this block is taken back as it is: `id_hook` and `position` accepted when they equal the stored ones (`id_hook: give hook by name`, `position: not changed by this tool - use somcp_move_link_block`), and a page or category the block names that is gone since (`missing: true`) kept as stored; `name` and `custom_links` answered as plain texts are taken back as they are when they equal what the block holds in one language, even on a shop with several languages (`SomcpToolCreateProduct::givenBackAsRead()`).
 
 **Then** - nothing differs from the stored values: no write, `changed: false`, `reason`: `The block already holds every value given. Nothing was written.` Otherwise, in one transaction, as `LinkBlockRepository::update()`: `link_block` (`id_hook`, `content`), then the `link_block_lang` row of every language of the shop, updated, or inserted when missing; the position is never changed, even when the hook changes. Then `registerHook()` when the hook changed, and `clearCache()`. Logged `link_block_updated` with the identifier and the field names written.
 
@@ -10653,7 +11181,7 @@ The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_ac
 
 **Does** - returns the theme of the token's shop as **Design > Theme & Logo** shows it: the theme in use and the other installed themes, the four logos of the **Logo** panel, and the layout of every page of **Choose layouts**.
 
-**Do not use for** - the meta titles and URLs of the pages (→ `somcp_list_meta_pages` / `somcp_update_meta_page`); changing a page layout (→ `somcp_update_theme_setting`); the main menu (→ `somcp_list_menu_links`).
+**Do not use for** - the meta titles and URLs of the pages (→ `somcp_list_meta_pages` / `somcp_update_meta_page`); changing a page layout (→ `somcp_update_theme_setting`); the main menu (→ `somcp_list_menu_links`); the modules that build each page (→ `somcp_get_pages_configuration`).
 
 **Parameters**
 
@@ -10665,9 +11193,56 @@ The answer of `somcp_get_newsletter_settings` is taken back as it is: `module_ac
 
 **Errors** - an unknown argument: `<name>: not a field of this tool` and an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, together under "Nothing was read. Correct these and call again:"; the theme's folder or configuration missing from the server.
 
-**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the two `ps_themecusto` tabs are not part of this tool; **Use this theme** → `somcp_use_theme`.
+**Notes** - the token's shop only: its `shop.theme_name` and its own `config/themes/<theme>/shop<id>.json`, read through the core `ThemeManagerBuilder::buildRepository()` and `ThemeRepository::getInstanceByName()` as the back office, never by parsing the file; on a multistore installation two shops can use different themes. Layouts from `theme_settings.layouts` and `theme_settings.default_layout`, a page absent from the first using the second, as `PageLayoutCustomizationFormFactory`; available layouts from `meta.available_layouts`. Pages from `Meta::getAllMeta()`, as `GetPagesForLayoutCustomizationHandler`. Logos from `PS_LOGO`, `PS_LOGO_MAIL`, `PS_LOGO_INVOICE`, `PS_FAVICON` for the token's shop, files in `img/`. Read only, apart from the configuration cache the core writes on a first read, as the back office does. Logo upload, deleting a child theme (→ `somcp_delete_theme`), **Add new theme** (a child theme of Classic or Hummingbird → `somcp_create_child_theme`), **Export current theme** and the **Advanced Customization** tab of `ps_themecusto` are not part of this tool; **Pages Configuration** → `somcp_get_pages_configuration`; **Use this theme** → `somcp_use_theme`.
 
 Classic 2.0.6 on 8.0.1, 3.0.2 on 9.0.0; 9.0.0 also ships **Hummingbird** (installed, not used on the test shop). **Best sales** is titled **Best sellers** on 9.0.0 and `index` has no description there: the tool returns what the shop stores, never a fixed list.
+
+#### `somcp_get_pages_configuration`
+**State**: written · [issue #570](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/570)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`, as `somcp_get_theme`
+
+**Does** - reads **Design > Theme & Logo > Pages Configuration** (the tab of the module `ps_themecusto`): for each page of the storefront - **Homepage**, **Category page**, **Product page** - the showcase modules that build it, grouped under the headings of the screen, with their state on the token's shop, and the tools that configure each one. The map an assistant needs before dressing a Classic or Hummingbird shop: which block is where, which is off, and which tool changes it. Read only.
+
+**Do not use for** - enabling, disabling or switching a module for mobiles (**Disable**, **Disable mobile** / **Enable mobile** of the screen → `somcp_set_module_active`); installing a module (→ `somcp_install_module`); where a block shows (→ `somcp_list_module_positions`); every module of the shop (→ `somcp_list_modules`). **Uninstall** and **Reset** of the screen have no tool yet.
+
+**What the screen shows**
+
+| Page | Heading on screen (key) | Modules, in this order |
+|---|---|---|
+| **Homepage** | **Menu** (`menu`) | `ps_mainmenu` |
+| | **Slider** (`slider`) | `ps_imageslider` |
+| | **Home Products** (`home_products`) | `ps_featuredproducts`, `ps_bestsellers`, `ps_newproducts`, `ps_specials` |
+| | **Text block** (`block_text`) | `ps_customtext` |
+| | **Banner** (`banner`) | `ps_banner` |
+| | **Social & Newsletter** (`social_newsletter`) | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** (`footer`) | `blockreassurance`, `ps_linklist` |
+| **Category page** | **Menu** | `ps_mainmenu` |
+| | **Navigation column** (`navigation_column`) | `ps_categorytree`, `ps_facetedsearch` |
+| | **Social & Newsletter** | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** | `blockreassurance`, `ps_linklist` |
+| **Product page** | **Menu** | `ps_mainmenu` |
+| | **Product detail** (`product_detail`) | `blockreassurance`, `ps_sharebuttons`, `productcomments` |
+| | **Product block** (`product_block`) | `ps_categoryproducts`, `ps_viewedproduct`, `ps_crossselling` |
+| | **Social & Newsletter** | `ps_emailsubscription`, `ps_socialfollow` |
+| | **Footer** | `ps_linklist` |
+
+The headings **Categories**, **content** and **Product management** of the screen hold only links to other pages of the back office (Categories, Pagination, Catalog, Stock, Product attributes, Shop details): not answered, a tool never returns an address of the back office.
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`, in the envelope `Nothing was read. Correct these and call again:`.
+
+**Returns**
+
+- `pages[]`, in the order above: `page` (`homepage`, `category_page`, `product_page`), `label` (**Homepage**, **Category page**, **Product page**), `groups[]`: `group` (the key above), `label` (the heading, in English as above), `modules[]`, installed first then in the order above (`sortArrayInstalledModulesFirst()`), each `name`, `display_name`, `installed`, `active`, `active_on_mobile` (the row of `SomcpModules::row()`, the same keys and values as `somcp_list_modules`), and `tools`: the names of the registered tools that declare this module with `->onModule()`, sorted; `[]` when none;
+- `next`: `Enable, disable or switch a module for mobiles with somcp_set_module_active; install one with somcp_install_module; change where a block shows with somcp_list_module_positions; configure a block with the tools listed under it.`
+
+**Errors** - an unknown key: `<name>: not a field of this tool`.
+
+**Notes**
+- The pages, headings and modules are one constant of the tool (`PAGES`), copied from `AdminPsThemeCustoConfiguration` (`getHomepageListConfiguration()`, `getCategoryListConfiguration()`, `getProductListConfiguration()`, the labels of `$categoryList`; `ps_themecusto` 1.2.1 on 8.0.1, 1.2.5 on 9.0.0): the lists are written in the controller, not read from the theme, so they are the same for Classic and Hummingbird, and the tool does not need `ps_themecusto` installed.
+- A module that is not on disk is left out (`Module::getModulesOnDisk()`), and never downloaded as the module would on a PrestaShop Ready shop. The disk and the states of the token's shop are read once for the whole map.
+- The tools of a module are read from the registry (`SomcpToolRegistry::all()`, `getNativeModules()`), so a tool added later shows with no list to keep.
+
+**Differences between 8.0.1 and 9.0.0** - the lists are the same. On 8.0.1 the heading reads **Social &  Newsletter** (two spaces), on 9.0.0 **Social & Newsletter**: the tool answers the second. On 8.0.1 the Slider shows `pshomeslider` instead of `ps_imageslider` on a PrestaShop Ready shop only: not followed, the tools work on `ps_imageslider`. Demo data (shop 1): the 20 modules of the table installed and enabled on both; `active_on_mobile` false for `ps_imageslider` and `ps_banner` on 8.0.1, true for every module on 9.0.0.
 
 #### `somcp_list_module_positions`
 **State**: written · [issue #553](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/553)
@@ -10701,7 +11276,7 @@ read whole: no page.
 
 - `hooks[]`, sorted by `name`: `id_hook`, `name`, `title`, `description` (`''` when none), `active` (the status check), `positionable` (`Hook::isDisplayHookName()`), `modules[]` sorted by `position`: `id_module`, `name` (technical), `display_name` (the module's `displayName`), `version` (as the page shows it), `active` (`module.active`), `position` (`hook_module.position`), `exceptions` (the `file_name` values of `hook_module_exceptions` for this hook, module and shop, sorted: the pages the module is hidden on, the **edit** of the row; `[]` when none);
 - `count`: the hooks answered;
-- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions.`
+- `next`: `Change the order of a hook with somcp_move_module_position; hook a module with somcp_hook_module, unhook it with somcp_unhook_module; change its exceptions with somcp_update_module_exceptions. See which block builds each page of the storefront with somcp_get_pages_configuration.`
 
 The public `SomcpToolListModulePositions::hook($idHook, $idShop, $idLang)`
 answers one entry of `hooks`, for the writes.

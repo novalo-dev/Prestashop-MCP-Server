@@ -198,7 +198,7 @@ class SomcpToolDeleteCmsPage
      */
     public static function linkBlocks(int $idCms): array
     {
-        if (!Module::isInstalled('ps_linklist')) {
+        if (!SomcpNativeModules::usable(SomcpNativeModules::PS_LINKLIST)) {
             return [];
         }
         try {

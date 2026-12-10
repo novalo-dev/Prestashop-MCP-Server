@@ -57,7 +57,7 @@ class SomcpToolUpdateFeature extends SomcpToolCreateFeature
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_feature',
             Somcp::t('Change a feature'),
             'Changes one feature, as the feature form of Catalog > Attributes & Features > Features, under the '
@@ -72,7 +72,7 @@ class SomcpToolUpdateFeature extends SomcpToolCreateFeature
             // Changing a feature is the edit right of the features page in
             // Team, Permissions; creating one is a different right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminFeatures')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

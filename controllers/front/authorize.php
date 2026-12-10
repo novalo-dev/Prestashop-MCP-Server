@@ -336,7 +336,14 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
 
         $employee = false;
         if (Validate::isEmail($email) && $password !== '' && Tools::strlen($password) <= 255) {
+            // Read before the password is compared: PrestaShop only hashes a
+            // password when an active employee has this e-mail, and a refusal
+            // is meant to cost the same whatever was typed.
+            $reference = $this->hashToMatch($email);
             $employee = (new Employee())->getByEmail($email, $password);
+            if (!$reference['own']) {
+                $this->spendHash($password, $reference['hash']);
+            }
         }
         if (!$employee instanceof Employee || (int) $employee->id <= 0) {
             $this->refuseSignIn($request, 'wrong email or password, or account switched off', $clientId, 0, $email);
@@ -355,6 +362,49 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
         // Sent to the same page by GET, so a reload of the next step does not
         // post the password a second time.
         $this->backToPage();
+    }
+
+    /**
+     * The hash a sign-in with this e-mail is compared to, or failing that the
+     * one whose cost the refusal has to match.
+     *
+     * One query whatever the e-mail, so the reading itself tells nothing: the
+     * active employee of this e-mail comes first, any other active employee
+     * otherwise.
+     *
+     * @return array{own: bool, hash: string}
+     */
+    private function hashToMatch(string $email): array
+    {
+        $row = Db::getInstance()->getRow(
+            'SELECT `passwd`, (`email` = \'' . pSQL($email) . '\') AS `own`
+             FROM `' . _DB_PREFIX_ . 'employee`
+             WHERE `active` = 1
+             ORDER BY `own` DESC, `id_employee` ASC'
+        );
+
+        return [
+            'own' => is_array($row) && (int) $row['own'] === 1,
+            'hash' => is_array($row) ? (string) $row['passwd'] : '',
+        ];
+    }
+
+    /**
+     * Does the work of one password comparison, for nothing.
+     *
+     * Hashing costs what comparing costs. The cost is the one of a hash the
+     * shop really holds, since a shop keeps the cost its PHP had when a
+     * password was set. A hash that names none (the MD5 of a shop that came
+     * from PrestaShop 1.6) is compared in no time: nothing is spent then.
+     *
+     * @return string the hash made, which nobody reads, or '' when none was
+     */
+    private function spendHash(string $password, string $like): string
+    {
+        $cost = (int) (password_get_info($like)['options']['cost'] ?? 0);
+
+        // Bounded: a row nobody expected must not make a sign-in last minutes.
+        return $cost >= 4 && $cost <= 14 ? password_hash($password, PASSWORD_BCRYPT, ['cost' => $cost]) : '';
     }
 
     /**

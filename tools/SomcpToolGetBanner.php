@@ -34,14 +34,14 @@ require_once __DIR__ . '/SomcpToolListMenuLinks.php';
 class SomcpToolGetBanner
 {
     /** Technical name of the Banner module. */
-    public const MODULE = 'ps_banner';
+    public const MODULE = SomcpNativeModules::PS_BANNER;
 
     /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_banner',
             Somcp::t('Get the home page banner'),
             'Reads the Banner module (ps_banner), the picture with a link Classic and Hummingbird show on the home '
@@ -65,7 +65,7 @@ class SomcpToolGetBanner
             // The module's configuration page opens from Module Manager, with
             // the view right on that page, as somcp_list_menu_links.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_BANNER);
     }
 
     /**

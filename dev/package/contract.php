@@ -135,6 +135,7 @@ $constants = [
     'Novalo\McpToolDiscovery\Mode\Compact\CompactMode::SEARCH' => 'search_tools',
     'Novalo\McpToolDiscovery\Mode\Compact\CompactMode::RUN_READ' => 'run_read_tool',
     'Novalo\McpToolDiscovery\Mode\Compact\CompactMode::RUN_WRITE' => 'run_write_tool',
+    'Novalo\McpToolDiscovery\Mode\Compact\CompactMode::RUN_WRITE_BATCH' => 'run_write_batch',
     'Novalo\McpToolDiscovery\Exception\InvalidTool::class' => 'Novalo\McpToolDiscovery\Exception\InvalidTool',
 ];
 

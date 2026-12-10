@@ -12,6 +12,12 @@ of it can be undone by calling again.
 - `somcp_update_order_status`
 - `somcp_delete_order_status`
 - `somcp_list_return_statuses`
+- `somcp_get_return_settings`
+- `somcp_update_return_settings`
+- `somcp_list_merchandise_returns`
+- `somcp_get_merchandise_return`
+- `somcp_update_merchandise_return`
+- `somcp_delete_merchandise_return_product`
 - `somcp_list_carriers`
 - `somcp_get_carrier`
 - `somcp_list_zones`
@@ -46,6 +52,8 @@ of it can be undone by calling again.
 - `somcp_add_order_product`
 - `somcp_update_order_product`
 - `somcp_delete_order_product`
+- `somcp_get_invoice_settings`
+- `somcp_update_invoice_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -182,8 +190,13 @@ wants it.
 ## An invoice
 
 An order paid by bank wire may need its invoice before the status changes.
-Generate it with `somcp_generate_order_invoice` (the order only), then change
-the status if the merchant wants the customer to receive it: generating an
+`somcp_get_invoice_settings` says whether invoices are enabled, with their
+prefix, numbering and legal texts: the generation is refused while
+`invoices_enabled` is false. Turn them on with
+`somcp_update_invoice_settings` only when the merchant asks, which also
+changes the prefix, the numbering and the texts; turning them off is
+confirmed with the merchant first. Generate it with
+`somcp_generate_order_invoice` (the order only), then change the status if the merchant wants the customer to receive it: generating an
 invoice emails nobody, and only a status that attaches the invoice sends it.
 
 - `generated: false` means the order already had one: it is in the answer,
@@ -254,10 +267,29 @@ the call.
   `somcp_get_order`, with a whole quantity: the line's price is refunded. The
   shipping only with `refund_shipping`.
 - It needs merchandise returns on (**Customer Service > Merchandise
-  Returns**) and a delivered order; an order not delivered yet goes to
-  `somcp_issue_standard_refund`.
+  Returns**, read with `somcp_get_return_settings`, with the number of days
+  after delivery they are taken) and a delivered order; an order not
+  delivered yet goes to `somcp_issue_standard_refund`. Returns are switched
+  on with `somcp_update_return_settings` only when the merchant asks: it
+  opens returns to every customer, not only for this order.
 - Never repeat the call on a lost answer: check `quantity_refunded` and
   `documents.credit_slips` with `somcp_get_order`.
+
+The return requests customers send from their account are listed on
+**Customer Service > Merchandise Returns**, read with
+`somcp_list_merchandise_returns`: filter on the order (`id_order`), the
+status (`status_id` from `somcp_list_return_statuses`) or the period, and
+one is read with `somcp_get_merchandise_return`: the customer, the
+explanation they wrote and the products in the package, each line named by
+the `id_order_detail` of `somcp_get_order`. Its status is changed with
+`somcp_update_merchandise_return` (`status_id` from
+`somcp_list_return_statuses`: accept it, confirm the package arrived, deny
+or close it): the customer is e-mailed the new status, so show the merchant
+the status first and ask. A product the customer keeps after all is taken
+out of the return with `somcp_delete_merchandise_return_product`, once the
+merchant confirmed it by name; the last product stays, and the return is
+denied instead. A request is not a refund: the products are refunded with
+`somcp_return_order_products` once the merchant has received them.
 
 ## A product added to an order
 

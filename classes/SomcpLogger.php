@@ -49,6 +49,12 @@ class SomcpLogger
      * @param string $message free text, already scrubbed of secrets by the caller
      * @param string $clientId OAuth client the event belongs to, if any
      * @param int $idEmployee employee the event belongs to, if any
+     * @param array<int, mixed> $object PrestaShop object the event is about, as a class name and an
+     *                                  identifier (['Order', 12]), for the Object type and Object ID columns
+     *                                  of PrestaShop's logs only: an order, a customer or a
+     *                                  product. An OAuth client is never one: it is no ObjectModel,
+     *                                  and its client_id is a text where Object ID takes a number,
+     *                                  so its lines carry no object.
      */
     public static function log(
         string $event,
@@ -56,6 +62,7 @@ class SomcpLogger
         string $message = '',
         string $clientId = '',
         int $idEmployee = 0,
+        array $object = [],
     ): void {
         try {
             // Before the switch: lines written while the journal was on
@@ -64,7 +71,7 @@ class SomcpLogger
 
             // Two switches, two places: each writes only where it was asked to.
             if (SomcpConfig::isOn(SomcpConfig::LOG_SHOP)) {
-                self::toShopLog($event, $outcome, $idEmployee);
+                self::toShopLog($event, $outcome, $idEmployee, $object);
             }
             if (!SomcpConfig::isOn(SomcpConfig::LOG_ENABLED)) {
                 return;
@@ -90,8 +97,9 @@ class SomcpLogger
     /**
      * The same event in PrestaShop's own logs (Advanced Parameters > Logs).
      *
-     * The event and its outcome, and the employee as PrestaShop records one,
-     * nothing else: PrestaShop never empties these logs and its GDPR erase
+     * The event and its outcome, the employee as PrestaShop records one and,
+     * for an event about one object, its class and number, nothing else:
+     * PrestaShop never empties these logs and its GDPR erase
      * does not reach them, while the message of a line may name what an
      * employee typed, and the address is a visitor's. PrestaShop 9 keeps only
      * the levels its minimum severity lets through, a setting of that page.
@@ -99,15 +107,32 @@ class SomcpLogger
      * @param string $event
      * @param string $outcome
      * @param int $idEmployee
+     * @param array<int, mixed> $object
      */
-    private static function toShopLog(string $event, string $outcome, int $idEmployee): void
+    private static function toShopLog(string $event, string $outcome, int $idEmployee, array $object): void
     {
+        // A number and a class name only: they let the merchant find the lines
+        // of one order, customer or product on the Logs page, and carry nothing
+        // anyone typed. What PrestaShop would not take is dropped rather than
+        // refused, since a journal that cannot be written must not break the
+        // flow it watches.
+        $objectType = 'somcp';
+        $objectId = null;
+        $class = isset($object[0]) && is_string($object[0]) ? $object[0] : '';
+        $id = isset($object[1]) && is_int($object[1]) ? $object[1] : 0;
+        // Letters only, 32 at most: what PrestaShop 8 (isName, no digit or
+        // underscore) and 9 (isValidObjectClassName, 32 characters) both take.
+        if ($id > 0 && preg_match('/^[A-Za-z]{1,32}$/', $class)) {
+            $objectType = $class;
+            $objectId = $id;
+        }
+
         PrestaShopLogger::addLog(
             'O\'So MCP Server: ' . Tools::substr($event, 0, 50) . ' (' . $outcome . ')',
             $outcome === self::OUTCOME_FAILURE ? 2 : 1,
             null,
-            'somcp',
-            null,
+            $objectType,
+            $objectId,
             true,
             $idEmployee > 0 ? $idEmployee : null
         );

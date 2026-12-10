@@ -58,7 +58,7 @@ class SomcpToolUpdateTitle
             . 'replaces the current one. The download_ref somcp_list_titles answered is no change. Cannot be '
             . 'removed, only replaced.';
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_title',
             Somcp::t('Change a social title'),
             'Changes a social title of Shop Parameters > Customer Settings, tab Titles, as Edit then Save: its '
@@ -72,7 +72,7 @@ class SomcpToolUpdateTitle
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminGenders'),
             files: ['image' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

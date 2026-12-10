@@ -44,7 +44,7 @@ class SomcpToolSetReassuranceBlockActive
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_set_reassurance_block_active',
             Somcp::t('Show or hide a reassurance block'),
             'Shows or hides one block of the Customer Reassurance module (blockreassurance), the blocks of the '
@@ -72,7 +72,7 @@ class SomcpToolSetReassuranceBlockActive
             // The switch sits on the module's configuration page, opened from
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::BLOCKREASSURANCE);
     }
 
     /**

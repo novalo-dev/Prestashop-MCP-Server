@@ -46,7 +46,7 @@ class SomcpToolGetFeatureValue
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_get_feature_value',
             Somcp::t('Get a feature value'),
             'Returns what the value form of Catalog > Attributes & Features > Features shows for one predefined '
@@ -77,7 +77,7 @@ class SomcpToolGetFeatureValue
             // Values are managed under their feature, on the back office
             // features page, and that is the page a merchant would open.
             SomcpTool::acts(SomcpPermission::VIEW, 'AdminFeatures')
-        );
+        ))->onModule(SomcpNativeModules::PS_FACETEDSEARCH);
     }
 
     /**

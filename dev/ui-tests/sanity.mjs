@@ -274,17 +274,20 @@ if (signedIn) {
 
     await check('switch the PrestaShop logs on the Security log page and save', async () => {
         const on = () => page.locator('#SOMCP_LOG_SHOP_on');
-        const off = () => page.locator('#SOMCP_LOG_SHOP_off');
+        // The switch is clicked as the merchant clicks it, as a whole. A
+        // click forced on one radio changed nothing now and then in Firefox,
+        // and PrestaShop 9 hides the label of the value not chosen.
+        const flip = () => page.locator('span.prestashop-switch').filter({ has: on() }).click();
         const save = () => page.locator('#somcp-pane-log button[name="submitSomcpSettings"]');
         await openPane(PAGES.log);
         const was = await on().isChecked();
-        await (was ? off() : on()).check({ force: true });
+        await flip();
         await submitted(save());
         await noPhpMessage();
         if ((await on().isChecked()) === was) {
             throw new Error('the switch did not keep its new position after saving');
         }
-        await (was ? on() : off()).check({ force: true });
+        await flip();
         await submitted(save());
         if ((await on().isChecked()) !== was) {
             throw new Error('the switch could not be put back');

@@ -175,6 +175,10 @@ class SomcpContract
         // read-only, or marked as changing data. Silence is neither.
         $readOnly = $definition['annotations']['readOnlyHint'] ?? null;
         $readOnly = is_bool($readOnly) ? $readOnly : null;
+        // A tool that reaches a service outside the shop - a marketplace, a
+        // carrier, a payment provider - may say so. Only true is taken: it
+        // makes the assistant more careful, never less.
+        $openWorld = ($definition['annotations']['openWorldHint'] ?? null) === true;
 
         // A tool naming no right used to be open to every employee who could
         // connect, one changing data included. It now asks for the Modules
@@ -197,6 +201,11 @@ class SomcpContract
         if ($readOnly === false && ($acts['annotations']['readOnlyHint'] ?? false) === true) {
             return self::refused('tool_declaration_refused', $module, $name,
                 'marked as changing data, its permission asks only to view');
+        }
+        // The other hints keep following the right the tool asks for, so a
+        // tool that changes data still has the merchant asked first.
+        if ($openWorld) {
+            $acts['annotations']['openWorldHint'] = true;
         }
         $missing = self::missingPage($acts);
         if ($missing !== '') {

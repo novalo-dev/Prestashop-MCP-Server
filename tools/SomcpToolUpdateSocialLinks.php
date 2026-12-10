@@ -47,7 +47,7 @@ class SomcpToolUpdateSocialLinks
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_social_links',
             Somcp::t('Change the social media links'),
             'Changes the links of the Social media follow links module (ps_socialfollow), the network icons of '
@@ -84,7 +84,7 @@ class SomcpToolUpdateSocialLinks
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_menu_link.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_SOCIALFOLLOW);
     }
 
     /**

@@ -63,7 +63,7 @@ class SomcpToolUpdateSpecialsBlock
             ];
         }
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_update_specials_block',
             Somcp::t('Change the specials block'),
             'Changes the Settings panel of the Specials block module (ps_specials), the products on sale the '
@@ -81,7 +81,7 @@ class SomcpToolUpdateSpecialsBlock
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_slider_settings.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf')
-        );
+        ))->onModule(SomcpNativeModules::PS_SPECIALS);
     }
 
     /**

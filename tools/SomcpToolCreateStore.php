@@ -64,7 +64,7 @@ class SomcpToolCreateStore extends SomcpToolCreateSupplier
      */
     public static function define(): SomcpTool
     {
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_store',
             Somcp::t('Create a store'),
             'Creates a store of Shop Parameters > Contact > Stores, as Add new store: name, address, country and '
@@ -76,7 +76,7 @@ class SomcpToolCreateStore extends SomcpToolCreateSupplier
             [self::class, 'handle'],
             SomcpTool::acts(SomcpPermission::ADD, 'AdminStores'),
             files: ['image' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

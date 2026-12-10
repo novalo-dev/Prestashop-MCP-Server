@@ -71,7 +71,7 @@ class SomcpToolCreateCarrier extends SomcpToolCreateProduct
             . 'price_tax_excl}]}, from included, to excluded, each id_zone among zones; null for no price.';
         $properties['logo'] = SomcpUpload::schema('Merchant. The logo of the carrier.', 'the logo');
 
-        return new SomcpTool(
+        return (new SomcpTool(
             'somcp_create_carrier',
             Somcp::t('Create a carrier'),
             'Creates a carrier of Shipping > Carriers: Carrier name and Transit time, and in the same call Speed '
@@ -89,7 +89,7 @@ class SomcpToolCreateCarrier extends SomcpToolCreateProduct
             // The right Add new carrier asks for in Team, Permissions.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminCarriers'),
             files: ['logo' => SomcpUpload::images()]
-        );
+        ))->reachesOutside();
     }
 
     /**

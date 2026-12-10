@@ -542,9 +542,15 @@ class SomcpToolRegistry
      */
     public static function run(SomcpTool $tool, array $arguments, array $context): array
     {
+        SomcpHistory::open($tool, $context, self::writes($tool));
+
         try {
-            return $tool->call($arguments, $context);
+            return SomcpHistory::close($tool->call($arguments, $context));
         } catch (Throwable $e) {
+            // Closed before anything else: what the tool changed before it
+            // failed is in the history, and can be undone.
+            $closed = SomcpHistory::close(SomcpTool::text('The tool failed while running.', true));
+
             SomcpLogger::log(
                 'tool_failed',
                 SomcpLogger::OUTCOME_FAILURE,
@@ -553,7 +559,7 @@ class SomcpToolRegistry
                 (int) ($context['id_employee'] ?? 0)
             );
 
-            return SomcpTool::text('The tool failed while running.', true);
+            return $closed;
         }
     }
 

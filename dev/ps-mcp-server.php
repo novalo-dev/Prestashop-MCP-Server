@@ -26,7 +26,7 @@ declare(strict_types=1);
  * src/ folder, with its name, description and schema or arguments written in
  * attributes and doc comments, and keeps what it found. It is given the tools
  * of compact mode, whatever the shop's setting: the pinned tools, the search
- * and the two runners (SomcpCompact::offered()), always the same few, so what
+ * and the three runners (SomcpCompact::offered()), always the same few, so what
  * it keeps never goes stale when a tool is added or switched off; and this
  * module's own guides, those of prompts/. Each method only hands its
  * arguments to SomcpPsMcpServer::call() or prompt(). The files are outputs,
@@ -140,6 +140,8 @@ function somcpClass(string $class, string $use, string $comment, array $methods)
 }
 
 $methods = [];
+// Every tool and guide written, to find a line of PAGE_LINES nothing reads.
+$lined = [];
 foreach (SomcpCompact::offered() as $described) {
     $name = (string) $described['name'];
     $schema = $described['inputSchema'];
@@ -154,14 +156,30 @@ foreach (SomcpCompact::offered() as $described) {
         }
     }
     // That server shows a tool's description on its page, under the title,
-    // where several lines of instructions read as a wall of text. The first
-    // sentence says what the tool does and stays there; the rest, what the
-    // assistant needs to use it well, goes in the description of its input,
-    // which the assistant reads with the parameters and the page does not show.
-    $description = (string) $described['description'];
-    if (preg_match('/^(.+?[.!?])\s+(?=[A-Z])(.+)$/s', $description, $sentences) === 1) {
+    // to a merchant: one line that says what the tool is for. The first
+    // sentence when it fits, with the rest in the description of the input,
+    // which the assistant reads with the parameters and the page does not
+    // show; otherwise the line SomcpPsMcpServer gives, and the whole
+    // description goes with the input.
+    $whole = (string) $described['description'];
+    $description = $whole;
+    $rest = '';
+    if (preg_match('/^(.+?[.!?])\s+(?=[A-Z])(.+)$/s', $whole, $sentences) === 1) {
         $description = $sentences[1];
-        $schema['description'] = trim($sentences[2] . ' ' . (string) ($schema['description'] ?? ''));
+        $rest = $sentences[2];
+    }
+    $line = SomcpPsMcpServer::pageLine($name, $description);
+    if ($line !== $description) {
+        $rest = $whole;
+    }
+    $description = $line;
+    $lined[] = $name;
+    if (strlen($description) > SomcpPsMcpServer::PAGE_LINE_MAX) {
+        fwrite(STDERR, $name . ': ' . strlen($description) . ' characters on the page of that server, for ' . SomcpPsMcpServer::PAGE_LINE_MAX . " at most. Give it a line in SomcpPsMcpServer::PAGE_LINES.\n");
+        exit(2);
+    }
+    if ($rest !== '') {
+        $schema['description'] = trim($rest . ' ' . (string) ($schema['description'] ?? ''));
     }
     $properties = is_array($schema['properties'] ?? null) ? array_keys($schema['properties']) : [];
     foreach ($properties as $property) {
@@ -195,7 +213,7 @@ foreach (SomcpCompact::offered() as $described) {
         . '        description: ' . var_export($description, true) . ",\n"
         . '        annotations: new PsMcpToolAnnotations(' . implode(', ', $hints) . "),\n"
         // One block on that server's page, under the name of the mode that
-        // gives these six tools. Written as every text here is, in English.
+        // gives these seven tools. Written as every text here is, in English.
         . "        meta: ['category' => 'Compact mode']\n"
         . '    )]' . "\n"
         . '    #[PsMcpSchema(definition: ' . somcpExport($schema, '    ') . ')]' . "\n"
@@ -254,13 +272,22 @@ foreach (SomcpPromptRegistry::getInstance()->all() as $name => $prompt) {
         exit(2);
     }
 
+    // The page of that server shows it to a merchant, under the title: the
+    // description when it fits, otherwise the line SomcpPsMcpServer gives.
+    $line = SomcpPsMcpServer::pageLine((string) $name, html_entity_decode((string) $described['description'], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+    $lined[] = (string) $name;
+    if (strlen($line) > SomcpPsMcpServer::PAGE_LINE_MAX) {
+        fwrite(STDERR, $name . ': ' . strlen($line) . ' characters on the page of that server, for ' . SomcpPsMcpServer::PAGE_LINE_MAX . " at most. Give it a line in SomcpPsMcpServer::PAGE_LINES.\n");
+        exit(2);
+    }
+
     $guides[] = ($doc === [] ? '' : "    /**\n" . implode("\n", $doc) . "\n     */\n")
         . '    #[PsMcpPrompt(' . "\n"
         // That server puts the module's name in front: somcp-order-lookup
         // there, as on this module's endpoint.
         . '        name: ' . var_export(substr((string) $name, strlen('somcp-')), true) . ",\n"
         . '        title: ' . var_export(html_entity_decode((string) $described['title'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
-        . '        description: ' . var_export(html_entity_decode((string) $described['description'], ENT_QUOTES | ENT_HTML5, 'UTF-8'), true) . ",\n"
+        . '        description: ' . var_export($line, true) . ",\n"
         . "        meta: ['category' => 'somcp']\n"
         . '    )]' . "\n"
         . '    public function ' . $method . '(' . implode(', ', $parameters) . '): array' . "\n"
@@ -280,6 +307,13 @@ $files['Prompts.php'] = somcpClass(
         . " * arguments change.\n",
     $guides
 );
+
+// A line kept for a tool or a guide that is gone would stay there for good.
+$unread = array_diff(SomcpPsMcpServer::pageLined(), $lined);
+if ($unread !== []) {
+    fwrite(STDERR, 'SomcpPsMcpServer::PAGE_LINES holds a line nothing reads: ' . implode(', ', $unread) . ".\n");
+    exit(2);
+}
 
 if ($check) {
     $stale = false;

@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the options of a fresh shop: returns off, 14 days, the prefix #RE", "arguments": {}, "expect": "ok", "contains": ["\"returns_enabled\": false", "\"time_limit_days\": 14", "#RE", "somcp_update_return_settings"]},
+    {"why": "the prefix in the languages asked for", "arguments": {"languages": ["en"]}, "expect": "ok", "contains": ["\"en\": \"#RE\""]},
+    {"why": "a language the shop does not have is refused, naming the field", "arguments": {"languages": ["zz"]}, "expect": "error", "contains": ["Nothing was read.", "languages: \"zz\" is not an active language of this shop"]},
+    {"why": "a field of the card the read does not take", "arguments": {"enabled": true}, "expect": "error", "contains": ["Nothing was read.", "enabled: not a field of this tool"]}
+  ]
+}

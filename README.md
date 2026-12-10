@@ -17,14 +17,14 @@
 [![Prompts](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnovalo-dev%2FPrestashop-MCP-Server%2Fbadges%2Fprompts.json)](docs/TOOLS.md#prompts)
 ![Multistore](.github/badges/multistore.svg)
 [![License](.github/badges/license.svg)](LICENSE.txt)
-[![Docs](.github/badges/docs.svg)](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki)
+[![Docs](.github/badges/docs.svg)](docs/guide/en.md)
 [![O'So MCP Server for PrestaShop MCP server - quality and maintenance score on Glama](https://glama.ai/mcp/servers/novalo-dev/Prestashop-MCP-Server/badges/score.svg)](https://glama.ai/mcp/servers/novalo-dev/Prestashop-MCP-Server)
 
 **Talk to your PrestaShop shop from Claude, ChatGPT or the assistant built into your back office.**
 
 Free and open source - PrestaShop 8.0 to 9.x - English, French, Spanish, German
 
-[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
+[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](docs/guide/en.md) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
 
 </div>
 
@@ -48,9 +48,17 @@ switches and consent of every other tool, and do all the hook does: files in
 and out, titles in the merchant's language, the shop and employee of the call.
 [Tools of other modules](#tools-of-other-modules).
 
+**A history of every change, and a way back.** What a tool changes is kept
+thirty days with the values it replaced: objects, and every row written beside
+them, by this module's tools or another module's. One change or a whole call is
+undone from the **Security log** page or by asking the assistant, and an undo
+is undone the same way. In compact mode, one more tool runs any change on up to
+30 items in one call.
+[History and undo](#history-and-undo).
+
 **Compatible with PrestaShop's MCP server.** With the official MCP server of
 PrestaShop (`ps_mcp_server`) installed, the tools and prompts of O'So MCP
-Server are reached through it too: six tools, the compact list, that search and
+Server are reached through it too: seven tools, the compact list, that search and
 run all the others, and its prompts, as the back office account chosen in the
 settings.
 [With PrestaShop's MCP server](#with-prestashops-mcp-server).
@@ -137,13 +145,13 @@ to it and works with [the shop's tools](#tools).
 2. Copy **the address to give to your assistant** - it looks like
    `https://your-shop.example/module/somcp/mcp` - and paste it into Claude,
    ChatGPT or another assistant
-   ([where to paste it](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant)).
+   ([where to paste it](docs/guide/en.md#connect)).
 
 The first time, the assistant opens a page of your shop: you sign in with your
 back office email and password, type the code e-mailed to you, check where the
 answer goes, and approve what it may do. Then turn **Consent page** off again:
 the assistant keeps working. Step by step with screenshots:
-[Installation](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Installation).
+[Installation](docs/guide/en.md#installation).
 
 ### Compatible assistants
 
@@ -151,7 +159,7 @@ Any assistant that connects to a remote MCP server with OAuth can use your
 shop's address. These can:
 
 - **Chat:** [Claude](https://claude.ai) (web, desktop, mobile),
-  [ChatGPT](https://chatgpt.com), [Le Chat](https://chat.mistral.ai) (Mistral),
+  [ChatGPT](https://chatgpt.com), [Mistral](https://chat.mistral.ai),
   [Dust](https://dust.tt)
 - **Command line:** [Claude Code](https://claude.com/product/claude-code),
   [Codex](https://openai.com/codex/) (OpenAI),
@@ -164,7 +172,7 @@ shop's address. These can:
   [Make](https://www.make.com)
 
 Where to paste the address in each of them:
-[Connect an assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant).
+[Connect an assistant](docs/guide/en.md#connect).
 
 ### Files
 
@@ -187,7 +195,7 @@ says so when it is blocked.
 
 A long list of tools weighs on every request an assistant makes, and some
 clients cap the count: VS Code stops at 128. In compact mode, connected
-assistants receive six tools instead of the whole list:
+assistants receive seven tools instead of the whole list:
 
 | Tool | What it does |
 |---|---|
@@ -197,6 +205,7 @@ assistants receive six tools instead of the whole list:
 | `somcp_search_tools` | ● Search the shop tools, and give their parameters |
 | `somcp_run_read_tool` | ● Run a tool that only reads |
 | `somcp_run_write_tool` | ✎ Run a tool that changes the shop, flagged so assistants ask you first |
+| `somcp_run_write_batch` | ✎ Run the same change on up to 30 items in one call, so the assistant asks you once for the whole list |
 
 Nothing else changes: the same permissions, the same switches, the same checks
 on every call. A tool the search does not offer cannot be run either. The
@@ -242,14 +251,56 @@ Manager › edit** for any other. A tool that asks for no permission of its own
 sits in **Module tools - read** or **Module tools - changes**: two groups you
 switch off like the others, and two lines of the consent page.
 
+### History and undo
+
+Each call of a tool that changes the shop is kept for thirty days with the
+values it replaced. The module sees a change two ways: the objects PrestaShop
+saves, through their hooks, and every other statement that writes, read with
+its rows on the connection to the database. So a setting, the shops of a
+feature or the table of a module are kept like a product is, whichever module
+wrote them, and no tool has anything to declare.
+
+| Where | What you do |
+|---|---|
+| **Security log**, the eye of a line | Read a call: tool, employee, application, shop, result, and each change before and after |
+| **Undo** | Take back the call, with every change it made |
+| **Repeat** | Put back a call you undid |
+| Your assistant | `somcp_list_history` and `somcp_undo_call`, with the rights of the tool that made the call |
+
+Everything a tool changes is undone: a setting, an order with its lines, its
+payment and its stock, a category that was deleted with all that hung on it,
+and the files too - a logo, `robots.txt`, the picture of a product, the folder
+of a module replaced by its new version. A file of up to 2 MB is kept with the
+history in the database; a larger one, up to 64 MB, is copied to
+`var/somcp/history/`, a folder nothing serves.
+
+A few things an undo leaves as they are, each for a reason, and each with a
+way to get the same result:
+
+| What stays | Why | What to do |
+|---|---|---|
+| A value changed again since the call | The newer value is somebody's work | Undo the later call first, or set the value by hand |
+| An e-mail that was sent, a line of the log | It happened: listed under **Stays**, never a refusal | Send a correction |
+| A deleted customer | Deleting a customer also erases what the history held about them, and a password is never copied | Switch an account off instead of deleting it: that is undone. A deleted customer signs up again |
+| A deleted employee or webservice key | A password or a key is never copied | Create it again with a new password or key |
+| A file over 64 MB, or a call that touches more than 256 MB or 5,000 files | Too large to copy during a call | Listed with its size: restore it from the backup of the shop |
+| What a call changes past its first 1,000 changes | The history keeps 1,000 changes for one call, and says on a last line that there were more | **Undo** takes back the 1,000 kept: put the rest back by hand or from the backup of the shop |
+| A change written in bulk the history could not read row by row | The line shows the statement, without the values it replaced | Set the values by hand, or restore from the backup of the shop |
+| A payment taken by the payment provider | It left the shop | Refund it at the provider |
+
+**Security log > Settings > Keep the history of changes** switches the whole
+of it off. **Empty the log** empties the history with the log, after a
+confirmation: nothing made before can be undone afterwards.
+
 ### With PrestaShop's MCP server
 
 The official MCP server of PrestaShop (`ps_mcp_server`) lists the tools of the
-modules it finds. O'So MCP Server gives it six, the compact list whatever the
+modules it finds. O'So MCP Server gives it seven, the compact list whatever the
 setting of this module: `somcp_ping`, `somcp_upload_file`,
-`somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool` and
-`somcp_run_write_tool`, named there `somcp-somcp_ping` and so on. The search
-and the two runners reach every other tool, so what that server keeps never
+`somcp_download_file`, `somcp_search_tools`, `somcp_run_read_tool`,
+`somcp_run_write_tool` and `somcp_run_write_batch`, named there
+`somcp-somcp_ping` and so on. The search and the three runners reach every
+other tool, so what that server keeps never
 goes stale when a tool or a switch changes here. It is given the prompts of
 this module too, under the same names as here (`somcp-order-lookup`...): each
 starts by telling the assistant how to reach its tools through the runners.
@@ -332,7 +383,7 @@ not offered over MCP, so no connected assistant sees them.
 | `somcp_get_module_settings` | ● Read the module settings | super administrator |
 | `somcp_update_module_setting` | ✎ Change a module setting | super administrator |
 
-More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Built%E2%80%90in-assistant).
+More in the guide: [Built-in assistant](docs/guide/en.md#builtin).
 
 ![The settings pages of O'So MCP Server, one after the other](docs/images/somcp-tour.gif)
 
@@ -358,6 +409,9 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   tools - read** or **Module tools - changes**, which you can switch off too.
 - **Every refusal is logged**, in a security log that never contains a token
   or a secret.
+- **Every change can be read and taken back.** The same page lists the calls
+  that changed the shop, each with what it changed, field by field, and
+  **Undo**. See [History and undo](#history-and-undo).
 - **One outside call of its own, and you can stop it.** Once a day, while an
   administrator has its settings open, the module asks `api1.novalo.fr` for
   its latest version and the lists its pages show, such as its contributors.
@@ -365,6 +419,12 @@ More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-
   every call it makes: its version, the shop's name and the versions of
   PrestaShop and PHP. Nothing about customers or orders. **Help and updates >
   Check for new versions: No** stops it.
+- **A module of PrestaShop that changed is not guessed at.** Some tools work
+  on a module shipped with PrestaShop, such as the slider or the main menu,
+  which you update on its own. If a version of it no longer holds what a tool
+  needs, the tool says so, names the module and its version, and changes
+  nothing. Each of these modules is watched, and the tools are run on its
+  newest release before every version of this module.
 - **Tested before every release.** Each version is installed and run on more
   than 30 PrestaShop versions (more than 70 PrestaShop and PHP combinations),
   attacked by more than 35 security tests on a live shop and driven through the
@@ -392,6 +452,8 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_ping` | ● Test the connection | nothing |
 | `somcp_upload_file` | ● Put a file on the shop | the right of the tool the file is for |
 | `somcp_download_file` | ● Get a file from the shop | the right of the tool that reads the file: Orders › view for a document of an order, Products › view for a product photo |
+| `somcp_list_history` | ● List the history of changes | nothing: an employee reads their own calls, a super administrator all of them |
+| `somcp_undo_call` | ✎ Undo a call | the right of the tool that made the call |
 
 ### 🧾 Orders
 
@@ -461,6 +523,8 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_add_order_product` | ✎ Add a product to an order | Orders › edit |
 | `somcp_update_order_product` | ✎ Edit a product line of an order | Orders › edit |
 | `somcp_delete_order_product` | ✎ Remove a product line from an order | Orders › edit |
+| `somcp_get_invoice_settings` | ● Read the invoice options | Invoices › view |
+| `somcp_update_invoice_settings` | ✎ Change the invoice options | Invoices › edit |
 | `somcp_generate_order_invoice` | ✎ Generate the invoice of an order | Orders › edit |
 | `somcp_set_invoice_note` | ✎ Set the note on an invoice | Orders › edit |
 | `somcp_get_order_document` | ● Get a document of an order | Orders › view |
@@ -474,6 +538,12 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_return_status` | ✎ Create a return status | Statuses › add |
 | `somcp_update_return_status` | ✎ Change a return status | Statuses › edit |
 | `somcp_delete_return_status` | ✎ Delete a return status | Statuses › delete |
+| `somcp_get_return_settings` | ● Read the merchandise return options | Merchandise Returns › view |
+| `somcp_update_return_settings` | ✎ Change the merchandise return options | Merchandise Returns › edit |
+| `somcp_list_merchandise_returns` | ● List the merchandise returns | Merchandise Returns › view |
+| `somcp_get_merchandise_return` | ● Read a merchandise return | Merchandise Returns › view |
+| `somcp_update_merchandise_return` | ✎ Change the status of a merchandise return | Merchandise Returns › edit |
+| `somcp_delete_merchandise_return_product` | ✎ Remove a product from a merchandise return | Merchandise Returns › delete |
 | `somcp_create_order_status` | ✎ Create an order status | Statuses › add |
 | `somcp_update_order_status` | ✎ Edit an order status | Statuses › edit |
 | `somcp_delete_order_status` | ✎ Delete an order status | Statuses › delete |
@@ -611,8 +681,14 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 |---|---|---|
 | `somcp_search_customers` | ● Search customers | Customers › view |
 | `somcp_get_customer` | ● Get a customer | Customers › view |
+| `somcp_get_customer_required_fields` | ● Read the required customer fields | Customers › view |
+| `somcp_update_customer_required_fields` | ✎ Change the required customer fields | Customers › edit |
+| `somcp_get_address_required_fields` | ● Read the required address fields | Addresses › view |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
+| `somcp_list_newsletter_registrations` | ● List the newsletter registrations | Module Manager › view |
+| `somcp_unsubscribe_newsletter_visitor` | ✎ Unsubscribe a newsletter visitor | Module Manager › edit |
+| `somcp_export_newsletter_addresses` | ● Export newsletter addresses | Module Manager › view |
 | `somcp_list_customer_groups` | ● List customer groups | Groups › view |
 | `somcp_get_customer_group` | ● Get a customer group | Groups › view |
 | `somcp_update_customer_group` | ✎ Change a customer group | Groups › edit |
@@ -692,6 +768,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
 | `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
+| `somcp_get_pages_configuration` | ● Get the pages configuration | Theme & Logo › view |
 | `somcp_list_module_positions` | ● List module positions | Positions › view |
 | `somcp_move_module_position` | ✎ Move a module in a hook | Positions › edit |
 | `somcp_hook_module` | ✎ Hook a module | Positions › add |
@@ -788,7 +865,7 @@ message before it is sent.
 
 ## Need help?
 
-- **Documentation:** the [wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki)
+- **Documentation:** the [guide](docs/guide/en.md)
   covers requirements, installation, settings, each assistant and the built-in
   assistant. The same guide comes as a PDF, `readme_en.pdf`, with every
   [release](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest).

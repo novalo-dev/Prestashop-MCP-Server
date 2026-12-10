@@ -89,6 +89,9 @@ class SomcpTool
     /** @var callable */
     private $handler;
 
+    /** @var array<int, string> The modules of PrestaShop the tool reaches into, see onModule(). */
+    private $nativeModules = [];
+
     /**
      * @param string $name machine name, what tools/call targets
      * @param string $title short human label
@@ -355,7 +358,8 @@ class SomcpTool
                 // create a duplicate, or send a second mail to a customer for a
                 // call whose answer was merely lost on the way back.
                 'idempotentHint' => $reads,
-                // The shop is a closed world: nothing here reaches beyond it.
+                // The shop is a closed world. A tool that fetches something
+                // from outside says so with reachesOutside().
                 'openWorldHint' => false,
             ],
         ];
@@ -402,6 +406,55 @@ class SomcpTool
     {
         $copy = clone $this;
         $copy->name = $name;
+
+        return $copy;
+    }
+
+    /**
+     * The same tool, said to work on a module shipped with PrestaShop: its
+     * tables, its objects or its settings.
+     *
+     * Declared where the tool is built, with a name of SomcpNativeModules.
+     * call() then asks that class first, and the tool does not run on a
+     * version of the module that lost a table, a column or a file it needs.
+     * A tool that reaches into such a module without saying so is refused by
+     * .github/scripts/check-native-modules.php.
+     *
+     * @param string ...$names constants of SomcpNativeModules
+     *
+     * @return SomcpTool
+     */
+    public function onModule(string ...$names): SomcpTool
+    {
+        $copy = clone $this;
+        $copy->nativeModules = array_values(array_unique(array_merge($this->nativeModules, $names)));
+
+        return $copy;
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function getNativeModules(): array
+    {
+        return $this->nativeModules;
+    }
+
+    /**
+     * The same tool, said to reach outside the shop.
+     *
+     * For a tool that takes a file by url: given an address, the shop fetches
+     * it from another site, and the assistant has to be told, since that is
+     * what decides whether a client asks before the call. Every other hint is
+     * kept. .github/scripts/check-tools.php refuses a tool that takes a file
+     * by SomcpUpload without it, so the next image field cannot forget it.
+     *
+     * @return SomcpTool
+     */
+    public function reachesOutside(): SomcpTool
+    {
+        $copy = clone $this;
+        $copy->annotations['openWorldHint'] = true;
 
         return $copy;
     }
@@ -494,6 +547,13 @@ class SomcpTool
      */
     public function call(array $arguments, array $context): array
     {
+        // Before the handler, and before anything it would read or write: a
+        // module of PrestaShop the tool works on may have moved under it.
+        $refusal = $this->nativeModules === [] ? null : SomcpNativeModules::refusal($this->nativeModules);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
         // The account the files this call finds are handed to: set here, the
         // one place every call of every tool goes through, so a tool asks
         // SomcpDownload::offer() for a file without carrying the caller down

@@ -28,9 +28,8 @@ declare(strict_types=1);
  *    counted: the objects PrestaShop saved and the rows written beside them.
  * 2. Undo. Inside a transaction of this script that is rolled back, the call
  *    is undone and each object and each row is read again: what the call
- *    moved must be back to what it was. A call of several changes is first
- *    undone one change alone: each of the others must then be as the call
- *    left it or taken back with it, never in between.
+ *    moved must be back to what it was. A call is undone whole: there is
+ *    no undoing one of its changes alone.
  *    A call that added an object is only checked as undoable, since deleting
  *    what it added could remove a file.
  *

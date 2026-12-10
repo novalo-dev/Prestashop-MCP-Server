@@ -47,8 +47,8 @@ class SomcpHistory
     /**
      * @var int The changes kept for one call. What a call writes past them is
      *          not kept, and the call says so on a line of its own
-     *          (SomcpRows::BEYOND): an undo takes back what was kept, whole
-     *          or one change at a time, and leaves that line.
+     *          (SomcpRows::BEYOND): an undo takes back what was kept and
+     *          leaves that line.
      */
     public const MAX_KEPT = 1000;
 

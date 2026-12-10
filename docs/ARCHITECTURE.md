@@ -677,7 +677,7 @@ changes** is off.
   assistant and for the merchant.
 - **The test.** `dev/shop-tests/history.php` plays every scenario, each call
   in a process of its own, checks its line and undoes it inside a transaction
-  that is rolled back, the whole call then one change alone. It fails on a
+  that is rolled back, the whole call. It fails on a
   call that cannot be undone right after it was made, on an undo that does
   not give every value and every file back, and on a call that says it
   changed the shop while the history saw nothing (`SomcpHistory::blind()`),

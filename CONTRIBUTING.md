@@ -288,8 +288,8 @@ its own calls and undo one with the rights of the tool that made it.
 On the three releases that are attacked, the workflow then plays the
 scenarios twice more with `dev/shop-tests/history.php`, on the database as the
 install left it. Each tool that changes the shop is called, its line read in
-the journal with the changes the history kept, and undone: the whole call,
-then one change alone. The second pass adds `--batch` and sends each call
+the journal with the changes the history kept, and undone as a whole. The
+second pass adds `--batch` and sends each call
 through `somcp_run_write_batch`, the runner of compact mode, which must leave
 the same line and come back the same way. A new tool needs nothing more than
 its scenario to be covered by both.

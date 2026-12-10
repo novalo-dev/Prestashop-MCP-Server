@@ -263,9 +263,8 @@ wrote them, and no tool has anything to declare.
 | Where | What you do |
 |---|---|
 | **Security log**, the eye of a line | Read a call: tool, employee, application, shop, result, and each change before and after |
-| **Undo** on a change | Put that one value back |
-| **Undo everything** | Take back every change of the call still in place |
-| **Repeat** | Put back a change you undid |
+| **Undo** | Take back the call, with every change it made |
+| **Repeat** | Put back a call you undid |
 | Your assistant | `somcp_list_history` and `somcp_undo_call`, with the rights of the tool that made the call |
 
 Everything a tool changes is undone: a setting, an order with its lines, its
@@ -285,7 +284,7 @@ way to get the same result:
 | A deleted customer | Deleting a customer also erases what the history held about them, and a password is never copied | Switch an account off instead of deleting it: that is undone. A deleted customer signs up again |
 | A deleted employee or webservice key | A password or a key is never copied | Create it again with a new password or key |
 | A file over 64 MB, or a call that touches more than 256 MB or 5,000 files | Too large to copy during a call | Listed with its size: restore it from the backup of the shop |
-| What a call changes past its first 1,000 changes | The history keeps 1,000 changes for one call, and says on a last line that there were more | **Undo everything** takes back the 1,000 kept: put the rest back by hand or from the backup of the shop |
+| What a call changes past its first 1,000 changes | The history keeps 1,000 changes for one call, and says on a last line that there were more | **Undo** takes back the 1,000 kept: put the rest back by hand or from the backup of the shop |
 | A change written in bulk the history could not read row by row | The line shows the statement, without the values it replaced | Set the values by hand, or restore from the backup of the shop |
 | A payment taken by the payment provider | It left the shop | Refund it at the provider |
 

@@ -778,14 +778,6 @@ T = {
  "Annule l'appel",
  "Deshace la llamada",
  "Macht rückgängig"),
-"The change has been undone.": (
- "La modification a été annulée.",
- "El cambio se ha deshecho.",
- "Die Änderung wurde rückgängig gemacht."),
-"Undo everything": (
- "Tout annuler",
- "Deshacer todo",
- "Alles rückgängig machen"),
 "already undone": (
  "déjà annulée",
  "ya deshecha",

@@ -133,7 +133,7 @@ Every change an assistant makes is a line of the log, with an eye at the end.
 
 1. Click the **eye** of a line.
 2. Read what changed: the object, the field, its value **Before** and **After**.
-3. Click **Undo** on a line to take that change back, or **Undo everything** for the whole call.
+3. Click **Undo** to take the call back, with every change it made.
 
 ![The window of a call](images/21-call.png)
 
@@ -146,13 +146,12 @@ Every change an assistant makes is a line of the log, with an eye at the end.
 
 | Button | What it does |
 |---|---|
-| Undo | Puts that one value back |
-| Repeat | Shown once a change is undone: puts the change in place again |
-| Undo everything | Takes back every change of the call still in place |
+| Undo | Takes the call back: every change it made, at once |
+| Repeat | Shown once the call is undone: puts its changes in place again |
 
 Everything a tool changes can be undone: a setting, an order with its lines and its stock, a deleted category, a logo or a picture, the files of a module replaced by a new version.
 
-Some lines say **Stays** in place of the **Undo** button: an e-mail that left, a line of the log. Undoing the call takes back everything else and leaves them.
+Some lines say **Stays**: an e-mail that left, a line of the log. Undoing the call takes back everything else and leaves them.
 
 ![A call that sent an e-mail: the message is undone, the e-mail stays](images/22-call-stays.png)
 
@@ -167,7 +166,7 @@ What an undo leaves, and what to do then:
 | A deleted customer: passwords are never kept | Switch an account off instead of deleting it: that can be undone. A deleted customer signs up again |
 | A deleted employee or webservice key | Create it again, with a new password or key |
 | A file over 64 MB, or a call that touches more than 256 MB or 5,000 files: the line gives the size | Put it back from the backup of your shop |
-| What a call changed past its first 1,000 changes: a last line says it was not kept | **Undo everything** takes back the 1,000 kept. Put the rest back by hand or from the backup of your shop |
+| What a call changed past its first 1,000 changes: a last line says it was not kept | **Undo** takes back the 1,000 kept. Put the rest back by hand or from the backup of your shop |
 | A change written in bulk: the line shows the statement, not the values | Type the values yourself, or put them back from the backup of your shop |
 | A payment made at the payment provider | Refund it there |
 

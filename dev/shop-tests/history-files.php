@@ -285,8 +285,8 @@ if (function_exists('exec') && DIRECTORY_SEPARATOR === '/') {
 
 // A call that writes more than the history keeps for one call. What it wrote
 // past that is not there to put back: the call says so on a line of its own,
-// and is still undone as a whole is - one change alone, then all that was
-// kept at once, the rows it did not keep left where they are.
+// and is still undone as a whole: all that was kept at once, the rows it
+// did not keep left where they are.
 $many = SomcpHistory::MAX_KEPT + 50;
 $wide = 'SOMCP_TEST_BEYOND_';
 $todo = static function () use ($many, $wide): void {
@@ -311,11 +311,6 @@ if (!$detail['can_undo']) {
 $rowsLeft = static function () use ($db, $wide): int {
     return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . "configuration` WHERE `name` LIKE '" . pSQL($wide) . "%'", false);
 };
-$one = (int) ($detail['changes'][0]['id_change'] ?? 0);
-$answer = $call($undo, ['id_call' => $idCall, 'id_changes' => [$one]]);
-if (!empty($answer['isError']) || $rowsLeft() !== $many - 1) {
-    $problems[] = 'one kept change was not undone alone: ' . $rowsLeft() . ' rows left - ' . substr(SomcpTool::resultText($answer), 0, 160);
-}
 $started = microtime(true);
 $answer = $call($undo, ['id_call' => $idCall]);
 $took = microtime(true) - $started;

@@ -3,8 +3,6 @@
     {"why": "the call is required", "arguments": {}, "expect": "error", "contains": ["Nothing was undone.", "id_call: required"]},
     {"why": "a call that does not exist is refused, naming the tool that lists them", "arguments": {"id_call": 99999999}, "expect": "error", "contains": ["id_call: no call of the history of this shop has the identifier 99999999 - find it with somcp_list_history"]},
     {"why": "an identifier that is not a whole number is refused", "arguments": {"id_call": "abc"}, "expect": "error", "contains": ["id_call: a whole number above 0"]},
-    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"id_call": 1, "colour": "red"}, "expect": "error", "contains": ["colour: not a field of this tool"]},
-    {"why": "a list of changes that is not a list of numbers is refused", "arguments": {"id_call": 1, "id_changes": ["x"]}, "expect": "error", "contains": ["id_changes: each one a whole number above 0"]},
-    {"why": "an empty list of changes is refused: left out means the whole call", "arguments": {"id_call": 1, "id_changes": []}, "expect": "error", "contains": ["id_changes: a list of id_change values, or left out for the whole call"]}
+    {"why": "an argument the tool does not take is refused, naming it", "arguments": {"id_call": 1, "colour": "red"}, "expect": "error", "contains": ["colour: not a field of this tool"]}
   ]
 }

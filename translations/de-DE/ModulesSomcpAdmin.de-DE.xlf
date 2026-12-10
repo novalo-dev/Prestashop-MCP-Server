@@ -982,16 +982,6 @@
       <source>Undoes</source>
       <target>Macht rückgängig</target>
     </trans-unit>
-    <!-- The change has been undone. -->
-    <trans-unit id="14ff6f87ea12d0f728a394d7169df3ae" resname="The change has been undone.">
-      <source>The change has been undone.</source>
-      <target>Die Änderung wurde rückgängig gemacht.</target>
-    </trans-unit>
-    <!-- Undo everything -->
-    <trans-unit id="07668888a6de27deb77b8f2a1c1cf01c" resname="Undo everything">
-      <source>Undo everything</source>
-      <target>Alles rückgängig machen</target>
-    </trans-unit>
     <!-- already undone -->
     <trans-unit id="12b3dedb8898de5ac8b8e69ddf5916d4" resname="already undone">
       <source>already undone</source>

@@ -219,7 +219,6 @@ foreach (array_keys($shipped) as $name) {
     $line = [
         'calls' => 0, 'seen' => 0, 'unseen' => 0, 'changes' => 0, 'classes' => [],
         'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => [], 'undo_wrong' => 0,
-        'undo_one' => 0,
     ];
 
     // The calls of the scenario, then the ones written for the history: a
@@ -418,45 +417,6 @@ foreach (array_keys($shipped) as $name) {
         }
         $db->execute($files ? 'SELECT 1' : 'ROLLBACK');
         $forget();
-        // Deleting an object can end the transaction on its own (a module
-        // that empties a table of its index): the undo then stayed, there
-        // is nothing left to undo one change of, and the call is done with.
-        $still = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
-        if (array_filter(array_column($still, 'undone_at')) !== []) {
-            continue;
-        }
-        // One change alone: it goes back, and the others stay as the call
-        // left them.
-        if (count($changes) > 1) {
-            $db->execute('START TRANSACTION');
-            try {
-                $one = SomcpToolRegistry::run($undoTool, ['id_call' => $idCall, 'id_changes' => [(int) $changes[0]['id_change']]], $contextFor($undoTool, [], $tool));
-                if ($outcomeOf($one) === 'ok') {
-                    $forget();
-                    // What was not asked for is either as the call left it
-                    // or back to what it was before: never in between.
-                    $after = SomcpHistory::changesOf($idCall, (int) $context->shop->id);
-                    $moved = [];
-                    foreach ($after as $other) {
-                        if ((int) $other['id_change'] === (int) $changes[0]['id_change'] || SomcpHistory::isTrace($other)) {
-                            continue;
-                        }
-                        if ($other['undone_at'] === null && !SomcpHistory::inPlace($other)) {
-                            $moved[] = $other['class'] . ' ' . $other['id'];
-                        }
-                    }
-                    if ($moved === []) {
-                        ++$line['undo_one'];
-                    } else {
-                        $failures[] = "$label: one change undone left others neither in place nor undone - " . implode(', ', array_slice($moved, 0, 3));
-                    }
-                }
-            } catch (Throwable $e) {
-                $failures[] = "$label: the undo of one change threw " . get_class($e) . ' - ' . $e->getMessage();
-            }
-            $db->execute('ROLLBACK');
-            $forget();
-        }
     }
 
     $settle();
@@ -467,13 +427,12 @@ foreach (array_keys($shipped) as $name) {
     }
 }
 
-$total = ['tools' => count($report), 'history_sees' => 0, 'nothing_seen' => 0, 'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => 0, 'undo_one_alone' => 0];
+$total = ['tools' => count($report), 'history_sees' => 0, 'nothing_seen' => 0, 'undo_verified' => 0, 'undo_checked' => 0, 'undo_refused' => 0];
 foreach ($report as $name => $line) {
     $total['history_sees'] += (int) ($line['seen'] > 0);
     $total['nothing_seen'] += (int) ($line['seen'] === 0);
     $total['undo_verified'] += (int) ($line['undo_verified'] > 0);
     $total['undo_checked'] += (int) ($line['undo_checked'] > 0);
-    $total['undo_one_alone'] += (int) ($line['undo_one'] > 0);
     $total['undo_refused'] += (int) ($line['undo_refused'] !== [] && $line['undo_verified'] === 0 && $line['undo_checked'] === 0);
 }
 foreach ($total as $what => $count) {

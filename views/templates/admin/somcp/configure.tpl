@@ -1181,7 +1181,6 @@
                                 <th>{l s='Before' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='After' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='Status' d='Modules.Somcp.Admin'}</th>
-                                <th></th>
                             </tr>
                         </thead>
                         <tbody>
@@ -1213,15 +1212,6 @@
                                     {/if}
                                 {/if}
                                 </td>
-                                <td class="text-right">
-                                {if $smarty.foreach.fields.first}
-                                    {if $change.undone && $change.repeat_url}
-                                        <a class="btn btn-default btn-xs" href="{$change.repeat_url|escape:'html':'UTF-8'}">{l s='Repeat' d='Modules.Somcp.Admin'}</a>
-                                    {elseif !$change.undone && $change.undo_url}
-                                        <a class="btn btn-default btn-xs" href="{$change.undo_url|escape:'html':'UTF-8'}">{l s='Undo' d='Modules.Somcp.Admin'}</a>
-                                    {/if}
-                                {/if}
-                                </td>
                             </tr>
                             {/foreach}
                         {/foreach}
@@ -1231,7 +1221,7 @@
                 <div class="modal-footer">
                     <a class="btn btn-default" href="{$somcp_log_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
                     {if $somcp_call.undo_url}
-                    <a class="btn btn-default" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}">{l s='Undo everything' d='Modules.Somcp.Admin'}</a>
+                    <a class="btn btn-default" href="{$somcp_call.undo_url|escape:'html':'UTF-8'}">{l s='Undo' d='Modules.Somcp.Admin'}</a>
                     {elseif $somcp_call.repeat_url}
                     <a class="btn btn-default" href="{$somcp_call.repeat_url|escape:'html':'UTF-8'}">{l s='Repeat' d='Modules.Somcp.Admin'}</a>
                     {/if}

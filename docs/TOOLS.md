@@ -7645,9 +7645,11 @@ back office: the history only holds what went through a tool.
 (`done`, `error`, `input`), `changes`, `undone`; then `returned`,
 `total_count`, `offset`, `everyone` and `kept_days`. With `id_call`, the line
 of the call, its `changes`, `can_undo` and `cannot_undo_because`. Each change
-carries its `id_change` and, while it is in place, its own `can_undo` and
-`cannot_undo_because`; once undone, `undone` and `undone_by`, the call that
-undid it.
+carries its `id_change` and, while it is in place, what stands in the way of
+the undo (`can_undo`, `cannot_undo_because`); once undone, `undone` and
+`undone_by`, the call that undid it. `changes` and `undone` count a deleted
+object by the rows it is put back from, so a deletion and its undo show the
+same number.
 
 **Notes** - an employee reads their own calls, a super administrator every
 call. The arguments of a call are never kept: they can hold a customer's name.
@@ -7683,24 +7685,19 @@ stays sent, and the answer lists it under `stays`. Refunding a customer at
 the payment provider. Creating again a customer that was deleted: the
 history never copies a password.
 
-**Parameters** - `id_call` (required), and `id_changes`: the `id_change`
-values of that call to undo, left out for every change not undone yet.
+**Parameters** - `id_call` (required). A call is undone with every change it
+made: there is no undoing one of them alone.
 
 **Returns** - `undone`, `id_call`, `tool`, the `changes` put back, `count`,
-`along` (the `id_change` values taken back with them), `stays` (what the call
+`stays` (what the call
 left on record and no undo takes back, and the line `not_kept` of a call that
-changed more than the 1,000 changes the history keeps for one call) and
-`left`, how many changes of the call are still in place.
+changed more than the 1,000 changes the history keeps for one call).
 
-**Notes** - whole or not at all, for what is asked: every change asked for is
-checked first (`SomcpHistory::obstacle()`), and the call is refused with every
-reason when one cannot be undone. One change is undone without the others
-with `id_changes`: a change is marked with the call that undid it
+**Notes** - whole or not at all: every change of the call is checked first
+(`SomcpHistory::obstacle()`), and the call is refused with every reason when
+one cannot be undone. A change is marked with the call that undid it
 (`undone_by`), so undoing that call puts back exactly what it had taken back.
-A change of the call that was not asked for and can no longer stay as the call
-left it once the others are undone - a row PrestaShop removed with its object,
-a stock it worked out again, a row a module rewrote - is taken back with them
-(`SomcpHistory::takeAlong()`) and named in `along`. A value changed again since the call is never
+A value changed again since the call is never
 overwritten: only the fields the call moved are compared. The rights are those
 of the tool that made the call, read as they are today, and its switch must be
 on. The objects are put back before the rows, which PrestaShop and the modules

@@ -314,7 +314,7 @@ class SomcpHistory
             'tool' => pSQL(Tools::substr((string) $open['tool'], 0, 190)),
             'writes' => (int) $open['writes'],
             'outcome' => pSQL($outcome),
-            'changes' => count($open['changes']),
+            'changes' => self::counted($open['changes']),
             'duration_ms' => (int) round((microtime(true) - (float) $open['started']) * 1000),
             'undoes' => (int) $open['undoes'],
         ]);
@@ -669,6 +669,46 @@ class SomcpHistory
     }
 
     /**
+     * Whether a change is a line of the count of its call. An object that
+     * was deleted and is put back from its rows is told by those rows, kept
+     * beside it: counted with them, a deletion showed more changes than the
+     * undo that puts the same rows back.
+     *
+     * @param array<string, mixed> $change
+     * @param array<int|string, array<string, mixed>> $changes the changes of the same call
+     */
+    public static function countsApart(array $change, array $changes): bool
+    {
+        $class = (string) $change['class'];
+        if ($change['action'] !== self::DELETED || SomcpRows::is($class) || SomcpFiles::is($class) || !self::putBackByRows($class)) {
+            return true;
+        }
+        if (!class_exists($class) || !is_subclass_of($class, 'ObjectModel')) {
+            return true;
+        }
+        $table = SomcpRows::ROW . ObjectModel::getDefinition($class)['table'];
+        foreach ($changes as $other) {
+            if ((string) $other['class'] === $table && $other['action'] === self::DELETED) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * How many changes a call counts.
+     *
+     * @param array<int|string, array<string, mixed>> $changes
+     */
+    public static function counted(array $changes): int
+    {
+        return count(array_filter($changes, static function (array $change) use ($changes): bool {
+            return self::countsApart($change, $changes);
+        }));
+    }
+
+    /**
      * The calls of the journal, the most recent first.
      *
      * @return array<int, array<string, mixed>>
@@ -676,8 +716,13 @@ class SomcpHistory
     public static function calls(int $idShop, int $idEmployee, bool $everyone, bool $writesOnly, int $limit, int $offset): array
     {
         $rows = Db::getInstance()->executeS(
-            'SELECT c.*, (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change` x
-                           WHERE x.`id_call` = c.`id_call` AND x.`undone_at` IS NOT NULL) AS undone
+            // A deleted object put back from its rows is not counted beside
+            // them (counted()): the same here, and never more than the call.
+            'SELECT c.*, LEAST(c.`changes`, (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_change` x
+                           WHERE x.`id_call` = c.`id_call` AND x.`undone_at` IS NOT NULL
+                             AND NOT (x.`action` = \'' . pSQL(self::DELETED) . '\'
+                                      AND x.`object_class` NOT LIKE \'%:%\'
+                                      AND x.`object_class` NOT IN (\'' . implode("', '", array_map('pSQL', self::RESTORED)) . '\')))) AS undone
              FROM `' . _DB_PREFIX_ . 'somcp_call` c
              WHERE c.`id_shop` = ' . $idShop . ''
             . ($everyone ? '' : ' AND c.`id_employee` = ' . $idEmployee)
@@ -812,52 +857,6 @@ class SomcpHistory
     }
 
     /**
-     * Takes back the changes of a call that could not stay once others of
-     * the same call were undone.
-     *
-     * A change does not always stand alone: PrestaShop removes the rows of
-     * an object it deletes, works a product's stock out again from its
-     * combinations, and a module rewrites its own rows when the object they
-     * describe is saved. A change that was in place before the undo and no
-     * longer is afterwards was moved by it: left as it is, it would be
-     * neither what the call wrote nor what was there before, and could not
-     * be undone later. It goes back with the others.
-     *
-     * @param array<int, array<string, mixed>> $moved the changes that were in place before the undo
-     *
-     * @return int[] the identifiers of those taken back
-     */
-    public static function takeAlong(array $moved): array
-    {
-        $along = [];
-        foreach ($moved as $change) {
-            if (self::inPlace($change)) {
-                continue;
-            }
-            try {
-                if (SomcpFiles::is((string) $change['class'])) {
-                    // A file is its own: nothing goes with another change.
-                    continue;
-                }
-                $row = SomcpRows::is((string) $change['class']);
-                $gone = ($row ? SomcpRows::current($change) : self::stateOf((string) $change['class'], (int) $change['id'])) === null;
-                if ($change['action'] !== self::DELETED && $gone) {
-                    // Removed with what it hung on, whether the call had
-                    // added it or only changed it: nothing is left to undo.
-                    Db::getInstance()->update('somcp_change', ['undone_at' => date('Y-m-d H:i:s')], '`id_change` = ' . (int) $change['id_change']);
-                    $along[] = (int) $change['id_change'];
-                } elseif (self::undo($change)) {
-                    $along[] = (int) $change['id_change'];
-                }
-            } catch (Throwable $e) {
-                // Left as it is: its own line says it can no longer be undone.
-            }
-        }
-
-        return $along;
-    }
-
-    /**
      * The calls that changed something on the shops of the back office's
      * context, the most recent first: what the page of the log lists.
      *
@@ -919,11 +918,15 @@ class SomcpHistory
         $changes = [];
         $obstacles = [];
         $kind = self::undoable($call);
-        foreach (self::changesOf((int) $call['id_call'], (int) $call['id_shop']) as $change) {
-            // Each change says for itself whether it can be undone: one of
-            // them is undone without the others.
+        $kept = self::changesOf((int) $call['id_call'], (int) $call['id_shop']);
+        foreach ($kept as $change) {
+            // Each change says for itself what stands in the way: the call
+            // is undone whole, and the page shows the reason on its line.
             $line = ['id_change' => (int) $change['id_change']] + self::described($change);
             $line['undone'] = $change['undone_at'] !== null;
+            if (!self::countsApart($change, $kept)) {
+                $line['with_rows'] = true;
+            }
             if (self::isTrace($change)) {
                 // Neither undone nor to undo: it is not a line of the count.
                 $line['can_undo'] = false;

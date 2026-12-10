@@ -35,7 +35,7 @@ class SomcpToolListHistory
                 . 'tool, date, employee, how it ended (done, error, input), how many changes and how '
                 . 'many were undone. With id_call, its changes: an object (kind, identifier, name) or a row written '
                 . 'beside the objects (row_of, key), added, updated or deleted, each field from its value to the new '
-                . 'one, each with its id_change and its own can_undo, and the reasons when not. An employee sees their own calls, a super '
+                . 'one, and whether somcp_undo_call takes the call, with the reasons when not. An employee sees their own calls, a super '
                 . 'administrator all. Kept ' . SomcpHistory::KEEP_DAYS . ' days. Reads only.',
             [
                 'type' => 'object',

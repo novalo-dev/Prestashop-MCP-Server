@@ -633,7 +633,7 @@ changes** is off.
   the state before and the state after, as JSON. A call keeps `MAX_KEPT`
   changes: past that one more line, `SomcpRows::BEYOND`, says that there were
   more: an undo leaves that line as it leaves a trace (`isTrace()`) and
-  takes back what was kept, whole or one change at a time, and the line says
+  takes back what was kept, and the line says
   what is not put back (`NOT_KEPT`). A call is undone at once whatever the
   number of its changes. A
   statement kept without its rows (`STATEMENT`) has no row to read:
@@ -661,9 +661,10 @@ changes** is off.
   deleted is put back from the rows the call removed (`ownRows()`), not saved
   again: PrestaShop would work out a place in a tree or a stock of its own
   over them. A value PrestaShop worked out again while the rest was undone is
-  put back a second time (`settle()`), and a change of the same call that can
-  no longer stay once the others are undone is taken back with them
-  (`takeAlong()`). The record of something that happened (`TRACES`: an e-mail
+  put back a second time (`settle()`). A call is undone with every change it
+  made, on the page as by the tool: one button, no change taken back alone.
+  The number a call shows leaves out a deleted object put back from its rows
+  (`counted()`), so a deletion and its undo count the same. The record of something that happened (`TRACES`: an e-mail
   sent, a line of the log) is never in the way and never taken back: the
   answer lists it under `stays`. Each change keeps the call that
   undid it (`undone_by`), and the undo keeps the call it undid (`undoes`): an

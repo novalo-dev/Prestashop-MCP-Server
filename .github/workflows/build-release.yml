@@ -330,7 +330,7 @@ jobs:
           PAGE=1
           : > "$RUNNER_TEMP/pages.jsonl"
           while :; do
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100&page=$PAGE" > "$RUNNER_TEMP/page.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=10&page=$PAGE" > "$RUNNER_TEMP/page.json"
             [ "$(jq '.jobs | length' "$RUNNER_TEMP/page.json")" -eq 0 ] && break
             jq -c '.jobs[]' "$RUNNER_TEMP/page.json" >> "$RUNNER_TEMP/pages.jsonl"
             PAGE=$((PAGE + 1))

@@ -630,7 +630,15 @@ changes** is off.
   office's kernel on a folder the superuser or an access list lets it write.
   `dev/shop-tests/history-files.php` plays each of these on a shop.
 - **What is kept.** `somcp_change`: the class, `row:<table>` or `file:<path>`,
-  the state before and the state after, as JSON. Never a field or a setting named like a
+  the state before and the state after, as JSON. A call keeps `MAX_KEPT`
+  changes: past that one more line, `SomcpRows::BEYOND`, says that there were
+  more: an undo leaves that line as it leaves a trace (`isTrace()`) and
+  takes back what was kept, whole or one change at a time, and the line says
+  what is not put back (`NOT_KEPT`). A call is undone at once whatever the
+  number of its changes. A
+  statement kept without its rows (`STATEMENT`) has no row to read:
+  `SomcpRows::current()` answers nothing for it. **Empty the log** empties
+  the history of the shops of the context with the log (`clear()`). Never a field or a setting named like a
   password, a key or a token (`SomcpHistory::isSecret()`,
   `SomcpRows::kept()`), never the arguments of a call. Thirty days
   (`KEEP_DAYS`), purged once a day; a customer deleted takes their lines with

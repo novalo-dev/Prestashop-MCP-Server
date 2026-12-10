@@ -153,11 +153,6 @@ class SomcpToolUndoCall
         if ($changes === []) {
             return SomcpTool::refused('undone', ['id_call: nothing of this call is left to undo']);
         }
-        if (count($changes) > SomcpHistory::MAX_CHANGES) {
-            return SomcpTool::refused('undone', [
-                'id_call: this call changed more than ' . SomcpHistory::MAX_CHANGES . ' objects and is not undone at once',
-            ]);
-        }
 
         $obstacles = [];
         foreach ($changes as $change) {

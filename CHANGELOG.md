@@ -42,6 +42,12 @@ are:
 
 ### Changed
 
+- **Empty the log also empties the history of changes.** The button of Security log asks for a confirmation first, since nothing an assistant changed before can be undone afterwards. It used to empty the events only and leave the history in place.
+- **A call that changes more than the history keeps says so.** The history keeps 1,000 changes for one call. Past that, a last line of the call says that there were more and that they were not kept: Undo everything takes back the 1,000 kept, and the rest is put back by hand or from the backup of the shop.
+- **A call is undone at once whatever the number of its changes.** A call of more than 500 changes was refused as a whole by your assistant, and had to be taken back line by line.
+- **Why a change cannot be undone is said in your language.** In the window of a call, the reason was shown in English whatever the language of the back office.
+- **Mistral is named Mistral everywhere.** The settings page, the description of the module and the name of a connection said Le Chat.
+- **The documentation is the guide.** The links of the README and of the other documents lead to the guide of the module, the one a release carries as a PDF, and no longer to the wiki.
 - **A refused sign-in takes the same time whatever was typed.** On the page where you connect an assistant, a wrong password, an e-mail the shop does not know and an account switched off were already answered with the same page; they are now answered after the same work too. Nothing changes for a sign-in that succeeds.
 - **The Returns form of a return request can be downloaded.** Reading a return with somcp_get_merchandise_return now gives its Returns form, the PDF the customer prints and puts in the parcel, as the Print out button of Customer Service > Merchandise Returns does when you open a return. As on that page, the form is there while the return is Waiting for package, and the assistant hands it to you to download or to send to the customer.
 - **The footer link blocks take the languages to write as every other change does.** A name or a link given for some languages only no longer needs a different way of writing it: `languages` names them, as on a product or a page, and a plain name on a shop with several languages is refused instead of being written in the default language only. A block read and given back as it is still changes nothing.
@@ -56,6 +62,9 @@ are:
 
 ### Fixed
 
+- **Compact mode is described with its seven tools.** The settings page and the documents still said six.
+- **The first call of the day no longer lists a setting of the module among its changes.** The daily clean-up of the log wrote its own date while the call was watched, and that line showed in the window of the call with an Undo button.
+- **A change of a call is undone alone when another line of the same call is a statement kept without its rows.** Undoing one change of such a call answered with an error on PrestaShop 8 and took nothing back.
 - **A connection keeps every permission you granted, however many modules declare their own.** The list of permissions of a connection was cut at 500 characters where the shop keeps it: with one other module declaring a few permissions of its own, the last ones were lost and their tools refused, without a word. A new installation now keeps the list whole, and a list longer than the shop can keep is refused when the assistant connects, with the reason, instead of being cut.
 - **Removing a line from an order names the line it could not find.** When PrestaShop refused the removal because the line was not part of the order, the message left the line's number out.
 - **On a phone and on a tablet, the head of the module's pages is whole and scrolls away with the page.** PrestaShop keeps the head of a page fixed, on one line, and folds its buttons behind a Menu: the name of the module was cut, the **Support us** button was hidden behind that Menu or cut too, and the head stayed over the page while the description under it scrolled away. Under 1024 pixels the name now takes the lines it needs, the button is shown as it is, and the whole head leaves the screen as you scroll. Nothing changes on a wider screen.

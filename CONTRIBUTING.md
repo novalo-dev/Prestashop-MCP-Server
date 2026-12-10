@@ -52,7 +52,7 @@ once, in a few seconds, with your GitHub account.
   dependency on somcp's classes, so those modules still pass the Addons
   validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools and prompts to PrestaShop's own MCP server**
-  (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the six tools of
+  (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the seven tools of
   compact mode, whose search and runners reach every other tool, and the
   prompts of `prompts/`, written by `dev/ps-mcp-server.php`, as the back office
   account chosen in the settings.
@@ -114,9 +114,10 @@ Found a vulnerability? Please do not open an issue: see [SECURITY.md](SECURITY.m
 
 ## Documentation
 
-- [Wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki): the module
-  documentation for merchants - requirements, installation, configuration,
-  connecting an assistant and the built-in assistant.
+- [docs/guide/en.md](docs/guide/en.md): the guide of the module for
+  merchants - requirements, installation, configuration, connecting an
+  assistant and the built-in assistant. The PDF a release carries is built
+  from it (`dev/guide/build.py`).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how a request travels through
   the module, OAuth, MCP, multistore, data.
 - [docs/EXTENDING.md](docs/EXTENDING.md): publish tools and prompts from your
@@ -128,7 +129,7 @@ Found a vulnerability? Please do not open an issue: see [SECURITY.md](SECURITY.m
   under Unreleased for the next one.
 - [llms.txt](llms.txt): what the module is and where its documentation lives,
   for the AI assistants and answer engines that read the repository. It gives
-  the number of tools and prompts and links every wiki page: a change to any
+  the number of tools and prompts and links every chapter of the guide: a change to any
   of those updates it in the same commit.
 
 ## Where to help
@@ -231,11 +232,11 @@ php dev/shop-tests/native-modules.php /path/to/prestashop
 # Every table shop-scoped, no merchant setting stored globally
 php .github/scripts/check-multishop.php .
 
-# src/PsMcpServer/CompactTools.php and Prompts.php, the six tools of compact
+# src/PsMcpServer/CompactTools.php and Prompts.php, the seven tools of compact
 # mode and the prompts of prompts/ as PrestaShop's own MCP server reads them,
 # as they describe themselves: needs a shop running the module of this
 # checkout. The Integration job runs it on each version it tests; without
-# --check, it writes the files. A change to those six tools, to compact mode or
+# --check, it writes the files. A change to those seven tools, to compact mode or
 # to the title, description or arguments of a prompt changes them. It refuses
 # a tool or a prompt that would put more than 80 characters on that server's
 # page: give it a line in SomcpPsMcpServer::PAGE_LINES

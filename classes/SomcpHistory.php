@@ -44,8 +44,13 @@ class SomcpHistory
     /** @var int How long a call and the values it replaced are kept. */
     public const KEEP_DAYS = 30;
 
-    /** @var int Above this many changes a call is listed but not undone as a whole. */
-    public const MAX_CHANGES = 500;
+    /**
+     * @var int The changes kept for one call. What a call writes past them is
+     *          not kept, and the call says so on a line of its own
+     *          (SomcpRows::BEYOND): an undo takes back what was kept, whole
+     *          or one change at a time, and leaves that line.
+     */
+    public const MAX_KEPT = 1000;
 
     /** @var string[] The hooks the watching rests on. */
     public const HOOKS = [
@@ -140,6 +145,10 @@ class SomcpHistory
 
             return;
         }
+        // The log's daily purge leaves a setting of its own when it runs:
+        // done before the watching starts, it is not taken for a change of
+        // the first call of the day.
+        SomcpLogger::purgeIfDue();
 
         self::$open = [
             'depth' => 0,
@@ -231,6 +240,17 @@ class SomcpHistory
                 }
             }
             $open['changes'] = SomcpRows::withoutObjects($open['changes']);
+            if (!empty($open['beyond'])) {
+                // One line that stands for all that was not kept: an undo
+                // leaves it, and it says what is not put back.
+                $open['changes'][SomcpRows::BEYOND] = [
+                    'class' => SomcpRows::BEYOND,
+                    'id' => 0,
+                    'action' => self::UPDATED,
+                    'before' => null,
+                    'after' => null,
+                ];
+            }
         } catch (Throwable $e) {
         }
         // Local files go back to PHP whatever happened above.
@@ -334,6 +354,21 @@ class SomcpHistory
     }
 
     /**
+     * Whether the open call already holds all the changes kept for one call.
+     * Asked when one more is about to be kept: a yes is remembered, so the
+     * call is not taken for one whose every change is there to put back.
+     */
+    private static function full(): bool
+    {
+        if (count(self::$open['changes']) < self::MAX_KEPT) {
+            return false;
+        }
+        self::$open['beyond'] = true;
+
+        return true;
+    }
+
+    /**
      * A statement that wrote and whose rows could not be read: kept as seen,
      * so that the call does not pass for one that can be undone whole.
      */
@@ -343,7 +378,7 @@ class SomcpHistory
             return;
         }
         $key = SomcpRows::STATEMENT . md5($shape);
-        if (!isset(self::$open['changes'][$key]) && count(self::$open['changes']) < self::MAX_CHANGES * 2) {
+        if (!isset(self::$open['changes'][$key]) && !self::full()) {
             self::$open['changes'][$key] = [
                 'class' => SomcpRows::STATEMENT . Tools::substr($shape, 0, 170),
                 'id' => 0,
@@ -385,7 +420,7 @@ class SomcpHistory
 
             return;
         }
-        if (count(self::$open['changes']) >= self::MAX_CHANGES * 2) {
+        if (self::full()) {
             return;
         }
         self::$open['changes'][$key] = [
@@ -408,7 +443,7 @@ class SomcpHistory
         self::noteClass($object);
         $class = get_class($object);
         $key = $class . '#' . (int) $object->id;
-        if (!isset(self::$open['changes'][$key]) && count(self::$open['changes']) < self::MAX_CHANGES * 2) {
+        if (!isset(self::$open['changes'][$key]) && !self::full()) {
             self::$open['changes'][$key] = ['class' => $class, 'id' => (int) $object->id, 'action' => self::ADDED, 'before' => null];
         }
     }
@@ -426,7 +461,7 @@ class SomcpHistory
         $key = $class . '#' . (int) $object->id;
         // Only the first time: the values before the call, not between two
         // writes of the same call. An object the call added stays an addition.
-        if (isset(self::$open['changes'][$key]) || count(self::$open['changes']) >= self::MAX_CHANGES * 2) {
+        if (isset(self::$open['changes'][$key]) || self::full()) {
             return;
         }
         self::$open['changes'][$key] = [
@@ -892,7 +927,12 @@ class SomcpHistory
             if (self::isTrace($change)) {
                 // Neither undone nor to undo: it is not a line of the count.
                 $line['can_undo'] = false;
-                $line['stays'] = self::STAYS;
+                if ((string) $change['class'] === SomcpRows::BEYOND) {
+                    // Not something that happened: something not kept.
+                    $line['not_kept'] = SomcpRows::NOT_KEPT;
+                } else {
+                    $line['stays'] = self::STAYS;
+                }
             } elseif ($line['undone']) {
                 $line['undone_by'] = (int) $change['undone_by'];
             } else {
@@ -906,7 +946,7 @@ class SomcpHistory
             $changes[] = $line;
         }
         $left = array_filter($changes, static function (array $line): bool {
-            return !$line['undone'] && !isset($line['stays']);
+            return !$line['undone'] && !isset($line['stays']) && !isset($line['not_kept']);
         });
 
         return [
@@ -1338,6 +1378,12 @@ class SomcpHistory
 
         if (SomcpFiles::is($class)) {
             return false;
+        }
+
+        // The line that stands for what a call did not keep is left by an
+        // undo as a trace is: there is nothing behind it to put back.
+        if ($class === SomcpRows::BEYOND) {
+            return true;
         }
 
         return SomcpRows::is($class) ? SomcpRows::isTrace($class) : in_array($class, self::TRACES, true);

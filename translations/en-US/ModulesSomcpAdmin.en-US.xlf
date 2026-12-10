@@ -7,10 +7,10 @@
       <source>O'So MCP Server</source>
       <target>O'So MCP Server</target>
     </trans-unit>
-    <!-- Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do. -->
-    <trans-unit id="9d1fc41b76e6431ef0d8a17f69aac1eb" resname="Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.">
-      <source>Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.</source>
-      <target>Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.</target>
+    <!-- Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do. -->
+    <trans-unit id="9953b238a469ffd553d1ba346cf53cfb" resname="Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.">
+      <source>Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.</source>
+      <target>Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.</target>
     </trans-unit>
     <!-- Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue? -->
     <trans-unit id="b17b5c231379ed57cdf75f825772084b" resname="Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue?">
@@ -37,10 +37,15 @@
       <source>The assistant has been disconnected.</source>
       <target>The assistant has been disconnected.</target>
     </trans-unit>
-    <!-- The log has been emptied. -->
-    <trans-unit id="deb10b3f10ecb1b89b34d6d44a8c04ba" resname="The log has been emptied.">
-      <source>The log has been emptied.</source>
-      <target>The log has been emptied.</target>
+    <!-- The log and the history of changes have been emptied. -->
+    <trans-unit id="15fcc532c81eda8db2815af8d5cd609a" resname="The log and the history of changes have been emptied.">
+      <source>The log and the history of changes have been emptied.</source>
+      <target>The log and the history of changes have been emptied.</target>
+    </trans-unit>
+    <!-- The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue? -->
+    <trans-unit id="372f7bf1691ea40087d4b2e1363c5be4" resname="The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?">
+      <source>The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?</source>
+      <target>The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?</target>
     </trans-unit>
     <!-- Connections ended, as their application or their employee is no longer allowed: %count%. -->
     <trans-unit id="6421cb4bff43c5bf927c482b6a1f13c4" resname="Connections ended, as their application or their employee is no longer allowed: %count%.">
@@ -517,10 +522,10 @@
       <source>Address to give to your assistant</source>
       <target>Address to give to your assistant</target>
     </trans-unit>
-    <!-- Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection. -->
-    <trans-unit id="f7b9237081dd6d7f16e41026d5f351cd" resname="Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.">
-      <source>Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</source>
-      <target>Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</target>
+    <!-- Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection. -->
+    <trans-unit id="a59eb1640feca2cd74b6b4d6bf0dfe1d" resname="Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.">
+      <source>Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</source>
+      <target>Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.</target>
     </trans-unit>
     <!-- Authorization server: -->
     <trans-unit id="d4edc75f9b6c7005cace0159f0c5f12a" resname="Authorization server:">
@@ -986,6 +991,126 @@
     <trans-unit id="07668888a6de27deb77b8f2a1c1cf01c" resname="Undo everything">
       <source>Undo everything</source>
       <target>Undo everything</target>
+    </trans-unit>
+    <!-- already undone -->
+    <trans-unit id="12b3dedb8898de5ac8b8e69ddf5916d4" resname="already undone">
+      <source>already undone</source>
+      <target>already undone</target>
+    </trans-unit>
+    <!-- this kind of object is no longer known to the shop -->
+    <trans-unit id="a6e3ff343135e77ef72b3894b62bb80e" resname="this kind of object is no longer known to the shop">
+      <source>this kind of object is no longer known to the shop</source>
+      <target>this kind of object is no longer known to the shop</target>
+    </trans-unit>
+    <!-- an object with this identifier exists again -->
+    <trans-unit id="606314c2ee52bc78625a5be6ed0fc889" resname="an object with this identifier exists again">
+      <source>an object with this identifier exists again</source>
+      <target>an object with this identifier exists again</target>
+    </trans-unit>
+    <!-- its values were not kept -->
+    <trans-unit id="eb3df34fc210b48b94378688e7ac37bf" resname="its values were not kept">
+      <source>its values were not kept</source>
+      <target>its values were not kept</target>
+    </trans-unit>
+    <!-- the rows it was made of were not kept -->
+    <trans-unit id="c25f18e454ce5b5349879f181cb88e12" resname="the rows it was made of were not kept">
+      <source>the rows it was made of were not kept</source>
+      <target>the rows it was made of were not kept</target>
+    </trans-unit>
+    <!-- it no longer exists -->
+    <trans-unit id="4a96f380cfb029ad28aa047f53408de1" resname="it no longer exists">
+      <source>it no longer exists</source>
+      <target>it no longer exists</target>
+    </trans-unit>
+    <!-- changed since -->
+    <trans-unit id="59e5ca8f9979b3631eb63938df85fa45" resname="changed since">
+      <source>changed since</source>
+      <target>changed since</target>
+    </trans-unit>
+    <!-- its table has no key to find it again by -->
+    <trans-unit id="0ad96168f70db2ddd09eb1a0f5914fb8" resname="its table has no key to find it again by">
+      <source>its table has no key to find it again by</source>
+      <target>its table has no key to find it again by</target>
+    </trans-unit>
+    <!-- a row with this key exists again -->
+    <trans-unit id="aa960e03327d2d6934358c7f33c22fc2" resname="a row with this key exists again">
+      <source>a row with this key exists again</source>
+      <target>a row with this key exists again</target>
+    </trans-unit>
+    <!-- it held a value the history never keeps -->
+    <trans-unit id="5f97f78baa876fb147284b382cb297c5" resname="it held a value the history never keeps">
+      <source>it held a value the history never keeps</source>
+      <target>it held a value the history never keeps</target>
+    </trans-unit>
+    <!-- its copy is no longer kept -->
+    <trans-unit id="758173f1751b8c0670621ad2ca3b5311" resname="its copy is no longer kept">
+      <source>its copy is no longer kept</source>
+      <target>its copy is no longer kept</target>
+    </trans-unit>
+    <!-- no copy of it -->
+    <trans-unit id="f6f368bac05d2de11e9e5f31de2e5cc1" resname="no copy of it">
+      <source>no copy of it</source>
+      <target>no copy of it</target>
+    </trans-unit>
+    <!-- its copy could not be stored -->
+    <trans-unit id="262116ae20eeedf2e8cc0f171bf0f458" resname="its copy could not be stored">
+      <source>its copy could not be stored</source>
+      <target>its copy could not be stored</target>
+    </trans-unit>
+    <!-- it holds the keys of the shop -->
+    <trans-unit id="cc48fa700d8b2514af1cf188d1ec88ee" resname="it holds the keys of the shop">
+      <source>it holds the keys of the shop</source>
+      <target>it holds the keys of the shop</target>
+    </trans-unit>
+    <!-- it could not be read -->
+    <trans-unit id="9f772ea491d2a069e44108c19f506924" resname="it could not be read">
+      <source>it could not be read</source>
+      <target>it could not be read</target>
+    </trans-unit>
+    <!-- it could not be copied -->
+    <trans-unit id="d787ad453f0d1adc091a3ad3db96a060" resname="it could not be copied">
+      <source>it could not be copied</source>
+      <target>it could not be copied</target>
+    </trans-unit>
+    <!-- a statement the history saw without its rows, and cannot put back -->
+    <trans-unit id="3ddd8cd0eaa3d11e2fb4faac7f3ae9b3" resname="a statement the history saw without its rows, and cannot put back">
+      <source>a statement the history saw without its rows, and cannot put back</source>
+      <target>a statement the history saw without its rows, and cannot put back</target>
+    </trans-unit>
+    <!-- not kept -->
+    <trans-unit id="9b5e2eb72e88e9069e702fc10ad3e808" resname="not kept">
+      <source>not kept</source>
+      <target>not kept</target>
+    </trans-unit>
+    <!-- the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup -->
+    <trans-unit id="86a4f0517c391126eac0f24cc0b4832a" resname="the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup">
+      <source>the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup</source>
+      <target>the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup</target>
+    </trans-unit>
+    <!-- larger than %size% MB -->
+    <trans-unit id="dadbcdfe61b49e1bcea8e68d20711f65" resname="larger than %size% MB">
+      <source>larger than %size% MB</source>
+      <target>larger than %size% MB</target>
+    </trans-unit>
+    <!-- the call touched more than %count% files -->
+    <trans-unit id="8f2d039bb6ed6f623b7c766556092a16" resname="the call touched more than %count% files">
+      <source>the call touched more than %count% files</source>
+      <target>the call touched more than %count% files</target>
+    </trans-unit>
+    <!-- the call touched more than %size% MB of files -->
+    <trans-unit id="f2f6aa0ca02973b476e0b65672bb8ec9" resname="the call touched more than %size% MB of files">
+      <source>the call touched more than %size% MB of files</source>
+      <target>the call touched more than %size% MB of files</target>
+    </trans-unit>
+    <!-- row of -->
+    <trans-unit id="de339f6152b3b4f801af8b17e00cbc27" resname="row of">
+      <source>row of</source>
+      <target>row of</target>
+    </trans-unit>
+    <!-- file -->
+    <trans-unit id="8c7dd922ad47494fc02c388e12c00eac" resname="file">
+      <source>file</source>
+      <target>file</target>
     </trans-unit>
     <!-- Cannot be undone: -->
     <trans-unit id="511e94c3cd05ea411fa07f3598bff7bc" resname="Cannot be undone:">
@@ -2527,10 +2652,10 @@
       <source>Compact list of tools</source>
       <target>Compact list of tools</target>
     </trans-unit>
-    <!-- Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected. -->
-    <trans-unit id="a050e5818615e6737453b15756eb9914" resname="Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.">
-      <source>Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</source>
-      <target>Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</target>
+    <!-- Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected. -->
+    <trans-unit id="6ef36e6a561c47271ab70175fbd030a5" resname="Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.">
+      <source>Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</source>
+      <target>Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.</target>
     </trans-unit>
     <!-- Compact mode on -->
     <trans-unit id="44a7fa8ca50864d82d0bd2acf1a27883" resname="Compact mode on">

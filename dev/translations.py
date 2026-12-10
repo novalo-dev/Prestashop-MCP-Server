@@ -13,10 +13,10 @@ T = {
  "O'So MCP Server",
  "O'So MCP Server",
  "O'So MCP Server"),
-"Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.": (
- "Permet aux assistants IA comme Claude, ChatGPT ou Le Chat de se connecter à cette boutique, chaque employé validant ce qu'ils ont le droit de faire.",
- "Permite que asistentes de IA como Claude, ChatGPT o Le Chat se conecten a esta tienda, y cada empleado aprueba lo que pueden hacer.",
- "Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Le Chat, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen."),
+"Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.": (
+ "Permet aux assistants IA comme Claude, ChatGPT ou Mistral de se connecter à cette boutique, chaque employé validant ce qu'ils ont le droit de faire.",
+ "Permite que asistentes de IA como Claude, ChatGPT o Mistral se conecten a esta tienda, y cada empleado aprueba lo que pueden hacer.",
+ "Ermöglicht KI-Assistenten wie Claude, ChatGPT oder Mistral, sich mit diesem Shop zu verbinden, wobei jeder Mitarbeiter freigibt, was sie tun dürfen."),
 "Uninstalling deletes every connected assistant, approval and token. Assistants connected right now lose their access immediately. Continue?": (
  "La désinstallation supprime tous les assistants connectés, les autorisations et les jetons. Les assistants connectés en ce moment perdent leur accès immédiatement. Continuer ?",
  "La desinstalación elimina todos los asistentes conectados, las autorizaciones y los tokens. Los asistentes conectados ahora mismo pierden su acceso de inmediato. ¿Continuar?",
@@ -37,10 +37,14 @@ T = {
  "L'assistant a été déconnecté.",
  "El asistente ha sido desconectado.",
  "Der Assistent wurde getrennt."),
-"The log has been emptied.": (
- "Le journal a été vidé.",
- "El registro se ha vaciado.",
- "Das Protokoll wurde geleert."),
+"The log and the history of changes have been emptied.": (
+ "Le journal et l'historique des modifications ont été vidés.",
+ "El registro y el historial de cambios se han vaciado.",
+ "Das Protokoll und der Änderungsverlauf wurden geleert."),
+"The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?": (
+ "Le journal et l'historique des modifications seront vidés : plus rien de ce qu'un assistant a modifié ne pourra être annulé ensuite. Continuer ?",
+ "El registro y el historial de cambios se vaciarán: después no se podrá deshacer nada de lo que un asistente haya cambiado. ¿Continuar?",
+ "Das Protokoll und der Änderungsverlauf werden geleert: Danach lässt sich nichts mehr rückgängig machen, was ein Assistent geändert hat. Fortfahren?"),
 "Connections ended, as their application or their employee is no longer allowed: %count%.": (
  "Connexions terminées, car leur application ou leur employé n'est plus autorisé : %count%.",
  "Conexiones terminadas, porque su aplicación o su empleado ya no está permitido: %count%.",
@@ -421,10 +425,10 @@ T = {
  "Adresse à donner à votre assistant",
  "Dirección que debe dar a su asistente",
  "Adresse für Ihren Assistenten"),
-"Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.": (
- "Collez cette adresse dans Claude, ChatGPT, Le Chat ou tout autre assistant compatible MCP. Il vous demandera de vous connecter à cette boutique et d'autoriser la connexion.",
- "Pegue esta dirección en Claude, ChatGPT, Le Chat o cualquier otro asistente compatible con MCP. Le pedirá que inicie sesión en esta tienda y que autorice la conexión.",
- "Fügen Sie diese Adresse in Claude, ChatGPT, Le Chat oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben."),
+"Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.": (
+ "Collez cette adresse dans Claude, ChatGPT, Mistral ou tout autre assistant compatible MCP. Il vous demandera de vous connecter à cette boutique et d'autoriser la connexion.",
+ "Pegue esta dirección en Claude, ChatGPT, Mistral o cualquier otro asistente compatible con MCP. Le pedirá que inicie sesión en esta tienda y que autorice la conexión.",
+ "Fügen Sie diese Adresse in Claude, ChatGPT, Mistral oder einen anderen MCP-kompatiblen Assistenten ein. Er wird Sie bitten, sich in diesem Shop anzumelden und die Verbindung freizugeben."),
 "Authorization server:": (
  "Serveur d'autorisation :",
  "Servidor de autorización:",
@@ -782,6 +786,102 @@ T = {
  "Tout annuler",
  "Deshacer todo",
  "Alles rückgängig machen"),
+"already undone": (
+ "déjà annulée",
+ "ya deshecha",
+ "bereits rückgängig gemacht"),
+"this kind of object is no longer known to the shop": (
+ "ce type d'objet n'est plus connu de la boutique",
+ "la tienda ya no conoce este tipo de objeto",
+ "diese Art von Objekt kennt der Shop nicht mehr"),
+"an object with this identifier exists again": (
+ "un objet avec cet identifiant existe de nouveau",
+ "vuelve a existir un objeto con este identificador",
+ "ein Objekt mit dieser Kennung existiert wieder"),
+"its values were not kept": (
+ "ses valeurs n'ont pas été gardées",
+ "sus valores no se guardaron",
+ "seine Werte wurden nicht aufbewahrt"),
+"the rows it was made of were not kept": (
+ "les lignes dont il était fait n'ont pas été gardées",
+ "las filas que lo componían no se guardaron",
+ "die Zeilen, aus denen es bestand, wurden nicht aufbewahrt"),
+"it no longer exists": (
+ "n'existe plus",
+ "ya no existe",
+ "existiert nicht mehr"),
+"changed since": (
+ "modifié depuis",
+ "modificado desde entonces",
+ "seitdem geändert"),
+"its table has no key to find it again by": (
+ "sa table n'a pas de clé pour la retrouver",
+ "su tabla no tiene clave para volver a encontrarla",
+ "ihre Tabelle hat keinen Schlüssel, um sie wiederzufinden"),
+"a row with this key exists again": (
+ "une ligne avec cette clé existe de nouveau",
+ "vuelve a existir una fila con esta clave",
+ "eine Zeile mit diesem Schlüssel existiert wieder"),
+"it held a value the history never keeps": (
+ "elle contenait une valeur que l'historique ne garde jamais",
+ "contenía un valor que el historial nunca guarda",
+ "sie enthielt einen Wert, den der Verlauf nie aufbewahrt"),
+"its copy is no longer kept": (
+ "sa copie n'est plus gardée",
+ "su copia ya no se guarda",
+ "seine Kopie wird nicht mehr aufbewahrt"),
+"no copy of it": (
+ "aucune copie",
+ "ninguna copia",
+ "keine Kopie"),
+"its copy could not be stored": (
+ "sa copie n'a pas pu être enregistrée",
+ "su copia no se pudo guardar",
+ "seine Kopie konnte nicht gespeichert werden"),
+"it holds the keys of the shop": (
+ "il contient les clés de la boutique",
+ "contiene las claves de la tienda",
+ "sie enthält die Schlüssel des Shops"),
+"it could not be read": (
+ "il n'a pas pu être lu",
+ "no se pudo leer",
+ "sie konnte nicht gelesen werden"),
+"it could not be copied": (
+ "il n'a pas pu être copié",
+ "no se pudo copiar",
+ "sie konnte nicht kopiert werden"),
+"a statement the history saw without its rows, and cannot put back": (
+ "une requête que l'historique a vue sans ses lignes, et qu'il ne peut pas remettre",
+ "una consulta que el historial vio sin sus filas y que no puede restablecer",
+ "eine Anweisung, die der Verlauf ohne ihre Zeilen gesehen hat und nicht zurücksetzen kann"),
+"not kept": (
+ "non gardé",
+ "no guardado",
+ "nicht aufbewahrt"),
+"the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup": (
+ "l'appel a modifié plus que ce que l'historique garde pour un appel : ce qu'il a écrit au-delà n'a pas été gardé, et une annulation ne le remet pas. Remettez-le à la main ou depuis une sauvegarde",
+ "la llamada modificó más de lo que el historial guarda para una llamada: lo que escribió más allá no se guardó, y deshacer no lo restablece. Restablézcalo a mano o desde una copia de seguridad",
+ "der Aufruf hat mehr geändert, als der Verlauf für einen Aufruf aufbewahrt: Was er darüber hinaus geschrieben hat, wurde nicht aufbewahrt, und ein Rückgängigmachen stellt es nicht wieder her. Stellen Sie es von Hand oder aus einer Sicherung wieder her"),
+"larger than %size% MB": (
+ "plus de %size% Mo",
+ "más de %size% MB",
+ "größer als %size% MB"),
+"the call touched more than %count% files": (
+ "l'appel a touché plus de %count% fichiers",
+ "la llamada tocó más de %count% archivos",
+ "der Aufruf hat mehr als %count% Dateien berührt"),
+"the call touched more than %size% MB of files": (
+ "l'appel a touché plus de %size% Mo de fichiers",
+ "la llamada tocó más de %size% MB de archivos",
+ "der Aufruf hat mehr als %size% MB an Dateien berührt"),
+"row of": (
+ "ligne de",
+ "fila de",
+ "Zeile von"),
+"file": (
+ "fichier",
+ "archivo",
+ "Datei"),
 "Cannot be undone:": (
  "Ne peut pas être annulée :",
  "No se puede deshacer:",
@@ -2014,10 +2114,10 @@ T = {
  "Liste compacte des outils",
  "Lista compacta de herramientas",
  "Kompakte Werkzeugliste"),
-"Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.": (
- "Les assistants connectés reçoivent six outils au lieu de la liste complète : ils cherchent l'outil dont ils ont besoin, puis le lancent. Plus léger pour les assistants que trop d'outils gênent ; ils font un ou deux appels de plus avant d'agir. Les mêmes droits et les mêmes interrupteurs s'appliquent. Après un changement, les assistants qui utilisent la dernière version du protocole le suivent après le délai ci-dessus ; les autres, dont ChatGPT aujourd'hui, une fois leurs outils rafraîchis dans leurs réglages. L'assistant intégré n'est pas concerné.",
- "Los asistentes conectados reciben seis herramientas en lugar de la lista completa: buscan la herramienta que necesitan y luego la ejecutan. Más ligero para los asistentes a los que molestan muchas herramientas; hacen una o dos llamadas más antes de actuar. Se aplican los mismos permisos e interruptores. Tras un cambio, los asistentes que usan la última versión del protocolo lo siguen tras el plazo indicado arriba; los demás, entre ellos ChatGPT hoy, cuando actualice sus herramientas en sus ajustes. El asistente integrado no se ve afectado.",
- "Verbundene Assistenten erhalten sechs Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen."),
+"Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.": (
+ "Les assistants connectés reçoivent sept outils au lieu de la liste complète : ils cherchent l'outil dont ils ont besoin, puis le lancent. Plus léger pour les assistants que trop d'outils gênent ; ils font un ou deux appels de plus avant d'agir. Les mêmes droits et les mêmes interrupteurs s'appliquent. Après un changement, les assistants qui utilisent la dernière version du protocole le suivent après le délai ci-dessus ; les autres, dont ChatGPT aujourd'hui, une fois leurs outils rafraîchis dans leurs réglages. L'assistant intégré n'est pas concerné.",
+ "Los asistentes conectados reciben siete herramientas en lugar de la lista completa: buscan la herramienta que necesitan y luego la ejecutan. Más ligero para los asistentes a los que molestan muchas herramientas; hacen una o dos llamadas más antes de actuar. Se aplican los mismos permisos e interruptores. Tras un cambio, los asistentes que usan la última versión del protocolo lo siguen tras el plazo indicado arriba; los demás, entre ellos ChatGPT hoy, cuando actualice sus herramientas en sus ajustes. El asistente integrado no se ve afectado.",
+ "Verbundene Assistenten erhalten sieben Werkzeuge statt der ganzen Liste: Sie suchen das Werkzeug, das sie brauchen, und führen es dann aus. Leichter für Assistenten, die mit vielen Werkzeugen nicht zurechtkommen; sie brauchen vor dem Handeln ein oder zwei Aufrufe mehr. Es gelten dieselben Berechtigungen und Schalter. Nach einer Änderung übernehmen Assistenten mit der neuesten Version des Protokolls sie nach der oben eingestellten Frist; die anderen, derzeit auch ChatGPT, sobald Sie ihre Werkzeuge in ihren Einstellungen aktualisieren. Der integrierte Assistent ist nicht betroffen."),
 "Compact mode on": (
  "Mode compact activé",
  "Modo compacto activado",

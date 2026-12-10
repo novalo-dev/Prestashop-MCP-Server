@@ -57,11 +57,11 @@ class SomcpFiles
     private const MAX_CALL = 16777216;
 
     /** The largest file copied to the folder, and what one call copies there, in bytes. */
-    private const MAX_COPY = 67108864;
-    private const MAX_COPIES = 268435456;
+    public const MAX_COPY = 67108864;
+    public const MAX_COPIES = 268435456;
 
     /** The files one call keeps at most. */
-    private const MAX_FILES = 5000;
+    public const MAX_FILES = 5000;
 
     /**
      * @var string[] Folders PrestaShop fills and empties by itself: never a

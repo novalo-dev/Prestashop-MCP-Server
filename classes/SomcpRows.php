@@ -43,6 +43,16 @@ class SomcpRows
     /** The same for a statement that was seen and could not be read row by row. */
     public const STATEMENT = 'statement:';
 
+    /**
+     * What a call wrote past the changes the history keeps for one call:
+     * seen, not kept. Read as a statement is, so it stands in the way of
+     * undoing the call as a whole.
+     */
+    public const BEYOND = 'statement:beyond';
+
+    /** @var string What the line of BEYOND says, to the assistant and, translated, on the page. */
+    public const NOT_KEPT = 'the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup';
+
     /** Rows read for one statement, at most: beyond, the statement is kept whole. */
     private const MAX_ROWS = 200;
 
@@ -666,6 +676,10 @@ class SomcpRows
     public static function obstacle(array $change): string
     {
         $class = (string) $change['class'];
+        if ($class === self::BEYOND) {
+            // Nothing to undo and nothing in the way: an undo leaves it.
+            return '';
+        }
         if (strpos($class, self::STATEMENT) === 0) {
             return 'a statement the history saw without its rows, and cannot put back: ' . substr($class, strlen(self::STATEMENT));
         }
@@ -727,6 +741,12 @@ class SomcpRows
      */
     public static function current(array $change): ?array
     {
+        // A statement kept without its rows has no row to read: taken for a
+        // table, its text raised an error that failed the undo of any other
+        // change of the same call.
+        if (strpos((string) $change['class'], self::ROW) !== 0) {
+            return null;
+        }
         $table = _DB_PREFIX_ . substr((string) $change['class'], strlen(self::ROW));
         $db = Db::getInstance();
         $state = (array) ($change['after'] ?? $change['before']);
@@ -783,6 +803,9 @@ class SomcpRows
     public static function described(array $change): array
     {
         $class = (string) $change['class'];
+        if ($class === self::BEYOND) {
+            return ['statement' => 'more changes than the history keeps for one call', 'action' => 'not kept', 'not_kept' => self::NOT_KEPT];
+        }
         if (strpos($class, self::STATEMENT) === 0) {
             return ['statement' => substr($class, strlen(self::STATEMENT)), 'action' => 'not read row by row'];
         }

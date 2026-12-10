@@ -7688,8 +7688,9 @@ values of that call to undo, left out for every change not undone yet.
 
 **Returns** - `undone`, `id_call`, `tool`, the `changes` put back, `count`,
 `along` (the `id_change` values taken back with them), `stays` (what the call
-left on record and no undo takes back) and `left`, how many
-changes of the call are still in place.
+left on record and no undo takes back, and the line `not_kept` of a call that
+changed more than the 1,000 changes the history keeps for one call) and
+`left`, how many changes of the call are still in place.
 
 **Notes** - whole or not at all, for what is asked: every change asked for is
 checked first (`SomcpHistory::obstacle()`), and the call is refused with every

@@ -12,7 +12,7 @@
 # Needs the Python packages markdown, playwright and pypdf, and Playwright's
 # Chromium.
 # The Markdown stays readable on GitHub: GitHub's own callouts (> [!NOTE]) and
-# heading ids ({#id}) are what this turns into boxes and clickable links.
+# heading ids (an empty <a id>) are what this turns into boxes and clickable links.
 import base64, html, io, os, re, sys
 
 import markdown
@@ -39,6 +39,9 @@ if front:
         meta[key.strip()] = value.strip()
     text = text[front.end():]
 
+# A heading carries its id as an empty anchor, which GitHub hides when it
+# shows the guide; the PDF wants it on the heading itself.
+text = re.sub(r'^(#+ .+?) <a id="([a-z0-9-]+)"></a>$', r'\1 {#\2}', text, flags=re.M)
 body = markdown.markdown(text, extensions=['tables', 'attr_list', 'md_in_html'])
 
 

@@ -5,8 +5,10 @@ server, back office permissions, multistore, file deposits, the contract that
 lets other modules publish tools and prompts, the reading of the tools they
 declare with PHP attributes, the assistant built into the back
 office, the relay to an assistant running on the merchant's own computer,
-compact mode for assistants that cap the number of tools, and its six tools
-and its prompts given to PrestaShop's own MCP server. What is listed here
+compact mode for assistants that cap the number of tools, with one write run
+over a list in a single call, a history of what every call changed with a way
+back, and its seven tools and its prompts given to PrestaShop's own MCP
+server. What is listed here
 is the work that would make the module useful to many more shops.
 
 Each item can be taken on its own. Comment on the matching issue, or open one,
@@ -87,17 +89,6 @@ conventions at the top of that file, and is tied to the back office page where
 a merchant would do the same thing by hand. Reads first; a write tool changes
 one object per call.
 
-## Batch writes
-
-A write tool changes one object per call, and that stays: each change is
-checked, confirmed and reported on its own. In compact mode,
-`somcp_run_write_batch` runs the same write tool over a list in one call -
-thirty orders set to Shipped, or twenty products switched off - with an answer
-item by item, each one saying whether it went through or why it was refused.
-Every item is checked against the employee's rights as if it were called
-alone, and has its own line in the history and its own undo; a list that is
-malformed or too long is refused whole before anything runs.
-
 ## Tests
 
 Every push runs the CI: the PrestaShop coding standard, PHPStan, Semgrep,
@@ -118,7 +109,7 @@ The clients the module works with are listed once, under
 
 - For a client of that list: connect, run the tools, report what works and
   document its exact configuration for the
-  [wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant).
+  [guide](docs/guide/en.md#connect).
 - Any MCP client with OAuth support missing from the list.
 
 A client that behaves differently from the specification is worth an issue

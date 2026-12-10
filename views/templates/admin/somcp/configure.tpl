@@ -119,7 +119,7 @@
 
         <div class="panel">
             <div class="panel-heading"><i class="icon-link"></i> {l s='Address to give to your assistant' d='Modules.Somcp.Admin'}</div>
-            <p>{l s='Paste this address into Claude, ChatGPT, Le Chat or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.' d='Modules.Somcp.Admin'}</p>
+            <p>{l s='Paste this address into Claude, ChatGPT, Mistral or any other MCP-compatible assistant. It will ask you to sign in to this shop and to approve the connection.' d='Modules.Somcp.Admin'}</p>
         {include file='./_endpoints.tpl'}
 
         <p class="nv-note">
@@ -426,7 +426,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Compact list of tools' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connected assistants receive six tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-4">{l s='Compact list of tools' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Connected assistants receive seven tools instead of the whole list: they search the tool they need, then run it. Lighter for assistants that struggle with many tools; they make one or two more calls before acting. The same permissions and switches apply. After a change, assistants on the latest version of the protocol follow it after the delay above; the others, ChatGPT among them today, once you refresh their tools in their settings. The built-in assistant is not affected.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_TOOLS_COMPACT'}
                         <span class="switch prestashop-switch fixed-width-lg">
@@ -1273,7 +1273,8 @@
             </table>
 
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}">
-                <button type="submit" name="submitSomcpClearLog" value="1" class="btn btn-default">
+                <button type="submit" name="submitSomcpClearLog" value="1" class="btn btn-default"
+                        data-somcp-confirm="{l s='The log and the history of changes will be emptied: nothing an assistant changed can be undone afterwards. Continue?' d='Modules.Somcp.Admin'}">
                     {l s='Empty the log' d='Modules.Somcp.Admin'}
                 </button>
             </form>

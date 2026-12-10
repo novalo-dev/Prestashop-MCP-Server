@@ -306,7 +306,7 @@ jobs:
         if: ${{ !cancelled() && matrix.attack && steps.install.outcome == 'success' }}
         run: mysql -h127.0.0.1 -uroot -proot prestashop < used.sql
       # src/PsMcpServer/CompactTools.php and Prompts.php are how the official
-      # MCP server of PrestaShop reads the six tools of compact mode and the
+      # MCP server of PrestaShop reads the seven tools of compact mode and the
       # prompts: written by dev/ps-mcp-server.php from what they describe.
       # Changed without running it again, they would describe to that server
       # what they no longer do. The same files on every release: a pair that

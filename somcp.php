@@ -151,7 +151,7 @@ class Somcp extends Module
 
         $this->displayName = $this->trans('O\'So MCP Server', [], 'Modules.Somcp.Admin');
         $this->description = $this->trans(
-            'Lets AI assistants such as Claude, ChatGPT or Le Chat connect to this shop, with each employee approving what they may do.',
+            'Lets AI assistants such as Claude, ChatGPT or Mistral connect to this shop, with each employee approving what they may do.',
             [],
             'Modules.Somcp.Admin'
         );
@@ -424,7 +424,7 @@ class Somcp extends Module
 
     /**
      * Whether the official MCP server of PrestaShop (ps_mcp_server) reads the
-     * tools and prompts of this module: the six tools of compact mode and the
+     * tools and prompts of this module: the seven tools of compact mode and the
      * prompts of prompts/ in src/PsMcpServer/, which run through
      * SomcpPsMcpServer as the account chosen in the settings. This module
      * never reads its own: SomcpPsMcpTools leaves it out.
@@ -872,7 +872,13 @@ class Somcp extends Module
         }
         if (Tools::isSubmit('submitSomcpClearLog')) {
             SomcpLogger::clear();
-            $this->flash($this->trans('The log has been emptied.', [], 'Modules.Somcp.Admin'));
+            // The calls and what they changed are lines of the same list:
+            // left behind, the log read as emptied while a month of values
+            // stayed in the database.
+            foreach (array_map('intval', Shop::getContextListShopID()) ?: [Somcp::currentShopId()] as $idShop) {
+                SomcpHistory::clear($idShop);
+            }
+            $this->flash($this->trans('The log and the history of changes have been emptied.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
         // Undo and Repeat of the log are links: the address carries the
@@ -1994,7 +2000,7 @@ class Somcp extends Module
                 'repeat_url' => !empty($line['undone']) && (int) ($line['undone_by'] ?? 0) > 0
                     ? $this->paneUrl('log', ['somcp_undo' => (int) $line['undone_by']])
                     : '',
-                'reason' => (string) ($line['cannot_undo_because'] ?? ''),
+                'reason' => $this->reasonText((string) ($line['cannot_undo_because'] ?? $line['not_kept'] ?? '')),
                 // An e-mail that left, a line of the log: no undo takes it back.
                 'stays' => isset($line['stays']),
                 'fields' => $fields,
@@ -2007,7 +2013,6 @@ class Somcp extends Module
             'date_add' => (string) $call['date_add'],
             'facts' => $this->callFacts($call, $detail['changes']),
             'changes' => $changes,
-            'reasons' => $detail['cannot_undo_because'],
             // Undo while the changes are in place, Repeat once they were
             // undone: undoing the undo puts them back. An undo has neither,
             // its buttons are on the call it undid.
@@ -2090,6 +2095,59 @@ class Somcp extends Module
         }
 
         return Tools::substr(is_scalar($value) ? (string) $value : (string) json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 0, 300);
+    }
+
+    /**
+     * A reason an undo is refused, in the language of the employee. The tool
+     * gives it in English, for the assistant; the page swaps each sentence it
+     * knows and leaves the names (a table, a file, a field) as they are. A
+     * sentence it does not know stays as the tool wrote it.
+     */
+    private function reasonText(string $reason): string
+    {
+        if ($reason === '') {
+            return '';
+        }
+        $domain = 'Modules.Somcp.Admin';
+        $megabytes = static function (int $bytes): string {
+            return (string) (int) ($bytes / 1048576);
+        };
+        $known = [
+            'already undone' => $this->trans('already undone', [], 'Modules.Somcp.Admin'),
+            'this kind of object is no longer known to the shop' => $this->trans('this kind of object is no longer known to the shop', [], 'Modules.Somcp.Admin'),
+            'an object with this identifier exists again' => $this->trans('an object with this identifier exists again', [], 'Modules.Somcp.Admin'),
+            'its values were not kept' => $this->trans('its values were not kept', [], 'Modules.Somcp.Admin'),
+            'the rows it was made of were not kept' => $this->trans('the rows it was made of were not kept', [], 'Modules.Somcp.Admin'),
+            'it no longer exists' => $this->trans('it no longer exists', [], 'Modules.Somcp.Admin'),
+            'changed since' => $this->trans('changed since', [], 'Modules.Somcp.Admin'),
+            'its table has no key to find it again by' => $this->trans('its table has no key to find it again by', [], 'Modules.Somcp.Admin'),
+            'a row with this key exists again' => $this->trans('a row with this key exists again', [], 'Modules.Somcp.Admin'),
+            'it held a value the history never keeps' => $this->trans('it held a value the history never keeps', [], 'Modules.Somcp.Admin'),
+            'its copy is no longer kept' => $this->trans('its copy is no longer kept', [], 'Modules.Somcp.Admin'),
+            'no copy of it' => $this->trans('no copy of it', [], 'Modules.Somcp.Admin'),
+            'its copy could not be stored' => $this->trans('its copy could not be stored', [], 'Modules.Somcp.Admin'),
+            'it holds the keys of the shop' => $this->trans('it holds the keys of the shop', [], 'Modules.Somcp.Admin'),
+            'it could not be read' => $this->trans('it could not be read', [], 'Modules.Somcp.Admin'),
+            'it could not be copied' => $this->trans('it could not be copied', [], 'Modules.Somcp.Admin'),
+            'a statement the history saw without its rows, and cannot put back' => $this->trans('a statement the history saw without its rows, and cannot put back', [], 'Modules.Somcp.Admin'),
+            ': not kept - ' => ': ' . $this->trans('not kept', [], $domain) . ' - ',
+            SomcpRows::NOT_KEPT => $this->trans('the call changed more than the history keeps for one call: what it wrote past that was not kept, and an undo does not put it back. Put it back by hand or from a backup', [], $domain),
+            'larger than ' . $megabytes(SomcpFiles::MAX_COPY) . ' MB' => $this->trans('larger than %size% MB', ['%size%' => $megabytes(SomcpFiles::MAX_COPY)], $domain),
+            'the call touched more than ' . SomcpFiles::MAX_FILES . ' files' => $this->trans('the call touched more than %count% files', ['%count%' => (string) SomcpFiles::MAX_FILES], $domain),
+            'the call touched more than ' . $megabytes(SomcpFiles::MAX_COPIES) . ' MB of files' => $this->trans(
+                'the call touched more than %size% MB of files',
+                ['%size%' => $megabytes(SomcpFiles::MAX_COPIES)],
+                $domain
+            ),
+        ];
+        foreach (['row of ' => $this->trans('row of', [], $domain), 'file ' => $this->trans('file', [], $domain)] as $start => $word) {
+            if (strpos($reason, $start) === 0) {
+                $reason = $word . ' ' . substr($reason, strlen($start));
+                break;
+            }
+        }
+
+        return strtr($reason, $known);
     }
 
     /**

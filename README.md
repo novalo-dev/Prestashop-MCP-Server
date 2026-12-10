@@ -17,14 +17,14 @@
 [![Prompts](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnovalo-dev%2FPrestashop-MCP-Server%2Fbadges%2Fprompts.json)](docs/TOOLS.md#prompts)
 ![Multistore](.github/badges/multistore.svg)
 [![License](.github/badges/license.svg)](LICENSE.txt)
-[![Docs](.github/badges/docs.svg)](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki)
+[![Docs](.github/badges/docs.svg)](docs/guide/en.md)
 [![O'So MCP Server for PrestaShop MCP server - quality and maintenance score on Glama](https://glama.ai/mcp/servers/novalo-dev/Prestashop-MCP-Server/badges/score.svg)](https://glama.ai/mcp/servers/novalo-dev/Prestashop-MCP-Server)
 
 **Talk to your PrestaShop shop from Claude, ChatGPT or the assistant built into your back office.**
 
 Free and open source - PrestaShop 8.0 to 9.x - English, French, Spanish, German
 
-[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
+[**Download the latest version**](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest) · [Documentation](docs/guide/en.md) · [Ask a question](https://github.com/novalo-dev/Prestashop-MCP-Server/issues)
 
 </div>
 
@@ -145,13 +145,13 @@ to it and works with [the shop's tools](#tools).
 2. Copy **the address to give to your assistant** - it looks like
    `https://your-shop.example/module/somcp/mcp` - and paste it into Claude,
    ChatGPT or another assistant
-   ([where to paste it](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant)).
+   ([where to paste it](docs/guide/en.md#connect)).
 
 The first time, the assistant opens a page of your shop: you sign in with your
 back office email and password, type the code e-mailed to you, check where the
 answer goes, and approve what it may do. Then turn **Consent page** off again:
 the assistant keeps working. Step by step with screenshots:
-[Installation](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Installation).
+[Installation](docs/guide/en.md#installation).
 
 ### Compatible assistants
 
@@ -159,7 +159,7 @@ Any assistant that connects to a remote MCP server with OAuth can use your
 shop's address. These can:
 
 - **Chat:** [Claude](https://claude.ai) (web, desktop, mobile),
-  [ChatGPT](https://chatgpt.com), [Le Chat](https://chat.mistral.ai) (Mistral),
+  [ChatGPT](https://chatgpt.com), [Mistral](https://chat.mistral.ai),
   [Dust](https://dust.tt)
 - **Command line:** [Claude Code](https://claude.com/product/claude-code),
   [Codex](https://openai.com/codex/) (OpenAI),
@@ -172,7 +172,7 @@ shop's address. These can:
   [Make](https://www.make.com)
 
 Where to paste the address in each of them:
-[Connect an assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Connect-an-assistant).
+[Connect an assistant](docs/guide/en.md#connect).
 
 ### Files
 
@@ -285,10 +285,13 @@ way to get the same result:
 | A deleted customer | Deleting a customer also erases what the history held about them, and a password is never copied | Switch an account off instead of deleting it: that is undone. A deleted customer signs up again |
 | A deleted employee or webservice key | A password or a key is never copied | Create it again with a new password or key |
 | A file over 64 MB, or a call that touches more than 256 MB or 5,000 files | Too large to copy during a call | Listed with its size: restore it from the backup of the shop |
+| What a call changes past its first 1,000 changes | The history keeps 1,000 changes for one call, and says on a last line that there were more | **Undo everything** takes back the 1,000 kept: put the rest back by hand or from the backup of the shop |
+| A change written in bulk the history could not read row by row | The line shows the statement, without the values it replaced | Set the values by hand, or restore from the backup of the shop |
 | A payment taken by the payment provider | It left the shop | Refund it at the provider |
 
 **Security log > Settings > Keep the history of changes** switches the whole
-of it off.
+of it off. **Empty the log** empties the history with the log, after a
+confirmation: nothing made before can be undone afterwards.
 
 ### With PrestaShop's MCP server
 
@@ -381,7 +384,7 @@ not offered over MCP, so no connected assistant sees them.
 | `somcp_get_module_settings` | ● Read the module settings | super administrator |
 | `somcp_update_module_setting` | ✎ Change a module setting | super administrator |
 
-More in the wiki: [Built-in assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki/Built%E2%80%90in-assistant).
+More in the guide: [Built-in assistant](docs/guide/en.md#builtin).
 
 ![The settings pages of O'So MCP Server, one after the other](docs/images/somcp-tour.gif)
 
@@ -863,7 +866,7 @@ message before it is sent.
 
 ## Need help?
 
-- **Documentation:** the [wiki](https://github.com/novalo-dev/Prestashop-MCP-Server/wiki)
+- **Documentation:** the [guide](docs/guide/en.md)
   covers requirements, installation, settings, each assistant and the built-in
   assistant. The same guide comes as a PDF, `readme_en.pdf`, with every
   [release](https://github.com/novalo-dev/Prestashop-MCP-Server/releases/latest).

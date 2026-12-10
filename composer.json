@@ -1,6 +1,6 @@
 {
     "name": "novalo/prestashop-mcp-server",
-    "description": "Free PrestaShop module that turns your shop into an MCP server: connect Claude, ChatGPT, Le Chat or Cursor, with each employee approving what the AI may do.",
+    "description": "Free PrestaShop module that turns your shop into an MCP server: connect Claude, ChatGPT, Mistral or Cursor, with each employee approving what the AI may do.",
     "type": "prestashop-module",
     "keywords": [
         "prestashop",
@@ -24,7 +24,7 @@
     ],
     "support": {
         "issues": "https://github.com/novalo-dev/Prestashop-MCP-Server/issues",
-        "docs": "https://github.com/novalo-dev/Prestashop-MCP-Server/wiki",
+        "docs": "https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md",
         "security": "https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/SECURITY.md"
     },
     "autoload": {

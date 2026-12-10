@@ -3,7 +3,7 @@ title: User guide
 subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop shop.
 ---
 
-## Requirements {#requirements}
+## Requirements <a id="requirements"></a>
 
 | | |
 |---|---|
@@ -14,7 +14,7 @@ subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop sho
 | Location | Root of a domain or subdomain, not a subfolder |
 | Multistore | Supported |
 
-## Installation {#installation}
+## Installation <a id="installation"></a>
 
 ![Uploading the module](images/01-upload.png)
 
@@ -30,7 +30,7 @@ subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop sho
 
 To update later, upload the new zip the same way. Settings are kept.
 
-## Configuration {#configuration}
+## Configuration <a id="configuration"></a>
 
 ![Shop Parameters > MCP server > Configuration](images/02-config.png)
 
@@ -44,7 +44,7 @@ Turning it off cuts every connected assistant at once.
 
 **Shop Parameters > MCP server > Configuration > Address to give to your assistant > Copy** ②.
 
-### Step 3 - Run the diagnostic {#diagnostic}
+### Step 3 - Run the diagnostic <a id="diagnostic"></a>
 
 **Shop Parameters > MCP server > Configuration > Run the diagnostic** ③.
 
@@ -56,7 +56,7 @@ Turning it off cuts every connected assistant at once.
 
 The **Sign-in page** line ① shows a warning while the consent page is off. That is the default. **Go to the setting** ② opens it.
 
-## Who may connect {#access}
+## Who may connect <a id="access"></a>
 
 ![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)
 
@@ -69,7 +69,7 @@ The **Sign-in page** line ① shows a warning while the consent page is off. Tha
 
 Leave the other settings as they are.
 
-## Tools and prompts {#tools}
+## Tools and prompts <a id="tools"></a>
 
 The page shows a card for each module that publishes tools, then for each one that publishes prompts. **Manage tools** (or **Manage prompts**) on a card opens that module's list in a window, with its search and its own **Save** button.
 
@@ -92,7 +92,7 @@ Tools of other modules carry the module's name in front of theirs. Those that as
 
 The tools and prompts of another module are only offered once you have searched for it: click **Find compatible modules** in **Tools and prompts > Settings**. It finds the modules that use the hooks of O'So MCP Server and those that declare their tools for PrestaShop's own MCP server, with PHP attributes. The line beside the button names the modules found and the date of the search. Search again after installing or updating such a module: **Configuration > Run the diagnostic** names any module waiting for a search, with a link to the button. A module that does not run on your version of PrestaShop is left out, and the line beside the button names it.
 
-### Compact mode {#compact}
+### Compact mode <a id="compact"></a>
 
 ![Tools and prompts > Settings > Compact list of tools](images/06-compact.png)
 
@@ -104,7 +104,7 @@ One of the seven changes several things at once: thirty prices to change are one
 
 After a change, refresh the tools of the connection in ChatGPT's settings. The built-in assistant is not affected.
 
-## Files {#files}
+## Files <a id="files"></a>
 
 | Direction | What happens |
 |---|---|
@@ -114,7 +114,7 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 > [!TIP]
 > An assistant that runs code may be blocked from reaching your shop. Allow your shop's domain in its network or allowed domains settings: it then sends files without asking you.
 
-## Security log {#log}
+## Security log <a id="log"></a>
 
 | Setting | Path | What it does |
 |---|---|---|
@@ -122,7 +122,10 @@ After a change, refresh the tools of the connection in ChatGPT's settings. The b
 | Also write in PrestaShop's logs | **Security log > Settings > Also write in PrestaShop's logs** | Each event also in **Advanced Parameters > Logs**, without its detail or an IP address. **No** by default: PrestaShop never empties those logs |
 | Keep the history of changes | **Security log > Settings > Keep the history of changes** | What each tool changes is kept thirty days with the values it replaced, so it can be undone. **Yes** by default. **No**: nothing is kept, nothing can be undone |
 
-### History of changes {#history}
+> [!WARNING]
+> **Empty the log** also empties the history of changes, after a confirmation: nothing an assistant changed before can be undone afterwards.
+
+### History of changes <a id="history"></a>
 
 Every change an assistant makes is a line of the log, with an eye at the end.
 
@@ -163,7 +166,9 @@ What an undo leaves, and what to do then:
 | An e-mail that was sent: the line says **Stays** | Send a correction to the customer |
 | A deleted customer: passwords are never kept | Switch an account off instead of deleting it: that can be undone. A deleted customer signs up again |
 | A deleted employee or webservice key | Create it again, with a new password or key |
-| A file over 64 MB: the line gives its size | Put it back from the backup of your shop |
+| A file over 64 MB, or a call that touches more than 256 MB or 5,000 files: the line gives the size | Put it back from the backup of your shop |
+| What a call changed past its first 1,000 changes: a last line says it was not kept | **Undo everything** takes back the 1,000 kept. Put the rest back by hand or from the backup of your shop |
+| A change written in bulk: the line shows the statement, not the values | Type the values yourself, or put them back from the backup of your shop |
 | A payment made at the payment provider | Refund it there |
 
 > [!NOTE]
@@ -171,7 +176,7 @@ What an undo leaves, and what to do then:
 
 You can also ask your assistant: *"What did you change today?"*, *"Undo the last price change."*
 
-## Employee rights {#rights}
+## Employee rights <a id="rights"></a>
 
 An assistant gets the rights of the employee who connected it. Nothing more.
 
@@ -179,7 +184,7 @@ An assistant gets the rights of the employee who connected it. Nothing more.
 
 **Team > Permissions** > the profile ① > tick what it may do ②.
 
-## Connect an assistant {#connect}
+## Connect an assistant <a id="connect"></a>
 
 > [!NOTE]
 > First: **Shop Parameters > MCP server > Connected assistants > Settings > Consent page > Yes > Save**. While it is off, the assistant gets a "page not found".
@@ -192,7 +197,7 @@ Paste the address from **Configuration > Address to give to your assistant**. Wh
 |---|---|---|
 | Claude (web, desktop, mobile) | Chat | [Custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
 | ChatGPT | Chat | [Developer mode and MCP apps](https://help.openai.com/en/articles/12584461) |
-| Le Chat (Mistral) | Chat | [Configuring a custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) |
+| Mistral | Chat | [Configuring a custom connector](https://help.mistral.ai/en/articles/393572-configuring-a-custom-connector) |
 | Dust | Team chat | [Adding an MCP server](https://docs.dust.tt/docs/remote-mcp-server) |
 | Claude Code | Command line | [Connect Claude Code to tools via MCP](https://code.claude.com/docs/en/mcp) |
 | Codex (OpenAI) | Command line | [Model Context Protocol](https://developers.openai.com/codex/mcp) |
@@ -239,7 +244,7 @@ An e-mail confirms the connection:
 
 **Shop Parameters > MCP server > Connected assistants > Settings > Consent page > No > Save**. The assistant keeps working.
 
-## Built-in assistant {#builtin}
+## Built-in assistant <a id="builtin"></a>
 
 A chat at the top right of every back office page.
 
@@ -275,9 +280,9 @@ Where to get an API key:
 | Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
 | Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
 
-## PrestaShop's MCP server {#official}
+## PrestaShop's MCP server <a id="official"></a>
 
-With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools and prompts of O'So MCP Server are offered there too, under **O'So MCP Server**: six tools, which search and run all the others, and the prompts.
+With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools and prompts of O'So MCP Server are offered there too, under **O'So MCP Server**: seven tools, which search and run all the others, and the prompts.
 
 1. **Shop Parameters > MCP server > Connected assistants > Settings > Account for PrestaShop's MCP server**: pick the account the tools act as, then **Save**. Until you change it, it is the first account of the shop.
 2. In that module, add the people who may connect, on its **Members & permissions** page. They need not be employees.
@@ -298,7 +303,7 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 > [!NOTE]
 > Install the two modules in any order: that module finds O'So MCP Server either way. If O'So MCP Server is missing from its **Modules & features** page, run the discovery again from its **Developer options** page.
 
-## Troubleshooting {#troubleshooting}
+## Troubleshooting <a id="troubleshooting"></a>
 
 | Problem | Fix |
 |---|---|
@@ -313,7 +318,7 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 
 ![After too many attempts](images/18-blocked.png)
 
-## Updates and support {#support}
+## Updates and support <a id="support"></a>
 
 ![Shop Parameters > MCP server > Help and updates](images/17-help.png)
 
@@ -322,7 +327,7 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 | Check for new versions ① | **Help and updates > Updates > Check for new versions** | **Yes**: the module asks novalo.fr once a day for the latest version and the lists its pages show, such as the contributors. **No**: nothing is asked |
 | Check now ② | **Help and updates > Updates > Check now** | When a version is out: **Download the zip**, then [Installation](#installation) |
 
-### Need help? {#help}
+### Need help? <a id="help"></a>
 
 At the end of **Help and updates**, **Need help?** gathers the ways to an answer.
 

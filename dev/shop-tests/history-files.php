@@ -283,6 +283,54 @@ if (function_exists('exec') && DIRECTORY_SEPARATOR === '/') {
     echo "  skip  files written by a command (no exec)\n";
 }
 
+// A call that writes more than the history keeps for one call. What it wrote
+// past that is not there to put back: the call says so on a line of its own,
+// and is still undone as a whole is - one change alone, then all that was
+// kept at once, the rows it did not keep left where they are.
+$many = SomcpHistory::MAX_KEPT + 50;
+$wide = 'SOMCP_TEST_BEYOND_';
+$todo = static function () use ($many, $wide): void {
+    for ($i = 0; $i < $many; ++$i) {
+        Db::getInstance()->insert('configuration', ['name' => $wide . $i, 'value' => 'x', 'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s')]);
+    }
+};
+$call($tool, []);
+$idCall = (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . _DB_PREFIX_ . 'somcp_call`', false);
+$row = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'somcp_call` WHERE `id_call` = ' . $idCall, false);
+$detail = SomcpHistory::detail(is_array($row) ? $row : []);
+$problems = [];
+$marked = array_values(array_filter($detail['changes'], static function (array $line): bool {
+    return isset($line['not_kept']);
+}));
+if (count($detail['changes']) !== SomcpHistory::MAX_KEPT + 1 || count($marked) !== 1) {
+    $problems[] = count($detail['changes']) . ' lines kept, ' . count($marked) . ' saying the rest was not, where ' . (SomcpHistory::MAX_KEPT + 1) . ' and 1 are expected';
+}
+if (!$detail['can_undo']) {
+    $problems[] = 'the call is not offered to be undone as a whole: ' . implode('; ', array_slice($detail['cannot_undo_because'], 0, 2));
+}
+$rowsLeft = static function () use ($db, $wide): int {
+    return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . "configuration` WHERE `name` LIKE '" . pSQL($wide) . "%'", false);
+};
+$one = (int) ($detail['changes'][0]['id_change'] ?? 0);
+$answer = $call($undo, ['id_call' => $idCall, 'id_changes' => [$one]]);
+if (!empty($answer['isError']) || $rowsLeft() !== $many - 1) {
+    $problems[] = 'one kept change was not undone alone: ' . $rowsLeft() . ' rows left - ' . substr(SomcpTool::resultText($answer), 0, 160);
+}
+$started = microtime(true);
+$answer = $call($undo, ['id_call' => $idCall]);
+$took = microtime(true) - $started;
+if (!empty($answer['isError']) || $rowsLeft() !== $many - SomcpHistory::MAX_KEPT) {
+    $problems[] = 'the whole call was not undone at once: ' . $rowsLeft() . ' rows left where ' . ($many - SomcpHistory::MAX_KEPT) . ' were not kept - ' . substr(SomcpTool::resultText($answer), 0, 160);
+}
+if (strpos(SomcpTool::resultText($answer), 'not_kept') === false) {
+    $problems[] = 'the undo does not say that part of the call was not kept';
+}
+$db->execute('DELETE FROM `' . _DB_PREFIX_ . "configuration` WHERE `name` LIKE '" . pSQL($wide) . "%'", false);
+foreach ($problems as $problem) {
+    $failures[] = 'more changes than one call keeps: ' . $problem;
+}
+printf("  %-5s %s\n", $problems === [] ? 'ok' : 'FAIL', 'more changes than one call keeps (' . $many . ' rows written, ' . SomcpHistory::MAX_KEPT . ' undone at once in ' . round($took, 1) . ' s)');
+
 Tools::deleteDirectory($aside);
 if (is_dir($place)) {
     Tools::deleteDirectory($place);

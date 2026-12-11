@@ -9483,11 +9483,35 @@ and `next`: `Change it with somcp_update_customer_required_fields.` The keys are
 | `also_required` | - | the other `field_name` values stored for `CustomerAddress`, sorted, so nothing stored is hidden |
 | `shared_by_all_shops` | - | `true`: `required_field` has no shop column, the setting is the installation's |
 
-No `next` until `somcp_update_address_required_fields` is written.
+and `next`: `Change them with somcp_update_address_required_fields.` The keys are the ones `somcp_update_address_required_fields` takes, so the answer can be given back to it whole.
 
 **Errors** - an unknown key, under `Nothing was read. Correct these and call again:`.
 
 **Notes** - read only. Empty on both demo shops: the eight fields false, `also_required` empty. A country still requires the postcode or the dni on its own, whatever this setting says (`need_zip_code` and `need_identification_number` of `somcp_get_country`): the description says so.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_update_address_required_fields`
+**State**: written · [issue #588](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/588)
+**Nature**: `acts(EDIT, 'AdminAddresses')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - sets **Set required fields for this section** of **Customers > Addresses** and its **Save**: which of the eight optional fields of an address every address form requires, of the storefront and of the back office. The setting is the installation's: `required_field` has no shop column.
+
+**Do not use for** - the required fields of the customer account form (→ `somcp_update_customer_required_fields`); what a country requires (→ `somcp_update_country`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `required_fields` | object | yes | some or all of `company`, `address2`, `postcode`, `other`, `phone`, `phone_mobile`, `vat_number`, `dni`, each a boolean; the read of `somcp_get_address_required_fields` given back as it is |
+
+A name left out keeps its stored value. `also_required`, `shared_by_all_shops` and `next` of the read are accepted when equal to the read, refused otherwise. Any other key through `SomcpTool::unknownFields()`; an unknown name in `required_fields` refused with `required_fields.<name>: not a field of this section - the screen offers company, address2, postcode, other, phone, phone_mobile, vat_number, dni only`, the list built from the read's `FIELDS`.
+
+**Behaviour** - compared with the read: nothing different writes nothing, `changed: false`. Otherwise `(new CustomerAddress())->addFieldsRequiredDatabase($fields)`, as `SetRequiredFieldsForAddressHandler`, with the names true after the call plus every `also_required` value already stored: the screen's **Save** would drop a stored row it does not show, and this tool changes only what the call names. `addFieldsRequiredDatabase()` returning false, or an exception, answers `The required fields could not be saved.`, nothing reported as changed. The description says the setting is shared by every shop, and that existing addresses without the field are not changed but must be completed at their next edit. The log line names the fields.
+
+**Returns** - `changed`, `changes` (`field`, `old`, `new`), `reason` when nothing changes, and `required_fields`, `also_required`, `shared_by_all_shops` read again after the save: the same keys as `somcp_update_customer_required_fields`.
+
+**Errors** - `required_fields` missing or not an object; a value not a boolean; an unknown name or key; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
 
 **Differences between 8.0.1 and 9.0.0** - none.
 

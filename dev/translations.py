@@ -1550,6 +1550,10 @@ T = {
  "Lire les champs clients obligatoires",
  "Leer los campos de cliente obligatorios",
  "Die Pflichtfelder der Kunden lesen"),
+"Change the required address fields": (
+ "Modifier les champs d'adresse obligatoires",
+ "Modificar los campos de dirección obligatorios",
+ "Die Pflichtfelder der Adressen ändern"),
 "Read the required address fields": (
  "Lire les champs d'adresse obligatoires",
  "Leer los campos de dirección obligatorios",

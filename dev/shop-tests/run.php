@@ -6502,6 +6502,55 @@ if ($getRequiredAddress !== null) {
     }
 }
 
+// The required address fields changed (#588): Phone made required, read
+// back with the seven others as they were, the read given back changing
+// nothing, then the rows the shop held put back in a finally, whatever they
+// were.
+$updateRequiredAddress = $registry->get('somcp_update_address_required_fields');
+if ($getRequiredAddress !== null && $updateRequiredAddress !== null) {
+    $addressCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $decoded = json_decode(SomcpTool::resultText($result), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    $heldAddressRows = array_map('strval', array_column((new CustomerAddress())->getFieldsRequiredDatabase() ?: [], 'field_name'));
+    try {
+        $calls += 4;
+        [, $before] = $addressCall($getRequiredAddress, []);
+        [$result, $written] = $addressCall($updateRequiredAddress, ['required_fields' => ['phone' => true]]);
+        [, $readBack] = $addressCall($getRequiredAddress, []);
+        $expectedBoxes = is_array($before['required_fields'] ?? null) ? array_merge($before['required_fields'], ['phone' => true]) : null;
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== (!in_array('phone', $heldAddressRows, true))
+            || $expectedBoxes === null || ($readBack['required_fields'] ?? null) !== $expectedBoxes
+            || ($readBack['also_required'] ?? null) !== ($before['also_required'] ?? null)) {
+            $failures[] = 'somcp_update_address_required_fields (Phone required): expected it written and read back, the others unchanged - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_address_required_fields (Phone required, read back, the others unchanged)');
+        }
+        [$result, $same] = $addressCall($updateRequiredAddress, $readBack);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_address_required_fields (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_address_required_fields (the read given back, nothing written)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_address_required_fields: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        (new CustomerAddress())->addFieldsRequiredDatabase($heldAddressRows);
+    }
+}
+
 // The merchandise return options changed (#572): the JSON scenario cannot
 // give a read back nor put a prefix back, so the read is given back as it
 // is, an English prefix is written and read again, and the prefix read first

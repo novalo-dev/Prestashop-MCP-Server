@@ -44,6 +44,11 @@ class SomcpToolGetAddressRequiredFields
     public const FIELDS = ['company', 'address2', 'postcode', 'other', 'phone', 'phone_mobile', 'vat_number', 'dni'];
 
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change them with somcp_update_address_required_fields.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -56,7 +61,8 @@ class SomcpToolGetAddressRequiredFields
                 . 'requires, so the address forms refuse an address without them, and also_required, any other '
                 . 'address field stored as required. Names as somcp_get_customer gives them. Shared by every shop. '
                 . 'A country still requires the postcode or dni on its own: need_zip_code and '
-                . 'need_identification_number of somcp_get_country. Read only.',
+                . 'need_identification_number of somcp_get_country. The answer can be given back whole to '
+                . 'somcp_update_address_required_fields. Read only.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -83,12 +89,15 @@ class SomcpToolGetAddressRequiredFields
             return SomcpTool::refused('read', $problems);
         }
 
-        return SomcpTool::json(self::settings());
+        $result = self::settings();
+        $result['next'] = self::NEXT;
+
+        return SomcpTool::json($result);
     }
 
     /**
-     * The required fields of an address, under the names the update will
-     * take back.
+     * The required fields of an address, under the names the update takes
+     * back.
      *
      * Public so the tool that changes them compares with and answers with
      * this very reading, rather than a second shape that could drift.

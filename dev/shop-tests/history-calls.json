@@ -9,6 +9,7 @@
         "somcp_set_order_currency": [{"first": [{"tool": "somcp_create_currency", "arguments": {"iso_code": "USD", "conversion_rate": 1.1}}], "arguments": {"id_order": 4, "currency": "USD"}}],
         "somcp_set_reassurance_block_active": [{"arguments": {"id_block": 1, "active": false}}],
         "somcp_set_slide_active": [{"arguments": {"id_slide": 1, "active": false}}],
+        "somcp_update_address_required_fields": [{"arguments": {"required_fields": {"phone": true}}}],
         "somcp_update_banner": [{"arguments": {"description": "Somcp history banner", "language": "en"}}],
         "somcp_update_cms_category": [{"arguments": {"id_cms_category": 1, "languages": ["en"], "name": {"en": "Somcp history pages"}}}],
         "somcp_update_cms_page": [{"arguments": {"id_cms": 5, "active": false}}],

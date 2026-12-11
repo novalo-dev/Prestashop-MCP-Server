@@ -1947,6 +1947,11 @@
       <source>Read the required customer fields</source>
       <target>Die Pflichtfelder der Kunden lesen</target>
     </trans-unit>
+    <!-- Change the required address fields -->
+    <trans-unit id="6b8a176d36bd154ea927c26288298bcb" resname="Change the required address fields">
+      <source>Change the required address fields</source>
+      <target>Die Pflichtfelder der Adressen ändern</target>
+    </trans-unit>
     <!-- Read the required address fields -->
     <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
       <source>Read the required address fields</source>

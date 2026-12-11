@@ -75,7 +75,7 @@ merchant does it:
   one status to the next and their products taken out, with their Returns
   form handed over; the invoice options of **Orders > Invoices** are read and
   changed, and the required fields of the customer account form are read and
-  changed, and those of addresses are read;
+  changed, and those of addresses are read and changed;
   the shop's e-mails come next.
 
 The simplest tools, mostly reads, are labelled

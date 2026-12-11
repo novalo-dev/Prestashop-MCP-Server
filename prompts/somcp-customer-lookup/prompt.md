@@ -11,6 +11,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_get_customer_required_fields`
 - `somcp_update_customer_required_fields`
 - `somcp_get_address_required_fields`
+- `somcp_update_address_required_fields`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -89,7 +90,10 @@ an address read with `somcp_get_customer`, read
 shop requires, under the names `somcp_get_customer` gives them. The setting is
 shared by every shop of the installation. A country can still require the
 postcode or the dni on its own: say so, never claim a field is optional for
-every country.
+every country. Make a field required or optional with
+`somcp_update_address_required_fields` only when the merchant asks: the
+setting reaches every shop of the installation, and an existing address
+without the field has to be completed at its next edit.
 
 ## The newsletter
 

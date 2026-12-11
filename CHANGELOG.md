@@ -16,6 +16,10 @@ are:
 
 ## Unreleased
 
+### Added
+
+- **Make an address field required, or optional again, without opening the page.** The new tool somcp_update_address_required_fields sets Set required fields for this section of Customers > Addresses as its Save does: which of company, address2, postcode, other, phone, phone_mobile, vat_number and dni every address must hold. A field left out keeps its value, other fields stored as required stay as they are, and the answer of somcp_get_address_required_fields given back changes nothing. Existing addresses are not changed but must be completed at their next edit. The setting reaches every shop of the installation; the assistant asks you first. somcp_get_address_required_fields now names this tool as its next step.
+
 ### Changed
 
 - **Find one customer by the ID of the list.** somcp_search_customers now takes id_customer, as the ID filter of Customers > Customers: an assistant that already has the number of a customer finds the line of the list for that customer alone. A number that is not a customer of your shop gives an empty list, as the screen does.

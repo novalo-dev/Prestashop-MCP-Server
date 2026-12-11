@@ -684,6 +684,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_customer_required_fields` | ● Read the required customer fields | Customers › view |
 | `somcp_update_customer_required_fields` | ✎ Change the required customer fields | Customers › edit |
 | `somcp_get_address_required_fields` | ● Read the required address fields | Addresses › view |
+| `somcp_update_address_required_fields` | ✎ Change the required address fields | Addresses › edit |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
 | `somcp_list_newsletter_registrations` | ● List the newsletter registrations | Module Manager › view |

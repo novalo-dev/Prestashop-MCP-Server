@@ -371,7 +371,7 @@ class SomcpToolAuditSitemap
     }
 
     /**
-     * The pages unticked on the module's screen, by their page name.
+     * The pages ticked on the module's screen, the ones left out, by their page name.
      *
      * @param int $idShop
      *

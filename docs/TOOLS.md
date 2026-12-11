@@ -12553,7 +12553,7 @@ None.
 | `index` | - | `file`, `url`, `exists` of `<id_shop>_index_sitemap.xml`, and `announced` (whether a `Sitemap:` line of robots.txt points to it) |
 | `last_generated` | - | `GSITEMAP_LAST_EXPORT`, `null` before the first generation |
 | `frequency` | **How often do you update your store?** | the value as on screen (`weekly`, ...) |
-| `excluded_pages` | **Indicate the pages that you do not want to include in your sitemap files:** | the `page` names unticked |
+| `excluded_pages` | **Indicate the pages that you do not want to include in your sitemap files:** | the `page` names ticked, that is left out of the sitemap |
 | `check_image_file` | **Check this box if you wish to check the presence of the image files on the server** | `GSITEMAP_CHECK_IMAGE_FILE` of the token's shop while the installed `gsitemap` is below 4.3.1; `null` from 4.3.1 on, whose screen no longer has the box, and when the module is not installed |
 | `robots_txt_sitemaps` | - | the `Sitemap:` lines of robots.txt, as `somcp_get_robots_txt` returns them |
 | `missing_products` | - | active products of the token's shop visible in the catalogue and absent from every sitemap: `count`, and the first 20 as `products`, each `id_product` and `name` (default language) |

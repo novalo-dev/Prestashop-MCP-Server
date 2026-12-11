@@ -9869,7 +9869,7 @@ Rows in the order of the screen (customers with `customer.newsletter` = 1, then 
 
 **Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`): all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
 
-**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
+**Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
 
 **Differences between 8.0.1 and 9.0.0** - none in the list (module 2.7.0 and 2.8.2, the same queries).
 

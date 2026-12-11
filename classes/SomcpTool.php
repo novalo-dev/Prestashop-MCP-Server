@@ -809,6 +809,66 @@ class SomcpTool
     }
 
     /**
+     * The limit and the offset of one page of a list.
+     *
+     * One rule for the page of every list, so the assistant reads the same
+     * refusal whichever list it pages through, and a value out of range is
+     * refused rather than quietly read as another, which would hand back a
+     * page the assistant did not ask for. A number sent as a string of digits
+     * is taken, as SomcpTool::id() takes one: some clients send them so.
+     *
+     * @param array<string, mixed> $arguments
+     * @param int $default the limit when none is given
+     * @param int $max the most a page holds
+     * @param array<int, string> $problems the refusals of the call, added to
+     *
+     * @return array{0: int, 1: int} the limit and the offset
+     */
+    public static function page(array $arguments, int $default, int $max, array &$problems): array
+    {
+        $limit = $default;
+        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
+            $given = self::wholeNumber($arguments['limit']);
+            if ($given === null || $given < 1 || $given > $max) {
+                $problems[] = 'limit: a whole number from 1 to ' . $max;
+            } else {
+                $limit = $given;
+            }
+        }
+        $offset = 0;
+        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
+            $given = self::wholeNumber($arguments['offset']);
+            if ($given === null) {
+                $problems[] = 'offset: a whole number, 0 at least';
+            } else {
+                $offset = $given;
+            }
+        }
+
+        return [$limit, $offset];
+    }
+
+    /**
+     * A whole number of 0 or more, given as an integer or a string of digits,
+     * or null for anything else.
+     *
+     * @param mixed $value
+     *
+     * @return int|null
+     */
+    private static function wholeNumber($value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+        if (is_string($value) && preg_match('/^\d{1,10}$/', trim($value))) {
+            return (int) trim($value);
+        }
+
+        return null;
+    }
+
+    /**
      * The line for a field the running PrestaShop does not have.
      *
      * The version is the one the merchant runs, so the answer can be read

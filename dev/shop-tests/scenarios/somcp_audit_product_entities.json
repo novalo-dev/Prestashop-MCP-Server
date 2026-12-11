@@ -12,6 +12,7 @@
     {"why": "a score outside 0 to 100", "arguments": {"max_score": 150}, "expect": "error", "contains": ["max_score: a whole number from 0 to 100"]},
     {"why": "a negative score", "arguments": {"max_score": -1}, "expect": "error", "contains": ["max_score: a whole number from 0 to 100"]},
     {"why": "a limit above the maximum", "arguments": {"limit": 500}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
+    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["offset: a whole number, 0 at least"]},
     {"why": "a field this tool does not take", "arguments": {"sort": "score"}, "expect": "error", "contains": ["not a field of this tool"]}
   ]
 }

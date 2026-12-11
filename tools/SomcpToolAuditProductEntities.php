@@ -156,14 +156,7 @@ class SomcpToolAuditProductEntities
             }
         }
 
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null
-            && (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > self::MAX_LIMIT)) {
-            $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-        }
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null
-            && (!is_int($arguments['offset']) || $arguments['offset'] < 0)) {
-            $problems[] = 'offset: a whole number of 0 or more';
-        }
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         // Active only when left out, as the schema says.
         $status = SomcpTool::statusFilter($arguments, true, $problems) ?? true;
@@ -175,9 +168,6 @@ class SomcpToolAuditProductEntities
             return SomcpTool::languageRefused($idShop);
         }
         [$idLang, $iso] = $language;
-
-        $limit = isset($arguments['limit']) ? (int) $arguments['limit'] : self::DEFAULT_LIMIT;
-        $offset = isset($arguments['offset']) ? (int) $arguments['offset'] : 0;
 
         $met = self::score($idShop, $idLang, $status);
 

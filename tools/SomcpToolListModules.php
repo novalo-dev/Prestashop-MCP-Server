@@ -135,15 +135,8 @@ class SomcpToolListModules
         if ($query !== null && !is_string($query)) {
             $errors[] = 'query: a string, part of the technical or display name';
         }
-        $limit = $arguments['limit'] ?? self::DEFAULT_LIMIT;
-        if (!is_int($limit) || $limit < 1 || $limit > self::MAX_LIMIT) {
-            $errors[] = 'limit: an integer from 1 to ' . self::MAX_LIMIT;
-        }
-        $offset = $arguments['offset'] ?? 0;
-        if (!is_int($offset) || $offset < 0) {
-            $errors[] = 'offset: an integer, 0 or more';
-        }
-        if ($errors !== [] || !is_int($limit) || !is_int($offset) || ($query !== null && !is_string($query))) {
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
+        if ($errors !== [] || ($query !== null && !is_string($query))) {
             return SomcpTool::refused('read', $errors);
         }
 

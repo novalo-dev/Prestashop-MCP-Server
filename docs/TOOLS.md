@@ -2252,6 +2252,37 @@ and `languages` (the codes answered), and `next`: `Change them with somcp_update
 
 **Differences between 8.0.1 and 9.0.0** - none in the fields or rules. 8.0.1 writes all twelve keys at each **Save**, 9.0.0 through the resolver of `InvoiceOptionsConfiguration`: this tool writes only the keys that change, on both.
 
+#### `somcp_get_credit_slip_settings`
+**State**: written · [issue #605](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/605)
+**Nature**: `acts(VIEW, 'AdminSlip')` · **Scope**: `mcp.orders.read`, as `somcp_get_invoice_settings`
+
+**Does** - reads the block **Credit slip options** of **Orders > Credit Slips**, so an assistant setting up a shop can check the prefix the credit slips will carry before the first refund.
+
+**Do not use for** - the credit slips of one order (→ `somcp_get_order`, `somcp_get_order_document`); the invoices (→ `somcp_get_invoice_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for the prefix, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_invoice_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetCreditSlipSettings::settings(int $idShop, array $idLangs)`, public for the update, read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`), as `CreditSlipOptionsConfiguration` reads it:
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `credit_slip_prefix` | **Credit slip prefix** (help **Prefix used for credit slips.**) | `PS_CREDIT_SLIP_PREFIX` (per language) | object keyed by ISO code; a prefix never stored reads `""`, the empty box of the form |
+| `languages` | | | the ISO codes answered |
+
+The rest of the page (the list of credit slips, **By date** and **Generate PDF file by date**) holds no setting. No `next` yet: the update adds it.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: an unknown key; a language the shop does not have.
+
+**Notes** - read only. `somcp_get_order` already prefixes the credit slip numbers it answers with this setting; the PDF prints the prefix of the language, then the slip number on six digits (`HTMLTemplateOrderSlip`).
+
+**Differences between 8.0.1 and 9.0.0** - none: the same field, help and storage (`CreditSlipOptionsConfiguration` is the same). The demo data stores no prefix on either shop.
+
 #### `somcp_set_invoice_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

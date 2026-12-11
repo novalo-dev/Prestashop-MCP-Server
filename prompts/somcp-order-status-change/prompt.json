@@ -55,6 +55,7 @@
     "somcp_delete_order_product",
     "somcp_get_invoice_settings",
     "somcp_update_invoice_settings",
+    "somcp_get_credit_slip_settings",
     "somcp_generate_order_invoice",
     "somcp_set_invoice_note",
     "somcp_add_order_discount",

@@ -54,6 +54,7 @@ of it can be undone by calling again.
 - `somcp_delete_order_product`
 - `somcp_get_invoice_settings`
 - `somcp_update_invoice_settings`
+- `somcp_get_credit_slip_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -203,6 +204,10 @@ invoice emails nobody, and only a status that attaches the invoice sends it.
   nothing was made twice.
 - A shop with invoices turned off is refused: say where the merchant turns
   them on, never work around it.
+
+`somcp_get_credit_slip_settings` gives the **Credit slip prefix** of **Orders >
+Credit Slips** in each language, the text every credit slip number starts
+with: read it when the merchant asks what a refund's slip will carry.
 
 ## A note on an invoice
 

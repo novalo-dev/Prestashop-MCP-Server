@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Check the prefix of your credit slips before the first refund.** The new tool somcp_get_credit_slip_settings reads Credit slip prefix of Orders > Credit Slips in each language, the text every credit slip number starts with.
 - **Choose the order of the social media icons of your footer.** somcp_update_social_links sets the order the drag handles of Social media follow links 3.0.0 set, for your shop.
 - **Make an address field required, or optional again, without opening the page.** The new tool somcp_update_address_required_fields sets Set required fields for this section of Customers > Addresses as its Save does: which of company, address2, postcode, other, phone, phone_mobile, vat_number and dni every address must hold. A field left out keeps its value, other fields stored as required stay as they are, and the answer of somcp_get_address_required_fields given back changes nothing. Existing addresses are not changed but must be completed at their next edit. The setting reaches every shop of the installation; the assistant asks you first. somcp_get_address_required_fields now names this tool as its next step.
 

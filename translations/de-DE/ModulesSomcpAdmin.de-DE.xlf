@@ -1837,6 +1837,11 @@
       <source>List the merchandise returns</source>
       <target>Die Warenrücksendungen auflisten</target>
     </trans-unit>
+    <!-- Read the credit slip options -->
+    <trans-unit id="c7ff09e99bcf5fb950ddbf7401d32692" resname="Read the credit slip options">
+      <source>Read the credit slip options</source>
+      <target>Die Optionen der Gutschriften lesen</target>
+    </trans-unit>
     <!-- Read the invoice options -->
     <trans-unit id="018f61ef2d8ad3e36fc3ac79bf565be2" resname="Read the invoice options">
       <source>Read the invoice options</source>

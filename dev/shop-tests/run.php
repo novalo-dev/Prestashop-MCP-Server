@@ -6395,6 +6395,56 @@ if ($getCreditSlips !== null) {
     }
 }
 
+// The delivery slip options read (#606), against the settings of the shop
+// as the core reads them, and the next number as Order::setDeliveryNumber()
+// works it out: it depends on the slips already issued, which differ
+// between releases, so no JSON scenario can hold it.
+$getDeliverySlips = $registry->get('somcp_get_delivery_slip_settings');
+if ($getDeliverySlips !== null) {
+    ++$calls;
+    $idShopRun = (int) $context->shop->id;
+    $idGroupRun = (int) Shop::getGroupFromShop($idShopRun);
+    $arguments = [];
+    $result = $getDeliverySlips->call($arguments, [
+        'id_shop' => $idShopRun,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $getDeliverySlips->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => $arguments,
+    ]);
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $deliveryNumber = (int) Configuration::get('PS_DELIVERY_NUMBER', null, $idGroupRun, $idShopRun);
+    $expected = [
+        'delivery_number' => $deliveryNumber,
+        'next_delivery_number' => $deliveryNumber > 0
+            ? $deliveryNumber
+            : (int) Db::getInstance()->getValue('SELECT MAX(`delivery_number`) FROM `' . _DB_PREFIX_ . 'order_invoice`') + 1,
+        'product_images' => (bool) Configuration::get('PS_PDF_IMG_DELIVERY', null, $idGroupRun, $idShopRun),
+    ];
+    $mismatch = [];
+    foreach ($expected as $field => $value) {
+        if (!is_array($read) || !array_key_exists($field, $read) || $read[$field] !== $value) {
+            $mismatch[] = $field;
+        }
+    }
+    foreach (Language::getLanguages(true, $idShopRun) as $language) {
+        $iso = Tools::strtolower((string) $language['iso_code']);
+        $stored = (string) Configuration::get('PS_DELIVERY_PREFIX', (int) $language['id_lang'], $idGroupRun, $idShopRun);
+        if (!is_array($read) || ($read['delivery_prefix'][$iso] ?? null) !== $stored) {
+            $mismatch[] = 'delivery_prefix.' . $iso;
+        }
+    }
+    if (!empty($result['isError']) || $mismatch !== []) {
+        $failures[] = 'somcp_get_delivery_slip_settings (against the settings of the shop): ' . implode(', ', $mismatch) . ' - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_delivery_slip_settings (against the settings of the shop)');
+    }
+}
+
 // The invoice options changed (#584): the JSON scenario cannot give a read
 // back nor put a text back, so the read is given back whole, an English
 // footer text is written and read again, a legal free text on two lines in

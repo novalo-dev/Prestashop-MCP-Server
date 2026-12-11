@@ -1466,6 +1466,10 @@ T = {
  "Lire les options des avoirs",
  "Leer las opciones de las facturas por abono",
  "Die Optionen der Gutschriften lesen"),
+"Read the delivery slip options": (
+ "Lire les options des bons de livraison",
+ "Leer las opciones de los albaranes de entrega",
+ "Die Optionen der Lieferscheine lesen"),
 "Read the invoice options": (
  "Lire les options de facturation",
  "Leer las opciones de facturación",

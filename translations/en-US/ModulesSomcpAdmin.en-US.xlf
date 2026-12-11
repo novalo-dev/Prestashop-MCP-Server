@@ -1842,6 +1842,11 @@
       <source>Read the credit slip options</source>
       <target>Read the credit slip options</target>
     </trans-unit>
+    <!-- Read the delivery slip options -->
+    <trans-unit id="e6aa546aef8dd3a935c9b819533ac513" resname="Read the delivery slip options">
+      <source>Read the delivery slip options</source>
+      <target>Read the delivery slip options</target>
+    </trans-unit>
     <!-- Read the invoice options -->
     <trans-unit id="018f61ef2d8ad3e36fc3ac79bf565be2" resname="Read the invoice options">
       <source>Read the invoice options</source>

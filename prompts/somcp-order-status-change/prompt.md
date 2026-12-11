@@ -55,6 +55,7 @@ of it can be undone by calling again.
 - `somcp_get_invoice_settings`
 - `somcp_update_invoice_settings`
 - `somcp_get_credit_slip_settings`
+- `somcp_get_delivery_slip_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -208,6 +209,10 @@ invoice emails nobody, and only a status that attaches the invoice sends it.
 `somcp_get_credit_slip_settings` gives the **Credit slip prefix** of **Orders >
 Credit Slips** in each language, the text every credit slip number starts
 with: read it when the merchant asks what a refund's slip will carry.
+`somcp_get_delivery_slip_settings` gives the options of **Orders > Delivery
+Slips**: the **Delivery prefix** in each language, the **Delivery number** to
+start from (0 when none is set), `next_delivery_number`, the number the next
+delivery slip takes, and **Enable product image**.
 
 ## A note on an invoice
 

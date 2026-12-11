@@ -2283,6 +2283,40 @@ The rest of the page (the list of credit slips, **By date** and **Generate PDF f
 
 **Differences between 8.0.1 and 9.0.0** - none: the same field, help and storage (`CreditSlipOptionsConfiguration` is the same). The demo data stores no prefix on either shop.
 
+#### `somcp_get_delivery_slip_settings`
+**State**: written · [issue #606](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/606)
+**Nature**: `acts(VIEW, 'AdminDeliverySlip')` · **Scope**: `mcp.orders.read`, as `somcp_get_invoice_settings`
+
+**Does** - reads the block **Delivery slip options** of **Orders > Delivery Slips**, every field as the form shows it, so an assistant setting up a shop can check what the delivery slips will carry before the first shipment.
+
+**Do not use for** - the delivery slip of one order (→ `somcp_get_order`, `somcp_get_order_document`); the invoices (→ `somcp_get_invoice_settings`); the credit slips (→ `somcp_get_credit_slip_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes among the shop's active languages for the prefix, for example `["en", "fr"]`; every active language when left out. The rule of `somcp_get_invoice_settings` (`SomcpToolCreateProduct::languages()`, its refusals) |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - through `SomcpToolGetDeliverySlipSettings::settings(int $idShop, array $idLangs)`, public for the update, every value read for the token's shop and its group (`Configuration::get($key, $idLang, $idShopGroup, $idShop)`), as `SlipOptionsConfiguration` reads them; a setting never stored reads as false, 0 or empty text:
+
+| Field | On screen | Key | Value |
+|---|---|---|---|
+| `delivery_prefix` | **Delivery prefix** (help **Prefix used for delivery slips.**) | `PS_DELIVERY_PREFIX` (per language) | object keyed by ISO code, `{"en": "#DE"}` |
+| `delivery_number` | **Delivery number** (help **The next delivery slip will begin with this number and then increase with each additional slip.**) | `PS_DELIVERY_NUMBER` | integer, `0` when none is set: the numbering goes on from the highest number used |
+| `next_delivery_number` | the number the next delivery slip takes | `delivery_number` when above 0, otherwise `MAX(order_invoice.delivery_number) + 1` over every shop, as `Order::setDeliveryNumber()` (`SomcpToolGetDeliverySlipSettings::nextNumber()`) | integer, read only |
+| `product_images` | **Enable product image** (help **Add an image before the product name on delivery slips.**) | `PS_PDF_IMG_DELIVERY` | boolean, the name `somcp_get_invoice_settings` gives **Enable product image** of the invoices |
+| `languages` | | | the ISO codes answered |
+
+The rest of the page (**Print PDF**: **From**, **To**, **Generate PDF**) holds no setting. No `next` yet: the update adds it.
+
+**Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: an unknown key; a language the shop does not have.
+
+**Notes** - read only. `Order::setDeliveryNumber()` empties `PS_DELIVERY_NUMBER` once a slip takes it, as the core does for the invoice start number: `delivery_number` then reads 0 again. `somcp_get_order` already prefixes the delivery slip numbers it answers with `PS_DELIVERY_PREFIX`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields or storage; only where the help is drawn (under the field on 8.0.1, in a help box on 9.0.0). Demo data: `PS_DELIVERY_NUMBER` stored as `1` on 9.0.0 and empty on 8.0.1.
+
 #### `somcp_set_invoice_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

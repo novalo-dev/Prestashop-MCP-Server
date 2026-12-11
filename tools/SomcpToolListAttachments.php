@@ -65,6 +65,19 @@ class SomcpToolListAttachments
                         'description' => 'ISO code of one of the shop\'s active languages, for example fr; '
                             . 'a code the shop does not have is refused. The shop default language when left out.',
                     ],
+                    'id_attachment' => [
+                        'type' => 'integer',
+                        'description' => 'Only that file, an equality as on screen (ID).',
+                    ],
+                    'file_size' => [
+                        'type' => 'integer',
+                        'description' => 'Exact size in bytes (Size).',
+                    ],
+                    'products_count' => [
+                        'type' => 'integer',
+                        'description' => 'Number of products of this shop carrying the file (Products); '
+                            . '0 lists files no product of this shop carries.',
+                    ],
                 ],
                 'additionalProperties' => false,
             ],
@@ -88,7 +101,34 @@ class SomcpToolListAttachments
         $language = SomcpTool::readLanguage($arguments, $idShop);
 
         // A misspelt filter, ignored, would widen the list without a word.
-        $errors = SomcpTool::unknownFields($arguments, ['name', 'file_name', 'language']);
+        $errors = SomcpTool::unknownFields(
+            $arguments,
+            ['name', 'file_name', 'language', 'id_attachment', 'file_size', 'products_count']
+        );
+        $idAttachment = null;
+        if (array_key_exists('id_attachment', $arguments)) {
+            if (!is_int($arguments['id_attachment']) || $arguments['id_attachment'] <= 0) {
+                $errors[] = SomcpTool::notAnIdentifier('id_attachment');
+            } else {
+                $idAttachment = $arguments['id_attachment'];
+            }
+        }
+        $fileSize = null;
+        if (array_key_exists('file_size', $arguments)) {
+            if (!is_int($arguments['file_size']) || $arguments['file_size'] < 0) {
+                $errors[] = 'file_size must be a whole number (0 or greater).';
+            } else {
+                $fileSize = $arguments['file_size'];
+            }
+        }
+        $productsCountFilter = null;
+        if (array_key_exists('products_count', $arguments)) {
+            if (!is_int($arguments['products_count']) || $arguments['products_count'] < 0) {
+                $errors[] = 'products_count must be a whole number (0 or greater).';
+            } else {
+                $productsCountFilter = $arguments['products_count'];
+            }
+        }
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
@@ -119,6 +159,12 @@ class SomcpToolListAttachments
         if ($fileName !== '') {
             $query->where("a.`file_name` LIKE '%" . pSQL($fileName) . "%'");
         }
+        if ($idAttachment !== null) {
+            $query->where('a.`id_attachment` = ' . $idAttachment);
+        }
+        if ($fileSize !== null) {
+            $query->where('a.`file_size` = ' . $fileSize);
+        }
         // Same order as the back office list.
         $query->orderBy('a.`id_attachment` ASC');
         $rows = Db::getInstance()->executeS($query) ?: [];
@@ -147,6 +193,10 @@ class SomcpToolListAttachments
         $attachments = [];
         foreach ($rows as $row) {
             $id = (int) $row['id_attachment'];
+            $productsCount = $counts[$id] ?? 0;
+            if ($productsCountFilter !== null && $productsCount !== $productsCountFilter) {
+                continue;
+            }
             $attachments[] = [
                 'id_attachment' => $id,
                 'name' => (string) ($row['name'] ?? ''),
@@ -155,7 +205,7 @@ class SomcpToolListAttachments
                 'description' => (string) ($row['description'] ?? ''),
                 'file_name' => (string) $row['file_name'],
                 'file_size' => (int) $row['file_size'],
-                'products_count' => $counts[$id] ?? 0,
+                'products_count' => $productsCount,
                 'mime' => (string) $row['mime'],
                 // The file through somcp_download_file, as every file of the
                 // shop: no address of its own.

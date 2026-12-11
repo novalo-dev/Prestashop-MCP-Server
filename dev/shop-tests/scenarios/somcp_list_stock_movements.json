@@ -27,6 +27,7 @@
     {"why": "a search that matches nothing", "arguments": {"search": "no-such-product-zz"}, "expect": "ok", "contains": ["\"movements\": []", "\"total_count\": 0"]},
     {"why": "a page of 100", "arguments": {"limit": 100}, "expect": "ok", "contains": ["\"movements\""]},
     {"why": "a limit over the cap", "arguments": {"limit": 500}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
+    {"why": "a page size sent as digits in quotes is read as the number", "arguments": {"limit": "1"}, "expect": "ok"},
     {"why": "the next page", "arguments": {"limit": 5, "offset": 5}, "expect": "ok", "contains": ["\"offset\": 5"]},
     {"why": "an argument the tool does not take", "arguments": {"id_shop": 2}, "expect": "error", "contains": ["id_shop: not a field of this tool"]},
     {"why": "every filter together", "arguments": {"id_product": 7, "search": "mug", "id_employee": 1, "date_from": "2020-01-01", "date_to": "2099-12-31", "id_category": 2, "active": true, "language": "en", "limit": 2, "offset": 0}, "expect": "ok", "contains": ["\"offset\": 0"]}

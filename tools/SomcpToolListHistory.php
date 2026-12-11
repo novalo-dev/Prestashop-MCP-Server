@@ -26,6 +26,9 @@ if (!defined('_PS_VERSION_')) {
 
 class SomcpToolListHistory
 {
+    private const DEFAULT_LIMIT = 20;
+    private const MAX_LIMIT = 100;
+
     public static function define(): SomcpTool
     {
         return new SomcpTool(
@@ -73,14 +76,9 @@ class SomcpToolListHistory
         $everyone = self::seesEveryone($idEmployee);
 
         $errors = SomcpTool::unknownFields($arguments, ['id_call', 'changes_only', 'limit', 'offset']);
-        $limit = $arguments['limit'] ?? 20;
-        $offset = $arguments['offset'] ?? 0;
-        if (!is_int($limit) || $limit < 1 || $limit > 100) {
-            $errors[] = 'limit: a whole number from 1 to 100';
-        }
-        if (!is_int($offset) || $offset < 0) {
-            $errors[] = 'offset: a whole number, 0 at least';
-        }
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
         $changesOnly = $arguments['changes_only'] ?? true;
         if (!is_bool($changesOnly)) {
             $errors[] = 'changes_only: true or false';

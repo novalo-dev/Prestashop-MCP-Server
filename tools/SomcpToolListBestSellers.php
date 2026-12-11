@@ -144,14 +144,9 @@ class SomcpToolListBestSellers
             $problems[] = SomcpTool::oneOf('sort', array_keys(self::SORTS));
         }
 
-        $limit = $arguments['limit'] ?? self::DEFAULT_LIMIT;
-        if (!is_int($limit) || $limit < 1 || $limit > self::MAX_LIMIT) {
-            $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-        }
-        $offset = $arguments['offset'] ?? 0;
-        if (!is_int($offset) || $offset < 0) {
-            $problems[] = 'offset: a whole number, 0 at least';
-        }
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.
@@ -160,7 +155,7 @@ class SomcpToolListBestSellers
         }
 
         if ($problems !== [] || $language === null || $dateFrom === null || $dateTo === null
-            || !is_string($sort) || !is_int($limit) || !is_int($offset)) {
+            || !is_string($sort)) {
             return SomcpTool::refused('read', $problems);
         }
         [$idLang, $iso] = $language;

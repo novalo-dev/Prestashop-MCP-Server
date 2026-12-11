@@ -52,6 +52,7 @@ are:
 - **A page size out of range is refused in four more lists.** Listing the countries, the states, the low stock and the newsletter registrations now refuse a page size out of range rather than changing it without a word.
 - **A page size out of range is refused, not changed without a word.** Searching orders, products and customers and listing the merchandise returns now refuse a page size out of range rather than changing it without a word: asked for 500 orders, the assistant used to receive 100 and could take them for the whole list.
 - **A page size sent as digits in quotes, in six more lists.** Listing the abandoned carts, the cart rules, the catalog price rules, the search terms and the unsold and viewed but not sold products now takes a page size sent as digits in quotes, as the other lists do.
+- **A page size sent as digits in quotes, in every list.** Listing the best sellers, the e-mail logs, the stores, the translations, the change history, the search engines and the stock movements now takes a page size sent as digits in quotes, as the other lists do.
 
 ## 2.1.2 - 2026-12-10
 

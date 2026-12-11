@@ -36,6 +36,7 @@ are:
 - **A return status is named status_id everywhere.** somcp_list_return_statuses, somcp_create_return_status, somcp_update_return_status and somcp_delete_return_status now give and take a return status as status_id, the name the merchandise return tools already use for the Status of a return and the order status tools for an order status, so a status read in the list goes straight into a return. The old name id_order_return_state is refused with the new one.
 - **The identifier of the social title and of the carrier in their lists.** somcp_search_customers now gives id_gender beside the social title of each customer, and somcp_list_abandoned_carts id_carrier beside the carrier of each cart (the carrier as it is today, when it was edited since the cart was saved), so an assistant can list the customers with the same title or the carts with the same carrier without matching names.
 - **The built-in assistant runs on Neuron AI 4.1.32.** Nothing changes in how you use it.
+- **The newsletter tools are tested with Newsletter subscription 3.0.2.** Nothing changes in how you use them.
 
 ## 2.1.2 - 2026-12-10
 

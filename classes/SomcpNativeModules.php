@@ -183,7 +183,7 @@ class SomcpNativeModules
         ],
         self::PS_EMAILSUBSCRIPTION => [
             'what' => 'the newsletter form',
-            'tested' => '3.0.1',
+            'tested' => '3.0.2',
             'source' => 'PrestaShop/ps_emailsubscription',
             'tables' => [
                 'emailsubscription' => ['id', 'id_shop', 'email', 'newsletter_date_add', 'active', 'id_lang'],

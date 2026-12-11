@@ -107,7 +107,7 @@ class SomcpToolListReturnStatuses
         foreach (OrderReturnState::getOrderReturnStates($idLang) as $state) {
             $id = (int) $state['id_order_return_state'];
             $statuses[] = [
-                'id_order_return_state' => $id,
+                'status_id' => $id,
                 'name' => (string) $state['name'],
                 'color' => (string) $state['color'],
                 'removable' => SomcpToolCreateReturnStatus::removable($id),

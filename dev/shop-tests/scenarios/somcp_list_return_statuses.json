@@ -6,7 +6,7 @@
       "expect": "ok",
       "contains": [
         "\"statuses\"",
-        "\"id_order_return_state\": 1",
+        "\"status_id\": 1",
         "\"removable\": false",
         "\"language\": \"en\""
       ]

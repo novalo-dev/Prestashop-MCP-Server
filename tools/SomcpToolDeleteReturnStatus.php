@@ -62,12 +62,12 @@ class SomcpToolDeleteReturnStatus
             [
                 'type' => 'object',
                 'properties' => [
-                    'id_order_return_state' => [
+                    'status_id' => [
                         'type' => 'integer',
                         'description' => 'Identifier of the return status, from somcp_list_return_statuses.',
                     ],
                 ],
-                'required' => ['id_order_return_state'],
+                'required' => ['status_id'],
                 'additionalProperties' => false,
             ],
             [SomcpScope::ORDERS_WRITE],
@@ -90,7 +90,7 @@ class SomcpToolDeleteReturnStatus
 
         // A cast would read an array as 1 and delete a status nobody asked
         // for: only a whole number is an identifier.
-        $value = $arguments['id_order_return_state'] ?? null;
+        $value = $arguments['status_id'] ?? null;
         $idReturnState = is_int($value) || (is_string($value) && preg_match('/^\d{1,10}$/', trim($value)))
             ? (int) trim((string) $value)
             : 0;
@@ -99,11 +99,11 @@ class SomcpToolDeleteReturnStatus
         // must not read as a success.
         $status = SomcpToolCreateReturnStatus::existingStatus($idReturnState);
         // Every problem of the call in one answer, a misspelt field included.
-        $errors = SomcpTool::unknownFields($arguments, ['id_order_return_state']);
+        $errors = SomcpTool::unknownFields($arguments, ['status_id'], [], '', SomcpToolCreateReturnStatus::RETURN_STATUS_RENAMED);
         if ($idReturnState === 0) {
-            $errors[] = SomcpTool::notAnIdentifier('id_order_return_state');
+            $errors[] = SomcpTool::notAnIdentifier('status_id');
         } elseif ($status === null) {
-            $errors[] = SomcpTool::notFound('id_order_return_state', 'return status', $idReturnState, 'somcp_list_return_statuses');
+            $errors[] = SomcpTool::notFound('status_id', 'return status', $idReturnState, 'somcp_list_return_statuses');
         }
         if ($errors !== [] || $status === null) {
             return SomcpTool::refused('deleted', $errors);
@@ -179,7 +179,7 @@ class SomcpToolDeleteReturnStatus
 
         return SomcpTool::json([
             'deleted' => true,
-            'id_order_return_state' => $idReturnState,
+            'status_id' => $idReturnState,
             'name' => $name,
             'language' => $nameLanguage,
         ]);

@@ -50,7 +50,7 @@ require_once __DIR__ . '/SomcpToolCreateReturnStatus.php';
 class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
 {
     /** @var array<int, string> What this tool takes besides the fields of the creation. */
-    private const OWN_ARGUMENTS = ['id_order_return_state'];
+    private const OWN_ARGUMENTS = ['status_id'];
 
     /**
      * @var array<int, string> What somcp_list_return_statuses returns and this tool does not write, because the
@@ -68,7 +68,7 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
             'somcp_update_return_status',
             Somcp::t('Change a return status'),
             'Changes one return status, a step of a merchandise return, with the fields and rules of '
-                . 'somcp_create_return_status: name and color. Take id_order_return_state from '
+                . 'somcp_create_return_status: name and color. Take status_id from '
                 . 'somcp_list_return_statuses, never guessed; the five the shop starts with can be changed too. '
                 . 'Only what is given changes; with languages left out every language is filled, so pass '
                 . 'languages to change one. Nothing is written unless the whole call is valid. Not for order '
@@ -111,9 +111,9 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
         ];
 
         $schema['properties'] = [
-            'id_order_return_state' => ['type' => 'integer', 'description' => 'The return status to change, from somcp_list_return_statuses.'],
+            'status_id' => ['type' => 'integer', 'description' => 'The return status to change, from somcp_list_return_statuses.'],
         ] + $properties;
-        $schema['required'] = ['id_order_return_state'];
+        $schema['required'] = ['status_id'];
 
         return $schema;
     }
@@ -128,16 +128,25 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
     {
         $idEmployee = (int) ($context['id_employee'] ?? 0);
 
-        $idReturnState = self::integer($arguments['id_order_return_state'] ?? null) ?? 0;
+        $idReturnState = self::integer($arguments['status_id'] ?? null) ?? 0;
         $status = self::existingStatus($idReturnState);
         if ($status === null) {
             // Worded as every tool words it, so the assistant fetches the
             // identifier rather than guess another one.
             $problem = $idReturnState > 0
-                ? SomcpTool::notFound('id_order_return_state', 'return status', $idReturnState, 'somcp_list_return_statuses')
-                : SomcpTool::notAnIdentifier('id_order_return_state');
+                ? SomcpTool::notFound('status_id', 'return status', $idReturnState, 'somcp_list_return_statuses')
+                : SomcpTool::notAnIdentifier('status_id');
+            // The identifier under its old name is named too, or the
+            // assistant would only read that status_id is missing.
+            $renamed = SomcpTool::unknownFields(
+                array_intersect_key($arguments, self::RETURN_STATUS_RENAMED),
+                [],
+                [],
+                '',
+                self::RETURN_STATUS_RENAMED
+            );
 
-            return SomcpTool::refused('changed', [$problem]);
+            return SomcpTool::refused('changed', array_merge($renamed, [$problem]));
         }
 
         $errors = [];
@@ -149,7 +158,7 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
         if ($plan['changes'] === []) {
             return SomcpTool::json([
                 'changed' => false,
-                'id_order_return_state' => (int) $status->id,
+                'status_id' => (int) $status->id,
                 'changes' => [],
                 'status' => self::status((int) $status->id, (int) $plan['languages']['fallback']),
                 'reason' => 'The return status already holds every value given. Nothing was written.',
@@ -177,7 +186,10 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
     {
         foreach (SomcpTool::unknownFields(
             $arguments,
-            array_merge(self::RETURN_STATUS_ARGUMENTS, self::OWN_ARGUMENTS, self::KEPT_AS_READ)
+            array_merge(self::RETURN_STATUS_ARGUMENTS, self::OWN_ARGUMENTS, self::KEPT_AS_READ),
+            [],
+            '',
+            self::RETURN_STATUS_RENAMED
         ) as $problem) {
             $errors[] = $problem;
         }
@@ -342,7 +354,7 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
         // shows the merchant is what the shop stored.
         return SomcpTool::json([
             'changed' => true,
-            'id_order_return_state' => $idReturnState,
+            'status_id' => $idReturnState,
             'changes' => $plan['changes'],
             'status' => self::status($idReturnState, (int) $plan['languages']['fallback']),
         ]);

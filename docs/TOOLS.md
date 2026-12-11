@@ -1858,7 +1858,7 @@ identifiers.
 |---|---|---|---|
 | `language` | string | no | ISO code of one of the shop's active languages, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out; given back as `language` in the answer |
 
-**Returns** - per status: `id_order_return_state`, `name`, `color`, `removable`
+**Returns** - per status: `status_id`, `name`, `color`, `removable`
 (false for the five built-in statuses, 1 to 5). Plus `count` and `language`
 (the ISO code the names are in).
 
@@ -1887,7 +1887,7 @@ status identifiers.
 | `name` | object by ISO code | yes | the name of the step, one text per language being filled; a language of the shop left out of `languages` takes the default language's text |
 | `color` | string | no | the colour the status is highlighted in, a hex code `#RRGGBB` |
 
-**Returns** - `created`, `id_order_return_state`, and `status`, the status as
+**Returns** - `created`, `status_id`, and `status`, the status as
 `somcp_list_return_statuses` lists it.
 
 **Notes** - the **Add new return status** form of **Shop Parameters > Order
@@ -1918,13 +1918,13 @@ lost answer is checked with `somcp_list_return_statuses`.
 
 | Name | Type | Required | Role |
 |---|---|---|---|
-| `id_order_return_state` | integer | yes | from `somcp_list_return_statuses`, never guessed |
+| `status_id` | integer | yes | from `somcp_list_return_statuses`, never guessed |
 | `languages` | array of strings | no | ISO codes of the languages to fill; all the shop's active languages by default |
 | `name` | object by ISO code | no | the new name of the step, one text per language being filled; a language left out of `languages` keeps its text |
 | `color` | string | no | the colour the status is highlighted in, a hex code `#RRGGBB`; `""`, as `somcp_list_return_statuses` reads a status without one, is accepted on such a status and changes nothing, and still refused on a status that has a colour (the form cannot remove one) |
 | `removable` | boolean | no | as `somcp_list_return_statuses` returns it, accepted unchanged so a row read there can be given back whole; a different value is refused as `removable: worked out by the shop - the five statuses every shop starts with cannot be deleted` |
 
-**Returns** - `changed`, `id_order_return_state`, `changes` (per field its old and new value, a name per language: `name (en)`), and `status`, the status as `somcp_list_return_statuses` lists it. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
+**Returns** - `changed`, `status_id`, `changes` (per field its old and new value, a name per language: `name (en)`), and `status`, the status as `somcp_list_return_statuses` lists it. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
 
 **Notes** - the **Edit** form of a return status, read in full on 8.0.1 and 9.0.0: the same two fields as the **Add new return status** form, and no difference between the versions. The name follows the rules of `somcp_create_return_status`: required in every language being filled, `Validate::isGenericName()`, 64 characters at most. A name another return status already has in that language is refused, so the merchant can tell the steps apart; the status's own name is not a duplicate. The colour is checked as at creation, by the same function as the order status and attribute value colours - `#RRGGBB` only. Every return status can be edited, the five built-in ones (1 to 5) included, on both versions. Written through `OrderReturnState::update()`, as the back office edit does. Return statuses are not tied to a shop: the table has no shop column. Every problem is reported at once, before anything is written. Not replayable: a lost answer is checked with `somcp_list_return_statuses`.
 
@@ -1940,9 +1940,9 @@ lost answer is checked with `somcp_list_return_statuses`.
 
 | Name | Type | Required | Role |
 |---|---|---|---|
-| `id_order_return_state` | integer | yes | from `somcp_list_return_statuses`, never guessed |
+| `status_id` | integer | yes | from `somcp_list_return_statuses`, never guessed |
 
-**Returns** - `deleted`, `id_order_return_state`, `name`, the name in the default language of the token's shop, and `language`, its ISO code.
+**Returns** - `deleted`, `status_id`, `name`, the name in the default language of the token's shop, and `language`, its ISO code.
 
 **Notes**
 - Irreversible: the description tells the assistant to read the status with `somcp_list_return_statuses` and have the merchant confirm it by name before the call.
@@ -2026,7 +2026,7 @@ Only the fields given change. `next` of the read is accepted unchanged only, so 
 |---|---|---|---|
 | `id_order_return` | integer | no | exact identifier, a whole number above 0 (**ID**) |
 | `id_order` | integer | no | exact identifier of the order, a whole number above 0 (**Order ID**), the field `somcp_search_orders` and `somcp_get_order` give |
-| `status_id` | integer | no | a return status, `id_order_return_state` of `somcp_list_return_statuses` (**Status**); one that does not exist is refused through `SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')` |
+| `status_id` | integer | no | a return status, `status_id` of `somcp_list_return_statuses` (**Status**); one that does not exist is refused through `SomcpTool::notFound('status_id', 'return status', $value, 'somcp_list_return_statuses')` |
 | `date_from` / `date_to` | string | no | `YYYY-MM-DD`, both days included (**Date issued**), the rule and message of `somcp_search_orders` |
 | `sort` | enum | no | `id_desc` (default), `id_asc` (**ID**), `order_desc`, `order_asc` (**Order ID**), `status_asc`, `status_desc` (**Status**, by the name in the language read), `date_desc`, `date_asc` (**Date issued**); equal values end on `id_order_return` the same way, so pages never overlap |
 | `language` | string | no | ISO code of one of the shop's active languages, for the status names; the shop default when left out; given back as `language`; the rule of `somcp_list_return_statuses` (`SomcpTool::languageProblem()`) |
@@ -2093,7 +2093,7 @@ and `language`, `next`: `Change the status with somcp_update_merchandise_return,
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `id_order_return` | integer | yes | from `somcp_list_merchandise_returns` |
-| `status_id` | integer | yes | **Status**: `id_order_return_state` of `somcp_list_return_statuses` |
+| `status_id` | integer | yes | **Status**: `status_id` of `somcp_list_return_statuses` |
 
 The other fields of `somcp_get_merchandise_return` are accepted given back unchanged (compared with `SomcpToolGetMerchandiseReturn::read()` in the `language` given, through `SomcpToolGetSeoSettings::sameAsRead()`; `returns_form` through `SomcpUpload::same()`, since a `download_ref` read again is a new one); any other key through `SomcpTool::unknownFields()`.
 

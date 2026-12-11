@@ -108,7 +108,7 @@ class SomcpToolDeleteOrderStatus
         $idOrderState = (int) $status->id;
         // Read before deleting, in the shop default language: the merchant
         // needs the name to know which status went.
-        [$name, $nameLanguage] = self::defaultName($status);
+        [$name, $nameLanguage] = SomcpTool::defaultText($status, 'name');
 
         // The 14 of PrestaShop and the ones modules add are unremovable, and
         // neither back office offers Delete on them; this is what the list
@@ -202,37 +202,6 @@ class SomcpToolDeleteOrderStatus
         }
 
         return $status;
-    }
-
-    /**
-     * The name of the status in the default language of the token's shop, the
-     * one the answer speaks, as [name, iso]; a text from another language is
-     * taken when the default one has none, rather than answering with an
-     * empty name, and the iso then says which.
-     *
-     * @param OrderState $status loaded in every language
-     *
-     * @return array{0: string, 1: string}
-     */
-    private static function defaultName(OrderState $status): array
-    {
-        // The default of the token's shop, not the global one: on a
-        // multistore the two differ (#149).
-        [$idLang, $iso] = SomcpTool::readLanguage([], Somcp::currentShopId()) ?? [0, ''];
-        if (!is_array($status->name)) {
-            return [trim((string) $status->name), $iso];
-        }
-
-        if ((string) ($status->name[$idLang] ?? '') !== '') {
-            return [trim((string) $status->name[$idLang]), $iso];
-        }
-        foreach ($status->name as $idOther => $name) {
-            if ((string) $name !== '') {
-                return [trim((string) $name), (string) Language::getIsoById((int) $idOther)];
-            }
-        }
-
-        return ['', $iso];
     }
 
     /**

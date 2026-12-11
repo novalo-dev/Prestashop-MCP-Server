@@ -111,7 +111,7 @@ class SomcpToolDeleteReturnStatus
 
         // Read before deleting: afterwards there is nothing left to read it
         // from, and the merchant needs the name to know which status went.
-        [$name, $nameLanguage] = self::statusName($status);
+        [$name, $nameLanguage] = SomcpTool::defaultText($status, 'name');
 
         // Neither back office offers Delete on the five statuses every shop
         // starts with, and neither handler checks it: the tool refuses them
@@ -183,42 +183,5 @@ class SomcpToolDeleteReturnStatus
             'name' => $name,
             'language' => $nameLanguage,
         ]);
-    }
-
-    /**
-     * The name of the status in the default language of the token's shop,
-     * with the ISO code it is in: a text from another language is taken when
-     * the default one has none, rather than answering with an empty name.
-     * The shop default rather than the context language, which on an MCP
-     * call follows the client's browser header (#149).
-     *
-     * @param OrderReturnState $status loaded in every language
-     *
-     * @return array{0: string, 1: string}
-     */
-    private static function statusName(OrderReturnState $status): array
-    {
-        $idShop = Somcp::currentShopId();
-        $default = SomcpTool::readLanguage([], $idShop);
-        $idLang = $default === null ? 0 : $default[0];
-        $iso = $default === null ? '' : $default[1];
-        if (!is_array($status->name)) {
-            return [(string) $status->name, $iso];
-        }
-
-        if ((string) ($status->name[$idLang] ?? '') !== '') {
-            return [(string) $status->name[$idLang], $iso];
-        }
-        // The code of the language the text was found in, read from the
-        // language itself as somcp_delete_order_status does: one turned off
-        // since is not among the active ones, and language must never be
-        // empty next to a name.
-        foreach ($status->name as $idOther => $name) {
-            if ((string) $name !== '') {
-                return [(string) $name, (string) Language::getIsoById((int) $idOther)];
-            }
-        }
-
-        return ['', $iso];
     }
 }

@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "an identifier no message has is refused, naming the tool that lists them", "arguments": {"id_order_message": 999999}, "expect": "error", "contains": ["Nothing was deleted.", "id_order_message:", "somcp_list_order_messages"]},
+    {"why": "an identifier that is not a whole number above 0", "arguments": {"id_order_message": 0}, "expect": "error", "contains": ["Nothing was deleted.", "id_order_message: a whole number above 0"]},
+    {"why": "a field this tool does not know, so the demo message is never deleted", "arguments": {"id_order_message": 1, "x": 1}, "expect": "error", "contains": ["Nothing was deleted.", "x: not a field of this tool"]}
+  ]
+}

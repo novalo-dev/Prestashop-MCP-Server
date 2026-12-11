@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Remove a predefined order message you no longer use.** The new tool somcp_delete_order_message deletes one message of Customer Service > Order Messages as the Delete action of its row does, after you have confirmed it by name. The messages already written on your orders are copies and stay as they are, and a message already deleted is refused rather than reported as deleted again.
 - **Correct a predefined order message without opening the page.** The new tool somcp_update_order_message changes the name or the message of one message of Customer Service > Order Messages as its Edit form does, only in the languages given; the other texts stay as they are, a name another message already has is refused, and the row of somcp_list_order_messages given back changes nothing.
 - **Write a new predefined order message without opening the page.** The new tool somcp_create_order_message creates a message of Customer Service > Order Messages as its Add new order message form does, with a name and a message in each language, line breaks kept. A name another message already has in the same language is refused, since you pick them by name in Choose your order message on the page of an order.
 - **Reuse your predefined order messages.** The new tool somcp_list_order_messages lists the messages of Customer Service > Order Messages, the texts the page of an order offers in Choose your order message, with the ID, Name and Message filters of the list and in the language asked, so an assistant writing to a customer starts from your own wording.

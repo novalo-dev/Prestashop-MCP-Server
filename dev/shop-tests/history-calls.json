@@ -2,6 +2,7 @@
     "why": "Calls that change the shop, for the tools whose scenario only holds refusals and calls that change nothing. history.php runs them after the scenario, checks what the history kept and undoes each for good, so the shop is as before for the next one. A call may name what it needs first: \"first\", calls of other tools that prepare the shop and are undone afterwards (with \"take\", a value of their answer becomes an argument), and \"deposit\", a file deposited for one of its fields (a picture, or with \"module\" the archive of a module made for the test).",
     "calls": {
         "somcp_create_order_message": [{"arguments": {"languages": ["en"], "name": {"en": "Somcp history message"}, "message": {"en": "Somcp history text"}}}],
+        "somcp_delete_order_message": [{"first": [{"tool": "somcp_create_order_message", "arguments": {"languages": ["en"], "name": {"en": "Somcp history deleted message"}, "message": {"en": "Somcp history text"}}, "take": {"id_order_message": "id_order_message"}}], "arguments": {}}],
         "somcp_move_link_block": [{"arguments": {"id_link_block": 1, "position": 1}}],
         "somcp_move_module_position": [{"arguments": {"hook": "displayHome", "module": "ps_imageslider", "position": 2}}],
         "somcp_move_reassurance_block": [{"arguments": {"id_block": 1, "position": 2}}],

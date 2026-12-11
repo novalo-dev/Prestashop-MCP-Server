@@ -10504,10 +10504,34 @@ if ($createOrderMessage !== null && $listOrderMessages !== null) {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_order_message (its list row given back, no change)');
             }
         }
+
+        // The delete of the same message (#612), then a second call, which
+        // must be refused as unknown rather than read as a success.
+        $deleteOrderMessage = $registry->get('somcp_delete_order_message');
+        if ($deleteOrderMessage !== null && $idTestOrderMessage > 0) {
+            $calls += 2;
+            $result = $orderMessageCall($deleteOrderMessage, ['id_order_message' => $idTestOrderMessage]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || !is_array($answer) || ($answer['deleted'] ?? null) !== true
+                || ($answer['name'] ?? null) !== 'Somcp test'
+                || Validate::isLoadedObject(new OrderMessage($idTestOrderMessage))) {
+                $failures[] = 'somcp_delete_order_message (the test message): expected it deleted - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_order_message (the test message)');
+            }
+
+            $result = $orderMessageCall($deleteOrderMessage, ['id_order_message' => $idTestOrderMessage]);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'Nothing was deleted.') !== 0) {
+                $failures[] = 'somcp_delete_order_message (a second call): expected it refused as unknown - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_order_message (a second call, refused)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_create_order_message: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
-        if ($idTestOrderMessage > 0) {
+        // Left by a step that failed before the delete, or by the delete itself.
+        if ($idTestOrderMessage > 0 && Validate::isLoadedObject(new OrderMessage($idTestOrderMessage))) {
             (new OrderMessage($idTestOrderMessage))->delete();
         }
     }

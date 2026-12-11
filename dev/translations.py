@@ -1470,6 +1470,10 @@ T = {
  "Modifier un message de commande",
  "Modificar un mensaje de pedido",
  "Eine Bestellnachricht ändern"),
+"Delete an order message": (
+ "Supprimer un message de commande",
+ "Eliminar un mensaje de pedido",
+ "Eine Bestellnachricht löschen"),
 "Create an order message": (
  "Créer un message de commande",
  "Crear un mensaje de pedido",

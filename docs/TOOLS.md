@@ -917,6 +917,30 @@ A text given back as the list read it, one plain string on a shop with several l
 
 **Differences between 8.0.1 and 9.0.0** - none.
 
+#### `somcp_delete_order_message`
+**State**: written · [issue #612](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/612)
+**Nature**: `acts(DELETE, 'AdminOrderMessage')` · **Scope**: `mcp.orders.write`, as `somcp_delete_return_status`
+
+**Does** - deletes one predefined message, as the **Delete** action of a row of **Customer Service > Order Messages** does. **Delete selected** is one call per message.
+
+**Do not use for** - changing a message (→ `somcp_update_order_message`); a message written on an order, which is the order's own copy.
+
+**Parameters**
+
+| Name | Type | Required | Rule |
+|---|---|---|---|
+| `id_order_message` | integer | yes | from `somcp_list_order_messages`, never guessed; `SomcpTool::notAnIdentifier()` and `SomcpTool::notFound('id_order_message', 'order message', $id, 'somcp_list_order_messages')` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - irreversible: the description tells the assistant to read the message with `somcp_list_order_messages` and have the merchant confirm it by name before the call. Deleted through `OrderMessage::delete()`, as `DeleteOrderMessageHandler` and `BulkDeleteOrderMessageHandler` do on both versions, which removes the row and its `order_message_lang` rows. Whether the message is gone is read back rather than inferred from `delete()`: a second call is refused as unknown, never read as a success. Nothing else points to a predefined message - a message written on an order is copied into the order's messages - so those stay as they are. Not replayable: the read tool to check is `somcp_list_order_messages`.
+
+**Returns** - `deleted`, `id_order_message`, `name` (in the default language of the token's shop, read before the delete through `SomcpTool::defaultText()`) and `language`, its ISO code, as `somcp_delete_return_status`.
+
+**Errors** - an unknown or invalid identifier; an unknown key. All at once, `Nothing was deleted.` first.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_set_order_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

@@ -1847,6 +1847,11 @@
       <source>Change an order message</source>
       <target>Modificar un mensaje de pedido</target>
     </trans-unit>
+    <!-- Delete an order message -->
+    <trans-unit id="0b84b2961e925877536c9f4b1e9ed4aa" resname="Delete an order message">
+      <source>Delete an order message</source>
+      <target>Eliminar un mensaje de pedido</target>
+    </trans-unit>
     <!-- Create an order message -->
     <trans-unit id="b873b5c528ddf7eb172abe4b30b41b20" resname="Create an order message">
       <source>Create an order message</source>

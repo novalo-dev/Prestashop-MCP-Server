@@ -1138,6 +1138,45 @@ class SomcpTool
     }
 
     /**
+     * A translated text of an object in the default language of the token's
+     * shop, as [text, iso].
+     *
+     * Shared by the tools that name what they deleted: read before the
+     * delete, since afterwards there is nothing left to read it from. A text
+     * from another language is taken when the default one has none, rather
+     * than answering with an empty name, and the iso then says which - read
+     * from the language itself, so one turned off since still has its code.
+     * The shop default rather than the context language, which on an MCP
+     * call follows the client's browser header (#149), and the default of
+     * the token's shop rather than the global one, which differs on a
+     * multistore.
+     *
+     * @param ObjectModel $object loaded in every language
+     * @param string $field
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function defaultText(ObjectModel $object, string $field): array
+    {
+        [$idLang, $iso] = self::readLanguage([], Somcp::currentShopId()) ?? [0, ''];
+        $texts = $object->{$field} ?? '';
+        if (!is_array($texts)) {
+            return [trim((string) $texts), $iso];
+        }
+
+        if ((string) ($texts[$idLang] ?? '') !== '') {
+            return [trim((string) $texts[$idLang]), $iso];
+        }
+        foreach ($texts as $idOther => $text) {
+            if ((string) $text !== '') {
+                return [trim((string) $text), (string) Language::getIsoById((int) $idOther)];
+            }
+        }
+
+        return ['', $iso];
+    }
+
+    /**
      * The reference of a carrier this shop has, null when it has no such one.
      *
      * A carrier gets a new identifier each time it is edited, and products

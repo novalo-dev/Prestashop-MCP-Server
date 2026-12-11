@@ -8348,6 +8348,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 **Parameters** - all optional, the filters of the list:
 - `active` (boolean) - `true` for enabled brands only, `false` for disabled ones only; left out, all of them (**All**).
 - `name` (string) - part of the brand name, case-insensitive (the **Name** filter).
+- `id_manufacturer` (integer) - only that brand, an equality as the **ID** filter; the value is the `id_manufacturer` the tool answers for each brand. A brand of another shop or one that does not exist gives `"manufacturers": []` and `"count": 0`, as the screen shows an empty list; 0, below 0 or not a whole number is refused (`id_manufacturer: a whole number above 0`). Reading one brand in full stays `somcp_get_manufacturer`.
 
 **Returns** - per brand: `id_manufacturer`, `name`, `active` (**Enabled**), `addresses_count` (**Addresses**), `products_count` (**Products**). Plus `count`. Every brand matching the filters is returned, with no paging: the list stays short.
 

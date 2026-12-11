@@ -163,6 +163,9 @@ class SomcpToolListLowStock
         if ($asked && $language === null) {
             $errors[] = SomcpTool::languageProblem((int) $shop->id);
         }
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -192,9 +195,6 @@ class SomcpToolListLowStock
         $count = self::query($shop, $idLang, $status, $level, $filters);
         $count->select('COUNT(*)');
         $total = (int) Db::getInstance()->getValue($count);
-
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $page = self::query($shop, $idLang, $status, $level, $filters);
         $page->select('p.`id_product`, IFNULL(pas.`id_product_attribute`, 0) AS `id_product_attribute`');
@@ -349,19 +349,5 @@ class SomcpToolListLowStock
             . ' WHERE pac.`id_product_attribute` = pa.`id_product_attribute`)';
 
         return '(' . implode(' ' . $like . ' OR ', $fields) . ' ' . $like . ')';
-    }
-
-    /**
-     * How many lines to return, within the limits every list follows.
-     *
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = isset($arguments['limit']) && is_numeric($arguments['limit']) ? (int) $arguments['limit'] : self::DEFAULT_LIMIT;
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

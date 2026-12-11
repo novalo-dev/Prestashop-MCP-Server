@@ -3056,7 +3056,9 @@ every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 (`SomcpTool::notAnIdentifier()`), a zone the shop does not have, an `active`
 that is not a boolean (`active: true or false`, the line of
 `somcp_list_taxes`), a language the shop does not have
-(`SomcpTool::languageProblem()`). An empty list is `countries: []`,
+(`SomcpTool::languageProblem()`), a `limit` outside 1 to 300
+(`limit: a whole number from 1 to 300`), an `offset` below 0
+(`offset: a whole number, 0 at least`). An empty list is `countries: []`,
 `returned: 0`.
 
 **Notes**
@@ -3321,7 +3323,9 @@ every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_state` or `id_zone` that is not an identifier
 (`SomcpTool::notAnIdentifier()`), a country or a zone the shop does not have,
 an `active` that is not a boolean (`active: true or false`, the line of
-`somcp_list_taxes`). An empty list is `states: []`, `returned: 0`.
+`somcp_list_taxes`), a `limit` outside 1 to 300
+(`limit: a whole number from 1 to 300`), an `offset` below 0
+(`offset: a whole number, 0 at least`). An empty list is `states: []`, `returned: 0`.
 
 **Notes**
 - Read through a query on `state` joined to `country` (for its ISO code), to `country_shop` on the shop of the token, to `country_lang` in the shop default language and to `zone`, rather than `State::getStates()`, which has no filter and no paging. A state belongs to no shop (no `state_shop` table): those of the shop are the states of its countries.
@@ -9438,7 +9442,7 @@ The quantities the storefront sells against, per product and combination.
 - `reference` is the combination's own on a combination line; `name` is the product's, in the language read (the shop default when none is given). Attributes and the physical and reserved quantities are read with `somcp_get_stock`.
 - Lowest quantity first. A product still being created, or not in this shop, is left out.
 - The filters are those of the **Stock** tab of **Catalog > Stock**, the same on PrestaShop 8 and 9. `search` matches each line on its own: a combination is found by its own reference, without its other combinations. `total_count` counts with every filter applied.
-- A field the tool does not take, a `threshold` that is not a whole number, an `active` that is not true or false, or an `id_category` or `id_supplier` that is not a whole number above 0 is refused in one answer, `Nothing was read`, before anything is read, rather than dropped while the whole stock is listed.
+- A field the tool does not take, a `threshold` that is not a whole number, an `active` that is not true or false, an `id_category` or `id_supplier` that is not a whole number above 0, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`) or an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read, rather than dropped while the whole stock is listed or replaced by a page of another size.
 - An `id_category` or `id_supplier` the shop does not have is refused in the same answer, named with the tool that lists them (`id_category: no category of this shop has the identifier <n> - find it with somcp_list_categories`, `id_supplier: no supplier of this shop has the identifier <n> - find it with somcp_list_suppliers`), instead of answering an empty list.
 
 #### `somcp_set_stock_quantity`
@@ -9809,7 +9813,7 @@ Any other key through `SomcpTool::unknownFields()`. Every problem at once.
 
 Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
 
-**Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
+**Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`): all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
 
 **Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. A `limit` out of range is brought back within 1 to 100, as every list. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
 

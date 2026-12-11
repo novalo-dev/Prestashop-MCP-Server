@@ -11,6 +11,8 @@
     {"why": "in a language given by ISO code, which the answer names", "arguments": {"language": "EN", "iso_code": "fr"}, "expect": "ok", "contains": ["\"language\": \"en\""]},
     {"why": "a language the shop does not have is refused, naming the ones it has", "arguments": {"language": "zz"}, "expect": "error", "contains": ["- language: not one of the shop's languages, which are ", "en"]},
     {"why": "an identifier of the wrong kind is refused", "arguments": {"id_country": [1]}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- id_country: a whole number above 0"]},
-    {"why": "an active that is not a boolean, a zone the shop does not have and a misspelt filter are refused at once", "arguments": {"active": "yes", "id_zone": 999999, "nmae": "x"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false", "- id_zone: no zone of this shop has the identifier 999999 - find it with somcp_list_zones", "- nmae: not a field of this tool"]}
+    {"why": "an active that is not a boolean, a zone the shop does not have and a misspelt filter are refused at once", "arguments": {"active": "yes", "id_zone": 999999, "nmae": "x"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false", "- id_zone: no zone of this shop has the identifier 999999 - find it with somcp_list_zones", "- nmae: not a field of this tool"]},
+    {"why": "a negative offset is refused rather than read as the first page", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "offset: a whole number, 0 at least"]},
+    {"why": "a limit over the cap is refused rather than brought back to 300", "arguments": {"limit": 301}, "expect": "error", "contains": ["Nothing was read.", "limit: a whole number from 1 to 300"]}
   ]
 }

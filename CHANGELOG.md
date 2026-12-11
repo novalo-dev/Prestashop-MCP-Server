@@ -47,6 +47,7 @@ are:
 - **The social media links are read in the order your footer shows them.** Social media follow links 3.0.0 lets you drag the networks into an order; somcp_get_social_links now gives it, and the tools are tested with that version.
 - **Find one carrier by the ID or the Delay of the list.** somcp_list_carriers now takes id_carrier and delay, as the ID and Delay filters of Shipping > Carriers: an assistant lists one carrier by its number, or the carriers whose delay holds a few words, in the language asked. A number that is not a carrier of your shop gives an empty list, as the screen does.
 - **The same words for a wrong page size, whatever the list.** Listing the modules and the two SEO and AEO audits now refuse a wrong page size with the same words as every other list, and take a page size sent as digits in quotes, as some assistants send it.
+- **A page size out of range is refused in four more lists.** Listing the countries, the states, the low stock and the newsletter registrations now refuse a page size out of range rather than changing it without a word.
 - **A page size out of range is refused, not changed without a word.** Searching orders, products and customers and listing the merchandise returns now refuse a page size out of range rather than changing it without a word: asked for 500 orders, the assistant used to receive 100 and could take them for the whole list.
 
 ## 2.1.2 - 2026-12-10

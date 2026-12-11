@@ -10476,6 +10476,34 @@ if ($createOrderMessage !== null && $listOrderMessages !== null) {
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_list_order_messages (after the create, listed)');
         }
+
+        // The update of the same message (#611): its text changed and read
+        // back, then its list row given back whole, which must change nothing.
+        $updateOrderMessage = $registry->get('somcp_update_order_message');
+        if ($updateOrderMessage !== null && $idTestOrderMessage > 0) {
+            $calls += 2;
+            $result = $orderMessageCall($updateOrderMessage, [
+                'id_order_message' => $idTestOrderMessage,
+                'languages' => ['en'],
+                'message' => ['en' => 'Somcp test message, changed.'],
+            ]);
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!empty($result['isError']) || !is_array($answer) || ($answer['changed'] ?? null) !== true
+                || ($answer['order_message']['message'] ?? null) !== 'Somcp test message, changed.') {
+                $failures[] = 'somcp_update_order_message (the message): expected it changed - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_order_message (the message)');
+            }
+
+            $row = SomcpToolListOrderMessages::row($idTestOrderMessage, (int) Configuration::get('PS_LANG_DEFAULT'));
+            $result = $row !== null ? $orderMessageCall($updateOrderMessage, $row) : ['content' => [['text' => 'no list row']]];
+            $answer = json_decode(SomcpTool::resultText($result), true);
+            if (!is_array($answer) || ($answer['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_order_message (its list row given back): expected no change - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_order_message (its list row given back, no change)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_create_order_message: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {

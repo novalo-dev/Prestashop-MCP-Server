@@ -865,7 +865,7 @@ write. Not replayable: a lost answer is checked with `somcp_get_order`, whose
 
 **Does** - creates one predefined message, as **Add new order message** of **Customer Service > Order Messages**: a name and a message in each language. The merchant then picks it by name in **Choose your order message** on the page of an order.
 
-**Do not use for** - writing to the customer of one order (→ `somcp_add_order_message`).
+**Do not use for** - writing to the customer of one order (→ `somcp_add_order_message`); changing a message (→ `somcp_update_order_message`).
 
 **The form (8.0.1 and 9.0.0, the same)** - **Name** (`order_message[name][<id_lang>]`, a text box) and **Message** (`order_message[message][<id_lang>]`, a textarea of 5 rows), both required, one per language. `order_message` and `order_message_lang` have no shop column: a message is shared by every shop of the installation.
 
@@ -886,6 +886,36 @@ A name another predefined message already has in the same language, whatever its
 **Errors** - `name` or `message` missing or empty in a language being filled; a value outside the rules above; a duplicate name; an unknown language or key. All at once, `Nothing was created.` first.
 
 **Differences between 8.0.1 and 9.0.0** - none in the form; the 1 200-character limit is the class's on 8.0.1 and the form's on 9.0.0, so the tool applies it on both.
+
+#### `somcp_update_order_message`
+**State**: written · [issue #611](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/611)
+**Nature**: `acts(EDIT, 'AdminOrderMessage')` · **Scope**: `mcp.orders.write`, as `somcp_update_return_status`
+
+**Does** - changes the name or the message of one predefined message, as its **Edit** form on **Customer Service > Order Messages** does. Only what is given changes.
+
+**Do not use for** - adding a message (→ `somcp_create_order_message`); writing to the customer of one order (→ `somcp_add_order_message`).
+
+**The form (8.0.1 and 9.0.0, the same)** - the two fields of **Add new order message**, with the same rules; titled **Edit: Delay** on 8.0.1 and **Editing message Delay** on 9.0.0 for the demo message.
+
+**Parameters**
+
+| Name | Type | Required | Rule |
+|---|---|---|---|
+| `id_order_message` | integer | yes | from `somcp_list_order_messages`, never guessed; `SomcpTool::notAnIdentifier()` and `SomcpTool::notFound('id_order_message', 'order message', $id, 'somcp_list_order_messages')` |
+| `languages` | array of strings | no | as `somcp_update_return_status`; a language left out keeps its texts |
+| `name` | object by ISO code, or a string for one language | no | the rules of `somcp_create_order_message`, through its shared check (`orderMessageNames()`); the message's own name is not a duplicate |
+| `message` | object by ISO code, or a string for one language | no | the rules of `somcp_create_order_message` (`orderMessageTexts()`) |
+| `date_add` | string | no | as `somcp_list_order_messages` returns it, accepted unchanged so a row read there can be given back whole; a different value refused as `date_add: worked out by the shop` |
+
+A text given back as the list read it, one plain string on a shop with several languages, equal to the stored text of one of them, is no change (`SomcpToolCreateProduct::givenBackAsRead()`). Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - compared with the stored texts before writing, line breaks and surrounding spaces brought to the form the checks give: nothing different writes nothing and answers `changed: false` with a `reason`. Otherwise written through `OrderMessage::update()`, as `EditOrderMessageHandler` does on both versions. Every problem reported at once, before anything is written. Replayable: the same call twice answers `changed: false` the second time.
+
+**Returns** - `changed`, `id_order_message`, `changes` (per field its old and new value, per language: `name (en)`, as `somcp_update_return_status`), `reason` when nothing changes, and `order_message`, the row as `somcp_list_order_messages` lists it, in the default language.
+
+**Errors** - an unknown or invalid identifier; a value outside the rules; a duplicate name; a different `date_add`; an unknown language or key. All at once, `Nothing was changed.` first.
+
+**Differences between 8.0.1 and 9.0.0** - none.
 
 #### `somcp_set_order_note`
 **State**: written

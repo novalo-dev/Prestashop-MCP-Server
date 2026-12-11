@@ -1466,6 +1466,10 @@ T = {
  "Lire un retour produit",
  "Leer una devolución de mercancía",
  "Eine Warenrücksendung lesen"),
+"Change an order message": (
+ "Modifier un message de commande",
+ "Modificar un mensaje de pedido",
+ "Eine Bestellnachricht ändern"),
 "Create an order message": (
  "Créer un message de commande",
  "Crear un mensaje de pedido",

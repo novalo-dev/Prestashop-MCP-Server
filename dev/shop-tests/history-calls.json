@@ -28,6 +28,7 @@
         "somcp_update_maintenance_settings": [{"arguments": {"store_enabled": false}}],
         "somcp_update_module_exceptions": [{"arguments": {"hook": "displayHome", "module": "ps_banner", "exceptions": ["cart"]}}],
         "somcp_update_newsletter_settings": [{"arguments": {"verification_email": true}}],
+        "somcp_update_order_message": [{"arguments": {"id_order_message": 1, "languages": ["en"], "message": {"en": "Somcp history text"}}}],
         "somcp_update_product_settings": [{"arguments": {"new_product_days": 25}}],
         "somcp_update_reassurance_block": [{"arguments": {"id_block": 1, "title": "Somcp history block", "language": "en"}}],
         "somcp_update_reassurance_settings": [{"arguments": {"product_page": "none"}}],

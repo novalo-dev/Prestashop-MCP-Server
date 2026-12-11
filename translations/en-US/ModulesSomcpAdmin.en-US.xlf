@@ -1842,6 +1842,11 @@
       <source>Read a merchandise return</source>
       <target>Read a merchandise return</target>
     </trans-unit>
+    <!-- Change an order message -->
+    <trans-unit id="1f7999142ae7036bbb9189eb8fdc0ebb" resname="Change an order message">
+      <source>Change an order message</source>
+      <target>Change an order message</target>
+    </trans-unit>
     <!-- Create an order message -->
     <trans-unit id="b873b5c528ddf7eb172abe4b30b41b20" resname="Create an order message">
       <source>Create an order message</source>

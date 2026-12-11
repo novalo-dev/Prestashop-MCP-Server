@@ -77,7 +77,7 @@ merchant does it:
   changed, the credit slip options of **Orders > Credit Slips** are read and
   changed, the delivery slip options of **Orders > Delivery Slips** are read and
   changed, the predefined messages of **Customer Service > Order Messages**
-  are listed and created, and
+  are listed, created and changed, and
   the required fields of the customer account form are read and
   changed, and those of addresses are read and changed;
   the shop's e-mails come next.

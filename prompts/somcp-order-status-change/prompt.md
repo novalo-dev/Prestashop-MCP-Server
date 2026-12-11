@@ -45,6 +45,7 @@ of it can be undone by calling again.
 - `somcp_add_order_message`
 - `somcp_list_order_messages`
 - `somcp_create_order_message`
+- `somcp_update_order_message`
 - `somcp_set_order_note`
 - `somcp_add_order_payment`
 - `somcp_issue_partial_refund`
@@ -172,7 +173,8 @@ call `somcp_add_order_message` with the order, `message` and
   Start from one when it fits, and show the merchant the text before sending.
   When the merchant wants a wording kept for next time,
   `somcp_create_order_message` adds it to that list, with a name the shop
-  does not use yet and its text in each language.
+  does not use yet and its text in each language; `somcp_update_order_message`
+  corrects one already there.
 
 ## A note for the shop only
 

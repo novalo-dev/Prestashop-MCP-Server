@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {"why": "the demo message with nothing to change answers no change and writes nothing", "arguments": {"id_order_message": 1}, "expect": "ok", "contains": ["\"changed\": false", "\"id_order_message\": 1", "\"changes\": []", "\"order_message\": {", "\"reason\": "]},
+    {"why": "its own name is not a duplicate", "arguments": {"id_order_message": 1, "languages": ["en"], "name": {"en": "Delay"}}, "expect": "ok", "contains": ["\"changed\": false"]},
+    {"why": "an identifier no message has is refused, naming the tool that lists them", "arguments": {"id_order_message": 999999, "name": "x"}, "expect": "error", "contains": ["Nothing was changed.", "id_order_message:", "somcp_list_order_messages"]},
+    {"why": "an identifier that is not a whole number above 0", "arguments": {"id_order_message": 0}, "expect": "error", "contains": ["Nothing was changed.", "id_order_message: a whole number above 0"]},
+    {"why": "a date other than the one the shop holds", "arguments": {"id_order_message": 1, "date_add": "2000-01-01T00:00:00+00:00"}, "expect": "error", "contains": ["Nothing was changed.", "date_add: worked out by the shop"]},
+    {"why": "a character PrestaShop refuses in a name", "arguments": {"id_order_message": 1, "languages": ["en"], "name": {"en": "a<b"}}, "expect": "error", "contains": ["Nothing was changed.", "name (en): a character PrestaShop refuses in a name"]},
+    {"why": "an empty message", "arguments": {"id_order_message": 1, "languages": ["en"], "message": {"en": " "}}, "expect": "error", "contains": ["Nothing was changed.", "message: missing in en"]},
+    {"why": "a language the shop does not have", "arguments": {"id_order_message": 1, "languages": ["xx"], "name": {"xx": "x"}}, "expect": "error", "contains": ["Nothing was changed.", "not an active language"]},
+    {"why": "a field this tool does not know", "arguments": {"id_order_message": 1, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
+  ]
+}

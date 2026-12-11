@@ -231,6 +231,9 @@ class SomcpToolSearchCustomers
         foreach (Db::getInstance()->executeS($page) ?: [] as $row) {
             $customers[] = [
                 'id_customer' => (int) $row['id_customer'],
+                // What the id_gender filter takes, as somcp_get_customer
+                // answers it: 0 when the customer has no title.
+                'id_gender' => (int) $row['id_gender'],
                 'social_title' => (string) ($row['social_title'] ?? ''),
                 'firstname' => (string) $row['firstname'],
                 'lastname' => (string) $row['lastname'],

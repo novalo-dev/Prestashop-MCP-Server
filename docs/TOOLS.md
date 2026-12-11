@@ -9358,7 +9358,7 @@ Customer accounts and what belongs to them: groups, addresses, a summary of thei
 | `language` | string | no | ISO code of one of the shop's active languages, for the social title and group names; refused otherwise; the shop default language when left out |
 | `limit` / `offset` | integer | no | 20 by default, 100 at most |
 
-**Returns** - per customer: `id_customer`, `social_title` (empty when none), `firstname`, `lastname`, `email`, `company` (empty when none), `id_default_group`, `default_group` (name), `sales_tax_incl`, `sales_currency` (ISO code of the default currency), `active`, `newsletter`, `partner_offers`, `date_add` (ISO 8601), `last_visit` (ISO 8601, `null` when never), `is_guest`. Plus `returned`, `total_count`, `offset` and `language` (the ISO code the names were read in).
+**Returns** - per customer: `id_customer`, `id_gender` (0 when none, the `id_gender` of `somcp_list_titles`), `social_title` (empty when none), `firstname`, `lastname`, `email`, `company` (empty when none), `id_default_group`, `default_group` (name), `sales_tax_incl`, `sales_currency` (ISO code of the default currency), `active`, `newsletter`, `partner_offers`, `date_add` (ISO 8601), `last_visit` (ISO 8601, `null` when never), `is_guest`. Plus `returned`, `total_count`, `offset` and `language` (the ISO code the names were read in).
 
 **Notes**
 - The list stays plain: no address, no phone, no birthday, no note. Those come with one named customer (`somcp_get_customer`).
@@ -12815,6 +12815,7 @@ The levers that turn visits into orders: carts left behind, what customers searc
 | `carts[].customer_name` | full name, empty when none; no email, phone or address (shared conventions); `somcp_get_customer` gives the rest under the right scope |
 | `carts[].is_guest` | the customer is a guest account |
 | `carts[].online` | **Online**: the cart's visitor had a connection in the last 30 minutes |
+| `carts[].id_carrier` | the carrier of the cart as `somcp_list_carriers` answers it today (the version not deleted of the carrier saved in the cart), what `id_carrier` takes; `null` without a carrier, or when the carrier was deleted |
 | `carts[].carrier` | **Carrier** name, empty when none |
 | `carts[].products_count` | total quantity of products |
 | `carts[].total_products_tax_excl` / `total_products_tax_incl` | **Total** of the list, products only; `null` when the cart can no longer be priced |

@@ -248,6 +248,8 @@ class SomcpToolListAbandonedCarts
             'SELECT a.`id_cart`, a.`date_add`, a.`date_upd`, a.`id_customer`,
                     c.`firstname`, c.`lastname`, c.`is_guest`,
                     ca.`name` AS `carrier`, cu.`iso_code` AS `currency`,
+                    (SELECT MAX(c2.`id_carrier`) FROM `' . _DB_PREFIX_ . 'carrier` c2
+                     WHERE c2.`id_reference` = ca.`id_reference` AND c2.`deleted` = 0) AS `current_carrier`,
                     ' . self::onlineSql() . ' AS `online`,
                     (SELECT SUM(cp.`quantity`) FROM `' . _DB_PREFIX_ . 'cart_product` cp
                      WHERE cp.`id_cart` = a.`id_cart`) AS `products_count`
@@ -280,6 +282,12 @@ class SomcpToolListAbandonedCarts
                 'is_guest' => (bool) $row['is_guest'],
                 // A visitor still on the site is not one to chase yet.
                 'online' => (bool) $row['online'],
+                // The version of the carrier not deleted, not the one stored
+                // in the cart: an edit of a carrier flags the old version
+                // deleted, and the cart keeps that old identifier, which
+                // id_carrier and every carrier tool would refuse. null with
+                // no carrier, or when every version of it is deleted.
+                'id_carrier' => $row['current_carrier'] === null ? null : (int) $row['current_carrier'],
                 'carrier' => $row['carrier'] === null ? '' : SomcpTool::carrierName((string) $row['carrier']),
                 'products_count' => (int) $row['products_count'],
                 // The Total column, products only: named both ways so the

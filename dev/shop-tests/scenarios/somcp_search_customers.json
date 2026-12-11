@@ -4,6 +4,7 @@
     {"why": "each word found in the name or the email, as the back office search", "arguments": {"query": "doe pub@"}, "expect": "ok", "contains": ["pub@prestashop.com", "\"lastname\": \"DOE\""]},
     {"why": "an exact email", "arguments": {"email": "pub@prestashop.com"}, "expect": "ok", "contains": ["pub@prestashop.com", "\"total_count\": 1"]},
     {"why": "one customer by the ID filter of the list", "arguments": {"id_customer": 2}, "expect": "ok", "contains": ["pub@prestashop.com", "\"total_count\": 1"]},
+    {"why": "the row gives the identifier of the social title beside its name, what the id_gender filter takes", "arguments": {"id_customer": 2}, "expect": "ok", "contains": ["\"id_gender\": 1", "\"social_title\": \"Mr.\""]},
     {"why": "an ID no customer of the shop has lists nothing", "arguments": {"id_customer": 999999}, "expect": "ok", "contains": ["\"customers\": []", "\"total_count\": 0"]},
     {"why": "an ID that is not an identifier is refused", "arguments": {"id_customer": 0}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- id_customer: a whole number above 0"]},
     {"why": "an email nobody has lists nothing", "arguments": {"email": "nobody-zz@example.invalid"}, "expect": "ok", "contains": ["\"customers\": []", "\"total_count\": 0"]},

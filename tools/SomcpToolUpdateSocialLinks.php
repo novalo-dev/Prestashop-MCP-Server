@@ -19,8 +19,8 @@ declare(strict_types=1);
 
 /*
  * somcp_update_social_links - changes the addresses of the Social media
- * follow links module (ps_socialfollow), what Save does on its
- * configuration page, for the networks given only.
+ * follow links module (ps_socialfollow), for the networks given only, and
+ * the order of the networks, what Save does on its configuration page.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -40,7 +40,7 @@ class SomcpToolUpdateSocialLinks
      * @var array<int, string> what somcp_get_social_links works out itself: accepted when given back
      *                         unchanged, so its answer can be given back whole
      */
-    private const COMPUTED = ['module_active', 'order', 'shown', 'next'];
+    private const COMPUTED = ['module_active', 'shown', 'next'];
 
     /**
      * @return SomcpTool
@@ -52,9 +52,11 @@ class SomcpToolUpdateSocialLinks
             Somcp::t('Change the social media links'),
             'Changes the links of the Social media follow links module (ps_socialfollow), the network icons of '
                 . 'the footer, as Save on its configuration page: for each network given only, the address per '
-                . 'language, checked as the module checks it; an empty address hides the network in that language. '
-                . 'What somcp_get_social_links returns can be given back. Show the merchant the addresses and ask '
-                . 'before calling. Replayable: the same addresses again change nothing.',
+                . 'language, checked as the module checks it; an empty address hides the network in that language; '
+                . 'and the order the footer shows the networks in, as the drag handles of the module from 3.0.0. '
+                . 'Give links, order or both. What somcp_get_social_links returns can be given back. Show the '
+                . 'merchant the addresses and the order and ask before calling. Replayable: the same addresses and '
+                . 'order again change nothing.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -75,8 +77,14 @@ class SomcpToolUpdateSocialLinks
                         'description' => 'As somcp_get_social_links returns it: the language plain addresses are '
                             . 'in, written alone when languages is left out.',
                     ],
+                    'order' => [
+                        'type' => 'array',
+                        'description' => 'Merchant. The networks in the footer\'s order, as order of '
+                            . 'somcp_get_social_links. May name some only: the others follow in the module\'s own '
+                            . 'order. Needs the module from 3.0.0.',
+                        'items' => ['type' => 'string'],
+                    ],
                 ] + self::computedProperties(),
-                'required' => ['links'],
                 'additionalProperties' => false,
             ],
             [SomcpScope::APPEARANCE_WRITE],
@@ -114,7 +122,7 @@ class SomcpToolUpdateSocialLinks
         $idEmployee = (int) ($context['id_employee'] ?? 0);
 
         // Every mistake of the call in one refusal, so it is corrected in one go.
-        $errors = SomcpTool::unknownFields($arguments, array_merge(['links', 'languages', 'language'], self::COMPUTED));
+        $errors = SomcpTool::unknownFields($arguments, array_merge(['links', 'languages', 'language', 'order'], self::COMPUTED));
         if (!SomcpToolListMenuLinks::moduleActive($idShop, SomcpToolGetSocialLinks::MODULE)) {
             $errors[] = SomcpToolGetSocialLinks::MODULE . ' is not installed or not enabled on this shop - see somcp_get_module';
         }
@@ -133,6 +141,7 @@ class SomcpToolUpdateSocialLinks
 
         self::computed($arguments, $idShop, $errors);
         $plan = self::plan($arguments, $languages, $idShop, $errors);
+        self::planOrder($arguments, $idShop, $plan, $errors);
         if ($errors !== []) {
             return SomcpTool::refused('changed', $errors);
         }
@@ -142,7 +151,7 @@ class SomcpToolUpdateSocialLinks
             return SomcpTool::json([
                 'changed' => false,
                 'changes' => [],
-                'reason' => 'The social media links already hold every address given. Nothing was written.',
+                'reason' => 'The social media links already hold every address and the order given. Nothing was written.',
                 'links' => SomcpToolGetSocialLinks::answer($idShop, $idLang, $iso),
             ]);
         }
@@ -189,13 +198,16 @@ class SomcpToolUpdateSocialLinks
      * @param int $idShop
      * @param array<int, string> $errors
      *
-     * @return array{values: array<string, array<int, string>>, changes: array<int, array<string, mixed>>}
+     * @return array{values: array<string, array<int, string>>, order: array<int, string>|null, changes: array<int, array<string, mixed>>}
      */
     private static function plan(array $arguments, array $languages, int $idShop, array &$errors): array
     {
-        $plan = ['values' => [], 'changes' => []];
+        $plan = ['values' => [], 'order' => null, 'changes' => []];
         if (!array_key_exists('links', $arguments)) {
-            $errors[] = 'links: required, one address per network to change, the keys of links of somcp_get_social_links';
+            if (!array_key_exists('order', $arguments)) {
+                $errors[] = 'links or order: give at least one - links, one address per network to change, order, '
+                    . 'the networks in the order of the footer, as somcp_get_social_links returns them';
+            }
 
             return $plan;
         }
@@ -236,6 +248,68 @@ class SomcpToolUpdateSocialLinks
     }
 
     /**
+     * The order of the networks when it changes, added to the plan, or every
+     * reason it is refused, in $errors.
+     *
+     * @param array<string, mixed> $arguments
+     * @param int $idShop
+     * @param array{values: array<string, array<int, string>>, order: array<int, string>|null, changes: array<int, array<string, mixed>>} $plan
+     * @param array<int, string> $errors
+     *
+     * @return void
+     */
+    private static function planOrder(array $arguments, int $idShop, array &$plan, array &$errors): void
+    {
+        if (!array_key_exists('order', $arguments)) {
+            return;
+        }
+        $given = $arguments['order'];
+        if (!is_array($given) || !array_is_list($given) || count(array_filter($given, 'is_string')) !== count($given)) {
+            $errors[] = 'order: a list of networks, such as ["instagram", "facebook"]';
+
+            return;
+        }
+        $networks = SomcpToolGetSocialLinks::networks();
+        $names = [];
+        $valid = true;
+        foreach ($given as $name) {
+            $key = Tools::strtolower(trim($name));
+            if (!in_array($key, $networks, true)) {
+                $errors[] = 'order: ' . $name . ' is not a network of this version of the module - one of ' . implode(', ', $networks);
+                $valid = false;
+            } elseif (in_array($key, $names, true)) {
+                $errors[] = 'order: ' . $name . ' given twice';
+                $valid = false;
+            } else {
+                $names[] = $key;
+            }
+        }
+        if (!$valid) {
+            return;
+        }
+
+        // Worked out as the module applies it, so a partial list compares
+        // with what the footer shows, and the full list is written: the
+        // result then does not depend on how a later version completes one.
+        $old = SomcpToolGetSocialLinks::order($idShop);
+        $new = SomcpToolGetSocialLinks::complete($names, $networks);
+        if ($new === $old) {
+            return;
+        }
+        // Before 3.0.0 the module keeps no order: one written would change
+        // nothing on the footer until the module is upgraded.
+        $version = SomcpNativeModules::version(SomcpToolGetSocialLinks::MODULE);
+        if (version_compare($version, SomcpToolGetSocialLinks::ORDER_SINCE, '<')) {
+            $errors[] = 'order: needs Social media follow links ' . SomcpToolGetSocialLinks::ORDER_SINCE
+                . ' or later - this shop has ' . $version;
+
+            return;
+        }
+        $plan['order'] = $new;
+        $plan['changes'][] = ['network' => null, 'language' => null, 'field' => 'order', 'old' => $old, 'new' => $new];
+    }
+
+    /**
      * Whether the module would take the address: its own rule, Symfony's Url
      * constraint, which both versions of PrestaShop ship.
      *
@@ -252,9 +326,10 @@ class SomcpToolUpdateSocialLinks
 
     /**
      * Writes the networks given for the token's shop, every language of each
-     * kept as stored but those given, and answers with what was stored.
+     * kept as stored but those given, and the order when it changes, and
+     * answers with what was stored.
      *
-     * @param array{values: array<string, array<int, string>>, changes: array<int, array<string, mixed>>} $plan
+     * @param array{values: array<string, array<int, string>>, order: array<int, string>|null, changes: array<int, array<string, mixed>>} $plan
      * @param int $idShop
      * @param int $idEmployee
      * @param int $idLang the language the links are answered in
@@ -279,6 +354,12 @@ class SomcpToolUpdateSocialLinks
                     $done = false;
                 }
             }
+            // Stored as the module's Save stores it: lowercase names joined
+            // by commas, for the shop, without language.
+            if ($plan['order'] !== null
+                && !Configuration::updateValue(SomcpToolGetSocialLinks::ORDER_KEY, implode(',', $plan['order']), false, $idShopGroup, $idShop)) {
+                $done = false;
+            }
         } catch (Throwable $e) {
             $done = false;
         }
@@ -287,7 +368,7 @@ class SomcpToolUpdateSocialLinks
             SomcpLogger::log(
                 'social_links_update_failed',
                 SomcpLogger::OUTCOME_FAILURE,
-                'social links: ' . implode(', ', array_keys($plan['values'])),
+                'social links: ' . implode(', ', array_merge(array_keys($plan['values']), $plan['order'] !== null ? ['order'] : [])),
                 '',
                 $idEmployee
             );
@@ -316,7 +397,7 @@ class SomcpToolUpdateSocialLinks
 
         $written = [];
         foreach ($plan['changes'] as $change) {
-            $written[] = $change['network'] . ' (' . $change['language'] . ')';
+            $written[] = $change['network'] === null ? 'order' : $change['network'] . ' (' . $change['language'] . ')';
         }
         SomcpLogger::log('social_links_updated', SomcpLogger::OUTCOME_SUCCESS, 'social links: ' . implode(', ', $written), '', $idEmployee);
 

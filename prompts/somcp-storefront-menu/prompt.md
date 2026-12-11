@@ -262,16 +262,18 @@ links** module, the network icons of the footer.
 - Name the networks as the page does (**Facebook URL**, **Instagram URL:**...).
   `module_active: false` means the footer shows none of them.
 
-`somcp_update_social_links` changes those addresses, as **Save** on the
-module's page, for the networks given only.
+`somcp_update_social_links` changes those addresses, for the networks given
+only, and the order of the networks, as **Save** on the module's page.
 
 - Give `links` with one key per network to change, each the full address per
   ISO code, or the read back with its `language`; `''` hides the network in
   that language. The other networks and languages keep their address.
-- The order of the networks is not changed by this tool: point to the
-  module's page, where they are dragged into place from Social media follow
-  links 3.0.0.
-- Show the merchant the addresses and ask before calling. `changed: false`
+- Give `order`, the networks in the order the footer should show them, as
+  the drag handles of the page; the networks left out follow in the module's
+  own order. The module keeps an order from Social media follow links 3.0.0
+  only: before, a different order is refused, so say the module needs an
+  upgrade.
+- Show the merchant the addresses and the order and ask before calling. `changed: false`
   means the links already held them: say so rather than calling again.
 
 It changes the link only, never its place in the menu. Moving or removing an

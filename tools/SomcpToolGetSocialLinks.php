@@ -44,12 +44,13 @@ class SomcpToolGetSocialLinks
 
     /**
      * The order the merchant dragged the networks into, one value per shop,
-     * kept by the module from this version on.
+     * kept by the module from this version on; public for
+     * somcp_update_social_links, which writes it.
      */
-    private const ORDER_KEY = 'BLOCKSOCIAL_FIELDS_ORDER';
+    public const ORDER_KEY = 'BLOCKSOCIAL_FIELDS_ORDER';
 
     /** The first version of the module that keeps an order. */
-    private const ORDER_SINCE = '3.0.0';
+    public const ORDER_SINCE = '3.0.0';
 
     /**
      * @return SomcpTool
@@ -165,8 +166,25 @@ class SomcpToolGetSocialLinks
             return $networks;
         }
         $stored = Configuration::get(self::ORDER_KEY, null, (int) Shop::getGroupFromShop($idShop), $idShop);
+
+        return self::complete(explode(',', is_string($stored) ? $stored : ''), $networks);
+    }
+
+    /**
+     * The order the module applies to a list of names: those that are
+     * networks first, in that order, then the others in the module's own
+     * order. Public for somcp_update_social_links, which works out the order
+     * a partial list gives the same way.
+     *
+     * @param array<int, string> $names
+     * @param array<int, string> $networks as networks() gives them
+     *
+     * @return array<int, string>
+     */
+    public static function complete(array $names, array $networks): array
+    {
         $order = [];
-        foreach (explode(',', is_string($stored) ? $stored : '') as $name) {
+        foreach ($names as $name) {
             $name = Tools::strtolower(trim($name));
             if (in_array($name, $networks, true) && !in_array($name, $order, true)) {
                 $order[] = $name;

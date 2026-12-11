@@ -7129,6 +7129,11 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
     ++$calls;
     [, $read] = $socialCall($getSocialLinks, ['language' => 'en']);
     $demoFacebook = (string) ($read['links']['facebook'] ?? '');
+    // The order as stored, put back as it was in the finally: written by
+    // the tool, a demo shop that kept none would hold the full list.
+    $socialShop = (int) $context->shop->id;
+    $socialGroup = (int) Shop::getGroupFromShop($socialShop);
+    $demoOrder = Configuration::get(SomcpToolGetSocialLinks::ORDER_KEY, null, $socialGroup, $socialShop);
     try {
         ++$calls;
         [$result, $same] = $socialCall($updateSocialLinks, $read);
@@ -7156,10 +7161,68 @@ if ($getSocialLinks !== null && $updateSocialLinks !== null && Module::isEnabled
                 printf("  %-6s %s\n", 'error', 'somcp_update_social_links (tiktok, not a network of this module)');
             }
         }
+
+        // The order of the footer (#602): kept by the module from 3.0.0 only.
+        $socialNetworks = SomcpToolGetSocialLinks::networks();
+        $readOrder = is_array($read['order'] ?? null) ? $read['order'] : $socialNetworks;
+        $reversed = array_reverse($readOrder);
+        if (version_compare(SomcpNativeModules::version(SomcpNativeModules::PS_SOCIALFOLLOW), SomcpToolGetSocialLinks::ORDER_SINCE, '<')) {
+            ++$calls;
+            [$result] = $socialCall($updateSocialLinks, ['order' => $reversed]);
+            $text = (string) ($result['content'][0]['text'] ?? '');
+            if (empty($result['isError']) || strpos($text, 'order: needs Social media follow links 3.0.0 or later') === false) {
+                $failures[] = 'somcp_update_social_links (an order before 3.0.0): expected it refused - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'error', 'somcp_update_social_links (an order, the module keeps none before 3.0.0)');
+            }
+            ++$calls;
+            [$result, $same] = $socialCall($updateSocialLinks, ['order' => $readOrder]);
+            if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_social_links (the order of the read before 3.0.0): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (the order of the read before 3.0.0, nothing written)');
+            }
+        } else {
+            ++$calls;
+            [$result, $ordered] = $socialCall($updateSocialLinks, ['order' => $reversed]);
+            [, $readBack] = $socialCall($getSocialLinks, ['language' => 'en']);
+            $orderChange = array_values(array_filter((array) ($ordered['changes'] ?? []), static function ($change): bool {
+                return is_array($change) && ($change['field'] ?? null) === 'order';
+            }));
+            if (!empty($result['isError']) || ($ordered['changed'] ?? null) !== true || ($readBack['order'] ?? null) !== $reversed
+                || count($orderChange) !== 1 || ($orderChange[0]['old'] ?? null) !== $readOrder || ($orderChange[0]['new'] ?? null) !== $reversed) {
+                $failures[] = 'somcp_update_social_links (the order): expected it written and read back - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (the order, read back)');
+            }
+            // A partial order: the networks named first, the others in the
+            // module's own order.
+            $partial = [$socialNetworks[count($socialNetworks) - 1], $socialNetworks[1]];
+            $completed = array_merge($partial, array_values(array_diff($socialNetworks, $partial)));
+            ++$calls;
+            [$result, $ordered] = $socialCall($updateSocialLinks, ['order' => $partial]);
+            if (!empty($result['isError']) || ($ordered['links']['order'] ?? null) !== $completed) {
+                $failures[] = 'somcp_update_social_links (a partial order): expected it completed in the module\'s order - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (a partial order, completed as the module does)');
+            }
+            ++$calls;
+            [$result, $same] = $socialCall($updateSocialLinks, ['order' => $completed]);
+            if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+                $failures[] = 'somcp_update_social_links (the same order again): expected changed false - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_social_links (the same order again, nothing written)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_update_social_links: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
         $socialCall($updateSocialLinks, ['languages' => ['en'], 'links' => ['facebook' => ['en' => $demoFacebook]]]);
+        if ($demoOrder === false) {
+            Configuration::deleteByName(SomcpToolGetSocialLinks::ORDER_KEY);
+        } else {
+            Configuration::updateValue(SomcpToolGetSocialLinks::ORDER_KEY, (string) $demoOrder, false, $socialGroup, $socialShop);
+        }
     }
 }
 

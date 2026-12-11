@@ -102,7 +102,7 @@ class SomcpToolCreateProduct
             'combination', 'currency', 'country', 'id_group', 'id_customer', 'from_quantity', 'price',
             'reduction', 'reduction_type', 'reduction_tax', 'from', 'to',
         ],
-        'supplier' => ['id_supplier', 'combination', 'product_supplier_reference', 'product_supplier_price_te', 'currency'],
+        'supplier' => ['id_supplier', 'combination', 'product_supplier_reference', 'wholesale_price', 'currency'],
         'image' => ['url', 'upload_ref', 'download_ref', 'legend', 'cover', 'position', 'combinations'],
         'pack_item' => ['id_product', 'id_product_attribute', 'quantity'],
         'file' => ['url', 'upload_ref', 'download_ref'],
@@ -116,6 +116,12 @@ class SomcpToolCreateProduct
 
     /** @var array<string, int> pack_stock_type as the merchant names it, to the values of Pack::STOCK_TYPE_*. */
     protected const PACK_STOCK_TYPES = ['pack' => 0, 'products' => 1, 'both' => 2, 'default' => 3];
+
+    /**
+     * @var array<string, string> the old name of the cost price at a supplier, refused with the one the product and
+     *                            its combinations give the same Cost price (tax excl.) of the screen
+     */
+    private const SUPPLIER_RENAMED = ['product_supplier_price_te' => 'wholesale_price'];
 
     /** @var array<int, string> The groups that are items of a list or a field of a group, not groups of the call. */
     protected const NESTED = ['feature', 'customization_field', 'rule', 'supplier', 'image', 'combination', 'pack_item', 'file'];
@@ -529,7 +535,7 @@ class SomcpToolCreateProduct
                                     'id_supplier' => ['type' => 'integer'],
                                     'combination' => ['type' => 'integer', 'description' => 'Position in combinations, from 0. Left out: the product.'],
                                     'product_supplier_reference' => ['type' => 'string', 'description' => 'The supplier\'s own reference.'],
-                                    'product_supplier_price_te' => ['type' => 'number', 'description' => 'Purchase price at this supplier, tax excluded.'],
+                                    'wholesale_price' => ['type' => 'number', 'description' => 'Cost price at this supplier, tax excluded, as the screen\'s Cost price (tax excl.).'],
                                     'currency' => ['type' => 'string', 'description' => 'ISO code among the shop currencies; the shop default otherwise.'],
                                 ],
                                 'required' => ['id_supplier'],
@@ -2231,10 +2237,12 @@ class SomcpToolCreateProduct
                 $row['product_supplier_reference'] = trim($reference);
             }
         }
-        if (array_key_exists('product_supplier_price_te', $item)) {
-            $price = self::float($item['product_supplier_price_te']);
+        // Taken under the name the product's own cost price has; the row keeps
+        // the column's name until it is written.
+        if (array_key_exists('wholesale_price', $item)) {
+            $price = self::float($item['wholesale_price']);
             if ($price === null || $probe->validateField('product_supplier_price_te', $price) !== true) {
-                $errors[] = $path . '.product_supplier_price_te: a price tax excluded';
+                $errors[] = $path . '.wholesale_price: a price tax excluded';
             } else {
                 $row['product_supplier_price_te'] = $price;
             }
@@ -3384,7 +3392,7 @@ class SomcpToolCreateProduct
                 $computed[] = substr($field, strlen($kind) + 1);
             }
         }
-        array_push($errors, ...SomcpTool::unknownFields($item, self::ACCEPTED[$kind], $computed, $path . '.'));
+        array_push($errors, ...SomcpTool::unknownFields($item, self::ACCEPTED[$kind], $computed, $path . '.', $kind === 'supplier' ? self::SUPPLIER_RENAMED : []));
     }
 
     /**

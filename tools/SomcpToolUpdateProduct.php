@@ -1552,9 +1552,10 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 continue;
             }
             $changed = false;
-            foreach (['product_supplier_reference', 'product_supplier_price_te', 'id_currency'] as $field) {
+            // The changes name the price as the call gives it, not the column.
+            foreach (['product_supplier_reference' => 'product_supplier_reference', 'product_supplier_price_te' => 'wholesale_price', 'id_currency' => 'id_currency'] as $field => $name) {
                 if (!self::same($base[$field], $row[$field])) {
-                    self::record($plan, $path . '.' . $field, $base[$field], $row[$field]);
+                    self::record($plan, $path . '.' . $name, $base[$field], $row[$field]);
                     $changed = true;
                 }
             }

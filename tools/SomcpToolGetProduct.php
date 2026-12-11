@@ -777,7 +777,9 @@ class SomcpToolGetProduct
                 'supplier_name' => (string) $row['name'],
                 'id_product_attribute' => (int) $row['id_product_attribute'],
                 'product_supplier_reference' => (string) $row['product_supplier_reference'],
-                'product_supplier_price_te' => (float) $row['product_supplier_price_te'],
+                // Named as the product's own cost price, the words of the
+                // screen, so the row can be given back to the update as is.
+                'wholesale_price' => (float) $row['product_supplier_price_te'],
                 'currency' => (string) $row['iso_code'],
             ];
         }

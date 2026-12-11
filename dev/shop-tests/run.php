@@ -6020,6 +6020,30 @@ if ($getSocialLinks !== null && Module::getInstanceByName('ps_socialfollow') && 
     } else {
         printf("  %-6s %s\n", 'ok', 'somcp_get_social_links (' . ($hasTiktok ? 'tiktok listed' : 'no tiktok') . ', as the module)');
     }
+
+    // The order of the footer (#601): every network once; the module's own
+    // order before 3.0.0, which keeps none; shown is the filled networks of
+    // that order, in that order.
+    $networks = SomcpToolGetSocialLinks::networks();
+    $order = is_array($social['order'] ?? null) ? $social['order'] : null;
+    $sorted = is_array($order) ? $order : [];
+    sort($sorted);
+    $expected = $networks;
+    sort($expected);
+    $filled = [];
+    foreach (is_array($order) ? $order : [] as $network) {
+        if (is_string($network) && trim((string) ($links[$network] ?? '')) !== '') {
+            $filled[] = $network;
+        }
+    }
+    $before = version_compare(SomcpNativeModules::version(SomcpNativeModules::PS_SOCIALFOLLOW), '3.0.0', '<');
+    if ($order === null || $sorted !== $expected || ($before && $order !== $networks)
+        || ($social['shown'] ?? null) !== $filled) {
+        $failures[] = 'somcp_get_social_links (the order of the footer): expected every network once'
+            . ($before ? ', in the module\'s own order' : '') . ', and shown in that order - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_social_links (the order of the footer' . ($before ? ', the module\'s own' : ', as stored') . ')');
+    }
 }
 
 // One link block read alone (#542): the tools that create, change and

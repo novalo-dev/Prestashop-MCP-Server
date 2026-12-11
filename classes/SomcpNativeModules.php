@@ -176,7 +176,7 @@ class SomcpNativeModules
         ],
         self::PS_SOCIALFOLLOW => [
             'what' => 'the links to social networks',
-            'tested' => '2.3.3',
+            'tested' => '3.0.0',
             'source' => 'PrestaShop/ps_socialfollow',
             'tables' => [],
             'files' => [],

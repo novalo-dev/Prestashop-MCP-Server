@@ -37,6 +37,7 @@ are:
 - **The identifier of the social title and of the carrier in their lists.** somcp_search_customers now gives id_gender beside the social title of each customer, and somcp_list_abandoned_carts id_carrier beside the carrier of each cart (the carrier as it is today, when it was edited since the cart was saved), so an assistant can list the customers with the same title or the carts with the same carrier without matching names.
 - **The built-in assistant runs on Neuron AI 4.1.32.** Nothing changes in how you use it.
 - **The newsletter tools are tested with Newsletter subscription 3.0.2.** Nothing changes in how you use them.
+- **The social media links are read in the order your footer shows them.** Social media follow links 3.0.0 lets you drag the networks into an order; somcp_get_social_links now gives it, and the tools are tested with that version.
 
 ## 2.1.2 - 2026-12-10
 

@@ -43,6 +43,15 @@ class SomcpToolGetSocialLinks
     private const PREFIX = 'BLOCKSOCIAL_';
 
     /**
+     * The order the merchant dragged the networks into, one value per shop,
+     * kept by the module from this version on.
+     */
+    private const ORDER_KEY = 'BLOCKSOCIAL_FIELDS_ORDER';
+
+    /** The first version of the module that keeps an order. */
+    private const ORDER_SINCE = '3.0.0';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -53,7 +62,7 @@ class SomcpToolGetSocialLinks
             'Reads the links of the Social media follow links module (ps_socialfollow), the network icons Classic '
                 . 'and Hummingbird show in the footer (Facebook URL, Instagram URL...), as its configuration page '
                 . 'shows them: one address per network of the installed module in one language (the shop default '
-                . 'when left out), and the networks the footer shows. Tells when the module is not installed or '
+                . 'when left out), the order the footer shows them in, and the networks the footer shows. Tells when the module is not installed or '
                 . 'not enabled. Read only; change them with somcp_update_social_links.',
             [
                 'type' => 'object',
@@ -115,7 +124,8 @@ class SomcpToolGetSocialLinks
     {
         $links = [];
         $shown = [];
-        foreach (self::networks() as $network) {
+        $order = self::order($idShop);
+        foreach ($order as $network) {
             $links[$network] = self::stored($network, $idLang, $idShop);
             if (trim($links[$network]) !== '') {
                 $shown[] = $network;
@@ -128,9 +138,47 @@ class SomcpToolGetSocialLinks
             // An object even when the module is missing, so its shape never
             // changes with the shop.
             'links' => $links !== [] ? $links : new stdClass(),
+            'order' => $order,
             'shown' => $shown,
             'next' => 'Change them with somcp_update_social_links.',
         ];
+    }
+
+    /**
+     * Every network of the installed module, in the order its configuration
+     * page and the footer use, public for somcp_update_social_links.
+     *
+     * From 3.0.0 the merchant drags the networks into an order the module
+     * keeps by shop; it applies it as here: the networks it names first, in
+     * that order, then the others in the module's own order, a name that is
+     * not a network skipped. Before 3.0.0 the module's own order is the
+     * footer's, so the answer keeps one shape whatever the version.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, string> lowercase, as networks() gives them
+     */
+    public static function order(int $idShop): array
+    {
+        $networks = self::networks();
+        if (version_compare(SomcpNativeModules::version(self::MODULE), self::ORDER_SINCE, '<')) {
+            return $networks;
+        }
+        $stored = Configuration::get(self::ORDER_KEY, null, (int) Shop::getGroupFromShop($idShop), $idShop);
+        $order = [];
+        foreach (explode(',', is_string($stored) ? $stored : '') as $name) {
+            $name = Tools::strtolower(trim($name));
+            if (in_array($name, $networks, true) && !in_array($name, $order, true)) {
+                $order[] = $name;
+            }
+        }
+        foreach ($networks as $network) {
+            if (!in_array($network, $order, true)) {
+                $order[] = $network;
+            }
+        }
+
+        return $order;
     }
 
     /**

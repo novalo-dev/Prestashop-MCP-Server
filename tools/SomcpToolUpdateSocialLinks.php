@@ -40,7 +40,7 @@ class SomcpToolUpdateSocialLinks
      * @var array<int, string> what somcp_get_social_links works out itself: accepted when given back
      *                         unchanged, so its answer can be given back whole
      */
-    private const COMPUTED = ['module_active', 'shown', 'next'];
+    private const COMPUTED = ['module_active', 'order', 'shown', 'next'];
 
     /**
      * @return SomcpTool

@@ -257,7 +257,8 @@ module, the free text Classic and Hummingbird show on the home page.
 links** module, the network icons of the footer.
 
 - `links` has one address per network the installed module offers, `''` when
-  empty; `shown` lists the networks the footer shows in `language`.
+  empty; `order` is the order the footer shows the networks in; `shown` lists
+  the networks the footer shows in `language`, in that order.
 - Name the networks as the page does (**Facebook URL**, **Instagram URL:**...).
   `module_active: false` means the footer shows none of them.
 
@@ -267,6 +268,9 @@ module's page, for the networks given only.
 - Give `links` with one key per network to change, each the full address per
   ISO code, or the read back with its `language`; `''` hides the network in
   that language. The other networks and languages keep their address.
+- The order of the networks is not changed by this tool: point to the
+  module's page, where they are dragged into place from Social media follow
+  links 3.0.0.
 - Show the merchant the addresses and ask before calling. `changed: false`
   means the links already held them: say so rather than calling again.
 

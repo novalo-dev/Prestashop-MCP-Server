@@ -12865,7 +12865,8 @@ Sorted by `searches`, highest first, then `keywords`.
 |---|---|---|---|
 | `date_from` / `date_to` | string | yes | **From:** / **To:**, `YYYY-MM-DD`, both days included, as `somcp_list_best_sellers`; the employee's saved stats period is never read nor changed |
 | `id_category` | integer | no | **Choose a category**: only the products of that category, from `somcp_list_categories`; unknown in the shop is refused |
-| `min_page_views` | integer | no | only the products viewed at least this many times; 1 by default, so a product nobody opened is left out; 0 lists every product |
+| `id_product` | integer | no | the product clicked in **Products available**, from `somcp_search_products`: only that product over the period, as the page of one product; not a whole number above 0, or a product the shop does not have, refused among the other problems of the call; with `id_category`, a product outside the category answers `products: []` |
+| `min_page_views` | integer | no | only the products viewed at least this many times; 1 by default, so a product nobody opened is left out, and 0 by default with `id_product`, as the screen shows the **Details** of a product nobody viewed; 0 lists every product |
 | `language` | string | no | ISO code of one of the shop's active languages for `name`, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
 | `limit` / `offset` | integer | no | as `somcp_list_best_sellers`: 20 by default, 100 at most |
 

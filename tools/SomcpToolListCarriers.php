@@ -56,6 +56,12 @@ class SomcpToolListCarriers
             [
                 'type' => 'object',
                 'properties' => [
+                    'id_carrier' => [
+                        'type' => 'integer',
+                        'description' => 'Only this carrier, as the ID filter of the list; an unknown one, or the '
+                            . 'older version of an edited carrier, gives an empty list. To read one in full, '
+                            . 'use somcp_get_carrier.',
+                    ],
                     'active' => [
                         'type' => 'boolean',
                         'description' => 'The Status filter: true for enabled carriers only, false for '
@@ -70,6 +76,11 @@ class SomcpToolListCarriers
                     'name' => [
                         'type' => 'string',
                         'description' => 'Part of the carrier name (Name), case-insensitive. Left out, every carrier.',
+                    ],
+                    'delay' => [
+                        'type' => 'string',
+                        'description' => 'Part of the delay (Delay), case-insensitive, matched in language. Left '
+                            . 'out, every carrier.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -103,7 +114,12 @@ class SomcpToolListCarriers
         // A misspelt filter, or an Enabled or Free shipping that is not a
         // boolean, would widen the list without a word, and the assistant
         // would offer a carrier the merchant had ruled out: all are refused.
-        $errors = SomcpTool::unknownFields($arguments, ['active', 'is_free', 'name', 'language']);
+        $errors = SomcpTool::unknownFields($arguments, ['id_carrier', 'active', 'is_free', 'name', 'delay', 'language']);
+        // A wrong identifier is named rather than dropped, which would answer
+        // every carrier as if it were the one asked for.
+        if (array_key_exists('id_carrier', $arguments) && SomcpTool::id($arguments, 'id_carrier') === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_carrier');
+        }
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
@@ -119,6 +135,15 @@ class SomcpToolListCarriers
         [$idLang, $iso] = $language;
 
         $query = self::query($idShop, (int) $idLang);
+        if (SomcpTool::id($arguments, 'id_carrier') > 0) {
+            $query->where('c.`id_carrier` = ' . SomcpTool::id($arguments, 'id_carrier'));
+        }
+        // The delay is read in the language of the answer, as the list filter
+        // matches it in the language of the employee.
+        $delay = isset($arguments['delay']) && is_scalar($arguments['delay']) ? trim((string) $arguments['delay']) : '';
+        if ($delay !== '') {
+            $query->where("cl.`delay` LIKE '%" . pSQL($delay) . "%'");
+        }
         if (isset($arguments['active'])) {
             $query->where('c.`active` = ' . ($arguments['active'] ? 1 : 0));
         }

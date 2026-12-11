@@ -2745,18 +2745,20 @@ past order on either version.
 
 | Name | Type | Required | Role |
 |---|---|---|---|
+| `id_carrier` | integer | no | the **ID** filter: only this carrier, read through `SomcpTool::id()`; another shop's, the deleted older version of an edited carrier or an unknown one gives an empty list |
 | `active` | boolean | no | the **Status** filter; left out, every carrier, since a disabled one can still be tied to a product |
 | `is_free` | boolean | no | the **Free shipping** filter; left out, both |
 | `name` | string | no | part of the carrier name (the **Name** filter of the list), case-insensitive; left out, every carrier |
+| `delay` | string | no | part of the delay (the **Delay** filter of the list), case-insensitive, matched in `language`; empty after trim, no filter |
 | `language` | string | no | for `delay`, which is translated: ISO code of one of the shop's active languages, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out |
 
 **Returns** - per carrier, in the order of the list (`position`, then `id_carrier`): `id_carrier` (**ID**, what `shipping.carriers` of the product tools takes), `id_reference`, `name` (**Name**; the carrier stored as `0` is shown under the shop name, as `somcp_get_product` names it, through one shared function), `delay` (**Delay** on the list, **Transit time** on the form, in `language` for the token's shop), `active` (**Status**), `is_free` (**Free shipping**), `position` (from 0; the list shows it from 1), `logo` (`img/s/<id_carrier>.jpg` as a `download_ref`, `null` when there is none), `tracking_url` (as stored, `@` where the tracking number goes, empty when none), `external_module` (the module that computes its costs when a module created it, `null` otherwise). Plus `count` and `language` (the ISO code `delay` was read in).
 
-**Errors** - in the envelope `Nothing was read. Correct these and call again:`, with the other problems of the call: a language the shop does not have, named by `SomcpTool::languageProblem()` with the ones it has. An empty list is `carriers: []`, `count: 0`.
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`, with the other problems of the call: `id_carrier: a whole number above 0`; a language the shop does not have, named by `SomcpTool::languageProblem()` with the ones it has. An empty list is `carriers: []`, `count: 0`.
 
 **Notes** - PrestaShop gives a carrier a new `id_carrier` each time it is edited and keeps the old row as deleted; `id_reference` does not change. Orders keep the `id_carrier` they were placed with, products are tied to the reference (the product tools turn the `id_carrier` they are given into it). Only the carriers of the token's shop (`carrier_shop`), not deleted; disabled ones are listed. Zones, groups, tax, handling costs, billing, sizes and weight of one carrier are read by `somcp_get_carrier`. In Configuration with `somcp_list_order_statuses`: an order uses a carrier without containing one, so the scope is `mcp.orders.read`.
 
-On 8.0.1 the filter label is **Free Shipping**, on 9.0.0 **Free shipping**; the edit page is the wizard `AdminCarrierWizard` on 8.0.1 and a Symfony form on 9.0.0. The columns read are the same on both.
+On 8.0.1 the filter label is **Free Shipping**, on 9.0.0 **Free shipping**; **Position** has a filter box on 8.0.1 only (9.0.0 has **Rearrange** instead), and the list has no paging, so `position` and the order of the answer place each carrier and it is not a filter here; the edit page is the wizard `AdminCarrierWizard` on 8.0.1 and a Symfony form on 9.0.0. The columns read are the same on both.
 
 #### `somcp_get_carrier`
 **State**: written · [issue #316](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/316)

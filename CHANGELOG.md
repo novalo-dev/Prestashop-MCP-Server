@@ -44,6 +44,7 @@ are:
 - **The built-in assistant runs on Neuron AI 4.1.32.** Nothing changes in how you use it.
 - **The newsletter tools are tested with Newsletter subscription 3.0.2.** Nothing changes in how you use them.
 - **The social media links are read in the order your footer shows them.** Social media follow links 3.0.0 lets you drag the networks into an order; somcp_get_social_links now gives it, and the tools are tested with that version.
+- **Find one carrier by the ID or the Delay of the list.** somcp_list_carriers now takes id_carrier and delay, as the ID and Delay filters of Shipping > Carriers: an assistant lists one carrier by its number, or the carriers whose delay holds a few words, in the language asked. A number that is not a carrier of your shop gives an empty list, as the screen does.
 
 ## 2.1.2 - 2026-12-10
 

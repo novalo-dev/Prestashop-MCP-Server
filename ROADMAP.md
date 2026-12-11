@@ -76,7 +76,8 @@ merchant does it:
   form handed over; the invoice options of **Orders > Invoices** are read and
   changed, the credit slip options of **Orders > Credit Slips** are read and
   changed, the delivery slip options of **Orders > Delivery Slips** are read and
-  changed, and
+  changed, the predefined messages of **Customer Service > Order Messages**
+  are listed and created, and
   the required fields of the customer account form are read and
   changed, and those of addresses are read and changed;
   the shop's e-mails come next.

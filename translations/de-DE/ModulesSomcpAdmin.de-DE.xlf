@@ -1842,6 +1842,11 @@
       <source>Read a merchandise return</source>
       <target>Eine Warenrücksendung lesen</target>
     </trans-unit>
+    <!-- Create an order message -->
+    <trans-unit id="b873b5c528ddf7eb172abe4b30b41b20" resname="Create an order message">
+      <source>Create an order message</source>
+      <target>Eine Bestellnachricht erstellen</target>
+    </trans-unit>
     <!-- List the order messages -->
     <trans-unit id="31d1ac65ce2c46e7626a1aab2d71730a" resname="List the order messages">
       <source>List the order messages</source>

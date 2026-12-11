@@ -859,6 +859,34 @@ write. Not replayable: a lost answer is checked with `somcp_get_order`, whose
 
 **Differences between 8.0.1 and 9.0.0** - none in the list. The message is limited to 1 200 characters on both screens (8.0.1 `size` 1200 in `$definition`; 9.0.0 `OrderMessageConstraint::MAX_MESSAGE_LENGTH` 1200 in the form, the object allowing a mediumtext). Demo data: one message on both shops, 1 **Delay** (en, starting `Hi,`); 8.0.1 also holds it in French, **Délai**.
 
+#### `somcp_create_order_message`
+**State**: written · [issue #610](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/610)
+**Nature**: `acts(ADD, 'AdminOrderMessage')` · **Scope**: `mcp.orders.write`, as `somcp_create_return_status`
+
+**Does** - creates one predefined message, as **Add new order message** of **Customer Service > Order Messages**: a name and a message in each language. The merchant then picks it by name in **Choose your order message** on the page of an order.
+
+**Do not use for** - writing to the customer of one order (→ `somcp_add_order_message`).
+
+**The form (8.0.1 and 9.0.0, the same)** - **Name** (`order_message[name][<id_lang>]`, a text box) and **Message** (`order_message[message][<id_lang>]`, a textarea of 5 rows), both required, one per language. `order_message` and `order_message_lang` have no shop column: a message is shared by every shop of the installation.
+
+**Parameters**
+
+| Name | Type | Required | Rule |
+|---|---|---|---|
+| `languages` | array of strings | no | ISO codes of the languages to fill, through `SomcpToolCreateProduct::languages()` as `somcp_create_return_status`; all the shop's active languages by default |
+| `name` | object by ISO code, or a string for one language | yes | through `SomcpToolCreateProduct::texts()`, required in every language being filled; `Validate::isGenericName()`, 128 characters at most; a language of the shop left out of `languages` takes the default language's text, as `somcp_create_return_status` |
+| `message` | object by ISO code, or a string for one language | yes | the same, with `Validate::isMessage()` and 1 200 characters at most on both versions (the screens' limit); line breaks kept, `\r\n` and `\r` brought to `\n` |
+
+A name another predefined message already has in the same language, whatever its case, is refused (`name (<iso>): another order message is already named "<name>" - find it with somcp_list_order_messages`): the merchant picks them by name. `date_add` is refused as worked out by the shop; any other key through `SomcpTool::unknownFields()`. The checks are `SomcpToolCreateOrderMessage::orderMessageNames()` and `orderMessageTexts()`, public for the update.
+
+**Behaviour** - written through `OrderMessage::add()`, as `AddOrderMessageHandler` does on both versions; `date_add` set by the object. Every problem reported at once, before anything is written. Not replayable: a lost answer is checked with `somcp_list_order_messages`.
+
+**Returns** - `created`, `id_order_message`, and `order_message`, the row as `somcp_list_order_messages` lists it (`SomcpToolListOrderMessages::row()`), in the default language.
+
+**Errors** - `name` or `message` missing or empty in a language being filled; a value outside the rules above; a duplicate name; an unknown language or key. All at once, `Nothing was created.` first.
+
+**Differences between 8.0.1 and 9.0.0** - none in the form; the 1 200-character limit is the class's on 8.0.1 and the form's on 9.0.0, so the tool applies it on both.
+
 #### `somcp_set_order_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

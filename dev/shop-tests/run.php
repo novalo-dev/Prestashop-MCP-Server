@@ -10426,6 +10426,65 @@ if ($listUnsold !== null) {
     }
 }
 
+// A predefined message of Customer Service > Order Messages (#610), created
+// and read back with somcp_list_order_messages: the JSON scenarios only hold
+// refusals, since a created message would stay for the next calls. The
+// message is removed afterwards, whatever happened.
+$createOrderMessage = $registry->get('somcp_create_order_message');
+$listOrderMessages = $registry->get('somcp_list_order_messages');
+if ($createOrderMessage !== null && $listOrderMessages !== null) {
+    $orderMessageCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        return SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+    };
+    $idTestOrderMessage = 0;
+    $calls += 2;
+    try {
+        $result = $orderMessageCall($createOrderMessage, [
+            'languages' => ['en'],
+            'name' => ['en' => 'Somcp test'],
+            'message' => ['en' => "Hello,\r\nSomcp test message."],
+        ]);
+        $answer = json_decode(SomcpTool::resultText($result), true);
+        $idTestOrderMessage = is_array($answer) ? (int) ($answer['id_order_message'] ?? 0) : 0;
+        if (!empty($result['isError']) || $idTestOrderMessage === 0 || ($answer['created'] ?? null) !== true
+            || ($answer['order_message']['message'] ?? null) !== "Hello,\nSomcp test message.") {
+            $failures[] = 'somcp_create_order_message (name and message): expected it created, line break kept - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_order_message (name and message)');
+        }
+
+        $result = $orderMessageCall($listOrderMessages, ['language' => 'en', 'name' => 'Somcp test']);
+        $listed = json_decode(SomcpTool::resultText($result), true);
+        $found = false;
+        foreach (is_array($listed) ? ($listed['order_messages'] ?? []) : [] as $row) {
+            if ((int) ($row['id_order_message'] ?? 0) === $idTestOrderMessage && ($row['name'] ?? null) === 'Somcp test') {
+                $found = true;
+            }
+        }
+        if (!$found) {
+            $failures[] = 'somcp_list_order_messages (after the create): expected the new message - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_order_messages (after the create, listed)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_order_message: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idTestOrderMessage > 0) {
+            (new OrderMessage($idTestOrderMessage))->delete();
+        }
+    }
+}
+
 // The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
 // of the module and of every module that declares its own fit whole, where
 // a VARCHAR(500) cut them in the middle of a name.

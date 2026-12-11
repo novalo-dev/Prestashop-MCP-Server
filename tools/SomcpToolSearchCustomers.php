@@ -76,6 +76,12 @@ class SomcpToolSearchCustomers
                         'type' => 'string',
                         'description' => 'Exact email address of the customer.',
                     ],
+                    'id_customer' => [
+                        'type' => 'integer',
+                        'description' => 'Only this customer, as the ID filter of the list (id_customer of an earlier '
+                            . 'answer); another shop\'s, deleted or unknown gives an empty list. To read one in full, '
+                            . 'use somcp_get_customer.',
+                    ],
                     'id_default_group' => [
                         'type' => 'integer',
                         'description' => 'Default group of the customer, as the Group filter of the list '
@@ -296,7 +302,7 @@ class SomcpToolSearchCustomers
         if (isset($arguments['email']) && is_scalar($arguments['email']) && trim((string) $arguments['email']) !== '') {
             $query->where("c.`email` = '" . pSQL(trim((string) $arguments['email'])) . "'");
         }
-        foreach (['id_default_group', 'id_gender'] as $key) {
+        foreach (['id_customer', 'id_default_group', 'id_gender'] as $key) {
             if (SomcpTool::id($arguments, $key) > 0) {
                 $query->where('c.`' . $key . '` = ' . SomcpTool::id($arguments, $key));
             }
@@ -369,10 +375,10 @@ class SomcpToolSearchCustomers
     private static function problems(array $arguments): array
     {
         $errors = SomcpTool::unknownFields($arguments, array_merge(
-            ['query', 'email', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
+            ['query', 'email', 'id_customer', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
             self::FLAGS
         ));
-        foreach (['id_default_group', 'id_group', 'id_gender'] as $key) {
+        foreach (['id_customer', 'id_default_group', 'id_group', 'id_gender'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::id($arguments, $key) === 0) {
                 $errors[] = SomcpTool::notAnIdentifier($key);
             }

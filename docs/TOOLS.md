@@ -9337,6 +9337,7 @@ Customer accounts and what belongs to them: groups, addresses, a summary of thei
 |---|---|---|---|
 | `query` | string | no | words matched against first name, last name, email, and company when B2B mode is on, each word in at least one of them, as the header search **Customers by name**: "doe pub@" finds John DOE |
 | `email` | string | no | exact email address |
+| `id_customer` | integer | no | only that customer, an equality as the **ID** filter; the value is the `id_customer` the tool answers for each customer. A customer of another shop, a deleted one or one that does not exist gives `"customers": []` and `"total_count": 0`, as the screen shows an empty list. Reading one customer in full stays `somcp_get_customer` |
 | `id_default_group` | integer | no | default group (**Group** filter) |
 | `id_group` | integer | no | the **members** of a group (`customer_group`), whatever their default group, as the **View** page of **Shop Parameters > Customer Settings > Groups** lists them (`INNER JOIN customer_group`); with `id_default_group`, both apply. In a multistore that shares customers, `members_count` of `somcp_list_customer_groups` also counts the customers of the shops that share them, as the **Members** column does |
 | `id_gender` | integer | no | social title (**Social title** filter) |
@@ -9356,7 +9357,7 @@ Customer accounts and what belongs to them: groups, addresses, a summary of thei
 - Shop: the customers of the token's shop (`c.id_shop`), as the grid, even in a multistore with **Share customers** on.
 - `sales_tax_incl` sums `total_paid_tax_incl / conversion_rate` of the customer's valid orders in this shop, `0` when none (the grid shows "--"). PrestaShop 8.0 sums `total_paid_real` on its **Sales** column instead, so the figure can differ from the 8.0 screen for an order not fully paid; 9.0 sums the same total as the tool.
 - `last_visit` is the latest `connections.date_add` of a visitor tied to the customer, as the **Last visit** column.
-- A field the tool does not take, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, or an `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0 is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order.
+- A field the tool does not take, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, or an `id_customer`, `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0 is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order.
 - An `id_default_group` or an `id_group` the shop does not have is refused in the same answer (`SomcpToolListCatalogPriceRules::groupOfShop()`), `id_default_group: no customer group of this shop has the identifier <n> - find it with somcp_list_customer_groups`; an `id_gender` it does not have with the list of its social titles, worded as `somcp_create_customer` words it (`id_gender: not a social title of this shop, which has 1 Mr., 2 Mrs.`), named in the language asked. Neither is answered with an empty list.
 - A read: nothing written, nothing to retry.
 

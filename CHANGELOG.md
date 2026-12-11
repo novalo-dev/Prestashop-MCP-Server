@@ -16,6 +16,10 @@ are:
 
 ## Unreleased
 
+### Changed
+
+- **Find one customer by the ID of the list.** somcp_search_customers now takes id_customer, as the ID filter of Customers > Customers: an assistant that already has the number of a customer finds the line of the list for that customer alone. A number that is not a customer of your shop gives an empty list, as the screen does.
+
 ## 2.1.2 - 2026-12-10
 
 ### Added

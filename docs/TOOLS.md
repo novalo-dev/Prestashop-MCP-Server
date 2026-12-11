@@ -8471,6 +8471,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 
 | Name | Type | Required | Role |
 |---|---|---|---|
+| `id_address` | integer | no | **ID**: only that address, an equality; 0 or below, or not a whole number, refused through `SomcpTool::notAnIdentifier('id_address')`. An address of a customer, a deleted one or one that does not exist gives `"addresses": []` and `"count": 0`; one address in full is `somcp_get_manufacturer_address` |
 | `id_manufacturer` | integer | no | the addresses of one brand only |
 | `lastname` | string | no | part of the **Last name**, case-insensitive |
 | `firstname` | string | no | part of the **First name**, case-insensitive |

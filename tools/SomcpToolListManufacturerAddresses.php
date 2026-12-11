@@ -58,6 +58,12 @@ class SomcpToolListManufacturerAddresses
             [
                 'type' => 'object',
                 'properties' => [
+                    'id_address' => [
+                        'type' => 'integer',
+                        'description' => 'Only this address, as the ID filter of the list (id_address of an earlier '
+                            . 'answer). Not a brand address of this shop: an empty list. To read one address in '
+                            . 'full, use somcp_get_manufacturer_address.',
+                    ],
                     'id_manufacturer' => [
                         'type' => 'integer',
                         'description' => 'Identifier of one brand, from somcp_list_manufacturers, to list '
@@ -117,8 +123,15 @@ class SomcpToolListManufacturerAddresses
         // ignored, it would widen the list without a word.
         $errors = SomcpTool::unknownFields(
             $arguments,
-            ['id_manufacturer', 'lastname', 'firstname', 'postcode', 'city', 'country', 'language']
+            ['id_address', 'id_manufacturer', 'lastname', 'firstname', 'postcode', 'city', 'country', 'language']
         );
+        // A filter, not a lookup: an address that is not a brand address of
+        // this shop matches nothing, as on screen, and only a value that is
+        // no identifier at all is a mistake of the call.
+        $idAddress = SomcpTool::id($arguments, 'id_address');
+        if (array_key_exists('id_address', $arguments) && $arguments['id_address'] !== null && $idAddress === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_address');
+        }
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
@@ -174,6 +187,9 @@ class SomcpToolListManufacturerAddresses
         $query->where('a.`deleted` = 0');
         if ($idManufacturer !== null) {
             $query->where('a.`id_manufacturer` = ' . (int) $idManufacturer);
+        }
+        if ($idAddress > 0) {
+            $query->where('a.`id_address` = ' . (int) $idAddress);
         }
         if ($idCountry > 0) {
             $query->where('a.`id_country` = ' . (int) $idCountry);

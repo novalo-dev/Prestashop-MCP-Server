@@ -9,6 +9,7 @@
     {"why": "a language the shop does not have is refused", "arguments": {"language": "zz"}, "expect": "error", "contains": ["language: not one of the shop's languages"]},
     {"why": "an empty code is refused: the split between coded and uncoded rules is has_code", "arguments": {"code": ""}, "expect": "error", "contains": ["code: a piece of a code to look for"]},
     {"why": "more than 100 rules at once is refused", "arguments": {"limit": 101}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
+    {"why": "a page size sent as digits in quotes is read as the number", "arguments": {"limit": "1"}, "expect": "ok"},
     {"why": "the rules of one priority, the uses left in a range, an expiration period, sorted by priority: an answer whatever the demo data holds", "arguments": {"priority": 1, "quantity_min": 0, "quantity_max": 1000, "expiration_date_from": "2000-01-01", "expiration_date_to": "2099-12-31", "sort": "priority_asc"}, "expect": "ok", "contains": ["\"cart_rules\""]},
     {"why": "the rules with no use left", "arguments": {"quantity_max": 0, "sort": "expiration_date_desc"}, "expect": "ok", "contains": ["\"cart_rules\""]},
     {"why": "a priority below 1 and a quantity that is not a whole number are refused", "arguments": {"priority": 0, "quantity_min": "many"}, "expect": "error", "contains": ["priority: a whole number, 1 at least", "quantity_min: a whole number, 0 at least"]},

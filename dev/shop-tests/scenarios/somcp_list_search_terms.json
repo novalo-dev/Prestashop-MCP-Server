@@ -9,6 +9,7 @@
     {"why": "a date that does not exist is refused, not ignored", "arguments": {"date_from": "2026-13-01", "date_to": "2026-12-31"}, "expect": "error", "contains": ["date_from: a date, YYYY-MM-DD"]},
     {"why": "fewer than one search is refused", "arguments": {"date_from": "2026-01-01", "date_to": "2026-01-31", "min_searches": 0}, "expect": "error", "contains": ["min_searches: a whole number, 1 at least"]},
     {"why": "more than 100 terms at once is refused", "arguments": {"date_from": "2026-01-01", "date_to": "2026-01-31", "limit": 101}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
+    {"why": "a page size sent as digits in quotes is read as the number", "arguments": {"limit": "1", "date_from": "2000-01-01", "date_to": "2099-12-31"}, "expect": "ok"},
     {"why": "every mistake comes back in one answer, an unknown argument among them", "arguments": {"foo": 1, "offset": -1, "date_from": "2026-01-01", "date_to": "2026-01-31"}, "expect": "error", "contains": ["foo: not a field of this tool", "offset: a whole number, 0 at least"]}
   ]
 }

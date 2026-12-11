@@ -172,23 +172,9 @@ class SomcpToolListUnsoldProducts
             }
         }
 
-        $limit = self::DEFAULT_LIMIT;
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
-            if (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > self::MAX_LIMIT) {
-                $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-            } else {
-                // Cast although checked: the value goes into the LIMIT clause.
-                $limit = (int) $arguments['limit'];
-            }
-        }
-        $offset = 0;
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
-            if (!is_int($arguments['offset']) || $arguments['offset'] < 0) {
-                $problems[] = 'offset: a whole number, 0 at least';
-            } else {
-                $offset = (int) $arguments['offset'];
-            }
-        }
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.

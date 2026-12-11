@@ -43,6 +43,7 @@ of it can be undone by calling again.
 - `somcp_set_order_status`
 - `somcp_set_order_tracking`
 - `somcp_add_order_message`
+- `somcp_list_order_messages`
 - `somcp_set_order_note`
 - `somcp_add_order_payment`
 - `somcp_issue_partial_refund`
@@ -164,6 +165,10 @@ call `somcp_add_order_message` with the order, `message` and
   should see it, ask.
 - Plain text, 1200 characters at most. A status email the shop already sends
   does not need a message repeating it.
+- The shop may already have the words: `somcp_list_order_messages` gives the
+  predefined messages of **Customer Service > Order Messages** (a delay, for
+  example), the texts the order page offers in **Choose your order message**.
+  Start from one when it fits, and show the merchant the text before sending.
 
 ## A note for the shop only
 

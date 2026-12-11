@@ -1466,6 +1466,10 @@ T = {
  "Lire un retour produit",
  "Leer una devolución de mercancía",
  "Eine Warenrücksendung lesen"),
+"List the order messages": (
+ "Lister les messages de commande",
+ "Listar los mensajes de pedido",
+ "Die Bestellnachrichten auflisten"),
 "List the merchandise returns": (
  "Lister les retours produits",
  "Listar las devoluciones de mercancía",

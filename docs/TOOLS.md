@@ -832,6 +832,33 @@ Nothing refuses a repeat: two identical messages are a legitimate thing to
 write. Not replayable: a lost answer is checked with `somcp_get_order`, whose
 `messages` list shows the new one.
 
+#### `somcp_list_order_messages`
+**State**: written · [issue #609](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/609)
+**Nature**: `acts(VIEW, 'AdminOrderMessage')` · **Scope**: `mcp.orders.read`, as `somcp_list_return_statuses`
+
+**Does** - lists the predefined messages of **Customer Service > Order Messages**: the texts a merchant picks in **Choose your order message** on the page of an order. An assistant setting up a shop reads them before writing new ones, and an assistant answering a customer reuses their wording with `somcp_add_order_message`.
+
+**Do not use for** - the messages written on one order (→ `somcp_get_order`); writing to the customer (→ `somcp_add_order_message`).
+
+**The list (8.0.1 and 9.0.0, the same)** - columns **ID**, **Name**, **Message**, with a filter on each; row actions **Edit** and **Delete**, bulk **Delete selected**; **Add new order message** above. `order_message` and `order_message_lang` have no shop column: the messages are shared by every shop of the installation.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages, for the name and the message, through `SomcpTool::readLanguage()` as `somcp_list_return_statuses`; the shop default when left out |
+| `id_order_message` | integer | no | the **ID** filter: one message, an equality; an identifier no message has gives an empty list, as `id_customer` of `somcp_search_customers` |
+| `name` | string | no | the **Name** filter: a part of the name, in `language` |
+| `message` | string | no | the **Message** filter: a part of the message, in `language` |
+
+`id_order_message` refused with `SomcpTool::notAnIdentifier()` when not a whole number above 0. Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `order_messages`, each: `id_order_message`, `name`, `message` (in `language`, line breaks kept as stored), `date_add` (ISO 8601 with the shop's offset, `SomcpTool::isoDate()`); then `count` and `language` (the ISO code read), as `somcp_list_return_statuses`. Sorted by **ID**, as the screen. A message with no text in the language read is still listed, with empty texts (a left join), so the list of identifiers is whole. `SomcpToolListOrderMessages::row(int $id, int $idLang)` gives one row in this shape, for the tools that create and change a message.
+
+**Errors** - an unknown key; an unknown language (`SomcpTool::languageProblem()`); `id_order_message` not a whole number above 0. All at once, under `Nothing was read. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the list. The message is limited to 1 200 characters on both screens (8.0.1 `size` 1200 in `$definition`; 9.0.0 `OrderMessageConstraint::MAX_MESSAGE_LENGTH` 1200 in the form, the object allowing a mediumtext). Demo data: one message on both shops, 1 **Delay** (en, starting `Hi,`); 8.0.1 also holds it in French, **Délai**.
+
 #### `somcp_set_order_note`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminOrders')` · **Scope**: `mcp.orders.write`

@@ -514,6 +514,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_set_order_status` | ✎ Change the status of an order | Orders › edit |
 | `somcp_set_order_tracking` | ✎ Set the tracking number of an order | Orders › edit |
 | `somcp_add_order_message` | ✎ Add a message to an order | Orders › edit |
+| `somcp_list_order_messages` | ● List the order messages | Order Messages › view |
 | `somcp_set_order_note` | ✎ Set the private note of an order | Orders › edit |
 | `somcp_add_order_payment` | ✎ Record a payment for an order | Orders › edit |
 | `somcp_issue_partial_refund` | ✎ Issue a partial refund on an order | Orders › edit |

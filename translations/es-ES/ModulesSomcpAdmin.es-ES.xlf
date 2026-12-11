@@ -1842,6 +1842,11 @@
       <source>Read a merchandise return</source>
       <target>Leer una devolución de mercancía</target>
     </trans-unit>
+    <!-- List the order messages -->
+    <trans-unit id="31d1ac65ce2c46e7626a1aab2d71730a" resname="List the order messages">
+      <source>List the order messages</source>
+      <target>Listar los mensajes de pedido</target>
+    </trans-unit>
     <!-- List the merchandise returns -->
     <trans-unit id="fd88ca7262486213ea83565d81fd8a27" resname="List the merchandise returns">
       <source>List the merchandise returns</source>

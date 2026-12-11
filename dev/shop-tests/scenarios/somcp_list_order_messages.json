@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the predefined message of the demo data, in the default language", "arguments": {}, "expect": "ok", "contains": ["\"order_messages\": [", "\"id_order_message\": 1", "\"name\": \"Delay\"", "\"count\": ", "\"language\": "]},
+    {"why": "an identifier no message has gives an empty list, as the ID filter", "arguments": {"id_order_message": 999999}, "expect": "ok", "contains": ["\"order_messages\": []", "\"count\": 0"]},
+    {"why": "a part of the name, matched as the Name filter", "arguments": {"name": "dela"}, "expect": "ok", "contains": ["\"id_order_message\": 1", "\"name\": \"Delay\""]},
+    {"why": "an identifier that is not a whole number above 0 is refused, naming the field", "arguments": {"id_order_message": 0}, "expect": "error", "contains": ["Nothing was read.", "id_order_message: a whole number above 0"]},
+    {"why": "a language the shop does not have is refused", "arguments": {"language": "xx"}, "expect": "error", "contains": ["Nothing was read."]},
+    {"why": "a filter the list does not have", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}
+  ]
+}

@@ -167,7 +167,8 @@ one that answered. The currency of the prices comes from there too.
    hundred is not "twenty products". Each line already holds the name of the
    default category (`category_default`) and the cover image (`cover_image`,
    a `download_ref` for `somcp_download_file`, null without one): do not read
-   each product to learn them.
+   each product to learn them. With `id_category`, each line also holds its
+   `position` in that category, the Position column of Catalog > Products.
 4. When the merchant asks for several matches, show them the list and let them
    pick. Never choose one for them.
 5. To answer about one product - its description, carriers, images, suppliers,

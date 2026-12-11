@@ -50,8 +50,11 @@ class SomcpToolSearchProducts
     private const SORTS = [
         'date_add_desc', 'id_asc', 'id_desc', 'name_asc', 'name_desc', 'reference_asc', 'reference_desc',
         'category_asc', 'category_desc', 'price_asc', 'price_desc', 'quantity_asc', 'quantity_desc',
-        'active_asc', 'active_desc',
+        'active_asc', 'active_desc', 'position_asc', 'position_desc',
     ];
+
+    /** @var string Why a place is refused without a category: it is the place of the product in one category. */
+    private const POSITION_NEEDS_CATEGORY = 'give id_category, the place is the one of a category';
 
     /**
      * @return SomcpTool
@@ -63,7 +66,8 @@ class SomcpToolSearchProducts
             Somcp::t('Search products'),
             'Finds products of this shop with the filters of the Catalog > Products list, all optional and '
                 . 'combined, and returns a short line for each: reference, name, base price without and with tax, '
-                . 'quantity, status, default category and cover image. A reference or an EAN13 also finds a '
+                . 'quantity, status, default category, cover image and, with id_category, its position there. '
+                . 'A reference or an EAN13 also finds a '
                 . 'product through its combinations and says which matched. Prices are before specific prices '
                 . 'and combination impacts. To read one product use somcp_get_product; for stock levels across '
                 . 'the catalogue, somcp_list_low_stock. id_category from somcp_list_categories: never guess one.',
@@ -86,6 +90,16 @@ class SomcpToolSearchProducts
                         'type' => 'integer',
                         'description' => 'Keep the products associated with this category, its default '
                             . 'one or not. From somcp_list_categories, never guessed.',
+                    ],
+                    'category_default' => [
+                        'type' => 'string',
+                        'description' => 'Part of the name of the default category, in the language of the call: '
+                            . 'the Category filter of the list, as category_default is answered.',
+                    ],
+                    'position' => [
+                        'type' => 'integer',
+                        'description' => 'Only with id_category: the products at this position in that category '
+                            . '(the Position column), 0 or more.',
                     ],
                     'price_tax_excl_min' => [
                         'type' => 'number',
@@ -134,9 +148,8 @@ class SomcpToolSearchProducts
                     'sort' => [
                         'type' => 'string',
                         'enum' => self::SORTS,
-                        'description' => 'Order of the results: the columns of the back office product list (ID, '
-                            . 'Name, Reference, Category, Price (tax excl.), Quantity, Status), each way. Most '
-                            . 'recently created first by default.',
+                        'description' => 'Order of the results: the columns of the Catalog > Products list, each '
+                            . 'way, position only with id_category. Most recently created first by default.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -205,6 +218,10 @@ class SomcpToolSearchProducts
         $page->select($prices['tax_excl'] . ' AS `price_tax_excl`');
         $page->select($prices['tax_incl'] . ' AS `price_tax_incl`');
         $page->select('IFNULL(sa.`quantity`, 0) AS `quantity`');
+        $withCategory = SomcpTool::id($arguments, 'id_category') > 0;
+        if ($withCategory) {
+            $page->select('cpp.`position`');
+        }
         $page->orderBy(self::sort($arguments, $prices['tax_excl']));
         $page->limit($limit, $offset);
         $rows = Db::getInstance()->executeS($page) ?: [];
@@ -242,6 +259,9 @@ class SomcpToolSearchProducts
                 // somcp_download_file as every file.
                 'cover_image' => isset($covers[$id]) ? SomcpDownload::offer('product_image', $covers[$id], $idShop) : null,
                 'ean13' => (string) $row['ean13'],
+                // The Position column only exists once a category is picked:
+                // a place is always the place in one category.
+                'position' => $withCategory && isset($row['position']) ? (int) $row['position'] : null,
             ];
             if (isset($matched[$id])) {
                 // Says why a product came back whose own reference does not
@@ -301,9 +321,11 @@ class SomcpToolSearchProducts
                 . (string) StockAvailable::addSqlShopRestriction(null, $shop, 'sa')
         );
         // The Category column shows the name of the default category in the
-        // language of the call, so that is what a category sort orders by;
-        // joined only then, the other calls do not pay for it.
-        if (in_array($arguments['sort'] ?? null, ['category_asc', 'category_desc'], true)) {
+        // language of the call, so that is what a category sort orders by and
+        // what the Category filter searches; joined only then, the other
+        // calls do not pay for it.
+        if (in_array($arguments['sort'] ?? null, ['category_asc', 'category_desc'], true)
+            || self::text($arguments, 'category_default') !== '') {
             $query->leftJoin(
                 'category_lang',
                 'scl',
@@ -338,13 +360,23 @@ class SomcpToolSearchProducts
                 $query->where('p.`' . $field . "` LIKE '%" . pSQL(self::text($arguments, $field)) . "%'");
             }
         }
-        if (SomcpTool::id($arguments, 'id_category') > 0) {
+        if (self::text($arguments, 'category_default') !== '') {
+            $query->where("scl.`name` LIKE '%" . pSQL(self::text($arguments, 'category_default')) . "%'");
+        }
+        $idCategory = SomcpTool::id($arguments, 'id_category');
+        if ($idCategory > 0) {
             // Any category the product is filed under, not only its default
             // one: that is what the category filter of the back office does.
-            $query->where(
-                'EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` cp'
-                . ' WHERE cp.`id_product` = p.`id_product` AND cp.`id_category` = ' . SomcpTool::id($arguments, 'id_category') . ')'
+            // Joined rather than tested, since the row of that association
+            // also holds the place of the product in the category.
+            $query->innerJoin(
+                'category_product',
+                'cpp',
+                'cpp.`id_product` = p.`id_product` AND cpp.`id_category` = ' . $idCategory
             );
+            if (self::position($arguments) !== null) {
+                $query->where('cpp.`position` = ' . (int) self::position($arguments));
+            }
         }
         $bounds = [
             'price_tax_excl_min' => [$prices['tax_excl'], '>='],
@@ -567,7 +599,9 @@ class SomcpToolSearchProducts
     {
         // An allowed list, not the caller's string: this goes into an ORDER BY.
         // The identifier last, so two products with the same value keep the
-        // same order from one page to the next.
+        // same order from one page to the next. A position sort is only
+        // reached with id_category, which problems() makes sure of, so cpp
+        // is joined.
         switch ((string) ($arguments['sort'] ?? '')) {
             case 'id_asc':
                 return 'p.`id_product` ASC';
@@ -597,6 +631,10 @@ class SomcpToolSearchProducts
                 return 'IFNULL(sa.`quantity`, 0) ASC, p.`id_product` ASC';
             case 'quantity_desc':
                 return 'IFNULL(sa.`quantity`, 0) DESC, p.`id_product` DESC';
+            case 'position_asc':
+                return 'cpp.`position` ASC, p.`id_product` ASC';
+            case 'position_desc':
+                return 'cpp.`position` DESC, p.`id_product` DESC';
             default:
                 return 'p.`date_add` DESC, p.`id_product` DESC';
         }
@@ -612,7 +650,7 @@ class SomcpToolSearchProducts
     private static function problems(array $arguments): array
     {
         $errors = SomcpTool::unknownFields($arguments, [
-            'id_product', 'name', 'reference', 'id_category', 'price_tax_excl_min', 'price_tax_excl_max',
+            'id_product', 'name', 'reference', 'id_category', 'category_default', 'position', 'price_tax_excl_min', 'price_tax_excl_max',
             'price_tax_incl_min', 'price_tax_incl_max', 'quantity_min', 'quantity_max', 'active', 'ean13',
             'mpn', 'upc', 'isbn', 'sort', 'language', 'limit', 'offset',
         ]);
@@ -647,8 +685,44 @@ class SomcpToolSearchProducts
         if (array_key_exists('sort', $arguments) && !in_array($arguments['sort'], self::SORTS, true)) {
             $errors[] = SomcpTool::oneOf('sort', self::SORTS);
         }
+        // A place is the place of the product in one category: without the
+        // category it would mean nothing, and the assistant would read the
+        // answer as if it did.
+        $withCategory = array_key_exists('id_category', $arguments) && $arguments['id_category'] !== null;
+        if (array_key_exists('position', $arguments)) {
+            if (self::position($arguments) === null) {
+                $errors[] = 'position: a whole number, 0 or more';
+            } elseif (!$withCategory) {
+                $errors[] = 'position: ' . self::POSITION_NEEDS_CATEGORY;
+            }
+        }
+        if (in_array($arguments['sort'] ?? null, ['position_asc', 'position_desc'], true) && !$withCategory) {
+            $errors[] = 'sort: ' . self::POSITION_NEEDS_CATEGORY;
+        }
 
         return $errors;
+    }
+
+    /**
+     * The position asked for, or null when none was given or it is not a
+     * whole number of 0 or more.
+     *
+     * @param array<string, mixed> $arguments
+     *
+     * @return int|null
+     */
+    private static function position(array $arguments): ?int
+    {
+        $value = $arguments['position'] ?? null;
+        // A string of digits too, as some clients send numbers.
+        if (is_int($value) && $value >= 0) {
+            return $value;
+        }
+        if (is_string($value) && preg_match('/^\d+$/', trim($value))) {
+            return (int) trim($value);
+        }
+
+        return null;
     }
 
     /**

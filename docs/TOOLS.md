@@ -7867,7 +7867,7 @@ The products and the categories they are sorted into: texts, prices, combination
 **State**: written
 **Nature**: `acts(VIEW, 'AdminProducts')` · **Scope**: `mcp.catalog.read`
 
-**Does** - finds products with the filters of the back office product list (ID, name, reference, category, price without and with tax, quantity, status, EAN13, MPN, UPC, ISBN), and returns one short line each.
+**Does** - finds products with the filters of the back office product list (ID, name, reference, category, price without and with tax, quantity, status, position in a category, EAN13, MPN, UPC, ISBN), and returns one short line each.
 
 **Do not use for** - reading a product already identified (→ `somcp_get_product`), or stock levels across the catalogue (→ `somcp_list_low_stock`).
 
@@ -7878,7 +7878,9 @@ The products and the categories they are sorted into: texts, prices, combination
 | `id_product` | integer | no | one product by its ID |
 | `name` | string | no | part of the name, in `language` |
 | `reference` | string | no | part of the reference of the product **or of one of its combinations** |
-| `id_category` | integer | no | products associated with this category, from `somcp_list_categories` |
+| `id_category` | integer | no | products associated with this category, from `somcp_list_categories` (the **Filter by categories** tree) |
+| `category_default` | string | no | **Category**: part of the name of the default category, case-insensitive, in `language` - the name answered as `category_default`; an empty string is no filter |
+| `position` | integer | no | **Position**: only with `id_category`, the products at that place in that category (equality), 0 or more |
 | `price_tax_excl_min` / `price_tax_excl_max` | number | no | price without tax, bounds included |
 | `price_tax_incl_min` / `price_tax_incl_max` | number | no | price with tax, bounds included |
 | `quantity_min` / `quantity_max` | integer | no | total quantity, combinations included, bounds included |
@@ -7887,11 +7889,11 @@ The products and the categories they are sorted into: texts, prices, combination
 | `mpn` | string | no | part of the product's MPN |
 | `upc` | string | no | part of the product's UPC barcode |
 | `isbn` | string | no | part of the product's ISBN |
-| `sort` | enum | no | `date_add_desc` (default), then the columns of the back office product list, each way: `id_asc`, `id_desc`, `name_asc`, `name_desc`, `reference_asc`, `reference_desc`, `category_asc`, `category_desc` (the name of the default category in the language of the call, as the **Category** column shows it), `price_asc`, `price_desc`, `quantity_asc`, `quantity_desc`, `active_asc`, `active_desc` (**Status**); ties by `id_product`, in the same direction |
+| `sort` | enum | no | `date_add_desc` (default), then the columns of the back office product list, each way: `id_asc`, `id_desc`, `name_asc`, `name_desc`, `reference_asc`, `reference_desc`, `category_asc`, `category_desc` (the name of the default category in the language of the call, as the **Category** column shows it), `price_asc`, `price_desc`, `quantity_asc`, `quantity_desc`, `active_asc`, `active_desc` (**Status**), `position_asc`, `position_desc` (**Position**, only with `id_category`); ties by `id_product`, in the same direction |
 | `language` | string | no | ISO code of one of the shop's active languages, refused otherwise; the shop default when left out; given back as `language` in the answer |
 | `limit` / `offset` | integer | no | 20 by default, 100 at most |
 
-**Returns** - per product: `id_product`, `reference`, `name`, `price_tax_excl`, `price_tax_incl`, `currency`, `quantity`, `active`, `id_category_default`, `category_default` (the name of the default category in `language`, the Category column), `cover_image` (the cover of the Image column, as a `download_ref`; `null` when the product has none), `ean13`. When the product was found through a combination's reference or EAN13: `matched_combinations`, a list of `id_product_attribute`, `reference`, `ean13` for the combinations that matched. Plus `returned`, `total_count`, `offset` and `language` (the ISO code the names are read in).
+**Returns** - per product: `id_product`, `reference`, `name`, `price_tax_excl`, `price_tax_incl`, `currency`, `quantity`, `active`, `id_category_default`, `category_default` (the name of the default category in `language`, the Category column), `cover_image` (the cover of the Image column, as a `download_ref`; `null` when the product has none), `ean13`, `position` (`category_product.position` of the product in `id_category`, as stored, when the call gives `id_category`; `null` otherwise). When the product was found through a combination's reference or EAN13: `matched_combinations`, a list of `id_product_attribute`, `reference`, `ean13` for the combinations that matched. Plus `returned`, `total_count`, `offset` and `language` (the ISO code the names are read in).
 
 **Notes**
 - Read through a query (`DbQuery`), not through Product objects. Same columns as the back office product list: `product_shop` for price and status, `product_lang` for the name, `category_product` for the category, `stock_available` with `id_product_attribute = 0` for the quantity.
@@ -7904,6 +7906,7 @@ The products and the categories they are sorted into: texts, prices, combination
 - A `language` the shop does not have is refused, like the other read tools, rather than read in the default language.
 - A field the tool does not take, a `sort` outside the list, an `active` that is not true or false, an `id_product` or `id_category` that is not a whole number above 0, a price bound that is not a number or a quantity bound that is not a whole number is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order.
 - An `id_category` the shop does not have is refused in the same answer, `id_category: no category of this shop has the identifier <n> - find it with somcp_list_categories`, instead of answering an empty list.
+- `position` and the sorts `position_asc` / `position_desc` need `id_category`, as the **Position** column of the list only shows once a category is picked in the tree: without it, `position: give id_category, the place is the one of a category` (or `sort: ...`). A `position` that is not a whole number from 0: `position: a whole number, 0 or more`. Rearranging the products of a category is not in this tool.
 
 #### `somcp_get_product`
 **State**: written

@@ -76,10 +76,10 @@ class SomcpToolListHistory
         $limit = $arguments['limit'] ?? 20;
         $offset = $arguments['offset'] ?? 0;
         if (!is_int($limit) || $limit < 1 || $limit > 100) {
-            $errors[] = 'limit: an integer from 1 to 100';
+            $errors[] = 'limit: a whole number from 1 to 100';
         }
         if (!is_int($offset) || $offset < 0) {
-            $errors[] = 'offset: an integer of 0 or more';
+            $errors[] = 'offset: a whole number, 0 at least';
         }
         $changesOnly = $arguments['changes_only'] ?? true;
         if (!is_bool($changesOnly)) {

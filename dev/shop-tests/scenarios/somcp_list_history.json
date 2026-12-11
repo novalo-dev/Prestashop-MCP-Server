@@ -4,8 +4,8 @@
     {"why": "lists the readings too when asked", "arguments": {"changes_only": false, "limit": 5}, "expect": "ok", "contains": ["\"calls\"", "\"everyone\": true"]},
     {"why": "a call that does not exist is refused, naming the tool that lists them", "arguments": {"id_call": 99999999}, "expect": "error", "contains": ["id_call: no call of the history of this shop has the identifier 99999999 - find it with somcp_list_history"]},
     {"why": "an identifier that is not a whole number is refused", "arguments": {"id_call": "abc"}, "expect": "error", "contains": ["id_call: a whole number above 0"]},
-    {"why": "a limit out of range is refused", "arguments": {"limit": 500}, "expect": "error", "contains": ["limit: an integer from 1 to 100"]},
-    {"why": "a negative offset is refused", "arguments": {"offset": -1}, "expect": "error", "contains": ["offset: an integer of 0 or more"]},
+    {"why": "a limit out of range is refused", "arguments": {"limit": 500}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
+    {"why": "a negative offset is refused", "arguments": {"offset": -1}, "expect": "error", "contains": ["offset: a whole number, 0 at least"]},
     {"why": "changes_only is true or false", "arguments": {"changes_only": "yes"}, "expect": "error", "contains": ["changes_only: true or false"]},
     {"why": "an argument the tool does not take is refused, naming it", "arguments": {"colour": "red"}, "expect": "error", "contains": ["colour: not a field of this tool"]}
   ]

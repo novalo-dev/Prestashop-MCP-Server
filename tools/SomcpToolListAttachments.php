@@ -23,9 +23,8 @@ declare(strict_types=1);
  *
  * It is the list an assistant reads before a call that attaches files to a
  * product, so that it never guesses an identifier. The file itself never
- * travels through the conversation: each row carries the storefront link
- * PrestaShop already gives customers on a product page, which the merchant
- * opens in a browser.
+ * travels in the list: each row carries a download_ref that
+ * somcp_download_file turns into the file, as every file of the shop.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -43,13 +42,19 @@ class SomcpToolListAttachments
             'somcp_list_attachments',
             Somcp::t('List files'),
             'Lists the files of Catalog > Files (manuals, data sheets) that a product can carry, with the '
-                . 'columns of that list, filtered by part of the name or of the file name. Take id_attachment from '
+                . 'columns of that list, filtered as that list is (ID, Name, Size, Products) or by part of the '
+                . 'file name. Take id_attachment from '
                 . 'here before creating or changing a product: never guess one. Each file comes as a download_ref '
                 . 'for somcp_download_file. For the files of one product use '
                 . 'somcp_get_product. It cannot add a file.',
             [
                 'type' => 'object',
                 'properties' => [
+                    'id_attachment' => [
+                        'type' => 'integer',
+                        'description' => 'Only this file, as the ID filter of the list (id_attachment of an earlier '
+                            . 'answer). A file the shop does not have gives an empty list.',
+                    ],
                     'name' => [
                         'type' => 'string',
                         'description' => 'Part of the file name shown in the back office (Name), '
@@ -59,6 +64,17 @@ class SomcpToolListAttachments
                         'type' => 'string',
                         'description' => 'Part of the name the file was uploaded under (File), '
                             . 'case-insensitive.',
+                    ],
+                    'file_size' => [
+                        'type' => 'integer',
+                        'description' => 'Only the files of exactly this size in bytes, as the Size filter of the '
+                            . 'list (file_size of an earlier answer).',
+                    ],
+                    'products_count' => [
+                        'type' => 'integer',
+                        'description' => 'Only the files carried by exactly this number of products of this shop, '
+                            . 'as the Products filter of the list (products_count of an earlier answer); 0 for the '
+                            . 'files no product carries.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -88,7 +104,22 @@ class SomcpToolListAttachments
         $language = SomcpTool::readLanguage($arguments, $idShop);
 
         // A misspelt filter, ignored, would widen the list without a word.
-        $errors = SomcpTool::unknownFields($arguments, ['name', 'file_name', 'language']);
+        $errors = SomcpTool::unknownFields(
+            $arguments,
+            ['id_attachment', 'name', 'file_name', 'file_size', 'products_count', 'language']
+        );
+        if (array_key_exists('id_attachment', $arguments) && SomcpTool::id($arguments, 'id_attachment') === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_attachment');
+        }
+        // Equalities, as on screen: a figure that is not a whole number could
+        // only be rounded into another file, or match nothing for a reason
+        // the answer would not give.
+        foreach (['file_size', 'products_count'] as $key) {
+            if (array_key_exists($key, $arguments) && (!is_int($arguments[$key]) || $arguments[$key] < 0)) {
+                $errors[] = $key . ': a whole number, 0 or more';
+            }
+        }
+        $productsCount = $arguments['products_count'] ?? null;
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
@@ -111,6 +142,14 @@ class SomcpToolListAttachments
         );
         // The filters of the back office list. Name is the translated one,
         // so it is matched in the language the answer is read in.
+        if (SomcpTool::id($arguments, 'id_attachment') > 0) {
+            $query->where('a.`id_attachment` = ' . SomcpTool::id($arguments, 'id_attachment'));
+        }
+        // The screen matches the size as text, so 20 also finds 2048 there;
+        // the size given back by this tool is the one to find again, whole.
+        if (isset($arguments['file_size']) && is_int($arguments['file_size'])) {
+            $query->where('a.`file_size` = ' . (int) $arguments['file_size']);
+        }
         $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("al.`name` LIKE '%" . pSQL($name) . "%'");
@@ -147,6 +186,13 @@ class SomcpToolListAttachments
         $attachments = [];
         foreach ($rows as $row) {
             $id = (int) $row['id_attachment'];
+            // The figure compared is the one answered, products of this shop
+            // only, so a value read from an earlier answer finds its file
+            // again; 0 is the files no product carries, as on screen. The
+            // list has no paging, so filtering the counted rows loses nothing.
+            if (is_int($productsCount) && ($counts[$id] ?? 0) !== $productsCount) {
+                continue;
+            }
             $attachments[] = [
                 'id_attachment' => $id,
                 'name' => (string) ($row['name'] ?? ''),

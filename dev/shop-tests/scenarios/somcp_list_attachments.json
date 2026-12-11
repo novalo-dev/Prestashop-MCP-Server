@@ -8,6 +8,11 @@
     {"why": "filtered by part of the name", "arguments": {"name": "manual"}, "expect": "ok", "contains": ["\"attachments\"", "\"count\""]},
     {"why": "filtered by part of the file name", "arguments": {"file_name": ".pdf"}, "expect": "ok", "contains": ["\"attachments\"", "\"count\""]},
     {"why": "a name no file carries lists nothing", "arguments": {"name": "no-file-is-named-like-this"}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
-    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"filename": ".pdf"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- filename: not a field of this tool"]}
+    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"filename": ".pdf"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- filename: not a field of this tool"]},
+    {"why": "the ID filter of the list, a file the shop does not have: an empty list", "arguments": {"id_attachment": 999999}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
+    {"why": "the Size filter, a size no file has: an empty list", "arguments": {"file_size": 987654321}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
+    {"why": "the Products filter, a number of products no file has: an empty list", "arguments": {"products_count": 99999}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
+    {"why": "the files no product carries, as 0 on screen", "arguments": {"products_count": 0}, "expect": "ok", "contains": ["\"attachments\"", "\"count\""]},
+    {"why": "an ID of 0, a negative size and a number of products that is not whole are named together", "arguments": {"id_attachment": 0, "file_size": -1, "products_count": 1.5}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_attachment: a whole number above 0", "file_size: a whole number", "products_count: a whole number"]}
   ]
 }

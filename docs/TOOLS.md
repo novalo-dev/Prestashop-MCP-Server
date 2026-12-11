@@ -9177,7 +9177,7 @@ The faceted search fields follow the rule given under `somcp_create_feature`. A 
 **State**: written
 **Nature**: `acts(VIEW, 'AdminAttachments')` · **Scope**: `mcp.catalog.read`
 
-**Does** - lists the files of the shop (Catalogue > Files: manuals, data sheets) that a product can carry, with the columns of the back office list and a download link.
+**Does** - lists the files of the shop (Catalogue > Files: manuals, data sheets) that a product can carry, with the columns of the back office list and a `download_ref`.
 
 **Do not use for** - the files of one product (→ `somcp_get_product`).
 
@@ -9185,19 +9185,21 @@ The faceted search fields follow the rule given under `somcp_create_feature`. A 
 
 | Name | Type | Required | Role |
 |---|---|---|---|
+| `id_attachment` | integer | no | **ID**: only that file, an equality as on screen; 0 or below refused through `SomcpTool::notAnIdentifier('id_attachment')` |
 | `name` | string | no | part of the name (Name), case-insensitive, in the language read |
 | `file_name` | string | no | part of the name the file was uploaded under (File), case-insensitive |
+| `file_size` | integer | no | **Size**: the size in bytes, an equality (the screen matches the bytes as text: `20` also finds 2048 and 1200 there) |
+| `products_count` | integer | no | **Products**: the number of products of this shop carrying the file, an equality; `0` lists the files no product of this shop carries |
 | `language` | string | no | ISO code of one of the shop's active languages; the shop default when left out; any other code is refused, among the other problems of the call with `SomcpTool::languageProblem()` |
 
 **Returns** - `attachments`, per file: `id_attachment` (ID), `name` (Name), `description` (Description of the form, in the same language), `file_name` (File), `file_size` (Size, in bytes), `products_count` (Products), `mime`, `file` (a `download_ref` for `somcp_download_file`). Plus `count`, the number of files, and `language`, the ISO code the names and descriptions were read in.
 
 **Notes**
 - The file goes through `somcp_download_file`, with the rights of this tool, as every file of the shop: no storefront link is handed out, which would open for anyone who has it.
-- That link works without being signed in, as on the storefront: anyone holding it can download the file. The description says so, so the assistant does not paste it somewhere public by mistake.
 - Columns of `attachment` and `attachment_lang`; `products_count` from `product_attachment`. `file_name` is the name the file was uploaded under; the back office File column shows the name it is stored under on disk, which means nothing to a merchant.
 - Files have no shop of their own in PrestaShop: every shop sees the same list, as in the back office. `products_count` only counts products of the shop of the token (`product_shop`), so a count never reaches into another shop.
 - A file with no name in the language read is still listed, with an empty `name`, rather than missing from the only list of identifiers.
-- Filters as the back office list does: `name` on the translated name, `file_name` on the uploaded name. Left out, every file is listed.
+- Filters as the back office list does: `id_attachment`, `name` on the translated name, `file_size` and `products_count` (the figure answered, products of the shop of the token). `file_name` is not a filter of the screen - its **File** column shows the name on disk and has no filter - but is kept, as the only name a merchant recognises. Left out, every file is listed. A `file_size` or `products_count` that is not a whole number of 0 or more is refused as `<field>: a whole number, 0 or more`, among the other problems of the call.
 - The language follows the shared rule: the shop default when left out (never the language of the client's browser), refused with the list of the shop's languages when unknown, inactive or not a string, as one line among the other problems of the call (`SomcpTool::languageProblem()`), and named in the answer so a text can be given back keyed by its ISO code.
 - Lists only, never uploads: files do not travel through the conversation.
 

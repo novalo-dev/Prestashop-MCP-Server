@@ -38,6 +38,11 @@ require_once __DIR__ . '/SomcpToolCreateProduct.php';
 class SomcpToolGetDeliverySlipSettings
 {
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change them with somcp_update_delivery_slip_settings.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -48,7 +53,7 @@ class SomcpToolGetDeliverySlipSettings
             'Reads the block Delivery slip options of Orders > Delivery Slips: the Delivery prefix in each '
                 . 'language, the Delivery number to start from (0 when none is set; the shop empties it once a '
                 . 'slip takes it), next_delivery_number, the number the next delivery slip takes, and Enable '
-                . 'product image. Read only.',
+                . 'product image. Change them with somcp_update_delivery_slip_settings. Read only.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -86,7 +91,10 @@ class SomcpToolGetDeliverySlipSettings
             return SomcpTool::refused('read', $problems);
         }
 
-        return SomcpTool::json(self::settings($idShop, $languages['filled']));
+        $result = self::settings($idShop, $languages['filled']);
+        $result['next'] = self::NEXT;
+
+        return SomcpTool::json($result);
     }
 
     /**

@@ -6496,6 +6496,56 @@ if ($getDeliverySlips !== null) {
     }
 }
 
+// The delivery slip options changed (#608): the JSON scenario cannot give a
+// read back nor put a value back, so the read is given back whole, Enable
+// product image is turned to the opposite of the read and read again, and
+// the value read first is written back in a finally.
+$getDeliverySlipOptions = $registry->get('somcp_get_delivery_slip_settings');
+$updateDeliverySlipOptions = $registry->get('somcp_update_delivery_slip_settings');
+if ($getDeliverySlipOptions !== null && $updateDeliverySlipOptions !== null) {
+    $deliveryCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $deliveryRead] = $deliveryCall($getDeliverySlipOptions, []);
+    $demoImages = (bool) ($deliveryRead['product_images'] ?? false);
+    try {
+        $calls += 3;
+        [$result, $same] = $deliveryCall($updateDeliverySlipOptions, $deliveryRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_delivery_slip_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_delivery_slip_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $deliveryCall($updateDeliverySlipOptions, ['product_images' => !$demoImages]);
+        [, $readBack] = $deliveryCall($getDeliverySlipOptions, []);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['product_images'] ?? null) !== !$demoImages
+            || ($readBack['product_images'] ?? null) !== !$demoImages) {
+            $failures[] = 'somcp_update_delivery_slip_settings (Enable product image turned over): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_delivery_slip_settings (Enable product image turned over, written and read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_delivery_slip_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $deliveryCall($updateDeliverySlipOptions, ['product_images' => $demoImages]);
+    }
+}
+
 // The invoice options changed (#584): the JSON scenario cannot give a read
 // back nor put a text back, so the read is given back whole, an English
 // footer text is written and read again, a legal free text on two lines in

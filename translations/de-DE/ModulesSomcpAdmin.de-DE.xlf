@@ -1797,6 +1797,11 @@
       <source>Change the credit slip options</source>
       <target>Die Optionen der Gutschriften ändern</target>
     </trans-unit>
+    <!-- Change the delivery slip options -->
+    <trans-unit id="c69e1ebef6bcb36f4aefeb1e391e8fdb" resname="Change the delivery slip options">
+      <source>Change the delivery slip options</source>
+      <target>Die Optionen der Lieferscheine ändern</target>
+    </trans-unit>
     <!-- Change the invoice options -->
     <trans-unit id="96a01941eb5c6e07af1c0d4d6f6e4055" resname="Change the invoice options">
       <source>Change the invoice options</source>

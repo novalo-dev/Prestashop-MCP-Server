@@ -58,6 +58,7 @@
     "somcp_get_credit_slip_settings",
     "somcp_update_credit_slip_settings",
     "somcp_get_delivery_slip_settings",
+    "somcp_update_delivery_slip_settings",
     "somcp_generate_order_invoice",
     "somcp_set_invoice_note",
     "somcp_add_order_discount",

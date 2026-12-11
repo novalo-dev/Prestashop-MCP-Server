@@ -1430,6 +1430,10 @@ T = {
  "Modifier les options des avoirs",
  "Modificar las opciones de las facturas por abono",
  "Die Optionen der Gutschriften ändern"),
+"Change the delivery slip options": (
+ "Modifier les options des bons de livraison",
+ "Modificar las opciones de los albaranes de entrega",
+ "Die Optionen der Lieferscheine ändern"),
 "Change the invoice options": (
  "Modifier les options de facturation",
  "Modificar las opciones de facturación",

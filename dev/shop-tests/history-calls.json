@@ -18,6 +18,7 @@
         "somcp_update_country_options": [{"arguments": {"restrict_to_carriers": true}}],
         "somcp_update_customer_group": [{"arguments": {"id_group": 3, "show_prices": false}}],
         "somcp_update_default_groups": [{"arguments": {"visitors_group": 2}}],
+        "somcp_update_delivery_slip_settings": [{"arguments": {"languages": ["en"], "delivery_prefix": {"en": "#SH"}}}],
         "somcp_update_featured_products_block": [{"arguments": {"products_to_display": 6}}],
         "somcp_update_general_settings": [{"arguments": {"round_mode": "half_down"}}],
         "somcp_update_invoice_settings": [{"arguments": {"year_position": "before"}}],

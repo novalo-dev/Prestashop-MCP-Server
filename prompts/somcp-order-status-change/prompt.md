@@ -57,6 +57,7 @@ of it can be undone by calling again.
 - `somcp_get_credit_slip_settings`
 - `somcp_update_credit_slip_settings`
 - `somcp_get_delivery_slip_settings`
+- `somcp_update_delivery_slip_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -217,6 +218,10 @@ too, so say it before the change.
 Slips**: the **Delivery prefix** in each language, the **Delivery number** to
 start from (0 when none is set), `next_delivery_number`, the number the next
 delivery slip takes, and **Enable product image**.
+`somcp_update_delivery_slip_settings` changes them, only the fields given and
+only when the merchant asks: a **Delivery number** is a one-time start above
+every number already used, and the slips already issued print a new prefix
+too, so say it before the change.
 
 ## A note on an invoice
 

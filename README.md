@@ -528,6 +528,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_credit_slip_settings` | ● Read the credit slip options | Credit Slips › view |
 | `somcp_update_credit_slip_settings` | ✎ Change the credit slip options | Credit Slips › edit |
 | `somcp_get_delivery_slip_settings` | ● Read the delivery slip options | Delivery Slips › view |
+| `somcp_update_delivery_slip_settings` | ✎ Change the delivery slip options | Delivery Slips › edit |
 | `somcp_generate_order_invoice` | ✎ Generate the invoice of an order | Orders › edit |
 | `somcp_set_invoice_note` | ✎ Set the note on an invoice | Orders › edit |
 | `somcp_get_order_document` | ● Get a document of an order | Orders › view |

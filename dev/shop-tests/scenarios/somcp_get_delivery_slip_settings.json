@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "every option of a fresh shop, the prefix in every language", "arguments": {}, "expect": "ok", "contains": ["\"delivery_prefix\": {", "\"delivery_number\": ", "\"next_delivery_number\": ", "\"product_images\": ", "\"languages\": ["]},
+    {"why": "every option of a fresh shop, the prefix in every language", "arguments": {}, "expect": "ok", "contains": ["\"delivery_prefix\": {", "\"delivery_number\": ", "\"next_delivery_number\": ", "\"product_images\": ", "\"languages\": [", "\"next\": \"Change them with somcp_update_delivery_slip_settings.\""]},
     {"why": "the prefix in the language asked for", "arguments": {"languages": ["en"]}, "expect": "ok", "contains": ["\"delivery_prefix\": {", "\"en\": "]},
     {"why": "a language the shop does not have is refused, naming the field", "arguments": {"languages": ["xx"]}, "expect": "error", "contains": ["Nothing was read.", "languages: \"xx\" is not an active language of this shop"]},
     {"why": "a field of the block the read does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}

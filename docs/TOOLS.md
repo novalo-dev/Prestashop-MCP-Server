@@ -2334,13 +2334,40 @@ Any other key through `SomcpTool::unknownFields()`.
 | `product_images` | **Enable product image** (help **Add an image before the product name on delivery slips.**) | `PS_PDF_IMG_DELIVERY` | boolean, the name `somcp_get_invoice_settings` gives **Enable product image** of the invoices |
 | `languages` | | | the ISO codes answered |
 
-The rest of the page (**Print PDF**: **From**, **To**, **Generate PDF**) holds no setting. No `next` yet: the update adds it.
+and `next`: `Change them with somcp_update_delivery_slip_settings.` The keys are the ones `somcp_update_delivery_slip_settings` takes, so the answer can be given back to it whole. The rest of the page (**Print PDF**: **From**, **To**, **Generate PDF**) holds no setting.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: an unknown key; a language the shop does not have.
 
 **Notes** - read only. `Order::setDeliveryNumber()` empties `PS_DELIVERY_NUMBER` once a slip takes it, as the core does for the invoice start number: `delivery_number` then reads 0 again. `somcp_get_order` already prefixes the delivery slip numbers it answers with `PS_DELIVERY_PREFIX`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the fields or storage; only where the help is drawn (under the field on 8.0.1, in a help box on 9.0.0). Demo data: `PS_DELIVERY_NUMBER` stored as `1` on 9.0.0 and empty on 8.0.1.
+
+#### `somcp_update_delivery_slip_settings`
+**State**: written · [issue #608](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/608)
+**Nature**: `acts(EDIT, 'AdminDeliverySlip')` · **Scope**: `mcp.orders.write`, as `somcp_update_invoice_settings`
+
+**Does** - changes the block **Delivery slip options** of **Orders > Delivery Slips**, as its **Save**, field by field: only what the call gives is written, for the token's shop. The read of `somcp_get_delivery_slip_settings` given back as it is changes nothing.
+
+**Do not use for** - the delivery slip of one order (→ `somcp_get_order`, `somcp_get_order_document`); the invoices (→ `somcp_update_invoice_settings`); the credit slips (→ `somcp_update_credit_slip_settings`).
+
+**Parameters** - every key of the read, with the same name and format, all optional:
+
+| Name | Type | Rule |
+|---|---|---|
+| `delivery_prefix` | object indexed by ISO code, or a string for one language | through `SomcpToolCreateProduct::languages()` and `texts()`, as `invoice_prefix` of `somcp_update_invoice_settings`; the languages not given keep their values. One line of plain text, by `SomcpToolUpdateInvoiceSettings::textProblem()`: `delivery_prefix (<iso>): plain text without tags - the shop removes tags when it saves`, `delivery_prefix (<iso>): one line - the page offers a single-line field` |
+| `languages` | array of strings | the languages the prefix is given in |
+| `delivery_number` | integer | 0 keeps the current numbering (the next slip takes the highest number used + 1); above 0, it must be above the highest delivery number already used (`MAX(order_invoice.delivery_number)`, as `Order::setDeliveryNumber()` counts), otherwise `delivery_number: must be 0 or above <highest> - a lower number would be given to a second delivery slip`. The core does not check it: the tool does, since a number already used prints two slips under one number |
+| `product_images` | boolean | |
+
+`next_delivery_number` and `next` are accepted when equal to the read, refused otherwise with the field named. Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - each changed key written with `Configuration::updateValue($key, $value, false, $idShopGroup, $idShop)` for the token's shop, the prefix by `SomcpToolUpdateInvoiceSettings::storeTexts()`, `array_replace()`d over every language stored, the function `invoice_prefix` is written with. 8.0.1 and 9.0.0 write the three keys at each **Save** (`SlipOptionsConfiguration::updateConfiguration()`); this tool writes only the keys that change, on both. Compared with the read before writing: a value already held writes nothing, and nothing changed answers `changed: false`. `delivery_number` above 0 is a one-time start: `Order::setDeliveryNumber()` gives it to the next slip, then empties `PS_DELIVERY_NUMBER`; the description says so. The log line names the fields, never the texts.
+
+**Returns** - `changed`, `changes` (`field`, `language` for the prefix, `old`, `new`), as `somcp_update_invoice_settings`, `reason` when nothing changes, and `settings` (`SomcpToolGetDeliverySlipSettings::settings()` after the save, in the languages answered).
+
+**Errors** - an unknown key; a type or value outside the rules above; an unknown language; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none in the fields or rules.
 
 #### `somcp_set_invoice_note`
 **State**: written

@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "the prefix of a fresh shop in every language, the demo data storing none", "arguments": {}, "expect": "ok", "contains": ["\"credit_slip_prefix\": {", "\"languages\": ["]},
+    {"why": "the prefix of a fresh shop in every language, the demo data storing none", "arguments": {}, "expect": "ok", "contains": ["\"credit_slip_prefix\": {", "\"languages\": [", "\"next\": \"Change them with somcp_update_credit_slip_settings.\""]},
     {"why": "the prefix in the language asked for", "arguments": {"languages": ["en"]}, "expect": "ok", "contains": ["\"credit_slip_prefix\": {", "\"en\": "]},
     {"why": "a language the shop does not have is refused, naming the field", "arguments": {"languages": ["xx"]}, "expect": "error", "contains": ["Nothing was read.", "languages: \"xx\" is not an active language of this shop"]},
     {"why": "a field of the block the read does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}

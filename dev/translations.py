@@ -1426,6 +1426,10 @@ T = {
  "Modifier les paramètres généraux",
  "Modificar los parámetros generales",
  "Die allgemeinen Einstellungen ändern"),
+"Change the credit slip options": (
+ "Modifier les options des avoirs",
+ "Modificar las opciones de las facturas por abono",
+ "Die Optionen der Gutschriften ändern"),
 "Change the invoice options": (
  "Modifier les options de facturation",
  "Modificar las opciones de facturación",

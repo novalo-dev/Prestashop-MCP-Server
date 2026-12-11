@@ -6395,6 +6395,57 @@ if ($getCreditSlips !== null) {
     }
 }
 
+// The credit slip options changed (#607): the JSON scenario cannot give a
+// read back nor put a text back, so the read is given back whole, the prefix
+// of the default language is written and read again, and the prefix read
+// first is written back in a finally (the demo shops store none).
+$getCreditSlipOptions = $registry->get('somcp_get_credit_slip_settings');
+$updateCreditSlipOptions = $registry->get('somcp_update_credit_slip_settings');
+if ($getCreditSlipOptions !== null && $updateCreditSlipOptions !== null) {
+    $slipCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = $tool->call($arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+        $decoded = json_decode(trim((string) ($result['content'][0]['text'] ?? '')), true);
+
+        return [$result, is_array($decoded) ? $decoded : []];
+    };
+    ++$calls;
+    [, $slipRead] = $slipCall($getCreditSlipOptions, []);
+    $slipIso = (string) Language::getIsoById((int) Configuration::get('PS_LANG_DEFAULT'));
+    $demoPrefix = (string) ($slipRead['credit_slip_prefix'][$slipIso] ?? '');
+    try {
+        $calls += 3;
+        [$result, $same] = $slipCall($updateCreditSlipOptions, $slipRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_credit_slip_settings (the read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_credit_slip_settings (the read given back, nothing written)');
+        }
+        [$result, $written] = $slipCall($updateCreditSlipOptions, ['languages' => [$slipIso], 'credit_slip_prefix' => [$slipIso => '#CS']]);
+        [, $readBack] = $slipCall($getCreditSlipOptions, ['languages' => [$slipIso]]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($written['settings']['credit_slip_prefix'][$slipIso] ?? null) !== '#CS'
+            || ($readBack['credit_slip_prefix'][$slipIso] ?? null) !== '#CS') {
+            $failures[] = 'somcp_update_credit_slip_settings (the prefix of the default language): expected it written and read back - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_credit_slip_settings (the prefix of the default language, written and read back)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_credit_slip_settings: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $slipCall($updateCreditSlipOptions, ['languages' => [$slipIso], 'credit_slip_prefix' => [$slipIso => $demoPrefix]]);
+    }
+}
+
 // The delivery slip options read (#606), against the settings of the shop
 // as the core reads them, and the next number as Order::setDeliveryNumber()
 // works it out: it depends on the slips already issued, which differ

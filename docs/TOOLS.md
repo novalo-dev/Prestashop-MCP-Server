@@ -2275,13 +2275,38 @@ Any other key through `SomcpTool::unknownFields()`.
 | `credit_slip_prefix` | **Credit slip prefix** (help **Prefix used for credit slips.**) | `PS_CREDIT_SLIP_PREFIX` (per language) | object keyed by ISO code; a prefix never stored reads `""`, the empty box of the form |
 | `languages` | | | the ISO codes answered |
 
-The rest of the page (the list of credit slips, **By date** and **Generate PDF file by date**) holds no setting. No `next` yet: the update adds it.
+and `next`: `Change them with somcp_update_credit_slip_settings.` The keys are the ones `somcp_update_credit_slip_settings` takes, so the answer can be given back to it whole. The rest of the page (the list of credit slips, **By date** and **Generate PDF file by date**) holds no setting.
 
 **Errors** - every problem at once, nothing read, under `Nothing was read. Correct these and call again:`: an unknown key; a language the shop does not have.
 
 **Notes** - read only. `somcp_get_order` already prefixes the credit slip numbers it answers with this setting; the PDF prints the prefix of the language, then the slip number on six digits (`HTMLTemplateOrderSlip`).
 
 **Differences between 8.0.1 and 9.0.0** - none: the same field, help and storage (`CreditSlipOptionsConfiguration` is the same). The demo data stores no prefix on either shop.
+
+#### `somcp_update_credit_slip_settings`
+**State**: written · [issue #607](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/607)
+**Nature**: `acts(EDIT, 'AdminSlip')` · **Scope**: `mcp.orders.write`, as `somcp_update_invoice_settings`
+
+**Does** - changes the block **Credit slip options** of **Orders > Credit Slips**, as its **Save**: the **Credit slip prefix** of each language given, for the token's shop. The read of `somcp_get_credit_slip_settings` given back as it is changes nothing.
+
+**Do not use for** - the credit slips of one order (→ `somcp_get_order`, `somcp_get_order_document`); the invoices (→ `somcp_update_invoice_settings`).
+
+**Parameters**
+
+| Name | Type | Required | Rule (from the core) |
+|---|---|---|---|
+| `credit_slip_prefix` | object indexed by ISO code, or a string for one language | yes | through `SomcpToolCreateProduct::languages()` and `texts()`, as `invoice_prefix` of `somcp_update_invoice_settings`; the languages not given keep their values; empty is accepted (the form accepts an empty box). One line of plain text, by `SomcpToolUpdateInvoiceSettings::textProblem()`: a tag refused with `credit_slip_prefix (<iso>): plain text without tags - the shop removes tags when it saves`, a line break with `credit_slip_prefix (<iso>): one line - the page offers a single-line field` |
+| `languages` | array of strings | no | the languages the prefix is given in, as `somcp_update_invoice_settings` |
+
+`next` is accepted when equal to the read, refused otherwise with the field named. Any other key through `SomcpTool::unknownFields()`.
+
+**Behaviour** - the changed languages written with `Configuration::updateValue('PS_CREDIT_SLIP_PREFIX', $values, false, $idShopGroup, $idShop)` for the token's shop, the values given `array_replace()`d over every language stored, by `SomcpToolUpdateInvoiceSettings::storeTexts()`, the function `invoice_prefix` is written with, as `CreditSlipOptionsConfiguration::updateConfiguration()` writes every language at once. Compared with the read before writing: a value already held writes nothing, and nothing changed answers `changed: false`. The description says the prefix is printed before the number of each credit slip in its PDF, and that the slips already issued take the new prefix too, since the PDF reads the setting each time it is drawn (`HTMLTemplateOrderSlip`). The log line names the field, never the text.
+
+**Returns** - `changed`, `changes` (`field`, `language`, `old`, `new`), as `somcp_update_invoice_settings`, `reason` when nothing changes, and `settings` (`SomcpToolGetCreditSlipSettings::settings()` after the save, in the languages answered).
+
+**Errors** - `credit_slip_prefix` missing; a tag or a line break; an unknown language; an unknown key; a computed field that differs from the read. All at once, under `Nothing was changed. Correct these and call again:`.
+
+**Differences between 8.0.1 and 9.0.0** - none: `CreditSlipOptionsConfiguration::updateConfiguration()` is the same on both.
 
 #### `somcp_get_delivery_slip_settings`
 **State**: written · [issue #606](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/606)

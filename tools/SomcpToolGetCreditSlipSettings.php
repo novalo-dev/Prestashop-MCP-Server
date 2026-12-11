@@ -37,6 +37,11 @@ require_once __DIR__ . '/SomcpToolCreateProduct.php';
 class SomcpToolGetCreditSlipSettings
 {
     /**
+     * @var string the next step of the read, public so the update accepts it given back unchanged
+     */
+    public const NEXT = 'Change them with somcp_update_credit_slip_settings.';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -47,7 +52,7 @@ class SomcpToolGetCreditSlipSettings
             'Reads the block Credit slip options of Orders > Credit Slips: the Credit slip prefix in each '
                 . 'language, the text every credit slip number starts with, as somcp_get_order shows the numbers '
                 . 'of the slips of an order. Read it before a refund when the merchant cares what the slip will '
-                . 'carry. Read only.',
+                . 'carry. Change it with somcp_update_credit_slip_settings. Read only.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -85,7 +90,10 @@ class SomcpToolGetCreditSlipSettings
             return SomcpTool::refused('read', $problems);
         }
 
-        return SomcpTool::json(self::settings($idShop, $languages['filled']));
+        $result = self::settings($idShop, $languages['filled']);
+        $result['next'] = self::NEXT;
+
+        return SomcpTool::json($result);
     }
 
     /**

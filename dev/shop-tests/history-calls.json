@@ -13,6 +13,7 @@
         "somcp_update_banner": [{"arguments": {"description": "Somcp history banner", "language": "en"}}],
         "somcp_update_cms_category": [{"arguments": {"id_cms_category": 1, "languages": ["en"], "name": {"en": "Somcp history pages"}}}],
         "somcp_update_cms_page": [{"arguments": {"id_cms": 5, "active": false}}],
+        "somcp_update_credit_slip_settings": [{"arguments": {"languages": ["en"], "credit_slip_prefix": {"en": "#SH"}}}],
         "somcp_update_contact_details": [{"arguments": {"contact_details": {"shop_name": "Somcp history shop"}}}],
         "somcp_update_country_options": [{"arguments": {"restrict_to_carriers": true}}],
         "somcp_update_customer_group": [{"arguments": {"id_group": 3, "show_prices": false}}],

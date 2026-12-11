@@ -172,6 +172,9 @@ class SomcpToolSearchCustomers
         // or replaced by the default order, and the assistant described the
         // whole list as the customers asked for: refused instead.
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
 
         $idShop = (int) Somcp::currentShop()->id;
         $language = SomcpTool::readLanguage($arguments, $idShop);
@@ -209,9 +212,6 @@ class SomcpToolSearchCustomers
         $count = self::query($arguments, $idShop);
         $count->select('COUNT(*)');
         $total = (int) Db::getInstance()->getValue($count);
-
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $page = self::query($arguments, $idShop);
         $page->select('c.`id_customer`, c.`firstname`, c.`lastname`, c.`email`, c.`company`');
@@ -431,19 +431,5 @@ class SomcpToolSearchCustomers
             default:
                 return 'c.`date_add` ' . $direction . ', c.`id_customer` ' . $direction;
         }
-    }
-
-    /**
-     * How many customers to return, within the limits every list follows.
-     *
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = isset($arguments['limit']) && is_numeric($arguments['limit']) ? (int) $arguments['limit'] : self::DEFAULT_LIMIT;
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

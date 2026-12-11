@@ -25,6 +25,7 @@
     {"why": "the products of a category in the order of its Position column, each with its place", "arguments": {"id_category": 9, "sort": "position_asc"}, "expect": "ok", "contains": ["\"position\""]},
     {"why": "a place without its category is refused", "arguments": {"position": 1}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "position: give id_category, the place is the one of a category"]},
     {"why": "a sort on the place without its category is refused", "arguments": {"sort": "position_desc"}, "expect": "error", "contains": ["sort: give id_category, the place is the one of a category"]},
-    {"why": "a place below 0 is refused", "arguments": {"id_category": 9, "position": -1}, "expect": "error", "contains": ["position: a whole number, 0 or more"]}
+    {"why": "a place below 0 is refused", "arguments": {"id_category": 9, "position": -1}, "expect": "error", "contains": ["position: a whole number, 0 or more"]},
+    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "- offset: a whole number, 0 at least"]}
   ]
 }

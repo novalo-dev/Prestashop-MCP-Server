@@ -185,6 +185,9 @@ class SomcpToolSearchProducts
         // list or change its order without a word, and the assistant would
         // describe the products as the ones asked for: refused instead.
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
 
         $shop = Somcp::currentShop();
         $idShop = (int) $shop->id;
@@ -209,9 +212,6 @@ class SomcpToolSearchProducts
         $count = self::query($arguments, $shop, $idLang, $prices);
         $count->select('COUNT(*)');
         $total = (int) Db::getInstance()->getValue($count);
-
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $page = self::query($arguments, $shop, $idLang, $prices);
         $page->select('p.`id_product`, p.`reference`, p.`ean13`, pl.`name`, pl.`link_rewrite`, ps.`active`, ps.`id_category_default`');
@@ -723,17 +723,5 @@ class SomcpToolSearchProducts
         }
 
         return null;
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = (int) ($arguments['limit'] ?? self::DEFAULT_LIMIT);
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

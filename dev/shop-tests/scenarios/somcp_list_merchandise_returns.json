@@ -5,6 +5,7 @@
     {"why": "a date written another way is refused, naming the field", "arguments": {"date_from": "08/12/2026"}, "expect": "error", "contains": ["Nothing was read.", "date_from: a date, YYYY-MM-DD"]},
     {"why": "a return status that does not exist is refused, naming the list of statuses", "arguments": {"status_id": 999999}, "expect": "error", "contains": ["status_id: no return status of this shop has the identifier 999999 - find it with somcp_list_return_statuses"]},
     {"why": "a field of the page the list does not take", "arguments": {"state": 1}, "expect": "error", "contains": ["Nothing was read.", "state: not a field of this tool"]},
-    {"why": "an order with no return answers an empty list", "arguments": {"id_order": 999999}, "expect": "ok", "contains": ["\"total_count\": 0"]}
+    {"why": "an order with no return answers an empty list", "arguments": {"id_order": 999999}, "expect": "ok", "contains": ["\"total_count\": 0"]},
+    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "- offset: a whole number, 0 at least"]}
   ]
 }

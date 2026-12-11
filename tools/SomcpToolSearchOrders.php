@@ -188,6 +188,9 @@ class SomcpToolSearchOrders
         // or the whole list returned in date order, and the assistant reported
         // it as the orders asked for: refused instead, every problem at once.
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
 
         $idShop = Somcp::currentShopId();
         // The shop default rather than the context language, which on an MCP
@@ -221,9 +224,6 @@ class SomcpToolSearchOrders
             'SELECT COUNT(*) FROM ' . $from . '
              WHERE ' . $where
         );
-
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $rows = Db::getInstance()->executeS(
             'SELECT o.`id_order`, o.`reference`, o.`date_add`, o.`payment`,
@@ -499,17 +499,5 @@ class SomcpToolSearchOrders
         $way = substr($sort, -4) === 'desc' ? 'DESC' : 'ASC';
 
         return self::SORTS[$sort] . ', o.`id_order` ' . $way;
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = (int) ($arguments['limit'] ?? self::DEFAULT_LIMIT);
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

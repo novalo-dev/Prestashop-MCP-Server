@@ -546,8 +546,8 @@ a whole number above 0 or matches no order status, a `language` the shop does
 not have, or a `delivery_country` that is no country's ISO code
 (`delivery_country: no country of this shop has the ISO code ZZ - find it with somcp_list_countries`,
 the line of every country refused by its code, given by
-`SomcpToolSearchOrders::deliveryCountry()` to `somcp_get_sales_summary` too) is refused in one answer, `Nothing was read`, before anything is read:
-never ignored, never replaced by the default order.
+`SomcpToolSearchOrders::deliveryCountry()` to `somcp_get_sales_summary` too), a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`), is refused in one answer, `Nothing was read`, before anything is read:
+never ignored, never replaced by the default order or a page of another size.
 
 #### `somcp_get_order`
 **State**: written
@@ -2063,7 +2063,7 @@ Any other key through `SomcpTool::unknownFields()`. Every problem is given at on
 
 **Returns** - `returns[]`, per return: `id_order_return`, `id_order`, `order_reference` (`orders.reference`), `id_customer`, `status_id`, `status` (name in the language read), `status_color`, `date_add` (through `SomcpTool::isoDate()`); plus `returned`, `total_count`, `offset`, `language` and `next`: `Read one with somcp_get_merchandise_return.` Read through one query (`order_return` joined to `orders` for the shop and the reference, `order_return_state` and `order_return_state_lang` for the status); the count joins the same tables, so `total_count` follows every filter.
 
-**Errors** - an unknown key, a number that is not a whole number above 0, a date that is not `YYYY-MM-DD`, a `sort` outside the list, an unknown `status_id`, an unknown or inactive language: all in one refusal under `Nothing was read. Correct these and call again:`, with the wording of `somcp_search_orders`. An `id_order_return` or `id_order` no return has answers an empty list, as `somcp_search_orders` does.
+**Errors** - an unknown key, a number that is not a whole number above 0, a date that is not `YYYY-MM-DD`, a `sort` outside the list, an unknown `status_id`, an unknown or inactive language, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`): all in one refusal under `Nothing was read. Correct these and call again:`, with the wording of `somcp_search_orders`. An `id_order_return` or `id_order` no return has answers an empty list, as `somcp_search_orders` does.
 
 **Notes** - read only. The back office list keeps the returns of the shop of their order (`Shop::addSqlRestriction(false, 'o')`): the tool reads the token's shop only, `orders.id_shop`. The customer's name and the products are not in the list of the page either. A fresh shop has no return.
 
@@ -8050,7 +8050,7 @@ The products and the categories they are sorted into: texts, prices, combination
 - Prices are rounded to the precision of the shop default currency, which is the currency they are stored in. With both `reference` and `ean13` given, a combination is listed in `matched_combinations` when it matches either one.
 - `category_default` and `cover_image` are read for the page only, one query each (`category_lang` and `image_shop` of the shop of the token), never one per product. The cover is handed out by `SomcpDownload::offer()`, as the images of `somcp_get_product`.
 - A `language` the shop does not have is refused, like the other read tools, rather than read in the default language.
-- A field the tool does not take, a `sort` outside the list, an `active` that is not true or false, an `id_product` or `id_category` that is not a whole number above 0, a price bound that is not a number or a quantity bound that is not a whole number is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order.
+- A field the tool does not take, a `sort` outside the list, an `active` that is not true or false, an `id_product` or `id_category` that is not a whole number above 0, a price bound that is not a number, a quantity bound that is not a whole number, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
 - An `id_category` the shop does not have is refused in the same answer, `id_category: no category of this shop has the identifier <n> - find it with somcp_list_categories`, instead of answering an empty list.
 - `position` and the sorts `position_asc` / `position_desc` need `id_category`, as the **Position** column of the list only shows once a category is picked in the tree: without it, `position: give id_category, the place is the one of a category` (or `sort: ...`). A `position` that is not a whole number from 0: `position: a whole number, 0 or more`. Rearranging the products of a category is not in this tool.
 
@@ -9512,7 +9512,7 @@ Customer accounts and what belongs to them: groups, addresses, a summary of thei
 - Shop: the customers of the token's shop (`c.id_shop`), as the grid, even in a multistore with **Share customers** on.
 - `sales_tax_incl` sums `total_paid_tax_incl / conversion_rate` of the customer's valid orders in this shop, `0` when none (the grid shows "--"). PrestaShop 8.0 sums `total_paid_real` on its **Sales** column instead, so the figure can differ from the 8.0 screen for an order not fully paid; 9.0 sums the same total as the tool.
 - `last_visit` is the latest `connections.date_add` of a visitor tied to the customer, as the **Last visit** column.
-- A field the tool does not take, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, or an `id_customer`, `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0 is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order.
+- A field the tool does not take, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, an `id_customer`, `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
 - An `id_default_group` or an `id_group` the shop does not have is refused in the same answer (`SomcpToolListCatalogPriceRules::groupOfShop()`), `id_default_group: no customer group of this shop has the identifier <n> - find it with somcp_list_customer_groups`; an `id_gender` it does not have with the list of its social titles, worded as `somcp_create_customer` words it (`id_gender: not a social title of this shop, which has 1 Mr., 2 Mrs.`), named in the language asked. Neither is answered with an empty list.
 - A read: nothing written, nothing to retry.
 

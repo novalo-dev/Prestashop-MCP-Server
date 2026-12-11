@@ -31,6 +31,8 @@
     {"why": "a sort outside the list, refused with the list instead of the default order", "arguments": {"sort": "amount"}, "expect": "error", "contains": ["sort: one of date_desc, date_asc, total_desc, total_asc, id_desc, id_asc, reference_asc, reference_desc, delivery_country_asc, delivery_country_desc, customer_name_asc, customer_name_desc, company_asc, company_desc, payment_method_asc, payment_method_desc, status_asc, status_desc"]},
     {"why": "a date in the merchant's format is refused, not read as the whole history", "arguments": {"date_from": "01/10/2026"}, "expect": "error", "contains": ["date_from: a date, YYYY-MM-DD"]},
     {"why": "a status identifier the shop does not have, pointed to the list", "arguments": {"status_id": 999999}, "expect": "error", "contains": ["status_id: no order status of this shop has the identifier 999999 - find it with somcp_list_order_statuses"]},
-    {"why": "an amount and a flag of the wrong kind, reported together instead of ignored", "arguments": {"total_min": "cheap", "new_client": "yes"}, "expect": "error", "contains": ["total_min: a number", "new_client: true or false"]}
+    {"why": "an amount and a flag of the wrong kind, reported together instead of ignored", "arguments": {"total_min": "cheap", "new_client": "yes"}, "expect": "error", "contains": ["total_min: a number", "new_client: true or false"]},
+    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "- offset: a whole number, 0 at least"]},
+    {"why": "a limit below 1 is refused rather than raised to 1", "arguments": {"limit": 0}, "expect": "error", "contains": ["Nothing was read.", "- limit: a whole number from 1 to 100"]}
   ]
 }

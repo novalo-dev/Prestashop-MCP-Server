@@ -6337,8 +6337,10 @@ if ($getInvoices !== null) {
 
 // The invoice options changed (#584): the JSON scenario cannot give a read
 // back nor put a text back, so the read is given back whole, an English
-// footer text is written and read again, and the text read first is written
-// back in a finally. Invoices are never turned off here.
+// footer text is written and read again, a legal free text on two lines in
+// the default language is written, read back with its line break and given
+// back without a change (#590), and the texts read first are written back
+// in a finally. Invoices are never turned off here.
 $getInvoiceOptions = $registry->get('somcp_get_invoice_settings');
 $updateInvoiceOptions = $registry->get('somcp_update_invoice_settings');
 if ($getInvoiceOptions !== null && $updateInvoiceOptions !== null && Language::getIdByIso('en')) {
@@ -6361,6 +6363,8 @@ if ($getInvoiceOptions !== null && $updateInvoiceOptions !== null && Language::g
     ++$calls;
     [, $invoiceRead] = $invoiceCall($getInvoiceOptions, []);
     $demoFooter = (string) ($invoiceRead['footer_text']['en'] ?? '');
+    $defaultIso = (string) Language::getIsoById((int) Configuration::get('PS_LANG_DEFAULT'));
+    $demoLegal = (string) ($invoiceRead['legal_free_text'][$defaultIso] ?? '');
     try {
         $calls += 3;
         [$result, $same] = $invoiceCall($updateInvoiceOptions, $invoiceRead);
@@ -6379,10 +6383,26 @@ if ($getInvoiceOptions !== null && $updateInvoiceOptions !== null && Language::g
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_update_invoice_settings (an English footer text, written and read back)');
         }
+        $calls += 3;
+        [$result, $written] = $invoiceCall($updateInvoiceOptions, ['languages' => [$defaultIso], 'legal_free_text' => [$defaultIso => "Line one\nLine two"]]);
+        [, $legalRead] = $invoiceCall($getInvoiceOptions, ['languages' => [$defaultIso]]);
+        if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+            || ($legalRead['legal_free_text'][$defaultIso] ?? null) !== "Line one\nLine two") {
+            $failures[] = 'somcp_update_invoice_settings (a legal free text on two lines): expected it written and read back with its line break - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_invoice_settings (a legal free text on two lines, read back with its line break)');
+        }
+        [$result, $same] = $invoiceCall($updateInvoiceOptions, $legalRead);
+        if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+            $failures[] = 'somcp_update_invoice_settings (the legal free text read given back): expected changed false - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_invoice_settings (the legal free text read given back, nothing written)');
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_update_invoice_settings: ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
         $invoiceCall($updateInvoiceOptions, ['languages' => ['en'], 'footer_text' => ['en' => $demoFooter]]);
+        $invoiceCall($updateInvoiceOptions, ['languages' => [$defaultIso], 'legal_free_text' => [$defaultIso => $demoLegal]]);
     }
 }
 

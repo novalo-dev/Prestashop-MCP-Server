@@ -74,10 +74,10 @@ class SomcpToolUpdateInvoiceSettings
         $switch = static function (string $label, string $role): array {
             return ['type' => 'boolean', 'description' => $label . ': ' . $role . ' true or false.'];
         };
-        $text = static function (string $label, string $example): array {
+        $text = static function (string $label, string $example, string $kind = 'one line of plain text'): array {
             return [
                 'type' => ['object', 'string'],
-                'description' => $label . ', one line of plain text per ISO code, for example {"en": "'
+                'description' => $label . ', ' . $kind . ' per ISO code, for example {"en": "'
                     . $example . '"}, or one text with one language; empty is accepted. A language left out '
                     . 'keeps its text.',
             ];
@@ -112,7 +112,7 @@ class SomcpToolUpdateInvoiceSettings
                         'description' => 'Invoice number: the number the next invoice starts from, above '
                             . 'next_invoice_number of the read; 0 keeps the current numbering.',
                     ],
-                    'legal_free_text' => $text('Legal free text', 'VAT 12345'),
+                    'legal_free_text' => $text('Legal free text', 'VAT 12345', 'plain text, line breaks kept,'),
                     'footer_text' => $text('Footer text', 'Thank you'),
                     'invoice_model' => [
                         'type' => 'string',
@@ -270,14 +270,26 @@ class SomcpToolUpdateInvoiceSettings
             foreach ($texts ?? [] as $idLang => $text) {
                 $iso = $languages['filled'][$idLang];
                 $old = $stored[$iso] ?? '';
+                if ($field === 'legal_free_text') {
+                    // The page's Save stores its lines with \n alone: any other
+                    // break is brought to it, so the text read back compares
+                    // equal whatever the client sent.
+                    $text = str_replace(["\r\n", "\r"], "\n", $text);
+                }
                 if ($text === $old) {
                     continue;
                 }
-                // Saved without HTML, as the form saves it, the core strips
-                // tags and joins lines: refused rather than stored otherwise
-                // than given.
-                if (strpbrk($text, "<>\r\n") !== false) {
-                    $errors[] = $field . ' (' . $iso . '): one line of plain text - the shop removes tags and line breaks when it saves';
+                // Saved without HTML, as the form saves it, pSQL() strips the
+                // tags: refused rather than stored otherwise than given. It
+                // keeps a line break, since Db::escape() escapes it before
+                // nl2br() could see it, so only the two single-line fields of
+                // the page refuse one.
+                if (strpbrk($text, '<>') !== false) {
+                    $errors[] = $field . ' (' . $iso . '): plain text without tags - the shop removes tags when it saves';
+                    continue;
+                }
+                if ($field !== 'legal_free_text' && strpbrk($text, "\r\n") !== false) {
+                    $errors[] = $field . ' (' . $iso . '): one line - the page offers a single-line field';
                     continue;
                 }
                 $plan['texts'][$key][$idLang] = $text;

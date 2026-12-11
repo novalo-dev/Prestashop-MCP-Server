@@ -22,6 +22,7 @@ are:
 
 ### Changed
 
+- **Write the legal free text of your invoices on several lines.** somcp_update_invoice_settings now keeps the line breaks of Legal free text, as the page does, so legal mentions that take several lines (company form, capital, registration, VAT number) can be set through an assistant. Invoice prefix and Footer text stay single-line fields, and a tag is still refused in all three.
 - **Find one customer by the ID of the list.** somcp_search_customers now takes id_customer, as the ID filter of Customers > Customers: an assistant that already has the number of a customer finds the line of the list for that customer alone. A number that is not a customer of your shop gives an empty list, as the screen does.
 - **Find one brand by the ID of the list.** somcp_list_manufacturers now takes id_manufacturer, as the ID filter of Catalog > Brands & Suppliers > Brands: an assistant that already has the number of a brand lists that brand alone. A number that is not a brand of your shop gives an empty list, as the screen does.
 - **Find a supplier by the ID or the Number of products of the list.** somcp_list_suppliers now takes id_supplier and products_count, as the ID and Number of products filters of Catalog > Brands & Suppliers > Suppliers: an assistant lists one supplier by its number, or the suppliers with exactly that many products. A number that matches no supplier of your shop gives an empty list, as the screen does.

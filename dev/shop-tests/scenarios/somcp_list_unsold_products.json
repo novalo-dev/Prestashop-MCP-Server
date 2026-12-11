@@ -1,6 +1,7 @@
 {
   "calls": [
     {"why": "no period: the active products in stock that no valid order ever bought, with the counts of the screen", "arguments": {}, "expect": "ok", "contains": ["\"date_from\": null", "\"date_to\": null", "\"language\": \"en\"", "\"products\"", "\"total_count\"", "\"products_available\"", "\"total_stock_value_tax_excl\""]},
+    {"why": "a category: the block of Catalog statistics for that category, above the list", "arguments": {"id_category": 3, "min_quantity": 0}, "expect": "ok", "contains": ["\"summary\"", "\"average_price_tax_excl\"", "\"products_never_viewed\"", "\"products_never_purchased\"", "\"page_views_recorded\""]},
     {"why": "min_quantity 0 lists every product, as Products never purchased on the screen", "arguments": {"min_quantity": 0}, "expect": "ok", "contains": ["\"products\"", "\"total_count\"", "\"products_available\""]},
     {"why": "a period: the products not bought in it, the dates said back", "arguments": {"date_from": "2000-01-01", "date_to": "2099-12-31", "min_quantity": 0}, "expect": "ok", "contains": ["\"date_from\": \"2000-01-01\"", "\"date_to\": \"2099-12-31\"", "\"total_count\""]},
     {"why": "narrowed to the Home category, still answers", "arguments": {"min_quantity": 0, "id_category": 2}, "expect": "ok", "contains": ["\"products\"", "\"products_available\""]},

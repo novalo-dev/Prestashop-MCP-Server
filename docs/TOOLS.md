@@ -12928,6 +12928,18 @@ Sorted by `page_views`, highest first, then `conversion_rate`, lowest first, the
 | `total_count` | **Products never purchased**, with the filters, before paging |
 | `products_available` | **Products available**: the active products `id_category` and `min_quantity` keep |
 | `total_stock_value_tax_excl` | sum of `stock_value_tax_excl` over every product of `total_count`, not only the page |
+| `summary.products` | **Products available**: the active saved products of the shop, **Choose a category** applied, without `min_quantity` or paging |
+| `summary.average_price_tax_excl` | **Average price (base price)**: the mean of `product_shop.price`, rounded to the default currency's precision; `null` without products |
+| `summary.page_views` | **Product pages viewed**: the views of the product pages for this shop, through `SomcpStats::pageViewsSubquery()` |
+| `summary.quantity_sold` | **Products bought**: units of every valid order of this shop, in the category when given, as `somcp_list_best_sellers` names the sum |
+| `summary.average_page_views` | **Average number of page visits**: `page_views / products`, 2 decimals, 0 without products |
+| `summary.average_quantity_sold` | **Average number of purchases**: `quantity_sold / products`, 2 decimals |
+| `summary.images` | **Images available**: the images of those products |
+| `summary.average_images` | **Average number of images**: `images / products`, 2 decimals |
+| `summary.products_never_viewed` | **Products never viewed**: `products` minus the products with at least one view |
+| `summary.products_never_purchased` | **Products never purchased**: the products bought by no valid order |
+| `summary.conversion_rate` | **Conversion rate**: `quantity_sold / page_views`, 2 decimals, `null` when `page_views` is 0 (the screen prints 0.00), as `somcp_list_viewed_not_sold` |
+| `summary.page_views_recorded` | as `page_views_recorded` of `somcp_list_viewed_not_sold`, so 0 views is not read as never seen |
 | `date_from` / `date_to`, `language` | what was used; `null` dates when left out |
 | `returned`, `offset` | as `somcp_list_best_sellers` |
 
@@ -12936,9 +12948,10 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 **Errors** - in the shape of #169, all in one answer: unknown arguments; `date_from` / `date_to` not a date, `date_to` before `date_from` (the texts of `somcp_list_best_sellers`), one given without the other; `id_category` not a whole number above 0 (`"3"` is read as 3, as in every tool) or unknown in the shop, the identifier given named with `somcp_list_categories` to find it; `min_quantity` below 0; `limit` outside 1 to 100; a negative `offset`; an unknown `language`, named by `SomcpTool::languageProblem()` with the shop's languages. An empty list is `products: []`, `total_count: 0`.
 
 **Notes**
+- **The summary and the period.** The screen has no period: without `date_from` / `date_to`, `summary` counts every valid order and every view ever. With them, `quantity_sold`, `products_never_purchased` and the views follow the period (orders by `o.date_add`, views by `date_range`), while the products added after `date_from` stay in `products`: the summary describes the catalogue, the list judges it.
 - Active, saved products of the token's shop only (`product_shop.active = 1`, `p.state = Product::STATE_SAVED`); orders of the token's shop only (`o.id_shop`). The screen counts the orders of every shop: the figures differ only in a multistore shop.
 - A product counts as bought when any of its combinations was (`order_detail.product_id`), as the screen.
-- The stock quantity is read through the shared `SomcpStats` subquery, the same way `somcp_list_best_sellers` reads it; a product without a stock row has 0.
+- Page views and the stock quantity are read through the shared `SomcpStats` subqueries, the same way `somcp_list_best_sellers` reads them; a product without a stock row has 0.
 - Amounts are in the shop's default currency, read as stored, without the tax or specific prices of a customer.
 - No difference between 8.0.1 and 9.0.0 (`statscatalog` 2.0.4 on both).
 

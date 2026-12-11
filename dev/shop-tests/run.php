@@ -10034,6 +10034,55 @@ if ($listRegistrations !== null && Module::isEnabled('ps_emailsubscription')) {
     }
 }
 
+// The block of Stats > Catalog statistics (#104): the summary of
+// somcp_list_unsold_products held to the same counts read on the shop, and
+// its products never purchased to the list itself with no stock condition.
+$listUnsold = $registry->get('somcp_list_unsold_products');
+if ($listUnsold !== null) {
+    ++$calls;
+    try {
+        $idShopRun = (int) $context->shop->id;
+        $arguments = ['min_quantity' => 0];
+        $result = SomcpToolRegistry::run($listUnsold, $arguments, [
+            'id_shop' => $idShopRun,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $listUnsold->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $answer = json_decode(SomcpTool::resultText($result), true);
+        $summary = is_array($answer) && is_array($answer['summary'] ?? null) ? $answer['summary'] : [];
+        $active = 'SELECT p.`id_product` FROM `' . _DB_PREFIX_ . 'product` p
+            INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = p.`id_product` AND ps.`id_shop` = ' . $idShopRun . '
+            WHERE ps.`active` = 1 AND p.`state` = ' . (int) Product::STATE_SAVED;
+        $products = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM (' . $active . ') a', false);
+        $images = (int) Db::getInstance()->getValue(
+            'SELECT COUNT(DISTINCT i.`id_image`) FROM `' . _DB_PREFIX_ . 'image` i WHERE i.`id_product` IN (' . $active . ')',
+            false
+        );
+        $sold = (int) Db::getInstance()->getValue(
+            'SELECT IFNULL(SUM(od.`product_quantity`), 0) FROM `' . _DB_PREFIX_ . 'order_detail` od
+             INNER JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = od.`id_order`
+             WHERE o.`valid` = 1 AND o.`id_shop` = ' . $idShopRun,
+            false
+        );
+        if (!empty($result['isError']) || $summary === [] || ($summary['products'] ?? null) !== $products
+            || ($summary['images'] ?? null) !== $images || ($summary['quantity_sold'] ?? null) !== $sold
+            || ($summary['products_never_purchased'] ?? null) !== (int) ($answer['total_count'] ?? -1)) {
+            $failures[] = 'somcp_list_unsold_products (summary): expected ' . $products . ' products, ' . $images
+                . ' images, ' . $sold . ' bought, and as many never purchased as listed - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_list_unsold_products (summary)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_list_unsold_products (summary): ' . get_class($e) . ' - ' . $e->getMessage();
+    }
+}
+
 // The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
 // of the module and of every module that declares its own fit whole, where
 // a VARCHAR(500) cut them in the middle of a name.

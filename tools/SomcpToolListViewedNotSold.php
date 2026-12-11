@@ -46,9 +46,6 @@ class SomcpToolListViewedNotSold
     /** @var int A product nobody opened is list_unsold_products territory, not this one. */
     private const DEFAULT_MIN_PAGE_VIEWS = 1;
 
-    /** @var string The module that records page views. */
-    private const MODULE = SomcpNativeModules::STATSDATA;
-
     /** @var array<int, string> */
     private const FIELDS = ['date_from', 'date_to', 'id_category', 'id_product', 'min_page_views', 'language', 'limit', 'offset'];
 
@@ -222,10 +219,7 @@ class SomcpToolListViewedNotSold
 
         [$idLang, $iso] = $language;
 
-        // Save global page views (PS_STATSDATA_PAGESVIEWS) is off by default:
-        // without it page_viewed stays empty and every count is a true 0.
-        $pageViewsRecorded = Module::isInstalled(self::MODULE) && Module::isEnabled(self::MODULE)
-            && (bool) Configuration::get('PS_STATSDATA_PAGESVIEWS', null, null, $idShop);
+        $pageViewsRecorded = SomcpStats::pageViewsRecorded($idShop);
 
         $db = Db::getInstance();
         // Whole days: an order placed at 18:00 on the last day counts.

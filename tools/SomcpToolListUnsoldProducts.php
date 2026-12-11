@@ -59,7 +59,8 @@ class SomcpToolListUnsoldProducts
             'Lists the active products no valid order bought, with their stock and its value at cost price, '
                 . 'the costliest stock first: Products never purchased of Stats > Catalog statistics. The '
                 . 'period is optional: left out, never bought at all, as the screen; given, not bought in it. '
-                . 'Orders of this shop only. Read only. Low stock is somcp_list_low_stock, products seen but '
+                . 'Orders of this shop only. summary holds the figures of the screen above the list, for the '
+                . 'category, ignoring min_quantity and paging. Read only. Low stock is somcp_list_low_stock, products seen but '
                 . 'not bought somcp_list_viewed_not_sold, best sellers somcp_list_best_sellers.',
             [
                 'type' => 'object',
@@ -250,6 +251,8 @@ class SomcpToolListUnsoldProducts
         $total = is_array($totals) ? (int) $totals['total'] : 0;
         $totalStockValue = is_array($totals) ? round((float) $totals['stock_value'], $precision) : 0.0;
 
+        $summary = self::summary($idShop, $available, $bought, $idCategory, $period ? $start : null, $period ? $end : null, $precision);
+
         // The stock that costs the most first, a product without a cost price
         // after those that have one.
         $rows = $db->executeS(
@@ -291,7 +294,80 @@ class SomcpToolListUnsoldProducts
             'total_count' => $total,
             'products_available' => $productsAvailable,
             'total_stock_value_tax_excl' => $totalStockValue,
+            'summary' => $summary,
             'offset' => $offset,
         ]);
+    }
+
+    /**
+     * The block of Stats > Catalog statistics above the list.
+     *
+     * Counted on every active product of the category, whatever their stock
+     * and the page asked for, as the screen has neither. Without a period it
+     * reads every valid order and every view ever, as the screen; with one,
+     * the purchases and the views follow it while products added since stay
+     * counted: the summary describes the catalogue, the list judges it.
+     *
+     * @param int $idShop shop of the token
+     * @param string $available the active saved products of the category, as the list reads them
+     * @param string $bought the products bought by a valid order, the period applied
+     * @param int $idCategory category asked for, 0 for every category
+     * @param string|null $start quoted start literal, null without a period
+     * @param string|null $end quoted end literal, null without a period
+     * @param int $precision decimals of the shop's default currency
+     *
+     * @return array<string, mixed>
+     */
+    private static function summary(int $idShop, string $available, string $bought, int $idCategory, ?string $start, ?string $end, int $precision): array
+    {
+        $db = Db::getInstance();
+        $views = SomcpStats::pageViewsSubquery($idShop, $start, $end, 'a.`id_product`');
+
+        $row = $db->getRow(
+            'SELECT COUNT(*) AS `products`, SUM(v.`price`) / COUNT(v.`price`) AS `average_price`,
+                IFNULL(SUM(v.`views`), 0) AS `page_views`, IFNULL(SUM(v.`views` > 0), 0) AS `viewed`
+             FROM (SELECT a.`id_product`, a.`price`, ' . $views . ' AS `views` FROM (' . $available . ') a) v'
+        );
+        $row = is_array($row) ? $row : [];
+        $products = (int) ($row['products'] ?? 0);
+        $pageViews = (int) ($row['page_views'] ?? 0);
+
+        $images = (int) $db->getValue(
+            'SELECT COUNT(DISTINCT i.`id_image`) FROM `' . _DB_PREFIX_ . 'image` i
+             WHERE i.`id_product` IN (SELECT a.`id_product` FROM (' . $available . ') a)'
+        );
+
+        // Every unit a valid order of the shop bought, a product since
+        // disabled included, as the screen sums order lines.
+        $quantitySold = (int) $db->getValue(
+            'SELECT IFNULL(SUM(od.`product_quantity`), 0) FROM `' . _DB_PREFIX_ . 'order_detail` od
+             INNER JOIN `' . _DB_PREFIX_ . 'orders` o ON o.`id_order` = od.`id_order`
+             WHERE o.`valid` = 1 AND o.`id_shop` = ' . $idShop
+            . ($start !== null && $end !== null ? ' AND o.`date_add` BETWEEN ' . $start . ' AND ' . $end : '')
+            . ($idCategory > 0
+                ? ' AND od.`product_id` IN (SELECT cp.`id_product` FROM `' . _DB_PREFIX_ . 'category_product` cp WHERE cp.`id_category` = ' . $idCategory . ')'
+                : '')
+        );
+
+        $neverPurchased = (int) $db->getValue(
+            'SELECT COUNT(*) FROM (' . $available . ') a WHERE a.`id_product` NOT IN (' . $bought . ')'
+        );
+
+        return [
+            'products' => $products,
+            'average_price_tax_excl' => $products > 0 ? round((float) ($row['average_price'] ?? 0), $precision) : null,
+            'page_views' => $pageViews,
+            'quantity_sold' => $quantitySold,
+            'average_page_views' => $products > 0 ? round($pageViews / $products, 2) : 0,
+            'average_quantity_sold' => $products > 0 ? round($quantitySold / $products, 2) : 0,
+            'images' => $images,
+            'average_images' => $products > 0 ? round($images / $products, 2) : 0,
+            'products_never_viewed' => $products - (int) ($row['viewed'] ?? 0),
+            'products_never_purchased' => $neverPurchased,
+            // Units bought per view, as somcp_list_viewed_not_sold; undefined
+            // with no view, where the screen prints 0.00.
+            'conversion_rate' => $pageViews > 0 ? round($quantitySold / $pageViews, 2) : null,
+            'page_views_recorded' => SomcpStats::pageViewsRecorded($idShop),
+        ];
     }
 }

@@ -8595,6 +8595,8 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 **Parameters** - all optional, the filters of the list:
 - `active` (boolean) - `true` for enabled suppliers only, `false` for disabled ones only; left out, all of them (**All**).
 - `name` (string) - part of the supplier name, case-insensitive (the **Name** filter).
+- `id_supplier` (integer) - only that supplier, an equality as the **ID** filter; the value is the `id_supplier` the tool answers for each supplier. A supplier of another shop or one that does not exist gives `"suppliers": []` and `"count": 0`, as the screen shows an empty list; 0, below 0 or not a whole number is refused (`id_supplier: a whole number above 0`). Reading one supplier in full stays `somcp_get_supplier`.
+- `products_count` (integer) - only the suppliers whose `products_count`, as the tool answers it, equals this number, as the **Number of products** filter (an equality on the count, `SupplierQueryBuilder` on 8.0.1 and 9.0.0); applied to the rows once counted, since the list has no paging. Below 0 or not a whole number is refused (`products_count: a whole number, 0 or more`).
 
 **Returns** - per supplier: `id_supplier`, `name`, `active` (**Enabled**), `products_count` (**Number of products**). Plus `count`. Every supplier matching the filters is returned, with no paging: the list stays short.
 

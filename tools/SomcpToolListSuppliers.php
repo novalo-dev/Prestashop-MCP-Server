@@ -60,6 +60,17 @@ class SomcpToolListSuppliers
                         'type' => 'string',
                         'description' => 'Part of the supplier name, case-insensitive.',
                     ],
+                    'id_supplier' => [
+                        'type' => 'integer',
+                        'description' => 'Only this supplier, as the ID filter of the list (id_supplier of an earlier '
+                            . 'answer). A supplier of another shop or unknown gives an empty list. To read one '
+                            . 'supplier in full, use somcp_get_supplier.',
+                    ],
+                    'products_count' => [
+                        'type' => 'integer',
+                        'description' => 'Only the suppliers with exactly this number of products, as the Number of '
+                            . 'products filter of the list (products_count of an earlier answer).',
+                    ],
                 ],
                 'additionalProperties' => false,
             ],
@@ -84,9 +95,16 @@ class SomcpToolListSuppliers
         // A misspelt filter, or an Enabled that is not a boolean, would widen
         // the list without a word, and the assistant would describe every
         // supplier as one of those asked for: both are refused instead.
-        $errors = SomcpTool::unknownFields($arguments, ['active', 'name']);
+        $errors = SomcpTool::unknownFields($arguments, ['active', 'name', 'id_supplier', 'products_count']);
         if (array_key_exists('active', $arguments) && !is_bool($arguments['active'])) {
             $errors[] = 'active: true or false';
+        }
+        if (array_key_exists('id_supplier', $arguments) && SomcpTool::id($arguments, 'id_supplier') === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_supplier');
+        }
+        $productsCount = $arguments['products_count'] ?? null;
+        if (array_key_exists('products_count', $arguments) && (!is_int($productsCount) || $productsCount < 0)) {
+            $errors[] = 'products_count: a whole number, 0 or more';
         }
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
@@ -101,7 +119,12 @@ class SomcpToolListSuppliers
         $query->select('s.`id_supplier`, s.`name`, s.`active`');
         $query->from('supplier', 's');
         $query->innerJoin('supplier_shop', 'ss', 'ss.`id_supplier` = s.`id_supplier` AND ss.`id_shop` = ' . $idShop);
-        // The same two filters as the list: Enabled (All / Yes / No) and Name.
+        // The filters of the list: ID, Enabled (All / Yes / No) and Name here,
+        // Number of products below, once counted. An ID that matches no
+        // supplier of the shop lists nothing, as the screen.
+        if (SomcpTool::id($arguments, 'id_supplier') > 0) {
+            $query->where('s.`id_supplier` = ' . SomcpTool::id($arguments, 'id_supplier'));
+        }
         if (isset($arguments['active'])) {
             $query->where('s.`active` = ' . (int) $arguments['active']);
         }
@@ -114,12 +137,20 @@ class SomcpToolListSuppliers
         $suppliers = [];
         foreach (Db::getInstance()->executeS($query) ?: [] as $row) {
             $idSupplier = (int) $row['id_supplier'];
+            // Counted the way the page of one supplier counts them.
+            $count = SomcpToolGetSupplier::productsCount($idSupplier, $idShop);
+            // The core filters Number of products as an equality on the count;
+            // the figure compared is the one answered, so a value read from an
+            // earlier answer finds its supplier again. The list has no paging,
+            // so filtering the counted rows loses nothing.
+            if (is_int($productsCount) && $count !== $productsCount) {
+                continue;
+            }
             $suppliers[] = [
                 'id_supplier' => $idSupplier,
                 'name' => (string) ($row['name'] ?? ''),
                 'active' => (bool) $row['active'],
-                // Counted the way the page of one supplier counts them.
-                'products_count' => SomcpToolGetSupplier::productsCount($idSupplier, $idShop),
+                'products_count' => $count,
             ];
         }
 

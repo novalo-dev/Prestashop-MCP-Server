@@ -9808,6 +9808,39 @@ A name left out keeps its stored value. `also_required`, `shared_by_all_shops` a
 
 **Differences between 8.0.1 and 9.0.0** - none.
 
+#### `somcp_create_customer_address`
+**State**: written
+**Nature**: `acts(ADD, 'AdminAddresses')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - adds one address to a customer, as **Customers > Addresses > Add new address** (9.0.0 **New address**) does, with the 16 fields of its form.
+
+**Do not use for** - pointing an order to another address (→ `somcp_set_order_address`); a brand or supplier address (→ `somcp_create_manufacturer_address`, `somcp_update_supplier`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_customer` | **Customer email** | integer | yes | from `somcp_search_customers`, never an e-mail; a customer of the shop of the token, by the test of `somcp_get_customer` (`SomcpToolGetCustomer::locate()`); missing: `id_customer: required - find it with somcp_search_customers`; `SomcpTool::notAnIdentifier()`, `SomcpTool::notFound()` naming `somcp_search_customers` |
+| `alias` | **Address alias** | string | yes | 32 characters at most, without `< > = { }` |
+| `firstname`, `lastname` | **First name**, **Last name** | string | yes | the `NAME_RULE` of `somcp_create_manufacturer_address` |
+| `company` | **Company** | string | no | 255 characters at most, without `< > = { }` |
+| `vat_number` | **VAT number** | string | no | as `Address` validates it |
+| `address1`, `address2`, `postcode`, `city`, `phone`, `phone_mobile`, `dni` | the fields of the same name | string | `address1` and `city` | the rules and messages of `somcp_create_supplier` (`SomcpToolCreateSupplier::supplierAddress()`); `postcode` in the format of the country (`Country::checkZipCode()`) and required when it needs one (`postcode: required by <ISO>`); `dni` required when the country asks for one (`dni: required by <ISO>`) |
+| `country` | **Country** | string | yes | ISO code, among the countries of the shop (`supplierCountry()`) |
+| `state` | **State** | string | when the country has states | ISO code (`supplierState()`): required when the country has states, refused when it has none |
+| `other` | **Other** | string | no | 300 characters at most, without `< > { }`, the rule of `somcp_create_manufacturer_address` |
+
+Then every field `SomcpToolGetAddressRequiredFields::settings()` reports required and left empty: `<field>: required - the merchant made it required in Customers > Addresses (somcp_get_address_required_fields)`. Each missing field among `alias`, `firstname`, `lastname`, `address1` and `city`: `<field>: required`. The keys of the answer (`id_address`, `country_name`, `state_name`, `country_iso`) are accepted and ignored, so an address read with `somcp_get_customer` can be given back to make a copy; any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was created. Correct these and call again:`; the checks are in the public `plan()`, for the change of an address.
+
+**Returns** - `created: true`, `id_customer` and `address`: the row as `somcp_get_customer` gives it in `addresses[]` (`SomcpToolGetCustomer::address()`): `id_address`, `alias`, `company`, `firstname`, `lastname`, `address1`, `address2`, `postcode`, `city`, `country`, `country_name`, `state`, `state_name`, `country_iso`, `phone`, `phone_mobile`, `vat_number`, `dni`, `other`.
+
+**Notes**
+- `AddCustomerAddressHandler::handle()`, the same on both versions: the whole `Address` through `validateFields(false, true)` and `validateFieldsLang(false, true)`, a refusal listed as `address: <reason>`, then `Address::add()`.
+- The description asks for the customer's own data, never invented. Not replayable: when the answer is lost, read `somcp_get_customer` before calling again, or the address is created twice.
+- Journal: `customer_address_created` with the `id_address` and the `id_customer` only: no name, no street.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same 16 fields, labels and handler.
+
 #### `somcp_create_customer`
 **State**: written
 **Nature**: `acts(ADD, 'AdminCustomers')` · **Scope**: `mcp.customers.write`
@@ -13745,7 +13778,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `customer` (name, email or company).
 
-**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`, `somcp_create_customer_address`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search, then read the one customer the merchant means; the email is more reliable than the name; personal data stays in the answer it was asked for; no password ever goes through the conversation.
 

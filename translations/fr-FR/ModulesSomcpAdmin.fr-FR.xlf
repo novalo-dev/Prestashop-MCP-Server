@@ -2012,6 +2012,11 @@
       <source>Change the required address fields</source>
       <target>Modifier les champs d'adresse obligatoires</target>
     </trans-unit>
+    <!-- Create a customer address -->
+    <trans-unit id="3cba2783f4f4aad49f16d6a502b0c8ff" resname="Create a customer address">
+      <source>Create a customer address</source>
+      <target>Créer une adresse client</target>
+    </trans-unit>
     <!-- Read the required address fields -->
     <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
       <source>Read the required address fields</source>

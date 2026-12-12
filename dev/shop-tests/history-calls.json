@@ -1,6 +1,7 @@
 {
     "why": "Calls that change the shop, for the tools whose scenario only holds refusals and calls that change nothing. history.php runs them after the scenario, checks what the history kept and undoes each for good, so the shop is as before for the next one. A call may name what it needs first: \"first\", calls of other tools that prepare the shop and are undone afterwards (with \"take\", a value of their answer becomes an argument), and \"deposit\", a file deposited for one of its fields (a picture, or with \"module\" the archive of a module made for the test).",
     "calls": {
+        "somcp_create_customer_address": [{"arguments": {"id_customer": 2, "alias": "Somcp history", "firstname": "John", "lastname": "Doe", "address1": "1 rue de la Paix", "postcode": "75002", "city": "Paris", "country": "FR"}}],
         "somcp_create_order_message": [{"arguments": {"languages": ["en"], "name": {"en": "Somcp history message"}, "message": {"en": "Somcp history text"}}}],
         "somcp_delete_customer": [{"first": [{"tool": "somcp_create_customer", "arguments": {"firstname": "Somcp", "lastname": "History", "email": "somcp-history-deleted@example.com"}, "take": {"id_customer": "id_customer"}}], "arguments": {"delete_method": "deny_registration_after"}}],
         "somcp_delete_manufacturer": [{"first": [{"tool": "somcp_create_manufacturer", "arguments": {"languages": ["en"], "name": "Somcp history deleted brand"}, "take": {"id_manufacturer": "id_manufacturer"}}], "arguments": {}}],

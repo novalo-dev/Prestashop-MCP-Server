@@ -12,6 +12,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_update_customer_required_fields`
 - `somcp_get_address_required_fields`
 - `somcp_update_address_required_fields`
+- `somcp_create_customer_address`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -124,6 +125,15 @@ every country. Make a field required or optional with
 `somcp_update_address_required_fields` only when the merchant asks: the
 setting reaches every shop of the installation, and an existing address
 without the field has to be completed at its next edit.
+
+`somcp_create_customer_address` adds an address to a customer, as Add new
+address of Customers > Addresses. Every field is the customer's: ask the
+merchant for each, never invent one, and give the country and the state as
+ISO codes. The fields the merchant made required, and the postcode or dni a
+country asks for, are refused when missing, all in one answer. The answer
+gives the address as `somcp_get_customer` reads it. If the answer is lost,
+read `somcp_get_customer` before calling a second time, or the address is
+created twice.
 
 ## The newsletter
 

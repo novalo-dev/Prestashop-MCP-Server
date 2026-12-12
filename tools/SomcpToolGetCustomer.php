@@ -283,6 +283,31 @@ class SomcpToolGetCustomer
     }
 
     /**
+     * One address of the customer, as the addresses of this read give it, or
+     * null when the customer has no such address.
+     *
+     * Shared with the tools that write a customer address, so what they
+     * answer reads like the read and can be given back to them.
+     *
+     * @param int $idCustomer
+     * @param int $idAddress
+     * @param int $idShop
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function address(int $idCustomer, int $idAddress, int $idShop): ?array
+    {
+        $idLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+        foreach (self::addresses(new Customer($idCustomer), $idLang) as $row) {
+            if ($row['id_address'] === $idAddress) {
+                return $row;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The addresses, with the field names of somcp_get_order.
      *
      * @param Customer $customer

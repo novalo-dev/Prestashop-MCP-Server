@@ -1602,6 +1602,10 @@ T = {
  "Modifier les champs d'adresse obligatoires",
  "Modificar los campos de dirección obligatorios",
  "Die Pflichtfelder der Adressen ändern"),
+"Create a customer address": (
+ "Créer une adresse client",
+ "Crear una dirección de cliente",
+ "Kundenadresse anlegen"),
 "Read the required address fields": (
  "Lire les champs d'adresse obligatoires",
  "Leer los campos de dirección obligatorios",

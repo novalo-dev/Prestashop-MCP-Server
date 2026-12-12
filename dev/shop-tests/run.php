@@ -1953,6 +1953,63 @@ if ($createCustomer !== null && $deleteCustomer !== null && $getCustomer !== nul
     }
 }
 
+// A customer address created (#623): one for demo customer 2 in US with state
+// FL, read back by somcp_get_customer with the same keys, then deleted with
+// Address::delete() in a finally, so the demo data is as it was.
+$createCustomerAddress = $registry->get('somcp_create_customer_address');
+if ($createCustomerAddress !== null && $getCustomer !== null) {
+    $calls += 2;
+    $addressCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $idMadeAddress = 0;
+    try {
+        $made = $addressCall($createCustomerAddress, ['id_customer' => 2, 'alias' => 'Somcp test', 'firstname' => 'John', 'lastname' => 'Doe', 'company' => 'Somcp', 'address1' => '1 Ocean Drive', 'postcode' => '33101', 'city' => 'Miami', 'country' => 'US', 'state' => 'FL', 'phone' => '+1 305 555 0100']);
+        $idMadeAddress = (int) ($made['address']['id_address'] ?? 0);
+        $read = $addressCall($getCustomer, ['id_customer' => 2]);
+        $readBack = null;
+        foreach ($read['addresses'] ?? [] as $row) {
+            if ((int) ($row['id_address'] ?? 0) === $idMadeAddress) {
+                $readBack = $row;
+            }
+        }
+        if (($made['created'] ?? null) !== true || ($made['id_customer'] ?? null) !== 2 || $idMadeAddress <= 0
+            || ($made['address']['country'] ?? null) !== 'US' || ($made['address']['state'] ?? null) !== 'FL'
+            || ($made['address']['alias'] ?? null) !== 'Somcp test' || ($made['address']['company'] ?? null) !== 'Somcp'
+            || $readBack !== $made['address']) {
+            $failures[] = 'somcp_create_customer_address (an address of customer 2 in US, FL, read back by somcp_get_customer): ' . json_encode([$made, $readBack]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_create_customer_address (an address of customer 2 in US, FL, read back by somcp_get_customer)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_create_customer_address: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idMadeAddress > 0) {
+            $left = new Address($idMadeAddress);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A guest transformed into a customer account (#622): a guest created with
 // somcp_create_customer is transformed (no longer a guest, the default group
 // of PS_CUSTOMER_GROUP) and a second call is refused as already registered;

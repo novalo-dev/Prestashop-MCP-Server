@@ -17,6 +17,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_search_orders`
 - `somcp_create_customer`
 - `somcp_update_customer`
+- `somcp_delete_customer`
 - `somcp_list_newsletter_registrations`
 - `somcp_unsubscribe_newsletter_visitor`
 - `somcp_export_newsletter_addresses`
@@ -83,6 +84,19 @@ merchant asks before moving a customer. Tell the merchant each change from the
 answer's `changes`, old and new value. The password is never changed here: the
 customer uses "Forgot your password?" on the shop. If the answer is lost, read
 `somcp_get_customer` again before calling a second time.
+
+## Deleting an account
+
+`somcp_delete_customer` deletes one customer, as the Delete of the list does.
+Read him first with `somcp_get_customer` and name him to the merchant with his
+e-mail and his number of orders, then put the two methods of the dialog to the
+merchant, in these words, and let them choose - there is no default:
+`allow_registration_after` removes all his data and lets the e-mail register
+again; `deny_registration_after` hides him from the list and keeps his data,
+and the e-mail cannot register again. His orders are never deleted. Delete only
+once they confirm, and give them the answer's `warning`. To switch an account
+off and keep it, use `somcp_update_customer` (`active` false) instead. If the
+answer is lost, read `somcp_search_customers` before calling a second time.
 
 ## Addresses
 

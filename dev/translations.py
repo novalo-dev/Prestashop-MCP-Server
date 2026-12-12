@@ -1266,6 +1266,10 @@ T = {
  "Supprimer un fournisseur",
  "Eliminar un proveedor",
  "Lieferanten löschen"),
+"Delete a customer": (
+ "Supprimer un client",
+ "Eliminar un cliente",
+ "Kunden löschen"),
 "Get a supplier": (
  "Lire un fournisseur",
  "Leer un proveedor",

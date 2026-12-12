@@ -136,13 +136,15 @@ class SomcpToolGetCustomer
      *
      * A customer deleted with their data kept is answered as unknown, as the
      * list hides them; so is a customer of another shop, whatever is shared.
+     * Public for somcp_delete_customer, so a customer it may delete is one
+     * this read would show, and one it deleted is unknown here.
      *
      * @param array<string, mixed> $arguments
      * @param int $idShop
      *
      * @return Customer|string
      */
-    private static function locate(array $arguments, int $idShop)
+    public static function locate(array $arguments, int $idShop)
     {
         // is_numeric() would let "1.5" or "1e3" through as another customer.
         $id = SomcpTool::id($arguments, 'id_customer');

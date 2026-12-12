@@ -9901,6 +9901,37 @@ A name left out keeps its stored value. `also_required`, `shared_by_all_shops` a
 - The edit form has the same fields on both versions (with and without B2B mode); 9.0.0 adds the hint "Password should be at least 5 characters long." and the count in **Select all (3)**.
 - **Customer type** (guest or registered) is shown on the customer page of 9.0.0 only; the tool behaves the same on both.
 
+#### `somcp_delete_customer`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminCustomers')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - deletes one customer of **Customers > Customers**, as the row action **Delete** and the bulk action **Delete selected** do, with the choice of their dialog **How do you want to delete the selected customers?**, one customer per call.
+
+**Do not use for** - disabling an account while keeping it (→ `somcp_update_customer`, `active`); unsubscribing from the newsletter (→ `somcp_update_customer`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_customer` | - | integer | yes | from `somcp_search_customers`; a customer of the shop of the token not already deleted, by the test of `somcp_get_customer` (`SomcpToolGetCustomer::locate()`); missing: `id_customer: required - find it with somcp_search_customers`; not a whole number above 0: `SomcpTool::notAnIdentifier()`; unknown, of another shop or already deleted: `SomcpTool::notFound()` naming `somcp_search_customers` |
+| `delete_method` | the radio of the dialog | string | yes | `allow_registration_after` (**I want my customers to be able to register again with the same email address. All data will be removed from the database.**) or `deny_registration_after` (**I do not want my customer(s) to register again with the same email address. All selected customer(s) will be removed from this list but their corresponding data will be kept in the database.**). No default, unlike the dialog: the two methods do opposite things with personal data, and the merchant chooses. Missing: `delete_method: required - allow_registration_after (all data removed, the e-mail can register again) or deny_registration_after (kept in the database, the e-mail cannot register again)`; any other value: `delete_method: one of allow_registration_after, deny_registration_after` |
+
+Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was deleted. Correct these and call again:`.
+
+**Returns** - `deleted: true`, `id_customer`, `delete_method`, and `customer`: `firstname`, `lastname`, `email` as read before. `warning`, the one that applies:
+- `allow_registration_after` with orders: `His <n> orders are kept, with their addresses; his carts, messages and vouchers are deleted.`;
+- `allow_registration_after` without orders: `His addresses, carts, messages and vouchers are deleted.`;
+- `deny_registration_after`: `He no longer appears in the customer list and cannot register again with <email>; his data is kept in the database.`.
+
+**Notes**
+- The two branches of `DeleteCustomerHandler::handle()`, the same on both versions: `allow_registration_after` calls `Customer::delete()`, which deletes his addresses when he has no order (`Order::getCustomerOrders()`) and keeps them for his orders otherwise, then his rows of `customer_group`, `message` and `specific_price`, his carts, his customer service threads and his own cart rules; the orders are never deleted. `deny_registration_after` sets `deleted` to 1 and calls `Customer::update()`, nothing else. The core's own code, never rows deleted by hand.
+- Whether he is gone is read back with the test of `somcp_get_customer` rather than inferred from the core's answer. A second call is refused as unknown, never read as a success. A failure: `The customer could not be deleted: <reason>.`.
+- Undo: `deny_registration_after` is taken back by `somcp_undo_call`; `allow_registration_after` is not, since deleting a customer erases what the history kept of him.
+- Irreversible: the description tells the assistant to read the customer with `somcp_get_customer`, then have the merchant confirm him by name and e-mail and choose one of the two methods, quoting what each does. Not replayable: when the answer is lost, read `somcp_search_customers` first.
+- Journal: `customer_deleted` with the identifier, the method and the counts only: no name, no e-mail.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same dialog, handler and `Customer::delete()`.
+
 #### `somcp_list_newsletter_registrations`
 **State**: written
 **Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_get_newsletter_settings` · **Scope**: `mcp.customers.read`
@@ -13683,7 +13714,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `customer` (name, email or company).
 
-**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search, then read the one customer the merchant means; the email is more reliable than the name; personal data stays in the answer it was asked for; no password ever goes through the conversation.
 

@@ -1592,6 +1592,11 @@
       <source>Delete a supplier</source>
       <target>Lieferanten löschen</target>
     </trans-unit>
+    <!-- Delete a customer -->
+    <trans-unit id="625d7536f7f37edbe36ac157416d331a" resname="Delete a customer">
+      <source>Delete a customer</source>
+      <target>Kunden löschen</target>
+    </trans-unit>
     <!-- Get a supplier -->
     <trans-unit id="2125627ab97ff410637f507da9323cb6" resname="Get a supplier">
       <source>Get a supplier</source>

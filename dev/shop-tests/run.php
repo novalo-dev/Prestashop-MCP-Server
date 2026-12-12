@@ -1744,6 +1744,104 @@ if ($createSupplier !== null && $deleteSupplier !== null) {
     }
 }
 
+// A customer deleted (#621), by each method of the dialog: two customers
+// created with somcp_create_customer, each given an address, then one deleted
+// with allow_registration_after (the customer and his address gone, since he
+// has no order) and the other with deny_registration_after (the row kept with
+// deleted 1, unknown to somcp_get_customer). A second call is refused as
+// unknown for each. What is left goes in a finally, so the demo data is as it
+// was.
+$createCustomer = $registry->get('somcp_create_customer');
+$deleteCustomer = $registry->get('somcp_delete_customer');
+$getCustomer = $registry->get('somcp_get_customer');
+if ($createCustomer !== null && $deleteCustomer !== null && $getCustomer !== null) {
+    $calls += 5;
+    $customerCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $madeCustomers = [];
+    $madeAddresses = [];
+    try {
+        foreach (['allow_registration_after', 'deny_registration_after'] as $method) {
+            $created = $customerCall($createCustomer, ['firstname' => 'Somcp', 'lastname' => 'Deleted', 'email' => 'somcp-deleted-' . substr($method, 0, 4) . '@example.com']);
+            $idMade = (int) ($created['id_customer'] ?? 0);
+            if ($idMade <= 0) {
+                throw new RuntimeException('the customer was not created: ' . json_encode($created));
+            }
+            $madeCustomers[$method] = $idMade;
+            $address = new Address();
+            $address->id_customer = $idMade;
+            $address->id_country = (int) Configuration::get('PS_COUNTRY_DEFAULT');
+            $address->alias = 'Somcp';
+            $address->lastname = 'Deleted';
+            $address->firstname = 'Somcp';
+            $address->address1 = '1 Somcp street';
+            $address->postcode = '75001';
+            $address->city = 'Paris';
+            $address->add();
+            $madeAddresses[$method] = (int) $address->id;
+        }
+
+        $allow = $customerCall($deleteCustomer, ['id_customer' => $madeCustomers['allow_registration_after'], 'delete_method' => 'allow_registration_after']);
+        $allowAgain = $customerCall($deleteCustomer, ['id_customer' => $madeCustomers['allow_registration_after'], 'delete_method' => 'allow_registration_after']);
+        $deny = $customerCall($deleteCustomer, ['id_customer' => $madeCustomers['deny_registration_after'], 'delete_method' => 'deny_registration_after']);
+        $denyAgain = $customerCall($deleteCustomer, ['id_customer' => $madeCustomers['deny_registration_after'], 'delete_method' => 'deny_registration_after']);
+        $denyRead = $customerCall($getCustomer, ['id_customer' => $madeCustomers['deny_registration_after']]);
+        $db = Db::getInstance();
+        $allowRow = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer` WHERE `id_customer` = ' . (int) $madeCustomers['allow_registration_after']);
+        $allowAddress = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'address` WHERE `id_address` = ' . (int) $madeAddresses['allow_registration_after'] . ' AND `deleted` = 0');
+        $denyFlag = $db->getValue('SELECT `deleted` FROM `' . _DB_PREFIX_ . 'customer` WHERE `id_customer` = ' . (int) $madeCustomers['deny_registration_after']);
+        $unknown = static function (array $answer, int $id): bool {
+            return strpos((string) ($answer['error'] ?? ''), 'no customer of this shop has the identifier ' . $id) !== false;
+        };
+        if (($allow['deleted'] ?? null) !== true || ($allow['delete_method'] ?? null) !== 'allow_registration_after'
+            || ($allow['customer']['email'] ?? null) !== 'somcp-deleted-allo@example.com'
+            || strpos((string) ($allow['warning'] ?? ''), 'His addresses, carts, messages and vouchers are deleted.') === false
+            || $allowRow !== 0 || $allowAddress !== 0
+            || !$unknown($allowAgain, $madeCustomers['allow_registration_after'])
+            || ($deny['deleted'] ?? null) !== true || ($deny['delete_method'] ?? null) !== 'deny_registration_after'
+            || strpos((string) ($deny['warning'] ?? ''), 'cannot register again with somcp-deleted-deny@example.com') === false
+            || (int) $denyFlag !== 1
+            || !$unknown($denyAgain, $madeCustomers['deny_registration_after'])
+            || !$unknown($denyRead, $madeCustomers['deny_registration_after'])) {
+            $failures[] = 'somcp_delete_customer (one customer by each method, then refused): ' . json_encode([$allow, $allowAgain, $deny, $denyAgain, $denyRead, $allowRow, $allowAddress, $denyFlag]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_customer (one customer by each method, then refused)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_customer: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // Whatever failed above, what was made here does not stay: the
+        // customer kept with deleted 1 too.
+        foreach ($madeAddresses as $idMade) {
+            Db::getInstance()->delete('address', '`id_address` = ' . (int) $idMade);
+        }
+        foreach ($madeCustomers as $idMade) {
+            $left = new Customer((int) $idMade);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A translation pack exported (#452): the reference answered must lead to a
 // zip whose files are the XLF of the locale, read the way somcp_download_file
 // reads it; on a shop with Hummingbird, its theme wordings export too.

@@ -697,6 +697,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_address_required_fields` | ✎ Change the required address fields | Addresses › edit |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
+| `somcp_delete_customer` | ✎ Delete a customer | Customers › delete |
 | `somcp_list_newsletter_registrations` | ● List the newsletter registrations | Module Manager › view |
 | `somcp_unsubscribe_newsletter_visitor` | ✎ Unsubscribe a newsletter visitor | Module Manager › edit |
 | `somcp_export_newsletter_addresses` | ● Export newsletter addresses | Module Manager › view |

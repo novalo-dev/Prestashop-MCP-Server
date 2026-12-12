@@ -272,11 +272,18 @@ class SomcpToolUpdateTranslation
             $warnings[] = 'The translations are shared by every shop.';
         }
 
+        // Read back rather than echoed: what the merchant sees is what the shop stored.
+        // The core answers true once Doctrine has flushed, which is not proof
+        // the row is there for the rest of the shop: a change claimed without
+        // it is one the history never saw and nobody could undo.
+        $after = self::wording($selection, $domain, $source);
+        if ($after === null || $after['shop_translation'] !== $translation) {
+            return SomcpTool::text('The translation could not be saved. Read the wording with somcp_list_translations before calling again.', true);
+        }
+
         SomcpLogger::log('translation_updated', SomcpLogger::OUTCOME_SUCCESS, 'language ' . $selection['language']
             . ', domain ' . $domain . ': ' . ($translation !== null ? 'saved' : 'reset'));
 
-        // Read back rather than echoed: what the merchant sees is what the shop stored.
-        $after = self::wording($selection, $domain, $source) ?? $before;
         $result = ['changed' => true] + $header + [
             'changes' => [['field' => 'translation', 'old' => $before['shop_translation'], 'new' => $after['shop_translation']]],
             'translation' => $after,

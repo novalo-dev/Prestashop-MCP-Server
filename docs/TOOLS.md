@@ -6381,9 +6381,10 @@ again as `somcp_list_translations` answers it; `warning` for
 `AdminNavigationMenu` (`The back office menu is translated again for this
 language.`) and in multistore (`The translations are shared by every shop.`).
 
-**Errors** - `saveTranslationMessage()` refusing: `The translation could not
-be saved. Read the wording with somcp_list_translations before calling
-again.`; a failure of the core: `The translation could not be saved: <message,
+**Errors** - `saveTranslationMessage()` refusing, or the wording read again
+without the new text (or still with the shop's own after a reset): `The
+translation could not be saved. Read the wording with somcp_list_translations
+before calling again.`, nothing reported as changed; a failure of the core: `The translation could not be saved: <message,
 500 characters at most>.`, the folder of the shop taken out.
 
 **Notes** - one wording per call. The table `translation` has no shop: the

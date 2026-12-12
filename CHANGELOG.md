@@ -58,6 +58,10 @@ are:
 - **A page size sent as digits in quotes, in six more lists.** Listing the abandoned carts, the cart rules, the catalog price rules, the search terms and the unsold and viewed but not sold products now takes a page size sent as digits in quotes, as the other lists do.
 - **A page size sent as digits in quotes, in every list.** Listing the best sellers, the e-mail logs, the stores, the translations, the change history, the search engines and the stock movements now takes a page size sent as digits in quotes, as the other lists do.
 
+### Fixed
+
+- **A translation is only said to be changed once the shop holds it.** somcp_update_translation now reads the wording again after saving it and answers that the translation could not be saved when the shop does not show the new text, where it used to say it was changed: the change is then never one the history of calls missed and could not undo.
+
 ## 2.1.2 - 2026-12-10
 
 ### Added

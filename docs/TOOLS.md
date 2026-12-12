@@ -9841,13 +9841,40 @@ Then every field `SomcpToolGetAddressRequiredFields::settings()` reports require
 
 **Differences between 8.0.1 and 9.0.0** - none: the same 16 fields, labels and handler.
 
+#### `somcp_update_customer_address`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminAddresses')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - changes one address of a customer, as the **Edit** form of **Customers > Addresses** (and the **Edit** of an address on the customer page) does: only the fields given change.
+
+**Do not use for** - pointing an order to another address (→ `somcp_set_order_address`); a brand address (→ `somcp_update_manufacturer_address`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_address` | - | integer | yes | an address of the addresses of `somcp_get_customer`: a live address (`deleted` 0) of a customer of the shop of the token, by the test of `SomcpToolGetCustomer::locate()`; missing: `id_address: required - find it in the addresses of somcp_get_customer`; `SomcpTool::notAnIdentifier()`; a brand, supplier or unknown address: `SomcpTool::notFound()` naming `somcp_get_customer` |
+| `id_customer` | **Customer email** (shown, cannot change) | integer | no | accepted when it is the customer of the address, so the row of `somcp_get_customer` can be given back; otherwise `id_customer: an address cannot move to another customer - create one with somcp_create_customer_address` |
+| `alias`, `firstname`, `lastname`, `company`, `vat_number`, `address1`, `address2`, `postcode`, `city`, `country`, `state`, `dni`, `phone`, `phone_mobile`, `other` | the fields of **Add new address** | string | no | the names and rules of `somcp_create_customer_address`; left out: unchanged |
+
+The values given are laid over the stored address and the whole goes through `SomcpToolCreateCustomerAddress::plan()`, never a copy of its checks: a new `country` is checked against the stored `postcode`, and the fields the merchant made required (`somcp_get_address_required_fields`) are checked on the result. A new country takes the state given with it, none otherwise, as the handler does. The keys of the read (`country_name`, `state_name`, `country_iso`) are accepted and ignored; any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was changed. Correct these and call again:`.
+
+**Returns** - `changed: true`, `id_address`, `changes` (`field`, `old`, `new`, the country and the state as ISO codes) and `address`: the row of `somcp_get_customer` after the change (`SomcpToolGetCustomer::address()`). When the address is used by an order: `replaced: true`, `previous_id_address`, and `warning`: `This address is used by <n> orders, which keep it as it was: the customer now has it as a new address, id_address <new>.`; `id_address` is then the new one. A value equal to the stored one changes nothing: `changed: false`, `reason`, and no write.
+
+**Notes**
+- `EditCustomerAddressHandler::handle()`, the same on both versions: an address no order uses (`Address::isUsed()`) is updated in place with `Address::update()`; a used one is not changed under its orders: a new `Address` with every stored field and the new values is added, and the old one deleted with `Address::delete()`, which keeps it as `deleted` 1 for the orders.
+- The description says that a used address is replaced, so the assistant uses the new `id_address` afterwards. Not replayable when it replaced: read `somcp_get_customer` first.
+- Journal: `customer_address_updated` with the old and new `id_address`, the `id_customer` and the names of the fields changed only.
+
+**Differences between 8.0.1 and 9.0.0** - none: the same fields, labels and handler.
+
 #### `somcp_create_customer`
 **State**: written
 **Nature**: `acts(ADD, 'AdminCustomers')` · **Scope**: `mcp.customers.write`
 
 **Does** - creates one customer account, as the form **Customers > Customers > Add new customer** does.
 
-**Do not use for** - changing an account (→ `somcp_update_customer`), or adding an address (not covered yet).
+**Do not use for** - changing an account (→ `somcp_update_customer`), or adding or changing an address (→ `somcp_create_customer_address`, `somcp_update_customer_address`).
 
 **Parameters** - the names `somcp_get_customer` returns, so an account read there can be given back. Every field is the merchant's.
 
@@ -9896,7 +9923,7 @@ Then every field `SomcpToolGetAddressRequiredFields::settings()` reports require
 
 **Does** - changes one customer account, as the form **Customers > Customers > Edit** does, plus the private note of the customer page and the **Newsletter** / **Partner offers** switches of the list.
 
-**Do not use for** - creating an account (→ `somcp_create_customer`), or changing an address (not covered yet).
+**Do not use for** - creating an account (→ `somcp_create_customer`), or changing an address (→ `somcp_update_customer_address`).
 
 **Parameters** - only `id_customer` is required; every other field is left as it is when absent. The names are those `somcp_get_customer` returns, so a value read there can be given back. Every value is the merchant's.
 
@@ -13778,7 +13805,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `customer` (name, email or company).
 
-**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`, `somcp_create_customer_address`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`, `somcp_create_customer_address`, `somcp_update_customer_address`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search, then read the one customer the merchant means; the email is more reliable than the name; personal data stays in the answer it was asked for; no password ever goes through the conversation.
 

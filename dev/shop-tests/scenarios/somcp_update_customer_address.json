@@ -1,0 +1,15 @@
+{
+  "calls": [
+    {"why": "nothing given: the address is required", "arguments": {}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_address: required - find it in the addresses of somcp_get_customer"]},
+    {"why": "an address that does not exist", "arguments": {"id_address": 999999, "city": "Paris"}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 999999 - find it with somcp_get_customer"]},
+    {"why": "a word is not an identifier", "arguments": {"id_address": "x", "city": "Paris"}, "expect": "error", "contains": ["- id_address: a whole number above 0"]},
+    {"why": "a brand address is refused as unknown", "arguments": {"id_address": 4, "city": "Paris"}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 4 - find it with somcp_get_customer"]},
+    {"why": "a supplier address is refused as unknown", "arguments": {"id_address": 3, "city": "Paris"}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 3 - find it with somcp_get_customer"]},
+    {"why": "an address does not move to another customer", "arguments": {"id_address": 2, "id_customer": 3}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_customer: an address cannot move to another customer - create one with somcp_create_customer_address"]},
+    {"why": "FR has no states, checked on the stored country", "arguments": {"id_address": 2, "state": "FL"}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- state: FR has no states, leave the field out"]},
+    {"why": "a new country with states and no state", "arguments": {"id_address": 2, "country": "US"}, "expect": "error", "contains": ["- state: required, US has states - give the ISO code of one"]},
+    {"why": "a digit in a name is refused with the rule", "arguments": {"id_address": 2, "firstname": "J0hn"}, "expect": "error", "contains": ["- firstname: required, 255 characters at most, without digits"]},
+    {"why": "an unknown key refuses the call, so nothing is changed", "arguments": {"id_address": 2, "city": "Paris", "x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]},
+    {"why": "the same customer and the keys of the read change nothing", "arguments": {"id_address": 2, "id_customer": 2, "country_name": "France", "country_iso": "FR"}, "expect": "ok", "contains": ["\"changed\": false", "\"id_address\": 2", "Nothing was written"]}
+  ]
+}

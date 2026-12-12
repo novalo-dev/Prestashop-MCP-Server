@@ -23,6 +23,7 @@
         "somcp_update_credit_slip_settings": [{"arguments": {"languages": ["en"], "credit_slip_prefix": {"en": "#SH"}}}],
         "somcp_update_contact_details": [{"arguments": {"contact_details": {"shop_name": "Somcp history shop"}}}],
         "somcp_update_country_options": [{"arguments": {"restrict_to_carriers": true}}],
+        "somcp_update_customer_address": [{"arguments": {"id_address": 2, "other": "Somcp history"}}, {"arguments": {"id_address": 5, "other": "Somcp history"}}],
         "somcp_update_customer_group": [{"arguments": {"id_group": 3, "show_prices": false}}],
         "somcp_update_default_groups": [{"arguments": {"visitors_group": 2}}],
         "somcp_update_delivery_slip_settings": [{"arguments": {"languages": ["en"], "delivery_prefix": {"en": "#SH"}}}],

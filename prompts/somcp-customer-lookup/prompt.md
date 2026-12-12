@@ -13,6 +13,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_get_address_required_fields`
 - `somcp_update_address_required_fields`
 - `somcp_create_customer_address`
+- `somcp_update_customer_address`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -134,6 +135,13 @@ country asks for, are refused when missing, all in one answer. The answer
 gives the address as `somcp_get_customer` reads it. If the answer is lost,
 read `somcp_get_customer` before calling a second time, or the address is
 created twice.
+
+`somcp_update_customer_address` changes one address, with its `id_address`
+from `somcp_get_customer`: give only the fields that change. An address used
+by an order is never changed under that order: it is replaced by a new
+address (`replaced` true), the old one stays with the orders, and the answer
+gives the new `id_address` to use from then on. Tell the merchant. An address
+cannot move to another customer.
 
 ## The newsletter
 

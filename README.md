@@ -696,6 +696,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_address_required_fields` | ● Read the required address fields | Addresses › view |
 | `somcp_update_address_required_fields` | ✎ Change the required address fields | Addresses › edit |
 | `somcp_create_customer_address` | ✎ Create a customer address | Addresses › add |
+| `somcp_update_customer_address` | ✎ Change a customer address | Addresses › edit |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
 | `somcp_delete_customer` | ✎ Delete a customer | Customers › delete |

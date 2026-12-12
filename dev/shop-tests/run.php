@@ -2010,6 +2010,58 @@ if ($createCustomerAddress !== null && $getCustomer !== null) {
     }
 }
 
+// A customer address changed (#624): an address created for demo customer 2
+// is changed in place (the same id_address, the new city); then demo address
+// 5, used by the demo orders, given a new "other" is replaced: a new address,
+// address 5 soft-deleted and the orders still on it. Both are put back in a
+// finally: the new addresses deleted, address 5 live again.
+$updateCustomerAddress = $registry->get('somcp_update_customer_address');
+if ($updateCustomerAddress !== null && $createCustomerAddress !== null && $getCustomer !== null) {
+    $calls += 2;
+    $idMadeAddress = 0;
+    $idReplacement = 0;
+    $ordersBefore = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_address_delivery` = 5', false);
+    try {
+        $made = $addressCall($createCustomerAddress, ['id_customer' => 2, 'alias' => 'Somcp change', 'firstname' => 'John', 'lastname' => 'Doe', 'address1' => '1 rue de la Paix', 'postcode' => '75002', 'city' => 'Paris', 'country' => 'FR']);
+        $idMadeAddress = (int) ($made['address']['id_address'] ?? 0);
+        $changed = $addressCall($updateCustomerAddress, ['id_address' => $idMadeAddress, 'city' => 'Lyon', 'postcode' => '69001']);
+        if ($idMadeAddress <= 0 || ($changed['changed'] ?? null) !== true || ($changed['id_address'] ?? null) !== $idMadeAddress
+            || isset($changed['replaced']) || ($changed['address']['city'] ?? null) !== 'Lyon' || ($changed['address']['postcode'] ?? null) !== '69001') {
+            $failures[] = 'somcp_update_customer_address (an address used by no order, changed in place): ' . json_encode([$made, $changed]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_address (an address used by no order, changed in place)');
+        }
+
+        $replaced = $addressCall($updateCustomerAddress, ['id_address' => 5, 'other' => 'Somcp replaced']);
+        $idReplacement = (int) ($replaced['id_address'] ?? 0);
+        $old = new Address(5);
+        $ordersAfter = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_address_delivery` = 5', false);
+        if (($replaced['changed'] ?? null) !== true || ($replaced['replaced'] ?? null) !== true || ($replaced['previous_id_address'] ?? null) !== 5
+            || $idReplacement <= 5 || ($replaced['address']['other'] ?? null) !== 'Somcp replaced' || ($replaced['address']['state'] ?? null) !== 'FL'
+            || (int) $old->deleted !== 1 || $ordersBefore === 0 || $ordersAfter !== $ordersBefore) {
+            $failures[] = 'somcp_update_customer_address (address 5, used by the demo orders, replaced): ' . json_encode([$replaced, (int) $old->deleted, $ordersBefore, $ordersAfter]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_update_customer_address (address 5, used by the demo orders, replaced)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_customer_address: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ([$idMadeAddress, $idReplacement] as $idLeft) {
+            if ($idLeft > 5) {
+                $left = new Address($idLeft);
+                if (Validate::isLoadedObject($left)) {
+                    $left->delete();
+                }
+            }
+        }
+        $five = new Address(5);
+        if (Validate::isLoadedObject($five) && (int) $five->deleted === 1) {
+            $five->deleted = false;
+            $five->update();
+        }
+    }
+}
+
 // A guest transformed into a customer account (#622): a guest created with
 // somcp_create_customer is transformed (no longer a guest, the default group
 // of PS_CUSTOMER_GROUP) and a second call is refused as already registered;

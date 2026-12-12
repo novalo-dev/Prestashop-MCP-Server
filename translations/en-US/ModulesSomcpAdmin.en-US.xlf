@@ -2017,6 +2017,11 @@
       <source>Create a customer address</source>
       <target>Create a customer address</target>
     </trans-unit>
+    <!-- Change a customer address -->
+    <trans-unit id="f4d44936e7a839113e92205d45827900" resname="Change a customer address">
+      <source>Change a customer address</source>
+      <target>Change a customer address</target>
+    </trans-unit>
     <!-- Read the required address fields -->
     <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
       <source>Read the required address fields</source>

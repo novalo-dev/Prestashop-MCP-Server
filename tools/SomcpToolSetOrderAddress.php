@@ -318,6 +318,9 @@ class SomcpToolSetOrderAddress
             return [];
         }
 
+        // getAddresses() keeps its list for the whole request: an address
+        // created earlier in the same batch would not be offered otherwise.
+        Cache::clean('Customer::getAddresses-' . $idCustomer . '-*');
         $listed = [];
         // deleted addresses are already filtered out by getAddresses().
         foreach ($customer->getAddresses($idLang) as $row) {

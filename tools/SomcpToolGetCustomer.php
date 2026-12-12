@@ -317,6 +317,11 @@ class SomcpToolGetCustomer
      */
     private static function addresses(Customer $customer, int $idLang): array
     {
+        // Customer::getAddresses() keeps its list for the whole request and no
+        // Address::add() drops it: an address written earlier in the same
+        // request (a batch, or a write tool answering with this read) would
+        // be missing. Dropping this customer's copies reads the table again.
+        Cache::clean('Customer::getAddresses-' . (int) $customer->id . '-*');
         $addresses = [];
         foreach ($customer->getAddresses($idLang) ?: [] as $row) {
             $addresses[] = [

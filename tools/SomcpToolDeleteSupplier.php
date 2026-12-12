@@ -142,7 +142,8 @@ class SomcpToolDeleteSupplier
                     $next = self::nextSupplier($idProduct);
                     // These two columns are on product alone, not product_shop,
                     // and the core's partialUpdate() writes them for every shop
-                    // at once: one row per product, nothing else in SQL.
+                    // at once: one row per product, then one per combination
+                    // below, nothing else in SQL.
                     if (!$db->update('product', [
                         'id_supplier' => $next === null ? 0 : $next['id_supplier'],
                         'supplier_reference' => pSQL($next === null ? '' : $next['reference']),
@@ -152,6 +153,16 @@ class SomcpToolDeleteSupplier
                     if ($next === null) {
                         ++$orphaned;
                     } else {
+                        // updateDefaultSupplierDataForCombination() gives each
+                        // combination its own reference at the new default
+                        // supplier; the column is on product_attribute alone,
+                        // so one row per combination covers every shop, as the
+                        // core's partialUpdate() does.
+                        foreach ($next['combinations'] as $idCombination => $reference) {
+                            if (!$db->update('product_attribute', ['supplier_reference' => pSQL($reference)], '`id_product_attribute` = ' . (int) $idCombination)) {
+                                throw new RuntimeException('combination ' . $idCombination . ' was not updated');
+                            }
+                        }
                         ++$moved;
                     }
                 }
@@ -234,12 +245,17 @@ class SomcpToolDeleteSupplier
     /**
      * The supplier a product falls back on, as
      * ProductSupplierUpdater::resetSupplierAssociations() picks it: the first
-     * of its remaining suppliers, with the reference of its row without
-     * combination; null when it has none left.
+     * of its remaining suppliers; null when it has none left.
+     *
+     * The reference is what updateProductDefaultSupplier() writes on the
+     * product: for a product with combinations, the row of its default
+     * combination in its default shop, otherwise (or when that row is
+     * missing) the row without combination. combinations holds, for each
+     * combination, its own reference at that supplier, empty when it has none.
      *
      * @param int $idProduct
      *
-     * @return array{id_supplier: int, reference: string}|null
+     * @return array{id_supplier: int, reference: string, combinations: array<int, string>}|null
      */
     private static function nextSupplier(int $idProduct): ?array
     {
@@ -251,12 +267,35 @@ class SomcpToolDeleteSupplier
             return null;
         }
 
+        $references = [];
+        foreach ($db->executeS(
+            'SELECT `id_product_attribute`, `product_supplier_reference` FROM `' . _DB_PREFIX_ . 'product_supplier`'
+            . ' WHERE `id_product` = ' . $idProduct . ' AND `id_supplier` = ' . $idNext
+        ) ?: [] as $row) {
+            $references[(int) $row['id_product_attribute']] = (string) $row['product_supplier_reference'];
+        }
+
+        $combinations = [];
+        foreach ($db->executeS(
+            'SELECT `id_product_attribute` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `id_product` = '
+            . $idProduct . ' ORDER BY `id_product_attribute`'
+        ) ?: [] as $row) {
+            $idCombination = (int) $row['id_product_attribute'];
+            $combinations[$idCombination] = $references[$idCombination] ?? '';
+        }
+
+        // findDefaultCombinationIdForShop(): the default of the product's own
+        // default shop, which is the one product.supplier_reference stands for.
+        $idDefault = $combinations === [] ? 0 : (int) $db->getValue(
+            'SELECT pas.`id_product_attribute` FROM `' . _DB_PREFIX_ . 'product_attribute_shop` pas'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = pas.`id_product` AND p.`id_shop_default` = pas.`id_shop`'
+            . ' WHERE pas.`id_product` = ' . $idProduct . ' AND pas.`default_on` = 1'
+        );
+
         return [
             'id_supplier' => $idNext,
-            'reference' => (string) $db->getValue(
-                'SELECT `product_supplier_reference` FROM `' . _DB_PREFIX_ . 'product_supplier` WHERE `id_product` = '
-                . $idProduct . ' AND `id_product_attribute` = 0 AND `id_supplier` = ' . $idNext
-            ),
+            'reference' => $idDefault > 0 && isset($references[$idDefault]) ? $references[$idDefault] : ($references[0] ?? ''),
+            'combinations' => $combinations,
         ];
     }
 

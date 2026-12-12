@@ -1731,8 +1731,10 @@ if ($deleteBrand !== null) {
 // default beside demo supplier 1 for the second - then deleted with
 // somcp_delete_supplier. The first must be left with no supplier, the second
 // must take supplier 1 as default with its reference, and a second call is
-// refused as unknown. The products go in a finally, so the demo data is as it
-// was.
+// refused as unknown. A third product, with two combinations, has it as
+// default beside supplier 1 too (#627): it must take the reference of its
+// default combination at supplier 1, and each combination its own. The
+// products go in a finally, so the demo data is as it was.
 $createSupplier = $registry->get('somcp_create_supplier');
 $deleteSupplier = $registry->get('somcp_delete_supplier');
 if ($createSupplier !== null && $deleteSupplier !== null) {
@@ -1765,7 +1767,8 @@ if ($createSupplier !== null && $deleteSupplier !== null) {
         if ($idDeletedSupplier <= 1) {
             throw new RuntimeException('the supplier was not created: ' . json_encode($created));
         }
-        foreach (['only' => [$idDeletedSupplier], 'beside' => [$idDeletedSupplier, 1]] as $case => $suppliers) {
+        $madeCombinations = [];
+        foreach (['only' => [$idDeletedSupplier], 'beside' => [$idDeletedSupplier, 1], 'combinations' => [$idDeletedSupplier, 1]] as $case => $suppliers) {
             $product = new Product();
             foreach (Language::getLanguages(false) as $language) {
                 $product->name[(int) $language['id_lang']] = 'Somcp supplier ' . $case;
@@ -1775,14 +1778,30 @@ if ($createSupplier !== null && $deleteSupplier !== null) {
             $product->supplier_reference = 'SOMCP-' . $case . '-' . $idDeletedSupplier;
             $product->add();
             $madeProducts[$case] = (int) $product->id;
+            // The second combination is the default, so the reference taken
+            // cannot be the first row by chance.
+            $variants = [0];
+            if ($case === 'combinations') {
+                foreach ([false, true] as $isDefault) {
+                    $combination = new Combination();
+                    $combination->id_product = (int) $product->id;
+                    $combination->default_on = $isDefault;
+                    $combination->supplier_reference = 'SOMCP-old';
+                    $combination->add();
+                    $madeCombinations[] = (int) $combination->id;
+                    $variants[] = (int) $combination->id;
+                }
+            }
             foreach ($suppliers as $idGiven) {
-                $row = new ProductSupplier();
-                $row->id_product = (int) $product->id;
-                $row->id_product_attribute = 0;
-                $row->id_supplier = $idGiven;
-                $row->id_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
-                $row->product_supplier_reference = 'SOMCP-' . $case . '-' . $idGiven;
-                $row->add();
+                foreach ($variants as $idVariant) {
+                    $row = new ProductSupplier();
+                    $row->id_product = (int) $product->id;
+                    $row->id_product_attribute = $idVariant;
+                    $row->id_supplier = $idGiven;
+                    $row->id_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
+                    $row->product_supplier_reference = 'SOMCP-' . $case . '-' . $idGiven . ($idVariant > 0 ? '-' . $idVariant : '');
+                    $row->add();
+                }
             }
         }
 
@@ -1790,16 +1809,28 @@ if ($createSupplier !== null && $deleteSupplier !== null) {
         $again = $supplierCall($deleteSupplier, ['id_supplier' => $idDeletedSupplier]);
         $only = Db::getInstance()->getRow('SELECT `id_supplier`, `supplier_reference` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . (int) $madeProducts['only']);
         $beside = Db::getInstance()->getRow('SELECT `id_supplier`, `supplier_reference` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . (int) $madeProducts['beside']);
+        $withCombinations = Db::getInstance()->getRow('SELECT `id_supplier`, `supplier_reference` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . (int) $madeProducts['combinations']);
+        $combinationReferences = [];
+        foreach ($madeCombinations as $idCombination) {
+            $combinationReferences[$idCombination] = (string) Db::getInstance()->getValue('SELECT `supplier_reference` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `id_product_attribute` = ' . (int) $idCombination);
+        }
+        $combinationsMoved = count($madeCombinations) === 2;
+        foreach ($madeCombinations as $idCombination) {
+            $combinationsMoved = $combinationsMoved && $combinationReferences[$idCombination] === 'SOMCP-combinations-1-' . $idCombination;
+        }
         $warning = (string) ($deleted['warning'] ?? '');
         if (($deleted['deleted'] ?? null) !== true || ($deleted['id_supplier'] ?? null) !== $idDeletedSupplier
             || ($deleted['supplier']['name'] ?? null) !== 'Somcp deleted supplier'
             || (int) ($only['id_supplier'] ?? -1) !== 0 || (string) ($only['supplier_reference'] ?? 'x') !== ''
             || (int) ($beside['id_supplier'] ?? -1) !== 1 || (string) ($beside['supplier_reference'] ?? '') !== 'SOMCP-beside-1'
-            || strpos($warning, 'It was removed from the suppliers of 2 products') === false
-            || strpos($warning, '1 products had it as default supplier') === false
+            || (int) ($withCombinations['id_supplier'] ?? -1) !== 1
+            || (string) ($withCombinations['supplier_reference'] ?? '') !== 'SOMCP-combinations-1-' . (int) end($madeCombinations)
+            || !$combinationsMoved
+            || strpos($warning, 'It was removed from the suppliers of 3 products') === false
+            || strpos($warning, '2 products had it as default supplier') === false
             || strpos($warning, '1 products have no supplier any more') === false
             || strpos((string) ($again['error'] ?? ''), 'no supplier of this shop has the identifier ' . $idDeletedSupplier) === false) {
-            $failures[] = 'somcp_delete_supplier (the only supplier of one product, the default beside another of a second): ' . json_encode([$deleted, $again, $only, $beside]);
+            $failures[] = 'somcp_delete_supplier (the only supplier of one product, the default beside another of a second): ' . json_encode([$deleted, $again, $only, $beside, $withCombinations, $combinationReferences]);
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_delete_supplier (the only supplier of one product, the default beside another of a second)');
             $idDeletedSupplier = 0;

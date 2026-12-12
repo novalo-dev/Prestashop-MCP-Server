@@ -9,19 +9,27 @@ name: Novalo bot
 # bot. Nothing of a pull request is ever run here: the job checks out the base
 # branch only, and reads the pull request through the API.
 #
-# GitHub runs workflows triggered by issues and pull_request_target from the
-# default branch only, so this one acts once it is on main.
+# A review of the maintainer sets `approved` or `changes requested`. A review
+# on a pull request from a fork runs without secrets, so the "Review" workflow
+# only ends and this one follows it.
+#
+# GitHub runs workflows triggered by issues, pull_request_target and
+# workflow_run from the default branch only, so this one acts once it is on
+# main.
 on:
   issues:
     types: [opened]
   pull_request_target:
     types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_run:
+    workflows: [Review]
+    types: [completed]
 
 permissions: {}
 
 # A push right after another: the later run is the one that counts.
 concurrency:
-  group: bot-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: bot-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha }}
   cancel-in-progress: true
 
 jobs:
@@ -30,7 +38,8 @@ jobs:
     timeout-minutes: 5
     # The maintainer and the bots are not contributors to welcome or to check.
     if: >-
-      (github.event.pull_request.user.login || github.event.issue.user.login) != github.repository_owner
+      github.event_name != 'workflow_run'
+      && (github.event.pull_request.user.login || github.event.issue.user.login) != github.repository_owner
       && (github.event.pull_request.user.type || github.event.issue.user.type) == 'User'
     steps:
       - name: Token of the App
@@ -66,3 +75,29 @@ jobs:
           BASE: ${{ github.event.pull_request.base.ref }}
           BOT: ${{ steps.token.outputs.app-slug }}[bot]
         run: bash .github/scripts/bot.sh pull-request
+
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'workflow_run'
+    steps:
+      - name: Token of the App
+        id: token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.NOVALO_BOT_APP_ID }}
+          private-key: ${{ secrets.NOVALO_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Label the pull request by the review of the maintainer
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/bot.sh review

@@ -168,8 +168,37 @@ pull_request() {
   printf '%s\n' "${labels[@]}" | sort -u | jq -R . | jq -sc '{labels: .}' | gh api "repos/$REPO/issues/$NUMBER/labels" --input - >/dev/null
 }
 
+# The label follows the last word of the maintainer: a review of anyone else
+# moves nothing. The pull request is found by its head commit, which is all a
+# review on a fork hands over; a push since the review and nothing is touched.
+review() {
+  local number state
+  number=$(gh api "repos/$REPO/pulls?state=open&per_page=100" --paginate --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)
+  if [ -z "$number" ]; then
+    return 0
+  fi
+  state=$(gh api "repos/$REPO/pulls/$number/reviews" --paginate --jq ".[] | select(.user.login == \"$OWNER\" and (.state == \"APPROVED\" or .state == \"CHANGES_REQUESTED\" or .state == \"DISMISSED\")) | .state" | tail -1)
+  label 'approved' '0e8a16' 'The maintainer approved the pull request'
+  label 'changes requested' 'd93f0b' 'The maintainer asked for changes'
+  case "$state" in
+    APPROVED)
+      gh api -X DELETE "repos/$REPO/issues/$number/labels/changes%20requested" >/dev/null 2>&1 || true
+      gh api "repos/$REPO/issues/$number/labels" -f 'labels[]=approved' >/dev/null
+      ;;
+    CHANGES_REQUESTED)
+      gh api -X DELETE "repos/$REPO/issues/$number/labels/approved" >/dev/null 2>&1 || true
+      gh api "repos/$REPO/issues/$number/labels" -f 'labels[]=changes requested' >/dev/null
+      ;;
+    *)
+      gh api -X DELETE "repos/$REPO/issues/$number/labels/approved" >/dev/null 2>&1 || true
+      gh api -X DELETE "repos/$REPO/issues/$number/labels/changes%20requested" >/dev/null 2>&1 || true
+      ;;
+  esac
+}
+
 case "${1:-}" in
   welcome) welcome ;;
+  review) review ;;
   pull-request) pull_request ;;
   *)
     echo "Unknown step: ${1:-}" >&2

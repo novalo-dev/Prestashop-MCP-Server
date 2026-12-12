@@ -76,6 +76,11 @@ class SomcpToolSearchCustomers
                         'type' => 'string',
                         'description' => 'Exact email address of the customer.',
                     ],
+                    'ip_address' => [
+                        'type' => 'string',
+                        'description' => 'An IPv4 address, as last_connections[].ip_address of somcp_get_customer: the accounts that visited '
+                            . 'from it, as Customers by IP address. A shared address can match several people.',
+                    ],
                     'id_customer' => [
                         'type' => 'integer',
                         'description' => 'Only this customer, as the ID filter of the list (id_customer of an earlier '
@@ -305,6 +310,13 @@ class SomcpToolSearchCustomers
         if (isset($arguments['email']) && is_scalar($arguments['email']) && trim((string) $arguments['email']) !== '') {
             $query->where("c.`email` = '" . pSQL(trim((string) $arguments['email'])) . "'");
         }
+        // The visits of an account, as Customer::searchByIp() reads them for the
+        // search box, but within this tool's shop, paging and deleted rule.
+        if (($ip = self::ipv4($arguments['ip_address'] ?? null)) !== null) {
+            $query->where('EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'guest` gi'
+                . ' INNER JOIN `' . _DB_PREFIX_ . 'connections` ci ON ci.`id_guest` = gi.`id_guest`'
+                . ' WHERE gi.`id_customer` = c.`id_customer` AND ci.`ip_address` = ' . $ip . ')');
+        }
         foreach (['id_customer', 'id_default_group', 'id_gender'] as $key) {
             if (SomcpTool::id($arguments, $key) > 0) {
                 $query->where('c.`' . $key . '` = ' . SomcpTool::id($arguments, $key));
@@ -378,13 +390,16 @@ class SomcpToolSearchCustomers
     private static function problems(array $arguments): array
     {
         $errors = SomcpTool::unknownFields($arguments, array_merge(
-            ['query', 'email', 'id_customer', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
+            ['query', 'email', 'ip_address', 'id_customer', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
             self::FLAGS
         ));
         foreach (['id_customer', 'id_default_group', 'id_group', 'id_gender'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::id($arguments, $key) === 0) {
                 $errors[] = SomcpTool::notAnIdentifier($key);
             }
+        }
+        if (array_key_exists('ip_address', $arguments) && self::ipv4($arguments['ip_address']) === null) {
+            $errors[] = 'ip_address: an IPv4 address, for example 192.0.2.10 - PrestaShop stores visits by IPv4 only';
         }
         foreach (self::FLAGS as $key) {
             if (array_key_exists($key, $arguments) && !is_bool($arguments[$key])) {
@@ -404,6 +419,27 @@ class SomcpToolSearchCustomers
         }
 
         return $errors;
+    }
+
+    /**
+     * An IPv4 address as PrestaShop stores it in connections, or null.
+     *
+     * Connection::setNewConnection() keeps ip2long() of the visitor's address,
+     * so an IPv6 address was never stored and could only match the 0 it is
+     * read as: refused rather than answered with the wrong visitors.
+     *
+     * @param mixed $value
+     *
+     * @return int|null
+     */
+    private static function ipv4($value): ?int
+    {
+        if (!is_string($value) || filter_var(trim($value), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return null;
+        }
+        $long = ip2long(trim($value));
+
+        return $long === false ? null : (int) $long;
     }
 
     /**

@@ -1237,6 +1237,25 @@ if ($searchCustomers !== null) {
         } else {
             printf("  %-6s %s\n", 'ok', 'somcp_search_customers (the default group 2, not its other members)');
         }
+        // The IP address of a visit of customer 2 (#626), read as
+        // somcp_get_customer gives it, must find customer 2 and every other
+        // account of the shop that visited from it, as the search box does.
+        $ip = (string) $db->getValue('SELECT INET_NTOA(co.`ip_address`) FROM `' . _DB_PREFIX_ . 'connections` co'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'guest` g ON g.`id_guest` = co.`id_guest` WHERE g.`id_customer` = 2'
+            . ' ORDER BY co.`id_connections` DESC');
+        if ($ip !== '') {
+            $calls += 1;
+            $byIp = $searchCall(['ip_address' => $ip, 'limit' => 100]);
+            $expectedByIp = $column('SELECT DISTINCT c.`id_customer` FROM `' . _DB_PREFIX_ . 'customer` c'
+                . ' INNER JOIN `' . _DB_PREFIX_ . 'guest` g ON g.`id_customer` = c.`id_customer`'
+                . ' INNER JOIN `' . _DB_PREFIX_ . 'connections` co ON co.`id_guest` = g.`id_guest`'
+                . ' WHERE co.`ip_address` = ' . (int) ip2long($ip) . ' AND c.`id_shop` = ' . $idShop . ' AND c.`deleted` = 0');
+            if ($ids($byIp) !== $expectedByIp || !in_array(2, $ids($byIp), true)) {
+                $failures[] = 'somcp_search_customers (the IP address of a visit of customer 2): expected ' . json_encode($expectedByIp) . ' - ' . json_encode($byIp);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_search_customers (the IP address of a visit of customer 2)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_search_customers (members of a group): ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {

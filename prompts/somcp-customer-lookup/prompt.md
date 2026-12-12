@@ -38,7 +38,10 @@ customers between shops.
    name or email (and the company when B2B mode is on). For the members of a
    group, pass its `id_group` from `somcp_list_customer_groups`: every customer
    who belongs to it, as its View page; `id_default_group` finds only those
-   whose default group it is.
+   whose default group it is. For the accounts behind an IP address (one of
+   the last connections of a customer, or one the merchant gives from a
+   suspicious order), pass it as `ip_address`, IPv4 only; an address shared by
+   a company or a mobile network can match several people, so say so.
 2. **Pick the one the merchant means.** Several matches: show them in one line
    each (name, email, registration date) and let the merchant pick. Never
    choose one for them. Read the next page while `total_count` says there is

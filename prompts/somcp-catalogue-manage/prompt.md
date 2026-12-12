@@ -134,6 +134,7 @@ word, a reference prefix or a barcode fragment.
 - `somcp_create_supplier`
 - `somcp_update_supplier`
 - `somcp_set_supplier_active`
+- `somcp_delete_supplier`
 - `somcp_create_attribute_group`
 - `somcp_update_attribute_group`
 - `somcp_delete_attribute_group`
@@ -949,6 +950,17 @@ the merchant that disabling it hides its page on the storefront, while it stays
 attached to its products. On a multistore installation the change shows in
 every shop sharing the supplier. `changed: false` means it was already in that
 state. On a lost answer, read it with `somcp_get_supplier` before calling twice.
+
+## Deleting a supplier
+
+`somcp_delete_supplier` deletes one supplier for good, in every shop. Before
+calling it, read the supplier with `somcp_get_supplier` and name it to the
+merchant with the number of products it supplies, and delete only once they
+confirm. As the back office does, it leaves the suppliers of its products with
+its references and prices, and each product it was the default supplier of
+takes its next supplier as default, or none: the warning gives the counts. To
+hide a supplier rather than delete it, use `somcp_set_supplier_active`. On a
+lost answer, read `somcp_list_suppliers` again rather than calling twice.
 
 ## Creating an attribute group
 

@@ -8865,7 +8865,7 @@ Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in
 **Notes**
 - The list an assistant reads before a write that takes a supplier, which must never guess an identifier. Disabled ones are listed too unless `active` is given, since a product can still point to them.
 - `products_count` counts the products of the shop of the token in `product_supplier`, one per product, the same count as `somcp_get_supplier`: a product can have several suppliers.
-- Same columns, labels and filters on PrestaShop 8.0.1 and 9.0.0. Not here: **Delete** and **Delete selected** (no tool deletes a supplier yet), and the **Logo** (read with `somcp_get_supplier`).
+- Same columns, labels and filters on PrestaShop 8.0.1 and 9.0.0. Not here: **Delete** and **Delete selected** (one supplier per call with `somcp_delete_supplier`), and the **Logo** (read with `somcp_get_supplier`).
 - No `language` parameter, unlike the first draft of this entry: a supplier name is not translated in PrestaShop (`Supplier::$name` has no `lang`, checked on 8.0.0 and 9.0.0), so it would change nothing.
 - Read through a query on `supplier` and `supplier_shop` in the shop of the token, rather than `Supplier::getSuppliers()`, which takes the shop from the global context and leaves inactive suppliers out by default. Sorted by name, as the core does.
 
@@ -8977,6 +8977,36 @@ The name and every contact field are one string each, the same in every language
 - Multistore: PrestaShop keeps Enabled in `supplier`, not per shop, so the change shows in every shop sharing the supplier, as the back office toggle does. The description says so. The update runs in the shop of the token (`id_shop_list`), so it never attaches the supplier to another shop.
 - `active` must be a boolean: a string such as `"false"` is refused rather than read as true. Only a whole number is an identifier.
 - Not replayable: the read tool to check is `somcp_get_supplier`.
+
+#### `somcp_delete_supplier`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminSuppliers')` · **Scope**: `mcp.catalog.write`
+
+**Does** - deletes one supplier of **Catalog > Brands & Suppliers > Suppliers**, as the row action **Delete** and the bulk action **Delete selected** of the list do, one supplier per call.
+
+**Do not use for** - hiding a supplier (→ `somcp_set_supplier_active`); taking one supplier off one product (→ `somcp_update_product`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_supplier` | integer | yes | from `somcp_list_suppliers`; missing: `id_supplier: required - find it with somcp_list_suppliers`; not a whole number above 0: `SomcpTool::notAnIdentifier()`; a supplier that does not exist or belongs to another shop: `SomcpTool::notFound()` naming `somcp_list_suppliers`; on 8.0.1, a supplier with supply orders still pending: `id_supplier: this supplier has supply orders still pending - PrestaShop does not delete it until they are closed` |
+
+Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was deleted. Correct these and call again:`.
+
+**Returns** - `deleted: true`, `id_supplier` and `supplier`, the supplier as `somcp_get_supplier` read it before, in the shop's default language. `warning`, each part when it applies: the number of products it was removed from, with its references and prices; the products it was the default supplier of that now have their next supplier as default; those left with no supplier; the other shops it belonged to, since it is deleted for all of them and its address is kept for them.
+
+**Notes**
+- The steps of `DeleteSupplierHandler` (`AbstractDeleteSupplierHandler::removeSupplier()`), in the same order, done with the objects of the core since its services belong to the back-office kernel, which the MCP endpoint does not boot:
+  1. 8.0.1 only: refused while the supplier has pending supply orders (`SupplyOrder::supplierHasPendingOrders()`, through `SupplierOrderValidator`); 9.0.0 has no such check.
+  2. Every `product_supplier` row of the supplier deleted with `ProductSupplier::delete()`, so hooks fire; then each product whose default supplier it was takes the first of its remaining suppliers, with `supplier_reference` from that supplier's row without combination, or `id_supplier` 0 and an empty `supplier_reference` when none is left, as `ProductSupplierUpdater::resetSupplierAssociations()` does.
+  3. When the supplier belongs to one shop only, its address flagged `deleted` (`Address::update()`), not removed.
+  4. `Supplier::delete()`: `supplier`, `supplier_lang`, `supplier_shop` and its logo.
+- `product.id_supplier` and `product.supplier_reference` are columns of `product` only, which the core's `partialUpdate()` writes for every shop at once: the tool writes these two columns with `Db::update()`, one product at a time, and nothing else in SQL.
+- Whether the supplier is gone is read back with the test of `somcp_get_supplier` rather than inferred from `delete()`. A second call is refused as unknown, never read as a success. A failure: `The supplier could not be deleted: <reason>, while <step>.`, naming the step reached.
+- Irreversible: the description tells the assistant to read the supplier with `somcp_get_supplier` and have the merchant confirm it by name, giving the number of products it supplies. Not replayable: when the answer is lost, read `somcp_list_suppliers` first.
+- Journal: `supplier_deleted` with the identifier and the counts only.
+- Differences between 8.0.1 and 9.0.0: only the pending supply orders check, on 8.0.1.
 
 #### `somcp_list_attributes`
 **State**: written

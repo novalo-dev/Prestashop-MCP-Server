@@ -604,6 +604,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_supplier` | ✎ Create a supplier | Suppliers › add |
 | `somcp_update_supplier` | ✎ Change a supplier | Suppliers › edit |
 | `somcp_set_supplier_active` | ✎ Enable or disable a supplier | Suppliers › edit |
+| `somcp_delete_supplier` | ✎ Delete a supplier | Suppliers › delete |
 
 ### 🎨 Catalog - Attributes
 

@@ -1646,6 +1646,104 @@ if ($deleteBrand !== null) {
     }
 }
 
+// A supplier deleted (#620): created with somcp_create_supplier, given to two
+// products made here - the only and default supplier of the first, the
+// default beside demo supplier 1 for the second - then deleted with
+// somcp_delete_supplier. The first must be left with no supplier, the second
+// must take supplier 1 as default with its reference, and a second call is
+// refused as unknown. The products go in a finally, so the demo data is as it
+// was.
+$createSupplier = $registry->get('somcp_create_supplier');
+$deleteSupplier = $registry->get('somcp_delete_supplier');
+if ($createSupplier !== null && $deleteSupplier !== null) {
+    $calls += 3;
+    $supplierCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $idDeletedSupplier = 0;
+    $madeProducts = [];
+    try {
+        $created = $supplierCall($createSupplier, ['languages' => ['en'], 'name' => 'Somcp deleted supplier', 'address1' => '12 rue des Lilas', 'city' => 'Paris', 'country' => 'FR']);
+        $idDeletedSupplier = (int) ($created['id_supplier'] ?? 0);
+        if ($idDeletedSupplier <= 1) {
+            throw new RuntimeException('the supplier was not created: ' . json_encode($created));
+        }
+        foreach (['only' => [$idDeletedSupplier], 'beside' => [$idDeletedSupplier, 1]] as $case => $suppliers) {
+            $product = new Product();
+            foreach (Language::getLanguages(false) as $language) {
+                $product->name[(int) $language['id_lang']] = 'Somcp supplier ' . $case;
+                $product->link_rewrite[(int) $language['id_lang']] = 'somcp-supplier-' . $case;
+            }
+            $product->id_supplier = $idDeletedSupplier;
+            $product->supplier_reference = 'SOMCP-' . $case . '-' . $idDeletedSupplier;
+            $product->add();
+            $madeProducts[$case] = (int) $product->id;
+            foreach ($suppliers as $idGiven) {
+                $row = new ProductSupplier();
+                $row->id_product = (int) $product->id;
+                $row->id_product_attribute = 0;
+                $row->id_supplier = $idGiven;
+                $row->id_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
+                $row->product_supplier_reference = 'SOMCP-' . $case . '-' . $idGiven;
+                $row->add();
+            }
+        }
+
+        $deleted = $supplierCall($deleteSupplier, ['id_supplier' => $idDeletedSupplier]);
+        $again = $supplierCall($deleteSupplier, ['id_supplier' => $idDeletedSupplier]);
+        $only = Db::getInstance()->getRow('SELECT `id_supplier`, `supplier_reference` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . (int) $madeProducts['only']);
+        $beside = Db::getInstance()->getRow('SELECT `id_supplier`, `supplier_reference` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . (int) $madeProducts['beside']);
+        $warning = (string) ($deleted['warning'] ?? '');
+        if (($deleted['deleted'] ?? null) !== true || ($deleted['id_supplier'] ?? null) !== $idDeletedSupplier
+            || ($deleted['supplier']['name'] ?? null) !== 'Somcp deleted supplier'
+            || (int) ($only['id_supplier'] ?? -1) !== 0 || (string) ($only['supplier_reference'] ?? 'x') !== ''
+            || (int) ($beside['id_supplier'] ?? -1) !== 1 || (string) ($beside['supplier_reference'] ?? '') !== 'SOMCP-beside-1'
+            || strpos($warning, 'It was removed from the suppliers of 2 products') === false
+            || strpos($warning, '1 products had it as default supplier') === false
+            || strpos($warning, '1 products have no supplier any more') === false
+            || strpos((string) ($again['error'] ?? ''), 'no supplier of this shop has the identifier ' . $idDeletedSupplier) === false) {
+            $failures[] = 'somcp_delete_supplier (the only supplier of one product, the default beside another of a second): ' . json_encode([$deleted, $again, $only, $beside]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_supplier (the only supplier of one product, the default beside another of a second)');
+            $idDeletedSupplier = 0;
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_supplier: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // Whatever failed above, what was made here does not stay.
+        foreach ($madeProducts as $idMade) {
+            Db::getInstance()->delete('product_supplier', '`id_product` = ' . (int) $idMade);
+            $left = new Product((int) $idMade);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+        if ($idDeletedSupplier > 0) {
+            $left = new Supplier($idDeletedSupplier);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A translation pack exported (#452): the reference answered must lead to a
 // zip whose files are the XLF of the locale, read the way somcp_download_file
 // reads it; on a shop with Hummingbird, its theme wordings export too.

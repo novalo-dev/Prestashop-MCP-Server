@@ -135,6 +135,7 @@
     "somcp_create_supplier",
     "somcp_update_supplier",
     "somcp_set_supplier_active",
+    "somcp_delete_supplier",
     "somcp_create_attribute_group",
     "somcp_update_attribute_group",
     "somcp_delete_attribute_group",

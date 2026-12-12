@@ -1262,6 +1262,10 @@ T = {
  "Lister les fournisseurs",
  "Listar los proveedores",
  "Lieferanten auflisten"),
+"Delete a supplier": (
+ "Supprimer un fournisseur",
+ "Eliminar un proveedor",
+ "Lieferanten löschen"),
 "Get a supplier": (
  "Lire un fournisseur",
  "Leer un proveedor",

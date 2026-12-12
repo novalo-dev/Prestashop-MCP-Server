@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given: the supplier is required", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_supplier: required - find it with somcp_list_suppliers"]},
+    {"why": "a word is not an identifier", "arguments": {"id_supplier": "x"}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_supplier: a whole number above 0"]},
+    {"why": "an identifier given as a list", "arguments": {"id_supplier": [1]}, "expect": "error", "contains": ["- id_supplier: a whole number above 0"]},
+    {"why": "a supplier that does not exist", "arguments": {"id_supplier": 999999}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_supplier: no supplier of this shop has the identifier 999999 - find it with somcp_list_suppliers"]},
+    {"why": "an unknown key refuses the call, so the demo supplier is never deleted", "arguments": {"id_supplier": 1, "x": 1}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- x: not a field of this tool"]}
+  ]
+}

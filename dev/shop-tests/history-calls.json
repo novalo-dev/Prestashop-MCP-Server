@@ -4,6 +4,7 @@
         "somcp_create_order_message": [{"arguments": {"languages": ["en"], "name": {"en": "Somcp history message"}, "message": {"en": "Somcp history text"}}}],
         "somcp_delete_manufacturer": [{"first": [{"tool": "somcp_create_manufacturer", "arguments": {"languages": ["en"], "name": "Somcp history deleted brand"}, "take": {"id_manufacturer": "id_manufacturer"}}], "arguments": {}}],
         "somcp_delete_order_message": [{"first": [{"tool": "somcp_create_order_message", "arguments": {"languages": ["en"], "name": {"en": "Somcp history deleted message"}, "message": {"en": "Somcp history text"}}, "take": {"id_order_message": "id_order_message"}}], "arguments": {}}],
+        "somcp_delete_supplier": [{"first": [{"tool": "somcp_create_supplier", "arguments": {"languages": ["en"], "name": "Somcp history deleted supplier", "address1": "12 rue des Lilas", "city": "Paris", "country": "FR"}, "take": {"id_supplier": "id_supplier"}}], "arguments": {}}],
         "somcp_move_link_block": [{"arguments": {"id_link_block": 1, "position": 1}}],
         "somcp_move_module_position": [{"arguments": {"hook": "displayHome", "module": "ps_imageslider", "position": 2}}],
         "somcp_move_reassurance_block": [{"arguments": {"id_block": 1, "position": 2}}],

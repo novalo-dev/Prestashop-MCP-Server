@@ -1922,6 +1922,79 @@ if ($createCustomer !== null && $deleteCustomer !== null && $getCustomer !== nul
     }
 }
 
+// A guest transformed into a customer account (#622): a guest created with
+// somcp_create_customer is transformed (no longer a guest, the default group
+// of PS_CUSTOMER_GROUP) and a second call is refused as already registered;
+// a second guest given the e-mail of a registered test customer is refused
+// with that account named. The e-mail itself is not checked: there is no
+// mailbox. What was made goes in a finally, so the demo data is as it was.
+$transformGuest = $registry->get('somcp_transform_guest_to_customer');
+if ($createCustomer !== null && $transformGuest !== null) {
+    $calls += 3;
+    $guestCall = static function (SomcpTool $tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $madeGuests = [];
+    try {
+        foreach ([
+            'guest' => ['email' => 'somcp-guest@example.com', 'is_guest' => true],
+            'registered' => ['email' => 'somcp-guest-taken@example.com', 'is_guest' => false],
+            'twin' => ['email' => 'somcp-guest-taken@example.com', 'is_guest' => true],
+        ] as $key => $made) {
+            $created = $guestCall($createCustomer, ['firstname' => 'Somcp', 'lastname' => 'Guest'] + $made);
+            $idMade = (int) ($created['id_customer'] ?? 0);
+            if ($idMade <= 0) {
+                throw new RuntimeException('the customer was not created: ' . json_encode($created));
+            }
+            $madeGuests[$key] = $idMade;
+        }
+
+        $transformed = $guestCall($transformGuest, ['id_customer' => $madeGuests['guest']]);
+        $again = $guestCall($transformGuest, ['id_customer' => $madeGuests['guest']]);
+        $twin = $guestCall($transformGuest, ['id_customer' => $madeGuests['twin']]);
+        $stored = new Customer($madeGuests['guest']);
+        $twinStored = new Customer($madeGuests['twin']);
+        $customerGroup = (int) Configuration::get('PS_CUSTOMER_GROUP');
+        if (($transformed['changed'] ?? null) !== true || ($transformed['customer']['is_guest'] ?? null) !== false
+            || (int) ($transformed['customer']['id_default_group'] ?? 0) !== $customerGroup
+            || ($transformed['email']['template'] ?? null) !== 'guest_to_customer'
+            || (bool) $stored->is_guest || (int) $stored->id_default_group !== $customerGroup
+            || strpos((string) ($again['error'] ?? ''), 'id_customer: this customer already has an account - nothing to transform') === false
+            || strpos((string) ($twin['error'] ?? ''), 'a customer account already exists with this e-mail address (id_customer ' . $madeGuests['registered'] . ')') === false
+            || !(bool) $twinStored->is_guest) {
+            $failures[] = 'somcp_transform_guest_to_customer (a guest transformed, then refused; a taken e-mail refused): ' . json_encode([$transformed, $again, $twin]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_transform_guest_to_customer (a guest transformed, then refused; a taken e-mail refused)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_transform_guest_to_customer: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($madeGuests as $idMade) {
+            $left = new Customer((int) $idMade);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A translation pack exported (#452): the reference answered must lead to a
 // zip whose files are the XLF of the locale, read the way somcp_download_file
 // reads it; on a shop with Hummingbird, its theme wordings export too.

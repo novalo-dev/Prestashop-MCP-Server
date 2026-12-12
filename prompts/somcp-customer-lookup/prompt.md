@@ -18,6 +18,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_create_customer`
 - `somcp_update_customer`
 - `somcp_delete_customer`
+- `somcp_transform_guest_to_customer`
 - `somcp_list_newsletter_registrations`
 - `somcp_unsubscribe_newsletter_visitor`
 - `somcp_export_newsletter_addresses`
@@ -97,6 +98,18 @@ and the e-mail cannot register again. His orders are never deleted. Delete only
 once they confirm, and give them the answer's `warning`. To switch an account
 off and keep it, use `somcp_update_customer` (`active` false) instead. If the
 answer is lost, read `somcp_search_customers` before calling a second time.
+
+## Turning a guest into an account
+
+`somcp_transform_guest_to_customer` turns a guest (`is_guest` true in
+`somcp_get_customer`) into a registered account, as the button Transform to a
+customer account of his page. Read him first and name him to the merchant with
+the e-mail address the message will go to: he joins the default customer group
+and receives, in his language, a link to set his password. No password ever
+goes through the conversation. When another registered account already uses
+his e-mail, the call is refused with that account's id_customer: read it with
+`somcp_get_customer`. Give the merchant the answer's `warning` when there is
+one. A second call is refused as already registered.
 
 ## Addresses
 

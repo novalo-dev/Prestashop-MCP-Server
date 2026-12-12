@@ -20,6 +20,7 @@
     "somcp_create_customer",
     "somcp_update_customer",
     "somcp_delete_customer",
+    "somcp_transform_guest_to_customer",
     "somcp_list_newsletter_registrations",
     "somcp_unsubscribe_newsletter_visitor",
     "somcp_export_newsletter_addresses"

@@ -1597,6 +1597,11 @@
       <source>Delete a customer</source>
       <target>Supprimer un client</target>
     </trans-unit>
+    <!-- Transform a guest into a customer account -->
+    <trans-unit id="18b3f486f6fed615e712b92a36c1de20" resname="Transform a guest into a customer account">
+      <source>Transform a guest into a customer account</source>
+      <target>Transformer un invité en compte client</target>
+    </trans-unit>
     <!-- Get a supplier -->
     <trans-unit id="2125627ab97ff410637f507da9323cb6" resname="Get a supplier">
       <source>Get a supplier</source>

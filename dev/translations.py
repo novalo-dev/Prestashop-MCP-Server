@@ -1270,6 +1270,10 @@ T = {
  "Supprimer un client",
  "Eliminar un cliente",
  "Kunden löschen"),
+"Transform a guest into a customer account": (
+ "Transformer un invité en compte client",
+ "Convertir un invitado en cuenta de cliente",
+ "Gast in ein Kundenkonto umwandeln"),
 "Get a supplier": (
  "Lire un fournisseur",
  "Leer un proveedor",

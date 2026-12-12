@@ -9936,6 +9936,33 @@ Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in
 
 **Differences between 8.0.1 and 9.0.0** - none: the same dialog, handler and `Customer::delete()`.
 
+#### `somcp_transform_guest_to_customer`
+**State**: written
+**Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - turns a guest into a registered customer account, as the button **Transform to a customer account** of the page of a guest in **Customers > Customers** does: the customer receives an e-mail with a link to set his password.
+
+**Do not use for** - creating a new account (→ `somcp_create_customer`); changing a customer's groups (→ `somcp_update_customer`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_customer` | - | integer | yes | from `somcp_search_customers` (its `is_guest` filter); a customer of the shop of the token not deleted, by the test of `somcp_get_customer` (`SomcpToolGetCustomer::locate()`); missing: `id_customer: required - find it with somcp_search_customers`; not a whole number above 0: `SomcpTool::notAnIdentifier()`; unknown, of another shop or deleted: `SomcpTool::notFound()` naming `somcp_search_customers`; already registered: `id_customer: this customer already has an account - nothing to transform`; another, registered account has the same e-mail (`Customer::customerExists()`, the handler's own test): `id_customer: a customer account already exists with this e-mail address (id_customer <n>) - this guest cannot be transformed` |
+
+No password parameter: the back office never asks for one, the customer sets it from the e-mail. Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was changed. Correct these and call again:`.
+
+**Returns** - `changed: true`, `id_customer`, `customer`: the account as `somcp_get_customer` answers it after the change (`is_guest` false, `id_default_group`); `email_sent`: false when the shop sends no e-mail; `email`: `template` (`guest_to_customer`) and `language`, the ISO code of the language it is written in. `warning` when the shop's e-mails are switched off (**Never send emails**): `PrestaShop sends no e-mail: the customer did not receive the link to set his password - he can use Forgot your password? on the login page.`.
+
+**Notes**
+- `Customer::transformToCustomer()` with no password, as `TransformGuestToCustomerHandler` calls it: `is_guest` 0, a random password, every group removed and the group of `PS_CUSTOMER_GROUP` given and made default, a reset token, then the e-mail `guest_to_customer` (**Your guest account has been transformed into a customer account**) with the link of the `password` page.
+- The e-mail is written in the customer's own language when it is active in the shop, otherwise in the shop's default language. The back office uses the language of the employee who clicks.
+- Whether he is still a guest is read back. A failure: `The guest could not be transformed: PrestaShop reported an error while updating the account. Nothing was sent.`.
+- Changes the account and sends an e-mail: the description tells the assistant to read him with `somcp_get_customer` and have the merchant confirm him by name and by the address the e-mail goes to. Not replayable: a second call is refused as already registered.
+- Journal: `guest_transformed` with the identifier only.
+
+**Differences between 8.0.1 and 9.0.0** - none for the tool: the same checks, groups, e-mail template and link; 9.0.0 builds the e-mail through `sendWelcomeEmail()`.
+
 #### `somcp_list_newsletter_registrations`
 **State**: written
 **Nature**: `acts(VIEW, 'AdminModulesSf')` on `ps_emailsubscription` (`onModule()`), as `somcp_get_newsletter_settings` · **Scope**: `mcp.customers.read`
@@ -13718,7 +13745,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `customer` (name, email or company).
 
-**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search, then read the one customer the merchant means; the email is more reliable than the name; personal data stays in the answer it was asked for; no password ever goes through the conversation.
 

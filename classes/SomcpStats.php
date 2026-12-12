@@ -81,8 +81,42 @@ class SomcpStats
      */
     public static function pageViewsRecorded(int $idShop): bool
     {
-        return Module::isInstalled(SomcpNativeModules::STATSDATA) && Module::isEnabled(SomcpNativeModules::STATSDATA)
-            && (bool) Configuration::get('PS_STATSDATA_PAGESVIEWS', null, null, $idShop);
+        return self::statsdataActive() && (bool) Configuration::get('PS_STATSDATA_PAGESVIEWS', null, null, $idShop);
+    }
+
+    /**
+     * Whether statsdata records anything now.
+     *
+     * Its hook writes every visit and its origin (connections,
+     * connections_source) with no setting of its own: uninstalled or disabled,
+     * nothing new is written, and the tools say so rather than read 0 as
+     * "nobody came".
+     *
+     * @return bool
+     */
+    public static function statsdataActive(): bool
+    {
+        return Module::isInstalled(SomcpNativeModules::STATSDATA) && Module::isEnabled(SomcpNativeModules::STATSDATA);
+    }
+
+    /**
+     * The period compare_previous reads: the same number of days, ending the
+     * day before the period asked, so a month is compared with the days just
+     * before it. One place, so every tool that compares two periods compares
+     * the same ones.
+     *
+     * @param string $dateFrom YYYY-MM-DD, already checked
+     * @param string $dateTo YYYY-MM-DD, already checked, not before $dateFrom
+     *
+     * @return array{0: string, 1: string} the first and the last day, YYYY-MM-DD
+     */
+    public static function previousPeriod(string $dateFrom, string $dateTo): array
+    {
+        $days = (int) (new DateTime($dateFrom))->diff(new DateTime($dateTo))->days;
+        $previousTo = (new DateTime($dateFrom))->modify('-1 day');
+        $previousFrom = (clone $previousTo)->modify('-' . $days . ' day');
+
+        return [$previousFrom->format('Y-m-d'), $previousTo->format('Y-m-d')];
     }
 
     /**

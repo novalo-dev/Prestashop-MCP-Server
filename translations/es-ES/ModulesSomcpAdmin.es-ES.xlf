@@ -2542,6 +2542,11 @@
       <source>Check whether AI crawlers can read the shop</source>
       <target>Comprobar si los rastreadores de IA pueden leer la tienda</target>
     </trans-unit>
+    <!-- Count the visits sent by AI assistants -->
+    <trans-unit id="6f1761f92879b4d4ebfe0aa9594620be" resname="Count the visits sent by AI assistants">
+      <source>Count the visits sent by AI assistants</source>
+      <target>Contar las visitas enviadas por los asistentes de IA</target>
+    </trans-unit>
     <!-- Audit the store policy pages -->
     <trans-unit id="b36bac51cf6ae27c3103d0ec1671e656" resname="Audit the store policy pages">
       <source>Audit the store policy pages</source>

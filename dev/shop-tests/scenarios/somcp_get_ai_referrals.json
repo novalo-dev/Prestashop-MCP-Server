@@ -1,0 +1,11 @@
+{
+  "calls": [
+    {"why": "a period with no visit gives every assistant at 0, not an error", "arguments": {"date_from": "2001-01-01", "date_to": "2001-01-31"}, "expect": "ok", "contains": ["\"date_from\": \"2001-01-01\"", "\"date_to\": \"2001-01-31\"", "\"recording\": true", "\"visits_total\": 0", "\"name\": \"ChatGPT\"", "\"name\": \"Perplexity\"", "\"name\": \"Mistral\"", "\"visits\": 0", "\"share_percent\": 0", "\"by_match\"", "\"landing_pages\": []", "\"orders_count\": 0", "\"orders\": []"], "lacks": ["\"previous\"", "\"note\""]},
+    {"why": "the previous period has the same length and ends the day before", "arguments": {"date_from": "2001-02-01", "date_to": "2001-02-10", "compare_previous": true}, "expect": "ok", "contains": ["\"previous\"", "\"date_from\": \"2001-01-22\"", "\"date_to\": \"2001-01-31\""]},
+    {"why": "both dates are required", "arguments": {}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "date_from: a date, YYYY-MM-DD", "date_to: a date, YYYY-MM-DD"]},
+    {"why": "a malformed date is refused, naming the field", "arguments": {"date_from": "2026-13-01", "date_to": "2026-12-01"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "date_from: a date, YYYY-MM-DD"]},
+    {"why": "the end before the start is refused", "arguments": {"date_from": "2026-12-02", "date_to": "2026-12-01"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "date_to: a date not before date_from"]},
+    {"why": "compare_previous only takes a boolean", "arguments": {"date_from": "2026-12-01", "date_to": "2026-12-01", "compare_previous": "yes"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "compare_previous: true or false"]},
+    {"why": "a key the tool does not take is refused", "arguments": {"date_from": "2026-12-01", "date_to": "2026-12-01", "x": 1}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "x: not a field of this tool"]}
+  ]
+}

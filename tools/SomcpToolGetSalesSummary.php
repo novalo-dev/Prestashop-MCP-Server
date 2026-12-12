@@ -142,25 +142,15 @@ class SomcpToolGetSalesSummary
             + ['orders_by_status' => self::statuses($dateFrom, $dateTo, $idShop, $idLang, $idCountry)];
 
         if ($compare === true) {
-            // Same number of days, ending the day before the period asked,
-            // so a month is compared with the days just before it.
-            $days = (int) (new DateTime($dateFrom))->diff(new DateTime($dateTo))->days;
-            $previousTo = (new DateTime($dateFrom))->modify('-1 day');
-            $previousFrom = (clone $previousTo)->modify('-' . $days . ' day');
+            [$previousFrom, $previousTo] = SomcpStats::previousPeriod($dateFrom, $dateTo);
             $summary['previous'] = [
-                'date_from' => $previousFrom->format('Y-m-d'),
-                'date_to' => $previousTo->format('Y-m-d'),
+                'date_from' => $previousFrom,
+                'date_to' => $previousTo,
             ] + $country + [
                 'currency' => (string) $currency->iso_code,
                 'language' => $iso,
-            ] + self::figures($previousFrom->format('Y-m-d'), $previousTo->format('Y-m-d'), $idShop, $idCountry) + [
-                'orders_by_status' => self::statuses(
-                    $previousFrom->format('Y-m-d'),
-                    $previousTo->format('Y-m-d'),
-                    $idShop,
-                    $idLang,
-                    $idCountry
-                ),
+            ] + self::figures($previousFrom, $previousTo, $idShop, $idCountry) + [
+                'orders_by_status' => self::statuses($previousFrom, $previousTo, $idShop, $idLang, $idCountry),
             ];
         }
 

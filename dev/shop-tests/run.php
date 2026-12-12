@@ -7027,6 +7027,94 @@ if ($getInvoices !== null) {
     }
 }
 
+// The visits sent by assistants (#629): the demo data holds none but one
+// landing on the module's own page, so one connection of the shop gets three
+// origins dated now - ChatGPT by its referrer on a product page, Perplexity
+// by the utm_source of a link with no referrer, ChatGPT again on the
+// authorization page of the module, which is left out - and the rows go
+// whatever happens.
+$getAiReferrals = $registry->get('somcp_get_ai_referrals');
+if ($getAiReferrals !== null) {
+    ++$calls;
+    $db = Db::getInstance();
+    $idShopRun = (int) $context->shop->id;
+    $now = date('Y-m-d H:i:s');
+    $host = Tools::getHttpHost(false, false);
+    $idConnection = 0;
+    $result = [];
+    try {
+        $db->insert('connections', [
+            'id_shop_group' => (int) Shop::getGroupFromShop($idShopRun),
+            'id_shop' => $idShopRun,
+            'id_guest' => 0,
+            'id_page' => 1,
+            'date_add' => $now,
+            'http_referer' => '',
+        ]);
+        $idConnection = (int) $db->Insert_ID();
+        foreach ([
+            ['https://chatgpt.com/', $host . '/3-clothes'],
+            ['', $host . '/3-clothes?utm_source=perplexity.ai'],
+            ['https://chatgpt.com/', $host . '/module/somcp/authorize?client_id=x'],
+        ] as [$referer, $uri]) {
+            $db->insert('connections_source', [
+                'id_connections' => $idConnection,
+                'http_referer' => pSQL($referer),
+                'request_uri' => pSQL($uri),
+                'keywords' => '',
+                'date_add' => $now,
+            ]);
+        }
+        $today = date('Y-m-d');
+        $arguments = ['date_from' => $today, 'date_to' => $today];
+        $result = $getAiReferrals->call($arguments, [
+            'id_shop' => $idShopRun,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $getAiReferrals->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+    } finally {
+        if ($idConnection > 0) {
+            $db->delete('connections_source', '`id_connections` = ' . $idConnection);
+            $db->delete('connections', '`id_connections` = ' . $idConnection);
+        }
+    }
+    $read = json_decode(SomcpTool::resultText($result), true);
+    $byName = [];
+    foreach (is_array($read) ? (array) ($read['assistants'] ?? []) : [] as $assistant) {
+        $byName[(string) ($assistant['name'] ?? '')] = $assistant;
+    }
+    $mismatch = [];
+    if (!SomcpStats::statsdataActive()) {
+        if (!is_array($read) || ($read['recording'] ?? null) !== false || !isset($read['note'])) {
+            $mismatch[] = 'recording false with its note while statsdata is off';
+        }
+    } else {
+        if (($byName['ChatGPT']['visits'] ?? null) !== 1 || ($byName['ChatGPT']['by_match']['referrer'] ?? null) !== 1) {
+            $mismatch[] = 'ChatGPT 1 by referrer, the module page left out';
+        }
+        if (($byName['ChatGPT']['landing_pages'][0]['path'] ?? null) !== '/3-clothes') {
+            $mismatch[] = 'the landing page of ChatGPT';
+        }
+        if (($byName['Perplexity']['visits'] ?? null) !== 1 || ($byName['Perplexity']['by_match']['utm_source'] ?? null) !== 1) {
+            $mismatch[] = 'Perplexity 1 by utm_source';
+        }
+        if (($byName['Gemini']['visits'] ?? null) !== 0) {
+            $mismatch[] = 'Gemini 0';
+        }
+    }
+    if (!empty($result['isError']) || $mismatch !== []) {
+        $failures[] = 'somcp_get_ai_referrals (visits written for the test): ' . implode(', ', $mismatch) . ' - ' . excerpt($result);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_ai_referrals (visits written for the test)');
+    }
+}
+
 // The credit slip options read (#605), against the setting of the shop as
 // the core reads it, in every language: the demo data stores no prefix, so
 // a fixed text in the JSON scenario would prove nothing.

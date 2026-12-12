@@ -13121,6 +13121,34 @@ None.
 - Errors in the shape of #169: unknown arguments.
 - Same **Robots file generation** card and the same robots logic in the core and the Classic theme on 8.0.1 and 9.0.0. Read only.
 
+#### `somcp_get_ai_referrals`
+**State**: written · [issue #629](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/629)
+**Nature**: `acts(VIEW, 'AdminStats')` · **Scope**: `mcp.stats.read`
+
+**Does** - counts the visits the AI assistants sent to the shop over a period, the pages they landed on and the orders that followed, so the merchant sees whether being read by assistants brings visitors.
+
+**Do not use for** - whether the assistants may read the shop (→ `somcp_check_ai_crawler_access`); sales totals (→ `somcp_get_sales_summary`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `date_from` | string | yes | `YYYY-MM-DD`, that day included, in the shop's time zone, checked by `SomcpTool::day()` as `somcp_get_sales_summary` does |
+| `date_to` | string | yes | `YYYY-MM-DD`, that day included; not before `date_from` |
+| `compare_previous` | boolean | no | adds `previous`: the same figures for the period of the same length that ends the day before `date_from`, computed as `somcp_get_sales_summary` computes it (`SomcpStats::previousPeriod()`) |
+
+**Returns** - `date_from`, `date_to` (as received), `recording`, `visits_total` (every visit of the period, any origin, for the share), `assistants[]` (every assistant of `ASSISTANTS`, in that order, also at 0): `name`, `visits`, `share_percent` (of `visits_total`, 2 decimals, `0` when there is none), `by_match` (`referrer`, `utm_source`), `landing_pages[]` (`path`, `visits`, the 10 most visited, then by path), `orders_count`, `orders[]` (`id_order`, `reference`, `date_add`, 10 at most, the most recent first, for `somcp_get_order`); `previous` with `compare_previous` (the same object with its own dates, without `previous`); `note` when `recording` is false.
+
+**Notes**
+- **Stats > Visitors origin** (`statsorigin`) is not installed on the test shops: the visits are counted from `connections_source` itself, which `statsdata` fills through `ConnectionsSource::logHttpReferer()` on every page a visitor opens, with no setting of its own (**Save global page views** only drives the page views). Only the token's shop (`connections.id_shop`).
+- One constant of the class, `ASSISTANTS`, with its hosts: ChatGPT (`chatgpt.com`, `chat.openai.com`), Perplexity (`perplexity.ai`, `www.perplexity.ai`), Claude (`claude.ai`), Gemini (`gemini.google.com`), Copilot (`copilot.microsoft.com`), Mistral (`chat.mistral.ai`). A visit counts when the host of `http_referer` (lower case, trailing dot and port removed) is one of its hosts, never a substring of the address (`referrer`), or when `request_uri` carries `utm_source=<one of its hosts>` (`utm_source`); a visit that matches both counts once, as `referrer`.
+- A landing on the module's own front pages (`/module/somcp/`, or `fc=module&module=somcp`) is left out: that is the merchant connecting an assistant, not a visitor.
+- An order counts for an assistant when it was placed in the period, in the token's shop, by a customer one of whose guests visited from that assistant during the period before the order: the link of `ConnectionsSource::getOrderSources()` (`orders` → `guest` → `connections` → `connections_source`). Each order once per assistant.
+- `recording` is false when `statsdata` is uninstalled or disabled (`SomcpStats::statsdataActive()`): every figure is then `0` and `note` says nothing is recorded while **Data mining for statistics** is off. The tool declares `->onModule(SomcpNativeModules::STATSDATA)`.
+- A visit is what the core records: an assistant that fetches a page for its answer without the user clicking leaves no row, and a browser that hides the referrer is only found by `utm_source`. The description says so.
+- Errors - every mistake at once, under "Nothing was read. Correct these and call again:": an unknown key, a missing or malformed date, `date_to` before `date_from`, a `compare_previous` that is not `true` or `false`. An empty period is not an error.
+- The same class, table and hook on 8.0.1 and 9.0.0. Read only.
+
 #### `somcp_audit_store_policies`
 **State**: written · [issue #98](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/98)
 **Nature**: `acts(VIEW, 'AdminCmsContent')` · **Scope**: `mcp.seo.read`
@@ -13929,7 +13957,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `product` (optional: name, reference or ean13 of a product to start from).
 
-**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_get_ai_referrals`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - no tool can guarantee that an assistant cites the shop, and the guide never promises it; start with `somcp_check_ai_crawler_access` and `somcp_audit_store_policies`, then the products that sell; fix the data itself (brand, GTIN, features, description) with the Catalogue tools rather than adding text for robots; never invent a fact, a review or a figure about a product: ask the merchant; check the public page with `somcp_audit_product_schema` after a change.
 

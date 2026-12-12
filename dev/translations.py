@@ -2026,6 +2026,10 @@ T = {
  "Vérifier si les robots d'IA peuvent lire la boutique",
  "Comprobar si los rastreadores de IA pueden leer la tienda",
  "Prüfen, ob KI-Crawler den Shop lesen können"),
+"Count the visits sent by AI assistants": (
+ "Compter les visites envoyées par les assistants IA",
+ "Contar las visitas enviadas por los asistentes de IA",
+ "Von KI-Assistenten gesendete Besuche zählen"),
 "Audit the store policy pages": (
  "Auditer les pages de conditions de la boutique",
  "Auditar las páginas de políticas de la tienda",

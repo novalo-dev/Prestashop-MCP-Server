@@ -22,6 +22,24 @@ jobs:
   watch:
     runs-on: ubuntu-latest
     steps:
+      # Written under the name of the Novalo GitHub App, as every other writer
+      # of the repository, never as github-actions.
+      - name: Token of the App
+        id: token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.NOVALO_BOT_APP_ID }}
+          private-key: ${{ secrets.NOVALO_BOT_PRIVATE_KEY }}
+
+      # The bot also writes the issues of the team: `watch` is what tells the
+      # agents an issue of this watch from one of theirs.
+      - name: Labels of the watch
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          gh label create watch --repo "$GITHUB_REPOSITORY" --color c5def5 --description 'Opened by the dependency watch' 2>/dev/null || true
+          gh label create dependencies --repo "$GITHUB_REPOSITORY" --color 0366d6 --description 'A dependency of the module' 2>/dev/null || true
+
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -31,7 +49,7 @@ jobs:
 
       - name: Newer Neuron AI
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           PINNED=$(php -r '$c = json_decode(file_get_contents("composer.json"), true); echo $c["require"]["neuron-core/neuron-ai"];')
           LATEST=$(curl -fsSL https://repo.packagist.org/p2/neuron-core/neuron-ai.json \
@@ -46,7 +64,7 @@ jobs:
             echo "Issue already open for $LATEST"
             exit 0
           fi
-          gh issue create --title "$TITLE" --label dependencies --body "Neuron AI runs the built-in assistant. Version **$LATEST** is published; the module pins **$PINNED** in \`composer.json\`.
+          gh issue create --label watch --title "$TITLE" --label dependencies --body "Neuron AI runs the built-in assistant. Version **$LATEST** is published; the module pins **$PINNED** in \`composer.json\`.
 
           Before moving the pin:
 
@@ -54,11 +72,11 @@ jobs:
           2. Change the version in \`composer.json\`, then run \`composer install\` and \`php dev/package/contract.php .\` locally.
           3. Push: the CI **Dependencies** job checks the API the assistant calls and that the pruned archive still loads, and the shop tests run a conversation on every PrestaShop release.
           4. Look for new code that runs processes or shell commands, and add its folder to \`dev/package/prune.txt\` if the assistant does not need it." \
-            || gh issue create --title "$TITLE" --body "Neuron AI $LATEST is published; the module pins $PINNED. See https://github.com/neuron-core/neuron-ai/releases"
+            || gh issue create --label watch --title "$TITLE" --body "Neuron AI $LATEST is published; the module pins $PINNED. See https://github.com/neuron-core/neuron-ai/releases"
 
       - name: Known vulnerabilities
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           composer install --no-dev --no-interaction --no-progress
           if composer audit --no-dev --locked --format=plain > /tmp/audit.txt 2>&1; then
@@ -70,7 +88,7 @@ jobs:
           if gh issue list --state open --search "\"Security advisory on a dependency\" in:title" --json number --jq '.[0].number' | grep -q .; then
             echo "An advisory issue is already open"
           else
-            gh issue create --title "$TITLE" --body "\`composer audit\` reports a known vulnerability in a dependency the module ships:
+            gh issue create --label watch --title "$TITLE" --body "\`composer audit\` reports a known vulnerability in a dependency the module ships:
 
           \`\`\`
           $(head -c 5000 /tmp/audit.txt)
@@ -83,7 +101,7 @@ jobs:
       - name: Newer pinned libraries
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           php -r '$c = json_decode(file_get_contents("composer.json"), true); foreach ($c["require"] as $n => $v) { if (strpos($n, "/") !== false && $n !== "neuron-core/neuron-ai" && preg_match("/^\d+\.\d+\.\d+$/", $v)) { echo "$n $v\n"; } }' > /tmp/pinned.txt
           while read -r NAME PINNED; do
@@ -95,8 +113,8 @@ jobs:
             fi
             TITLE="$NAME $LATEST is out (pinned: $PINNED)"
             gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . && continue
-            gh issue create --title "$TITLE" --label dependencies --body "Version **$LATEST** of \`$NAME\` is published; the module pins **$PINNED** in \`composer.json\`. Read its changelog, change the version, run \`composer install\`, then push: the CI runs the attacks on the sign-in page and every tool on every PrestaShop release." \
-              || gh issue create --title "$TITLE" --body "$NAME $LATEST is published; the module pins $PINNED."
+            gh issue create --label watch --title "$TITLE" --label dependencies --body "Version **$LATEST** of \`$NAME\` is published; the module pins **$PINNED** in \`composer.json\`. Read its changelog, change the version, run \`composer install\`, then push: the CI runs the attacks on the sign-in page and every tool on every PrestaShop release." \
+              || gh issue create --label watch --title "$TITLE" --body "$NAME $LATEST is published; the module pins $PINNED."
           done < /tmp/pinned.txt
 
       # The ALTCHA widget is copied into views/js/altcha/ by hand, so Composer
@@ -105,7 +123,7 @@ jobs:
       - name: ALTCHA widget
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           SHIPPED=$(grep -oE '"mounted","[0-9]+\.[0-9]+\.[0-9]+"' views/js/altcha/altcha.i18n.min.js | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | head -1)
           LATEST=$(curl -fsSL https://registry.npmjs.org/altcha/latest | php -r 'echo json_decode(stream_get_contents(STDIN), true)["version"] ?? "";')
@@ -117,18 +135,18 @@ jobs:
           if [ -n "$ADVISORIES" ]; then
             TITLE="Security advisory on the ALTCHA widget $SHIPPED"
             gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . \
-              || gh issue create --title "$TITLE" --label dependencies --body "The ALTCHA widget shipped in \`views/js/altcha/\` is $SHIPPED, and GitHub's advisory database lists:
+              || gh issue create --label watch --title "$TITLE" --label dependencies --body "The ALTCHA widget shipped in \`views/js/altcha/\` is $SHIPPED, and GitHub's advisory database lists:
 
           $ADVISORIES
 
           Replace the file with a fixed release from npm, keeping the licence header at its top." \
-              || gh issue create --title "$TITLE" --body "$ADVISORIES"
+              || gh issue create --label watch --title "$TITLE" --body "$ADVISORIES"
           fi
           if [ -n "$LATEST" ] && [ "$(printf '%s\n%s\n' "$SHIPPED" "$LATEST" | sort -V | tail -1)" != "$SHIPPED" ]; then
             TITLE="ALTCHA widget $LATEST is out (shipped: $SHIPPED)"
             gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . \
-              || gh issue create --title "$TITLE" --label dependencies --body "The widget shipped in \`views/js/altcha/\` is $SHIPPED; npm has $LATEST. Read https://github.com/altcha-org/altcha/releases, replace \`altcha.i18n.min.js\` with the new build, keep the licence header at its top, and check that the sign-in page still solves its challenge: the UI tests do it in a real browser." \
-              || gh issue create --title "$TITLE" --body "ALTCHA widget $LATEST is out; the module ships $SHIPPED."
+              || gh issue create --label watch --title "$TITLE" --label dependencies --body "The widget shipped in \`views/js/altcha/\` is $SHIPPED; npm has $LATEST. Read https://github.com/altcha-org/altcha/releases, replace \`altcha.i18n.min.js\` with the new build, keep the licence header at its top, and check that the sign-in page still solves its challenge: the UI tests do it in a real browser." \
+              || gh issue create --label watch --title "$TITLE" --body "ALTCHA widget $LATEST is out; the module ships $SHIPPED."
           fi
 
       # A new revision of the MCP specification can change the protocol or the
@@ -138,7 +156,7 @@ jobs:
       - name: MCP specification
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           OURS=$(grep -oE "LATEST = '[0-9]{4}-[0-9]{2}-[0-9]{2}'" classes/SomcpProtocol.php | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}')
           THEIRS=$(gh api repos/modelcontextprotocol/modelcontextprotocol/contents/schema --jq '.[].name' | grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort | tail -1)
@@ -149,12 +167,12 @@ jobs:
           [ "$THEIRS" \> "$OURS" ] || exit 0
           TITLE="MCP specification $THEIRS is out (module speaks up to $OURS)"
           gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . && exit 0
-          gh issue create --title "$TITLE" --label dependencies --body "A new revision of the Model Context Protocol, **$THEIRS**, is published; \`SomcpProtocol::LATEST\` is $OURS.
+          gh issue create --label watch --title "$TITLE" --label dependencies --body "A new revision of the Model Context Protocol, **$THEIRS**, is published; \`SomcpProtocol::LATEST\` is $OURS.
 
           1. Read the changelog of the revision: https://modelcontextprotocol.io/specification/$THEIRS/changelog
           2. Check what touches the transport (\`controllers/front/mcp.php\`), the protocol (\`classes/SomcpProtocol.php\`, \`classes/SomcpJsonRpc.php\`) and the authorization (\`classes/SomcpOAuthServer.php\`, \`classes/SomcpMetadata.php\`).
           3. Add the revision to what the module negotiates only once it follows it." \
-            || gh issue create --title "$TITLE" --body "MCP specification $THEIRS is out; the module speaks up to $OURS."
+            || gh issue create --label watch --title "$TITLE" --body "MCP specification $THEIRS is out; the module speaks up to $OURS."
 
       # The official PHP SDK (mcp/sdk) could replace the module's own protocol
       # layer, but only once it is stable: #199 waits for its 1.0 under the
@@ -162,7 +180,7 @@ jobs:
       - name: Official MCP SDK
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           STABLE=$(curl -fsSL https://repo.packagist.org/p2/mcp/sdk.json \
             | php -r '$d = json_decode(stream_get_contents(STDIN), true); foreach ($d["packages"]["mcp/sdk"] ?? [] as $p) { if (preg_match("/^v?[1-9]\d*\.\d+\.\d+$/", $p["version"])) { echo ltrim($p["version"], "v"); break; } }')
@@ -172,20 +190,20 @@ jobs:
           # One issue for the first stable release: later ones change nothing
           # for #199, which is then back in the drafts.
           gh issue list --state all --search "\"Official PHP MCP SDK\" in:title" --json number --jq '.[0].number' | grep -q . && exit 0
-          gh issue create --title "$TITLE" --label dependencies --body "The official PHP SDK of the Model Context Protocol, \`mcp/sdk\`, has a stable release: **$STABLE**.
+          gh issue create --label watch --title "$TITLE" --label dependencies --body "The official PHP SDK of the Model Context Protocol, \`mcp/sdk\`, has a stable release: **$STABLE**.
 
           #199 waits for it under the \`waiting-release\` label: it lists what the SDK would and would not replace, and the questions to answer now that the API is stable.
 
           1. Read the release notes: https://github.com/modelcontextprotocol/php-sdk/releases
           2. Put #199 back in the drafts, to be decided." \
-            || gh issue create --title "$TITLE" --body "mcp/sdk $STABLE is out; #199 waits for it."
+            || gh issue create --label watch --title "$TITLE" --body "mcp/sdk $STABLE is out; #199 waits for it."
 
       # The Integration matrix lists PrestaShop releases by hand. A stable 8.x
       # or 9.x release missing from it is a release the module was never run on.
       - name: PrestaShop releases
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           gh api 'repos/PrestaShop/PrestaShop/releases?per_page=50' --jq '.[] | select(.prerelease | not) | .tag_name' \
             | grep -E '^(8|9)\.[0-9]+\.[0-9]+$' | sort -V > /tmp/released.txt
@@ -195,8 +213,8 @@ jobs:
           for V in $MISSING; do
             TITLE="PrestaShop $V is out and not tested"
             gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . && continue
-            gh issue create --title "$TITLE" --label dependencies --body "PrestaShop **$V** is published and missing from the matrix of \`.github/workflows/integration.yml\`. Add it with each PHP version it supports, and to \`ps_versions_compliancy\` if it is past the current maximum." \
-              || gh issue create --title "$TITLE" --body "PrestaShop $V is out and not in the Integration matrix."
+            gh issue create --label watch --title "$TITLE" --label dependencies --body "PrestaShop **$V** is published and missing from the matrix of \`.github/workflows/integration.yml\`. Add it with each PHP version it supports, and to \`ps_versions_compliancy\` if it is past the current maximum." \
+              || gh issue create --label watch --title "$TITLE" --body "PrestaShop $V is out and not in the Integration matrix."
           done
 
       # Some tools work on a module shipped with PrestaShop - the slider, the
@@ -208,7 +226,7 @@ jobs:
       - name: Modules of PrestaShop the tools work on
         if: ${{ !cancelled() }}
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.token.outputs.token }}
         run: |
           php .github/scripts/check-native-modules.php . --list \
             | php -r 'foreach (json_decode(stream_get_contents(STDIN), true) as $name => $m) { echo $name, " ", $m["tested"], " ", $m["source"], "\n"; }' > /tmp/native.txt
@@ -231,7 +249,7 @@ jobs:
             fi
             TITLE="$NAME $LATEST is out (tools tested up to $TESTED)"
             gh issue list --state all --search "\"$TITLE\" in:title" --json number --jq '.[0].number' | grep -q . && continue
-            gh issue create --title "$TITLE" --label dependencies --body "Version **$LATEST** of \`$NAME\`, a module shipped with PrestaShop, is published. The tools that work on it were run against **$TESTED** (\`SomcpNativeModules\`), and a merchant gets the new one from the back office without changing PrestaShop.
+            gh issue create --label watch --title "$TITLE" --label dependencies --body "Version **$LATEST** of \`$NAME\`, a module shipped with PrestaShop, is published. The tools that work on it were run against **$TESTED** (\`SomcpNativeModules\`), and a merchant gets the new one from the back office without changing PrestaShop.
 
           1. Read what changed, above all in its tables, its classes and its settings: https://github.com/$SOURCE/releases and https://github.com/$SOURCE/compare/v$TESTED...v$LATEST
           2. Run **Integration** from the Actions tab: its pair marked **newest modules of PrestaShop** puts the newest release of each module on a shop and calls every tool on it.
@@ -239,7 +257,7 @@ jobs:
           4. Red: the job names the tool and what the module no longer holds. Make the tools work on both versions, add what they now read to the tables and files of the list, then raise \`tested\`.
 
           Until then a shop on $LATEST is not left to fail: a tool whose table, column or file is gone refuses with a sentence and changes nothing." \
-              || gh issue create --title "$TITLE" --body "$NAME $LATEST is published; the tools were tested up to $TESTED. See https://github.com/$SOURCE/releases"
+              || gh issue create --label watch --title "$TITLE" --body "$NAME $LATEST is published; the tools were tested up to $TESTED. See https://github.com/$SOURCE/releases"
           done < /tmp/native.txt
           if [ -n "$UNREAD" ]; then
             echo "::error::the latest release could not be read for:$UNREAD"; exit 1

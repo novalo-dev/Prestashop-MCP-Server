@@ -14,6 +14,7 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_update_address_required_fields`
 - `somcp_create_customer_address`
 - `somcp_update_customer_address`
+- `somcp_delete_customer_address`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
@@ -142,6 +143,14 @@ by an order is never changed under that order: it is replaced by a new
 address (`replaced` true), the old one stays with the orders, and the answer
 gives the new `id_address` to use from then on. Tell the merchant. An address
 cannot move to another customer.
+
+`somcp_delete_customer_address` deletes one address, with its `id_address`
+from `somcp_get_customer`. Read the address first and have the merchant
+confirm it by its alias and city. An
+address used by orders is kept for them and hidden from the customer, and
+the carts not yet ordered that pointed to it lose their address: the answer
+says both. If the answer is lost, read `somcp_get_customer` before calling
+again.
 
 ## The newsletter
 

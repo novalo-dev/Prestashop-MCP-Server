@@ -2062,6 +2062,79 @@ if ($updateCustomerAddress !== null && $createCustomerAddress !== null && $getCu
     }
 }
 
+// A customer address deleted (#625): an address created for demo customer 2,
+// with an open cart pointing to it, is deleted (the row gone, the cart left
+// without an address, the warning naming it) and a second call is refused as
+// unknown; then demo address 5, used by the demo orders, is deleted: kept as
+// deleted for them, the warning naming the orders. What was made goes, and
+// address 5 is live again, in a finally.
+$deleteCustomerAddress = $registry->get('somcp_delete_customer_address');
+if ($deleteCustomerAddress !== null && $createCustomerAddress !== null && $getCustomer !== null) {
+    $calls += 3;
+    $idMadeAddress = 0;
+    $idOpenCart = 0;
+    $ordersOnFive = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_address_delivery` = 5 OR `id_address_invoice` = 5', false);
+    try {
+        $made = $addressCall($createCustomerAddress, ['id_customer' => 2, 'alias' => 'Somcp delete', 'firstname' => 'John', 'lastname' => 'Doe', 'address1' => '1 rue de la Paix', 'postcode' => '75002', 'city' => 'Paris', 'country' => 'FR']);
+        $idMadeAddress = (int) ($made['address']['id_address'] ?? 0);
+        $cart = new Cart();
+        $cart->id_customer = 2;
+        $cart->id_address_delivery = $idMadeAddress;
+        $cart->id_address_invoice = $idMadeAddress;
+        $cart->id_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
+        $cart->id_lang = (int) $context->language->id;
+        $cart->id_shop = (int) $context->shop->id;
+        $cart->id_shop_group = (int) $context->shop->id_shop_group;
+        $idOpenCart = $idMadeAddress > 0 && $cart->add() ? (int) $cart->id : 0;
+
+        $deleted = $addressCall($deleteCustomerAddress, ['id_address' => $idMadeAddress]);
+        $row = Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'address` WHERE `id_address` = ' . $idMadeAddress, false);
+        $cartAddress = (int) Db::getInstance()->getValue('SELECT `id_address_delivery` FROM `' . _DB_PREFIX_ . 'cart` WHERE `id_cart` = ' . $idOpenCart, false);
+        $again = $addressCall($deleteCustomerAddress, ['id_address' => $idMadeAddress]);
+        if ($idMadeAddress <= 0 || $idOpenCart <= 0 || ($deleted['deleted'] ?? null) !== true || ($deleted['id_address'] ?? null) !== $idMadeAddress
+            || ($deleted['id_customer'] ?? null) !== 2 || ($deleted['address']['alias'] ?? null) !== 'Somcp delete'
+            || strpos((string) ($deleted['warning'] ?? ''), '1 carts not yet ordered pointed to it') === false
+            || strpos((string) ($deleted['warning'] ?? ''), 'orders use this address') !== false
+            || (int) $row !== 0 || $cartAddress !== 0
+            || strpos((string) ($again['error'] ?? ''), 'no customer address of this shop has the identifier ' . $idMadeAddress) === false) {
+            $failures[] = 'somcp_delete_customer_address (an address used by no order removed, its open cart emptied, a second call refused): ' . json_encode([$made, $deleted, $row, $cartAddress, $again]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_customer_address (an address used by no order removed, its open cart emptied, a second call refused)');
+        }
+
+        $kept = $addressCall($deleteCustomerAddress, ['id_address' => 5]);
+        $five = new Address(5);
+        $ordersAfter = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_address_delivery` = 5 OR `id_address_invoice` = 5', false);
+        if ($ordersOnFive === 0 || ($kept['deleted'] ?? null) !== true || ($kept['id_address'] ?? null) !== 5
+            || strpos((string) ($kept['warning'] ?? ''), $ordersOnFive . ' orders use this address: it is kept for them') === false
+            || !Validate::isLoadedObject($five) || (int) $five->deleted !== 1 || $ordersAfter !== $ordersOnFive) {
+            $failures[] = 'somcp_delete_customer_address (address 5, used by the demo orders, kept for them): ' . json_encode([$kept, (int) $five->deleted, $ordersOnFive, $ordersAfter]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_customer_address (address 5, used by the demo orders, kept for them)');
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_customer_address: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idOpenCart > 0) {
+            $left = new Cart($idOpenCart);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+        if ($idMadeAddress > 5) {
+            $left = new Address($idMadeAddress);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+        $five = new Address(5);
+        if (Validate::isLoadedObject($five) && (int) $five->deleted === 1) {
+            $five->deleted = false;
+            $five->update();
+        }
+    }
+}
+
 // A guest transformed into a customer account (#622): a guest created with
 // somcp_create_customer is transformed (no longer a guest, the default group
 // of PS_CUSTOMER_GROUP) and a second call is refused as already registered;

@@ -1610,6 +1610,10 @@ T = {
  "Modifier une adresse client",
  "Modificar una dirección de cliente",
  "Kundenadresse ändern"),
+"Delete a customer address": (
+ "Supprimer une adresse client",
+ "Eliminar una dirección de cliente",
+ "Kundenadresse löschen"),
 "Read the required address fields": (
  "Lire les champs d'adresse obligatoires",
  "Leer los campos de dirección obligatorios",

@@ -2022,6 +2022,11 @@
       <source>Change a customer address</source>
       <target>Change a customer address</target>
     </trans-unit>
+    <!-- Delete a customer address -->
+    <trans-unit id="64c6011119239b876083a800919be19a" resname="Delete a customer address">
+      <source>Delete a customer address</source>
+      <target>Delete a customer address</target>
+    </trans-unit>
     <!-- Read the required address fields -->
     <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
       <source>Read the required address fields</source>

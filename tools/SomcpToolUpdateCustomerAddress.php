@@ -355,11 +355,13 @@ class SomcpToolUpdateCustomerAddress extends SomcpToolCreateCustomerAddress
     /**
      * How many orders deliver to or invoice the address, which Address::isUsed() only answers yes or no to.
      *
+     * Public so the deletion of an address counts the orders the same way.
+     *
      * @param int $idAddress
      *
      * @return int
      */
-    private static function ordersUsing(int $idAddress): int
+    public static function ordersUsing(int $idAddress): int
     {
         return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_address_delivery` = '
             . $idAddress . ' OR `id_address_invoice` = ' . $idAddress);

@@ -252,9 +252,15 @@ foreach (array_keys($shipped) as $name) {
                 // first result.
                 $said = json_decode((string) $said['results'][0]['content'][0]['text'], true);
             }
+            // A dotted path reaches into the answer, for a tool that gives
+            // the identifier inside what it created ("address.id_address").
             foreach ((array) ($step['take'] ?? []) as $argument => $from) {
-                if (is_array($said) && isset($said[$from])) {
-                    $arguments[(string) $argument] = $said[$from];
+                $value = $said;
+                foreach (explode('.', (string) $from) as $key) {
+                    $value = is_array($value) && isset($value[$key]) ? $value[$key] : null;
+                }
+                if ($value !== null) {
+                    $arguments[(string) $argument] = $value;
                 }
             }
             $prepared[] = [$firstTool, (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call` WHERE `tool` = "' . pSQL($firstTool->getName()) . '"', false)];

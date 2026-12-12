@@ -9868,6 +9868,32 @@ The values given are laid over the stored address and the whole goes through `So
 
 **Differences between 8.0.1 and 9.0.0** - none: the same fields, labels and handler.
 
+#### `somcp_delete_customer_address`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminAddresses')` · **Scope**: `mcp.customers.write`, as `somcp_update_customer`
+
+**Does** - deletes one address of a customer, as the row action **Delete** and the bulk action **Delete selected** of **Customers > Addresses** do (confirm **Are you sure you want to delete the selected item(s)?**), one address per call.
+
+**Do not use for** - a brand address (→ `somcp_delete_manufacturer_address`); the address of an order (→ `somcp_set_order_address`); changing an address (→ `somcp_update_customer_address`).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `id_address` | - | integer | yes | an address of the addresses of `somcp_get_customer`: a live address (`deleted` 0) of a customer of the shop of the token, by the test of `SomcpToolUpdateCustomerAddress::existingAddress()`; missing: `id_address: required - find it in the addresses of somcp_get_customer`; `SomcpTool::notAnIdentifier()`; a brand, supplier, deleted or unknown address, or one of a customer of another shop: `SomcpTool::notFound()` naming `somcp_get_customer` |
+
+Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was deleted. Correct these and call again:`.
+
+**Returns** - `deleted: true`, `id_address`, `id_customer` and `address`: the row of `somcp_get_customer` read before the deletion (`SomcpToolGetCustomer::address()`). `warning`, each sentence when it applies: `<n> orders use this address: it is kept for them, hidden from the customer and from the lists.`; `<n> carts not yet ordered pointed to it: they have no address any more until the customer picks one.`. A second call for the same address is refused as unknown, never read as a success.
+
+**Notes**
+- `DeleteAddressHandler::handle()`, the same on both versions, calls `Address::delete()`: when an order uses the address (`Address::isUsed()`), it is only flagged `deleted` 1 and kept for the orders, otherwise the row is removed. Read back by the same test as the input: the address no longer among the customer's.
+- The orders are counted by `SomcpToolUpdateCustomerAddress::ordersUsing()` before the deletion; the carts not yet ordered (no order with their `id_cart`) that point to the address are counted before and after it, and the warning gives the difference, so it holds on every version.
+- Irreversible on the Addresses page: the description asks the assistant to read the address with `somcp_get_customer` and have the merchant confirm it by its alias and city. Not replayable: when the answer is lost, read `somcp_get_customer` first.
+- Journal: `customer_address_deleted` with the `id_address`, the `id_customer` and the counts only: no name, no street.
+
+**Differences between 8.0.1 and 9.0.0** - the same list, actions and handler. `Address::delete()` differs on the carts: 9.0.0 takes the address off every cart not yet ordered (`deleteCartAddress()`, line 278), 8.0 only when no order uses the address; the warning counts what the shop did.
+
 #### `somcp_create_customer`
 **State**: written
 **Nature**: `acts(ADD, 'AdminCustomers')` · **Scope**: `mcp.customers.write`
@@ -13805,7 +13831,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `customer` (name, email or company).
 
-**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`, `somcp_create_customer_address`, `somcp_update_customer_address`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_search_customers`, `somcp_get_customer`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_search_orders`, `somcp_create_customer`, `somcp_update_customer`, `somcp_delete_customer`, `somcp_transform_guest_to_customer`, `somcp_create_customer_address`, `somcp_update_customer_address`, `somcp_delete_customer_address`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search, then read the one customer the merchant means; the email is more reliable than the name; personal data stays in the answer it was asked for; no password ever goes through the conversation.
 

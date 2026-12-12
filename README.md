@@ -593,6 +593,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_manufacturer_address` | ✎ Add a brand address | Brands › edit |
 | `somcp_update_manufacturer_address` | ✎ Change a brand address | Brands › edit |
 | `somcp_delete_manufacturer_address` | ✎ Delete a brand address | Brands › delete |
+| `somcp_delete_manufacturer` | ✎ Delete a brand | Brands › delete |
 
 ### 🚚 Catalog - Suppliers
 

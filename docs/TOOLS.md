@@ -8590,7 +8590,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 **Notes**
 - The list an assistant reads before a write that takes a brand, which must never guess an identifier. Disabled ones are listed too unless `active` is given, since a product can still point to them.
 - `addresses_count` leaves out deleted addresses (`address.deleted = 1`), kept by PrestaShop for the orders that used them and hidden from the list. `products_count` counts the products of the shop of the token whose brand this is, the same count as `somcp_get_manufacturer`.
-- Same columns, labels and filters on PrestaShop 8.0.1 and 9.0.0. Not here: **Delete** and **Delete selected** (no tool deletes a brand yet), and the **Logo** (read with `somcp_get_manufacturer`).
+- Same columns, labels and filters on PrestaShop 8.0.1 and 9.0.0. Not here: **Delete** and **Delete selected** (one brand per call with `somcp_delete_manufacturer`), and the **Logo** (read with `somcp_get_manufacturer`).
 - No `language` parameter, unlike the first draft of this entry: a brand name is not translated in PrestaShop (`Manufacturer::$name` has no `lang`, checked on 8.0.0 and 9.0.0), so it would change nothing.
 - Read through a query on `manufacturer` and `manufacturer_shop` in the shop of the token, rather than `Manufacturer::getManufacturers()`, which takes the shop from the global context and leaves out a brand with no row in the language asked for. Sorted by name, as the core does.
 
@@ -8819,6 +8819,32 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 - The core's own sequence (`DeleteAddressHandler`, the same on 8 and 9): `Address::delete()`, so hooks fire. An address an order still points to is flagged deleted rather than removed, as in the back office; either way it is gone from the list and from the brand tools.
 - Whether the address is gone is read back with the test of `somcp_get_manufacturer_address` rather than inferred from `delete()`. A second call is refused, never read as a success.
 - Not replayable: the read tool to check is `somcp_list_manufacturer_addresses`.
+
+#### `somcp_delete_manufacturer`
+**State**: written
+**Nature**: `acts(DELETE, 'AdminManufacturers')` · **Scope**: `mcp.catalog.write`
+
+**Does** - deletes one brand of **Catalog > Brands & Suppliers > Brands**, as the row action **Delete** and the bulk action **Delete selected** of the list do, one brand per call.
+
+**Do not use for** - hiding a brand from the storefront (→ `somcp_set_manufacturer_active`); deleting one of its addresses (→ `somcp_delete_manufacturer_address`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_manufacturer` | integer | yes | from `somcp_list_manufacturers`; missing: `id_manufacturer: required - find it with somcp_list_manufacturers`; not a whole number above 0: `SomcpTool::notAnIdentifier()`; a brand that does not exist or belongs to another shop: `SomcpTool::notFound()` naming `somcp_list_manufacturers` |
+
+Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was deleted. Correct these and call again:`.
+
+**Returns** - `deleted: true`, `id_manufacturer` and `manufacturer`, the brand as `somcp_get_manufacturer` read it before, in the shop's default language. `addresses_kept`, the `id_address` of its addresses, when it has some. `warning`, each part when it applies: its products have no brand any more on their page (→ `somcp_update_product`); its addresses are kept (→ `somcp_delete_manufacturer_address`); the cart rules that no longer restrict to this brand (→ `somcp_get_cart_rule`); the other shops it belonged to, since it is deleted for all of them.
+
+**Notes**
+- The core's own deletion, the same on 8.0.1 and 9.0.0: `DeleteManufacturerHandler` calls `Manufacturer::delete()` alone, and so does the tool. It removes the brand from every shop (`manufacturer`, `manufacturer_lang`, `manufacturer_shop`), its logo and thumbnails, and takes it out of the product restrictions of the cart rules (`CartRule::cleanProductRuleIntegrity()`).
+- Left as the row **Delete** leaves them: the brand addresses (`id_address` is not a field of `Manufacturer`, so `delete()` never loads one) and the `id_manufacturer` of the products, which then show no brand. Both are counted before and named in `warning`.
+- Whether the brand is gone is read back with the test of `somcp_get_manufacturer` rather than inferred from `delete()`. A second call is refused as unknown, never read as a success. A refusal or an exception of the core: `The brand could not be deleted: <reason>.`.
+- Irreversible: the description tells the assistant to read the brand with `somcp_get_manufacturer` and its addresses with `somcp_list_manufacturer_addresses`, then have the merchant confirm it by name, giving the number of products. Not replayable: when the answer is lost, read `somcp_list_manufacturers` first.
+- Journal: `manufacturer_deleted` with the identifier and the counts only.
+- Differences between 8.0.1 and 9.0.0: none.
 
 #### `somcp_list_suppliers`
 **State**: written

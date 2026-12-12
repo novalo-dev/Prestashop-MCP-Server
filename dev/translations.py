@@ -1238,6 +1238,10 @@ T = {
  "Supprimer une adresse de marque",
  "Eliminar una dirección de marca",
  "Markenadresse löschen"),
+"Delete a brand": (
+ "Supprimer une marque",
+ "Eliminar una marca",
+ "Marke löschen"),
 "Get a brand": (
  "Lire une marque",
  "Leer una marca",

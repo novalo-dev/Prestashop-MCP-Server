@@ -130,6 +130,7 @@ word, a reference prefix or a barcode fragment.
 - `somcp_create_manufacturer_address`
 - `somcp_update_manufacturer_address`
 - `somcp_delete_manufacturer_address`
+- `somcp_delete_manufacturer`
 - `somcp_create_supplier`
 - `somcp_update_supplier`
 - `somcp_set_supplier_active`
@@ -884,6 +885,19 @@ brand itself is kept. Take the address from
 merchant. Delete only once they confirm. Customer and supplier addresses are
 refused. On a lost answer, read `somcp_list_manufacturer_addresses` for the
 brand again rather than calling twice.
+
+## Deleting a brand
+
+`somcp_delete_manufacturer` deletes one brand for good, in every shop, with its
+logo. Before calling it, read the brand with `somcp_get_manufacturer` and its
+addresses with `somcp_list_manufacturer_addresses`, then name the brand, its
+number of products and its addresses to the merchant, and delete only once
+they confirm. As the back office does, its products keep no brand and its
+addresses are kept: the warning names both, so offer to give the products
+another brand with `somcp_update_product` and to delete the addresses with
+`somcp_delete_manufacturer_address`. To hide a brand rather than delete it, use
+`somcp_set_manufacturer_active`. On a lost answer, read
+`somcp_list_manufacturers` again rather than calling twice.
 
 ## Creating a supplier
 

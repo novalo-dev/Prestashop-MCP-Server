@@ -1557,6 +1557,11 @@
       <source>Delete a brand address</source>
       <target>Eliminar una dirección de marca</target>
     </trans-unit>
+    <!-- Delete a brand -->
+    <trans-unit id="0c7a4e10b17a3f3558c42fff1fd03595" resname="Delete a brand">
+      <source>Delete a brand</source>
+      <target>Eliminar una marca</target>
+    </trans-unit>
     <!-- Get a brand -->
     <trans-unit id="9f43ab513afa1940c0b205bd0400e292" resname="Get a brand">
       <source>Get a brand</source>

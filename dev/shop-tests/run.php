@@ -1540,6 +1540,93 @@ if ($createGroup !== null && $readGroup !== null) {
     }
 }
 
+// A brand deleted (#619): made here with Manufacturer::add(), given one
+// product and one address, then deleted with somcp_delete_manufacturer. The
+// product and the address are left by the core as the back office leaves
+// them, so the warning must name both; a second call is refused as unknown.
+// The product gets its brand back and the address goes in a finally, so the
+// demo data is as it was.
+$deleteBrand = $registry->get('somcp_delete_manufacturer');
+if ($deleteBrand !== null) {
+    $calls += 2;
+    $brandCall = static function (array $arguments) use ($deleteBrand, $context, $employee): array {
+        $result = SomcpToolRegistry::run($deleteBrand, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $deleteBrand->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $idBrand = 0;
+    $idBrandAddress = 0;
+    // A product of the shop, whatever brand the demo data gives it.
+    $idBrandProduct = (int) Db::getInstance()->getValue('SELECT MIN(`id_product`) FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . (int) $context->shop->id);
+    $productBrand = (int) Db::getInstance()->getValue('SELECT `id_manufacturer` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . $idBrandProduct);
+    try {
+        $brand = new Manufacturer();
+        $brand->name = 'Somcp deleted brand';
+        $brand->active = true;
+        $brand->add();
+        $idBrand = (int) $brand->id;
+        Db::getInstance()->update('product', ['id_manufacturer' => $idBrand], '`id_product` = ' . $idBrandProduct);
+        $brandAddress = new Address();
+        $brandAddress->id_manufacturer = $idBrand;
+        $brandAddress->id_country = (int) Configuration::get('PS_COUNTRY_DEFAULT');
+        $brandAddress->alias = 'manufacturer';
+        $brandAddress->lastname = 'Somcp';
+        $brandAddress->firstname = 'Brand';
+        $brandAddress->address1 = '1 Somcp street';
+        $brandAddress->postcode = '75001';
+        $brandAddress->city = 'Paris';
+        $brandAddress->add();
+        $idBrandAddress = (int) $brandAddress->id;
+
+        $deleted = $brandCall(['id_manufacturer' => $idBrand]);
+        $again = $brandCall(['id_manufacturer' => $idBrand]);
+        $warning = (string) ($deleted['warning'] ?? '');
+        if (($deleted['deleted'] ?? null) !== true || ($deleted['id_manufacturer'] ?? null) !== $idBrand
+            || ($deleted['manufacturer']['name'] ?? null) !== 'Somcp deleted brand'
+            || ($deleted['addresses_kept'] ?? null) !== [$idBrandAddress]
+            || strpos($warning, 'Its 1 products have no brand any more on their page') === false
+            || strpos($warning, 'Its 1 addresses are kept') === false
+            || strpos((string) ($again['error'] ?? ''), 'no brand of this shop has the identifier ' . $idBrand) === false) {
+            $failures[] = 'somcp_delete_manufacturer (a brand with one product and one address, then refused): ' . json_encode([$deleted, $again]);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_manufacturer (a brand with one product and one address, then refused)');
+            $idBrand = 0;
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_delete_manufacturer: ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        // Whatever failed above, the product gets its brand back and what was
+        // made here does not stay.
+        if ($idBrandProduct > 0) {
+            Db::getInstance()->update('product', ['id_manufacturer' => $productBrand], '`id_product` = ' . $idBrandProduct);
+        }
+        if ($idBrandAddress > 0) {
+            Db::getInstance()->delete('address', '`id_address` = ' . $idBrandAddress);
+        }
+        if ($idBrand > 0) {
+            $left = new Manufacturer($idBrand);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A translation pack exported (#452): the reference answered must lead to a
 // zip whose files are the XLF of the locale, read the way somcp_download_file
 // reads it; on a shop with Hummingbird, its theme wordings export too.

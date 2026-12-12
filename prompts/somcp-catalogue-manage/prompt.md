@@ -181,6 +181,9 @@ one that answered. The currency of the prices comes from there too.
    the products of a pack (`pack.items`) and its stock behaviour
    (`stock.pack_stock_type`), and the downloadable file settings of a virtual
    product (`virtual_file`, null without a file).
+6. When the answer to a change is lost, read the item back before calling
+   again - its own read, or its list for a creation: a second create makes a
+   second item, and an item already deleted answers "not found".
 
 A pack is created with its products (`pack.items`): find each one with
 `somcp_search_products`, take a combination from `somcp_get_product`, and let
@@ -716,8 +719,7 @@ images and stock. Before calling it:
 
 Orders that contain the product keep their lines as sold. When
 `still_in_shops` is above 0, the product is gone from this shop only: tell the
-merchant, who removes it from a connection to each of the other shops. On a lost
-answer, search for the product again rather than calling twice.
+merchant, who removes it from a connection to each of the other shops.
 
 ## Creating a category
 
@@ -737,9 +739,7 @@ the merchant says otherwise. Before calling it:
    one from `somcp_upload_file`); one of the two, never both.
 
 When it succeeds, show the merchant the category as returned, the
-`seo_warnings`, and any image in `images` that was refused, with its reason. On
-a lost answer, read `somcp_list_categories` again rather than calling twice: a
-second call creates a second category.
+`seo_warnings`, and any image in `images` that was refused, with its reason.
 
 ## Changing a category
 
@@ -764,8 +764,7 @@ on PrestaShop 9 only 404 or 410 while hidden. The root category is changed in
 the back office, not here. When it
 succeeds, show the merchant each change with its old and new value, the
 `seo_warnings`, and any image in `images` that was refused. `changed: false`
-means the category already held those values. On a lost answer, read the
-category again before calling twice.
+means the category already held those values.
 
 ## Showing or hiding a category
 
@@ -776,8 +775,7 @@ name its branch. Tell the merchant that hiding it does not take its products
 offline: they stay reachable through search and their other categories. On a
 multistore installation the change shows in every shop sharing the category.
 `changed: false` means it was already in that state; the root category and Home
-cannot be hidden. On a lost answer, read it with `somcp_get_category` before
-calling twice.
+cannot be hidden.
 
 ## Deleting a category
 
@@ -797,8 +795,7 @@ subcategories. Before calling it:
 Products that keep another category stay in it. Show the merchant the lists
 the answer gives: the subcategories deleted, the products moved, switched off
 or deleted, and those whose default category changed. The root category and
-Home cannot be deleted. On a lost answer, look with `somcp_list_categories`
-before calling twice.
+Home cannot be deleted.
 
 ## Creating a brand
 
@@ -817,9 +814,7 @@ otherwise. Before calling it:
    conversation. One of the two, never both, never an address you made up.
 
 When it succeeds, show the merchant the brand as returned, the `seo_warnings`,
-and the logo if it was refused, with its reason. On a lost answer, read
-`somcp_list_manufacturers` again rather than calling twice: a second call
-creates a second brand.
+and the logo if it was refused, with its reason.
 
 ## Changing a brand
 
@@ -834,8 +829,7 @@ creates a second brand.
 
 When it succeeds, show the merchant each change with its old and new value, the
 `seo_warnings`, and the logo if it was refused, with its reason.
-`changed: false` means the brand already held those values. On a lost answer,
-read the brand again with `somcp_get_manufacturer` before calling twice.
+`changed: false` means the brand already held those values.
 
 ## Enabling or disabling a brand
 
@@ -844,8 +838,7 @@ nothing else: use it rather than `somcp_update_manufacturer` when the merchant
 only asks for that. Take the brand from `somcp_list_manufacturers` and name it.
 Tell the merchant that disabling it hides its page on the storefront, while its
 products stay on sale. On a multistore installation the change shows in every
-shop sharing the brand. `changed: false` means it was already in that state. On
-a lost answer, read it with `somcp_get_manufacturer` before calling twice.
+shop sharing the brand. `changed: false` means it was already in that state.
 
 ## Adding a brand address
 
@@ -860,9 +853,7 @@ calling it:
    states, the DNI when the country asks for one. Never invent a name, a phone
    number or an address. Each field is one text, the same in every language.
 
-When it succeeds, show the merchant the address as returned. On a lost answer,
-read `somcp_list_manufacturer_addresses` for the brand again rather than
-calling twice: a second call adds a second address.
+When it succeeds, show the merchant the address as returned.
 
 ## Changing a brand address
 
@@ -873,9 +864,7 @@ and call once they agree. Give only what changes: the rest is kept.
 `id_manufacturer` moves the address to another brand. When the country changes,
 give the state again if the new country has states. Customer and supplier
 addresses are refused. The answer lists each change with its old and new value;
-`changed: false` means the address already held every value given. On a lost
-answer, read it again with `somcp_get_manufacturer_address` before calling
-twice.
+`changed: false` means the address already held every value given.
 
 ## Deleting a brand address
 
@@ -884,8 +873,7 @@ brand itself is kept. Take the address from
 `somcp_list_manufacturer_addresses`, read it with
 `somcp_get_manufacturer_address`, and name the brand and the city to the
 merchant. Delete only once they confirm. Customer and supplier addresses are
-refused. On a lost answer, read `somcp_list_manufacturer_addresses` for the
-brand again rather than calling twice.
+refused.
 
 ## Deleting a brand
 
@@ -897,8 +885,7 @@ they confirm. As the back office does, its products keep no brand and its
 addresses are kept: the warning names both, so offer to give the products
 another brand with `somcp_update_product` and to delete the addresses with
 `somcp_delete_manufacturer_address`. To hide a brand rather than delete it, use
-`somcp_set_manufacturer_active`. On a lost answer, read
-`somcp_list_manufacturers` again rather than calling twice.
+`somcp_set_manufacturer_active`.
 
 ## Creating a supplier
 
@@ -919,9 +906,7 @@ otherwise. Before calling it:
    conversation. One of the two, never both, never an address you made up.
 
 When it succeeds, show the merchant the supplier as returned, the
-`seo_warnings`, and the logo if it was refused, with its reason. On a lost
-answer, read `somcp_list_suppliers` again rather than calling twice: a second
-call creates a second supplier.
+`seo_warnings`, and the logo if it was refused, with its reason.
 
 ## Changing a supplier
 
@@ -938,8 +923,7 @@ call creates a second supplier.
 
 When it succeeds, show the merchant each change with its old and new value, the
 `seo_warnings`, and the logo if it was refused, with its reason.
-`changed: false` means the supplier already held those values. On a lost
-answer, read the supplier again with `somcp_get_supplier` before calling twice.
+`changed: false` means the supplier already held those values.
 
 ## Enabling or disabling a supplier
 
@@ -949,7 +933,7 @@ asks for that. Take the supplier from `somcp_list_suppliers` and name it. Tell
 the merchant that disabling it hides its page on the storefront, while it stays
 attached to its products. On a multistore installation the change shows in
 every shop sharing the supplier. `changed: false` means it was already in that
-state. On a lost answer, read it with `somcp_get_supplier` before calling twice.
+state.
 
 ## Deleting a supplier
 
@@ -959,8 +943,7 @@ merchant with the number of products it supplies, and delete only once they
 confirm. As the back office does, it leaves the suppliers of its products with
 its references and prices, and each product it was the default supplier of
 takes its next supplier as default, or none: the warning gives the counts. To
-hide a supplier rather than delete it, use `somcp_set_supplier_active`. On a
-lost answer, read `somcp_list_suppliers` again rather than calling twice.
+hide a supplier rather than delete it, use `somcp_set_supplier_active`.
 
 ## Creating an attribute group
 
@@ -980,9 +963,7 @@ without any value. Before calling it:
 3. The values come afterwards, one per call, with
    `somcp_create_attribute_value`.
 
-When it succeeds, show the merchant the group as returned. On a lost answer,
-read `somcp_list_attributes` again rather than calling twice: a second call
-creates a second group.
+When it succeeds, show the merchant the group as returned.
 
 ## Changing an attribute group
 
@@ -1003,8 +984,7 @@ calling it:
 
 When it succeeds, show the merchant each change with its old and new value,
 and the `note` when there is one. `changed: false` means the group already held
-those values. On a lost answer, read the group again with
-`somcp_get_attribute_group` before calling twice.
+those values.
 
 ## Deleting an attribute group
 
@@ -1025,8 +1005,7 @@ Show the merchant what the answer counts: `values_deleted`,
 When `catalog_price_rules` is not empty, those rules still have a condition on
 a deleted value and match nothing any more: tell the merchant to change or
 remove them. On multistore, `still_in_shops` says how many other stores keep
-the group. On a lost answer, read it with `somcp_get_attribute_group`, which
-then answers "not found", rather than calling twice.
+the group.
 
 ## Adding an attribute value
 
@@ -1045,8 +1024,7 @@ attribute group. Before calling it:
 3. The value comes last in its group. One value per call.
 
 When it succeeds, show the merchant the value as returned. If `texture` says
-`refused`, the value exists without it: tell the merchant why. On a lost
-answer, read `somcp_list_attributes` again rather than calling twice.
+`refused`, the value exists without it: tell the merchant why.
 
 ## Changing an attribute value
 
@@ -1069,8 +1047,7 @@ calling it:
 When it succeeds, show the merchant each change with its old and new value,
 and the `note` when there is one. If `texture` says `refused`, the value keeps
 its current texture: tell the merchant why. `changed: false` means the value
-already held those values. On a lost answer, read the value again with
-`somcp_get_attribute_value` before calling twice.
+already held those values.
 
 ## Deleting an attribute value
 
@@ -1090,8 +1067,7 @@ Show the merchant what the answer counts: the `combinations_deleted`, the
 `catalog_price_rules` is not empty, those rules still have a condition on the
 deleted value and match nothing any more: tell the merchant to change or remove
 them. On multistore, `still_in_shops` says how many other stores keep the
-value. On a lost answer, read it with `somcp_get_attribute_value`, which then
-answers "not found", rather than calling twice.
+value.
 
 ## Creating a feature
 
@@ -1108,9 +1084,7 @@ without any value. Before calling it:
 3. The values come afterwards, one per call, with
    `somcp_create_feature_value`.
 
-When it succeeds, show the merchant the feature as returned. On a lost answer,
-read `somcp_list_features` again rather than calling twice: a second call
-creates a second feature.
+When it succeeds, show the merchant the feature as returned.
 
 ## Changing a feature
 
@@ -1128,8 +1102,7 @@ creates a second feature.
    and drop of the back office list.
 
 When it succeeds, show the merchant each change with its old and new value.
-`changed: false` means the feature already held those values. On a lost
-answer, read the feature again with `somcp_get_feature` before calling twice.
+`changed: false` means the feature already held those values.
 
 ## Deleting a feature
 
@@ -1147,8 +1120,7 @@ Show the merchant what the answer counts: `values_deleted` and
 `products_count`. When `catalog_price_rules` is not empty, those rules still
 have a condition on a deleted value and match nothing any more: tell the
 merchant to change or remove them. A feature shared with other stores is refused: it is deleted from
-the back office, in the all-stores context. On a lost answer, read it with
-`somcp_get_feature`, which then answers "not found", rather than calling twice.
+the back office, in the all-stores context.
 
 ## Adding a value to a feature
 
@@ -1164,8 +1136,7 @@ existing feature. Before calling it:
 3. To give one product a text of its own rather than a value every product can
    take, use `somcp_update_product` with a custom value instead.
 
-When it succeeds, show the merchant the value as returned. On a lost answer,
-read `somcp_list_features` again rather than calling twice.
+When it succeeds, show the merchant the value as returned.
 
 ## Changing a feature value
 
@@ -1182,8 +1153,7 @@ calling it:
    `somcp_update_product` instead.
 
 When it succeeds, show the merchant each change with its old and new value.
-`changed: false` means the value already held those values. On a lost answer,
-read the value again with `somcp_get_feature_value` before calling twice.
+`changed: false` means the value already held those values.
 
 ## Deleting a feature value
 
@@ -1202,9 +1172,7 @@ Show the merchant `products_count` from the answer. When `catalog_price_rules`
 is not empty, those rules still have a condition on the deleted value and
 match nothing any more: tell the merchant to change or remove them. A value of
 a feature shared with other stores is refused: it is deleted from the back
-office, in the all-stores context. On a lost answer, read it with
-`somcp_get_feature_value`, which then answers "not found", rather than calling
-twice.
+office, in the all-stores context.
 
 ## Do not use when
 

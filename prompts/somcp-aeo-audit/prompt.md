@@ -9,6 +9,7 @@ checked and why it matters.
 
 - `somcp_ping`
 - `somcp_audit_product_schema`
+- `somcp_audit_site_schema`
 - `somcp_audit_product_entities`
 - `somcp_check_ai_crawler_access`
 - `somcp_get_ai_referrals`
@@ -53,6 +54,18 @@ installation has its own prices, stock and pages.
 5. **Check again.** After a change, call `somcp_audit_product_schema` on the
    same product: a value in the database is not proof of what the theme
    prints.
+
+## Check what the pages say about the shop
+
+Call `somcp_audit_site_schema` (with `language` for another language than the
+shop default): it reads the home page, a category, a brand and a CMS page as a
+visitor and checks the structured data that tells assistants who the shop is
+and how to search it. Each issue names the value on screen by its `label`
+(**Shop name**, **Header logo**, **Phone**...): a value the shop holds that
+differs or is not printed. A value the shop holds is changed on its screen,
+with the merchant's approval; what a page prints, or does not print at all
+(`missing_type`, `invalid_block`), comes from the theme or a module: say so,
+and do not propose to write it.
 
 ## Check that the crawlers can read the shop
 

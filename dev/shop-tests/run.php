@@ -7027,6 +7027,72 @@ if ($getInvoices !== null) {
     }
 }
 
+// The structured data of the shop's pages (#630): the test shop has no web
+// server, so the JSON scenario cannot fetch a page. The checks are run here on
+// the blocks Classic prints, written for this shop: none is reported on a home
+// page that prints them right, a wrong Shop name and a block that is not JSON
+// are, and a CMS page reports its missing FAQPage and BreadcrumbList.
+if ($registry->get('somcp_audit_site_schema') !== null) {
+    ++$calls;
+    $idShopRun = (int) $context->shop->id;
+    $idLangRun = (int) $context->language->id;
+    $linkRun = $context->link ?? new Link();
+    $homeRun = (string) $linkRun->getPageLink('index', null, $idLangRun, null, false, $idShopRun);
+    $searchRun = (string) $linkRun->getPageLink('search', null, $idLangRun, null, false, $idShopRun);
+    $details = SomcpToolGetContactDetails::details($idShopRun, $idLangRun);
+    $logoRun = basename((string) Configuration::get('PS_LOGO', null, null, $idShopRun));
+    $expectedRun = ['details' => $details, 'home' => $homeRun, 'logo' => $logoRun, 'search' => $searchRun, 'url' => $homeRun];
+    $organization = ['@type' => 'Organization', 'name' => (string) $details['shop_name'], 'url' => $homeRun];
+    if ($logoRun !== '') {
+        $organization['logo'] = ['@type' => 'ImageObject', 'url' => 'https://example.test/img/' . $logoRun];
+    }
+    foreach (['address' => 'address1', 'telephone' => 'phone', 'email' => 'shop_email'] as $property => $field) {
+        if (trim((string) ($details[$field] ?? '')) !== '') {
+            $organization[$property] = (string) $details[$field];
+        }
+    }
+    $website = ['@type' => 'WebSite', 'url' => $homeRun, 'potentialAction' => [
+        '@type' => 'SearchAction',
+        'target' => $searchRun . (strpos($searchRun, '?') === false ? '?' : '&') . 'search_query={search_term_string}',
+        'query-input' => 'required name=search_term_string',
+    ]];
+    $mismatch = [];
+    $home = SomcpToolAuditSiteSchema::check('home', [$organization, $website], $expectedRun);
+    if ($home['issues'] !== []) {
+        $mismatch[] = 'issues on a right home page: ' . json_encode($home['issues']);
+    }
+    $wrong = SomcpToolAuditSiteSchema::check('home', [['name' => 'x', '@type' => 'Organization', 'url' => $homeRun] + $organization, $website, null], $expectedRun);
+    $codes = array_map(static function (array $issue): string {
+        return $issue['code'] . ':' . (string) $issue['property'];
+    }, $wrong['issues']);
+    if (!in_array('invalid_block:', $codes, true)) {
+        $mismatch[] = 'a block that is not JSON is not reported';
+    }
+    $badName = ['@type' => 'Organization', 'name' => 'Another shop'] + $organization;
+    $named = SomcpToolAuditSiteSchema::check('home', [$badName, $website], $expectedRun);
+    $label = null;
+    foreach ($named['issues'] as $issue) {
+        if ($issue['code'] === 'different' && $issue['property'] === 'name') {
+            $label = $issue['label'];
+        }
+    }
+    if ($label !== 'Shop name') {
+        $mismatch[] = 'a wrong name is not reported under Shop name';
+    }
+    $cms = SomcpToolAuditSiteSchema::check('cms', [$organization], $expectedRun + ['last' => ['About us', 'Meta title']]);
+    $cmsTypes = array_map(static function (array $issue): string {
+        return $issue['code'] . ':' . (string) $issue['type'];
+    }, $cms['issues']);
+    if (!in_array('missing_type:FAQPage', $cmsTypes, true) || !in_array('missing_type:BreadcrumbList', $cmsTypes, true)) {
+        $mismatch[] = 'a CMS page without FAQPage and BreadcrumbList: ' . implode(', ', $cmsTypes);
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_audit_site_schema (the checks on blocks written for the test): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_audit_site_schema (the checks on blocks written for the test)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

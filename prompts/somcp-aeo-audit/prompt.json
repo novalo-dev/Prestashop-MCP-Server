@@ -9,6 +9,7 @@
   "tools": [
     "somcp_ping",
     "somcp_audit_product_schema",
+    "somcp_audit_site_schema",
     "somcp_audit_product_entities",
     "somcp_check_ai_crawler_access",
     "somcp_get_ai_referrals",

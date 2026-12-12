@@ -13069,6 +13069,35 @@ What answer engines and AI assistants need to recommend a product: complete and 
 - Errors: the mistakes of the call, every one in the same answer under "Nothing was fetched. Correct these and call again:" - a field the tool does not take, an `id_product` or `id_product_attribute` that is not a whole number above 0, an unknown product (`id_product: no product of this shop has the identifier <n> - find it with somcp_search_products`) or a combination of another product (`id_product_attribute: no combination of this product has the identifier <n> - find it with somcp_get_product`), as `somcp_get_product` words them; an unknown language (`language: not one of the shop's languages, which are <codes> - leave language out for the shop default`); then, in their own sentence, a page that does not answer or answers other than 200 (with the HTTP status), a redirect or an address outside the shop's domains, a shop with no active domain.
 - Read only.
 
+#### `somcp_audit_site_schema`
+**State**: written · [issue #630](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/630)
+**Nature**: `acts(VIEW, 'AdminMeta')` · **Scope**: `mcp.seo.read`
+
+**Does** - fetches the home page, a category, a brand and a CMS page as a visitor and checks the structured data that is not a product - `Organization`, `WebSite` with its `SearchAction`, `BreadcrumbList`, `FAQPage` - against what the shop holds.
+
+**Do not use for** - a product page (→ `somcp_audit_product_schema`); the meta tags and links of one page (→ `somcp_audit_page`); changing the shop's values (→ `somcp_update_contact_details`, `somcp_update_logos`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `language` | string | no | ISO code of one of the shop's active languages (`SomcpTool::readLanguage()`); the shop default when left out; refused naming the shop's languages |
+| `id_category` | integer | no | the category page, from `somcp_list_categories`; the first displayed category below Home (`SomcpToolGetRobotsTxt::sampleCategory()`, the one `somcp_check_ai_crawler_access` checks) when left out; refused when unknown, inactive or not in the shop |
+| `id_manufacturer` | integer | no | the brand page, from `somcp_list_manufacturers`; the active brand of the shop with the smallest id when left out, the page skipped with a note when the shop has none; refused when unknown or inactive |
+| `id_cms` | integer | no | the CMS page, from `somcp_list_cms_pages`; the active page of the shop with the smallest id when left out; refused when unknown or inactive |
+
+**Returns** - `theme` (`name`, `parent` for a child theme), `language`, `pages[]`: `type` (`home`, `category`, `brand`, `cms`), `id` (`null` for home), `url`, `fetched` (with `error` when the page could not be read, never an error for the whole call), `types` (the `@type` of every block, in order), `issues[]`: `code` (`missing_type`, `missing_property`, `different`, `invalid_block`), `type`, `property`, `found` (what the page prints, `null` when absent), `expected` (what the shop holds), `label` (the label on screen of the value: **Shop name**, **Header logo**, **Address line 1**, **Phone**, **Shop email**, **Name**, **Meta title**); `note` per page when it applies.
+
+**Notes**
+- Every page is fetched and read through the code of `somcp_audit_page` (`hosts()`, `follow()` with `TIMEOUT`, `load()`, `jsonLd()`), never a second fetcher; the shop's values through `SomcpToolGetContactDetails::details()`, never a second reading of `PS_SHOP_*`.
+- **Every page**: `Organization` present; `name` equal to **Shop name**; `url` the home page of `language`; `logo` ending with the file name of **Header logo** (by file name: the tool never builds the address of a file); `address`, `telephone`, `email` reported `missing_property` when the shop holds **Address line 1**, **Phone**, **Shop email** and the block does not print them; a block that is not valid JSON `invalid_block`.
+- **Home page**: `WebSite` with `potentialAction` `SearchAction`, its `target` holding `{search_term_string}` on the shop's search page (`Link::getPageLink('search')`, compared without the query string), `query-input` present.
+- **Category, brand, CMS page**: `BreadcrumbList` present, positions 1, 2, 3... with no gap. For the category, the names after the first link (the home page, named by the theme) equal the path of the category below Home in `language`, and the last `item` the page's own address; for the brand, the last name the brand's **Name**; for the CMS page, its **Meta title**.
+- **FAQPage** is looked for on the CMS page, `missing_type` with the note that neither Classic nor Hummingbird prints it.
+- Classic prints `Organization` and `WebPage` on every page, `WebSite` with `SearchAction` on the home page only and `BreadcrumbList` from the second link of the breadcrumb, never an address, a phone or an e-mail; Hummingbird (installed on 9.0.0) prints an `Organization` that is not valid JSON when the shop has no logo, reported as `invalid_block`.
+- Errors - every mistake at once, under "Nothing was read. Correct these and call again:": an unknown key, a `language` the shop does not have, an identifier that is not a number, unknown or inactive.
+- Read only.
+
 #### `somcp_audit_product_entities`
 **State**: written · [issue #96](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/96)
 **Nature**: `acts(VIEW, 'AdminProducts')` · **Scope**: `mcp.seo.read`
@@ -13957,7 +13986,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `product` (optional: name, reference or ean13 of a product to start from).
 
-**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_get_ai_referrals`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_site_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_get_ai_referrals`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - no tool can guarantee that an assistant cites the shop, and the guide never promises it; start with `somcp_check_ai_crawler_access` and `somcp_audit_store_policies`, then the products that sell; fix the data itself (brand, GTIN, features, description) with the Catalogue tools rather than adding text for robots; never invent a fact, a review or a figure about a product: ask the merchant; check the public page with `somcp_audit_product_schema` after a change.
 

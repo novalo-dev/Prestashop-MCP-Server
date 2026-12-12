@@ -2542,6 +2542,11 @@
       <source>Check whether AI crawlers can read the shop</source>
       <target>Vérifier si les robots d'IA peuvent lire la boutique</target>
     </trans-unit>
+    <!-- Check the structured data of the shop's pages -->
+    <trans-unit id="a3d8d4985b2f21c3c5311f43d8e220de" resname="Check the structured data of the shop&#x27;s pages">
+      <source>Check the structured data of the shop's pages</source>
+      <target>Vérifier les données structurées des pages de la boutique</target>
+    </trans-unit>
     <!-- Count the visits sent by AI assistants -->
     <trans-unit id="6f1761f92879b4d4ebfe0aa9594620be" resname="Count the visits sent by AI assistants">
       <source>Count the visits sent by AI assistants</source>

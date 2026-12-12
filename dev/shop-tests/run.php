@@ -1559,6 +1559,86 @@ if ($createGroup !== null && $readGroup !== null) {
     }
 }
 
+// The place of a feature value (#78): PrestaShop 9 orders the values of a
+// feature, as the Rearrange button of their list does. A value created under
+// Composition (1) with somcp_create_feature_value is moved to position 0, read
+// back there with Polyester (1) at 1; the same call again changes nothing and
+// a place beyond the list is refused. PrestaShop 8 has no such order, and the
+// field is refused there. The value goes in a finally, so the demo data is as
+// it was.
+$createFeatureValue = $registry->get('somcp_create_feature_value');
+$updateFeatureValue = $registry->get('somcp_update_feature_value');
+$getFeatureValue = $registry->get('somcp_get_feature_value');
+if ($createFeatureValue !== null && $updateFeatureValue !== null && $getFeatureValue !== null) {
+    $featureValueCall = static function ($tool, array $arguments) use ($context, $employee): array {
+        $result = SomcpToolRegistry::run($tool, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $tool->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '') . "\n";
+        }
+        $decoded = json_decode(trim($text), true);
+
+        return is_array($decoded) ? $decoded : ['error' => $text];
+    };
+    $idMovedValue = 0;
+    try {
+        ++$calls;
+        $created = $featureValueCall($createFeatureValue, ['id_feature' => 1, 'languages' => ['en'], 'value' => ['en' => 'Somcp rearranged']]);
+        $idMovedValue = (int) ($created['id_feature_value'] ?? 0);
+        if ($idMovedValue <= 0) {
+            $failures[] = 'somcp_update_feature_value (position): the value could not be created - ' . json_encode($created);
+        } elseif (SomcpCatalog::featureValuesHavePosition()) {
+            $calls += 5;
+            $moved = $featureValueCall($updateFeatureValue, ['id_feature_value' => $idMovedValue, 'position' => 0]);
+            $read = $featureValueCall($getFeatureValue, ['id_feature_value' => $idMovedValue]);
+            $first = $featureValueCall($getFeatureValue, ['id_feature_value' => 1]);
+            $again = $featureValueCall($updateFeatureValue, ['id_feature_value' => $idMovedValue, 'position' => 0]);
+            $beyond = $featureValueCall($updateFeatureValue, ['id_feature_value' => $idMovedValue, 'position' => 99]);
+            $moves = array_values(array_filter(
+                is_array($moved['changes'] ?? null) ? $moved['changes'] : [],
+                static function ($change): bool {
+                    return is_array($change) && ($change['field'] ?? null) === 'position';
+                }
+            ));
+            if (($moved['changed'] ?? null) !== true || count($moves) !== 1 || ($moves[0]['new'] ?? null) !== 0
+                || ($read['position'] ?? null) !== 0 || ($first['position'] ?? null) !== 1
+                || ($again['changed'] ?? null) !== false
+                || strpos((string) ($beyond['error'] ?? ''), 'position: a whole number from 0 to') === false) {
+                $failures[] = 'somcp_update_feature_value (position): ' . json_encode([$moved, $read, $first, $again, $beyond]);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_feature_value (position 0, read back, the same again, 99 refused)');
+            }
+        } else {
+            ++$calls;
+            $refused = $featureValueCall($updateFeatureValue, ['id_feature_value' => $idMovedValue, 'position' => 0]);
+            if (strpos((string) ($refused['error'] ?? ''), SomcpTool::notOnThisVersion('position', 'position for feature values')) === false) {
+                $failures[] = 'somcp_update_feature_value (position on PrestaShop 8): expected it refused - ' . json_encode($refused);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_feature_value (position refused on PrestaShop 8)');
+            }
+        }
+    } catch (Throwable $e) {
+        $failures[] = 'somcp_update_feature_value (position): ' . get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idMovedValue > 0) {
+            $left = new FeatureValue($idMovedValue);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+}
+
 // A brand deleted (#619): made here with Manufacturer::add(), given one
 // product and one address, then deleted with somcp_delete_manufacturer. The
 // product and the address are left by the core as the back office leaves

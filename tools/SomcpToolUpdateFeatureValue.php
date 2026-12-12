@@ -35,7 +35,9 @@ declare(strict_types=1);
  * The text and the feature go through FeatureValue::update(), as the core's
  * EditFeatureValueHandler does, so actionFeatureValueSave fires. The faceted
  * search fields come after, written the way the module's form writes them,
- * since the module reads them from the form's request only.
+ * since the module reads them from the form's request only. The place in the
+ * feature, which only PrestaShop 9 gives a value, comes last, written as the
+ * Rearrange button of the value list writes it.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -49,7 +51,7 @@ require_once __DIR__ . '/SomcpToolCreateFeatureValue.php';
 class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
 {
     /** @var array<int, string> What this tool takes besides the fields of the creation. */
-    private const OWN_ARGUMENTS = ['id_feature_value'];
+    private const OWN_ARGUMENTS = ['id_feature_value', 'position'];
 
     /**
      * @return SomcpTool
@@ -60,8 +62,8 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
             'somcp_update_feature_value',
             Somcp::t('Change a feature value'),
             'Changes one predefined value, as the value form of Catalog > Attributes & Features > Features, under '
-                . 'the names and rules of somcp_create_feature_value. id_feature_value comes from somcp_list_features: '
-                . 'never guess one; read it first with somcp_get_feature_value. Only what is given changes. A new text '
+                . 'the rules of somcp_create_feature_value, plus position on PrestaShop 9. id_feature_value comes '
+                . 'from somcp_list_features: never guess one; read it first with somcp_get_feature_value. Only what is given changes. A new text '
                 . 'shows on every product carrying it: tell the merchant, show what will change and call once they '
                 . 'agree. For a value typed on one product use somcp_update_product. One value per call. Not to be '
                 . 'retried: if the answer is lost, read somcp_get_feature_value before anything else.',
@@ -102,7 +104,13 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
                 'type' => 'integer',
                 'description' => 'The value to change, from somcp_list_features.',
             ],
-        ] + $properties;
+        ] + $properties + [
+            'position' => [
+                'type' => 'integer',
+                'description' => 'Merchant. PrestaShop 9 only: the place among the values of its feature, or of '
+                    . 'id_feature, from 0 as somcp_get_feature_value gives it; the others shift.' . $kept,
+            ],
+        ];
         $schema['required'] = ['id_feature_value'];
 
         return $schema;
@@ -170,7 +178,10 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
      */
     private static function planUpdate(array $arguments, FeatureValue $featureValue, int $idShop, array &$errors): ?array
     {
-        array_push($errors, ...SomcpTool::unknownFields($arguments, array_merge(self::VALUE_ARGUMENTS, self::OWN_ARGUMENTS), self::VALUE_COMPUTED));
+        // The creation works the place out itself; a change may set it, as
+        // Rearrange does, so position is a field here and not a computed one.
+        $computed = array_values(array_diff(self::VALUE_COMPUTED, ['position']));
+        array_push($errors, ...SomcpTool::unknownFields($arguments, array_merge(self::VALUE_ARGUMENTS, self::OWN_ARGUMENTS), $computed));
 
         // The feature the value ends up in: the texts are compared with the
         // values of that one, the one the storefront filter will group them in.
@@ -200,6 +211,7 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
             'values' => null,
             'id_feature' => null,
             'faceted_rows' => null,
+            'position' => null,
         ];
 
         self::valueTexts($arguments, $languages, $idFeature, $plan, $errors, false, (int) $featureValue->id);
@@ -207,12 +219,30 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
         // feature. It is already reported as not a field of this tool, so it
         // is kept away from the shared check, which would report it twice.
         self::facetedFields(array_diff_key($arguments, ['indexable' => true]), $languages, $plan, $errors);
+        if (array_key_exists('position', $arguments)) {
+            if (!SomcpCatalog::featureValuesHavePosition()) {
+                $errors[] = SomcpTool::notOnThisVersion('position', 'position for feature values');
+            } elseif ($idFeature > 0) {
+                self::planPosition($arguments['position'], $idFeature, $idFeature !== (int) $featureValue->id_feature, $plan, $errors);
+            }
+        }
 
         if ($errors !== []) {
             return $plan;
         }
 
         self::compareValue($featureValue, $idFeature, $plan, $errors);
+
+        if ($plan['position'] !== null) {
+            // A value moved to another feature always changes list, so its
+            // place there is recorded even when the number is the same.
+            $oldPosition = self::positionOf((int) $featureValue->id);
+            if ($idFeature === (int) $featureValue->id_feature && $oldPosition === $plan['position']) {
+                $plan['position'] = null;
+            } else {
+                self::record($plan, 'position', $oldPosition, $plan['position']);
+            }
+        }
 
         // The same check the core runs before update(), on the whole object as
         // it will be written, as a last net for a rule none of the above knew.
@@ -294,6 +324,49 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
         if ($rows !== $stored) {
             $plan['faceted_rows'] = $rows;
         }
+    }
+
+    /**
+     * The new place of the value, checked against how many values its feature will hold.
+     *
+     * The Rearrange list of PrestaShop 9 orders every row of feature_value of
+     * the feature, so every one of them counts. A value moving in is one more
+     * there.
+     *
+     * @param mixed $value
+     * @param int $idFeature the feature the value ends up in
+     * @param bool $moving whether it comes from another feature
+     * @param array<string, mixed> $plan
+     * @param array<int, string> $errors
+     *
+     * @return void
+     */
+    private static function planPosition($value, int $idFeature, bool $moving, array &$plan, array &$errors): void
+    {
+        $last = (int) Db::getInstance()->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'feature_value` WHERE `id_feature` = ' . (int) $idFeature
+        ) - ($moving ? 0 : 1);
+        $position = self::integer($value);
+        if ($position === null || $position < 0 || $position > $last) {
+            $errors[] = 'position: a whole number from 0 to ' . $last . ', the place among the values of the feature';
+
+            return;
+        }
+        $plan['position'] = $position;
+    }
+
+    /**
+     * Where the value stands in its feature now, as somcp_get_feature_value reads it.
+     *
+     * @param int $idFeatureValue
+     *
+     * @return int
+     */
+    private static function positionOf(int $idFeatureValue): int
+    {
+        return (int) Db::getInstance()->getValue(
+            'SELECT `position` FROM `' . _DB_PREFIX_ . 'feature_value` WHERE `id_feature_value` = ' . (int) $idFeatureValue
+        );
     }
 
     /**
@@ -472,6 +545,39 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
             // The module's filter blocks carry the value's text, and its own
             // form drops them on every save.
             self::dropFacetedCache();
+        }
+
+        if ($plan['position'] !== null) {
+            // FeatureValue has no updatePosition(), so the rows are written
+            // as the list's Rearrange writes them. After a move, update() has
+            // already put the value last in the feature it now stands in.
+            $failure = SomcpCatalog::moveInParent(
+                'feature_value',
+                'id_feature_value',
+                'id_feature',
+                $idFeatureValue,
+                (int) $featureValue->id_feature,
+                (int) $plan['position']
+            );
+            // The value is kept for the rest of the request under its id, and
+            // the read-back must show the new place.
+            Cache::clean('objectmodel_FeatureValue_' . $idFeatureValue . '_*');
+            if ($failure !== '') {
+                SomcpLogger::log(
+                    'feature_value_update_failed',
+                    SomcpLogger::OUTCOME_FAILURE,
+                    'feature value ' . $idFeatureValue . ' position: ' . Tools::substr($failure, 0, 500),
+                    '',
+                    $idEmployee
+                );
+
+                return SomcpTool::text(
+                    'The feature value could not be moved to position ' . (int) $plan['position'] . ': ' . $failure
+                        . '. The other changes of this call may be saved. Read the value again with '
+                        . 'somcp_get_feature_value, tell the merchant what it holds now, and do not call again before.',
+                    true
+                );
+            }
         }
 
         SomcpLogger::log(

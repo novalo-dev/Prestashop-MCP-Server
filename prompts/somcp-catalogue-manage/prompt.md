@@ -1151,6 +1151,9 @@ calling it:
 3. Moving the value to another feature (`id_feature`) is refused while a
    product carries it. A value typed on one product only is changed with
    `somcp_update_product` instead.
+4. On PrestaShop 9, to reorder the values of a feature, give `position`, the
+   new place from 0 as `somcp_get_feature_value` gives it: the other values
+   shift, as with Rearrange. PrestaShop 8 has no order of values.
 
 When it succeeds, show the merchant each change with its old and new value.
 `changed: false` means the value already held those values.

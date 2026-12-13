@@ -539,12 +539,12 @@ page or redirect names it.
 
 ## Data
 
-Twenty tables, created by `sql/install.sql` and dropped by
+Twenty-one tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
 refresh tokens, consents, the security log, the journal of calls, the
 history of their changes and the files it keeps, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
-messages, runs) and the counters of the public addresses.
+messages, runs, scheduled tasks) and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a

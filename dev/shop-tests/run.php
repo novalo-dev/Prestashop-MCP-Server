@@ -7178,6 +7178,90 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
     }
 }
 
+// The schedule of a task of the built-in assistant (#639): nothing runs a task
+// yet, so the next run and the checks of its values are proved here, in the
+// time zone of Paris whatever the shop's, across both changes of summer time.
+if (class_exists('SomcpAssistantTask')) {
+    ++$calls;
+    $paris = new DateTimeZone('Europe/Paris');
+    $nextOf = static function (array $task, string $after) use ($paris): string {
+        $next = SomcpAssistantTask::nextRun($task, new DateTimeImmutable($after, $paris), $paris);
+        if ($next->getTimezone()->getName() !== date_default_timezone_get()) {
+            return 'given in ' . $next->getTimezone()->getName() . ', not in the time of the database';
+        }
+
+        return $next->setTimezone($paris)->format('Y-m-d H:i T');
+    };
+    $mismatch = [];
+    $expectations = [
+        'hourly, later in the hour' => [['frequency' => 'hourly', 'minute' => 15], '2026-12-14 10:05', '2026-12-14 10:15 CET'],
+        'hourly, the next hour' => [['frequency' => 'hourly', 'minute' => 15], '2026-12-14 10:15', '2026-12-14 11:15 CET'],
+        'hourly, at midnight' => [['frequency' => 'hourly', 'minute' => 0], '2026-12-31 23:30', '2027-01-01 00:00 CET'],
+        'daily, today' => [['frequency' => 'daily', 'time' => '09:00'], '2026-12-14 08:00', '2026-12-14 09:00 CET'],
+        'daily, tomorrow' => [['frequency' => 'daily', 'time' => '09:00'], '2026-12-14 09:00', '2026-12-15 09:00 CET'],
+        'weekly, Sunday after Saturday' => [['frequency' => 'weekly', 'time' => '08:00', 'weekdays' => '7'], '2026-12-12 10:00', '2026-12-13 08:00 CET'],
+        'weekly, Monday after Wednesday' => [['frequency' => 'weekly', 'time' => '08:00', 'weekdays' => '1,3'], '2026-12-16 09:00', '2026-12-21 08:00 CET'],
+        'monthly, the same month' => [['frequency' => 'monthly', 'time' => '08:00', 'day' => 15], '2026-12-01 08:00', '2026-12-15 08:00 CET'],
+        'monthly, the 31st in February' => [['frequency' => 'monthly', 'time' => '08:00', 'day' => 31], '2026-02-01 00:00', '2026-02-28 08:00 CET'],
+        'monthly, the 31st in February of a leap year' => [['frequency' => 'monthly', 'time' => '08:00', 'day' => 31], '2028-02-01 00:00', '2028-02-29 08:00 CET'],
+        'monthly, the 31st after the 31st of January' => [['frequency' => 'monthly', 'time' => '08:00', 'day' => 31], '2027-01-31 08:00', '2027-02-28 08:00 CET'],
+        'daily, at 9:00 across summer time' => [['frequency' => 'daily', 'time' => '09:00'], '2026-03-28 12:00', '2026-03-29 09:00 CEST'],
+        'daily, in the hour summer time skips' => [['frequency' => 'daily', 'time' => '02:30'], '2026-03-28 12:00', '2026-03-29 03:00 CEST'],
+        'hourly, in the hour summer time skips' => [['frequency' => 'hourly', 'minute' => 30], '2026-03-29 01:45', '2026-03-29 03:00 CEST'],
+        'daily, at 9:00 across winter time' => [['frequency' => 'daily', 'time' => '09:00'], '2026-10-24 12:00', '2026-10-25 09:00 CET'],
+    ];
+    foreach ($expectations as $label => [$task, $after, $expected]) {
+        $got = $nextOf($task, $after);
+        if ($got !== $expected) {
+            $mismatch[] = $label . ': expected ' . $expected . ', read ' . $got;
+        }
+    }
+    // The hour lived twice when winter time comes back: a daily task inside it
+    // runs once that night.
+    $runs = [];
+    $at = new DateTimeImmutable('2026-10-25 00:00', $paris);
+    for ($step = 0; $step < 2; ++$step) {
+        $at = SomcpAssistantTask::nextRun(['frequency' => 'daily', 'time' => '02:30'], $at, $paris);
+        $runs[] = $at->setTimezone($paris)->format('Y-m-d H:i');
+    }
+    if ($runs !== ['2026-10-25 02:30', '2026-10-26 02:30']) {
+        $mismatch[] = 'a daily task in the hour lived twice: ' . implode(', ', $runs);
+    }
+
+    $valid = ['name' => 'Morning report', 'instruction' => 'Sum up the orders of yesterday.', 'frequency' => 'daily', 'time' => '08:30'];
+    $refusals = [
+        'name' => [['name' => '  '], ['name' => str_repeat('a', SomcpAssistantTask::NAME_MAX + 1)]],
+        'instruction' => [['instruction' => '']],
+        'frequency' => [['frequency' => 'yearly']],
+        'minute' => [['frequency' => 'hourly', 'minute' => 60], ['frequency' => 'hourly', 'minute' => -1], ['frequency' => 'hourly', 'minute' => 'ten']],
+        'time' => [['time' => '9:00'], ['time' => '24:00'], ['time' => '12:60']],
+        'weekdays' => [['frequency' => 'weekly', 'weekdays' => ''], ['frequency' => 'weekly', 'weekdays' => '0,8']],
+        'day' => [['frequency' => 'monthly', 'day' => 0], ['frequency' => 'monthly', 'day' => 32]],
+    ];
+    if (SomcpAssistantTask::validate($valid) !== []) {
+        $mismatch[] = 'a valid task refused: ' . json_encode(SomcpAssistantTask::validate($valid));
+    }
+    if (SomcpAssistantTask::validate(['frequency' => 'hourly', 'minute' => 59] + $valid) !== []
+        || SomcpAssistantTask::validate(['frequency' => 'weekly', 'weekdays' => '1,7'] + $valid) !== []
+        || SomcpAssistantTask::validate(['frequency' => 'monthly', 'day' => 31] + $valid) !== []) {
+        $mismatch[] = 'a valid hourly, weekly or monthly task refused';
+    }
+    foreach ($refusals as $field => $cases) {
+        foreach ($cases as $case) {
+            $errors = SomcpAssistantTask::validate($case + $valid);
+            if (!isset($errors[$field])) {
+                $mismatch[] = 'not refused on ' . $field . ': ' . json_encode($case);
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpAssistantTask (the next run and the checks of a task): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpAssistantTask (the next run and the checks of a task)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

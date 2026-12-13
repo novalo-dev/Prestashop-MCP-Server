@@ -1,0 +1,227 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+declare(strict_types=1);
+
+/*
+ * SomcpAssistantTask - the schedule of a task of the built-in assistant.
+ *
+ * A task is a row of somcp_assistant_task: an instruction the assistant runs
+ * on its own, hourly, daily, weekly or monthly. The merchant thinks of its
+ * hour in the shop's own time zone, so the next run is worked out there, on
+ * the wall clock, then handed back in the time the database keeps its dates
+ * in, as every other date of the module. Working on the wall clock is what
+ * keeps a daily task at 9:00 through a change of summer time, where adding
+ * 24 hours would move it to 8:00 or 10:00.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class SomcpAssistantTask
+{
+    public const FREQUENCIES = ['hourly', 'daily', 'weekly', 'monthly'];
+
+    public const MODES = ['manual', 'auto'];
+
+    /** @var int Length of the `name` column. */
+    public const NAME_MAX = 128;
+
+    /**
+     * The first run strictly after $after.
+     *
+     * @param array<string, mixed> $task a row of somcp_assistant_task, or the same keys
+     * @param DateTimeZone|null $zone the time zone of the task's shop, read from PS_TIMEZONE when null
+     */
+    public static function nextRun(array $task, DateTimeImmutable $after, ?DateTimeZone $zone = null): DateTimeImmutable
+    {
+        $zone = $zone ?? self::zoneOf((int) ($task['id_shop'] ?? 0));
+        $local = $after->setTimezone($zone);
+        // A naive calendar in UTC walks the wall clock without ever meeting a
+        // missing or doubled hour; each candidate is placed in the shop's zone
+        // only once it is chosen.
+        $today = new DateTimeImmutable($local->format('Y-m-d') . ' 00:00:00', new DateTimeZone('UTC'));
+        [$hour, $minute] = self::timeOf((string) ($task['time'] ?? '00:00'));
+        $next = null;
+        switch ((string) ($task['frequency'] ?? '')) {
+            case 'hourly':
+                $start = new DateTimeImmutable($local->format('Y-m-d H') . ':00:00', new DateTimeZone('UTC'));
+                $at = max(0, min(59, (int) ($task['minute'] ?? 0)));
+                for ($k = 0; $k <= 49 && $next === null; ++$k) {
+                    $slot = $start->modify('+' . $k . ' hours');
+                    $next = self::later($slot, (int) $slot->format('G'), $at, $zone, $after);
+                }
+                break;
+            case 'daily':
+                for ($k = 0; $k <= 2 && $next === null; ++$k) {
+                    $next = self::later($today->modify('+' . $k . ' days'), $hour, $minute, $zone, $after);
+                }
+                break;
+            case 'weekly':
+                $days = self::weekdaysOf($task['weekdays'] ?? '');
+                for ($k = 0; $k <= 8 && $next === null && $days !== []; ++$k) {
+                    $day = $today->modify('+' . $k . ' days');
+                    if (in_array((int) $day->format('N'), $days, true)) {
+                        $next = self::later($day, $hour, $minute, $zone, $after);
+                    }
+                }
+                break;
+            case 'monthly':
+                $wanted = max(1, min(31, (int) ($task['day'] ?? 1)));
+                $first = $today->modify('first day of this month');
+                for ($k = 0; $k <= 2 && $next === null; ++$k) {
+                    $month = $first->modify('+' . $k . ' months');
+                    // A month shorter than the day asked runs on its last day,
+                    // so a task on the 31st still runs in February.
+                    $day = $month->modify('+' . (min($wanted, (int) $month->format('t')) - 1) . ' days');
+                    $next = self::later($day, $hour, $minute, $zone, $after);
+                }
+                break;
+        }
+        if ($next === null) {
+            throw new InvalidArgumentException('The schedule of the task is not valid: ' . implode(' ', self::validate($task)));
+        }
+
+        return $next->setTimezone(new DateTimeZone(date_default_timezone_get()));
+    }
+
+    /**
+     * What is wrong with the values of a task, field by field: an empty array
+     * when it can be saved. The fields a frequency does not use are not judged.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, string>
+     */
+    public static function validate(array $values): array
+    {
+        $errors = [];
+        $name = trim((string) ($values['name'] ?? ''));
+        if ($name === '') {
+            $errors['name'] = 'The name is empty.';
+        } elseif (mb_strlen($name) > self::NAME_MAX) {
+            $errors['name'] = 'The name is longer than ' . self::NAME_MAX . ' characters.';
+        }
+        if (trim((string) ($values['instruction'] ?? '')) === '') {
+            $errors['instruction'] = 'The instruction is empty.';
+        }
+        $frequency = (string) ($values['frequency'] ?? '');
+        if (!in_array($frequency, self::FREQUENCIES, true)) {
+            $errors['frequency'] = 'The frequency is not one of ' . implode(', ', self::FREQUENCIES) . '.';
+
+            return $errors;
+        }
+        if ($frequency === 'hourly') {
+            if (!self::inRange($values['minute'] ?? null, 0, 59)) {
+                $errors['minute'] = 'The minute is not a whole number from 0 to 59.';
+            }
+
+            return $errors;
+        }
+        if (!is_string($values['time'] ?? null) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $values['time'])) {
+            $errors['time'] = 'The time is not written HH:MM.';
+        }
+        if ($frequency === 'weekly' && self::weekdaysOf($values['weekdays'] ?? '') === []) {
+            $errors['weekdays'] = 'No day of the week is chosen.';
+        }
+        if ($frequency === 'monthly' && !self::inRange($values['day'] ?? null, 1, 31)) {
+            $errors['day'] = 'The day is not a whole number from 1 to 31.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The ISO days 1 (Monday) to 7 (Sunday) of a task, from its stored list
+     * or an array; anything else is dropped, so an empty list means none.
+     *
+     * @param mixed $weekdays
+     *
+     * @return int[]
+     */
+    public static function weekdaysOf($weekdays): array
+    {
+        $parts = is_array($weekdays) ? $weekdays : explode(',', (string) $weekdays);
+        $days = [];
+        foreach ($parts as $part) {
+            if (self::inRange(is_string($part) ? trim($part) : $part, 1, 7)) {
+                $days[(int) $part] = (int) $part;
+            }
+        }
+        ksort($days);
+
+        return array_values($days);
+    }
+
+    /**
+     * The wall time $hour:$minute of the naive day $day, placed in $zone,
+     * when it comes strictly after $after; null otherwise.
+     */
+    private static function later(DateTimeImmutable $day, int $hour, int $minute, DateTimeZone $zone, DateTimeImmutable $after): ?DateTimeImmutable
+    {
+        $wall = sprintf('%s %02d:%02d', $day->format('Y-m-d'), $hour, $minute);
+        $at = new DateTimeImmutable($wall . ':00', $zone);
+        if ($at->format('Y-m-d H:i') !== $wall) {
+            // The wall time falls in the hour skipped by summer time: PHP moves
+            // it by the length of the gap, the merchant expects the first
+            // minute that exists after it, which is the change itself.
+            foreach ($zone->getTransitions($at->getTimestamp() - 86400, $at->getTimestamp()) as $transition) {
+                if ($transition['ts'] <= $at->getTimestamp() && $transition['ts'] > $at->getTimestamp() - 86400) {
+                    $at = (new DateTimeImmutable('@' . $transition['ts']))->setTimezone($zone);
+                }
+            }
+        }
+
+        // A wall time of the hour lived twice is one candidate, which PHP
+        // places on one of the two: the task runs once that night.
+        return $at > $after ? $at : null;
+    }
+
+    /**
+     * @return int[] the hour and the minute of a time written HH:MM, 0 and 0 otherwise
+     */
+    private static function timeOf(string $time): array
+    {
+        if (!preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $match)) {
+            return [0, 0];
+        }
+
+        return [(int) $match[1], (int) $match[2]];
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private static function inRange($value, int $min, int $max): bool
+    {
+        if (is_string($value) && preg_match('/^\d+$/', $value)) {
+            $value = (int) $value;
+        }
+
+        return is_int($value) && $value >= $min && $value <= $max;
+    }
+
+    private static function zoneOf(int $idShop): DateTimeZone
+    {
+        $name = (string) Configuration::get('PS_TIMEZONE', null, null, $idShop > 0 ? $idShop : null);
+        try {
+            return new DateTimeZone($name !== '' ? $name : date_default_timezone_get());
+        } catch (Exception $e) {
+            return new DateTimeZone(date_default_timezone_get());
+        }
+    }
+}

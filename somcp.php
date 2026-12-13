@@ -126,6 +126,7 @@ class Somcp extends Module
         'SomcpAssistantMemory',
         'SomcpModuleSettings',
         'SomcpAssistantChat',
+        'SomcpAssistantTask',
     ];
 
     /** @var array<int, string> */

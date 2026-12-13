@@ -362,6 +362,36 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_run` (
     PRIMARY KEY (`partition`, `key`)
 ) ENGINE=InnoDB;
 
+-- somcp_assistant_task - the tasks the built-in assistant runs on its own,
+-- hourly, daily, weekly or monthly, with the rights of the employee named. The
+-- schedule is read in the shop's time zone; `next_run` is kept in the time of
+-- the database, as every other date, so the due tasks are one indexed read.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_task` (
+    `id_task`             INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`             INT(11)      NOT NULL DEFAULT 1,
+    `id_employee`         INT(11)      NOT NULL COMMENT 'whose rights the task runs with',
+    `id_employee_creator` INT(11)      NOT NULL DEFAULT 0,
+    `name`                VARCHAR(128) NOT NULL DEFAULT '',
+    `instruction`         TEXT         NOT NULL,
+    `frequency`           VARCHAR(16)  NOT NULL DEFAULT 'daily' COMMENT 'hourly, daily, weekly or monthly',
+    `minute`              TINYINT      NOT NULL DEFAULT 0 COMMENT 'minute of the hour, for hourly',
+    `time`                CHAR(5)      NOT NULL DEFAULT '00:00' COMMENT 'HH:MM in the time zone of the shop',
+    `weekdays`            VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'ISO days 1 to 7, comma-separated, for weekly',
+    `day`                 TINYINT      NOT NULL DEFAULT 1 COMMENT '1 to 31, the last day of a shorter month, for monthly',
+    `mode`                VARCHAR(8)   NOT NULL DEFAULT 'manual' COMMENT 'manual or auto',
+    `active`              TINYINT(1)   NOT NULL DEFAULT 1,
+    `id_assistant`        INT(11)      NOT NULL DEFAULT 0 COMMENT '0 for the default one',
+    `next_run`            DATETIME     NULL DEFAULT NULL,
+    `last_run`            DATETIME     NULL DEFAULT NULL,
+    `last_status`         VARCHAR(32)  NOT NULL DEFAULT '',
+    `last_thread_id`      VARCHAR(64)  NOT NULL DEFAULT '' COMMENT 'thread_id of somcp_assistant_thread',
+    `busy_until`          DATETIME     NULL DEFAULT NULL COMMENT 'set while the task runs, so a second call does not start it twice',
+    `date_add`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_upd`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_task`),
+    KEY `idx_due` (`id_shop`, `active`, `next_run`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- somcp_rate_limit - the counters of the public addresses and of the
 -- authorization page (SomcpGuard), one row per shop, thing counted and visitor
 -- address, hashed together: no address is stored in clear. A row lives for the

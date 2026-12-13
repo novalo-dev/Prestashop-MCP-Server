@@ -4562,6 +4562,11 @@
       <source>Read the module settings</source>
       <target>Lire les réglages du module</target>
     </trans-unit>
+    <!-- List the scheduled tasks -->
+    <trans-unit id="24667128eb8ec0bdd0bebe0ea742c1d5" resname="List the scheduled tasks">
+      <source>List the scheduled tasks</source>
+      <target>Lister les tâches planifiées</target>
+    </trans-unit>
     <!-- Change a module setting -->
     <trans-unit id="6a3523bc564b559e4926c02a13a8ce46" resname="Change a module setting">
       <source>Change a module setting</source>

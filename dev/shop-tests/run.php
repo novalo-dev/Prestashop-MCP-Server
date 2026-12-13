@@ -7298,6 +7298,98 @@ if (class_exists('SomcpAssistantTask')) {
     }
 }
 
+// The list of the scheduled tasks (#642): an employee reads his own tasks, a
+// super administrator every task of the shop. Two tasks are written straight
+// in the table, one for the super administrator and one he created for an
+// employee without rights, and go whatever happens, with that employee.
+if (class_exists('SomcpAssistantTask') && defined('SomcpAssistantChat::TASKS_READ_TOOL')) {
+    ++$calls;
+    $mismatch = [];
+    $idTaskShop = (int) $context->shop->id;
+    $idTaskEmployee = permissionlessEmployee((int) $context->language->id);
+    $madeTasks = [];
+    try {
+        if ($idTaskEmployee <= 0) {
+            throw new RuntimeException('no employee could be created');
+        }
+        $taskRow = static function (int $idEmployee, int $idCreator, string $name) use ($idTaskShop): int {
+            Db::getInstance()->insert('somcp_assistant_task', [
+                'id_shop' => $idTaskShop,
+                'id_employee' => $idEmployee,
+                'id_employee_creator' => $idCreator,
+                'name' => pSQL($name),
+                'instruction' => 'Sum up the orders of yesterday.',
+                'frequency' => 'weekly',
+                'time' => '08:30',
+                'weekdays' => '1,5',
+                'mode' => 'manual',
+                'active' => 1,
+                'next_run' => '2030-01-07 08:30:00',
+            ]);
+
+            return (int) Db::getInstance()->Insert_ID();
+        };
+        $madeTasks[] = $idAdminTask = $taskRow((int) $employee->id, 0, 'Shop test - admin task');
+        $madeTasks[] = $idStaffTask = $taskRow($idTaskEmployee, (int) $employee->id, 'Shop test - staff task');
+
+        $idsOf = static function (array $tasks): array {
+            return array_map(static function (array $task): int { return (int) $task['id_task']; }, $tasks);
+        };
+        $staffTasks = SomcpAssistantTask::listFor(new Employee($idTaskEmployee), $idTaskShop);
+        if ($idsOf($staffTasks) !== [$idStaffTask]) {
+            $mismatch[] = 'an employee does not read only his own task: ' . json_encode($idsOf($staffTasks));
+        }
+        $adminIds = $idsOf(SomcpAssistantTask::listFor($employee, $idTaskShop));
+        if (!in_array($idAdminTask, $adminIds, true) || !in_array($idStaffTask, $adminIds, true)) {
+            $mismatch[] = 'a super administrator does not read every task: ' . json_encode($adminIds);
+        }
+        $staffTask = $staffTasks[0] ?? [];
+        $expected = [
+            'name' => 'Shop test - staff task',
+            'frequency' => 'weekly',
+            'time' => '08:30',
+            'weekdays' => [1, 5],
+            'mode' => 'manual',
+            'active' => true,
+            'employee' => ['id_employee' => $idTaskEmployee, 'name' => 'No Rights'],
+            'created_by' => ['id_employee' => (int) $employee->id, 'name' => trim($employee->firstname . ' ' . $employee->lastname)],
+            'last_run' => null,
+            'last_status' => '',
+        ];
+        foreach ($expected as $key => $value) {
+            if (!array_key_exists($key, $staffTask) || $staffTask[$key] !== $value) {
+                $mismatch[] = $key . ': expected ' . json_encode($value) . ', read ' . json_encode($staffTask[$key] ?? 'nothing');
+            }
+        }
+        if (!is_string($staffTask['next_run'] ?? null) || strtotime($staffTask['next_run']) !== strtotime('2030-01-07 08:30:00')) {
+            $mismatch[] = 'next_run not in ISO 8601: ' . json_encode($staffTask['next_run'] ?? null);
+        }
+        foreach (SomcpAssistantTask::listFor($employee, $idTaskShop) as $task) {
+            if ($task['id_task'] === $idAdminTask && $task['created_by'] !== null) {
+                $mismatch[] = 'a task the employee created himself names a creator: ' . json_encode($task['created_by']);
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($madeTasks as $idTask) {
+            Db::getInstance()->delete('somcp_assistant_task', '`id_task` = ' . (int) $idTask);
+        }
+        if ($idTaskEmployee > 0) {
+            $taskEmployee = new Employee($idTaskEmployee);
+            $idTaskProfile = (int) $taskEmployee->id_profile;
+            $taskEmployee->delete();
+            (new Profile($idTaskProfile))->delete();
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpAssistantTask::listFor() (the scheduled tasks an employee reads): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpAssistantTask::listFor() (the scheduled tasks an employee reads)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

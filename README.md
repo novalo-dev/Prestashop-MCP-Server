@@ -382,6 +382,7 @@ not offered over MCP, so no connected assistant sees them.
 | `somcp_web_search` | ● Web search | web search switched on in the **+** menu |
 | `somcp_get_module_settings` | ● Read the module settings | super administrator |
 | `somcp_update_module_setting` | ✎ Change a module setting | super administrator |
+| `somcp_list_scheduled_tasks` | ● List the scheduled tasks | nothing: an employee reads his own tasks, a super administrator every task of the shop |
 
 More in the guide: [Built-in assistant](docs/guide/en.md#builtin).
 

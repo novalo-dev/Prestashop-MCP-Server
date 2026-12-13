@@ -238,6 +238,57 @@ class SomcpAssistantTask
     }
 
     /**
+     * The tasks of a shop an employee may see, oldest first: his own, or every
+     * task of the shop for a super administrator, who manages them all. Dates
+     * in ISO 8601, as every tool gives them.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function listFor(Employee $employee, int $idShop): array
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT t.*, e.`firstname`, e.`lastname`, c.`firstname` AS `creator_firstname`, c.`lastname` AS `creator_lastname`'
+                . ' FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` t'
+                . ' LEFT JOIN `' . _DB_PREFIX_ . 'employee` e ON e.`id_employee` = t.`id_employee`'
+                . ' LEFT JOIN `' . _DB_PREFIX_ . 'employee` c ON c.`id_employee` = t.`id_employee_creator`'
+                . ' WHERE t.`id_shop` = ' . (int) $idShop
+                . ($employee->isSuperAdmin() ? '' : ' AND t.`id_employee` = ' . (int) $employee->id)
+                . ' ORDER BY t.`id_task` ASC'
+        );
+        $tasks = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $idCreator = (int) $row['id_employee_creator'];
+            $tasks[] = [
+                'id_task' => (int) $row['id_task'],
+                'name' => (string) $row['name'],
+                'instruction' => (string) $row['instruction'],
+                'frequency' => (string) $row['frequency'],
+                'minute' => (int) $row['minute'],
+                'time' => (string) $row['time'],
+                'weekdays' => self::weekdaysOf((string) $row['weekdays']),
+                'day' => (int) $row['day'],
+                'mode' => (string) $row['mode'],
+                'active' => (bool) $row['active'],
+                'employee' => [
+                    'id_employee' => (int) $row['id_employee'],
+                    'name' => trim((string) $row['firstname'] . ' ' . (string) $row['lastname']),
+                ],
+                // 0 is a task the employee created for himself: no one else to name.
+                'created_by' => $idCreator > 0 ? [
+                    'id_employee' => $idCreator,
+                    'name' => trim((string) $row['creator_firstname'] . ' ' . (string) $row['creator_lastname']),
+                ] : null,
+                'next_run' => SomcpTool::isoDate($row['next_run']),
+                'last_run' => SomcpTool::isoDate($row['last_run']),
+                'last_status' => (string) $row['last_status'],
+                'last_thread_id' => (string) $row['last_thread_id'],
+            ];
+        }
+
+        return $tasks;
+    }
+
+    /**
      * Removes the settings of the tasks on every shop, at uninstall.
      */
     public static function purge(): void

@@ -3544,6 +3544,10 @@ T = {
  "Lire les réglages du module",
  "Leer los ajustes del módulo",
  "Moduleinstellungen lesen"),
+"List the scheduled tasks": (
+ "Lister les tâches planifiées",
+ "Listar las tareas programadas",
+ "Geplante Aufgaben auflisten"),
 "Change a module setting": (
  "Modifier un réglage du module",
  "Cambiar un ajuste del módulo",

@@ -112,6 +112,13 @@ class SomcpAssistantChat
     public const SETTINGS_WRITE_TOOL = 'somcp_update_module_setting';
 
     /**
+     * The scheduled tasks of the built-in assistant, read from the chat alone:
+     * a task runs inside the chat, so no assistant connected over MCP has one.
+     * Every employee of the chat reads his own; a super administrator, all.
+     */
+    public const TASKS_READ_TOOL = 'somcp_list_scheduled_tasks';
+
+    /**
      * The chat's door to the shop's tools. Sending every tool's description
      * on every call cost some 50,000 tokens, a plain hello included; the model
      * now starts with this one and the BASE_TOOLS, finds the others by
@@ -1457,6 +1464,11 @@ class SomcpAssistantChat
         if ($name === self::FIND_TOOL) {
             return $this->findTools($arguments, $thread);
         }
+        if ($name === self::TASKS_READ_TOOL) {
+            $tasks = SomcpAssistantTask::listFor($this->employee, $this->idShop);
+
+            return ['result' => (string) json_encode(['count' => count($tasks), 'tasks' => $tasks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
+        }
         if ($name === self::SETTINGS_READ_TOOL || $name === self::SETTINGS_WRITE_TOOL) {
             // Checked again: a profile may have changed while the run waited.
             if (!$this->employee->isSuperAdmin()) {
@@ -2027,6 +2039,12 @@ class SomcpAssistantChat
             $tools[] = $offered;
         }
 
+        $tools[] = new FrontendTool(
+            self::TASKS_READ_TOOL,
+            'List the scheduled tasks of the built-in assistant on this shop: the employee\'s own, or every task of the shop for a super administrator. Each with its instruction, its schedule (frequency, minute for hourly, time HH:MM in the shop\'s time zone, weekdays 1 for Monday to 7 for Sunday, day of the month), mode manual (every change waits for the employee\'s approval) or auto, whether it is active, the employee whose rights it runs with, who created it for him (null when he did), the next and last run in ISO 8601, the status of the last run and the conversation it wrote in.',
+            ['type' => 'object']
+        );
+
         if ($this->employee->isSuperAdmin()) {
             $tools[] = new FrontendTool(
                 self::SETTINGS_READ_TOOL,
@@ -2528,6 +2546,7 @@ class SomcpAssistantChat
             self::SEARCH_TOOL => self::t('Web search'),
             self::SETTINGS_READ_TOOL => self::t('Read the module settings'),
             self::SETTINGS_WRITE_TOOL => self::t('Change a module setting'),
+            self::TASKS_READ_TOOL => self::t('List the scheduled tasks'),
             self::FIND_TOOL => self::t('Find a tool'),
         ];
         foreach (SomcpToolRegistry::getInstance()->all() as $tool) {

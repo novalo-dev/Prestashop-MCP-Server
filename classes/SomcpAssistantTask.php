@@ -41,6 +41,20 @@ class SomcpAssistantTask
     /** @var int Length of the `name` column. */
     public const NAME_MAX = 128;
 
+    /** @var string The key of the address the host calls, one per shop. Never in a log. */
+    public const TOKEN = 'SOMCP_TASK_TOKEN';
+
+    /** @var string How often, in minutes, the merchant set the host to call. */
+    public const RHYTHM = 'SOMCP_TASK_RHYTHM';
+
+    /** @var string When the host last called with the right key, in the time of the database. */
+    public const LAST_CALL = 'SOMCP_TASK_LAST_CALL';
+
+    /** @var int[] The rhythms a host can be set to, in minutes. */
+    public const RHYTHMS = [5, 10, 15, 30, 60];
+
+    public const DEFAULT_RHYTHM = 15;
+
     /**
      * The first run strictly after $after.
      *
@@ -143,6 +157,94 @@ class SomcpAssistantTask
         }
 
         return $errors;
+    }
+
+    /**
+     * The key of the shop's address, minted the first time it is needed and
+     * kept: the host is set up once with it.
+     */
+    public static function token(int $idShop): string
+    {
+        $token = (string) Configuration::get(self::TOKEN, null, null, $idShop);
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            $token = bin2hex(random_bytes(32));
+            Configuration::updateValue(self::TOKEN, $token, false, null, $idShop);
+        }
+
+        return $token;
+    }
+
+    /**
+     * Whether a key given to the address is the shop's. A shop that never
+     * showed its address has no key, and nothing matches it: a call does not
+     * mint one.
+     */
+    public static function isToken(int $idShop, string $given): bool
+    {
+        $token = (string) Configuration::get(self::TOKEN, null, null, $idShop);
+
+        return preg_match('/^[a-f0-9]{64}$/', $token) === 1 && hash_equals($token, $given);
+    }
+
+    /**
+     * How often the host calls, in minutes: one of RHYTHMS.
+     */
+    public static function rhythm(int $idShop): int
+    {
+        $rhythm = (int) Configuration::get(self::RHYTHM, null, null, $idShop);
+
+        return in_array($rhythm, self::RHYTHMS, true) ? $rhythm : self::DEFAULT_RHYTHM;
+    }
+
+    /**
+     * Notes a call with the right key, so the settings can tell a host that
+     * stopped calling.
+     */
+    public static function recordCall(int $idShop): void
+    {
+        Configuration::updateValue(self::LAST_CALL, date('Y-m-d H:i:s'), false, null, $idShop);
+    }
+
+    /**
+     * When the host last called with the right key, empty if never.
+     */
+    public static function lastCall(int $idShop): string
+    {
+        return (string) Configuration::get(self::LAST_CALL, null, null, $idShop);
+    }
+
+    /**
+     * Whether a task of the shop is due: one read on the key of the table, so
+     * a call with nothing to do costs the host nothing more.
+     */
+    public static function anyDue(int $idShop): bool
+    {
+        return (bool) Db::getInstance()->getValue(
+            'SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_assistant_task`'
+                . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `active` = 1'
+                . " AND `next_run` IS NOT NULL AND `next_run` <= '" . pSQL(date('Y-m-d H:i:s')) . "'"
+        );
+    }
+
+    /**
+     * Runs the tasks of the shop that are due and answers how many ran.
+     * Nothing runs a task yet: the run comes with the conversation it writes.
+     *
+     * @phpstan-impure
+     */
+    public static function runDue(int $idShop): int
+    {
+        return 0;
+    }
+
+    /**
+     * Removes the settings of the tasks on every shop, at uninstall.
+     */
+    public static function purge(): void
+    {
+        foreach ([self::TOKEN, self::RHYTHM, self::LAST_CALL] as $key) {
+            Configuration::deleteByName($key);
+        }
     }
 
     /**

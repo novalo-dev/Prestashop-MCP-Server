@@ -510,6 +510,7 @@ class Somcp extends Module
         SomcpModuleSearch::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
+        SomcpAssistantTask::purge();
         SomcpLogger::purge();
         SomcpHistory::purge();
 

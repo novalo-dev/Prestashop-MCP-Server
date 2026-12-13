@@ -7257,10 +7257,44 @@ if (class_exists('SomcpAssistantTask')) {
         }
     }
 
+    // The key of the address the host calls (#641): minted once and kept,
+    // nothing else matches it, and a call is noted. Put back as it was read.
+    $idTaskShop = (int) $context->shop->id;
+    $keptKeys = [];
+    foreach ([SomcpAssistantTask::TOKEN, SomcpAssistantTask::LAST_CALL] as $key) {
+        $keptKeys[$key] = Configuration::get($key, null, null, $idTaskShop);
+    }
+    Configuration::deleteByName(SomcpAssistantTask::TOKEN);
+    if (SomcpAssistantTask::isToken($idTaskShop, '')) {
+        $mismatch[] = 'an empty key accepted on a shop that has none';
+    }
+    $firstKey = SomcpAssistantTask::token($idTaskShop);
+    if (!preg_match('/^[a-f0-9]{64}$/', $firstKey) || SomcpAssistantTask::token($idTaskShop) !== $firstKey) {
+        $mismatch[] = 'the key is not 32 bytes in hex, or not kept: ' . $firstKey;
+    }
+    if (!SomcpAssistantTask::isToken($idTaskShop, $firstKey) || SomcpAssistantTask::isToken($idTaskShop, strtoupper($firstKey))
+        || SomcpAssistantTask::isToken($idTaskShop, substr($firstKey, 0, 63)) || SomcpAssistantTask::isToken($idTaskShop, str_repeat('0', 64))) {
+        $mismatch[] = 'the key is not the only one accepted';
+    }
+    Configuration::deleteByName(SomcpAssistantTask::LAST_CALL);
+    SomcpAssistantTask::recordCall($idTaskShop);
+    if (strtotime(SomcpAssistantTask::lastCall($idTaskShop)) === false || abs(strtotime(SomcpAssistantTask::lastCall($idTaskShop)) - time()) > 60) {
+        $mismatch[] = 'the call is not noted: ' . SomcpAssistantTask::lastCall($idTaskShop);
+    }
+    if (!in_array(SomcpAssistantTask::rhythm($idTaskShop), SomcpAssistantTask::RHYTHMS, true) || SomcpAssistantTask::runDue($idTaskShop) !== 0) {
+        $mismatch[] = 'the rhythm is not one of ' . implode(', ', SomcpAssistantTask::RHYTHMS) . ', or a task ran';
+    }
+    foreach ($keptKeys as $key => $value) {
+        Configuration::deleteByName($key);
+        if ($value !== false && $value !== null && $value !== '') {
+            Configuration::updateValue($key, $value, false, null, $idTaskShop);
+        }
+    }
+
     if ($mismatch !== []) {
-        $failures[] = 'SomcpAssistantTask (the next run and the checks of a task): ' . implode('; ', $mismatch);
+        $failures[] = 'SomcpAssistantTask (the next run, the checks and the key of a task): ' . implode('; ', $mismatch);
     } else {
-        printf("  %-6s %s\n", 'ok', 'SomcpAssistantTask (the next run and the checks of a task)');
+        printf("  %-6s %s\n", 'ok', 'SomcpAssistantTask (the next run, the checks and the key of a task)');
     }
 }
 

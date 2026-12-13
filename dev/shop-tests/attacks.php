@@ -253,6 +253,28 @@ foreach (['oauth' => 'a=token', 'relay' => 'action=next', 'prm' => '', 'wellknow
 $expect('a program still reads the resource document', $http('GET', $endpoint('prm'), ['Accept: application/json']), 200);
 $expect('a program still reads the authorization server document', $http('GET', $endpoint('wellknown'), ['Accept: application/json']), 200);
 $expect('a program sending GET to the token address', $http('GET', $endpoint('oauth', 'a=token'), ['Accept: application/json']), 405);
+// The address the host calls for the tasks of the assistant (#641): the
+// shop's own key opens it, with an empty answer and the call noted; without
+// it, or with another one, it is the page not found.
+$idTaskShop = (int) Configuration::get('PS_SHOP_DEFAULT');
+$taskKey = SomcpAssistantTask::token($idTaskShop);
+$taskCalled = static function () use ($db, $prefix, $idTaskShop): string {
+    return (string) $db->getValue('SELECT `value` FROM `' . $prefix . "configuration` WHERE `name` = 'SOMCP_TASK_LAST_CALL'"
+        . ' AND `id_shop` = ' . $idTaskShop);
+};
+$db->delete('configuration', "`name` = 'SOMCP_TASK_LAST_CALL'");
+$expect('the task address without its key', $http('GET', $endpoint('cron')), 404);
+$expect('the task address with another key', $http('GET', $endpoint('cron', 'key=' . SomcpRandom::token(32))), 404);
+$expect('the task address with the key of another length', $http('GET', $endpoint('cron', 'key=' . substr($taskKey, 0, 63))), 404);
+if ($taskCalled() !== '') {
+    $failures[] = 'the task address noted a call made without its key';
+}
+$taskAnswer = $http('GET', $endpoint('cron', 'key=' . $taskKey));
+$expect('the task address with the shop key', $taskAnswer, 200);
+if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
+    $failures[] = 'the task address with the shop key: expected an empty answer and the call noted, read "'
+        . substr($taskAnswer['body'], 0, 120) . '" and last call "' . $taskCalled() . '"';
+}
 $missing = $http('POST', $mcpUrl, $json, $ping);
 $expect('no token', $missing, 401);
 if (stripos($missing['headers']['www-authenticate'] ?? '', 'Bearer') !== 0) {

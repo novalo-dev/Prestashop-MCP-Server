@@ -224,6 +224,57 @@ class SomcpAssistantTask
     }
 
     /**
+     * Sets how often the host calls; anything but one of RHYTHMS is refused.
+     */
+    public static function setRhythm(int $idShop, int $rhythm): bool
+    {
+        if (!in_array($rhythm, self::RHYTHMS, true)) {
+            return false;
+        }
+
+        return (bool) Configuration::updateValue(self::RHYTHM, $rhythm, false, null, $idShop);
+    }
+
+    /**
+     * A new key for the shop's address: the old one stops at once, for a
+     * merchant who fears it was seen.
+     */
+    public static function regenerate(int $idShop): string
+    {
+        Configuration::updateValue(self::TOKEN, bin2hex(random_bytes(32)), false, null, $idShop);
+
+        return self::token($idShop);
+    }
+
+    /**
+     * The address the host calls, with the key of the shop.
+     */
+    public static function address(int $idShop): string
+    {
+        // A context built on the command line has no link of its own.
+        $link = Somcp::legacyContext()->link ?? new Link();
+
+        return (string) $link->getModuleLink('somcp', 'cron', ['key' => self::token($idShop)], true, null, $idShop);
+    }
+
+    /**
+     * Whether the host seems to have stopped calling: a task of the shop is
+     * active and the last call is older than three rhythms, or never came.
+     */
+    public static function isLate(int $idShop): bool
+    {
+        $active = (bool) Db::getInstance()->getValue(
+            'SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` WHERE `id_shop` = ' . (int) $idShop . ' AND `active` = 1'
+        );
+        if (!$active) {
+            return false;
+        }
+        $last = strtotime(self::lastCall($idShop));
+
+        return $last === false || time() - $last > 3 * 60 * self::rhythm($idShop);
+    }
+
+    /**
      * When the host last called with the right key, empty if never.
      */
     public static function lastCall(int $idShop): string

@@ -4567,6 +4567,76 @@
       <source>List the scheduled tasks</source>
       <target>Listar las tareas programadas</target>
     </trans-unit>
+    <!-- Scheduled tasks -->
+    <trans-unit id="dd4a0c589aa7bab3faae4615e4b955bc" resname="Scheduled tasks">
+      <source>Scheduled tasks</source>
+      <target>Tareas programadas</target>
+    </trans-unit>
+    <!-- The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks. -->
+    <trans-unit id="91b58cb4331ff40230e29d47524dc056" resname="The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.">
+      <source>The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.</source>
+      <target>El asistente integrado ejecuta sus tareas programadas cuando el alojamiento de la tienda llama a esta dirección. Configure su alojamiento para que la llame con la línea para un crontab, o con un servicio de cron: una sola dirección para la tienda, sea cual sea el número de tareas.</target>
+    </trans-unit>
+    <!-- The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host. -->
+    <trans-unit id="2f24d7ce4ceaf7142dafd928354ad53e" resname="The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.">
+      <source>The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.</source>
+      <target>La dirección no se ha llamado desde hace más de tres ritmos mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.</target>
+    </trans-unit>
+    <!-- Address to call -->
+    <trans-unit id="6154ff002e8527923ea5733869038732" resname="Address to call">
+      <source>Address to call</source>
+      <target>Dirección que llamar</target>
+    </trans-unit>
+    <!-- Line for a crontab -->
+    <trans-unit id="576ed9a3a8fb21bc0c6eaaf3d29c5979" resname="Line for a crontab">
+      <source>Line for a crontab</source>
+      <target>Línea para un crontab</target>
+    </trans-unit>
+    <!-- Call every -->
+    <trans-unit id="81c6afa7cb6502acac1cb5f07d922324" resname="Call every">
+      <source>Call every</source>
+      <target>Llamar cada</target>
+    </trans-unit>
+    <!-- %minutes% minutes -->
+    <trans-unit id="faae79cfcd7b9e1f1b5bde36033c061d" resname="%minutes% minutes">
+      <source>%minutes% minutes</source>
+      <target>%minutes% minutos</target>
+    </trans-unit>
+    <!-- Last call -->
+    <trans-unit id="d5bc72f0af5ab1ea3a3dea46c085236d" resname="Last call">
+      <source>Last call</source>
+      <target>Última llamada</target>
+    </trans-unit>
+    <!-- Never -->
+    <trans-unit id="6e7b34fa59e1bd229b207892956dc41c" resname="Never">
+      <source>Never</source>
+      <target>Nunca</target>
+    </trans-unit>
+    <!-- The current address stops working at once, and the host will have to call the new one. Continue? -->
+    <trans-unit id="dede01ed0786ff56c5c358286e5707d1" resname="The current address stops working at once, and the host will have to call the new one. Continue?">
+      <source>The current address stops working at once, and the host will have to call the new one. Continue?</source>
+      <target>La dirección actual deja de funcionar de inmediato, y el alojamiento tendrá que llamar a la nueva. ¿Continuar?</target>
+    </trans-unit>
+    <!-- Regenerate the address -->
+    <trans-unit id="1cedcc80f7cea5fd1a829ec31ae0d620" resname="Regenerate the address">
+      <source>Regenerate the address</source>
+      <target>Regenerar la dirección</target>
+    </trans-unit>
+    <!-- Choose how often the host calls among the values offered. -->
+    <trans-unit id="679dfeedc38f2f2a4d420e892129843c" resname="Choose how often the host calls among the values offered.">
+      <source>Choose how often the host calls among the values offered.</source>
+      <target>Elija la frecuencia de llamada del alojamiento entre los valores propuestos.</target>
+    </trans-unit>
+    <!-- A new address was made: the old one no longer works. Give the new one to the host. -->
+    <trans-unit id="51e9b3c0ff7b9c901548d60727d4644b" resname="A new address was made: the old one no longer works. Give the new one to the host.">
+      <source>A new address was made: the old one no longer works. Give the new one to the host.</source>
+      <target>Se ha creado una nueva dirección: la antigua ya no funciona. Dé la nueva al alojamiento.</target>
+    </trans-unit>
+    <!-- The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host. -->
+    <trans-unit id="0da9bd4a1db0b179811f6d46d5f31b5e" resname="The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.">
+      <source>The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.</source>
+      <target>La dirección de las tareas programadas no se ha llamado desde hace tiempo mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.</target>
+    </trans-unit>
     <!-- Change a module setting -->
     <trans-unit id="6a3523bc564b559e4926c02a13a8ce46" resname="Change a module setting">
       <source>Change a module setting</source>

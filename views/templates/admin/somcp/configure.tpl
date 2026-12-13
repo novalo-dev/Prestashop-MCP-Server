@@ -1146,6 +1146,62 @@
                 </div>
             </div>
         </form>
+
+        {if $somcp_tasks}
+            <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-scheduled-tasks">
+                <div class="panel">
+                    <div class="panel-heading"><i class="icon-time"></i> {l s='Scheduled tasks' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.' d='Modules.Somcp.Admin'}</span></span></div>
+                    {if $somcp_tasks.late}
+                        <div class="alert alert-warning">{l s='The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.' d='Modules.Somcp.Admin'}</div>
+                    {/if}
+                    <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-task-address">{l s='Address to call' d='Modules.Somcp.Admin'}</label>
+                        <div class="col-lg-6">
+                            <div class="input-group">
+                                <input type="text" id="somcp-task-address" class="form-control" readonly value="{$somcp_tasks.address|escape:'html':'UTF-8'}">
+                                <span class="input-group-btn">
+                                    <button type="button" class="btn btn-default" data-somcp-copy="somcp-task-address"><i class="icon-copy"></i> {l s='Copy' d='Modules.Somcp.Admin'}</button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-task-crontab">{l s='Line for a crontab' d='Modules.Somcp.Admin'}</label>
+                        <div class="col-lg-6">
+                            <div class="input-group">
+                                <input type="text" id="somcp-task-crontab" class="form-control" readonly value="{$somcp_tasks.crontab|escape:'html':'UTF-8'}">
+                                <span class="input-group-btn">
+                                    <button type="button" class="btn btn-default" data-somcp-copy="somcp-task-crontab"><i class="icon-copy"></i> {l s='Copy' d='Modules.Somcp.Admin'}</button>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-task-rhythm">{l s='Call every' d='Modules.Somcp.Admin'}</label>
+                        <div class="col-lg-6">
+                            <select name="SOMCP_TASK_RHYTHM" id="somcp-task-rhythm" class="form-control fixed-width-xl">
+                                {foreach from=$somcp_tasks.rhythms item=rhythm}
+                                    <option value="{$rhythm|intval}"{if $rhythm == $somcp_tasks.rhythm} selected{/if}>{l s='%minutes% minutes' sprintf=['%minutes%' => ($rhythm|intval)] d='Modules.Somcp.Admin'}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3">{l s='Last call' d='Modules.Somcp.Admin'}</label>
+                        <div class="col-lg-6">
+                            <p class="form-control-static">{if $somcp_tasks.last_call}{$somcp_tasks.last_call|escape:'html':'UTF-8'}{else}{l s='Never' d='Modules.Somcp.Admin'}{/if}</p>
+                        </div>
+                    </div>
+                    <div class="panel-footer">
+                        <button type="submit" name="submitSomcpTaskRegenerate" value="1" class="btn btn-default"
+                                data-somcp-confirm="{l s='The current address stops working at once, and the host will have to call the new one. Continue?' d='Modules.Somcp.Admin'}">
+                            <i class="icon-refresh"></i> {l s='Regenerate the address' d='Modules.Somcp.Admin'}
+                        </button>
+                        <button type="submit" name="submitSomcpTaskRhythm" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
+                    </div>
+                </div>
+            </form>
+        {/if}
     </div>
 
     <div class="somcp-pane" id="somcp-pane-log" data-somcp-pane="log" role="tabpanel"{if $somcp_pane !== 'log'} hidden{/if}>

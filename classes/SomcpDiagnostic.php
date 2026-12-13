@@ -92,7 +92,7 @@ class SomcpDiagnostic
         // The location only matters to the document anchored at the root.
         $blockingRoot = $location['status'] === self::ERROR ? array_merge($blocking, [$location['label']]) : $blocking;
 
-        return [
+        return array_merge([
             $curl,
             self::checkAdminDir($module),
             $active,
@@ -114,7 +114,28 @@ class SomcpDiagnostic
                 ? self::checkSignInPage($module, $shop)
                 : self::skipped($module, $module->l10n('Sign-in page'), $blocking, SomcpConfig::authorizationEndpoint($shop)),
             self::checkCompatibleModules($module),
-        ];
+        ], self::checkScheduledTasks($module, (int) $shop->id));
+    }
+
+    /**
+     * The address of the scheduled tasks, only when the host seems to have
+     * stopped calling it while a task waits: a shop with no task has no line.
+     *
+     * @return array<int, array{status:string, label:string, detail:string, url:string, fix:string}>
+     */
+    private static function checkScheduledTasks(Somcp $module, int $idShop): array
+    {
+        if (!SomcpAssistantTask::isLate($idShop)) {
+            return [];
+        }
+
+        return [self::line(
+            self::WARNING,
+            $module->l10n('Scheduled tasks'),
+            $module->l10n('The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.'),
+            '',
+            self::settingsPage('AdminSomcpBuiltin') . '#somcp-scheduled-tasks'
+        )];
     }
 
     /**

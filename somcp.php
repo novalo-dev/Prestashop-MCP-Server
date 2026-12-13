@@ -203,6 +203,29 @@ class Somcp extends Module
     }
 
     /**
+     * The block Scheduled tasks of the built-in assistant's page, for the
+     * shop the page is on: the address the host calls holds that shop's key.
+     *
+     * @return array<string, mixed>
+     */
+    private function scheduledTasksBlock(): array
+    {
+        $idShop = self::currentShopId();
+        $rhythm = SomcpAssistantTask::rhythm($idShop);
+        $address = SomcpAssistantTask::address($idShop);
+        $last = SomcpAssistantTask::lastCall($idShop);
+
+        return [
+            'address' => $address,
+            'crontab' => ($rhythm === 60 ? '0 * * * *' : '*/' . $rhythm . ' * * * *') . ' curl -fsS "' . $address . '" >/dev/null',
+            'rhythm' => $rhythm,
+            'rhythms' => SomcpAssistantTask::RHYTHMS,
+            'last_call' => $last !== '' ? Tools::displayDate($last, true) : '',
+            'late' => SomcpAssistantTask::isLate($idShop),
+        ];
+    }
+
+    /**
      * The contributors for the Help tab, each share written the way the
      * employee's language writes numbers (2.1 in English, 2,1 in French).
      *
@@ -995,6 +1018,20 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        if (Tools::isSubmit('submitSomcpTaskRhythm')) {
+            if (SomcpAssistantTask::setRhythm(self::currentShopId(), (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('Choose how often the host calls among the values offered.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        if (Tools::isSubmit('submitSomcpTaskRegenerate')) {
+            SomcpAssistantTask::regenerate(self::currentShopId());
+            SomcpLogger::log('settings_changed', SomcpLogger::OUTCOME_SUCCESS, 'scheduled tasks: address regenerated', '', (int) $this->context->employee->id);
+            $this->flash($this->trans('A new address was made: the old one no longer works. Give the new one to the host.', [], 'Modules.Somcp.Admin'));
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpDiscover')) {
             $search = SomcpModuleSearch::run();
             $found = array_unique(array_merge($search[SomcpModuleSearch::HOOK], $search[SomcpModuleSearch::ATTRIBUTES]));
@@ -1121,6 +1158,9 @@ class Somcp extends Module
             'somcp_assistant_spent' => array_sum(SomcpAssistant::monthCosts($contextShops)),
             'somcp_assistant_cached' => SomcpAssistant::monthCachedTokens($contextShops) > 0 ? self::formatTokens(SomcpAssistant::monthCachedTokens($contextShops)) : '',
             'somcp_assistant_token_cap' => $assistantSettings['token_cap'],
+            // Only on the page that shows it: reading the address mints the
+            // shop's key the first time.
+            'somcp_tasks' => $this->settingsPane === 'assistant' ? $this->scheduledTasksBlock() : [],
             'somcp_assistant_instructions' => $assistantSettings['instructions'],
             'somcp_assistant_profile' => $assistantSettings['profile'],
             'somcp_assistant_providers' => SomcpAssistant::providers(),

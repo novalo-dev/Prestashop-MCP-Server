@@ -294,6 +294,28 @@ if (signedIn) {
         }
     });
 
+    await check('the block Scheduled tasks gives the address and makes a new one', async () => {
+        const address = () => page.locator('#somcp-task-address');
+        const keyed = /[?&]key=[a-f0-9]{64}$/;
+        await openPane(PAGES.assistant);
+        await address().waitFor({ state: 'visible', timeout: 15000 });
+        const was = await address().inputValue();
+        if (!keyed.test(was)) {
+            throw new Error(`the address carries no key: ${was}`);
+        }
+        if (!(await page.locator('#somcp-task-crontab').inputValue()).includes(was)) {
+            throw new Error('the line for a crontab does not call the address');
+        }
+        // Regenerating asks first: the old address stops at once.
+        page.once('dialog', (dialog) => dialog.accept());
+        await submitted(page.locator('button[name="submitSomcpTaskRegenerate"]'));
+        await noPhpMessage();
+        const now = await address().inputValue();
+        if (now === was || !keyed.test(now)) {
+            throw new Error('no new address after Regenerate the address');
+        }
+    });
+
     await check('open the built-in assistant', async () => {
         await page.locator('#somcp-chat-button').first().click();
         await page.locator('#somcp-chat').waitFor({ state: 'visible', timeout: 15000 });

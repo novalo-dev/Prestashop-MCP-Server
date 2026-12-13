@@ -3548,6 +3548,62 @@ T = {
  "Lister les tâches planifiées",
  "Listar las tareas programadas",
  "Geplante Aufgaben auflisten"),
+"Scheduled tasks": (
+ "Tâches planifiées",
+ "Tareas programadas",
+ "Geplante Aufgaben"),
+"The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.": (
+ "L'assistant intégré exécute ses tâches planifiées quand l'hébergeur de la boutique appelle cette adresse. Réglez votre hébergeur pour l'appeler avec la ligne pour une crontab, ou avec un service de cron : une seule adresse pour la boutique, quel que soit le nombre de tâches.",
+ "El asistente integrado ejecuta sus tareas programadas cuando el alojamiento de la tienda llama a esta dirección. Configure su alojamiento para que la llame con la línea para un crontab, o con un servicio de cron: una sola dirección para la tienda, sea cual sea el número de tareas.",
+ "Der integrierte Assistent führt seine geplanten Aufgaben aus, wenn der Hoster des Shops diese Adresse aufruft. Lassen Sie Ihren Hoster sie mit der Zeile für eine Crontab oder mit einem Cron-Dienst aufrufen: eine Adresse für den Shop, unabhängig von der Anzahl der Aufgaben."),
+"The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.": (
+ "L'adresse n'a pas été appelée depuis plus de trois rythmes alors qu'une tâche est active : les tâches ne s'exécutent pas. Vérifiez la ligne de la crontab, ou le service de cron, chez votre hébergeur.",
+ "La dirección no se ha llamado desde hace más de tres ritmos mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.",
+ "Die Adresse wurde seit mehr als drei Intervallen nicht aufgerufen, obwohl eine Aufgabe aktiv ist: Die Aufgaben laufen nicht. Prüfen Sie die Zeile der Crontab oder den Cron-Dienst bei Ihrem Hoster."),
+"Address to call": (
+ "Adresse à appeler",
+ "Dirección que llamar",
+ "Aufzurufende Adresse"),
+"Line for a crontab": (
+ "Ligne pour une crontab",
+ "Línea para un crontab",
+ "Zeile für eine Crontab"),
+"Call every": (
+ "Appeler toutes les",
+ "Llamar cada",
+ "Aufrufen alle"),
+"%minutes% minutes": (
+ "%minutes% minutes",
+ "%minutes% minutos",
+ "%minutes% Minuten"),
+"Last call": (
+ "Dernier appel",
+ "Última llamada",
+ "Letzter Aufruf"),
+"Never": (
+ "Jamais",
+ "Nunca",
+ "Nie"),
+"The current address stops working at once, and the host will have to call the new one. Continue?": (
+ "L'adresse actuelle cesse de fonctionner aussitôt, et l'hébergeur devra appeler la nouvelle. Continuer ?",
+ "La dirección actual deja de funcionar de inmediato, y el alojamiento tendrá que llamar a la nueva. ¿Continuar?",
+ "Die aktuelle Adresse funktioniert sofort nicht mehr, und der Hoster muss die neue aufrufen. Fortfahren?"),
+"Regenerate the address": (
+ "Régénérer l'adresse",
+ "Regenerar la dirección",
+ "Adresse neu erzeugen"),
+"Choose how often the host calls among the values offered.": (
+ "Choisissez la fréquence d'appel de l'hébergeur parmi les valeurs proposées.",
+ "Elija la frecuencia de llamada del alojamiento entre los valores propuestos.",
+ "Wählen Sie unter den angebotenen Werten, wie oft der Hoster aufruft."),
+"A new address was made: the old one no longer works. Give the new one to the host.": (
+ "Une nouvelle adresse a été créée : l'ancienne ne fonctionne plus. Donnez la nouvelle à l'hébergeur.",
+ "Se ha creado una nueva dirección: la antigua ya no funciona. Dé la nueva al alojamiento.",
+ "Eine neue Adresse wurde erstellt: Die alte funktioniert nicht mehr. Geben Sie dem Hoster die neue."),
+"The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.": (
+ "L'adresse des tâches planifiées n'a pas été appelée depuis longtemps alors qu'une tâche est active : les tâches ne s'exécutent pas. Vérifiez la ligne de la crontab, ou le service de cron, chez votre hébergeur.",
+ "La dirección de las tareas programadas no se ha llamado desde hace tiempo mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.",
+ "Die Adresse der geplanten Aufgaben wurde lange nicht aufgerufen, obwohl eine Aufgabe aktiv ist: Die Aufgaben laufen nicht. Prüfen Sie die Zeile der Crontab oder den Cron-Dienst bei Ihrem Hoster."),
 "Change a module setting": (
  "Modifier un réglage du module",
  "Cambiar un ajuste del módulo",

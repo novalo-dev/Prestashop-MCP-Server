@@ -7284,6 +7284,20 @@ if (class_exists('SomcpAssistantTask')) {
     if (!in_array(SomcpAssistantTask::rhythm($idTaskShop), SomcpAssistantTask::RHYTHMS, true) || SomcpAssistantTask::runDue($idTaskShop) !== 0) {
         $mismatch[] = 'the rhythm is not one of ' . implode(', ', SomcpAssistantTask::RHYTHMS) . ', or a task ran';
     }
+    // The block Scheduled tasks (#644): a new key refuses the old one at
+    // once, the address carries the key, and only the rhythms offered are
+    // kept. Put back as it was read, with the key and the last call.
+    $keptKeys[SomcpAssistantTask::RHYTHM] = Configuration::get(SomcpAssistantTask::RHYTHM, null, null, $idTaskShop);
+    $newKey = SomcpAssistantTask::regenerate($idTaskShop);
+    if ($newKey === $firstKey || SomcpAssistantTask::isToken($idTaskShop, $firstKey) || !SomcpAssistantTask::isToken($idTaskShop, $newKey)) {
+        $mismatch[] = 'a regenerated key does not replace the old one';
+    }
+    if (strpos(SomcpAssistantTask::address($idTaskShop), 'key=' . $newKey) === false) {
+        $mismatch[] = 'the address does not carry the key: ' . SomcpAssistantTask::address($idTaskShop);
+    }
+    if (SomcpAssistantTask::setRhythm($idTaskShop, 7) || !SomcpAssistantTask::setRhythm($idTaskShop, 30) || SomcpAssistantTask::rhythm($idTaskShop) !== 30) {
+        $mismatch[] = 'a rhythm not offered was kept, or one offered refused';
+    }
     foreach ($keptKeys as $key => $value) {
         Configuration::deleteByName($key);
         if ($value !== false && $value !== null && $value !== '') {

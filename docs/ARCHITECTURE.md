@@ -722,7 +722,11 @@ access, the log, the tool list cache lifetime, the tools and prompts the
 merchant switched off, and the scopes switched off as whole groups - each of
 these three lists twice, once for the assistants connected over MCP and once
 for the built-in assistant - and the modules whose tools or prompts are
-switched off from their card, for both at once.
+switched off from their card, for both at once. The scheduled tasks of the
+built-in assistant keep three of them per shop in `SomcpAssistantTask`: the
+key of the address the host calls (`SOMCP_TASK_TOKEN`, never in a log), how
+often it calls (`SOMCP_TASK_RHYTHM`, one of `RHYTHMS`) and its last call
+(`SOMCP_TASK_LAST_CALL`).
 
 ---
 

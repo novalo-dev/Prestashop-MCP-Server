@@ -1,0 +1,19 @@
+name: Review
+
+# A review was left on a pull request. This run does nothing by itself: a pull
+# request from a fork gets no secret here, so the token of the bot cannot be
+# made. It only ends, and the "Novalo bot" workflow, which GitHub then starts
+# from the default branch with the secrets, reads the review and sets the label.
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+jobs:
+  noted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Leave the rest to the bot
+        run: 'true'

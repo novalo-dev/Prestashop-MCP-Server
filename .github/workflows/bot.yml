@@ -1,0 +1,103 @@
+name: Novalo bot
+
+# What the bot of the repository does by itself when someone opens an issue or
+# a pull request: it welcomes a first contribution, labels a pull request by
+# what it touches, and says before any review what the review will ask for.
+#
+# It writes with the token of the Novalo GitHub App (NOVALO_BOT_APP_ID and
+# NOVALO_BOT_PRIVATE_KEY), so its comments and labels carry the name of the
+# bot. Nothing of a pull request is ever run here: the job checks out the base
+# branch only, and reads the pull request through the API.
+#
+# A review of the maintainer sets `approved` or `changes requested`. A review
+# on a pull request from a fork runs without secrets, so the "Review" workflow
+# only ends and this one follows it.
+#
+# GitHub runs workflows triggered by issues, pull_request_target and
+# workflow_run from the default branch only, so this one acts once it is on
+# main.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+  workflow_run:
+    workflows: [Review]
+    types: [completed]
+
+permissions: {}
+
+# A push right after another: the later run is the one that counts.
+concurrency:
+  group: bot-${{ github.event.pull_request.number || github.event.issue.number || github.event.workflow_run.head_sha }}
+  cancel-in-progress: true
+
+jobs:
+  bot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # The maintainer and the bots are not contributors to welcome or to check.
+    if: >-
+      github.event_name != 'workflow_run'
+      && (github.event.pull_request.user.login || github.event.issue.user.login) != github.repository_owner
+      && (github.event.pull_request.user.type || github.event.issue.user.type) == 'User'
+    steps:
+      - name: Token of the App
+        id: token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.NOVALO_BOT_APP_ID }}
+          private-key: ${{ secrets.NOVALO_BOT_PRIVATE_KEY }}
+
+      # The script comes from the base branch, never from the pull request.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Welcome a first contribution
+        if: github.event.action == 'opened'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          KIND: ${{ github.event_name == 'issues' && 'issue' || 'pr' }}
+          NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login || github.event.issue.user.login }}
+        run: bash .github/scripts/bot.sh welcome
+
+      - name: Label the pull request and say what the review asks for
+        if: github.event_name == 'pull_request_target'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.ref }}
+          BOT: ${{ steps.token.outputs.app-slug }}[bot]
+        run: bash .github/scripts/bot.sh pull-request
+
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event_name == 'workflow_run'
+    steps:
+      - name: Token of the App
+        id: token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.NOVALO_BOT_APP_ID }}
+          private-key: ${{ secrets.NOVALO_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+
+      - name: Label the pull request by the review of the maintainer
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: bash .github/scripts/bot.sh review

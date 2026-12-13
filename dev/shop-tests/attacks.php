@@ -740,14 +740,23 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
 
         return $times[(int) (count($times) / 2)];
     };
-    $hashStart = microtime(true);
-    password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10)]);
-    $hashTime = microtime(true) - $hashStart;
+    // Several measures of each, the median kept: on a shared runner a single
+    // request or a single hash can be slowed by a neighbour, and one such
+    // sample read as a difference between two refusals failed a run where
+    // nothing had changed.
+    $hashTimes = [];
+    $cost = (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10);
+    for ($round = 0; $round < 5; ++$round) {
+        $hashStart = microtime(true);
+        password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => $cost]);
+        $hashTimes[] = microtime(true) - $hashStart;
+    }
+    $hashTime = $median($hashTimes);
     $nobody = 'nobody-' . bin2hex(random_bytes(4)) . '@example.com';
     $known = $unknown = $off = [];
     // One of each in turn: a server that warms up or slows down between two
     // series would otherwise read as a difference between them.
-    for ($round = 0; $round < 5; ++$round) {
+    for ($round = 0; $round < 9; ++$round) {
         $known[] = $timed((string) $signinEmployee->email);
         $unknown[] = $timed($nobody);
         $signinEmployee->active = false;

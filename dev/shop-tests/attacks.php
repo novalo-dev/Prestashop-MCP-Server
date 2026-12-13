@@ -194,6 +194,29 @@ foreach (['A', 'B'] as $name) {
     }
     $clients[$name] = $client;
 }
+// The name a client gives itself is shown on the consent screen and in the
+// e-mail of a new connection: it is kept on one line, short, and the e-mail
+// does not turn it into an address to open, even for a row stored earlier.
+$several = "Test helper\r\n\r\nSecond line at https://example.test/page\u{2028}\tend";
+$named = SomcpOAuthClient::register([
+    'client_name' => $several . str_repeat(' x', 100),
+    'redirect_uris' => ['http://127.0.0.1:9/callback'],
+]);
+$storedName = $named === null ? null : (string) $db->getValue('SELECT `client_name` FROM `' . $prefix . 'somcp_oauth_client` WHERE `id_client` = ' . (int) $named['id_client']);
+$mailName = SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => $several]);
+foreach ([
+    'a client name is stored on one line' => $storedName !== null && preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $storedName) === 0 && strpos($storedName, 'Second line') !== false,
+    'a client name is stored short' => $storedName !== null && Tools::strlen($storedName) <= SomcpOAuthClient::NAME_MAX,
+    'the e-mail shows a client name on one line, with no address to open' => preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $mailName) === 0 && strpos($mailName, '://') === false && strpos($mailName, 'Test helper') === 0,
+] as $label => $kept) {
+    ++$checks;
+    if (!$kept) {
+        $failures[] = $label . ': ' . json_encode([$storedName, $mailName]);
+        echo "  FAIL  $label\n";
+    } else {
+        echo "  ok    $label\n";
+    }
+}
 $all = SomcpScope::toString(SomcpScope::supported());
 $readOnly = SomcpScope::ACCESS . ' ' . SomcpScope::CATALOG_READ;
 

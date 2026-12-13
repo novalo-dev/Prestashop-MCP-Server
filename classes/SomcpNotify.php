@@ -93,10 +93,7 @@ class SomcpNotify
                 self::TEMPLATE,
                 Somcp::legacyContext()->getTranslator()->trans('A new assistant is connected to your shop', [], 'Modules.Somcp.Admin', $locale),
                 [
-                    // The name is the one the application gave itself: the
-                    // characters that could open markup in the HTML version
-                    // are dropped, since the same value fills the text one.
-                    '{client_name}' => (string) preg_replace('/[<>&"\'`]/', '', SomcpOAuthClient::displayName($client)),
+                    '{client_name}' => self::clientName($client),
                     '{return_host}' => Tools::strtolower((string) parse_url($redirectUri, PHP_URL_HOST)),
                     '{employee_email}' => (string) $employee->email,
                     '{connected_shop}' => Validate::isLoadedObject($shop) ? (string) $shop->name : (string) Configuration::get('PS_SHOP_NAME'),
@@ -124,6 +121,23 @@ class SomcpNotify
         }
 
         return (bool) $sent;
+    }
+
+    /**
+     * The name of the application as the e-mail shows it. It is the name the
+     * application gave itself, not one the shop checked: on one line
+     * (SomcpOAuthClient::displayName()), without the characters that could
+     * open markup in the HTML version, since the same value fills the text
+     * one, and without the "://" that would turn part of it into an address a
+     * mail reader offers to open.
+     *
+     * @param array<string, mixed> $client the client row
+     */
+    public static function clientName(array $client): string
+    {
+        $name = (string) preg_replace('/[<>&"\'`]/', '', SomcpOAuthClient::displayName($client));
+
+        return trim((string) preg_replace('#\s*:\s*/\s*/#', ' ', $name));
     }
 
     /**

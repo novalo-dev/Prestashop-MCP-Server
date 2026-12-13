@@ -74,6 +74,10 @@ are:
 - **An address added to a customer is shown at once.** somcp_get_customer, and the addresses somcp_set_order_address and somcp_create_order offer, read the customer's addresses again each time, where an address created a moment before in the same series of calls could be missing until the next one.
 - **A translation is only said to be changed once the shop holds it.** somcp_update_translation now reads the wording again after saving it and answers that the translation could not be saved when the shop does not show the new text, where it used to say it was changed: the change is then never one the history of calls missed and could not undo.
 
+### Security
+
+- **The name of a connected application is shown on one line.** The consent screen and the e-mail sent for a new connection now show the name an application gave itself on a single line of at most 80 characters, for the applications already connected too, and the e-mail shows no part of it as an address to open.
+
 ## 2.1.2 - 2026-12-10
 
 ### Added

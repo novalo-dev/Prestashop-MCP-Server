@@ -542,15 +542,17 @@ class SomcpToolAuditSiteSchema
     /**
      * @return array<string, mixed>
      */
-    private static function issue(string $code, ?string $type, ?string $property, ?string $found, ?string $expected, ?string $label): array
+    private static function issue(string $code, ?string $type, ?string $property, ?string $printed, ?string $inShop, ?string $onScreen): array
     {
+        // The names of somcp_audit_product_schema and
+        // somcp_audit_product_entities for the same three things.
         return [
             'code' => $code,
             'type' => $type,
             'property' => $property,
-            'found' => $found,
-            'expected' => $expected,
-            'label' => $label,
+            'printed' => $printed,
+            'in_shop' => $inShop,
+            'on_screen' => $onScreen,
         ];
     }
 }

@@ -60,7 +60,7 @@ installation has its own prices, stock and pages.
 Call `somcp_audit_site_schema` (with `language` for another language than the
 shop default): it reads the home page, a category, a brand and a CMS page as a
 visitor and checks the structured data that tells assistants who the shop is
-and how to search it. Each issue names the value on screen by its `label`
+and how to search it. Each issue names the value on screen by its `on_screen` label
 (**Shop name**, **Header logo**, **Phone**...): a value the shop holds that
 differs or is not printed. A value the shop holds is changed on its screen,
 with the merchant's approval; what a page prints, or does not print at all

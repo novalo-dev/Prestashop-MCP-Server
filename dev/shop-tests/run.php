@@ -7073,7 +7073,7 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
     $label = null;
     foreach ($named['issues'] as $issue) {
         if ($issue['code'] === 'different' && $issue['property'] === 'name') {
-            $label = $issue['label'];
+            $label = $issue['on_screen'];
         }
     }
     if ($label !== 'Shop name') {
@@ -7163,7 +7163,7 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
         $lastLabel = null;
         foreach ($lastNamed['issues'] as $issue) {
             if ($issue['code'] === 'different' && $issue['property'] === 'itemListElement.name') {
-                $lastLabel = $issue['label'];
+                $lastLabel = $issue['on_screen'];
             }
         }
         if ($lastLabel !== $last[1]) {

@@ -67,7 +67,7 @@ class SomcpToolGetAiReferrals
             'somcp_get_ai_referrals',
             Somcp::t('Count the visits sent by AI assistants'),
             'Counts the visits AI assistants sent over a period, from the visits statsdata records: referrer host '
-                . 'or utm_source, the module\'s own pages left out. Per assistant: visits, share_percent, by_match, '
+                . 'or utm_source, the module\'s own pages left out. Per assistant: visits, percent, by_match, '
                 . 'landing_pages, and the orders of the period whose customer came from it before ordering, even '
                 . 'when that visit is older than date_from (id_order for somcp_get_order). A '
                 . 'visit is a click: an assistant reading a page leaves none, so never present these as every '
@@ -165,14 +165,14 @@ class SomcpToolGetAiReferrals
             $assistants[$assistant['name']] = [
                 'name' => $assistant['name'],
                 'visits' => 0,
-                'share_percent' => 0,
+                'percent' => 0,
                 'by_match' => ['referrer' => 0, 'utm_source' => 0],
                 'landing_pages' => [],
                 'orders_count' => 0,
                 'orders' => [],
             ];
         }
-        $answer = ['date_from' => $dateFrom, 'date_to' => $dateTo, 'recording' => $recording, 'visits_total' => 0];
+        $answer = ['date_from' => $dateFrom, 'date_to' => $dateTo, 'recording' => $recording, 'total_visits' => 0];
         if (!$recording) {
             return $answer + ['assistants' => array_values($assistants)];
         }
@@ -186,7 +186,7 @@ class SomcpToolGetAiReferrals
              WHERE ' . $where;
 
         $total = (int) $db->getValue('SELECT COUNT(*)' . $from);
-        $answer['visits_total'] = $total;
+        $answer['total_visits'] = $total;
 
         $rows = $db->executeS(
             'SELECT cs.`http_referer`, cs.`request_uri`' . $from . ' AND ' . self::prefilter()
@@ -212,7 +212,7 @@ class SomcpToolGetAiReferrals
 
         foreach ($assistants as $name => $assistant) {
             if ($total > 0) {
-                $assistants[$name]['share_percent'] = round($assistant['visits'] * 100 / $total, 2);
+                $assistants[$name]['percent'] = round($assistant['visits'] * 100 / $total, 2);
             }
             $landing = $pages[$name] ?? [];
             uksort($landing, static function (string $a, string $b) use ($landing): int {
@@ -350,7 +350,13 @@ class SomcpToolGetAiReferrals
             return [$b['date_add'], $b['id_order']] <=> [$a['date_add'], $a['id_order']];
         });
 
-        return $orders;
+        // Sorted on the stored value, given out in ISO 8601 as every other
+        // date and time of the tools.
+        return array_map(static function (array $order): array {
+            $order['date_add'] = (string) SomcpTool::isoDate($order['date_add']);
+
+            return $order;
+        }, $orders);
     }
 
     /**

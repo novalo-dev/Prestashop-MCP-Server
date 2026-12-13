@@ -93,6 +93,20 @@ conventions at the top of that file, and is tied to the back office page where
 a merchant would do the same thing by hand. Reads first; a write tool changes
 one object per call.
 
+## The built-in assistant
+
+The assistant of the back office runs tasks on a schedule: the host of the
+shop calls one address every few minutes, each task that is due runs in a
+conversation of its employee with his rights only, and the chat lists the
+tasks of each employee. Creating, changing, pausing and deleting a task from
+the chat, and the card of a task in the conversation, come next
+([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
+
+After that, a chatbot for the shop's customers, on the storefront, is being
+designed: tools of its own that only read what belongs to the customer, and a
+hand-over to the merchant in **Customer Service** when it cannot answer
+([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)).
+
 ## Tests
 
 Every push runs the CI: the PrestaShop coding standard, PHPStan, Semgrep,

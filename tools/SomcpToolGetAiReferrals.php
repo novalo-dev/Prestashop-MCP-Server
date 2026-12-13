@@ -68,7 +68,8 @@ class SomcpToolGetAiReferrals
             Somcp::t('Count the visits sent by AI assistants'),
             'Counts the visits AI assistants sent over a period, from the visits statsdata records: referrer host '
                 . 'or utm_source, the module\'s own pages left out. Per assistant: visits, share_percent, by_match, '
-                . 'landing_pages, and orders whose customer came from it first (id_order for somcp_get_order). A '
+                . 'landing_pages, and the orders of the period whose customer came from it before ordering, even '
+                . 'when that visit is older than date_from (id_order for somcp_get_order). A '
                 . 'visit is a click: an assistant reading a page leaves none, so never present these as every '
                 . 'reading of the shop. recording false: nothing is counted. Read only. Crawler access: '
                 . 'somcp_check_ai_crawler_access.',
@@ -187,21 +188,11 @@ class SomcpToolGetAiReferrals
         $total = (int) $db->getValue('SELECT COUNT(*)' . $from);
         $answer['visits_total'] = $total;
 
-        // The table holds every page every visitor opened: only the rows that
-        // can belong to an assistant are fetched, then matched exactly below.
-        $like = ["cs.`request_uri` LIKE '%utm\\_source=%'"];
-        foreach (self::ASSISTANTS as $assistant) {
-            foreach ($assistant['hosts'] as $host) {
-                $like[] = "cs.`http_referer` LIKE '%" . pSQL(addcslashes($host, '%_')) . "%'";
-            }
-        }
         $rows = $db->executeS(
-            'SELECT cs.`http_referer`, cs.`request_uri`, cs.`date_add`, c.`id_guest`' . $from
-            . ' AND (' . implode(' OR ', $like) . ')'
+            'SELECT cs.`http_referer`, cs.`request_uri`' . $from . ' AND ' . self::prefilter()
         );
 
         $pages = [];
-        $firstVisit = [];
         foreach (is_array($rows) ? $rows : [] as $row) {
             $uri = (string) $row['request_uri'];
             if (self::isModulePage($uri)) {
@@ -215,14 +206,9 @@ class SomcpToolGetAiReferrals
             ++$assistants[$name[0]]['by_match'][$name[1]];
             $path = self::landingPath($uri);
             $pages[$name[0]][$path] = ($pages[$name[0]][$path] ?? 0) + 1;
-            // The earliest visit of each guest: an order counts for the
-            // assistant only when the visit came before it.
-            $idGuest = (int) $row['id_guest'];
-            $date = (string) $row['date_add'];
-            if ($idGuest > 0 && (!isset($firstVisit[$name[0]][$idGuest]) || $date < $firstVisit[$name[0]][$idGuest])) {
-                $firstVisit[$name[0]][$idGuest] = $date;
-            }
         }
+
+        $firstVisit = self::firstVisits($dateFrom, $dateTo, $idShop);
 
         foreach ($assistants as $name => $assistant) {
             if ($total > 0) {
@@ -244,7 +230,88 @@ class SomcpToolGetAiReferrals
     }
 
     /**
-     * The orders of the period whose customer came from an assistant first,
+     * The rows of connections_source that can belong to an assistant: the
+     * table holds every page every visitor opened, so only these are fetched,
+     * then matched exactly by assistantOf(). One condition for the visits
+     * counted and for the visits that bring an order.
+     *
+     * @return string
+     */
+    private static function prefilter(): string
+    {
+        $like = ["cs.`request_uri` LIKE '%utm\\_source=%'"];
+        foreach (self::ASSISTANTS as $assistant) {
+            foreach ($assistant['hosts'] as $host) {
+                $like[] = "cs.`http_referer` LIKE '%" . pSQL(addcslashes($host, '%_')) . "%'";
+            }
+        }
+
+        return '(' . implode(' OR ', $like) . ')';
+    }
+
+    /**
+     * The earliest visit from each assistant of every guest whose customer
+     * ordered in the period, by assistant then guest. A visit made before
+     * date_from still brought an order placed in the period, so these are
+     * read with no lower date - but only for the guests of those customers,
+     * never the whole table.
+     *
+     * @param string $dateFrom
+     * @param string $dateTo
+     * @param int $idShop
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function firstVisits(string $dateFrom, string $dateTo, int $idShop): array
+    {
+        $db = Db::getInstance();
+        $guests = $db->executeS(
+            'SELECT DISTINCT g.`id_guest`
+             FROM `' . _DB_PREFIX_ . 'orders` o
+             INNER JOIN `' . _DB_PREFIX_ . 'guest` g ON g.`id_customer` = o.`id_customer`
+             WHERE o.`id_shop` = ' . (int) $idShop . " AND o.`id_customer` > 0
+                AND o.`date_add` BETWEEN '" . pSQL($dateFrom) . " 00:00:00' AND '" . pSQL($dateTo) . " 23:59:59'"
+        );
+        $ids = array_map(static function (array $row): int {
+            return (int) $row['id_guest'];
+        }, is_array($guests) ? $guests : []);
+        if ($ids === []) {
+            return [];
+        }
+        // Up to the end of the period: a later visit cannot come before an
+        // order of the period, and orders() keeps only the earlier ones.
+        $rows = $db->executeS(
+            'SELECT cs.`http_referer`, cs.`request_uri`, cs.`date_add`, c.`id_guest`
+             FROM `' . _DB_PREFIX_ . 'connections_source` cs
+             INNER JOIN `' . _DB_PREFIX_ . 'connections` c ON c.`id_connections` = cs.`id_connections`
+             WHERE c.`id_shop` = ' . (int) $idShop . '
+                AND c.`id_guest` IN (' . implode(',', $ids) . ")
+                AND cs.`date_add` <= '" . pSQL($dateTo) . " 23:59:59'
+                AND " . self::prefilter()
+        );
+
+        $firstVisit = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $uri = (string) $row['request_uri'];
+            if (self::isModulePage($uri)) {
+                continue;
+            }
+            $name = self::assistantOf((string) $row['http_referer'], $uri);
+            if ($name === null) {
+                continue;
+            }
+            $idGuest = (int) $row['id_guest'];
+            $date = (string) $row['date_add'];
+            if (!isset($firstVisit[$name[0]][$idGuest]) || $date < $firstVisit[$name[0]][$idGuest]) {
+                $firstVisit[$name[0]][$idGuest] = $date;
+            }
+        }
+
+        return $firstVisit;
+    }
+
+    /**
+     * The orders of the period whose customer came from an assistant before,
      * through the link of ConnectionsSource::getOrderSources(): the order's
      * customer, the guests of that customer, their visits.
      *

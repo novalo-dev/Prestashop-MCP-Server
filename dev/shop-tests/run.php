@@ -7183,7 +7183,9 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity
 // by the utm_source of a link with no referrer, ChatGPT again on the
 // authorization page of the module, which is left out - and the rows go
-// whatever happens.
+// whatever happens. A guest of the customer of the first order then visits
+// from ChatGPT two days before that order, before the period asked: the order
+// is counted (#637), the visit is not.
 $getAiReferrals = $registry->get('somcp_get_ai_referrals');
 if ($getAiReferrals !== null) {
     ++$calls;
@@ -7192,7 +7194,10 @@ if ($getAiReferrals !== null) {
     $now = date('Y-m-d H:i:s');
     $host = Tools::getHttpHost(false, false);
     $idConnection = 0;
+    $idEarlier = 0;
+    $idGuestRun = 0;
     $result = [];
+    $firstOrder = $db->getRow('SELECT `id_order`, `id_customer`, `date_add` FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_shop` = ' . $idShopRun . ' AND `id_customer` > 0 ORDER BY `id_order` ASC');
     try {
         $db->insert('connections', [
             'id_shop_group' => (int) Shop::getGroupFromShop($idShopRun),
@@ -7217,7 +7222,32 @@ if ($getAiReferrals !== null) {
             ]);
         }
         $today = date('Y-m-d');
-        $arguments = ['date_from' => $today, 'date_to' => $today];
+        $dateFromRun = $today;
+        if (is_array($firstOrder)) {
+            $guestRun = new Guest();
+            $guestRun->id_customer = (int) $firstOrder['id_customer'];
+            $guestRun->add();
+            $idGuestRun = (int) $guestRun->id;
+            $earlier = date('Y-m-d H:i:s', strtotime((string) $firstOrder['date_add']) - 2 * 86400);
+            $db->insert('connections', [
+                'id_shop_group' => (int) Shop::getGroupFromShop($idShopRun),
+                'id_shop' => $idShopRun,
+                'id_guest' => $idGuestRun,
+                'id_page' => 1,
+                'date_add' => $earlier,
+                'http_referer' => '',
+            ]);
+            $idEarlier = (int) $db->Insert_ID();
+            $db->insert('connections_source', [
+                'id_connections' => $idEarlier,
+                'http_referer' => 'https://chatgpt.com/',
+                'request_uri' => pSQL($host . '/3-clothes'),
+                'keywords' => '',
+                'date_add' => $earlier,
+            ]);
+            $dateFromRun = min($today, substr((string) $firstOrder['date_add'], 0, 10));
+        }
+        $arguments = ['date_from' => $dateFromRun, 'date_to' => $today];
         $result = $getAiReferrals->call($arguments, [
             'id_shop' => $idShopRun,
             'id_employee' => (int) $employee->id,
@@ -7230,9 +7260,14 @@ if ($getAiReferrals !== null) {
             'arguments' => $arguments,
         ]);
     } finally {
-        if ($idConnection > 0) {
-            $db->delete('connections_source', '`id_connections` = ' . $idConnection);
-            $db->delete('connections', '`id_connections` = ' . $idConnection);
+        foreach ([$idConnection, $idEarlier] as $idRow) {
+            if ($idRow > 0) {
+                $db->delete('connections_source', '`id_connections` = ' . $idRow);
+                $db->delete('connections', '`id_connections` = ' . $idRow);
+            }
+        }
+        if ($idGuestRun > 0) {
+            $db->delete('guest', '`id_guest` = ' . $idGuestRun);
         }
     }
     $read = json_decode(SomcpTool::resultText($result), true);
@@ -7257,6 +7292,14 @@ if ($getAiReferrals !== null) {
         }
         if (($byName['Gemini']['visits'] ?? null) !== 0) {
             $mismatch[] = 'Gemini 0';
+        }
+        if (is_array($firstOrder)) {
+            $credited = array_map(static function ($order): int {
+                return (int) ($order['id_order'] ?? 0);
+            }, (array) ($byName['ChatGPT']['orders'] ?? []));
+            if (!in_array((int) $firstOrder['id_order'], $credited, true) && (int) ($byName['ChatGPT']['orders_count'] ?? 0) <= 10) {
+                $mismatch[] = 'the first order credited to ChatGPT, its visit dated before date_from';
+            }
         }
     }
     if (!empty($result['isError']) || $mismatch !== []) {

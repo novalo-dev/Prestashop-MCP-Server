@@ -368,7 +368,7 @@ class SomcpToolUpdateSupplier extends SomcpToolCreateSupplier
                     continue;
                 }
                 $merged[$idLang] = $text;
-                self::record($plan, $field . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                $plan['changes'][] = SomcpTool::translatedChange($field, $languages['filled'][$idLang], $old, $text);
                 $plan['touched'][$idLang] = true;
             }
             if ($merged !== $current) {

@@ -291,7 +291,7 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
                 continue;
             }
             $merged[$idLang] = $value;
-            self::record($plan, 'value (' . $languages['filled'][$idLang] . ')', $old, $value);
+            $plan['changes'][] = SomcpTool::translatedChange('value', $languages['filled'][$idLang], $old, $value);
         }
         if ($merged !== $current) {
             $plan['values'] = $merged;
@@ -318,7 +318,7 @@ class SomcpToolUpdateFeatureValue extends SomcpToolCreateFeatureValue
                     continue;
                 }
                 $rows[$field][$idLang] = $text;
-                self::record($plan, $field . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                $plan['changes'][] = SomcpTool::translatedChange($field, $languages['filled'][$idLang], $old, $text);
             }
         }
         if ($rows !== $stored) {

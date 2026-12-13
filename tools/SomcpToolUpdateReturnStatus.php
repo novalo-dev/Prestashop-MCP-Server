@@ -285,7 +285,7 @@ class SomcpToolUpdateReturnStatus extends SomcpToolCreateReturnStatus
                     continue;
                 }
                 $merged[$idLang] = $name;
-                self::record($plan, 'name (' . $languages['filled'][$idLang] . ')', $old, $name);
+                $plan['changes'][] = SomcpTool::translatedChange('name', $languages['filled'][$idLang], $old, $name);
             }
             if ($merged !== $current) {
                 $plan['names'] = $merged;

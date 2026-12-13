@@ -2033,7 +2033,7 @@ lost answer is checked with `somcp_list_return_statuses`.
 | `color` | string | no | the colour the status is highlighted in, a hex code `#RRGGBB`; `""`, as `somcp_list_return_statuses` reads a status without one, is accepted on such a status and changes nothing, and still refused on a status that has a colour (the form cannot remove one) |
 | `removable` | boolean | no | as `somcp_list_return_statuses` returns it, accepted unchanged so a row read there can be given back whole; a different value is refused as `removable: worked out by the shop - the five statuses every shop starts with cannot be deleted` |
 
-**Returns** - `changed`, `status_id`, `changes` (per field its old and new value, a name per language: `name (en)`), and `status`, the status as `somcp_list_return_statuses` lists it. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
+**Returns** - `changed`, `status_id`, `changes` (per field its old and new value, a name per language with its `language` beside `field`: `{field: name, language: en, old, new}`, through `SomcpTool::translatedChange()`), and `status`, the status as `somcp_list_return_statuses` lists it. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
 
 **Notes** - the **Edit** form of a return status, read in full on 8.0.1 and 9.0.0: the same two fields as the **Add new return status** form, and no difference between the versions. The name follows the rules of `somcp_create_return_status`: required in every language being filled, `Validate::isGenericName()`, 64 characters at most. A name another return status already has in that language is refused, so the merchant can tell the steps apart; the status's own name is not a duplicate. The colour is checked as at creation, by the same function as the order status and attribute value colours - `#RRGGBB` only. Every return status can be edited, the five built-in ones (1 to 5) included, on both versions. Written through `OrderReturnState::update()`, as the back office edit does. Return statuses are not tied to a shop: the table has no shop column. Every problem is reported at once, before anything is written. Not replayable: a lost answer is checked with `somcp_list_return_statuses`.
 
@@ -2754,7 +2754,8 @@ changes built-in status 2 rather than a status it creates, since a created
 status gets a different identifier on 8 and 9.
 
 **Returns** - `changed`, `status_id`, `changes` (each field with `old` and
-`new`; an icon is recorded `old: "stored"` when it replaced one, `null`
+`new`, a name or an e-mail template with its `language` beside `field`,
+through `SomcpTool::translatedChange()`; an icon is recorded `old: "stored"` when it replaced one, `null`
 when the status had none), `icon` when one was given or removed (`stored:
 true`, `unchanged: true`, `removed: true` or `refused: <reason>`), then
 `status`, the status as
@@ -4832,7 +4833,8 @@ Log line `title_updated` with the `id_gender` and the names of the fields
 changed.
 
 **Returns** - `changed` (`true` or `false`), `changes` (each field written,
-with its `old` and `new` value, as every update tool answers), `reason` when
+with its `old` and `new` value, and `language` beside `field` for a name, as
+every update tool answers), `reason` when
 nothing changed, and `title`: the item of `SomcpToolListTitles::item()`, as
 the list and the creation answer it. `warning` when the shop runs several
 shops: `A social title is shared by every shop: it is offered on all of
@@ -7602,8 +7604,8 @@ never the modules.
 `customer_group_updated` with the `id_group` and the names of the fields
 changed.
 
-**Returns** - `changed`, `changes` (`field`, `old`, `new`, as the other update
-tools), and `group`: `SomcpToolGetCustomerGroup::group()`, the answer of
+**Returns** - `changed`, `changes` (`field`, `old`, `new`, and `language`
+beside `field` for a name, as the other update tools), and `group`: `SomcpToolGetCustomerGroup::group()`, the answer of
 `somcp_get_customer_group`. `warning`, each when it applies: `show_prices` set
 to `false` while **Catalog mode** is off: `Customers of this group no longer
 see prices; to hide them for every group, turn on catalog mode in Product
@@ -8660,7 +8662,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 
 **Parameters** - `id_manufacturer` (required), `languages`, then the fields of `somcp_create_manufacturer`, all optional. A text given replaces the languages given and keeps the others. `remove_logo` removes the logo explicitly.
 
-**Returns** - `changed`, `changes` (per field its old and new value, a text per language), `seo_warnings` (for the languages whose texts changed), `logo` (`null` when untouched, otherwise its `url` or `upload_ref` with `stored: true`, `removed: true` or the reason it was `refused`), and `manufacturer`, the brand as `somcp_get_manufacturer` returns it.
+**Returns** - `changed`, `changes` (per field its old and new value, a text per language with its `language` beside `field`, through `SomcpTool::translatedChange()`), `seo_warnings` (for the languages whose texts changed), `logo` (`null` when untouched, otherwise its `url` or `upload_ref` with `stored: true`, `removed: true` or the reason it was `refused`), and `manufacturer`, the brand as `somcp_get_manufacturer` returns it.
 
 **Notes**
 - Extends `somcp_create_manufacturer`: every field is checked by the same code, and the logo fetched with the same guards and written where the creation writes it, over the current files, so a logo that cannot be had leaves the brand with the one it had.
@@ -8946,7 +8948,7 @@ The name and every contact field are one string each, the same in every language
 
 **Parameters** - `id_supplier` (required), `languages`, then the fields of `somcp_create_supplier`, all optional. A text given replaces the languages given and keeps the others. `remove_logo` removes the logo explicitly.
 
-**Returns** - `changed`, `changes` (per field its old and new value, a text per language, `country` and `state` as ISO codes), `seo_warnings` (for the languages whose texts changed), `logo` (`null` when untouched, otherwise its `url` or `upload_ref` with `stored: true`, `removed: true` or the reason it was `refused`), and `supplier`, the supplier as `somcp_get_supplier` returns it.
+**Returns** - `changed`, `changes` (per field its old and new value, a text per language with its `language` beside `field`, through `SomcpTool::translatedChange()`, `country` and `state` as ISO codes), `seo_warnings` (for the languages whose texts changed), `logo` (`null` when untouched, otherwise its `url` or `upload_ref` with `stored: true`, `removed: true` or the reason it was `refused`), and `supplier`, the supplier as `somcp_get_supplier` returns it.
 
 **Notes**
 - Extends `somcp_create_supplier`: every field is checked by the same code, the contact block included, and the logo fetched with the same guards and written where the creation writes it, over the current files, so a logo that cannot be had leaves the supplier with the one it had.
@@ -9325,7 +9327,7 @@ The faceted search fields follow the rule given under `somcp_create_attribute_gr
 
 **Parameters** - `id_feature` (required), `languages`, then the fields of `somcp_create_feature`, all optional. A text given replaces the languages given and keeps the others. `position` (merchant) is the place among the features, from 0 as `somcp_get_feature` gives it (the back office list shows it plus 1), refused outside 0 to the number of features minus 1; left out, the feature keeps its place.
 
-**Returns** - `changed`, `id_feature`, `changes` (per field its old and new value, a text per language: `name (en)`), and `feature`, the feature as `somcp_get_feature` returns it. `faceted_search` appears only when the faceted search rows could not be written while the name did change. A call that would change nothing writes nothing and answers `changed: false` with a `reason`.
+**Returns** - `changed`, `id_feature`, `changes` (per field its old and new value, a text per language with its `language` beside `field`: `{field: name, language: en, old, new}`, through `SomcpTool::translatedChange()`), and `feature`, the feature as `somcp_get_feature` returns it. `faceted_search` appears only when the faceted search rows could not be written while the name did change. A call that would change nothing writes nothing and answers `changed: false` with a `reason`.
 
 **Notes**
 - Renaming a feature renames it on every product that carries it, which the assistant tells the merchant before the call.
@@ -9425,7 +9427,7 @@ The faceted search fields follow the rule given under `somcp_create_feature`. A 
 
 **Parameters** - `id_feature_value` (required), `languages`, then the fields of `somcp_create_feature_value`, all optional; `id_feature` moves the value to another feature. A text given replaces the languages given and keeps the others. `position` (**Position** / **Rearrange**, PrestaShop 9 only): the place among all the rows of `feature_value` of the feature the value ends up in (its own, or `id_feature` given in the same call), from 0 as `somcp_get_feature_value` and `somcp_list_features` give it; the others shift. A whole number from 0 to the number of those rows minus 1 (minus 0 when the value moves in from another feature), otherwise `position: a whole number from 0 to <last>, the place among the values of the feature`; on PrestaShop 8 refused with `SomcpTool::notOnThisVersion('position', 'position for feature values')`. Left out: unchanged.
 
-**Returns** - `changed`, `id_feature_value`, `changes` (per field its old and new value, a text per language: `value (en)`), and `feature_value`, the value as `somcp_get_feature_value` returns it. `faceted_search` appears only when the faceted search rows could not be written while the text or the feature did change. A call that would change nothing writes nothing and answers `changed: false` with a `reason`.
+**Returns** - `changed`, `id_feature_value`, `changes` (per field its old and new value, a text per language with its `language` beside `field`: `{field: value, language: en, old, new}`, through `SomcpTool::translatedChange()`), and `feature_value`, the value as `somcp_get_feature_value` returns it. `faceted_search` appears only when the faceted search rows could not be written while the text or the feature did change. A call that would change nothing writes nothing and answers `changed: false` with a `reason`.
 
 **Notes**
 - The value stays on the products that use it: changing its text changes it there too, which the assistant tells the merchant before the call.

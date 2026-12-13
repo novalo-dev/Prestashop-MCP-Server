@@ -396,7 +396,7 @@ class SomcpToolUpdateOrderStatus extends SomcpToolCreateOrderStatus
                     continue;
                 }
                 $merged[$idLang] = $name;
-                self::record($plan, 'name (' . $languages['filled'][$idLang] . ')', $current[$idLang] ?? '', $name);
+                $plan['changes'][] = SomcpTool::translatedChange('name', $languages['filled'][$idLang], $current[$idLang] ?? '', $name);
             }
             if ($merged !== $current) {
                 $plan['values']['name'] = $merged;
@@ -434,7 +434,7 @@ class SomcpToolUpdateOrderStatus extends SomcpToolCreateOrderStatus
         foreach ($merged as $idLang => $template) {
             if (($current[$idLang] ?? '') !== $template) {
                 $iso = (string) ($languages['filled'][$idLang] ?? Language::getIsoById((int) $idLang));
-                self::record($plan, 'email_template (' . $iso . ')', $current[$idLang] ?? '', $template);
+                $plan['changes'][] = SomcpTool::translatedChange('email_template', $iso, $current[$idLang] ?? '', $template);
             }
         }
         if ($merged !== $current) {

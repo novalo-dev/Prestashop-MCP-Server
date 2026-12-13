@@ -40,6 +40,24 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
+**The built-in assistant runs tasks on a schedule.** Your host calls one
+address of the shop every few minutes, and the tasks that are due run in a
+conversation of their employee, with his rights only. The address, a line
+ready for a crontab and the last call are in **Built-in assistant >
+Scheduled tasks**; the chat lists the tasks of each employee.
+[Built-in assistant](docs/guide/en.md#tasks).
+
+**Get recommended by AI assistants.** Two new AEO tools: one counts the visits
+ChatGPT, Perplexity, Claude, Gemini, Copilot and Mistral send to the shop and
+the orders that follow, the other checks the structured data your pages print
+about who the shop is.
+[AEO](#-aeo).
+
+**Customers from A to Z.** An assistant now creates, changes and deletes a
+customer's addresses, turns a guest into a customer account and deletes a
+customer with the choice of the back office's own dialog.
+[Customers](#-customers).
+
 **Tools and prompts declared with PHP attributes.** O'So MCP Server now reads
 the tools and prompts a module declares with the `#[PsMcpTool]` and
 `#[PsMcpPrompt]` PHP attributes, on PrestaShop 8 as on 9, with no change to the
@@ -341,6 +359,9 @@ signed in, and asks for your approval before any change.
 - Or run an AI on your own computer, such as Ollama or LM Studio, with
   [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay): no key, and
   nothing opened on your network.
+- Scheduled tasks run while nobody is in the back office, when your host
+  calls the address of **Built-in assistant > Scheduled tasks**: each in a
+  conversation of its employee, with his rights only.
 
 ### Switches of each conversation
 

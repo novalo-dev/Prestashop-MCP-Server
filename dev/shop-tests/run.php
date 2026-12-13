@@ -7086,6 +7086,91 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
     if (!in_array('missing_type:FAQPage', $cmsTypes, true) || !in_array('missing_type:BreadcrumbList', $cmsTypes, true)) {
         $mismatch[] = 'a CMS page without FAQPage and BreadcrumbList: ' . implode(', ', $cmsTypes);
     }
+    $issuesOf = static function (array $checked): array {
+        return array_map(static function (array $issue): string {
+            return $issue['code'] . ':' . (string) $issue['property'];
+        }, $checked['issues']);
+    };
+
+    // Contact details held by the shop and absent from Organization are
+    // named one by one, with the label of their screen.
+    $heldRun = $expectedRun;
+    $heldRun['details'] = ['address1' => '1 Test street', 'phone' => '0102030405', 'shop_email' => 'shop@example.test'] + (array) $details;
+    $bare = array_diff_key($organization, ['address' => 1, 'telephone' => 1, 'email' => 1]);
+    $contact = $issuesOf(SomcpToolAuditSiteSchema::check('home', [$bare, $website], $heldRun));
+    foreach (['address', 'telephone', 'email'] as $property) {
+        if (!in_array('missing_property:' . $property, $contact, true)) {
+            $mismatch[] = 'a missing ' . $property . ' is not reported: ' . implode(', ', $contact);
+        }
+    }
+
+    // The Header logo is compared by its file name.
+    $logoCheck = $expectedRun;
+    $logoCheck['logo'] = 'shop-logo.jpg';
+    $otherLogo = ['logo' => ['@type' => 'ImageObject', 'url' => 'https://example.test/img/another-logo.jpg']] + $organization;
+    if (!in_array('different:logo', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$otherLogo, $website], $logoCheck)), true)) {
+        $mismatch[] = 'a Header logo with another file name is not reported';
+    }
+
+    // The SearchAction must open the shop's own search page.
+    $noAction = array_diff_key($website, ['potentialAction' => 1]);
+    if (!in_array('missing_property:potentialAction', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$organization, $noAction], $expectedRun)), true)) {
+        $mismatch[] = 'a WebSite without SearchAction is not reported';
+    }
+    $noTarget = $website;
+    unset($noTarget['potentialAction']['target']);
+    if (!in_array('missing_property:potentialAction.target', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$organization, $noTarget], $expectedRun)), true)) {
+        $mismatch[] = 'a SearchAction without target is not reported';
+    }
+    $otherTarget = $website;
+    $otherTarget['potentialAction']['target'] = 'https://example.test/elsewhere?q={search_term_string}';
+    if (!in_array('different:potentialAction.target', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$organization, $otherTarget], $expectedRun)), true)) {
+        $mismatch[] = 'a SearchAction to another page is not reported';
+    }
+
+    // A breadcrumb: positions 1, 2, 3 with no gap, the category trail and
+    // the last item the page itself, the last name of a brand or CMS page.
+    $categoryUrl = 'https://example.test/3-clothes';
+    $crumbs = static function (array $names, array $positions, string $lastUrl): array {
+        $list = [];
+        foreach ($names as $index => $name) {
+            $list[] = ['@type' => 'ListItem', 'position' => $positions[$index], 'name' => $name, 'item' => $index === count($names) - 1 ? $lastUrl : 'https://example.test/'];
+        }
+
+        return ['@type' => 'BreadcrumbList', 'itemListElement' => $list];
+    };
+    $categoryRun = ['trail' => ['Clothes', 'Men'], 'url' => $categoryUrl] + $expectedRun;
+    $rightTrail = $issuesOf(SomcpToolAuditSiteSchema::check('category', [$organization, $crumbs(['Home', 'Clothes', 'Men'], [1, 2, 3], $categoryUrl)], $categoryRun));
+    if (array_filter($rightTrail, static function (string $code): bool {
+        return strpos($code, 'itemListElement') !== false;
+    }) !== []) {
+        $mismatch[] = 'issues on a right breadcrumb: ' . implode(', ', $rightTrail);
+    }
+    $gap = $issuesOf(SomcpToolAuditSiteSchema::check('category', [$organization, $crumbs(['Home', 'Clothes', 'Men'], [1, 2, 4], $categoryUrl)], $categoryRun));
+    if (!in_array('different:itemListElement.2.position', $gap, true)) {
+        $mismatch[] = 'a gap in the positions is not reported: ' . implode(', ', $gap);
+    }
+    $wrongTrail = $issuesOf(SomcpToolAuditSiteSchema::check('category', [$organization, $crumbs(['Home', 'Clothes', 'Women'], [1, 2, 3], $categoryUrl)], $categoryRun));
+    if (!in_array('different:itemListElement.name', $wrongTrail, true)) {
+        $mismatch[] = 'a wrong category trail is not reported';
+    }
+    $wrongItem = $issuesOf(SomcpToolAuditSiteSchema::check('category', [$organization, $crumbs(['Home', 'Clothes', 'Men'], [1, 2, 3], 'https://example.test/9-other')], $categoryRun));
+    if (!in_array('different:itemListElement.item', $wrongItem, true)) {
+        $mismatch[] = 'a wrong last item is not reported';
+    }
+    foreach (['brand' => ['Studio Design', 'Name'], 'cms' => ['About us', 'Meta title']] as $pageType => $last) {
+        $lastNamed = SomcpToolAuditSiteSchema::check($pageType, [$organization, $crumbs(['Home', 'Another name'], [1, 2], $categoryUrl)], ['last' => $last] + $expectedRun);
+        $lastLabel = null;
+        foreach ($lastNamed['issues'] as $issue) {
+            if ($issue['code'] === 'different' && $issue['property'] === 'itemListElement.name') {
+                $lastLabel = $issue['label'];
+            }
+        }
+        if ($lastLabel !== $last[1]) {
+            $mismatch[] = 'a wrong last name on a ' . $pageType . ' page is not reported under ' . $last[1];
+        }
+    }
+
     if ($mismatch !== []) {
         $failures[] = 'somcp_audit_site_schema (the checks on blocks written for the test): ' . implode('; ', $mismatch);
     } else {

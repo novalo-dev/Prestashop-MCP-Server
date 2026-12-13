@@ -139,13 +139,7 @@ class SomcpToolAuditPage
         }
 
         if ($response === null || $response['status'] === 0) {
-            return SomcpTool::text(
-                'The page could not be fetched: the shop did not answer'
-                    . ($response === null ? ' within ' . self::TIMEOUT . ' seconds' : '')
-                    . ($response !== null && $response['error'] !== '' ? ' (' . $response['error'] . ')' : '')
-                    . '. Check that ' . $current . ' opens in a browser.',
-                true
-            );
+            return SomcpTool::text(self::notAnswered('page', $response, $current), true);
         }
 
         if (count($redirects) > 1) {
@@ -226,6 +220,25 @@ class SomcpToolAuditPage
             : $warnings;
 
         return SomcpTool::json($page);
+    }
+
+    /**
+     * The sentence for a page the shop did not answer, with the reason the
+     * transport gave: the audits of a page, of the product schema and of the
+     * site schema say it the same way, so the merchant reads one diagnosis.
+     *
+     * @param string $page what was fetched, such as "page" or "product page"
+     * @param array{error:string}|null $response the response of follow(), null when the time ran out
+     * @param string $url the last address fetched
+     *
+     * @return string
+     */
+    public static function notAnswered(string $page, ?array $response, string $url): string
+    {
+        return 'The ' . $page . ' could not be fetched: the shop did not answer'
+            . ($response === null ? ' within ' . self::TIMEOUT . ' seconds' : '')
+            . ($response !== null && $response['error'] !== '' ? ' (' . $response['error'] . ')' : '')
+            . '. Check that ' . $url . ' opens in a browser.';
     }
 
     /**

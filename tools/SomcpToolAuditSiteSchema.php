@@ -117,7 +117,10 @@ class SomcpToolAuditSiteSchema
         $idCategory = self::chosen($arguments, 'id_category', $problems, static function (int $id) use ($idShop): bool {
             $category = SomcpToolUpdateCategory::existingCategory($id, $idShop);
 
-            return $category !== null && (bool) $category->active && !$category->is_root_category;
+            // Root (id_parent 0) and Home have no page of their own on the
+            // storefront, as somcp_get_robots_txt leaves them out.
+            return $category !== null && (bool) $category->active && !$category->is_root_category
+                && (int) $category->id_parent > 0;
         }, 'category', 'somcp_list_categories');
         $idManufacturer = self::chosen($arguments, 'id_manufacturer', $problems, static function (int $id) use ($idShop): bool {
             $manufacturer = SomcpToolGetManufacturer::existingManufacturer($id, $idShop);
@@ -234,7 +237,7 @@ class SomcpToolAuditSiteSchema
             if ($fetched['outside'] !== null) {
                 $error = 'The page redirects to an address outside the shop, which was not fetched.';
             } elseif ($response === null || $response['status'] === 0) {
-                $error = 'The page did not answer within ' . SomcpToolAuditPage::TIMEOUT . ' seconds.';
+                $error = SomcpToolAuditPage::notAnswered('page', $response, $fetched['final_url']);
             } elseif ($response['status'] !== 200) {
                 $error = 'The page answers ' . $response['status'] . ' instead of 200.';
             } else {

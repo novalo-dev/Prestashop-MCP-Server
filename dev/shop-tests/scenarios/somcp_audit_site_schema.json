@@ -4,6 +4,8 @@
     {"why": "in a language given by ISO code, same caveat", "arguments": {"language": "en"}, "expect": "any"},
     {"why": "a language the shop does not have is refused before any request, naming its languages", "arguments": {"language": "xx"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "language: not one of the shop's languages"]},
     {"why": "a word is not an identifier, never read as a category", "arguments": {"id_category": "x"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_category: a whole number above 0"]},
+    {"why": "Root has no page of its own on the storefront, refused as an unknown category", "arguments": {"id_category": 1}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_category:", "somcp_list_categories"]},
+    {"why": "Home has no category page either", "arguments": {"id_category": 2}, "expect": "error", "contains": ["id_category:", "somcp_list_categories"]},
     {"why": "an unknown brand is refused, naming the tool that lists them", "arguments": {"id_manufacturer": 999999}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_manufacturer:", "999999", "somcp_list_manufacturers"]},
     {"why": "an unknown CMS page is refused, naming the tool that lists them", "arguments": {"id_cms": 999999}, "expect": "error", "contains": ["id_cms:", "somcp_list_cms_pages"]},
     {"why": "a key the tool does not take is refused", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "x: not a field of this tool"]},

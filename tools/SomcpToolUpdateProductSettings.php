@@ -300,7 +300,7 @@ class SomcpToolUpdateProductSettings
         $textChanges = [];
         foreach ($texts as $name => $byIso) {
             foreach ($byIso as $iso => $text) {
-                $textChanges[] = ['field' => $name . ' (' . $iso . ')', 'old' => $before[$name][$iso] ?? '', 'new' => $text];
+                $textChanges[] = SomcpTool::translatedChange($name, (string) $iso, $before[$name][$iso] ?? '', $text);
             }
         }
         if ($changes === [] && $textChanges === []) {

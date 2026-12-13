@@ -592,7 +592,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                     continue;
                 }
                 $merged[$idLang] = $text;
-                self::record($plan, (self::PATHS[$field] ?? $field) . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                $plan['changes'][] = SomcpTool::translatedChange(self::PATHS[$field] ?? $field, $languages['filled'][$idLang], $old, $text);
                 $plan['touched'][$idLang] = true;
             }
             if ($merged !== $current) {
@@ -634,7 +634,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                     unset($plan['tags'][$idLang]);
                     continue;
                 }
-                self::record($plan, 'seo.tags (' . $languages['filled'][$idLang] . ')', implode(', ', $old), implode(', ', $tags));
+                $plan['changes'][] = SomcpTool::translatedChange('seo.tags', $languages['filled'][$idLang], implode(', ', $old), implode(', ', $tags));
             }
         }
 
@@ -1170,7 +1170,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 $old = (string) ($current[$idLang] ?? '');
                 if ($old !== $text) {
                     $merged[$idLang] = $text;
-                    self::record($plan, $where . '.' . $field . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                    $plan['changes'][] = SomcpTool::translatedChange($where . '.' . $field, $languages['filled'][$idLang], $old, $text);
                 }
             }
             if ($merged === $current) {
@@ -1742,7 +1742,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 foreach ($fields['legend'] as $idLang => $text) {
                     if ((string) ($old[$idLang] ?? '') !== $text) {
                         $legend[$idLang] = $text;
-                        self::record($plan, $where . '.legend (' . $languages['filled'][$idLang] . ')', (string) ($old[$idLang] ?? ''), $text);
+                        $plan['changes'][] = SomcpTool::translatedChange($where . '.legend', $languages['filled'][$idLang], (string) ($old[$idLang] ?? ''), $text);
                     }
                 }
                 if ($legend !== $old) {

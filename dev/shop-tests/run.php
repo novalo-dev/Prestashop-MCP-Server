@@ -9852,7 +9852,7 @@ if ($getProductSettings !== null && $updateProductSettings !== null) {
                 $steps[] = [
                     'a stock label changed in one language',
                     ['languages' => ['en'], 'label_backorders_denied' => ['en' => $denied]],
-                    ['"changed": true', '"field": "label_backorders_denied (en)"', '"new": "' . $denied . '"', '"en": "' . $denied . '"'],
+                    ['"changed": true', '"field": "label_backorders_denied"', '"language": "en"', '"new": "' . $denied . '"', '"en": "' . $denied . '"'],
                 ];
             }
             foreach ($steps as [$why, $arguments, $needles]) {

@@ -279,7 +279,7 @@ class SomcpToolUpdateMenuLink extends SomcpToolAddMenuLink
                     continue;
                 }
                 $merged['texts'][$idLangFilled][$field] = $text;
-                $changes[] = ['field' => $field . ' (' . $languages['filled'][$idLangFilled] . ')', 'old' => $old, 'new' => $text];
+                $changes[] = SomcpTool::translatedChange($field, $languages['filled'][$idLangFilled], $old, $text);
             }
         }
         if ($newWindow !== null && $newWindow !== $current['new_window']) {

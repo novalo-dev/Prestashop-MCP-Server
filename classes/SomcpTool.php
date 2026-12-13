@@ -647,6 +647,23 @@ class SomcpTool
     }
 
     /**
+     * One line of `changes` for a text kept per language.
+     *
+     * The language goes in a field of its own rather than glued to the name
+     * of the field, so an assistant reads `field` the same in every tool and
+     * finds the language where every other tool gives it.
+     *
+     * @param mixed $old
+     * @param mixed $new
+     *
+     * @return array{field: string, language: string, old: mixed, new: mixed}
+     */
+    public static function translatedChange(string $field, string $language, $old, $new): array
+    {
+        return ['field' => $field, 'language' => $language, 'old' => $old, 'new' => $new];
+    }
+
+    /**
      * Wraps plain text into the content shape a tool result must have.
      *
      * @param string $text

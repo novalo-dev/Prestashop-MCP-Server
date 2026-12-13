@@ -159,7 +159,7 @@ class SomcpToolUpdateOrderMessage extends SomcpToolCreateOrderMessage
                         continue;
                     }
                     $merged[$idLang] = $text;
-                    $changes[] = ['field' => $field . ' (' . $languages['filled'][$idLang] . ')', 'old' => $old, 'new' => $text];
+                    $changes[] = SomcpTool::translatedChange($field, $languages['filled'][$idLang], $old, $text);
                 }
                 if ($merged !== $stored) {
                     $texts[$field] = $merged;

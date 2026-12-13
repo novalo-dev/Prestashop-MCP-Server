@@ -157,10 +157,8 @@ class SomcpToolTransformGuestToCustomer
                 'id_customer' => $idCustomer,
                 'customer' => SomcpToolGetCustomer::account($stored, $idLang, SomcpToolGetCustomer::currencyIso($idShop)),
                 'email_sent' => !$mailOff,
-                'email' => [
-                    'template' => self::TEMPLATE,
-                    'language' => (string) Language::getIsoById($idLang),
-                ],
+                'template' => self::TEMPLATE,
+                'email_language' => (string) Language::getIsoById($idLang),
             ];
             if ($mailOff) {
                 $answer['warning'] = 'PrestaShop sends no e-mail: the customer did not receive the link to set his '

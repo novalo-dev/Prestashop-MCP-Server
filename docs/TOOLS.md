@@ -911,7 +911,7 @@ A text given back as the list read it, one plain string on a shop with several l
 
 **Behaviour** - compared with the stored texts before writing, line breaks and surrounding spaces brought to the form the checks give: nothing different writes nothing and answers `changed: false` with a `reason`. Otherwise written through `OrderMessage::update()`, as `EditOrderMessageHandler` does on both versions. Every problem reported at once, before anything is written. Replayable: the same call twice answers `changed: false` the second time.
 
-**Returns** - `changed`, `id_order_message`, `changes` (per field its old and new value, per language: `name (en)`, as `somcp_update_return_status`), `reason` when nothing changes, and `order_message`, the row as `somcp_list_order_messages` lists it, in the default language.
+**Returns** - `changed`, `id_order_message`, `changes` (per field its old and new value, a text with its `language` beside `field`: `{field: name, language: en, old, new}`, through `SomcpTool::translatedChange()`), `reason` when nothing changes, and `order_message`, the row as `somcp_list_order_messages` lists it, in the default language.
 
 **Errors** - an unknown or invalid identifier; a value outside the rules; a duplicate name; a different `date_add`; an unknown language or key. All at once, `Nothing was changed.` first.
 
@@ -5051,8 +5051,8 @@ logged as `contact_update_failed`. Logged as `contact_updated` with the
 `id_contact` and the names of the changed fields, never their values.
 
 **Returns** - the shape of every update tool (#356): `changed` (boolean),
-`changes` (per field its `field`, `old`, `new`; a text per language as `name
-(<iso>)`), `reason` when nothing changed, and `contact`: the contact as
+`changes` (per field its `field`, `old`, `new`; a text per language with its
+`language` beside them, through `SomcpTool::translatedChange()`), `reason` when nothing changed, and `contact`: the contact as
 `somcp_list_contacts` gives one item (through `SomcpToolListContacts::item()`)
 in the shop's default language, plus `names` and `descriptions`: every
 language, keyed by ISO code, as `somcp_create_contact` answers it.
@@ -5281,7 +5281,8 @@ Rules of a change:
 - An item of `somcp_list_stores` given back whole changes nothing.
 
 **Returns** - `changed`, `changes` (`field`, `old`, `new`; a translated text
-and the hours as `<field> (<iso>)`), `store` read again by
+and the hours with their `language` beside them, through
+`SomcpTool::translatedChange()`), `store` read again by
 `SomcpToolListStores::read()` in the shop's default language, `language`.
 `changed: false` with `reason: The store already holds every value given.
 Nothing was written.` `warning` when the store is tied to several shops
@@ -10038,7 +10039,7 @@ Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in
 
 No password parameter: the back office never asks for one, the customer sets it from the e-mail. Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was changed. Correct these and call again:`.
 
-**Returns** - `changed: true`, `id_customer`, `customer`: the account as `somcp_get_customer` answers it after the change (`is_guest` false, `id_default_group`); `email_sent`: false when the shop sends no e-mail; `email`: `template` (`guest_to_customer`) and `language`, the ISO code of the language it is written in. `warning` when the shop's e-mails are switched off (**Never send emails**): `PrestaShop sends no e-mail: the customer did not receive the link to set his password - he can use Forgot your password? on the login page.`.
+**Returns** - `changed: true`, `id_customer`, `customer`: the account as `somcp_get_customer` answers it after the change (`is_guest` false, `id_default_group`); `email_sent`: false when the shop sends no e-mail; `template` (`guest_to_customer`) and `email_language`, the ISO code of the language the e-mail is written in, as `somcp_resend_order_status_email` gives `template`. `warning` when the shop's e-mails are switched off (**Never send emails**): `PrestaShop sends no e-mail: the customer did not receive the link to set his password - he can use Forgot your password? on the login page.`.
 
 **Notes**
 - `Customer::transformToCustomer()` with no password, as `TransformGuestToCustomerHandler` calls it: `is_guest` 0, a random password, every group removed and the group of `PS_CUSTOMER_GROUP` given and made default, a reset token, then the e-mail `guest_to_customer` (**Your guest account has been transformed into a customer account**) with the link of the `password` page.
@@ -10728,7 +10729,7 @@ Same panels, labels, configuration key, tables and submit code on 8.0.1 (`ps_mai
 
 At least one of `label`, `url`, `new_window` is required.
 
-**Returns** - `changed`; `id_link`; `changes`, each field written with `field` (`label (<iso>)`, `url (<iso>)`, `new_window`), `old` and `new`; `link`, the link after the save in the shape of `custom_links[]` of `somcp_list_menu_links` (`id_link`, `label`, `url`, `new_window`, `in_menu`, `translated`); `language`. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
+**Returns** - `changed`; `id_link`; `changes`, each field written with `field` (`label`, `url`, `new_window`), `language` for `label` and `url` (through `SomcpTool::translatedChange()`), `old` and `new`; `link`, the link after the save in the shape of `custom_links[]` of `somcp_list_menu_links` (`id_link`, `label`, `url`, `new_window`, `in_menu`, `translated`); `language`. A call that would change nothing writes nothing and answers `changed: false`, with empty `changes` and a `reason`.
 
 **Errors** - one message per refused field, nothing written: `ps_mainmenu` not installed or not enabled on the token's shop; `id_link` left out (`id_link: required, from custom_links of somcp_list_menu_links`) or not a whole number above 0 (`id_link: a whole number above 0`, a string of digits taken as the number); an unknown `id_link` for the token's shop (`id_link: no custom link of this shop has the identifier <id> - find it with somcp_list_menu_links`); none of `label`, `url`, `new_window` given; an empty `label` or `url`, an invalid `url`, a text over 128 characters, a `languages` code the shop does not have (the texts of `somcp_add_menu_link`); an unknown argument; an `in_menu` or `translated` that differs from what the list reads; an unknown `language`: `SomcpTool::languageProblem()`, with the shop's languages, among the other problems, the link being looked up in the shop default meanwhile.
 

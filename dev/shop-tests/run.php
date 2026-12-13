@@ -2187,7 +2187,8 @@ if ($createCustomer !== null && $transformGuest !== null) {
         $customerGroup = (int) Configuration::get('PS_CUSTOMER_GROUP');
         if (($transformed['changed'] ?? null) !== true || ($transformed['customer']['is_guest'] ?? null) !== false
             || (int) ($transformed['customer']['id_default_group'] ?? 0) !== $customerGroup
-            || ($transformed['email']['template'] ?? null) !== 'guest_to_customer'
+            || ($transformed['template'] ?? null) !== 'guest_to_customer'
+            || !is_string($transformed['email_language'] ?? null) || array_key_exists('email', $transformed)
             || (bool) $stored->is_guest || (int) $stored->id_default_group !== $customerGroup
             || strpos((string) ($again['error'] ?? ''), 'id_customer: this customer already has an account - nothing to transform') === false
             || strpos((string) ($twin['error'] ?? ''), 'a customer account already exists with this e-mail address (id_customer ' . $madeGuests['registered'] . ')') === false
@@ -2643,7 +2644,8 @@ if ($createStore !== null && $listStoresAgain !== null) {
                 'languages' => ['en'],
             ]);
             $fields = array_column(is_array($saved['changes'] ?? null) ? $saved['changes'] : [], 'field');
-            if (($saved['changed'] ?? null) !== true || $fields !== ['phone', 'hours (en)']
+            $hoursLanguage = array_column(is_array($saved['changes'] ?? null) ? $saved['changes'] : [], 'language', 'field')['hours'] ?? null;
+            if (($saved['changed'] ?? null) !== true || $fields !== ['phone', 'hours'] || $hoursLanguage !== 'en'
                 || ($saved['store']['phone'] ?? null) !== '0102030405') {
                 $failures[] = 'somcp_update_store (a phone and the Monday hours): ' . json_encode($saved);
             } else {
@@ -10169,11 +10171,24 @@ if ($createContact !== null && $listContacts !== null) {
         $updateContact = $registry->get('somcp_update_contact');
         if ($updateContact !== null && $idTestContact > 0) {
             $calls += 2;
-            $text = $contactCall($updateContact, ['id_contact' => $idTestContact, 'email' => 'somcp-other@example.com', 'customer_service' => false]);
-            if (strpos($text, '"changed": true') === false || strpos($text, 'somcp-other@example.com') === false) {
-                $failures[] = 'somcp_update_contact (two fields): expected them changed - ' . substr($text, 0, 300);
+            $text = $contactCall($updateContact, [
+                'id_contact' => $idTestContact,
+                'email' => 'somcp-other@example.com',
+                'customer_service' => false,
+                'languages' => ['en'],
+                'description' => ['en' => 'Somcp test contact, changed.'],
+            ]);
+            // A text per language names its language beside the field (#640).
+            $described = null;
+            foreach (json_decode(trim(preg_replace('/^ERROR\n/', '', $text)), true)['changes'] ?? [] as $change) {
+                if (($change['field'] ?? null) === 'description') {
+                    $described = $change['language'] ?? null;
+                }
+            }
+            if (strpos($text, '"changed": true') === false || strpos($text, 'somcp-other@example.com') === false || $described !== 'en') {
+                $failures[] = 'somcp_update_contact (three fields, a description per language): expected them changed - ' . substr($text, 0, 300);
             } else {
-                printf("  %-6s %s\n", 'ok', 'somcp_update_contact (two fields)');
+                printf("  %-6s %s\n", 'ok', 'somcp_update_contact (three fields, a description per language)');
             }
 
             $item = null;
@@ -11523,7 +11538,9 @@ if ($createOrderMessage !== null && $listOrderMessages !== null) {
             ]);
             $answer = json_decode(SomcpTool::resultText($result), true);
             if (!empty($result['isError']) || !is_array($answer) || ($answer['changed'] ?? null) !== true
-                || ($answer['order_message']['message'] ?? null) !== 'Somcp test message, changed.') {
+                || ($answer['order_message']['message'] ?? null) !== 'Somcp test message, changed.'
+                || ($answer['changes'][0] ?? null) === null
+                || [$answer['changes'][0]['field'] ?? null, $answer['changes'][0]['language'] ?? null] !== ['message', 'en']) {
                 $failures[] = 'somcp_update_order_message (the message): expected it changed - ' . excerpt($result);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_order_message (the message)');

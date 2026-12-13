@@ -55,6 +55,24 @@ class SomcpAssistantTask
 
     public const DEFAULT_RHYTHM = 15;
 
+    /** @var int Seconds after which no task starts in the same call. */
+    public const RUN_BUDGET = 240;
+
+    /**
+     * @var int Seconds a claimed task stays held: longer than the budget of a
+     *          call plus one run, so a call that died lets it go by itself
+     */
+    public const BUSY_TTL = 900;
+
+    /** @var int Moves of one run at most, so a model that never ends cannot hold the call. */
+    public const MAX_MOVES = 40;
+
+    public const EMPLOYEE_UNAVAILABLE = 'employee_unavailable';
+
+    public const CAP_REACHED = 'cap_reached';
+
+    public const WAITING_APPROVAL = 'waiting_approval';
+
     /**
      * The first run strictly after $after.
      *
@@ -227,14 +245,181 @@ class SomcpAssistantTask
     }
 
     /**
-     * Runs the tasks of the shop that are due and answers how many ran.
-     * Nothing runs a task yet: the run comes with the conversation it writes.
+     * Runs the tasks of the shop that are due, oldest first and one at a
+     * time, and answers how many it took. Each is claimed before it runs, so
+     * a second call of the address meanwhile leaves it alone. No task starts
+     * once RUN_BUDGET has gone: the rest waits for the next call, which keeps
+     * a call within what a host lets a request last.
      *
      * @phpstan-impure
      */
     public static function runDue(int $idShop): int
     {
-        return 0;
+        $started = time();
+        $ran = 0;
+        while (time() - $started < self::RUN_BUDGET) {
+            $task = self::claimNext($idShop);
+            if ($task === null) {
+                break;
+            }
+            self::run($task, $idShop);
+            ++$ran;
+        }
+
+        return $ran;
+    }
+
+    /**
+     * Pauses the tasks of an employee about to be deleted: they would
+     * otherwise be claimed at every call and never run.
+     */
+    public static function employeeGone(int $idEmployee): void
+    {
+        Db::getInstance()->update('somcp_assistant_task', [
+            'active' => 0,
+            'last_status' => self::EMPLOYEE_UNAVAILABLE,
+        ], '`id_employee` = ' . (int) $idEmployee);
+    }
+
+    /**
+     * The oldest due task of the shop, once this call holds it; null when
+     * none is left or another call holds every one.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function claimNext(int $idShop): ?array
+    {
+        $db = Db::getInstance();
+        $now = pSQL(date('Y-m-d H:i:s'));
+        $due = $db->executeS(
+            'SELECT `id_task` FROM `' . _DB_PREFIX_ . 'somcp_assistant_task`'
+                . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `active` = 1'
+                . " AND `next_run` IS NOT NULL AND `next_run` <= '" . $now . "'"
+                . " AND (`busy_until` IS NULL OR `busy_until` < '" . $now . "')"
+                . ' ORDER BY `next_run` ASC, `id_task` ASC LIMIT 20'
+        );
+        foreach (is_array($due) ? $due : [] as $row) {
+            // The claim is the update itself: of two calls reading the same
+            // row, only the one whose update changed it runs the task.
+            $db->execute(
+                'UPDATE `' . _DB_PREFIX_ . 'somcp_assistant_task`'
+                    . " SET `busy_until` = '" . pSQL(date('Y-m-d H:i:s', time() + self::BUSY_TTL)) . "'"
+                    . ' WHERE `id_task` = ' . (int) $row['id_task'] . ' AND `active` = 1'
+                    . " AND `next_run` IS NOT NULL AND `next_run` <= '" . $now . "'"
+                    . " AND (`busy_until` IS NULL OR `busy_until` < '" . $now . "')"
+            );
+            if ((int) $db->Affected_Rows() === 1) {
+                $task = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` WHERE `id_task` = ' . (int) $row['id_task']);
+
+                return is_array($task) ? $task : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * One run of a claimed task, in a conversation of its employee, with his
+     * rights and nothing more: the chat checks them at every tool as it does
+     * for him. Whatever happens, the task is released and its next run set.
+     *
+     * @param array<string, mixed> $task
+     */
+    private static function run(array $task, int $idShop): void
+    {
+        $idTask = (int) $task['id_task'];
+        $employee = new Employee((int) $task['id_employee']);
+        if (!Validate::isLoadedObject($employee) || !$employee->active || !$employee->hasAuthOnShop($idShop)
+            || !SomcpAssistant::mayUse((int) $employee->id_profile)) {
+            // Paused rather than retried: it would fail the same way at every
+            // call until someone gives the task to an employee who may run it.
+            Db::getInstance()->update('somcp_assistant_task', [
+                'active' => 0,
+                'last_status' => self::EMPLOYEE_UNAVAILABLE,
+            ], '`id_task` = ' . $idTask);
+            self::release($idTask);
+
+            return;
+        }
+
+        $status = 'failed';
+        $threadId = '';
+        $picked = (int) $task['id_assistant'] > 0 ? SomcpAssistant::get((int) $task['id_assistant']) : null;
+        $assistant = $picked !== null && $picked['active'] && $picked['level'] !== SomcpAssistant::LEVEL_IMAGE
+            ? $picked : SomcpAssistant::leaderFor($idShop);
+        try {
+            if ($assistant !== null && SomcpAssistant::capReached($assistant) !== '') {
+                // No conversation is opened: the next run comes at its time,
+                // when the month or the cap may have changed.
+                $status = self::CAP_REACHED;
+            } else {
+                $chat = new SomcpAssistantChat($employee, $idShop);
+                $thread = $chat->newThread((int) $task['id_assistant']);
+                $threadId = (string) $thread['thread_id'];
+                // send() names a conversation after its first words only when
+                // it has no title: the task's name says more in the list.
+                Db::getInstance()->update('somcp_assistant_thread', ['title' => pSQL(Tools::substr((string) $task['name'], 0, self::NAME_MAX))], "`thread_id` = '" . pSQL($threadId) . "'");
+                $thread = $chat->thread($threadId) ?? $thread;
+                $status = self::converse($chat, $thread, (string) $task['instruction'], (string) $task['mode'] === 'auto');
+            }
+        } catch (Throwable $e) {
+            // The message may quote the shop's data: only the fact is kept.
+            $status = 'failed';
+        }
+
+        $now = new DateTimeImmutable();
+        $values = [
+            'last_status' => $status,
+            'next_run' => self::nextRun($task, $now)->format('Y-m-d H:i:s'),
+        ];
+        if ($status !== self::CAP_REACHED) {
+            $values['last_run'] = $now->format('Y-m-d H:i:s');
+            $values['last_thread_id'] = pSQL($threadId);
+        }
+        Db::getInstance()->update('somcp_assistant_task', $values, '`id_task` = ' . $idTask);
+        self::release($idTask);
+    }
+
+    /**
+     * Lets the next call take the task. Apart from the other values: written
+     * with them, an empty conversation id would become NULL as well.
+     */
+    private static function release(int $idTask): void
+    {
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_assistant_task` SET `busy_until` = NULL WHERE `id_task` = ' . (int) $idTask);
+    }
+
+    /**
+     * The instruction sent, then the run moved on as the chat page moves it,
+     * until the model ends or waits for the employee. In auto mode every
+     * change asked for is approved, as the employee chose on the task.
+     *
+     * @param array<string, mixed> $thread
+     */
+    private static function converse(SomcpAssistantChat $chat, array $thread, string $instruction, bool $auto): string
+    {
+        $view = $chat->send($thread, $instruction);
+        for ($moves = 0; $moves < self::MAX_MOVES; ++$moves) {
+            if ((string) $view['error'] !== '') {
+                return 'failed';
+            }
+            if ($view['status'] === 'working') {
+                $view = $chat->step($thread);
+            } elseif ($view['status'] === 'approval') {
+                if (!$auto) {
+                    return self::WAITING_APPROVAL;
+                }
+                $decisions = [];
+                foreach ((array) $view['actions'] as $action) {
+                    $decisions[(string) $action['id']] = 'approve';
+                }
+                $view = $chat->decide($thread, $decisions);
+            } else {
+                return 'done';
+            }
+        }
+
+        return 'failed';
     }
 
     /**

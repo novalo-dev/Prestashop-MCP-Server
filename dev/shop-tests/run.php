@@ -11106,6 +11106,164 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     SomcpAssistant::delete($idAssistant);
     SomcpAssistantChat::overrideProvider(null);
 
+    // The scheduled tasks run (#643), with the fake provider of the chat: a
+    // due task runs once however many calls come, manual mode stops on a
+    // change and auto mode makes it, a task whose employee may no longer use
+    // the chat pauses (and the tasks of a deleted employee too), and a task
+    // over the cap of tokens waits for its next time without a conversation.
+    // Every row the test writes goes whatever happens.
+    $taskShop = (int) $context->shop->id;
+    $runFailures = [];
+    $runTasks = [];
+    $runThreads = [];
+    $idRunEmployee = 0;
+    $capWas = Configuration::get(SomcpAssistant::TOKEN_CAP, null, null, $taskShop);
+    $idRunAssistant = SomcpAssistant::save(0, [
+        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+    ]);
+    $runTask = static function (array $values) use ($taskShop, $employee, $idRunAssistant, &$runTasks): int {
+        Db::getInstance()->insert('somcp_assistant_task', $values + [
+            'id_shop' => $taskShop,
+            'id_employee' => (int) $employee->id,
+            'name' => 'Shop test - scheduled run',
+            'instruction' => 'Report on the shop.',
+            'frequency' => 'daily',
+            'time' => '08:00',
+            'mode' => 'manual',
+            'active' => 1,
+            'id_assistant' => $idRunAssistant,
+            'next_run' => date('Y-m-d H:i:s', time() - 60),
+        ]);
+
+        return $runTasks[] = (int) Db::getInstance()->Insert_ID();
+    };
+    $taskRow = static function (int $idTask) use (&$runThreads): array {
+        $row = Db::getInstance()->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` WHERE `id_task` = ' . (int) $idTask);
+        $row = is_array($row) ? $row : [];
+        if (($row['last_thread_id'] ?? '') !== '') {
+            $runThreads[] = (string) $row['last_thread_id'];
+        }
+
+        return $row;
+    };
+    // The status order 2 already has: the change is real for the chat and
+    // the history, and leaves the order as it was.
+    $setStatus = static function (string $id) use ($call): NeuronAI\Chat\Messages\ToolCallMessage {
+        return $call('somcp_set_order_status', $id, ['id_order' => 2, 'status_id' => (int) (new Order(2))->current_state]);
+    };
+    try {
+        // Once, whatever the calls: the second finds nothing due.
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(new NeuronAI\Chat\Messages\AssistantMessage('Report ready.')));
+        $idOnce = $runTask(['mode' => 'auto']);
+        $ran = [SomcpAssistantTask::runDue($taskShop), SomcpAssistantTask::runDue($taskShop)];
+        $once = $taskRow($idOnce);
+        if ($ran !== [1, 0] || ($once['last_status'] ?? '') !== 'done' || ($once['last_thread_id'] ?? '') === ''
+            || $once['busy_until'] !== null || $once['last_run'] === null || strtotime((string) $once['next_run']) <= time()) {
+            $runFailures[] = 'a due task: ran ' . json_encode($ran) . ', then ' . json_encode(array_intersect_key($once, array_flip(['last_status', 'last_thread_id', 'last_run', 'next_run', 'busy_until'])));
+        }
+        $title = (string) Db::getInstance()->getValue('SELECT `title` FROM `' . _DB_PREFIX_ . 'somcp_assistant_thread` WHERE `thread_id` = \'' . pSQL((string) ($once['last_thread_id'] ?? '')) . '\'');
+        if ($title !== 'Shop test - scheduled run') {
+            $runFailures[] = 'the conversation of a run is not named after the task: ' . json_encode($title);
+        }
+        Db::getInstance()->update('somcp_assistant_task', ['active' => 0], '`id_task` = ' . (int) $idOnce);
+
+        // Manual: the change waits for the employee in the conversation.
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(
+            $call(SomcpAssistantChat::FIND_TOOL, 'task_find', ['load' => ['somcp_set_order_status']]),
+            $setStatus('task_manual'),
+            new NeuronAI\Chat\Messages\AssistantMessage('Done.')
+        ));
+        $idManual = $runTask(['mode' => 'manual']);
+        SomcpAssistantTask::runDue($taskShop);
+        $manual = $taskRow($idManual);
+        if (($manual['last_status'] ?? '') !== SomcpAssistantTask::WAITING_APPROVAL) {
+            $runFailures[] = 'a manual task does not stop on a change: ' . json_encode($manual['last_status'] ?? null);
+        }
+        Db::getInstance()->update('somcp_assistant_task', ['active' => 0], '`id_task` = ' . (int) $idManual);
+
+        // Auto: the change is approved and the run ends.
+        $autoProvider = new NeuronAI\Testing\FakeAIProvider(
+            $call(SomcpAssistantChat::FIND_TOOL, 'task_find', ['load' => ['somcp_set_order_status']]),
+            $setStatus('task_auto'),
+            new NeuronAI\Chat\Messages\AssistantMessage('Done.')
+        );
+        SomcpAssistantChat::overrideProvider($autoProvider);
+        $idAuto = $runTask(['mode' => 'auto']);
+        SomcpAssistantTask::runDue($taskShop);
+        $auto = $taskRow($idAuto);
+        if (($auto['last_status'] ?? '') !== 'done' || count($autoProvider->getRecorded()) !== 3) {
+            $runFailures[] = 'an auto task does not make its change: ' . json_encode($auto['last_status'] ?? null) . ' after ' . count($autoProvider->getRecorded()) . ' calls of the model';
+        }
+        Db::getInstance()->update('somcp_assistant_task', ['active' => 0], '`id_task` = ' . (int) $idAuto);
+
+        // An employee who may no longer use the chat: his task pauses.
+        $idRunEmployee = permissionlessEmployee((int) $context->language->id);
+        $runEmployee = new Employee($idRunEmployee);
+        $runEmployee->active = false;
+        $runEmployee->update();
+        $idAway = $runTask(['id_employee' => $idRunEmployee]);
+        SomcpAssistantTask::runDue($taskShop);
+        $away = $taskRow($idAway);
+        if ((int) ($away['active'] ?? 1) !== 0 || ($away['last_status'] ?? '') !== SomcpAssistantTask::EMPLOYEE_UNAVAILABLE || $away['busy_until'] !== null) {
+            $runFailures[] = 'the task of an inactive employee is not paused: ' . json_encode(array_intersect_key($away, array_flip(['active', 'last_status', 'busy_until'])));
+        }
+        // And the tasks of an employee deleted from the back office.
+        $idLater = $runTask(['id_employee' => $idRunEmployee, 'next_run' => date('Y-m-d H:i:s', time() + 86400)]);
+        $runEmployee->delete();
+        (new Profile((int) $runEmployee->id_profile))->delete();
+        $idRunEmployee = 0;
+        $later = $taskRow($idLater);
+        if ((int) ($later['active'] ?? 1) !== 0 || ($later['last_status'] ?? '') !== SomcpAssistantTask::EMPLOYEE_UNAVAILABLE) {
+            $runFailures[] = 'the task of a deleted employee is not paused: ' . json_encode(array_intersect_key($later, array_flip(['active', 'last_status'])));
+        }
+
+        // Over the cap: no conversation, the next run at its time.
+        Configuration::updateValue(SomcpAssistant::TOKEN_CAP, 1, false, null, $taskShop);
+        Db::getInstance()->execute('INSERT INTO `' . _DB_PREFIX_ . 'somcp_assistant_usage` (`id_assistant`, `id_shop`, `month`, `input_tokens`)'
+            . ' VALUES (' . (int) $idRunAssistant . ', ' . $taskShop . ", '" . pSQL(date('Y-m')) . "', 10)"
+            . ' ON DUPLICATE KEY UPDATE `input_tokens` = `input_tokens` + 10');
+        $idCapped = $runTask(['mode' => 'auto']);
+        SomcpAssistantTask::runDue($taskShop);
+        $capped = $taskRow($idCapped);
+        if (($capped['last_status'] ?? '') !== SomcpAssistantTask::CAP_REACHED || ($capped['last_thread_id'] ?? 'x') !== ''
+            || (int) ($capped['active'] ?? 0) !== 1 || strtotime((string) ($capped['next_run'] ?? '')) <= time()) {
+            $runFailures[] = 'a task over the cap: ' . json_encode(array_intersect_key($capped, array_flip(['last_status', 'last_thread_id', 'active', 'next_run'])));
+        }
+    } catch (Throwable $e) {
+        $runFailures[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($runTasks as $idTask) {
+            Db::getInstance()->delete('somcp_assistant_task', '`id_task` = ' . (int) $idTask);
+        }
+        $cleaner = new SomcpAssistantChat($employee, $taskShop);
+        foreach (array_unique($runThreads) as $threadId) {
+            $made = $cleaner->thread($threadId);
+            if ($made !== null) {
+                $cleaner->deleteThread($made);
+            }
+        }
+        if ($idRunEmployee > 0) {
+            $leftEmployee = new Employee($idRunEmployee);
+            $idLeftProfile = (int) $leftEmployee->id_profile;
+            $leftEmployee->delete();
+            (new Profile($idLeftProfile))->delete();
+        }
+        Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idRunAssistant);
+        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+        if ($capWas !== false && $capWas !== null && $capWas !== '') {
+            Configuration::updateValue(SomcpAssistant::TOKEN_CAP, $capWas, false, null, $taskShop);
+        }
+        SomcpAssistant::delete($idRunAssistant);
+        SomcpAssistantChat::overrideProvider(null);
+    }
+    ++$assistantChecks;
+    if ($runFailures !== []) {
+        $failures[] = 'scheduled tasks run: ' . implode('; ', $runFailures);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'scheduled tasks run (once, manual, auto, an employee gone, the cap)');
+    }
+
     // A local assistant, through O'So AI Relay. A code pairs once, in any case
     // and with or without its dash; the token reports the models and only
     // those that passed the tool test can be chosen; a request the chat

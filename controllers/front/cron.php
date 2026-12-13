@@ -101,6 +101,9 @@ class SomcpCronModuleFrontController extends ModuleFrontController
         SomcpAssistantChat::allowTime();
 
         if (SomcpAssistantTask::anyDue($idShop)) {
+            // A run is a conversation, which needs Neuron AI: a legacy front
+            // controller of PrestaShop 8 never loads the module's vendor/.
+            Somcp::dependencies();
             SomcpAssistantTask::runDue($idShop);
         }
         exit;

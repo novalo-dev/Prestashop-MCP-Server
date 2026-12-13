@@ -397,10 +397,14 @@ class Somcp extends Module
         if (!$object instanceof ObjectModel) {
             return;
         }
-        if ($object instanceof Customer) {
+        if ($object instanceof Customer || $object instanceof Employee) {
             // A customer deleted from anywhere takes what the history kept of
-            // them: the one case that loads the classes outside a tool.
+            // them, an employee pauses his scheduled tasks: the cases that
+            // load the classes outside a tool.
             self::bootClasses();
+        }
+        if ($object instanceof Employee) {
+            SomcpAssistantTask::employeeGone((int) $object->id);
         }
         if (class_exists('SomcpHistory', false)) {
             SomcpHistory::deleting($object);

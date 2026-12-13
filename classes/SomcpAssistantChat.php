@@ -119,6 +119,16 @@ class SomcpAssistantChat
     public const TASKS_READ_TOOL = 'somcp_list_scheduled_tasks';
 
     /**
+     * The tools that write a scheduled task, chat only as the list is, each
+     * waiting for the employee's approval like every change. None sets the
+     * mode: auto is chosen by the employee on the card of the task.
+     */
+    public const TASK_CREATE_TOOL = 'somcp_create_scheduled_task';
+    public const TASK_UPDATE_TOOL = 'somcp_update_scheduled_task';
+    public const TASK_PAUSE_TOOL = 'somcp_pause_scheduled_task';
+    public const TASK_DELETE_TOOL = 'somcp_delete_scheduled_task';
+
+    /**
      * The chat's door to the shop's tools. Sending every tool's description
      * on every call cost some 50,000 tokens, a plain hello included; the model
      * now starts with this one and the BASE_TOOLS, finds the others by
@@ -1469,6 +1479,29 @@ class SomcpAssistantChat
 
             return ['result' => (string) json_encode(['count' => count($tasks), 'tasks' => $tasks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
         }
+        if (in_array($name, [self::TASK_CREATE_TOOL, self::TASK_UPDATE_TOOL, self::TASK_PAUSE_TOOL, self::TASK_DELETE_TOOL], true)) {
+            // Who may touch which task is judged here, at the moment of the
+            // call, not when the tool was offered: the run may have waited.
+            if ($name === self::TASK_CREATE_TOOL) {
+                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments);
+            } elseif ($name === self::TASK_UPDATE_TOOL) {
+                $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments);
+            } elseif ($name === self::TASK_PAUSE_TOOL) {
+                $done = SomcpAssistantTask::pause($this->employee, $this->idShop, $arguments);
+            } else {
+                $done = SomcpAssistantTask::delete($this->employee, $this->idShop, $arguments);
+            }
+            if (isset($done['errors'])) {
+                $lines = [];
+                foreach ($done['errors'] as $field => $message) {
+                    $lines[] = $field . ': ' . $message;
+                }
+
+                return ['error' => 'Nothing was saved. ' . implode(' ', $lines)];
+            }
+
+            return ['result' => (string) json_encode($done['answer'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
+        }
         if ($name === self::SETTINGS_READ_TOOL || $name === self::SETTINGS_WRITE_TOOL) {
             // Checked again: a profile may have changed while the run waited.
             if (!$this->employee->isSuperAdmin()) {
@@ -2045,6 +2078,64 @@ class SomcpAssistantChat
             ['type' => 'object']
         );
 
+        $taskSchedule = [
+            'name' => ['type' => 'string', 'description' => 'A short name, at most ' . SomcpAssistantTask::NAME_MAX . ' characters.'],
+            'instruction' => ['type' => 'string', 'description' => 'What the assistant is asked at every run, written as the employee would ask it in the chat.'],
+            'frequency' => ['type' => 'string', 'enum' => SomcpAssistantTask::FREQUENCIES, 'description' => 'How often the task runs.'],
+            'minute' => ['type' => 'integer', 'description' => 'Hourly only: the minute of the hour, 0 to 59.'],
+            'time' => ['type' => 'string', 'description' => 'Daily, weekly and monthly: the time HH:MM in the shop\'s time zone.'],
+            'weekdays' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Weekly only: the days, 1 for Monday to 7 for Sunday.'],
+            'day' => ['type' => 'integer', 'description' => 'Monthly only: the day of the month, 1 to 31; a shorter month runs on its last day.'],
+        ];
+        $taskId = ['type' => 'integer', 'description' => 'The id_task, from ' . self::TASKS_READ_TOOL . '.'];
+        $taskTools = [
+            new FrontendTool(
+                self::TASK_CREATE_TOOL,
+                'Create a scheduled task of the built-in assistant on this shop: at each run, the instruction is sent in a new conversation of the employee, with his rights only. The task is created active and in manual mode, where every change waits for the employee\'s approval; only the employee may switch it to auto, on the card of the task. Ask the employee for the schedule he wants rather than choosing it. Answers the task and the fields set as changes {field, old, new}.',
+                [
+                    'type' => 'object',
+                    'properties' => $taskSchedule + [
+                        'id_employee' => ['type' => 'integer', 'description' => 'Super administrator only: the employee whose rights the task runs with. Left out, the employee asking.'],
+                    ],
+                    'required' => ['name', 'instruction', 'frequency'],
+                ]
+            ),
+            new FrontendTool(
+                self::TASK_UPDATE_TOOL,
+                'Change a scheduled task of the built-in assistant: only the fields given, the others stay. The next run is worked out again. An employee changes his own tasks, a super administrator any task of the shop. Answers the task and the changes {field, old, new}; changed false when nothing differed.',
+                [
+                    'type' => 'object',
+                    'properties' => ['id_task' => $taskId] + $taskSchedule,
+                    'required' => ['id_task'],
+                ]
+            ),
+            new FrontendTool(
+                self::TASK_PAUSE_TOOL,
+                'Pause or resume a scheduled task of the built-in assistant. A task resumed runs at its next time from now, not at the times it missed. Answers the task and the change {field, old, new}; changed false when it was already so.',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'id_task' => $taskId,
+                        'active' => ['type' => 'boolean', 'description' => 'false to pause, true to resume.'],
+                    ],
+                    'required' => ['id_task', 'active'],
+                ]
+            ),
+            new FrontendTool(
+                self::TASK_DELETE_TOOL,
+                'Delete a scheduled task of the built-in assistant for good. The conversations it wrote stay. Answers the task as it was.',
+                [
+                    'type' => 'object',
+                    'properties' => ['id_task' => $taskId],
+                    'required' => ['id_task'],
+                ]
+            ),
+        ];
+        foreach ($taskTools as $taskTool) {
+            $taskTool->requireApproval();
+            $tools[] = $taskTool;
+        }
+
         if ($this->employee->isSuperAdmin()) {
             $tools[] = new FrontendTool(
                 self::SETTINGS_READ_TOOL,
@@ -2547,6 +2638,10 @@ class SomcpAssistantChat
             self::SETTINGS_READ_TOOL => self::t('Read the module settings'),
             self::SETTINGS_WRITE_TOOL => self::t('Change a module setting'),
             self::TASKS_READ_TOOL => self::t('List the scheduled tasks'),
+            self::TASK_CREATE_TOOL => self::t('Create a scheduled task'),
+            self::TASK_UPDATE_TOOL => self::t('Change a scheduled task'),
+            self::TASK_PAUSE_TOOL => self::t('Pause or resume a scheduled task'),
+            self::TASK_DELETE_TOOL => self::t('Delete a scheduled task'),
             self::FIND_TOOL => self::t('Find a tool'),
         ];
         foreach (SomcpToolRegistry::getInstance()->all() as $tool) {

@@ -525,6 +525,358 @@ class SomcpAssistantTask
     }
 
     /**
+     * Creates a task from the chat. It runs with the rights of $actor, or of
+     * the employee named by `id_employee` when $actor is a super administrator:
+     * he alone may hand a task to someone else, as he alone manages them all.
+     * A new task is always manual and active; auto is chosen by the employee
+     * himself, on the card of the task, never by the model.
+     *
+     * @param array<string, mixed> $values name, instruction, frequency, minute, time, weekdays, day, id_employee
+     *
+     * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
+     */
+    public static function create(Employee $actor, int $idShop, array $values): array
+    {
+        $idEmployee = (int) $actor->id;
+        $errors = self::formatErrors($values);
+        if (array_key_exists('id_employee', $values) && $values['id_employee'] !== null) {
+            $wanted = self::inRange($values['id_employee'], 1, PHP_INT_MAX) ? (int) $values['id_employee'] : 0;
+            if ($wanted !== $idEmployee && !$actor->isSuperAdmin()) {
+                $errors['id_employee'] = 'Only a super administrator may create a task for another employee: leave id_employee out.';
+            } elseif ($wanted <= 0 || !self::mayRun($wanted, $idShop)) {
+                $errors['id_employee'] = 'No active employee of this shop allowed to use the chat has this id_employee.';
+            } else {
+                $idEmployee = $wanted;
+            }
+        }
+        $task = self::merged(self::DEFAULTS, $values);
+        $errors += self::validate($task);
+        if ($errors !== []) {
+            return ['errors' => $errors];
+        }
+
+        $row = self::stored($task) + [
+            'id_shop' => $idShop,
+            'id_employee' => $idEmployee,
+            // 0 when the employee created it for himself: no one else to name.
+            'id_employee_creator' => $idEmployee !== (int) $actor->id ? (int) $actor->id : 0,
+            'mode' => 'manual',
+            'active' => 1,
+            'id_assistant' => 0,
+            'next_run' => self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ];
+        Db::getInstance()->insert('somcp_assistant_task', self::escaped($row));
+        $idTask = (int) Db::getInstance()->Insert_ID();
+        SomcpLogger::log('assistant_task_created', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask . ' for employee ' . $idEmployee, '', (int) $actor->id);
+
+        $changes = [];
+        foreach (self::compared(self::FIELDS, $task) as $field => $new) {
+            $changes[] = ['field' => $field, 'old' => null, 'new' => $new];
+        }
+
+        return ['answer' => ['created' => true, 'id_task' => $idTask, 'changes' => $changes, 'task' => self::listed($actor, $idShop, $idTask)]];
+    }
+
+    /**
+     * Changes the fields given of a task, and only those; the schedule is
+     * judged whole, as it will run, and the next run worked out again.
+     *
+     * @param array<string, mixed> $values id_task, then any of name, instruction, frequency, minute, time, weekdays, day
+     *
+     * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
+     */
+    public static function update(Employee $actor, int $idShop, array $values): array
+    {
+        $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
+        if ($row === null) {
+            return ['errors' => ['id_task' => self::unknown($values['id_task'] ?? null)]];
+        }
+        $errors = self::formatErrors($values);
+        $current = self::merged(self::DEFAULTS, $row);
+        $task = self::merged($current, $values);
+        $errors += self::validate($task);
+        if ($errors !== []) {
+            return ['errors' => $errors];
+        }
+
+        $changes = [];
+        $given = array_values(array_intersect(self::FIELDS, array_keys($values)));
+        $old = self::compared($given, $current);
+        foreach (self::compared($given, $task) as $field => $new) {
+            if ($old[$field] !== $new) {
+                $changes[] = ['field' => $field, 'old' => $old[$field], 'new' => $new];
+            }
+        }
+        $idTask = (int) $row['id_task'];
+        if ($changes === []) {
+            return ['answer' => ['changed' => false, 'id_task' => $idTask, 'changes' => [], 'task' => self::listed($actor, $idShop, $idTask)]];
+        }
+
+        $set = self::stored($task);
+        $set['next_run'] = self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s');
+        Db::getInstance()->update('somcp_assistant_task', self::escaped($set), '`id_task` = ' . $idTask);
+        SomcpLogger::log('assistant_task_updated', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask . ': ' . implode(', ', array_column($changes, 'field')), '', (int) $actor->id);
+
+        return ['answer' => ['changed' => true, 'id_task' => $idTask, 'changes' => $changes, 'task' => self::listed($actor, $idShop, $idTask)]];
+    }
+
+    /**
+     * Pauses or resumes a task. A task resumed runs at its next time from
+     * now, never at the time it missed while paused.
+     *
+     * @param array<string, mixed> $values id_task, active
+     *
+     * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
+     */
+    public static function pause(Employee $actor, int $idShop, array $values): array
+    {
+        $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
+        if ($row === null) {
+            return ['errors' => ['id_task' => self::unknown($values['id_task'] ?? null)]];
+        }
+        $active = $values['active'] ?? null;
+        if (!is_bool($active)) {
+            return ['errors' => ['active' => 'active is not true (resume) or false (pause).']];
+        }
+        $idTask = (int) $row['id_task'];
+        $was = (bool) $row['active'];
+        if ($was === $active) {
+            return ['answer' => ['changed' => false, 'id_task' => $idTask, 'changes' => [], 'task' => self::listed($actor, $idShop, $idTask)]];
+        }
+
+        $task = self::merged(self::DEFAULTS, $row);
+        Db::getInstance()->update('somcp_assistant_task', [
+            'active' => (int) $active,
+            'next_run' => self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s'),
+        ], '`id_task` = ' . $idTask);
+        SomcpLogger::log($active ? 'assistant_task_resumed' : 'assistant_task_paused', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask, '', (int) $actor->id);
+
+        return ['answer' => [
+            'changed' => true,
+            'id_task' => $idTask,
+            'changes' => [['field' => 'active', 'old' => $was, 'new' => $active]],
+            'task' => self::listed($actor, $idShop, $idTask),
+        ]];
+    }
+
+    /**
+     * Deletes a task. The conversations it wrote stay with their employee.
+     *
+     * @param array<string, mixed> $values id_task
+     *
+     * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
+     */
+    public static function delete(Employee $actor, int $idShop, array $values): array
+    {
+        $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
+        if ($row === null) {
+            return ['errors' => ['id_task' => self::unknown($values['id_task'] ?? null)]];
+        }
+        $idTask = (int) $row['id_task'];
+        // Read before it goes, so the answer says what was deleted.
+        $task = self::listed($actor, $idShop, $idTask);
+        Db::getInstance()->delete('somcp_assistant_task', '`id_task` = ' . $idTask);
+        SomcpLogger::log('assistant_task_deleted', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask, '', (int) $actor->id);
+
+        return ['answer' => ['deleted' => true, 'id_task' => $idTask, 'task' => $task]];
+    }
+
+    /** @var string[] The fields of a task the chat may set, in the order they are answered. */
+    public const FIELDS = ['name', 'instruction', 'frequency', 'minute', 'time', 'weekdays', 'day'];
+
+    /** @var array<string, mixed> What a field left out of a new task holds. No time: a daily, weekly or monthly task is never set to midnight unasked. */
+    private const DEFAULTS = ['name' => '', 'instruction' => '', 'frequency' => '', 'minute' => 0, 'time' => '', 'weekdays' => [], 'day' => 1];
+
+    /**
+     * The row of a task of the shop that $actor may manage: his own, or any
+     * for a super administrator. Another employee's task is answered as
+     * unknown, so a task of someone else is not even confirmed to exist.
+     *
+     * @param mixed $idTask
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function managed(Employee $actor, int $idShop, $idTask): ?array
+    {
+        if (!self::inRange($idTask, 1, PHP_INT_MAX)) {
+            return null;
+        }
+        $row = Db::getInstance()->getRow(
+            'SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` WHERE `id_task` = ' . (int) $idTask . ' AND `id_shop` = ' . (int) $idShop
+        );
+        if (!is_array($row) || (!$actor->isSuperAdmin() && (int) $row['id_employee'] !== (int) $actor->id)) {
+            return null;
+        }
+
+        return $row;
+    }
+
+    /**
+     * @param mixed $idTask
+     */
+    private static function unknown($idTask): string
+    {
+        return 'No scheduled task you may manage has the id_task ' . (is_scalar($idTask) ? (string) $idTask : 'given')
+            . ' on this shop. Read them with ' . SomcpAssistantChat::TASKS_READ_TOOL . '.';
+    }
+
+    /**
+     * Whether an employee may be given a task: what run() checks before every
+     * run, checked once more when the task is made.
+     */
+    private static function mayRun(int $idEmployee, int $idShop): bool
+    {
+        $employee = new Employee($idEmployee);
+
+        return Validate::isLoadedObject($employee) && $employee->active && $employee->hasAuthOnShop($idShop)
+            && SomcpAssistant::mayUse((int) $employee->id_profile);
+    }
+
+    /**
+     * What is wrong with a field given, whether or not its frequency uses it:
+     * a value written is kept, so it has to be one the table can hold.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, string>
+     */
+    private static function formatErrors(array $values): array
+    {
+        $errors = [];
+        foreach (['name', 'instruction', 'frequency', 'time'] as $field) {
+            if (array_key_exists($field, $values) && !is_string($values[$field])) {
+                $errors[$field] = 'The ' . $field . ' is not a text.';
+            }
+        }
+        if (array_key_exists('minute', $values) && !self::inRange($values['minute'], 0, 59)) {
+            $errors['minute'] = 'The minute is not a whole number from 0 to 59.';
+        }
+        if (array_key_exists('time', $values) && !isset($errors['time']) && !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $values['time'])) {
+            $errors['time'] = 'The time is not written HH:MM.';
+        }
+        if (array_key_exists('weekdays', $values)) {
+            // A list from the schema, or "1,5" as a model may write it.
+            $given = is_string($values['weekdays']) ? explode(',', $values['weekdays']) : $values['weekdays'];
+            $valid = is_array($given) && $given !== [];
+            foreach (is_array($given) ? $given : [] as $day) {
+                $valid = $valid && self::inRange(is_string($day) ? trim($day) : $day, 1, 7);
+            }
+            if (!$valid) {
+                $errors['weekdays'] = 'The weekdays are not a list of days from 1 (Monday) to 7 (Sunday).';
+            }
+        }
+        if (array_key_exists('day', $values) && !self::inRange($values['day'], 1, 31)) {
+            $errors['day'] = 'The day is not a whole number from 1 to 31.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * $base with the fields of FIELDS that $values gives.
+     *
+     * @param array<string, mixed> $base
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    private static function merged(array $base, array $values): array
+    {
+        $task = [];
+        foreach (self::FIELDS as $field) {
+            $task[$field] = array_key_exists($field, $values) ? $values[$field] : ($base[$field] ?? self::DEFAULTS[$field]);
+        }
+
+        return $task;
+    }
+
+    /**
+     * The fields of $task named, as the list gives them, so the old and the
+     * new value of a change compare and read the same.
+     *
+     * @param string[] $fields
+     * @param array<string, mixed> $task
+     *
+     * @return array<string, mixed>
+     */
+    private static function compared(array $fields, array $task): array
+    {
+        $values = [];
+        foreach ($fields as $field) {
+            $value = $task[$field] ?? self::DEFAULTS[$field];
+            switch ($field) {
+                case 'minute':
+                case 'day':
+                    $values[$field] = (int) $value;
+                    break;
+                case 'weekdays':
+                    $values[$field] = self::weekdaysOf($value);
+                    break;
+                case 'name':
+                case 'instruction':
+                    $values[$field] = trim((string) $value);
+                    break;
+                case 'time':
+                    // An hourly task has no time of its own: the table keeps its default.
+                    $values[$field] = (string) $value !== '' ? (string) $value : '00:00';
+                    break;
+                default:
+                    $values[$field] = (string) $value;
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * The fields of a task as the table keeps them.
+     *
+     * @param array<string, mixed> $task
+     *
+     * @return array<string, int|string>
+     */
+    private static function stored(array $task): array
+    {
+        $values = self::compared(self::FIELDS, $task);
+        $values['weekdays'] = implode(',', $values['weekdays']);
+
+        return $values;
+    }
+
+    /**
+     * @param array<string, int|string> $row
+     *
+     * @return array<string, int|string>
+     */
+    private static function escaped(array $row): array
+    {
+        foreach ($row as $key => $value) {
+            if (is_string($value)) {
+                // Kept as written: an instruction may well hold a < or a >.
+                $row[$key] = pSQL($value, true);
+            }
+        }
+
+        return $row;
+    }
+
+    /**
+     * One task as the list gives it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function listed(Employee $actor, int $idShop, int $idTask): ?array
+    {
+        foreach (self::listFor($actor, $idShop) as $task) {
+            if ($task['id_task'] === $idTask) {
+                return $task;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Removes the settings of the tasks on every shop, at uninstall.
      */
     public static function purge(): void

@@ -3548,6 +3548,22 @@ T = {
  "Lister les tâches planifiées",
  "Listar las tareas programadas",
  "Geplante Aufgaben auflisten"),
+"Create a scheduled task": (
+ "Créer une tâche planifiée",
+ "Crear una tarea programada",
+ "Geplante Aufgabe erstellen"),
+"Change a scheduled task": (
+ "Modifier une tâche planifiée",
+ "Cambiar una tarea programada",
+ "Geplante Aufgabe ändern"),
+"Pause or resume a scheduled task": (
+ "Mettre en pause ou reprendre une tâche planifiée",
+ "Pausar o reanudar una tarea programada",
+ "Geplante Aufgabe pausieren oder fortsetzen"),
+"Delete a scheduled task": (
+ "Supprimer une tâche planifiée",
+ "Eliminar una tarea programada",
+ "Geplante Aufgabe löschen"),
 "Scheduled tasks": (
  "Tâches planifiées",
  "Tareas programadas",

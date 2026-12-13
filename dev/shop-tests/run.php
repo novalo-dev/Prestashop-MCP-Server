@@ -7404,6 +7404,128 @@ if (class_exists('SomcpAssistantTask') && defined('SomcpAssistantChat::TASKS_REA
     }
 }
 
+// Creating, changing, pausing and deleting a scheduled task from the chat
+// (#645): a field refused names itself, an unknown task and another
+// employee's task are answered alike, the call that changes nothing says so,
+// and a new task is manual and active whatever is asked. Every task made here
+// goes whatever happens, with the employee without rights.
+if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'create')) {
+    ++$calls;
+    $mismatch = [];
+    $idTaskShop = (int) $context->shop->id;
+    $idTaskEmployee = permissionlessEmployee((int) $context->language->id);
+    $madeTasks = [];
+    try {
+        if ($idTaskEmployee <= 0) {
+            throw new RuntimeException('no employee could be created');
+        }
+        $staff = new Employee($idTaskEmployee);
+        $weekly = ['name' => 'Shop test - weekly sum', 'instruction' => 'Sum up the orders of the week.', 'frequency' => 'weekly', 'time' => '08:30', 'weekdays' => [5, 1]];
+
+        $made = SomcpAssistantTask::create($employee, $idTaskShop, $weekly + ['mode' => 'auto']);
+        $idTask = (int) ($made['answer']['id_task'] ?? 0);
+        if ($idTask > 0) {
+            $madeTasks[] = $idTask;
+        }
+        $task = $made['answer']['task'] ?? [];
+        if (($made['answer']['created'] ?? false) !== true || ($task['mode'] ?? '') !== 'manual' || ($task['active'] ?? false) !== true
+            || ($task['weekdays'] ?? []) !== [1, 5] || !is_string($task['next_run'] ?? null) || ($task['created_by'] ?? 'x') !== null) {
+            $mismatch[] = 'create: ' . json_encode($made);
+        }
+        $fields = array_column($made['answer']['changes'] ?? [], 'field');
+        if ($fields !== SomcpAssistantTask::FIELDS) {
+            $mismatch[] = 'create does not list the fields set: ' . json_encode($fields);
+        }
+
+        $refused = SomcpAssistantTask::create($employee, $idTaskShop, ['name' => '', 'instruction' => 'x', 'frequency' => 'daily', 'time' => '25:00']);
+        if (array_keys($refused['errors'] ?? []) !== ['time', 'name']) {
+            $mismatch[] = 'create with a wrong time and no name: ' . json_encode($refused);
+        }
+        $noTime = SomcpAssistantTask::create($employee, $idTaskShop, ['name' => 'x', 'instruction' => 'x', 'frequency' => 'daily']);
+        if (!isset($noTime['errors']['time'])) {
+            $mismatch[] = 'a daily task without a time is not refused: ' . json_encode($noTime);
+            $madeTasks[] = (int) ($noTime['answer']['id_task'] ?? 0);
+        }
+        $forStaff = SomcpAssistantTask::create($staff, $idTaskShop, $weekly + ['id_employee' => (int) $employee->id]);
+        if (!isset($forStaff['errors']['id_employee'])) {
+            $mismatch[] = 'an employee creates a task for someone else: ' . json_encode($forStaff);
+            $madeTasks[] = (int) ($forStaff['answer']['id_task'] ?? 0);
+        }
+
+        $unchanged = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idTask, 'time' => '08:30', 'name' => ' Shop test - weekly sum ']);
+        if (($unchanged['answer']['changed'] ?? true) !== false || ($unchanged['answer']['changes'] ?? null) !== []) {
+            $mismatch[] = 'update with the same values: ' . json_encode($unchanged);
+        }
+        $updated = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idTask, 'frequency' => 'monthly', 'day' => 31, 'time' => '09:15']);
+        $expectedChanges = [
+            ['field' => 'frequency', 'old' => 'weekly', 'new' => 'monthly'],
+            ['field' => 'time', 'old' => '08:30', 'new' => '09:15'],
+            ['field' => 'day', 'old' => 1, 'new' => 31],
+        ];
+        if (($updated['answer']['changes'] ?? null) !== $expectedChanges || ($updated['answer']['task']['instruction'] ?? '') !== 'Sum up the orders of the week.') {
+            $mismatch[] = 'update: ' . json_encode($updated);
+        }
+        $badDay = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idTask, 'day' => 32]);
+        if (array_keys($badDay['errors'] ?? []) !== ['day']) {
+            $mismatch[] = 'update with day 32: ' . json_encode($badDay);
+        }
+
+        $paused = SomcpAssistantTask::pause($employee, $idTaskShop, ['id_task' => $idTask, 'active' => false]);
+        if (($paused['answer']['changes'] ?? null) !== [['field' => 'active', 'old' => true, 'new' => false]]) {
+            $mismatch[] = 'pause: ' . json_encode($paused);
+        }
+        $again = SomcpAssistantTask::pause($employee, $idTaskShop, ['id_task' => $idTask, 'active' => false]);
+        if (($again['answer']['changed'] ?? true) !== false) {
+            $mismatch[] = 'pause of a paused task: ' . json_encode($again);
+        }
+        if (!isset(SomcpAssistantTask::pause($employee, $idTaskShop, ['id_task' => $idTask, 'active' => 'no'])['errors']['active'])) {
+            $mismatch[] = 'pause with active "no" is not refused';
+        }
+
+        // Another employee's task, and a task that does not exist, are both unknown.
+        foreach (['update' => ['name' => 'Taken'], 'pause' => ['active' => true], 'delete' => []] as $method => $more) {
+            $other = SomcpAssistantTask::$method($staff, $idTaskShop, ['id_task' => $idTask] + $more);
+            $missing = SomcpAssistantTask::$method($employee, $idTaskShop, ['id_task' => 999999] + $more);
+            if (!isset($other['errors']['id_task']) || !isset($missing['errors']['id_task'])) {
+                $mismatch[] = $method . ' of another employee\'s task or of an unknown one: ' . json_encode([$other, $missing]);
+            }
+        }
+        $own = SomcpAssistantTask::create($staff, $idTaskShop, $weekly);
+        $idOwn = (int) ($own['answer']['id_task'] ?? 0);
+        if ($idOwn > 0) {
+            $madeTasks[] = $idOwn;
+        }
+        $renamed = SomcpAssistantTask::update($staff, $idTaskShop, ['id_task' => $idOwn, 'name' => 'Shop test - mine']);
+        if (($renamed['answer']['changes'] ?? null) !== [['field' => 'name', 'old' => 'Shop test - weekly sum', 'new' => 'Shop test - mine']]) {
+            $mismatch[] = 'an employee does not change his own task: ' . json_encode($renamed);
+        }
+
+        $deleted = SomcpAssistantTask::delete($employee, $idTaskShop, ['id_task' => $idTask]);
+        $left = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_assistant_task` WHERE `id_task` = ' . $idTask);
+        if (($deleted['answer']['deleted'] ?? false) !== true || ($deleted['answer']['task']['id_task'] ?? 0) !== $idTask || $left !== 0) {
+            $mismatch[] = 'delete: ' . json_encode($deleted) . ', rows left ' . $left;
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($madeTasks as $idTask) {
+            Db::getInstance()->delete('somcp_assistant_task', '`id_task` = ' . (int) $idTask);
+        }
+        if ($idTaskEmployee > 0) {
+            $taskEmployee = new Employee($idTaskEmployee);
+            $idTaskProfile = (int) $taskEmployee->id_profile;
+            $taskEmployee->delete();
+            (new Profile($idTaskProfile))->delete();
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpAssistantTask::create(), update(), pause() and delete() (the scheduled tasks written from the chat): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpAssistantTask::create(), update(), pause() and delete() (the scheduled tasks written from the chat)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

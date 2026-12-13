@@ -4567,6 +4567,26 @@
       <source>List the scheduled tasks</source>
       <target>Geplante Aufgaben auflisten</target>
     </trans-unit>
+    <!-- Create a scheduled task -->
+    <trans-unit id="5d20474318f4a30c3057106c9d8f347c" resname="Create a scheduled task">
+      <source>Create a scheduled task</source>
+      <target>Geplante Aufgabe erstellen</target>
+    </trans-unit>
+    <!-- Change a scheduled task -->
+    <trans-unit id="9e12dfe7a5f73fbdd35e19b0b436cdd4" resname="Change a scheduled task">
+      <source>Change a scheduled task</source>
+      <target>Geplante Aufgabe ändern</target>
+    </trans-unit>
+    <!-- Pause or resume a scheduled task -->
+    <trans-unit id="bdbdd9d04483c201c608f317fed42fc2" resname="Pause or resume a scheduled task">
+      <source>Pause or resume a scheduled task</source>
+      <target>Geplante Aufgabe pausieren oder fortsetzen</target>
+    </trans-unit>
+    <!-- Delete a scheduled task -->
+    <trans-unit id="f204b9f9258296c7629c7429e1e988e4" resname="Delete a scheduled task">
+      <source>Delete a scheduled task</source>
+      <target>Geplante Aufgabe löschen</target>
+    </trans-unit>
     <!-- Scheduled tasks -->
     <trans-unit id="dd4a0c589aa7bab3faae4615e4b955bc" resname="Scheduled tasks">
       <source>Scheduled tasks</source>

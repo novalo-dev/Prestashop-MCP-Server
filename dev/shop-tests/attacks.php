@@ -258,9 +258,13 @@ $expect('a program sending GET to the token address', $http('GET', $endpoint('oa
 // it, or with another one, it is the page not found.
 $idTaskShop = (int) Configuration::get('PS_SHOP_DEFAULT');
 $taskKey = SomcpAssistantTask::token($idTaskShop);
+// Read where PrestaShop writes it: with multistore off, Configuration
+// ignores the shop it is given and keeps one row with no shop, which
+// Configuration::get() of the shop then falls back on. The shop's own row,
+// when there is one, comes first.
 $taskCalled = static function () use ($db, $prefix, $idTaskShop): string {
     return (string) $db->getValue('SELECT `value` FROM `' . $prefix . "configuration` WHERE `name` = 'SOMCP_TASK_LAST_CALL'"
-        . ' AND `id_shop` = ' . $idTaskShop);
+        . ' AND (`id_shop` = ' . $idTaskShop . ' OR `id_shop` IS NULL) ORDER BY `id_shop` IS NULL');
 };
 $db->delete('configuration', "`name` = 'SOMCP_TASK_LAST_CALL'");
 $expect('the task address without its key', $http('GET', $endpoint('cron')), 404);

@@ -279,6 +279,31 @@ Where to get an API key:
 | Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
 | Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
 
+### Scheduled tasks <a id="tasks"></a>
+
+The built-in assistant runs its scheduled tasks when the host of your shop
+calls one address. One address for the shop, whatever the number of tasks.
+
+| Item | Path | What to do |
+|---|---|---|
+| Address to call | **Built-in assistant > Scheduled tasks > Address to call** | **Copy**, give it to your host or a cron service |
+| Line for a crontab | **Built-in assistant > Scheduled tasks > Line for a crontab** | **Copy**, paste it in the crontab of your server |
+| Call every | **Built-in assistant > Scheduled tasks > Call every** | 5, 10, 15, 30 or 60 minutes, as set at your host, then **Save** |
+| Last call | **Built-in assistant > Scheduled tasks > Last call** | Check the host calls: **Never** until it does |
+| New address | **Built-in assistant > Scheduled tasks > Regenerate the address** | The old address stops at once: give the new one to your host |
+
+Each task runs in a conversation of the employee it belongs to, with his
+rights only. A task that asks before a change waits for his approval in that
+conversation; a task that acts on its own makes the change.
+
+> [!NOTE]
+> A task is active and the host has not called for more than three times its
+> rhythm: the block and the diagnostic warn you. Check the line of the
+> crontab, or the cron service, at your host.
+
+In the chat, ask for the list of your scheduled tasks: you see your own, a
+super administrator sees every task of the shop.
+
 ## PrestaShop's MCP server <a id="official"></a>
 
 With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools and prompts of O'So MCP Server are offered there too, under **O'So MCP Server**: seven tools, which search and run all the others, and the prompts.

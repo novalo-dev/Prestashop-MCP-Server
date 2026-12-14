@@ -330,6 +330,18 @@ if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
 $section('Chatbot of the storefront');
 $chatbotWas = Configuration::get(SomcpChatbot::ON);
 $chatbotMade = [];
+// What the bubble check reads is whether the module adds its files to a
+// page, not how the shop serves it. The canonical redirect sends a page to
+// its friendly address, which the PHP server of the CI cannot rewrite (a
+// 404 of its own), or, in debug mode, answers a notice instead of the page;
+// combined files hide chatbot.js and chatbot.css inside the theme's bundle.
+// Both are turned off for these checks and put back after.
+$pageSettings = ['PS_CANONICAL_REDIRECT' => '0', 'PS_CSS_THEME_CACHE' => '0', 'PS_JS_THEME_CACHE' => '0'];
+$pageSettingsWere = [];
+foreach ($pageSettings as $name => $value) {
+    $pageSettingsWere[$name] = Configuration::get($name);
+    Configuration::updateValue($name, $value);
+}
 $db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
 try {
     Configuration::updateValue(SomcpChatbot::ON, '0');
@@ -345,14 +357,6 @@ try {
             $hops[] = $page['status'] . ' ' . $url;
             $page['hops'] = $hops;
             $next = $page['headers']['location'] ?? '';
-            // In debug mode FrontController::canonicalRedirect() answers 200
-            // with a notice naming the canonical address instead of
-            // redirecting: it is followed as the redirect it stands for.
-            if ($page['status'] === 200 && strpos($page['body'], '[Debug] This page has moved') === 0
-                && preg_match('#<a href="([^"]+)"#', $page['body'], $moved)) {
-                $page['status'] = 302;
-                $next = html_entity_decode($moved[1], ENT_QUOTES);
-            }
             if ($page['status'] < 300 || $page['status'] >= 400 || $next === '') {
                 return $page;
             }
@@ -489,6 +493,9 @@ try {
     Configuration::deleteByName(SomcpChatbot::ON);
     if ($chatbotWas !== false && $chatbotWas !== null) {
         Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
+    }
+    foreach ($pageSettingsWere as $name => $was) {
+        Configuration::updateValue($name, $was === false || $was === null ? '0' : $was);
     }
     $db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
 }

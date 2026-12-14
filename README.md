@@ -40,6 +40,13 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
+**A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
+on your shop that answers your customers with one of your built-in assistants,
+from your own pages and contact details, within the limits of tokens you set
+per conversation, per customer and per day. It stays away from the cart, the
+checkout and the customer account.
+[Chatbot](docs/guide/en.md#chatbot).
+
 **The built-in assistant runs tasks on a schedule.** Your host calls one
 address of the shop every few minutes, and the tasks that are due run in a
 conversation of their employee, with his rights only. The address, a line
@@ -368,6 +375,9 @@ signed in, and asks for your approval before any change.
   conversation of its employee, with his rights only. **Scheduled tasks**,
   under **New conversation** in the chat's menu, lists them with their next
   and last run.
+- A chat bubble on your shop answers your customers with one of these
+  assistants, set up on the page **Chatbot**: its name, your instructions,
+  what it may answer from and how many tokens it may spend.
 
 ### Switches of each conversation
 

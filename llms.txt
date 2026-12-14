@@ -52,6 +52,7 @@ Key facts:
 - [Security log](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#log): what the security log records and how long it keeps it
 - [Tools and prompts](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#tools): switching tools, groups and prompts on or off, and finding the compatible modules of the shop
 - [Built-in assistant](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#builtin): the back office chat, providers, API keys, monthly cap, the team of agents and the scheduled tasks
+- [Chatbot](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#chatbot): the chat bubble of the storefront, its assistant, instructions, limits of tokens and where its messages go
 - [PrestaShop's MCP server](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#official): the tools and prompts of this module offered through PrestaShop's own MCP server module
 - [Troubleshooting](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#troubleshooting): common errors and their fixes
 - [Updates and support](https://github.com/novalo-dev/Prestashop-MCP-Server/blob/main/docs/guide/en.md#support): update checks, and Need help?: where to report a problem and what to put in the message

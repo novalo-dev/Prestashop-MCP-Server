@@ -631,6 +631,13 @@ Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.
 
+Updating in place plays the files of `upgrade/` newer than the version the
+shop holds. They reuse what the install runs (`installDatabase()`, which adds
+the tables and columns a shop lacks, `installTabs()`, the hooks of the
+install), and `dev/shop-tests/upgraded.php` checks that a shop updated from
+the last release holds the same hooks, tables, columns, keys and pages as a
+fresh install.
+
 ---
 
 ## History of calls

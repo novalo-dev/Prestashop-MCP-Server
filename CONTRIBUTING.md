@@ -309,6 +309,14 @@ matrix: each of its calls goes through the history. When your tool writes a
 file, write it with PHP's own file functions and it is kept and put back
 with nothing to declare.
 
+Shops update in place, so once the module is uninstalled the workflow
+installs the last release, replaces its files with those of the commit and
+plays the files of `upgrade/` newer than that release, as PrestaShop does.
+`dev/shop-tests/upgraded.php` then compares the shop with what the fresh
+install left: the same hooks, tables, columns, keys, menu entries and access
+rights. A hook, a table or a page added without its upgrade fails here; say
+so in your pull request, and the maintainer writes the upgrade.
+
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version
 that release accepts, runs PHPStan against that release on that PHP, and
 calls every tool there through

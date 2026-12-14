@@ -254,6 +254,11 @@ jobs:
           fi
           php shop/bin/console prestashop:module install somcp 2>&1 | tee module.log \
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      # What a fresh install leaves in the shop, before any tool runs: the
+      # shop updated from the last release is compared with it at the end.
+      - name: Keep what a fresh install leaves
+        if: ${{ !matrix.composer }}
+        run: php module/dev/shop-tests/upgraded.php shop --save fresh-state.json
       # The database as the install left it, for the steps that play the
       # scenarios a second and a third time.
       - name: Keep the fresh database
@@ -365,12 +370,35 @@ jobs:
       # creates while it is used: a merchant who removes it must get the shop
       # back as it was. Runs even when a tool call failed above.
       - name: Uninstall leaves nothing behind
+        id: uninstall
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           set -o pipefail
           php shop/bin/console prestashop:module uninstall somcp 2>&1 | tee uninstall.log \
             || { echo "::error title=Module uninstall failed::$(tail -n 40 uninstall.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           php module/dev/shop-tests/uninstalled.php shop
+      # Shops update in place: the last release installed, its files replaced
+      # by these, and the upgrade scripts played must give what a fresh
+      # install gives - the same hooks, tables, columns, keys and pages. A
+      # release that does not install on this PrestaShop cannot be on a shop
+      # to update, so it only warns.
+      - name: Update from the last release matches a fresh install
+        if: ${{ !cancelled() && steps.uninstall.outcome == 'success' && !matrix.composer }}
+        run: |
+          set -o pipefail
+          LAST=$(sed -n 's/.*<version><!\[CDATA\[\(.*\)\]\]><\/version>.*/\1/p' module/config.xml)
+          git -C module fetch --quiet --depth 1 origin tag "v$LAST"
+          rm -rf shop/modules/somcp && mkdir shop/modules/somcp
+          git -C module archive "v$LAST" | tar -x -C shop/modules/somcp
+          composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
+          if ! php shop/bin/console prestashop:module install somcp > last.log 2>&1; then
+            echo "::warning title=Last release not installed::$LAST does not install on this PrestaShop, so no shop updates from it here"
+            exit 0
+          fi
+          rm -rf shop/modules/somcp && mkdir shop/modules/somcp
+          git -C module archive HEAD | tar -x -C shop/modules/somcp
+          composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
+          php module/dev/shop-tests/upgraded.php shop --compare fresh-state.json
       # The same PrestaShop sources, so each release is analysed against its
       # own classes; PHPStan targets the PHP it runs on, so each pair is a
       # different analysis. It runs even when a tool call failed above, so a

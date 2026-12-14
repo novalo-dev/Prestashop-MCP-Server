@@ -256,7 +256,9 @@ cache lifetime (a setting, five minutes by default) and `cacheScope: private`.
   them described, a plain hello cost tens of thousands of tokens. Each step
   offers `somcp_ping`, the chat's own tools where they apply, the finder
   (`somcp_find_tools`) and the shop tools this conversation loaded
-  (`SomcpAssistantChat::tools()`). The finder searches the registry by
+  (`SomcpAssistantChat::tools()`). The tools that change, pause or delete a
+  scheduled task take an `id_task` and come once the conversation read the
+  tasks, kept in the same `tools` column as the loaded tools. The finder searches the registry by
   keywords, one line per tool, and loads the ones the model picks; they are
   kept in the `tools` column of `somcp_assistant_thread` (at most 15, the
   oldest let go), not in the messages, because older messages are summarized.

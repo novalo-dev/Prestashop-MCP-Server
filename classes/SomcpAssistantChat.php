@@ -1476,6 +1476,7 @@ class SomcpAssistantChat
         }
         if ($name === self::TASKS_READ_TOOL) {
             $tasks = SomcpAssistantTask::listFor($this->employee, $this->idShop);
+            $this->markTasksRead($thread);
 
             return ['result' => (string) json_encode(['count' => count($tasks), 'tasks' => $tasks], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
         }
@@ -2074,7 +2075,7 @@ class SomcpAssistantChat
 
         $tools[] = new FrontendTool(
             self::TASKS_READ_TOOL,
-            'List the scheduled tasks of the built-in assistant on this shop: the employee\'s own, or every task of the shop for a super administrator. Each with its instruction, its schedule (frequency, minute for hourly, time HH:MM in the shop\'s time zone, weekdays 1 for Monday to 7 for Sunday, day of the month), mode manual (every change waits for the employee\'s approval) or auto, whether it is active, the employee whose rights it runs with, who created it for him (null when he did), the next and last run in ISO 8601, the status of the last run and the conversation it wrote in.',
+            'List the scheduled tasks of the built-in assistant on this shop: the employee\'s own, or every task of the shop for a super administrator. Read them before changing, pausing or deleting one: the tools that do come once they are read. Each with its instruction, its schedule (frequency, minute for hourly, time HH:MM in the shop\'s time zone, weekdays 1 for Monday to 7 for Sunday, day of the month), mode manual (every change waits for the employee\'s approval) or auto, whether it is active, the employee whose rights it runs with, who created it for him (null when he did), the next and last run in ISO 8601, the status of the last run and the conversation it wrote in.',
             ['type' => 'object']
         );
 
@@ -2100,37 +2101,13 @@ class SomcpAssistantChat
                     'required' => ['name', 'instruction', 'frequency'],
                 ]
             ),
-            new FrontendTool(
-                self::TASK_UPDATE_TOOL,
-                'Change a scheduled task of the built-in assistant: only the fields given, the others stay. The next run is worked out again. An employee changes his own tasks, a super administrator any task of the shop. Answers the task and the changes {field, old, new}; changed false when nothing differed.',
-                [
-                    'type' => 'object',
-                    'properties' => ['id_task' => $taskId] + $taskSchedule,
-                    'required' => ['id_task'],
-                ]
-            ),
-            new FrontendTool(
-                self::TASK_PAUSE_TOOL,
-                'Pause or resume a scheduled task of the built-in assistant. A task resumed runs at its next time from now, not at the times it missed. Answers the task and the change {field, old, new}; changed false when it was already so.',
-                [
-                    'type' => 'object',
-                    'properties' => [
-                        'id_task' => $taskId,
-                        'active' => ['type' => 'boolean', 'description' => 'false to pause, true to resume.'],
-                    ],
-                    'required' => ['id_task', 'active'],
-                ]
-            ),
-            new FrontendTool(
-                self::TASK_DELETE_TOOL,
-                'Delete a scheduled task of the built-in assistant for good. The conversations it wrote stay. Answers the task as it was.',
-                [
-                    'type' => 'object',
-                    'properties' => ['id_task' => $taskId],
-                    'required' => ['id_task'],
-                ]
-            ),
         ];
+        // The three that take an id_task come once the conversation read the
+        // tasks, where that id is found: described on every first call they
+        // would cost each request of the chat for a page most never open.
+        if (in_array(self::TASKS_READ_TOOL, $this->loaded($thread), true)) {
+            $taskTools = array_merge($taskTools, $this->taskEditTools($taskId, $taskSchedule));
+        }
         foreach ($taskTools as $taskTool) {
             $taskTool->requireApproval();
             $tools[] = $taskTool;
@@ -2208,6 +2185,72 @@ class SomcpAssistantChat
         }
 
         return $tools;
+    }
+
+    /**
+     * The tools that change, pause or delete a scheduled task, offered once
+     * the conversation read the tasks.
+     *
+     * @param array<string, mixed> $taskId
+     * @param array<string, array<string, mixed>> $taskSchedule
+     *
+     * @return array<int, FrontendTool>
+     */
+    private function taskEditTools(array $taskId, array $taskSchedule): array
+    {
+        return [
+            new FrontendTool(
+                self::TASK_UPDATE_TOOL,
+                'Change a scheduled task of the built-in assistant: only the fields given, the others stay. The next run is worked out again. An employee changes his own tasks, a super administrator any task of the shop. Answers the task and the changes {field, old, new}; changed false when nothing differed.',
+                [
+                    'type' => 'object',
+                    'properties' => ['id_task' => $taskId] + $taskSchedule,
+                    'required' => ['id_task'],
+                ]
+            ),
+            new FrontendTool(
+                self::TASK_PAUSE_TOOL,
+                'Pause or resume a scheduled task of the built-in assistant. A task resumed runs at its next time from now, not at the times it missed. Answers the task and the change {field, old, new}; changed false when it was already so.',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'id_task' => $taskId,
+                        'active' => ['type' => 'boolean', 'description' => 'false to pause, true to resume.'],
+                    ],
+                    'required' => ['id_task', 'active'],
+                ]
+            ),
+            new FrontendTool(
+                self::TASK_DELETE_TOOL,
+                'Delete a scheduled task of the built-in assistant for good. The conversations it wrote stay. Answers the task as it was.',
+                [
+                    'type' => 'object',
+                    'properties' => ['id_task' => $taskId],
+                    'required' => ['id_task'],
+                ]
+            ),
+        ];
+    }
+
+    /**
+     * Remembers in the conversation that it read the scheduled tasks, beside
+     * the shop tools it loaded, so the tools that take an id_task are
+     * offered from the next call on.
+     *
+     * @param array<string, mixed> $thread
+     */
+    private function markTasksRead(array $thread): void
+    {
+        $loaded = $this->loaded($thread);
+        if (in_array(self::TASKS_READ_TOOL, $loaded, true)) {
+            return;
+        }
+        $loaded[] = self::TASKS_READ_TOOL;
+        Db::getInstance()->update(
+            'somcp_assistant_thread',
+            ['tools' => pSQL((string) json_encode(array_slice($loaded, -self::MAX_LOADED)))],
+            '`id_thread` = ' . (int) $thread['id_thread']
+        );
     }
 
     /**

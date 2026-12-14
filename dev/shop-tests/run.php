@@ -7429,7 +7429,7 @@ if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'c
         }
         $task = $made['answer']['task'] ?? [];
         if (($made['answer']['created'] ?? false) !== true || ($task['mode'] ?? '') !== 'manual' || ($task['active'] ?? false) !== true
-            || ($task['weekdays'] ?? []) !== [1, 5] || !is_string($task['next_run'] ?? null) || ($task['created_by'] ?? 'x') !== null) {
+            || ($task['weekdays'] ?? []) !== [1, 5] || !is_string($task['next_run'] ?? null) || !array_key_exists('created_by', $task) || $task['created_by'] !== null) {
             $mismatch[] = 'create: ' . json_encode($made);
         }
         $fields = array_column($made['answer']['changes'] ?? [], 'field');

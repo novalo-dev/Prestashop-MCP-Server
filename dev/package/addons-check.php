@@ -76,6 +76,9 @@ const REQUEST_GLOBALS_ALLOWED = [
     // The pending authorization request, a cookie the module itself sets with
     // its own name and flags, outside the PrestaShop cookie.
     'controllers/front/authorize.php' => ['_COOKIE'],
+    // The visitor of the storefront chatbot, a cookie the module itself sets
+    // with its own name and flags, outside the PrestaShop cookie.
+    'controllers/front/chatbot.php' => ['_COOKIE'],
 ];
 
 $findings = [];

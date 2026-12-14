@@ -344,13 +344,14 @@ try {
     }
     $chatSolved = '';
     if (is_array($chatChallenge['json'])) {
-        $challenge = AltchaOrg\Altcha\Challenge::fromArray($chatChallenge['json']);
+        // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
+        $chatAltcha = AltchaOrg\Altcha\Challenge::fromArray($chatChallenge['json']);
         $solution = (new AltchaOrg\Altcha\Altcha())->solveChallenge(new AltchaOrg\Altcha\SolveChallengeOptions(
             algorithm: new AltchaOrg\Altcha\Algorithm\Pbkdf2(),
-            challenge: $challenge,
+            challenge: $chatAltcha,
             timeout: 120.0,
         ));
-        $chatSolved = $solution === null ? '' : (new AltchaOrg\Altcha\Payload($challenge, $solution))->toBase64();
+        $chatSolved = $solution === null ? '' : (new AltchaOrg\Altcha\Payload($chatAltcha, $solution))->toBase64();
     }
 
     $expect('opening a conversation without the robot check', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 403);

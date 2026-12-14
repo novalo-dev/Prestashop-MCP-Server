@@ -302,7 +302,44 @@ conversation; a task that acts on its own makes the change.
 > crontab, or the cron service, at your host.
 
 In the chat, ask for the list of your scheduled tasks: you see your own, a
-super administrator sees every task of the shop.
+super administrator sees every task of the shop. Ask the assistant to create,
+change, pause, resume or delete a task: each change waits on a card for your
+approval, with **Manual** or **Auto** to pick. A new task is **Manual** unless
+you pick **Auto** on its card.
+
+**Scheduled tasks**, under **New conversation** in the chat's menu, opens the
+list of your tasks without opening a conversation:
+
+| Item | What to do |
+|---|---|
+| **Pause** / **Resume** | Stop a task, or start it again at its next time |
+| **Edit** | Opens a new conversation with the request started: complete it and send |
+| **Delete** | Confirm, and the task is gone |
+| **New task** | Beside the title of the list: a new conversation with the request started |
+
+## Chatbot <a id="chatbot"></a>
+
+A chat bubble on your shop that answers your customers with one of your
+built-in assistants.
+
+| Item | Path | What to do |
+|---|---|---|
+| Turn it on | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
+| Assistant | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot** |
+| Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
+| Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
+| What it may do | **Chatbot > What it may do > Shop pages and contact details** | **Yes**: it answers from your own pages and contact details |
+| Limits | **Chatbot > Limits** | Tokens per conversation, per customer over 24 hours and per day for the shop, 0 = no limit |
+| Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
+| Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
+
+The bubble shows at the bottom right of your pages, never on the cart, the
+checkout or the customer account. Its tokens count in the monthly cap of the
+page **Built-in assistant**. Once a limit is reached, it tells your customer
+it cannot answer more today and links your contact page.
+
+> [!NOTE]
+> A conversation of the chatbot is kept twelve months after its last message, then deleted.
 
 ## PrestaShop's MCP server <a id="official"></a>
 

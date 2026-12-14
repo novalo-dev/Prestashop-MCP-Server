@@ -1263,6 +1263,26 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="control-label col-lg-3">{l s='Limits' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            <div class="form-group">
+                                <label for="somcp-chatbot-tokens-conversation">{l s='Tokens per conversation' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most one conversation may spend, whatever its length. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <input type="number" name="SOMCP_CHATBOT_TOKENS_CONVERSATION" id="somcp-chatbot-tokens-conversation" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_conversation|intval}">
+                                <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
+                            </div>
+                            <div class="form-group">
+                                <label for="somcp-chatbot-tokens-customer">{l s='Tokens per customer, over 24 hours' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <input type="number" name="SOMCP_CHATBOT_TOKENS_CUSTOMER" id="somcp-chatbot-tokens-customer" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_customer|intval}">
+                                <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
+                            </div>
+                            <div class="form-group">
+                                <label for="somcp-chatbot-tokens-shop">{l s='Tokens per day for the shop' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <input type="number" name="SOMCP_CHATBOT_TOKENS_SHOP" id="somcp-chatbot-tokens-shop" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_shop|intval}">
+                                <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-contact">{l s='Where the messages go' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The contact of Customer Service that receives what the chatbot hands over to a person.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             <select name="SOMCP_CHATBOT_CONTACT" id="somcp-chatbot-contact" class="form-control">

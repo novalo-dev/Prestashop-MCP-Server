@@ -68,6 +68,40 @@ class SomcpChatbot
     /** @var string The CMS page linked as the privacy policy, 0 for no link. */
     public const PRIVACY_CMS = 'SOMCP_CHATBOT_PRIVACY_CMS';
 
+    /** @var string Most tokens one conversation spends, 0 for no limit. */
+    public const TOKENS_CONVERSATION = 'SOMCP_CHATBOT_TOKENS_CONVERSATION';
+
+    /** @var string Most tokens one customer or visitor spends over 24 hours, 0 for no limit. */
+    public const TOKENS_CUSTOMER = 'SOMCP_CHATBOT_TOKENS_CUSTOMER';
+
+    /** @var string Most tokens the chatbot of the shop spends over 24 hours, 0 for no limit. */
+    public const TOKENS_SHOP = 'SOMCP_CHATBOT_TOKENS_SHOP';
+
+    /**
+     * @var array<string, int> the limits of tokens by the key settings()
+     *                         gives them, with their value until the merchant
+     *                         saves one
+     */
+    public const LIMITS = [
+        'tokens_conversation' => 20000,
+        'tokens_customer' => 50000,
+        'tokens_shop' => 500000,
+    ];
+
+    /** @var array<string, string> the setting each limit of LIMITS is kept in */
+    private const LIMIT_KEYS = [
+        'tokens_conversation' => self::TOKENS_CONVERSATION,
+        'tokens_customer' => self::TOKENS_CUSTOMER,
+        'tokens_shop' => self::TOKENS_SHOP,
+    ];
+
+    /**
+     * @var int the window the limits per customer and per shop count over: a
+     *          rolling 24 hours needs no time zone, and spends no two days of
+     *          tokens around midnight
+     */
+    private const LIMIT_WINDOW = 86400;
+
     /**
      * @var array<int, string> What the chatbot may do for a customer, each a
      *                         switch of the page. Step 2 adds the orders here,
@@ -104,7 +138,7 @@ class SomcpChatbot
      *
      * @param int $idShop
      *
-     * @return array{on: bool, id_assistant: int, name: string, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int}
+     * @return array{on: bool, id_assistant: int, name: string, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
      */
     public static function settings(int $idShop): array
     {
@@ -122,6 +156,12 @@ class SomcpChatbot
             $services[$service] = in_array($service, $on, true);
         }
         $name = (string) $read(self::NAME);
+        // Never saved answers false, which is not 0: 0 lifts the limit.
+        $limits = [];
+        foreach (self::LIMIT_KEYS as $limit => $key) {
+            $stored = $read($key);
+            $limits[$limit] = $stored === false || $stored === '' ? self::LIMITS[$limit] : max(0, (int) $stored);
+        }
 
         return [
             'on' => (string) $read(self::ON) === '1',
@@ -131,6 +171,9 @@ class SomcpChatbot
             'services' => $services,
             'id_contact' => max(0, (int) $read(self::CONTACT)),
             'id_cms' => max(0, (int) $read(self::PRIVACY_CMS)),
+            'tokens_conversation' => $limits['tokens_conversation'],
+            'tokens_customer' => $limits['tokens_customer'],
+            'tokens_shop' => $limits['tokens_shop'],
         ];
     }
 
@@ -142,9 +185,10 @@ class SomcpChatbot
      * leaves the stored one as it was and is named in the answer, so the page
      * says which and the others are still saved.
      *
-     * @param array<string, mixed> $values on, id_assistant, name, instructions, services (names on), id_contact, id_cms
+     * @param array<string, mixed> $values on, id_assistant, name, instructions, services (names on), id_contact, id_cms,
+     *                                     and the limits of LIMITS as typed
      *
-     * @return array<int, string> the keys of the values refused: id_assistant, name
+     * @return array<int, string> the keys of the values refused: id_assistant, name, and those of LIMITS
      */
     public static function saveSettings(array $values): array
     {
@@ -184,6 +228,21 @@ class SomcpChatbot
         $idCms = max(0, (int) ($values['id_cms'] ?? 0));
         if ($idCms === 0 || in_array($idCms, array_column(self::cmsPages($idShop), 'id_cms'), true)) {
             Configuration::updateValue(self::PRIVACY_CMS, (string) $idCms);
+        }
+
+        // A whole number of tokens, 0 for no limit: anything else, a
+        // negative number first, keeps the stored limit and is named. A
+        // limit not given at all is left as it is.
+        foreach (self::LIMIT_KEYS as $limit => $key) {
+            if (!array_key_exists($limit, $values)) {
+                continue;
+            }
+            $typed = trim((string) $values[$limit]);
+            if (preg_match('/^\d{1,9}$/', $typed)) {
+                Configuration::updateValue($key, (string) (int) $typed);
+            } else {
+                $refused[] = $limit;
+            }
         }
 
         return $refused;
@@ -313,12 +372,12 @@ class SomcpChatbot
      *
      * @param int $idConversation
      *
-     * @return array{id_conversation: int, id_shop: int, id_lang: int}|null
+     * @return array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string}|null
      */
     public static function conversation(int $idConversation): ?array
     {
         $row = Db::getInstance()->getRow(
-            'SELECT `id_conversation`, `id_shop`, `id_lang` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
+            'SELECT `id_conversation`, `id_shop`, `id_lang`, `id_customer`, `session_hash` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
              WHERE `id_conversation` = ' . (int) $idConversation
         );
 
@@ -326,24 +385,74 @@ class SomcpChatbot
             'id_conversation' => (int) $row['id_conversation'],
             'id_shop' => (int) $row['id_shop'],
             'id_lang' => (int) $row['id_lang'],
+            'id_customer' => (int) $row['id_customer'],
+            'session_hash' => (string) $row['session_hash'],
         ] : null;
     }
 
     /**
      * Whether the chatbot must not call its model for a conversation: the
-     * monthly cap of the shop or of its assistant reached. Asked before every
-     * call, as the built-in assistant does, and the one place the limits of
-     * the chatbot itself are added to.
+     * monthly cap of the shop or of its assistant reached, as the built-in
+     * assistant asks, then the limits of the page Chatbot - the tokens of
+     * the conversation, of its customer or visitor over 24 hours, of the
+     * shop over 24 hours. Asked before every call.
      *
-     * @param array{id_conversation: int, id_shop: int, id_lang: int} $conversation
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      *
      * @return bool
      */
     public static function limitReached(array $conversation): bool
     {
-        $assistant = SomcpAssistant::get(self::settings($conversation['id_shop'])['id_assistant']);
+        $settings = self::settings($conversation['id_shop']);
+        if (SomcpAssistant::capReached(SomcpAssistant::get($settings['id_assistant'])) !== '') {
+            return true;
+        }
+        $db = Db::getInstance();
+        // Read again rather than taken from the caller: the conversation
+        // may have been answered since it was read.
+        if ($settings['tokens_conversation'] > 0
+            && (int) $db->getValue('SELECT `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+                . (int) $conversation['id_conversation']) >= $settings['tokens_conversation']) {
+            return true;
+        }
+        if ($settings['tokens_customer'] > 0) {
+            if ($conversation['id_customer'] > 0) {
+                $who = 'c.`id_customer` = ' . (int) $conversation['id_customer'];
+            } elseif (preg_match('/^[a-f0-9]{64}$/', $conversation['session_hash'])) {
+                $who = 'c.`id_customer` = 0 AND c.`session_hash` = \'' . pSQL($conversation['session_hash']) . '\'';
+            } else {
+                $who = '';
+            }
+            if ($who !== '' && self::tokensSince($conversation['id_shop'], $who) >= $settings['tokens_customer']) {
+                return true;
+            }
+        }
 
-        return SomcpAssistant::capReached($assistant) !== '';
+        return $settings['tokens_shop'] > 0 && self::tokensSince($conversation['id_shop']) >= $settings['tokens_shop'];
+    }
+
+    /**
+     * What the chatbot of a shop spent over the last 24 hours: the tokens of
+     * its answers, of every conversation or of those a condition names. Shown
+     * on the page Chatbot under the limits, so they are set from what is seen.
+     *
+     * @param int $idShop
+     * @param string $who a condition on the conversation c, already escaped; empty for the whole shop
+     *
+     * @return int
+     */
+    public static function tokensSince(int $idShop, string $who = ''): int
+    {
+        $since = pSQL(date('Y-m-d H:i:s', time() - self::LIMIT_WINDOW));
+
+        // date_upd is at least the date of the conversation's newest
+        // message: it keeps the old conversations out through its index.
+        return (int) Db::getInstance()->getValue(
+            'SELECT COALESCE(SUM(m.`tokens`), 0) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` m
+             INNER JOIN `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c ON c.`id_conversation` = m.`id_conversation`
+             WHERE c.`id_shop` = ' . (int) $idShop . ($who !== '' ? ' AND ' . $who : '') . '
+             AND c.`date_upd` >= \'' . $since . '\' AND m.`role` = \'chatbot\' AND m.`date_add` >= \'' . $since . '\''
+        );
     }
 
     /**
@@ -355,7 +464,7 @@ class SomcpChatbot
      * The tokens are recorded with the usage of the assistant, so the monthly
      * caps of the page Built-in assistant count them.
      *
-     * @param array{id_conversation: int, id_shop: int, id_lang: int} $conversation
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      *
      * @return array{answer?: array{id_message: int, role: string, content: string, date_add: ?string}, error?: string}
      *                                                                                                                  error is limit (a cap reached) or failed
@@ -648,7 +757,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach ([self::PURGED_AT, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS] as $key) {
+        foreach (array_merge([self::PURGED_AT, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

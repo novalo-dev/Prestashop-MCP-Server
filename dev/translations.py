@@ -4140,6 +4140,46 @@ T = {
  "Ce qu'il peut faire",
  "Lo que puede hacer",
  "Was er tun darf"),
+"Limits": (
+ "Limites",
+ "Límites",
+ "Grenzen"),
+"Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.": (
+ "Une fois une limite atteinte, le chatbot ne répond plus et la bulle envoie vos clients vers la page de contact. Les plafonds mensuels de la page Assistant intégré s'appliquent toujours.",
+ "Una vez alcanzado un límite, el chatbot deja de responder y la burbuja envía a sus clientes a la página de contacto. Los topes mensuales de la página Asistente integrado siguen aplicándose.",
+ "Sobald eine Grenze erreicht ist, antwortet der Chatbot nicht mehr und die Blase schickt Ihre Kunden zur Kontaktseite. Die monatlichen Obergrenzen der Seite Integrierter Assistent gelten weiterhin."),
+"Tokens per conversation": (
+ "Tokens par conversation",
+ "Tokens por conversación",
+ "Tokens pro Unterhaltung"),
+"The most one conversation may spend, whatever its length. 0 for no limit.": (
+ "Le maximum qu'une conversation peut dépenser, quelle que soit sa longueur. 0 pour aucune limite.",
+ "El máximo que puede gastar una conversación, sea cual sea su longitud. 0 para ningún límite.",
+ "Das Höchste, was eine Unterhaltung verbrauchen darf, unabhängig von ihrer Länge. 0 für keine Grenze."),
+"Tokens per customer, over 24 hours": (
+ "Tokens par client, sur 24 heures",
+ "Tokens por cliente, en 24 horas",
+ "Tokens pro Kunde, über 24 Stunden"),
+"The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.": (
+ "Le maximum qu'un client, ou un visiteur par son navigateur, peut dépenser sur les dernières 24 heures, toutes ses conversations ensemble. 0 pour aucune limite.",
+ "El máximo que puede gastar un cliente, o un visitante por su navegador, en las últimas 24 horas, todas sus conversaciones juntas. 0 para ningún límite.",
+ "Das Höchste, was ein Kunde oder ein Besucher über seinen Browser in den letzten 24 Stunden verbrauchen darf, alle seine Unterhaltungen zusammen. 0 für keine Grenze."),
+"Tokens per day for the shop": (
+ "Tokens par jour pour la boutique",
+ "Tokens por día para la tienda",
+ "Tokens pro Tag für den Shop"),
+"The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.": (
+ "Le maximum que le chatbot peut dépenser sur les dernières 24 heures, toutes les conversations ensemble. 0 pour aucune limite.",
+ "El máximo que puede gastar el chatbot en las últimas 24 horas, todas las conversaciones juntas. 0 para ningún límite.",
+ "Das Höchste, was der Chatbot in den letzten 24 Stunden verbrauchen darf, alle Unterhaltungen zusammen. 0 für keine Grenze."),
+"Used over the last 24 hours: %count% tokens": (
+ "Utilisé sur les dernières 24 heures : %count% tokens",
+ "Usado en las últimas 24 horas: %count% tokens",
+ "In den letzten 24 Stunden verbraucht: %count% Tokens"),
+"A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.": (
+ "Une limite de tokens est un nombre entier, 0 pour aucune limite : le chatbot garde celle qu'il avait.",
+ "Un límite de tokens es un número entero, 0 para ningún límite: el chatbot conserva el que tenía.",
+ "Eine Token-Grenze ist eine ganze Zahl, 0 für keine Grenze: Der Chatbot behält die bisherige."),
 "Shop pages and contact details": (
  "Pages de la boutique et coordonnées",
  "Páginas de la tienda y datos de contacto",

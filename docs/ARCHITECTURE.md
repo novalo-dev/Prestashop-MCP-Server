@@ -601,12 +601,16 @@ The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
 the settings through the same `SomcpAssistantChat::providerOf()` as the
 built-in assistant, and records its tokens with `accountOf()`, so the monthly
 caps of the page Built-in assistant count them; `SomcpChatbot::limitReached()`
-is asked before every call. Neuron receives the twenty messages before the
+is asked before every call. It asks those monthly caps first, then the three
+limits of the page Chatbot (`SomcpChatbot::LIMITS`, 0 for none): the tokens
+of the conversation, and over a rolling 24 hours those of the answers to the
+same customer, or to the same `session_hash` for a visitor, and to the whole
+shop (`SomcpChatbot::tokensSince()`, which the page also shows). Neuron receives the twenty messages before the
 question in an `InMemoryMessageStore` held for that call: the conversation
 lives in the chatbot's tables only. What the model is told is
 `SomcpChatbot::instructions()`, in English, then the instructions of the
 merchant; nothing of the customer goes in it. With no answer, `send` says
-`limit` (a cap reached) or `failed` (logged as `chatbot_failed`, without the
+`limit` (a cap or a limit reached) or `failed` (logged as `chatbot_failed`, without the
 customer's text), and the message stays kept.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the

@@ -7867,7 +7867,8 @@ if (class_exists('SomcpChatbot')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS];
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
+        SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
         $keptChatbot[$key] = Configuration::get($key);
@@ -7884,15 +7885,36 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'provider' => 'gemini', 'api_key' => 'test-key', 'level' => 'image',
             'model' => '', 'role' => 'images', 'active' => true,
         ]);
+        // The limits of tokens (#658): their defaults while never saved.
+        foreach ([SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP] as $key) {
+            Configuration::deleteByName($key);
+        }
+        $read = SomcpChatbot::settings($idShopChatbot);
+        if ([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']] !== [20000, 50000, 500000]) {
+            $mismatch[] = 'the limits never saved read ' . json_encode([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']]);
+        }
         $refused = SomcpChatbot::saveSettings([
             'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
             'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
+            'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true], 'id_contact' => 2, 'id_cms' => 3];
+        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true], 'id_contact' => 2, 'id_cms' => 3,
+            'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         if ($refused !== [] || $read !== $wanted) {
             $mismatch[] = 'saved ' . json_encode($wanted) . ', read ' . json_encode($read) . ', refused ' . json_encode($refused);
+        }
+        // A negative limit keeps the one stored, and the others are saved.
+        $refused = SomcpChatbot::saveSettings([
+            'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
+            'instructions' => 'Answer in "short" sentences & stay polite.',
+            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
+            'tokens_conversation' => '-5', 'tokens_customer' => '700', 'tokens_shop' => '3000',
+        ]);
+        $read = SomcpChatbot::settings($idShopChatbot);
+        if ($refused !== ['tokens_conversation'] || $read['tokens_conversation'] !== 1000 || $read['tokens_customer'] !== 700) {
+            $mismatch[] = 'a negative limit: refused ' . json_encode($refused) . ', read ' . json_encode($read);
         }
         if (SomcpChatbot::contact($idShopChatbot) !== 2) {
             $mismatch[] = 'contact() answers ' . SomcpChatbot::contact($idShopChatbot) . ' for the chosen contact 2';
@@ -8065,6 +8087,129 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $failures[] = 'SomcpChatbot (the answer of the model): ' . implode('; ', $mismatch);
     } else {
         printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the answer of the model)');
+    }
+}
+
+// The limits of tokens of the chatbot (#658): a conversation, a customer, a
+// visitor or the shop past its limit answers limit without calling the
+// model; the tokens of more than 24 hours ago no longer count, and 0 lifts
+// a limit.
+if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpChatbot', 'tokensSince')) {
+    ++$calls;
+    $mismatch = [];
+    $idShopLimit = Somcp::currentShopId();
+    $limitKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP, SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
+    $limitWas = [];
+    foreach ($limitKeys as $key) {
+        $limitWas[$key] = Configuration::get($key, null, null, $idShopLimit);
+    }
+    $limitAssistant = [
+        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+    ];
+    $idLimitAssistant = 0;
+    $limitChats = [];
+    $setLimits = static function (int $conversation, int $customer, int $shop) use ($idShopLimit): void {
+        Configuration::updateValue(SomcpChatbot::TOKENS_CONVERSATION, (string) $conversation, false, null, $idShopLimit);
+        Configuration::updateValue(SomcpChatbot::TOKENS_CUSTOMER, (string) $customer, false, null, $idShopLimit);
+        Configuration::updateValue(SomcpChatbot::TOKENS_SHOP, (string) $shop, false, null, $idShopLimit);
+    };
+    try {
+        $idLimitAssistant = SomcpAssistant::save(0, $limitAssistant);
+        Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopLimit);
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idLimitAssistant, false, null, $idShopLimit);
+        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+        $idLang = (int) $context->language->id;
+        // A conversation that already spent tokens, as its answers were kept.
+        $spent = static function (int $idCustomer, string $hash, int $tokens) use ($idShopLimit, $idLang, &$limitChats): int {
+            $id = SomcpChatbot::startConversation($idShopLimit, $idCustomer, $hash, $idLang);
+            $limitChats[] = $id;
+            SomcpChatbot::addMessage($id, 'customer', 'Hello');
+            if ($tokens > 0) {
+                SomcpChatbot::addMessage($id, 'chatbot', 'Hello, how can I help?', $tokens);
+            }
+            SomcpChatbot::addMessage($id, 'customer', 'Is the mug in stock?');
+
+            return $id;
+        };
+        $model = new NeuronAI\Testing\FakeAIProvider(
+            (new NeuronAI\Chat\Messages\AssistantMessage('Yes.'))->setUsage(new NeuronAI\Chat\Messages\Usage(3, 2)),
+            (new NeuronAI\Chat\Messages\AssistantMessage('Yes.'))->setUsage(new NeuronAI\Chat\Messages\Usage(3, 2)),
+            (new NeuronAI\Chat\Messages\AssistantMessage('Yes.'))->setUsage(new NeuronAI\Chat\Messages\Usage(3, 2))
+        );
+        SomcpAssistantChat::overrideProvider($model);
+        $ask = static function (int $idConversation) use ($model): array {
+            $before = $model->getCallCount();
+            $chat = SomcpChatbot::conversation($idConversation);
+            $answered = $chat !== null ? SomcpChatbot::answer($chat) : [];
+
+            return [isset($answered['answer']) ? 'answer' : ($answered['error'] ?? 'none'), $model->getCallCount() - $before];
+        };
+        $visitor = str_repeat('cd', 32);
+        $shopBase = SomcpChatbot::tokensSince($idShopLimit);
+
+        // Tokens per conversation.
+        $setLimits(100, 0, 0);
+        $long = $spent(0, $visitor, 100);
+        if (($got = $ask($long)) !== ['limit', 0]) {
+            $mismatch[] = 'a conversation at its limit answers ' . json_encode($got);
+        }
+        // Tokens per visitor: a second conversation of the same cookie.
+        $setLimits(0, 100, 0);
+        $again = $spent(0, $visitor, 0);
+        if (($got = $ask($again)) !== ['limit', 0]) {
+            $mismatch[] = 'a visitor over his 24 hours answers ' . json_encode($got);
+        }
+        // Tokens per customer: a second conversation of the same account.
+        $spent(1, '', 100);
+        $customerAgain = $spent(1, '', 0);
+        if (($got = $ask($customerAgain)) !== ['limit', 0]) {
+            $mismatch[] = 'a customer over his 24 hours answers ' . json_encode($got);
+        }
+        // Tokens per day for the shop: another visitor, whose own tokens are none.
+        $setLimits(0, 0, $shopBase + 200);
+        $other = $spent(0, str_repeat('ef', 32), 0);
+        if (($got = $ask($other)) !== ['limit', 0]) {
+            $mismatch[] = 'a shop over its day answers ' . json_encode($got);
+        }
+        // 0 lifts a limit: the shop's is lifted, the model answers.
+        $setLimits(0, 0, 0);
+        if (($got = $ask($other)) !== ['answer', 1]) {
+            $mismatch[] = 'no limit at all answers ' . json_encode($got);
+        }
+        // Tokens dated 25 hours ago no longer count for the visitor.
+        $setLimits(0, 100, 0);
+        $old = date('Y-m-d H:i:s', time() - 25 * 3600);
+        foreach ([$long, $again] as $idOld) {
+            Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_message` SET `date_add` = \'' . pSQL($old) . '\' WHERE `id_conversation` = ' . (int) $idOld);
+        }
+        SomcpChatbot::addMessage($again, 'customer', 'And the plate?');
+        if (($got = $ask($again)) !== ['answer', 1]) {
+            $mismatch[] = 'tokens of 25 hours ago still count: ' . json_encode($got);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        SomcpAssistantChat::overrideProvider(null);
+        foreach ($limitChats as $idMade) {
+            Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
+            Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
+        }
+        if ($idLimitAssistant > 0) {
+            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idLimitAssistant);
+            SomcpAssistant::delete($idLimitAssistant);
+        }
+        foreach ($limitWas as $key => $value) {
+            Configuration::deleteByName($key);
+            if ($value !== false && $value !== null) {
+                Configuration::updateValue($key, $value, false, null, $idShopLimit);
+            }
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the limits of tokens): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the limits of tokens)');
     }
 }
 

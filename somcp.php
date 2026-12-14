@@ -1137,6 +1137,9 @@ class Somcp extends Module
                 })),
                 'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
                 'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
+                'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
+                'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
+                'tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP),
             ]);
             $errors = [];
             if (in_array('id_assistant', $refused, true)) {
@@ -1144,6 +1147,9 @@ class Somcp extends Module
             }
             if (in_array('name', $refused, true)) {
                 $errors[] = $this->trans('This name cannot be used: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if (array_intersect(array_keys(SomcpChatbot::LIMITS), $refused) !== []) {
+                $errors[] = $this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
             }
             if ($errors !== []) {
                 $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
@@ -1515,6 +1521,9 @@ class Somcp extends Module
             'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
             'name_max' => SomcpChatbot::NAME_MAX,
             'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
+            // What the chatbot of the shop spent over the last 24 hours, shown
+            // under each limit so the merchant sets them from what he sees.
+            'used' => SomcpChatbot::tokensSince($idShop),
         ];
     }
 

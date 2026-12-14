@@ -5307,6 +5307,56 @@
       <source>What it may do</source>
       <target>Was er tun darf</target>
     </trans-unit>
+    <!-- Limits -->
+    <trans-unit id="b7a95c6586d57b909e3a9973bf21cccf" resname="Limits">
+      <source>Limits</source>
+      <target>Grenzen</target>
+    </trans-unit>
+    <!-- Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply. -->
+    <trans-unit id="3f569184bde23c8345f40b60a59bb3cc" resname="Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.">
+      <source>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.</source>
+      <target>Sobald eine Grenze erreicht ist, antwortet der Chatbot nicht mehr und die Blase schickt Ihre Kunden zur Kontaktseite. Die monatlichen Obergrenzen der Seite Integrierter Assistent gelten weiterhin.</target>
+    </trans-unit>
+    <!-- Tokens per conversation -->
+    <trans-unit id="f9667cde7f9ac2185115dd7c055c3b5d" resname="Tokens per conversation">
+      <source>Tokens per conversation</source>
+      <target>Tokens pro Unterhaltung</target>
+    </trans-unit>
+    <!-- The most one conversation may spend, whatever its length. 0 for no limit. -->
+    <trans-unit id="df0ca91da21337e3a790b24e22e479eb" resname="The most one conversation may spend, whatever its length. 0 for no limit.">
+      <source>The most one conversation may spend, whatever its length. 0 for no limit.</source>
+      <target>Das Höchste, was eine Unterhaltung verbrauchen darf, unabhängig von ihrer Länge. 0 für keine Grenze.</target>
+    </trans-unit>
+    <!-- Tokens per customer, over 24 hours -->
+    <trans-unit id="22e766866c20755828c29b4f842d79ae" resname="Tokens per customer, over 24 hours">
+      <source>Tokens per customer, over 24 hours</source>
+      <target>Tokens pro Kunde, über 24 Stunden</target>
+    </trans-unit>
+    <!-- The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit. -->
+    <trans-unit id="de8e1c5de916cced5eec311e069fa1a8" resname="The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.">
+      <source>The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.</source>
+      <target>Das Höchste, was ein Kunde oder ein Besucher über seinen Browser in den letzten 24 Stunden verbrauchen darf, alle seine Unterhaltungen zusammen. 0 für keine Grenze.</target>
+    </trans-unit>
+    <!-- Tokens per day for the shop -->
+    <trans-unit id="fe3b05ba8b1986774132824309a6dfcf" resname="Tokens per day for the shop">
+      <source>Tokens per day for the shop</source>
+      <target>Tokens pro Tag für den Shop</target>
+    </trans-unit>
+    <!-- The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit. -->
+    <trans-unit id="95f209c3698c51851c894efc24cff5ca" resname="The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.">
+      <source>The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.</source>
+      <target>Das Höchste, was der Chatbot in den letzten 24 Stunden verbrauchen darf, alle Unterhaltungen zusammen. 0 für keine Grenze.</target>
+    </trans-unit>
+    <!-- Used over the last 24 hours: %count% tokens -->
+    <trans-unit id="130f439216fc2d87b3f5ed63fb816199" resname="Used over the last 24 hours: %count% tokens">
+      <source>Used over the last 24 hours: %count% tokens</source>
+      <target>In den letzten 24 Stunden verbraucht: %count% Tokens</target>
+    </trans-unit>
+    <!-- A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had. -->
+    <trans-unit id="7e528fcc7167e636ba8986947799a3cc" resname="A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.">
+      <source>A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.</source>
+      <target>Eine Token-Grenze ist eine ganze Zahl, 0 für keine Grenze: Der Chatbot behält die bisherige.</target>
+    </trans-unit>
     <!-- Shop pages and contact details -->
     <trans-unit id="e3839b7db79780f0b70678d2906324ad" resname="Shop pages and contact details">
       <source>Shop pages and contact details</source>

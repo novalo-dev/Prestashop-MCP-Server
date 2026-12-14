@@ -482,6 +482,10 @@ class SomcpModuleSettings
         } else {
             $value = (string) Configuration::get($key, null, null, $idShop);
         }
+        if ($key === SomcpAssistant::INSTRUCTIONS) {
+            // Saved HTML-allowed: read as the merchant typed it.
+            $value = SomcpAssistant::typedText($value);
+        }
         if ($kind === 'switch') {
             return $value === '1' ? 'on' : 'off';
         }

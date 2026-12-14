@@ -7924,7 +7924,10 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         foreach ($keptChatbot as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
-                Configuration::updateValue($key, $value, $key === SomcpChatbot::INSTRUCTIONS);
+                // The instructions are kept as stored, entities included:
+                // decoded first, or saving them again would encode them twice.
+                $html = $key === SomcpChatbot::INSTRUCTIONS;
+                Configuration::updateValue($key, $html ? SomcpAssistant::typedText($value) : $value, $html);
             }
         }
     }
@@ -7933,6 +7936,41 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $failures[] = 'SomcpChatbot (the settings of the page Chatbot): ' . implode('; ', $mismatch);
     } else {
         printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the settings of the page Chatbot)');
+    }
+}
+
+// The instructions of the built-in assistant are saved HTML-allowed, which
+// stores a typed & as an entity: the form, the settings tool and the model
+// read them back as typed, and saving what the form shows changes nothing.
+if (method_exists('SomcpAssistant', 'typedText')) {
+    ++$calls;
+    $mismatch = [];
+    $keptInstructions = Configuration::get(SomcpAssistant::INSTRUCTIONS);
+    $typed = 'Answer in "short" sentences & stay polite.';
+    try {
+        SomcpAssistant::saveSetting(SomcpAssistant::INSTRUCTIONS, $typed);
+        $read = SomcpAssistant::editedSettings()['instructions'];
+        if ($read !== $typed) {
+            $mismatch[] = 'saved ' . json_encode($typed) . ', the form reads ' . json_encode($read);
+        }
+        SomcpAssistant::saveSetting(SomcpAssistant::INSTRUCTIONS, $read);
+        $again = SomcpAssistant::editedSettings()['instructions'];
+        if ($again !== $typed) {
+            $mismatch[] = 'saved again as the form shows it, read ' . json_encode($again);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        Configuration::deleteByName(SomcpAssistant::INSTRUCTIONS);
+        if ($keptInstructions !== false && $keptInstructions !== null) {
+            Configuration::updateValue(SomcpAssistant::INSTRUCTIONS, SomcpAssistant::typedText($keptInstructions), true);
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpAssistant (the instructions for the shop, read as typed): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpAssistant (the instructions for the shop, read as typed)');
     }
 }
 

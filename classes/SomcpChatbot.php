@@ -108,7 +108,7 @@ class SomcpChatbot
             'on' => (string) $read(self::ON) === '1',
             'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
             'name' => $name !== '' ? $name : self::defaultName(),
-            'instructions' => (string) $read(self::INSTRUCTIONS),
+            'instructions' => SomcpAssistant::typedText($read(self::INSTRUCTIONS)),
             'services' => $services,
             'id_contact' => max(0, (int) $read(self::CONTACT)),
             'id_cms' => max(0, (int) $read(self::PRIVACY_CMS)),
@@ -148,8 +148,9 @@ class SomcpChatbot
             $refused[] = 'name';
         }
 
-        // Stored as HTML-allowed so the merchant's punctuation survives: the
-        // value is only ever sent to the model and escaped wherever shown.
+        // Stored as HTML-allowed so the merchant's punctuation survives, and
+        // read back through SomcpAssistant::typedText(): the value is only
+        // ever sent to the model and escaped wherever shown.
         Configuration::updateValue(self::INSTRUCTIONS, (string) Tools::substr((string) ($values['instructions'] ?? ''), 0, self::INSTRUCTIONS_MAX), true);
 
         $on = array_values(array_intersect(self::SERVICES, array_map('strval', (array) ($values['services'] ?? []))));

@@ -6802,7 +6802,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 if (!empty($result['isError']) || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2', 'pin.png']
                     || ($image['width'] ?? null) !== 2 || ($image['previous_kept'] ?? null) !== true
                     || ($image['in_stylesheet'] ?? null) !== 'url("../img/pin.png")' || ($image['in_template'] ?? null) !== '{$urls.child_img_url}pin.png'
-                    || ($listed['files'][0]['width'] ?? 0) !== null || ($listed['files'][0]['in_template'] ?? null) !== '{$urls.child_theme_assets}fonts/brand.woff2'
+                    || !array_key_exists('width', $listed['files'][0] ?? []) || $listed['files'][0]['width'] !== null || ($listed['files'][0]['in_template'] ?? null) !== '{$urls.child_theme_assets}fonts/brand.woff2'
                     || ($listed['other_files'] ?? null) !== [['folder' => 'img', 'file' => 'Bad Name.PNG']] || $bytes !== $pin) {
                     $failures[] = 'somcp_list_theme_files (an image, a font and a name off the pattern): expected the two listed, the other named - ' . excerpt($result);
                 } else {

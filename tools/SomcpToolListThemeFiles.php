@@ -107,9 +107,17 @@ class SomcpToolListThemeFiles
             return SomcpTool::refused('read', $errors);
         }
 
+        // The folder read is the key of FOLDERS that equals the one given,
+        // never the given value: a path is built from it.
+        $folders = array_keys(self::FOLDERS);
+        foreach (array_keys(self::FOLDERS) as $known) {
+            if ($known === $folder) {
+                $folders = [$known];
+            }
+        }
         $name = (string) $theme->getName();
         $idShop = (int) ($context['id_shop'] ?? Somcp::currentShopId());
-        $listed = self::files(basename($name), $idShop, is_string($folder) ? [$folder] : array_keys(self::FOLDERS));
+        $listed = self::files(basename($name), $idShop, $folders);
 
         return SomcpTool::json([
             'theme' => SomcpToolGetTheme::describe($theme),

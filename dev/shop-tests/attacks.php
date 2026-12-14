@@ -339,8 +339,11 @@ try {
     // the shop's own redirects to the address it settles on.
     $shopPage = static function (string $query) use ($http, $shopUrl): array {
         $url = $shopUrl . '/index.php' . ($query !== '' ? '?' . $query : '');
+        $hops = [];
         for ($hop = 0; $hop < 4; ++$hop) {
             $page = $http('GET', $url, ['Accept: text/html']);
+            $hops[] = $page['status'] . ' ' . $url;
+            $page['hops'] = $hops;
             $next = $page['headers']['location'] ?? '';
             if ($page['status'] < 300 || $page['status'] >= 400 || $next === '') {
                 return $page;
@@ -374,9 +377,15 @@ try {
             'title' => preg_match('#<title>(.*?)</title>#s', $page['body'], $title) ? trim($title[1]) : null,
             'bytes' => strlen($page['body']),
             'scripts' => preg_match_all('#<script[^>]+src="([^"]+)"#', $page['body'], $sources) ? array_slice($sources[1], 0, 12) : [],
+            // A page of a hundred bytes is not a page of the theme: the
+            // addresses it went through, the headers that say what it is and
+            // its first bytes tell what answered instead.
+            'hops' => $page['hops'] ?? [],
+            'headers' => array_intersect_key($page['headers'], array_flip(['content-type', 'content-length', 'content-encoding', 'location', 'refresh', 'cache-control'])),
+            'body' => substr($page['body'], 0, 400),
         ];
 
-        return json_encode($facts, JSON_UNESCAPED_SLASHES) ?: '';
+        return json_encode($facts, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?: '';
     };
     ++$checks;
     $homeOff = $shopPage('');

@@ -848,7 +848,7 @@ class SomcpToolUpdateCarrier
             }
             $merged[$idLang] = $text;
             $changed = true;
-            $plan['changes'][] = ['field' => 'delay (' . $iso . ')', 'old' => $current, 'new' => $text];
+            $plan['changes'][] = SomcpTool::translatedChange('delay', $iso, $current, $text);
         }
         if ($changed) {
             $plan['set']['delay'] = $merged;

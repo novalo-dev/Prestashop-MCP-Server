@@ -216,11 +216,7 @@ class SomcpToolUpdateTax extends SomcpToolCreateTax
             }
             $merged[(int) $idLang] = $name;
             $changed = true;
-            $plan['changes'][] = [
-                'field' => 'name (' . $languages['filled'][$idLang] . ')',
-                'old' => $current,
-                'new' => $name,
-            ];
+            $plan['changes'][] = SomcpTool::translatedChange('name', (string) $languages['filled'][$idLang], $current, $name);
         }
         if ($changed) {
             $plan['set']['name'] = $merged;

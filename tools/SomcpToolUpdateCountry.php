@@ -364,7 +364,7 @@ class SomcpToolUpdateCountry
             }
             $merged[$idLang] = $name;
             $changed = true;
-            $changes[] = ['field' => $where, 'old' => $old, 'new' => $name];
+            $changes[] = SomcpTool::translatedChange('name', (string) $languages['filled'][$idLang], $old, $name);
         }
         if ($changed) {
             $set['name'] = $merged;

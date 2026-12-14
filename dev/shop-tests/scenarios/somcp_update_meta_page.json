@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "a new meta description for the contact page, in one language", "arguments": {"id_meta": 3, "languages": ["en"], "meta_description": {"en": "Write to the shop with the contact form, an answer within a day"}}, "expect": "ok", "contains": ["\"changed\": true", "\"field\": \"meta_description (en)\"", "\"old\": \"Use our form to contact us\"", "\"seo_warnings\"", "\"page\": \"contact\""]},
+    {"why": "a new meta description for the contact page, in one language", "arguments": {"id_meta": 3, "languages": ["en"], "meta_description": {"en": "Write to the shop with the contact form, an answer within a day"}}, "expect": "ok", "contains": ["\"changed\": true", "\"field\": \"meta_description\"", "\"language\": \"en\"", "\"old\": \"Use our form to contact us\"", "\"seo_warnings\"", "\"page\": \"contact\""]},
     {"why": "the same value again changes nothing", "arguments": {"id_meta": 3, "languages": ["en"], "meta_description": {"en": "Write to the shop with the contact form, an answer within a day"}}, "expect": "ok", "contains": ["\"changed\": false"]},
     {"why": "a new page title", "arguments": {"id_meta": 3, "languages": ["en"], "meta_title": {"en": "Contact the shop"}}, "expect": "ok", "contains": ["\"changed\": true", "\"meta_title\": \"Contact the shop\""]},
     {"why": "a plain text when one language is filled, as the catalogue write tools accept it", "arguments": {"id_meta": 3, "languages": ["en"], "meta_title": "Contact the shop"}, "expect": "ok", "contains": ["\"changed\": false"]},

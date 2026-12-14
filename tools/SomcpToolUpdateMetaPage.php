@@ -384,9 +384,9 @@ class SomcpToolUpdateMetaPage
                 }
                 $plan['texts'][$field][$idLang] = $new;
                 $plan['isos'][$idLang] = $iso;
-                // The entry every update tool records: the translated text
-                // named with its language, as record() does.
-                $plan['changes'][] = ['field' => $where, 'old' => $previous, 'new' => $new];
+                // The entry every update tool records for a translated text:
+                // the field, and its language beside it.
+                $plan['changes'][] = SomcpTool::translatedChange($name, (string) $iso, $previous, $new);
                 if ($field === 'url_rewrite') {
                     $plan['moved'][$idLang] = $iso;
                 }

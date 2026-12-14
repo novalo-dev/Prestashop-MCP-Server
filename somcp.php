@@ -808,6 +808,9 @@ class Somcp extends Module
             // conversation needs it: its own address, as combining the
             // theme's scripts renames the bubble's.
             'widget' => $this->viewUrl('js/altcha/altcha.i18n.min.js'),
+            // Where the bubble sends a customer once the chat stops answering
+            // for the month.
+            'contact' => $this->context->link->getPageLink('contact'),
             'text' => [
                 'open' => $this->l10n('Open the chat'),
                 'close' => $this->l10n('Close'),
@@ -816,6 +819,8 @@ class Somcp extends Module
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
                 'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
+                'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
+                'contact' => $this->l10n('Contact page'),
             ],
         ]]);
     }

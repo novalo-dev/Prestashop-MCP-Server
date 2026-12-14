@@ -5237,10 +5237,10 @@
       <source>Shop assistant</source>
       <target>Shop assistant</target>
     </trans-unit>
-    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later. -->
-    <trans-unit id="0fd575997242143b275b2ebd2a43908b" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.">
-      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.</source>
-      <target>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.</target>
+    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. -->
+    <trans-unit id="93f9dacefd96be056de4291de81c8110" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.">
+      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</source>
+      <target>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</target>
     </trans-unit>
     <!-- Open the chat -->
     <trans-unit id="165661edfc0b22a5113f64ff69f9bfff" resname="Open the chat">
@@ -5251,6 +5251,16 @@
     <trans-unit id="1580b53c30c1ba1fd994b0fd0e0a64ae" resname="Automatic assistant">
       <source>Automatic assistant</source>
       <target>Automatic assistant</target>
+    </trans-unit>
+    <!-- The chat cannot answer more today. You can write to us through the contact page. -->
+    <trans-unit id="5629bd93a7154291365c58f76a9e9489" resname="The chat cannot answer more today. You can write to us through the contact page.">
+      <source>The chat cannot answer more today. You can write to us through the contact page.</source>
+      <target>The chat cannot answer more today. You can write to us through the contact page.</target>
+    </trans-unit>
+    <!-- Contact page -->
+    <trans-unit id="2c5a9165c71e696b699b2c3d462ca039" resname="Contact page">
+      <source>Contact page</source>
+      <target>Contact page</target>
     </trans-unit>
     <!-- Sorry, a problem occurred, please excuse the inconvenience. -->
     <trans-unit id="624cb51bef7da7bb0b4261492a34adac" resname="Sorry, a problem occurred, please excuse the inconvenience.">

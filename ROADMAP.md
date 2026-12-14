@@ -118,7 +118,9 @@ already sets the assistant that will answer, its name, its instructions, what
 it may do, where its messages go and the privacy page, and the address the
 bubble calls opens a conversation, behind a robot check, and keeps what the
 customer writes. The bubble is on the shop, out of the checkout and the
-customer account; the answers of the model come next.
+customer account, and the chatbot answers with the model of the assistant
+chosen, within the monthly limits of the built-in assistants; its own limits,
+the shop pages and contact details, and the hand-over come next.
 
 ## Tests
 

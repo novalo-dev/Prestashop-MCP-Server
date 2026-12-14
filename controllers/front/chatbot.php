@@ -139,7 +139,9 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     }
 
     /**
-     * Keeps what the customer wrote in his conversation.
+     * Keeps what the customer wrote in his conversation, then the answer of
+     * the chatbot. When none comes, the message stays kept and the bubble
+     * learns why: limit (a monthly cap reached) or failed.
      */
     private function send(): void
     {
@@ -155,8 +157,12 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         if ($message === null) {
             throw new RuntimeException('The message could not be written.');
         }
+        $conversation = SomcpChatbot::conversation($idConversation);
+        if ($conversation === null) {
+            throw new RuntimeException('The conversation could not be read.');
+        }
 
-        $this->answer($message);
+        $this->answer(['message' => $message] + SomcpChatbot::answer($conversation));
     }
 
     /**

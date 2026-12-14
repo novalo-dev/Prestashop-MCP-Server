@@ -7939,6 +7939,135 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
     }
 }
 
+// The answer of the chatbot (#657), with Neuron AI's fake provider standing
+// in for the model as for the built-in assistant: the question and the
+// answer are kept with their tokens, on the message, on the conversation and
+// in the usage of the assistant, the messages before the question reach the
+// model, and no model is called past a cap or for an assistant switched off.
+// A model that fails keeps the question and writes chatbot_failed.
+if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpChatbot', 'answer')) {
+    ++$calls;
+    $mismatch = [];
+    $idShopAnswer = Somcp::currentShopId();
+    $answerKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP];
+    $answerWas = [];
+    foreach ($answerKeys as $key) {
+        $answerWas[$key] = Configuration::get($key, null, null, $idShopAnswer);
+    }
+    $answerAssistant = [
+        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+    ];
+    $idAnswerAssistant = 0;
+    $idAnswerChat = 0;
+    try {
+        $idAnswerAssistant = SomcpAssistant::save(0, $answerAssistant);
+        Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopAnswer);
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idAnswerAssistant, false, null, $idShopAnswer);
+        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+        $idAnswerChat = SomcpChatbot::startConversation($idShopAnswer, 0, str_repeat('ab', 32), (int) $context->language->id);
+        $answerChat = SomcpChatbot::conversation($idAnswerChat);
+        $usedTokens = static function () use ($idAnswerAssistant): array {
+            $row = Db::getInstance()->getRow('SELECT SUM(`input_tokens`) AS i, SUM(`output_tokens`) AS o FROM `' . _DB_PREFIX_
+                . 'somcp_assistant_usage` WHERE `id_assistant` = ' . (int) $idAnswerAssistant);
+
+            return [(int) ($row['i'] ?? 0), (int) ($row['o'] ?? 0)];
+        };
+
+        $first = (new NeuronAI\Chat\Messages\AssistantMessage('Welcome to the shop.'))->setUsage(new NeuronAI\Chat\Messages\Usage(12, 5));
+        $second = (new NeuronAI\Chat\Messages\AssistantMessage('Yes, in stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(30, 4));
+        $model = new NeuronAI\Testing\FakeAIProvider($first, $second);
+        SomcpAssistantChat::overrideProvider($model);
+        SomcpChatbot::addMessage($idAnswerChat, 'customer', 'Hello');
+        $answered = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
+        if (($answered['answer']['role'] ?? '') !== 'chatbot' || ($answered['answer']['content'] ?? '') !== 'Welcome to the shop.') {
+            $mismatch[] = 'a question answers ' . json_encode($answered);
+        }
+        SomcpChatbot::addMessage($idAnswerChat, 'customer', 'Is the mug in stock?');
+        $answered = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
+        if (($answered['answer']['content'] ?? '') !== 'Yes, in stock.') {
+            $mismatch[] = 'a second question answers ' . json_encode($answered);
+        }
+        // The second call carries the first question and its answer before the new one.
+        $sent = $model->getRecorded()[1]->messages ?? [];
+        $texts = array_map(static function ($message): string {
+            return (string) $message->getContent();
+        }, $sent);
+        if (array_slice($texts, -3) !== ['Hello', 'Welcome to the shop.', 'Is the mug in stock?']) {
+            $mismatch[] = 'the model of the second question read ' . json_encode($texts);
+        }
+        $prompt = $model->getRecorded()[1]->systemPrompt ?? null;
+        $system = $prompt !== null ? (string) $prompt->getContent() : '';
+        if (strpos($system, 'Never say or imply that you are a person.') === false) {
+            $mismatch[] = 'the model was not told what the chatbot is';
+        }
+        $tokensOf = Db::getInstance()->executeS('SELECT `role`, `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = '
+            . (int) $idAnswerChat . ' ORDER BY `id_message`');
+        if (array_map(static function (array $row): string {
+            return $row['role'] . ':' . (int) $row['tokens'];
+        }, is_array($tokensOf) ? $tokensOf : []) !== ['customer:0', 'chatbot:17', 'customer:0', 'chatbot:34']) {
+            $mismatch[] = 'tokens of the messages ' . json_encode($tokensOf);
+        }
+        $onConversation = (int) Db::getInstance()->getValue('SELECT `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . (int) $idAnswerChat);
+        if ($onConversation !== 51 || $usedTokens() !== [42, 9]) {
+            $mismatch[] = 'tokens of the conversation ' . $onConversation . ' and of the usage ' . json_encode($usedTokens());
+        }
+
+        // A monthly cap reached: the model is not called, the question stays.
+        Configuration::updateValue(SomcpAssistant::TOKEN_CAP, 1, false, null, $idShopAnswer);
+        SomcpChatbot::addMessage($idAnswerChat, 'customer', 'And the plate?');
+        $calledBefore = $model->getCallCount();
+        $capped = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
+        if ($capped !== ['error' => 'limit'] || $model->getCallCount() !== $calledBefore) {
+            $mismatch[] = 'over the cap ' . json_encode($capped) . ' after ' . ($model->getCallCount() - $calledBefore) . ' call(s)';
+        }
+        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+
+        // The assistant switched off: the model is not called either.
+        SomcpAssistant::save($idAnswerAssistant, ['active' => false] + $answerAssistant);
+        $off = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
+        if ($off !== ['error' => 'failed'] || $model->getCallCount() !== $calledBefore) {
+            $mismatch[] = 'an assistant switched off ' . json_encode($off);
+        }
+        SomcpAssistant::save($idAnswerAssistant, $answerAssistant);
+
+        // A model that fails: an empty fake throws on its first call.
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider());
+        $logBefore = (int) Db::getInstance()->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'somcp_log`');
+        $failed = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
+        $logged = (string) Db::getInstance()->getValue('SELECT `message` FROM `' . _DB_PREFIX_ . "somcp_log` WHERE `event` = 'chatbot_failed' AND `id_log` > " . $logBefore);
+        $last = SomcpChatbot::messages($idAnswerChat, 0);
+        $last = end($last);
+        if ($failed !== ['error' => 'failed'] || ($last['content'] ?? '') !== 'And the plate?'
+            || (SomcpConfig::isOn(SomcpConfig::LOG_ENABLED) && ($logged === '' || strpos($logged, 'plate') !== false))) {
+            $mismatch[] = 'a model that fails ' . json_encode([$failed, $last, $logged]);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        SomcpAssistantChat::overrideProvider(null);
+        if ($idAnswerChat > 0) {
+            Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idAnswerChat);
+            Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idAnswerChat);
+        }
+        if ($idAnswerAssistant > 0) {
+            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idAnswerAssistant);
+            SomcpAssistant::delete($idAnswerAssistant);
+        }
+        foreach ($answerWas as $key => $value) {
+            Configuration::deleteByName($key);
+            if ($value !== false && $value !== null) {
+                Configuration::updateValue($key, $value, false, null, $idShopAnswer);
+            }
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the answer of the model): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the answer of the model)');
+    }
+}
+
 // The instructions of the built-in assistant are saved HTML-allowed, which
 // stores a typed & as an entity: the form, the settings tool and the model
 // read them back as typed, and saving what the form shows changes nothing.

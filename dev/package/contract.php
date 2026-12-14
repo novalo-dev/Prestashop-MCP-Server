@@ -46,6 +46,8 @@ $methods = [
     'NeuronAI\Agent\Interrupt\ToolResultsRequest' => ['getToolCalls', 'getResults'],
     'NeuronAI\Agent\Interrupt\Action' => ['isPending'],
     'NeuronAI\Chat\History\SQLMessageStore' => ['loadAll'],
+    // The chatbot of the storefront hands its history in memory, per call.
+    'NeuronAI\Chat\History\InMemoryMessageStore' => ['append'],
     'NeuronAI\Chat\Messages\ToolCallMessage' => ['getToolCalls'],
     'NeuronAI\Tools\FrontendTool' => ['requireApproval', 'getInputSchema'],
     'NeuronAI\Tools\ToolCall' => ['getName', 'getCallId', 'getInputs', 'getApprovalState', 'hasResult', 'getResult'],

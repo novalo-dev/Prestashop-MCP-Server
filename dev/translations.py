@@ -4084,10 +4084,10 @@ T = {
  "Assistant de la boutique",
  "Asistente de la tienda",
  "Shop-Assistent"),
-"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.": (
- "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré. Pour l'instant, elle garde leurs messages ; les réponses viendront plus tard.",
- "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado. Por ahora guarda sus mensajes; las respuestas llegarán más adelante.",
- "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Vorerst speichert sie ihre Nachrichten; die Antworten folgen später."),
+"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.": (
+ "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré.",
+ "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado.",
+ "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet."),
 "Open the chat": (
  "Ouvrir la discussion",
  "Abrir el chat",
@@ -4096,6 +4096,14 @@ T = {
  "Assistant automatique",
  "Asistente automático",
  "Automatischer Assistent"),
+"The chat cannot answer more today. You can write to us through the contact page.": (
+ "La discussion ne peut plus répondre aujourd'hui. Vous pouvez nous écrire depuis la page de contact.",
+ "El chat no puede responder más hoy. Puede escribirnos desde la página de contacto.",
+ "Der Chat kann heute nicht mehr antworten. Sie können uns über die Kontaktseite schreiben."),
+"Contact page": (
+ "Page de contact",
+ "Página de contacto",
+ "Kontaktseite"),
 "Sorry, a problem occurred, please excuse the inconvenience.": (
  "Désolé, un problème est survenu, veuillez nous excuser pour la gêne occasionnée.",
  "Lo sentimos, se ha producido un problema, disculpe las molestias.",

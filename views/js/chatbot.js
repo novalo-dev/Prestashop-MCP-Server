@@ -107,9 +107,23 @@
 
   // The one answer the customer sees to anything that went wrong.
   function fail() {
+    problem.textContent = text.error || '';
     problem.hidden = false;
     busy = false;
     send.disabled = false;
+  }
+
+  // A monthly cap of the shop reached: nothing failed, the chat only stops
+  // answering for now and sends to the contact page.
+  function limited() {
+    problem.textContent = text.limit || '';
+    if (typeof config.contact === 'string' && /^https?:\/\//.test(config.contact)) {
+      problem.appendChild(document.createTextNode(' '));
+      var link = make('a', 'somcp-chatbot-contact', text.contact || '');
+      link.href = config.contact;
+      problem.appendChild(link);
+    }
+    problem.hidden = false;
   }
 
   function call(method, params) {
@@ -283,13 +297,21 @@
     call('POST', { action: 'send', text: message }).then(function (answer) {
       busy = false;
       send.disabled = false;
-      if (answer.status !== 200 || answer.data.error) {
+      // The message is kept even when no answer comes: it is shown either way.
+      if (answer.status !== 200 || !answer.data.message) {
         fail();
         return;
       }
       problem.hidden = true;
       field.value = '';
-      show(answer.data);
+      show(answer.data.message);
+      if (answer.data.answer) {
+        show(answer.data.answer);
+      } else if (answer.data.error === 'limit') {
+        limited();
+      } else {
+        fail();
+      }
     }).catch(fail);
   });
   field.addEventListener('keydown', function (event) {

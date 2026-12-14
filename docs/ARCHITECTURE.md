@@ -26,7 +26,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer) and `poll` (the messages after one of them). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
 puts it there through the `moduleRoutes` hook, which needs friendly URLs, and a
@@ -596,6 +596,18 @@ conversation only when the bubble is opened: an `open` without the robot
 check finds an existing one, and a new one is opened once the widget of
 `views/js/altcha/`, loaded at that moment, has solved the check without a
 click. Every text goes on the page with `textContent`, never as HTML.
+
+The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
+the settings through the same `SomcpAssistantChat::providerOf()` as the
+built-in assistant, and records its tokens with `accountOf()`, so the monthly
+caps of the page Built-in assistant count them; `SomcpChatbot::limitReached()`
+is asked before every call. Neuron receives the twenty messages before the
+question in an `InMemoryMessageStore` held for that call: the conversation
+lives in the chatbot's tables only. What the model is told is
+`SomcpChatbot::instructions()`, in English, then the instructions of the
+merchant; nothing of the customer goes in it. With no answer, `send` says
+`limit` (a cap reached) or `failed` (logged as `chatbot_failed`, without the
+customer's text), and the message stays kept.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

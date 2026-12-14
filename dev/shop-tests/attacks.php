@@ -443,10 +443,15 @@ try {
 
     $sent = $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  Is the \"blue\" mug & its lid in stock?\n "]));
     $expect('a message of the visitor', $sent, 200);
-    $keptMessage = is_array($sent['json']) ? $sent['json'] : [];
+    $keptMessage = is_array($sent['json']['message'] ?? null) ? $sent['json']['message'] : [];
     if (array_keys($keptMessage) !== ['id_message', 'role', 'content', 'date_add'] || $keptMessage['role'] !== 'customer'
         || $keptMessage['content'] !== 'Is the "blue" mug & its lid in stock?' || !is_string($keptMessage['date_add'])) {
         $failures[] = 'a message of the visitor: expected id_message, role customer, the text trimmed and date_add, read ' . substr($sent['body'], 0, 300);
+    }
+    // No assistant is chosen on this shop: the message is kept and the
+    // bubble learns that no answer comes, without any model called.
+    if (($sent['json']['error'] ?? null) !== 'failed' || isset($sent['json']['answer'])) {
+        $failures[] = 'a message while no assistant is chosen: expected the message kept and error failed, read ' . substr($sent['body'], 0, 300);
     }
     $polled = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
     $expect('reading the conversation', $polled, 200);

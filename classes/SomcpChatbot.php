@@ -29,6 +29,11 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+use NeuronAI\Agent\Agent;
+use NeuronAI\Chat\History\InMemoryMessageStore;
+use NeuronAI\Chat\Messages\AssistantMessage;
+use NeuronAI\Chat\Messages\UserMessage;
+
 class SomcpChatbot
 {
     /**
@@ -190,6 +195,9 @@ class SomcpChatbot
     /** @var int Most messages one reading of a conversation gives back. */
     public const POLL_MAX = 50;
 
+    /** @var int Messages before the new one the model reads, for the thread of the conversation. */
+    public const HISTORY_MAX = 20;
+
     /**
      * The conversation of a customer or of a visitor on a shop.
      *
@@ -253,23 +261,27 @@ class SomcpChatbot
      * @param int $idConversation
      * @param string $role customer, chatbot or merchant
      * @param string $content
+     * @param int $tokens what the model call of an answer cost, added to the conversation
      *
      * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
      */
-    public static function addMessage(int $idConversation, string $role, string $content): ?array
+    public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0): ?array
     {
         $db = Db::getInstance();
         $now = date('Y-m-d H:i:s');
+        $tokens = max(0, $tokens);
         if (!$db->insert('somcp_chatbot_message', [
             'id_conversation' => (int) $idConversation,
             'role' => pSQL($role),
             'content' => pSQL($content, true),
+            'tokens' => $tokens,
             'date_add' => $now,
         ])) {
             return null;
         }
         $idMessage = (int) $db->Insert_ID();
-        $db->update('somcp_chatbot_conversation', ['date_upd' => $now], '`id_conversation` = ' . (int) $idConversation);
+        $db->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_upd` = \'' . pSQL($now) . '\', `tokens` = `tokens` + ' . $tokens
+            . ' WHERE `id_conversation` = ' . (int) $idConversation);
 
         return self::messageOut(['id_message' => $idMessage, 'role' => $role, 'content' => $content, 'date_add' => $now]);
     }
@@ -294,6 +306,158 @@ class SomcpChatbot
         return array_map(static function (array $row): array {
             return self::messageOut($row);
         }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * A conversation as stored, for the answer of the chatbot.
+     *
+     * @param int $idConversation
+     *
+     * @return array{id_conversation: int, id_shop: int, id_lang: int}|null
+     */
+    public static function conversation(int $idConversation): ?array
+    {
+        $row = Db::getInstance()->getRow(
+            'SELECT `id_conversation`, `id_shop`, `id_lang` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
+             WHERE `id_conversation` = ' . (int) $idConversation
+        );
+
+        return is_array($row) ? [
+            'id_conversation' => (int) $row['id_conversation'],
+            'id_shop' => (int) $row['id_shop'],
+            'id_lang' => (int) $row['id_lang'],
+        ] : null;
+    }
+
+    /**
+     * Whether the chatbot must not call its model for a conversation: the
+     * monthly cap of the shop or of its assistant reached. Asked before every
+     * call, as the built-in assistant does, and the one place the limits of
+     * the chatbot itself are added to.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int} $conversation
+     *
+     * @return bool
+     */
+    public static function limitReached(array $conversation): bool
+    {
+        $assistant = SomcpAssistant::get(self::settings($conversation['id_shop'])['id_assistant']);
+
+        return SomcpAssistant::capReached($assistant) !== '';
+    }
+
+    /**
+     * The answer of the chatbot to the last message of the customer, kept in
+     * the conversation.
+     *
+     * The conversation lives in the chatbot's tables: Neuron only receives the
+     * messages before the new one, in a store held in memory for this call.
+     * The tokens are recorded with the usage of the assistant, so the monthly
+     * caps of the page Built-in assistant count them.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int} $conversation
+     *
+     * @return array{answer?: array{id_message: int, role: string, content: string, date_add: ?string}, error?: string}
+     *                                                                                                                  error is limit (a cap reached) or failed
+     */
+    public static function answer(array $conversation): array
+    {
+        $settings = self::settings($conversation['id_shop']);
+        $assistant = SomcpAssistant::get($settings['id_assistant']);
+        if (!$settings['on'] || $assistant === null || !$assistant['active']) {
+            return ['error' => 'failed'];
+        }
+        if (self::limitReached($conversation)) {
+            return ['error' => 'limit'];
+        }
+
+        // The newest message is the customer's, just stored: it is the one
+        // the model answers, the HISTORY_MAX before it are the context.
+        $rows = Db::getInstance()->executeS(
+            'SELECT `role`, `content` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
+             WHERE `id_conversation` = ' . (int) $conversation['id_conversation'] . '
+             ORDER BY `id_message` DESC
+             LIMIT ' . (self::HISTORY_MAX + 1)
+        );
+        $history = array_reverse(is_array($rows) ? $rows : []);
+        $last = array_pop($history);
+        if ($last === null || $last['role'] !== 'customer') {
+            return ['error' => 'failed'];
+        }
+        $question = (string) $last['content'];
+        // Neuron's classes come from vendor/, which a shop installed without
+        // Composer only loads on demand.
+        Somcp::dependencies();
+        $threadId = 'chatbot-' . $conversation['id_conversation'];
+        $store = new InMemoryMessageStore();
+        foreach ($history as $message) {
+            if ($message['role'] === 'customer') {
+                $store->append($threadId, new UserMessage((string) $message['content']));
+            } elseif ($message['role'] === 'chatbot') {
+                $store->append($threadId, new AssistantMessage((string) $message['content']));
+            }
+        }
+
+        try {
+            SomcpAssistantChat::allowTime();
+            $state = Agent::make()
+                ->setThreadId($threadId)
+                ->setMessageStore($store)
+                ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
+                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang']))
+                ->chat(new UserMessage($question));
+            $tokens = SomcpAssistantChat::accountOf($state->getSteps(), $assistant);
+            $text = trim((string) ($state->getMessage() ? $state->getMessage()->getContent() : ''));
+            if ($text === '') {
+                throw new RuntimeException('the model answered nothing');
+            }
+        } catch (Throwable $e) {
+            // The cause, never what the customer wrote: the journal is read
+            // by the merchant's employees.
+            SomcpLogger::log('chatbot_failed', SomcpLogger::OUTCOME_FAILURE, $assistant['provider'] . ': ' . Tools::substr($e->getMessage(), 0, 300));
+
+            return ['error' => 'failed'];
+        }
+
+        $answer = self::addMessage($conversation['id_conversation'], 'chatbot', $text, $tokens);
+        if ($answer === null) {
+            throw new RuntimeException('The answer could not be written.');
+        }
+
+        return ['answer' => $answer];
+    }
+
+    /**
+     * What the model is told: who it speaks for and what it may not say, then
+     * what the merchant typed. In English, as it is read by the model and
+     * never shown; nothing of the customer goes in it.
+     *
+     * @param int $idShop
+     * @param int $idLang the language the conversation started in; the model
+     *                    still answers in the one the customer writes
+     *
+     * @return string
+     */
+    public static function instructions(int $idShop, int $idLang): string
+    {
+        $settings = self::settings($idShop);
+        $shop = (string) Configuration::get('PS_SHOP_NAME', null, null, $idShop);
+        $lines = [
+            'You are the chat of the online shop "' . $shop . '", and you call yourself ' . $settings['name'] . '.',
+            'Answer in the language the customer writes in.',
+            'Only speak of this shop and of what it sells; politely decline anything else.',
+            'Never say or imply that you are a person.',
+            'Never promise a refund, a discount, a delivery date or anything about an order: you cannot read orders.',
+            'When you cannot help, offer to pass the question to the team of the shop.',
+        ];
+        $typed = trim($settings['instructions']);
+        if ($typed !== '') {
+            $lines[] = '';
+            $lines[] = 'Instructions of the shop:';
+            $lines[] = $typed;
+        }
+
+        return implode("\n", $lines);
     }
 
     /**

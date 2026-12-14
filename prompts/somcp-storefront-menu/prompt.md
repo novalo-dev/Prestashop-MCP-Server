@@ -58,6 +58,7 @@ any time.
 - `somcp_create_child_theme`
 - `somcp_use_theme`
 - `somcp_get_theme_css`
+- `somcp_list_theme_files`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -554,6 +555,10 @@ its own stylesheet is loaded over the parent's.
   a child of Classic or Hummingbird is read: for any other theme, say so.
   `stylesheets` lists every stylesheet of the child with the pages it is
   loaded on; read another one with `stylesheet` set to its `file`.
+- `somcp_list_theme_files` lists the images and fonts of a child, its own
+  only. To use one, write its `in_stylesheet` in a stylesheet of the child or
+  its `in_template` in a template of the child, as given; `download_ref`
+  shows it. A file in `other_files` has a name the module does not read.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

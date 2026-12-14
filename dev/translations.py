@@ -4216,6 +4216,10 @@ T = {
  "Supprimer une feuille de style d'un thème enfant",
  "Eliminar una hoja de estilo de un tema hijo",
  "Ein Stylesheet eines Child-Themes löschen"),
+"List the files of a child theme": (
+ "Lister les fichiers d'un thème enfant",
+ "Listar los archivos de un tema hijo",
+ "Die Dateien eines Child-Themes auflisten"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

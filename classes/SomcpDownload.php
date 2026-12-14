@@ -88,6 +88,7 @@ class SomcpDownload
         'reassurance_icon' => ['reader' => 'somcp_list_reassurance_blocks'],
         'translation_export' => ['reader' => 'somcp_export_translations'],
         'newsletter_export' => ['reader' => 'somcp_export_newsletter_addresses'],
+        'theme_file' => ['reader' => 'somcp_list_theme_files'],
     ];
 
     /**
@@ -753,6 +754,13 @@ class SomcpDownload
                 $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.csv';
 
                 return is_file($path) ? ['path' => $path, 'name' => 'newsletter_export-' . $id . '.csv'] : null;
+            case 'theme_file':
+                // A file of a child theme: the path is rebuilt from the
+                // child's folder by the rule of the tool that lists it,
+                // loaded here as the reference is read without it.
+                require_once __DIR__ . '/../tools/SomcpToolListThemeFiles.php';
+
+                return SomcpToolListThemeFiles::stored($id);
             default:
                 return null;
         }

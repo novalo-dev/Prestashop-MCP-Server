@@ -12177,6 +12177,33 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1 and 9.0.0** - none in what is written.
 
+#### `somcp_list_theme_files`
+**State**: written · [issue #668](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/668)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - lists the images and fonts a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme` keeps in its own `assets/img/` and `assets/fonts/`, with what a stylesheet or a template of the child writes to use each one, and a `download_ref` to see it. The back office has no screen for it: this is what an integrator does by hand in a child theme. Read only.
+
+**Do not use for** - the logos of the shop (→ `somcp_get_theme`); the images of a module of the storefront (→ its own tools: `somcp_list_slides`, `somcp_get_banner`, `somcp_list_reassurance_blocks`); the stylesheets (→ `somcp_get_theme_css`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme made by the module, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
+| `folder` | string | no | `img` or `fonts`; both when left out; anything else: `folder: <value> - img or fonts, or leave it out for both` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Reading** - the two folders `assets/img/` and `assets/fonts/` under `SomcpToolGetThemeCss::directory()` of the child, built by the module, never from a value given; a folder that does not exist is an empty list. A file is listed when its name matches `SomcpToolListThemeFiles::IMAGE_PATTERN` (`^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|gif|webp)$`) in `img/` or `FONT_PATTERN` (`^[a-z0-9][a-z0-9_-]{0,63}\.(woff2|woff|ttf|otf)$`) in `fonts/`, the constants every tool of these files reads. `<base>.previous.<ext>` is the kept version of `<base>.<ext>` (`SomcpToolListThemeFiles::previousOf()`), never listed on its own. Anything else in these folders is named in `other_files`, never read. Only the child's folders: nothing of the parent is listed.
+
+**Returns** - `theme` (`SomcpToolGetTheme::describe()`), `max_bytes` (`SomcpUpload::IMAGE_MAX_BYTES`, the largest image the module writes), `files`, one entry per file sorted by folder then name: `file`, `folder`, `bytes`, `width` and `height` of an image (`getimagesize()`, `null` for a font), `updated_at` (`Y-m-d H:i:s`), `in_stylesheet` (`url("../img/<file>")` or `url("../fonts/<file>")`, from a stylesheet of the child in `assets/css/`), `in_template` (`{$urls.child_img_url}<file>` or `{$urls.child_theme_assets}fonts/<file>`: with `use_parent_assets`, `$urls.img_url` points to the parent), `previous_kept`, `download_ref` (`SomcpDownload::offer('theme_file', ...)`: the id is the base64url of `<theme>/<folder>/<file>`, as a reference is split on its dots; `SomcpToolListThemeFiles::stored()` checks the theme, the folder and the name again before it builds the path); `other_files` (`[{folder, file}]`); `in_use` and `shops` as `somcp_get_theme_css` answers them.
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. A stylesheet or a template of the child uses a file by `in_stylesheet` or `in_template` as given.
+
+**Differences between 8.0.1 and 9.0.0** - none in what is read; the line of `FrontController` that sets `child_img_url` differs only (8.0.1 line 1463, 9.0.0 line 1508). Classic keeps its own images and fonts in `assets/css/`, Hummingbird in `assets/fonts/` and `assets/img-dist/`: never listed, they are the parent's.
+
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
 **Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`

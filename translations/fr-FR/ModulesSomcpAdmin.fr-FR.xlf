@@ -5402,6 +5402,11 @@
       <source>Delete a stylesheet of a child theme</source>
       <target>Supprimer une feuille de style d'un thème enfant</target>
     </trans-unit>
+    <!-- List the files of a child theme -->
+    <trans-unit id="8f961fd0d46412fe64cb7666f7b153e5" resname="List the files of a child theme">
+      <source>List the files of a child theme</source>
+      <target>Lister les fichiers d'un thème enfant</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

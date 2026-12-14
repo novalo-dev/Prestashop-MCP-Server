@@ -6767,6 +6767,58 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
             }
         }
+        // The files of the child (#668): none at first; then an image, its
+        // kept version, a font and a name off the pattern: the image and
+        // the font listed, the kept version only as previous_kept, the other
+        // name only named, the image read back through its download_ref.
+        $listThemeFiles = $registry->get('somcp_list_theme_files');
+        if ($listThemeFiles !== null) {
+            $calls += 3;
+            $pin = (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DwnwGM/zMwAAAf7gP9NRsAMwAAAABJRU5ErkJggg==');
+            try {
+                [$result, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child']);
+                if (!empty($result['isError']) || ($listed['files'] ?? null) !== [] || ($listed['other_files'] ?? null) !== []
+                    || ($listed['theme']['name'] ?? null) !== 'somcp-test-child') {
+                    $failures[] = 'somcp_list_theme_files (a child without files): expected two empty lists - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_files (a child without files)');
+                }
+                @mkdir($childDir . 'assets/img', 0755, true);
+                @mkdir($childDir . 'assets/fonts', 0755, true);
+                file_put_contents($childDir . 'assets/img/pin.png', $pin);
+                file_put_contents($childDir . 'assets/img/pin.previous.png', $pin);
+                file_put_contents($childDir . 'assets/img/Bad Name.PNG', $pin);
+                file_put_contents($childDir . 'assets/fonts/brand.woff2', 'wOF2 shop test');
+                [$result, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child']);
+                $image = $listed['files'][1] ?? [];
+                $bytes = '';
+                if (is_string($image['download_ref'] ?? null)) {
+                    $query = SomcpDownload::query($image['download_ref']);
+                    $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                        ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                        : 'refused';
+                    $bytes = is_array($file) ? $file['bytes'] : '';
+                }
+                if (!empty($result['isError']) || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2', 'pin.png']
+                    || ($image['width'] ?? null) !== 2 || ($image['previous_kept'] ?? null) !== true
+                    || ($image['in_stylesheet'] ?? null) !== 'url("../img/pin.png")' || ($image['in_template'] ?? null) !== '{$urls.child_img_url}pin.png'
+                    || ($listed['files'][0]['width'] ?? 0) !== null || ($listed['files'][0]['in_template'] ?? null) !== '{$urls.child_theme_assets}fonts/brand.woff2'
+                    || ($listed['other_files'] ?? null) !== [['folder' => 'img', 'file' => 'Bad Name.PNG']] || $bytes !== $pin) {
+                    $failures[] = 'somcp_list_theme_files (an image, a font and a name off the pattern): expected the two listed, the other named - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_files (an image and a font listed, read back)');
+                }
+                [$result, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child', 'folder' => 'fonts']);
+                if (!empty($result['isError']) || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2'] || ($listed['other_files'] ?? null) !== []) {
+                    $failures[] = 'somcp_list_theme_files (the fonts alone): expected the font alone - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_files (the fonts alone)');
+                }
+            } finally {
+                Tools::deleteDirectory($childDir . 'assets/img/');
+                Tools::deleteDirectory($childDir . 'assets/fonts/');
+            }
+        }
         // The child put in place (#499), then the theme of the shop again:
         // the theme in use is no change, and the round trip only runs from
         // Classic, whose child carries the same modules, hooks and image

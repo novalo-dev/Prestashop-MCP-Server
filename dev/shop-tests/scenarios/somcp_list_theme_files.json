@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "Classic itself is not a child: its files are never listed", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a folder other than img and fonts is refused and named", "arguments": {"folder": "js"}, "expect": "error", "contains": ["folder: js - img or fonts, or leave it out for both"]},
+    {"why": "a misspelt field is named", "arguments": {"path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]}
+  ]
+}

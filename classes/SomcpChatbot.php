@@ -30,9 +30,12 @@ if (!defined('_PS_VERSION_')) {
 }
 
 use NeuronAI\Agent\Agent;
+use NeuronAI\Agent\Interrupt\ToolResultsRequest;
 use NeuronAI\Chat\History\InMemoryMessageStore;
 use NeuronAI\Chat\Messages\AssistantMessage;
 use NeuronAI\Chat\Messages\UserMessage;
+use NeuronAI\Tools\FrontendTool;
+use NeuronAI\Tools\ToolCall;
 
 class SomcpChatbot
 {
@@ -248,6 +251,25 @@ class SomcpChatbot
         return $refused;
     }
 
+    /**
+     * @var int Rounds of tools the model may ask for one message of the
+     *          customer. A page or two and the contact details are enough to
+     *          answer, and a model asking on and on spends the merchant's tokens.
+     */
+    public const MAX_TOOL_ROUNDS = 4;
+
+    /** @var int Longest text of a page handed to the model, in characters. */
+    public const PAGE_TEXT_MAX = 8000;
+
+    /** @var string The tool listing the pages of the shop. */
+    public const PAGES_TOOL = 'shop_pages';
+
+    /** @var string The tool reading one page of the shop. */
+    public const PAGE_TOOL = 'shop_page';
+
+    /** @var string The tool giving the contact details of the shop. */
+    public const CONTACT_TOOL = 'shop_contact';
+
     /** @var int Longest message a customer sends, trimmed first. */
     public const MESSAGE_MAX = 2000;
 
@@ -400,6 +422,8 @@ class SomcpChatbot
      * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      *
      * @return bool
+     *
+     * @phpstan-impure the tokens it reads change as the model answers
      */
     public static function limitReached(array $conversation): bool
     {
@@ -528,13 +552,37 @@ class SomcpChatbot
 
         try {
             SomcpAssistantChat::allowTime();
-            $state = Agent::make()
+            $agent = Agent::make()
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
                 ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
                 ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang']))
-                ->chat(new UserMessage($question));
+                ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang']));
+            $state = $agent->chat(new UserMessage($question));
+            // Every segment of the run hands only its own steps: they are
+            // counted one by one, so a round of tools is billed once.
             $tokens = SomcpAssistantChat::accountOf($state->getSteps(), $assistant);
+            // The tools are the chatbot's own and read only: they run here,
+            // in the same request, and the run goes on with their results.
+            $rounds = 0;
+            while (($request = $state->getInterruptRequest()) instanceof ToolResultsRequest) {
+                if (++$rounds > self::MAX_TOOL_ROUNDS) {
+                    throw new RuntimeException('more than ' . self::MAX_TOOL_ROUNDS . ' rounds of tools');
+                }
+                if (self::limitReached($conversation)) {
+                    return ['error' => 'limit'];
+                }
+                $done = $request->getResults();
+                $results = [];
+                foreach ($request->getToolCalls() as $call) {
+                    $callId = (string) $call->getCallId();
+                    if ($callId !== '' && !isset($done[$callId])) {
+                        $results[$callId] = self::execute($call, $conversation['id_shop'], $conversation['id_lang']);
+                    }
+                }
+                $state = $agent->submitToolResults($results)->run();
+                $tokens += SomcpAssistantChat::accountOf($state->getSteps(), $assistant);
+            }
             $text = trim((string) ($state->getMessage() ? $state->getMessage()->getContent() : ''));
             if ($text === '') {
                 throw new RuntimeException('the model answered nothing');
@@ -578,6 +626,11 @@ class SomcpChatbot
             'Never promise a refund, a discount, a delivery date or anything about an order: you cannot read orders.',
             'When you cannot help, offer to pass the question to the team of the shop.',
         ];
+        if ($settings['services']['pages'] ?? false) {
+            $lines[] = 'Answer questions about the shop - delivery, payment, returns, who the shop is, how to reach it - from '
+                . self::PAGES_TOOL . ', ' . self::PAGE_TOOL . ' and ' . self::CONTACT_TOOL . ', give the link of the page you read, '
+                . 'and say so when the pages of the shop do not hold the answer rather than guess.';
+        }
         $typed = trim($settings['instructions']);
         if ($typed !== '') {
             $lines[] = '';
@@ -586,6 +639,205 @@ class SomcpChatbot
         }
 
         return implode("\n", $lines);
+    }
+
+    /**
+     * The tools the model may call: the chatbot's own, read only, never a
+     * tool of the back office whatever its scopes. None while Shop pages and
+     * contact details is off. In English, as they are read by the model only.
+     *
+     * @param int $idShop
+     * @param int $idLang the language of the conversation
+     *
+     * @return array<int, FrontendTool>
+     */
+    public static function tools(int $idShop, int $idLang): array
+    {
+        if (!(self::settings($idShop)['services']['pages'] ?? false)) {
+            return [];
+        }
+
+        return [
+            new FrontendTool(
+                self::PAGES_TOOL,
+                'List the pages the shop publishes (delivery, payment, returns, legal notice, about the shop...): their id_cms and title. Read one with ' . self::PAGE_TOOL . '.',
+                ['type' => 'object']
+            ),
+            new FrontendTool(
+                self::PAGE_TOOL,
+                'Read one page of the shop: its title, its link on the shop, which you may give to the customer, and its text.',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'id_cms' => ['type' => 'integer', 'description' => 'The id_cms of the page, from ' . self::PAGES_TOOL . '.'],
+                    ],
+                    'required' => ['id_cms'],
+                ]
+            ),
+            new FrontendTool(
+                self::CONTACT_TOOL,
+                'The contact details of the shop - its name, e-mail, address, phone... only those it filled - and contact_page, the link of its contact form.',
+                ['type' => 'object']
+            ),
+        ];
+    }
+
+    /**
+     * Runs one call of a tool of the chatbot, in the language of the
+     * conversation, never in one the model names.
+     *
+     * @param ToolCall $call
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array{result: string}|array{error: string}
+     */
+    public static function execute(ToolCall $call, int $idShop, int $idLang): array
+    {
+        $arguments = $call->getInputs();
+        $name = $call->getName();
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : [];
+        foreach (array_keys($arguments) as $key) {
+            if (!in_array($key, $allowed, true)) {
+                return ['error' => 'Unknown argument.'];
+            }
+        }
+
+        try {
+            if ($name === self::PAGES_TOOL) {
+                $answer = ['pages' => self::shopPages($idShop, $idLang)];
+            } elseif ($name === self::PAGE_TOOL) {
+                $page = self::shopPage((int) ($arguments['id_cms'] ?? 0), $idShop, $idLang);
+                if ($page === null) {
+                    return ['error' => 'This page does not exist.'];
+                }
+                $answer = $page;
+            } elseif ($name === self::CONTACT_TOOL) {
+                $answer = self::shopContact($idShop, $idLang);
+            } else {
+                return ['error' => 'Unknown tool.'];
+            }
+        } catch (Throwable $e) {
+            return ['error' => 'This tool failed.'];
+        }
+
+        return ['result' => (string) json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
+    }
+
+    /**
+     * The active pages of a shop, in the order of Design > Pages, titled in
+     * the language of the conversation or, when a page has no title there,
+     * in the default language of the shop.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<int, array{id_cms: int, title: string}>
+     */
+    private static function shopPages(int $idShop, int $idLang): array
+    {
+        $fallback = self::titlesOf((int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop), $idShop);
+        $pages = [];
+        foreach (self::titlesOf($idLang, $idShop) as $idCms => $title) {
+            $pages[] = ['id_cms' => $idCms, 'title' => $title !== '' ? $title : ($fallback[$idCms] ?? '')];
+        }
+
+        return $pages;
+    }
+
+    /**
+     * @param int $idLang
+     * @param int $idShop
+     *
+     * @return array<int, string> id_cms => title, by position
+     */
+    private static function titlesOf(int $idLang, int $idShop): array
+    {
+        $rows = CMS::getCMSPages($idLang, null, true, $idShop);
+        $titles = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $titles[(int) $row['id_cms']] = trim((string) $row['meta_title']);
+        }
+
+        return $titles;
+    }
+
+    /**
+     * One active page of the shop as the model reads it, or null for a page
+     * that does not exist, is not shown or is another shop's.
+     *
+     * @param int $idCms
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array{id_cms: int, title: string, url: string, text: string}|null
+     */
+    private static function shopPage(int $idCms, int $idShop, int $idLang): ?array
+    {
+        if ($idCms <= 0) {
+            return null;
+        }
+        $cms = new CMS($idCms);
+        if (!Validate::isLoadedObject($cms) || !$cms->active || !$cms->isAssociatedToShop($idShop)) {
+            return null;
+        }
+        $read = SomcpToolGetCmsPage::cmsPage($cms, $idLang, (string) Language::getIsoById($idLang), $idShop);
+        // A page never written in the language of the conversation is read in
+        // the default language of the shop, so the model has something to read.
+        if (trim((string) $read['content']) === '' && trim((string) $read['title']) === '') {
+            $idDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+            if ($idDefault > 0 && $idDefault !== $idLang) {
+                $read = SomcpToolGetCmsPage::cmsPage($cms, $idDefault, (string) Language::getIsoById($idDefault), $idShop);
+            }
+        }
+
+        return [
+            'id_cms' => (int) $read['id_cms'],
+            'title' => (string) $read['title'],
+            'url' => (string) $read['url'],
+            'text' => self::plainText((string) $read['content']),
+        ];
+    }
+
+    /**
+     * The text of a page without its markup: a line break where a paragraph,
+     * a line, an item or a heading ends, so the model still sees the blocks.
+     *
+     * @param string $html
+     *
+     * @return string
+     */
+    public static function plainText(string $html): string
+    {
+        $text = (string) preg_replace('#<br\s*/?>|</(p|li|h[1-6])\s*>#i', "\n", $html);
+        $text = html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $text = (string) preg_replace('/[^\S\n]+/u', ' ', $text);
+        $text = trim((string) preg_replace('/ *\n[\s]*/u', "\n", $text));
+        if (Tools::strlen($text) > self::PAGE_TEXT_MAX) {
+            $text = rtrim((string) Tools::substr($text, 0, self::PAGE_TEXT_MAX)) . '...';
+        }
+
+        return $text;
+    }
+
+    /**
+     * The contact details of the shop that are filled, and the link of its
+     * contact form: an empty field tells the model nothing.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<string, mixed>
+     */
+    private static function shopContact(int $idShop, int $idLang): array
+    {
+        $details = array_filter(SomcpToolGetContactDetails::details($idShop, $idLang), static function ($value): bool {
+            return $value !== null && $value !== '' && $value !== false;
+        });
+        $link = Somcp::legacyContext()->link ?? new Link();
+        $details['contact_page'] = (string) $link->getPageLink('contact', null, $idLang, null, false, $idShop);
+
+        return $details;
     }
 
     /**

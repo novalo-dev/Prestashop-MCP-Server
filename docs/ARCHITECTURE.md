@@ -609,7 +609,21 @@ shop (`SomcpChatbot::tokensSince()`, which the page also shows). Neuron receives
 question in an `InMemoryMessageStore` held for that call: the conversation
 lives in the chatbot's tables only. What the model is told is
 `SomcpChatbot::instructions()`, in English, then the instructions of the
-merchant; nothing of the customer goes in it. With no answer, `send` says
+merchant; nothing of the customer goes in it.
+
+While **Shop pages and contact details** is on (`pages` in
+`SomcpChatbot::SERVICES`), the model is offered three tools of the chatbot's
+own (`SomcpChatbot::tools()`), read only and never a tool of
+`SomcpToolRegistry`: `shop_pages` (the active CMS pages of the shop),
+`shop_page` (one of them through `SomcpToolGetCmsPage::cmsPage()`, its text
+without markup) and `shop_contact` (the filled fields of
+`SomcpToolGetContactDetails::details()` and the link of the contact page),
+in the language of the conversation, falling back to the shop's default.
+They are `FrontendTool`s: `answer()` runs each call with
+`SomcpChatbot::execute()` and hands the results back in the same request, at
+most `SomcpChatbot::MAX_TOOL_ROUNDS` rounds, each counted in the tokens of the
+answer and each preceded by `limitReached()`. A call and its result are not
+stored: only the question and the final answer are. With no answer, `send` says
 `limit` (a cap or a limit reached) or `failed` (logged as `chatbot_failed`, without the
 customer's text), and the message stays kept.
 

@@ -41,7 +41,9 @@ $methods = [
         'setTools', 'toolMaxRuns', 'chat', 'inspect', 'submitToolResults', 'submitApprovalDecisions',
         'resetConversation',
     ],
-    'NeuronAI\Agent\AgentState' => ['getSteps', 'getMessage'],
+    'NeuronAI\Agent\AgentState' => ['getSteps', 'getMessage', 'getInterruptRequest'],
+    // The chatbot of the storefront answers the calls of its tools in the same request.
+    'NeuronAI\Workflow\PendingExecution' => ['run'],
     'NeuronAI\Agent\Interrupt\ApprovalRequest' => ['getActions'],
     'NeuronAI\Agent\Interrupt\ToolResultsRequest' => ['getToolCalls', 'getResults'],
     'NeuronAI\Agent\Interrupt\Action' => ['isPending'],

@@ -120,8 +120,8 @@ bubble calls opens a conversation, behind a robot check, and keeps what the
 customer writes. The bubble is on the shop, out of the checkout and the
 customer account, and the chatbot answers with the model of the assistant
 chosen, within the monthly limits of the built-in assistants and its own
-limits of tokens per conversation, per customer and per day; the shop pages
-and contact details, and the hand-over come next.
+limits of tokens per conversation, per customer and per day, reading the
+shop's own pages and contact details to answer; the hand-over comes next.
 
 ## Tests
 

@@ -8213,6 +8213,173 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
     }
 }
 
+// The shop pages and contact details of the chatbot (#662): its own three
+// tools, read only, answer the active pages of the shop, one page without
+// its markup and the contact details that are filled; a model asking for a
+// page gets it and answers in the same request, with the tokens of both
+// calls, a model that keeps asking stops after MAX_TOOL_ROUNDS, and with the
+// service off no tool is offered.
+if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpChatbot', 'tools')) {
+    ++$calls;
+    $mismatch = [];
+    $idShopPages = Somcp::currentShopId();
+    $idLangPages = (int) $context->language->id;
+    $pagesKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::SERVICES_ON, SomcpAssistant::TOKEN_CAP,
+        SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
+    $pagesWas = [];
+    foreach ($pagesKeys as $key) {
+        $pagesWas[$key] = Configuration::get($key, null, null, $idShopPages);
+    }
+    $pagesAssistant = [
+        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+    ];
+    $idPagesAssistant = 0;
+    $idPagesChat = 0;
+    $hiddenPage = null;
+    $toolCall = static function (string $name, string $id, array $inputs): NeuronAI\Tools\ToolCall {
+        return new NeuronAI\Tools\ToolCall($name, $id, $inputs, null, true);
+    };
+    $run = static function (string $name, array $inputs) use ($toolCall, $idShopPages, $idLangPages): array {
+        $done = SomcpChatbot::execute($toolCall($name, 'call_test', $inputs), $idShopPages, $idLangPages);
+
+        return isset($done['result']) ? (array) json_decode($done['result'], true) : $done;
+    };
+    try {
+        $idPagesAssistant = SomcpAssistant::save(0, $pagesAssistant);
+        Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopPages);
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idPagesAssistant, false, null, $idShopPages);
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
+        foreach ([SomcpAssistant::TOKEN_CAP, SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP] as $key) {
+            Configuration::deleteByName($key);
+        }
+        foreach ([SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP] as $key) {
+            Configuration::updateValue($key, '0', false, null, $idShopPages);
+        }
+
+        $names = array_map(static function ($tool): string {
+            return $tool->getName();
+        }, SomcpChatbot::tools($idShopPages, $idLangPages));
+        if ($names !== [SomcpChatbot::PAGES_TOOL, SomcpChatbot::PAGE_TOOL, SomcpChatbot::CONTACT_TOOL]) {
+            $mismatch[] = 'the tools offered are ' . json_encode($names);
+        }
+        $listed = $run(SomcpChatbot::PAGES_TOOL, []);
+        $ids = array_map(static function (array $page): int {
+            return (int) $page['id_cms'];
+        }, (array) ($listed['pages'] ?? []));
+        // The order is that of Design > Pages; the demo holds pages 1 to 5.
+        sort($ids);
+        if ($ids !== [1, 2, 3, 4, 5]) {
+            $mismatch[] = 'shop_pages answers ' . json_encode($listed);
+        }
+        $page = $run(SomcpChatbot::PAGE_TOOL, ['id_cms' => 1]);
+        if (($page['id_cms'] ?? 0) !== 1 || ($page['title'] ?? '') !== 'Delivery' || strpos((string) ($page['url'] ?? ''), 'http') !== 0
+            || ($page['text'] ?? '') === '' || strpos((string) $page['text'], '<') !== false || array_keys($page) !== ['id_cms', 'title', 'url', 'text']) {
+            $mismatch[] = 'shop_page of page 1 answers ' . json_encode($page);
+        }
+        if (($got = $run(SomcpChatbot::PAGE_TOOL, ['id_cms' => 999999])) !== ['error' => 'This page does not exist.']) {
+            $mismatch[] = 'shop_page of an unknown page answers ' . json_encode($got);
+        }
+        if (($got = $run(SomcpChatbot::PAGE_TOOL, ['id_cms' => 1, 'id_lang' => 2])) !== ['error' => 'Unknown argument.']) {
+            $mismatch[] = 'shop_page with an argument of its own answers ' . json_encode($got);
+        }
+        // A page taken off the shop is neither listed nor read.
+        $hiddenPage = new CMS(2);
+        if (Validate::isLoadedObject($hiddenPage) && $hiddenPage->active) {
+            $hiddenPage->active = false;
+            $hiddenPage->update();
+            if (($got = $run(SomcpChatbot::PAGE_TOOL, ['id_cms' => 2])) !== ['error' => 'This page does not exist.']) {
+                $mismatch[] = 'shop_page of a page not shown answers ' . json_encode($got);
+            }
+            if (in_array(2, array_column((array) ($run(SomcpChatbot::PAGES_TOOL, [])['pages'] ?? []), 'id_cms'), true)) {
+                $mismatch[] = 'shop_pages lists a page not shown';
+            }
+            $hiddenPage->active = true;
+            $hiddenPage->update();
+        }
+        $hiddenPage = null;
+        $contact = $run(SomcpChatbot::CONTACT_TOOL, []);
+        if (($contact['shop_name'] ?? '') !== (string) Configuration::get('PS_SHOP_NAME', null, null, $idShopPages)
+            || strpos((string) ($contact['contact_page'] ?? ''), 'http') !== 0
+            || in_array('', $contact, true) || in_array(null, $contact, true)) {
+            $mismatch[] = 'shop_contact answers ' . json_encode($contact);
+        }
+
+        // A model that reads a page, then answers: one round, the answer kept
+        // with the tokens of both calls.
+        $idPagesChat = SomcpChatbot::startConversation($idShopPages, 0, str_repeat('9a', 32), $idLangPages);
+        $pagesChat = SomcpChatbot::conversation($idPagesChat);
+        $model = new NeuronAI\Testing\FakeAIProvider(
+            (new NeuronAI\Chat\Messages\ToolCallMessage(null, [$toolCall(SomcpChatbot::PAGE_TOOL, 'call_delivery', ['id_cms' => 1])]))
+                ->setUsage(new NeuronAI\Chat\Messages\Usage(20, 3)),
+            (new NeuronAI\Chat\Messages\AssistantMessage('Orders ship within two days.'))->setUsage(new NeuronAI\Chat\Messages\Usage(40, 6))
+        );
+        SomcpAssistantChat::overrideProvider($model);
+        SomcpChatbot::addMessage($idPagesChat, 'customer', 'How long is the delivery?');
+        $answered = $pagesChat !== null ? SomcpChatbot::answer($pagesChat) : [];
+        $system = $model->getRecorded()[0]->systemPrompt ?? null;
+        if (($answered['answer']['content'] ?? '') !== 'Orders ship within two days.' || $model->getCallCount() !== 2
+            || (int) Db::getInstance()->getValue('SELECT `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_message` = '
+                . (int) ($answered['answer']['id_message'] ?? 0)) !== 69) {
+            $mismatch[] = 'a model reading a page answers ' . json_encode($answered) . ' after ' . $model->getCallCount() . ' call(s)';
+        }
+        if ($system === null || strpos((string) $system->getContent(), SomcpChatbot::PAGE_TOOL) === false) {
+            $mismatch[] = 'the model was not told to answer from the pages of the shop';
+        }
+        $stored = array_column(SomcpChatbot::messages($idPagesChat, 0), 'role');
+        if ($stored !== ['customer', 'chatbot']) {
+            $mismatch[] = 'a round of tools stored the messages ' . json_encode($stored);
+        }
+
+        // A model that keeps asking: it stops after MAX_TOOL_ROUNDS.
+        $asking = [];
+        for ($round = 0; $round <= SomcpChatbot::MAX_TOOL_ROUNDS + 1; ++$round) {
+            $asking[] = new NeuronAI\Chat\Messages\ToolCallMessage(null, [$toolCall(SomcpChatbot::PAGES_TOOL, 'call_' . $round, [])]);
+        }
+        $model = new NeuronAI\Testing\FakeAIProvider(...$asking);
+        SomcpAssistantChat::overrideProvider($model);
+        SomcpChatbot::addMessage($idPagesChat, 'customer', 'And the returns?');
+        $endless = $pagesChat !== null ? SomcpChatbot::answer($pagesChat) : [];
+        if ($endless !== ['error' => 'failed'] || $model->getCallCount() !== SomcpChatbot::MAX_TOOL_ROUNDS + 1) {
+            $mismatch[] = 'a model that keeps asking answers ' . json_encode($endless) . ' after ' . $model->getCallCount() . ' call(s)';
+        }
+
+        // The service off: no tool, and the model is not told of any.
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode([]), false, null, $idShopPages);
+        if (SomcpChatbot::tools($idShopPages, $idLangPages) !== []
+            || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), SomcpChatbot::PAGE_TOOL) !== false) {
+            $mismatch[] = 'with Shop pages and contact details off, tools are still offered';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        SomcpAssistantChat::overrideProvider(null);
+        if ($hiddenPage instanceof CMS && !$hiddenPage->active) {
+            $hiddenPage->active = true;
+            $hiddenPage->update();
+        }
+        if ($idPagesChat > 0) {
+            Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idPagesChat);
+            Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idPagesChat);
+        }
+        if ($idPagesAssistant > 0) {
+            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idPagesAssistant);
+            SomcpAssistant::delete($idPagesAssistant);
+        }
+        foreach ($pagesWas as $key => $value) {
+            Configuration::deleteByName($key);
+            if ($value !== false && $value !== null) {
+                Configuration::updateValue($key, $value, false, null, $idShopPages);
+            }
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the shop pages and contact details): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the shop pages and contact details)');
+    }
+}
+
 // The instructions of the built-in assistant are saved HTML-allowed, which
 // stores a typed & as an entity: the form, the settings tool and the model
 // read them back as typed, and saving what the form shows changes nothing.

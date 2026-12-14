@@ -12200,9 +12200,36 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Errors** - in the envelope `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only, replayable. A stylesheet or a template of the child uses a file by `in_stylesheet` or `in_template` as given.
+**Notes** - read only, replayable. A stylesheet or a template of the child uses a file by `in_stylesheet` or `in_template` as given. To add or replace an image: `somcp_update_theme_file`.
 
 **Differences between 8.0.1 and 9.0.0** - none in what is read; the line of `FrontController` that sets `child_img_url` differs only (8.0.1 line 1463, 9.0.0 line 1508). Classic keeps its own images and fonts in `assets/css/`, Hummingbird in `assets/fonts/` and `assets/img-dist/`: never listed, they are the parent's.
+
+#### `somcp_update_theme_file`
+**State**: written · [issue #669](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/669)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds or replaces one image in `assets/img/` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`, given by `url` or `upload_ref` as every image of the module, and keeps the image it replaces so it can be put back. A stylesheet or a template of the child then uses it by `in_stylesheet` or `in_template` as `somcp_list_theme_files` answers them. The back office has no screen for it.
+
+**Do not use for** - the logos of the shop (→ `somcp_update_logos`); the images of a module of the storefront (→ `somcp_update_banner`, the slide and reassurance tools); a font or removing an image (to come).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | yes | through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); left out: `theme: required - find it with somcp_get_theme` |
+| `file` | string | yes | the file name, never a path: `SomcpToolListThemeFiles::IMAGE_PATTERN`, otherwise `file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path`. A new name creates the file, a name `files` lists replaces it |
+| `image` | object | one of the two | `SomcpUpload::schema('The image to write in the child theme.', 'the image')`, rule `SomcpUpload::images()`. The `download_ref` `somcp_list_theme_files` gave for this same file, given back alone, changes nothing (`SomcpUpload::same($image, 'theme_file', <id>)`) |
+| `restore_previous` | boolean | one of the two | `true` puts back the image kept before the last write, the one written now kept in its place; refused with `image` (`image: give image or restore_previous, not both`) and when nothing is kept (`restore_previous: no earlier version is kept for this file`) |
+
+Neither `image` nor `restore_previous`: `image: required - the image, or restore_previous: true`. Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_update_theme_css`, nothing written.
+
+**Writing** - `assets/img/` created under `SomcpToolGetThemeCss::directory()` of the child if it is missing (0755). The image received to a temporary file of that folder (`.<base>-<random>.tmp`) with `SomcpUpload::receive($source, $tmp, SomcpUpload::IMAGE_MAX_BYTES)` as the account behind the token (`SomcpToolCreateProduct::asEmployee()`), then `SomcpUpload::checkImage()`. The format read from the bytes must be the one the name says (`jpg` and `jpeg` are one), otherwise `image: <file> names a PNG image, this one is a JPEG - name it <base>.jpg`. Then the image it replaces renamed to `<base>.previous.<ext>` (`SomcpToolListThemeFiles::previousOf()`), replacing an older kept one, and the temporary file renamed to `<file>`; `restore_previous` swaps the two through a temporary name. A step that fails stops the call (`The image could not be changed: ...`, logged `theme_file_update_failed`), the folder left as it was; the temporary file is always removed. Nothing to clear: no declaration and no cache names an image. Logged `theme_file_updated` with the theme, the file and the size only. The paths are built from the child's folder and the name checked against the pattern, never from a value given.
+
+**Returns** - `updated: true`, `created` (the file did not exist), `theme` (`SomcpToolUpdateThemeCss::card()`), `file` (the entry `somcp_list_theme_files` gives, through `SomcpToolListThemeFiles::entry()`), `previous_bytes` (the image replaced, `null` on a creation), `restored`, and `warning` through `SomcpToolUpdateThemeCss::warning()` (the child is not the theme of this shop, or other shops use it). A call that changes nothing (the `download_ref` of the same file) answers `updated: false`, `theme`, `file` and `reason`.
+
+**Notes** - list the files with `somcp_list_theme_files` first, have the merchant confirm the name before replacing an image, and use `in_stylesheet` or `in_template` as answered; a stylesheet already using the name shows the new image once the browser reads it again. Replayable: the same image written twice keeps the first as the previous one.
+
+**Differences between 8.0.1 and 9.0.0** - none in what is written. 9.2.1 (source): the same.
 
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)

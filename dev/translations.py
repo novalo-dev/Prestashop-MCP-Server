@@ -4220,6 +4220,10 @@ T = {
  "Lister les fichiers d'un thème enfant",
  "Listar los archivos de un tema hijo",
  "Die Dateien eines Child-Themes auflisten"),
+"Write an image of a child theme": (
+ "Écrire une image d'un thème enfant",
+ "Escribir una imagen de un tema hijo",
+ "Ein Bild eines Child-Themes schreiben"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

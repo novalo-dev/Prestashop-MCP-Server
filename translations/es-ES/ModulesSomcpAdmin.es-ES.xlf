@@ -5407,6 +5407,11 @@
       <source>List the files of a child theme</source>
       <target>Listar los archivos de un tema hijo</target>
     </trans-unit>
+    <!-- Write an image of a child theme -->
+    <trans-unit id="862558760336fb7d66bac4f2a85d6160" resname="Write an image of a child theme">
+      <source>Write an image of a child theme</source>
+      <target>Escribir una imagen de un tema hijo</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

@@ -6819,6 +6819,68 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($childDir . 'assets/fonts/');
             }
         }
+        // An image of the child written (#669): pin.png created from a
+        // deposit of a 2x2 PNG, replaced by a 3x3 one with the first kept,
+        // put back by restore_previous, its download_ref given back alone
+        // changing nothing, and a JPEG under a .png name refused with the
+        // name to give it. The folder goes whatever happens.
+        $updateThemeFile = $registry->get('somcp_update_theme_file');
+        if ($updateThemeFile !== null && $listThemeFiles !== null && function_exists('imagecreatetruecolor')) {
+            $calls += 5;
+            $picture = static function (int $size, string $format): string {
+                $image = imagecreatetruecolor($size, $size);
+                ob_start();
+                $format === 'jpeg' ? imagejpeg($image) : imagepng($image);
+                imagedestroy($image);
+
+                return (string) ob_get_clean();
+            };
+            $deposit = static function (string $bytes, string $mime, string $name) use ($updateThemeFile, $employee): array {
+                $reference = SomcpUpload::inviteFor((int) $employee->id, $updateThemeFile, 'image');
+                $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+                $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter($invitation, 'data', 'data:' . $mime . ';base64,' . base64_encode($bytes), $name);
+
+                return $entered === '' ? [SomcpUpload::ARG_REF => $reference] : ['url' => 'deposit refused: ' . $entered];
+            };
+            $small = $picture(2, 'png');
+            try {
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => $deposit($small, 'image/png', 'pin.png')]);
+                if (!empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2
+                    || !is_array($written) || !array_key_exists('previous_bytes', $written) || $written['previous_bytes'] !== null) {
+                    $failures[] = 'somcp_update_theme_file (an image created): expected created with width 2 - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (an image created)');
+                }
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => $deposit($picture(3, 'png'), 'image/png', 'pin.png')]);
+                if (!empty($result['isError']) || ($written['created'] ?? null) !== false || ($written['file']['width'] ?? null) !== 3
+                    || ($written['file']['previous_kept'] ?? null) !== true || ($written['previous_bytes'] ?? null) !== strlen($small)) {
+                    $failures[] = 'somcp_update_theme_file (an image replaced): expected width 3, the first kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (an image replaced, the first kept)');
+                }
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'restore_previous' => true]);
+                if (!empty($result['isError']) || ($written['restored'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2) {
+                    $failures[] = 'somcp_update_theme_file (restore_previous): expected width 2 back - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (restore_previous)');
+                }
+                $ref = $written['file']['download_ref'] ?? null;
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => [SomcpDownload::ARG_REF => $ref]]);
+                if (!is_string($ref) || !empty($result['isError']) || ($written['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_file (its download_ref given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (its download_ref given back, no change)');
+                }
+                [$result] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => $deposit($picture(2, 'jpeg'), 'image/jpeg', 'pin.jpg')]);
+                if (empty($result['isError']) || strpos(excerpt($result), 'name it pin.jpg') === false) {
+                    $failures[] = 'somcp_update_theme_file (a JPEG named .png): expected refused with pin.jpg - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a JPEG named .png refused)');
+                }
+            } finally {
+                Tools::deleteDirectory($childDir . 'assets/img/');
+            }
+        }
         // The child put in place (#499), then the theme of the shop again:
         // the theme in use is no change, and the round trip only runs from
         // Classic, whose child carries the same modules, hooks and image

@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the theme and the file are required, and the image or restore_previous", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "file: required - the name of the image", "image: required - the image, or restore_previous: true"]},
+    {"why": "an unknown theme and a path for a name are both refused and named", "arguments": {"theme": "x", "file": "../theme.yml", "image": {"url": "https://example.com/a.png"}}, "expect": "error", "contains": ["theme", "file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path"]},
+    {"why": "Classic itself is not a child: none of its files is written", "arguments": {"theme": "classic", "file": "a.png", "restore_previous": true}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a misspelt field is named", "arguments": {"theme": "classic", "file": "a.png", "path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]}
+  ]
+}

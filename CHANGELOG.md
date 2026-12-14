@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Add or replace an image of a child theme from the conversation, from a link or a file sent in the chat, for its stylesheets and templates to use; the image replaced is kept to put it back.** The new tool somcp_update_theme_file writes one image of a child theme.
 - **See the images and fonts of a child theme from the conversation, with what its stylesheets and templates write to use each one.** The new tool somcp_list_theme_files lists the child's own images and fonts, each with its size and a preview.
 - **Remove a stylesheet of a child theme from the conversation.** The new tool somcp_delete_theme_css removes one stylesheet of a child theme other than custom.css: it stops loading on the pages it was declared for, and its text is kept so it can be put back.
 - **A new page, Chatbot, to prepare the chat bubble of your shop.** Settings > Chatbot sets which of your built-in assistants will answer your customers, the name they see, your instructions, what it may do (the shop pages and your contact details to start with), the contact of Customer Service its messages go to and the page of your privacy policy. Its block Limits caps what the chatbot spends, in tokens: per conversation, per customer over 24 hours (a visitor is counted by his browser) and for the whole shop over 24 hours, with under each field what the chatbot used over the last 24 hours; 0 lifts a limit, and a limit reached answers your customers as a monthly limit does.

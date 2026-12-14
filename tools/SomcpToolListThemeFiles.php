@@ -63,7 +63,8 @@ class SomcpToolListThemeFiles
                 . 'its own only. Each file: size, width and height of an image, previous_kept, a download_ref to see '
                 . 'it, in_stylesheet and in_template - what a stylesheet or a template of the child writes to use it, '
                 . 'as given. other_files names what is there under another name, never read. Read only. Theme from '
-                . 'somcp_get_theme. Not for the shop logos (somcp_get_theme) nor the stylesheets (somcp_get_theme_css).',
+                . 'somcp_get_theme. To add or replace an image: somcp_update_theme_file. Not for the shop logos '
+                . '(somcp_get_theme) nor the stylesheets (somcp_get_theme_css).',
             [
                 'type' => 'object',
                 'properties' => [

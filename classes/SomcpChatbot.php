@@ -170,6 +170,158 @@ class SomcpChatbot
         return $refused;
     }
 
+    /** @var int Longest message a customer sends, trimmed first. */
+    public const MESSAGE_MAX = 2000;
+
+    /** @var int Most messages one reading of a conversation gives back. */
+    public const POLL_MAX = 50;
+
+    /**
+     * The conversation of a customer or of a visitor on a shop.
+     *
+     * A customer is found by his account, whatever browser he writes from;
+     * a visitor by the hash of his cookie alone, so a cookie copied to
+     * another shop of the installation opens nothing there.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     * @param string $sessionHash SomcpRandom::hash() of the cookie, for a visitor
+     *
+     * @return int 0 when there is none yet
+     */
+    public static function conversationOf(int $idShop, int $idCustomer, string $sessionHash): int
+    {
+        if ($idCustomer > 0) {
+            $where = '`id_customer` = ' . (int) $idCustomer;
+        } elseif (preg_match('/^[a-f0-9]{64}$/', $sessionHash)) {
+            $where = '`id_customer` = 0 AND `session_hash` = \'' . pSQL($sessionHash) . '\'';
+        } else {
+            return 0;
+        }
+
+        return (int) Db::getInstance()->getValue(
+            'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
+             WHERE `id_shop` = ' . (int) $idShop . ' AND ' . $where . '
+             ORDER BY `date_upd` DESC, `id_conversation` DESC'
+        );
+    }
+
+    /**
+     * Starts a conversation.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     * @param string $sessionHash SomcpRandom::hash() of the cookie, empty for a customer
+     * @param int $idLang the language the customer reads the shop in
+     *
+     * @return int the new id_conversation, 0 when it could not be written
+     */
+    public static function startConversation(int $idShop, int $idCustomer, string $sessionHash, int $idLang): int
+    {
+        $db = Db::getInstance();
+        $now = date('Y-m-d H:i:s');
+        $written = $db->insert('somcp_chatbot_conversation', [
+            'id_shop' => (int) $idShop,
+            'id_lang' => (int) $idLang,
+            'id_customer' => max(0, (int) $idCustomer),
+            'session_hash' => $idCustomer > 0 ? '' : pSQL($sessionHash),
+            'date_add' => $now,
+            'date_upd' => $now,
+        ]);
+
+        return $written ? (int) $db->Insert_ID() : 0;
+    }
+
+    /**
+     * Keeps a message of a conversation, and dates the conversation by it,
+     * which is what the purge counts the months from.
+     *
+     * @param int $idConversation
+     * @param string $role customer, chatbot or merchant
+     * @param string $content
+     *
+     * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
+     */
+    public static function addMessage(int $idConversation, string $role, string $content): ?array
+    {
+        $db = Db::getInstance();
+        $now = date('Y-m-d H:i:s');
+        if (!$db->insert('somcp_chatbot_message', [
+            'id_conversation' => (int) $idConversation,
+            'role' => pSQL($role),
+            'content' => pSQL($content, true),
+            'date_add' => $now,
+        ])) {
+            return null;
+        }
+        $idMessage = (int) $db->Insert_ID();
+        $db->update('somcp_chatbot_conversation', ['date_upd' => $now], '`id_conversation` = ' . (int) $idConversation);
+
+        return self::messageOut(['id_message' => $idMessage, 'role' => $role, 'content' => $content, 'date_add' => $now]);
+    }
+
+    /**
+     * The messages of a conversation after one of them, oldest first.
+     *
+     * @param int $idConversation
+     * @param int $after an id_message, 0 for the first ones
+     *
+     * @return array<int, array{id_message: int, role: string, content: string, date_add: ?string}>
+     */
+    public static function messages(int $idConversation, int $after): array
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT `id_message`, `role`, `content`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
+             WHERE `id_conversation` = ' . (int) $idConversation . ' AND `id_message` > ' . max(0, (int) $after) . '
+             ORDER BY `id_message` ASC
+             LIMIT ' . (int) self::POLL_MAX
+        );
+
+        return array_map(static function (array $row): array {
+            return self::messageOut($row);
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * The address of the privacy page the merchant chose, in a language, or
+     * null when none is chosen or the page is no longer shown on the shop.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return string|null
+     */
+    public static function privacyUrl(int $idShop, int $idLang): ?string
+    {
+        $idCms = self::settings($idShop)['id_cms'];
+        if ($idCms <= 0) {
+            return null;
+        }
+        $cms = new CMS($idCms, $idLang, $idShop);
+        if (!Validate::isLoadedObject($cms) || !$cms->active) {
+            return null;
+        }
+
+        return (string) Somcp::legacyContext()->link->getCMSLink($cms, null, null, $idLang, $idShop);
+    }
+
+    /**
+     * A message as the bubble reads it, with the names the tools use.
+     *
+     * @param array<string, mixed> $row
+     *
+     * @return array{id_message: int, role: string, content: string, date_add: ?string}
+     */
+    private static function messageOut(array $row): array
+    {
+        return [
+            'id_message' => (int) $row['id_message'],
+            'role' => (string) $row['role'],
+            'content' => (string) $row['content'],
+            'date_add' => SomcpTool::isoDate($row['date_add']),
+        ];
+    }
+
     /**
      * The contact of Customer Service the messages of a shop go to.
      *

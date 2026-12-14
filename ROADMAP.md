@@ -115,8 +115,10 @@ hand-over to the merchant in **Customer Service** when it cannot answer
 ([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)). Its
 conversations are kept twelve months, and the page **Chatbot** of the settings
 already sets the assistant that will answer, its name, its instructions, what
-it may do, where its messages go and the privacy page; the bubble on the shop
-comes next.
+it may do, where its messages go and the privacy page, and the address the
+bubble will call already opens a conversation, behind a robot check, and keeps
+what the customer writes; the bubble on the shop and the answers of the model
+come next.
 
 ## Tests
 

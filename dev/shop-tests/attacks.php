@@ -323,6 +323,86 @@ if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
     $failures[] = 'the task address with the shop key: expected an empty answer and the call noted, read "'
         . substr($taskAnswer['body'], 0, 120) . '" and last call "' . $taskCalled() . '"';
 }
+// The address the chat bubble calls (#652): unknown while the chatbot is
+// off; on, a conversation is only started behind a solved robot check, is
+// found again by the visitor's cookie, keeps what he writes and gives it
+// back, and nothing it answers is cached.
+$section('Chatbot of the storefront');
+$chatbotWas = Configuration::get(SomcpChatbot::ON);
+$chatbotMade = [];
+$db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
+try {
+    Configuration::updateValue(SomcpChatbot::ON, '0');
+    $expect('the chatbot address while the chatbot is off', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
+    $expect('opening a conversation while the chatbot is off', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 404);
+    Configuration::updateValue(SomcpChatbot::ON, '1');
+
+    $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
+    $expect('the robot check of the chatbot', $chatChallenge, 200);
+    if (stripos($chatChallenge['headers']['cache-control'] ?? '', 'no-store') === false) {
+        $failures[] = 'the chatbot address: an answer without Cache-Control: no-store';
+    }
+    $chatSolved = '';
+    if (is_array($chatChallenge['json'])) {
+        $challenge = AltchaOrg\Altcha\Challenge::fromArray($chatChallenge['json']);
+        $solution = (new AltchaOrg\Altcha\Altcha())->solveChallenge(new AltchaOrg\Altcha\SolveChallengeOptions(
+            algorithm: new AltchaOrg\Altcha\Algorithm\Pbkdf2(),
+            challenge: $challenge,
+            timeout: 120.0,
+        ));
+        $chatSolved = $solution === null ? '' : (new AltchaOrg\Altcha\Payload($challenge, $solution))->toBase64();
+    }
+
+    $expect('opening a conversation without the robot check', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 403);
+    $opened = $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'open', 'altcha' => $chatSolved]));
+    $expect('opening a conversation with the robot check solved', $opened, 200);
+    $idChat = (int) ($opened['json']['id_conversation'] ?? 0);
+    if ($idChat > 0) {
+        $chatbotMade[] = $idChat;
+    }
+    $chatCookie = preg_match('/(?:^|\n)chat_session=([A-Za-z0-9_-]+);([^\n]*)/', $opened['headers']['set-cookie'] ?? '', $m) ? $m[1] : '';
+    if ($idChat <= 0 || $chatCookie === '' || stripos($m[2] ?? '', 'httponly') === false
+        || !array_key_exists('privacy_url', (array) $opened['json']) || ($opened['json']['messages'] ?? null) !== []) {
+        $failures[] = 'opening a conversation: expected an id, an HttpOnly chat_session cookie, privacy_url and no message, read '
+            . substr($opened['body'], 0, 200) . ' and the cookie "' . substr($opened['headers']['set-cookie'] ?? '', 0, 200) . '"';
+    }
+    $visitor = array_merge($form, ['Cookie: chat_session=' . $chatCookie]);
+    $again = $http('POST', $endpoint('chatbot'), $visitor, 'action=open');
+    $expect('opening the conversation again with its cookie', $again, 200);
+    if ((int) ($again['json']['id_conversation'] ?? 0) !== $idChat) {
+        $failures[] = 'opening the conversation again with its cookie gave another one: ' . substr($again['body'], 0, 200);
+    }
+
+    $sent = $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  Is the \"blue\" mug & its lid in stock?\n "]));
+    $expect('a message of the visitor', $sent, 200);
+    $keptMessage = is_array($sent['json']) ? $sent['json'] : [];
+    if (array_keys($keptMessage) !== ['id_message', 'role', 'content', 'date_add'] || $keptMessage['role'] !== 'customer'
+        || $keptMessage['content'] !== 'Is the "blue" mug & its lid in stock?' || !is_string($keptMessage['date_add'])) {
+        $failures[] = 'a message of the visitor: expected id_message, role customer, the text trimmed and date_add, read ' . substr($sent['body'], 0, 300);
+    }
+    $polled = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    $expect('reading the conversation', $polled, 200);
+    if (($polled['json']['messages'] ?? null) !== [$keptMessage]) {
+        $failures[] = 'reading the conversation does not give back the message kept: ' . substr($polled['body'], 0, 300);
+    }
+    $later = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=' . (int) ($keptMessage['id_message'] ?? 0));
+    if (($later['json']['messages'] ?? null) !== []) {
+        $failures[] = 'reading the conversation after its last message gives something: ' . substr($later['body'], 0, 300);
+    }
+    $expect('an empty message', $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  \n "])), 400);
+    $expect('a message without a conversation', $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'send', 'text' => 'Hello'])), 400);
+} finally {
+    foreach ($chatbotMade as $idMade) {
+        $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
+        $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
+    }
+    Configuration::deleteByName(SomcpChatbot::ON);
+    if ($chatbotWas !== false && $chatbotWas !== null) {
+        Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
+    }
+    $db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
+}
+
 $missing = $http('POST', $mcpUrl, $json, $ping);
 $expect('no token', $missing, 401);
 if (stripos($missing['headers']['www-authenticate'] ?? '', 'Bearer') !== 0) {

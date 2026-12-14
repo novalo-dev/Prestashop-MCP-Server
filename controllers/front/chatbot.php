@@ -1,0 +1,232 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+declare(strict_types=1);
+
+/*
+ * The address the chat bubble of the storefront calls: it opens the
+ * conversation of a customer or of a visitor, keeps what he writes and gives
+ * back the messages. JSON only, never cached.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+class SomcpChatbotModuleFrontController extends ModuleFrontController
+{
+    /** @var string The cookie a visitor is known by: only its hash is stored. */
+    private const COOKIE = 'chat_session';
+
+    /** @var int Bytes of randomness of that cookie. */
+    private const COOKIE_BYTES = 32;
+
+    /** @var int The months a visitor's cookie lasts, as long as his conversation is kept. */
+    private const COOKIE_MONTHS = 12;
+
+    /** @var Somcp the module instance, narrowed from the generic Module the parent declares */
+    public $module;
+
+    /** @var bool */
+    public $auth = false;
+
+    /** @var bool */
+    public $ssl = true;
+
+    /** @var bool */
+    public $display_header = false;
+
+    /** @var bool */
+    public $display_footer = false;
+
+    /**
+     * While the chatbot is off for the shop, the address is one the shop does
+     * not know, as any other address of the module nobody may use. It has to
+     * happen before the parent init (see SomcpHttp::notFoundPage()).
+     */
+    public function init()
+    {
+        Somcp::bootClasses();
+
+        if (!SomcpChatbot::settings(Somcp::currentShopId())['on']) {
+            SomcpHttp::notFoundPage();
+        }
+
+        parent::init();
+    }
+
+    /**
+     * Answers the action asked and stops the script.
+     */
+    public function initContent()
+    {
+        $action = (string) Tools::getValue('action', '');
+        $post = Tools::strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'POST';
+        if (!$post && $action !== 'challenge') {
+            $this->answer(['error' => 'failed'], 405);
+        }
+
+        try {
+            if ($action === 'challenge') {
+                $this->answer((array) json_decode(SomcpGuard::challenge(), true));
+            } elseif ($action === 'open') {
+                $this->open();
+            } elseif ($action === 'send') {
+                $this->send();
+            } elseif ($action === 'poll') {
+                $this->poll();
+            }
+            $this->answer(['error' => 'failed'], 400);
+        } catch (Throwable $e) {
+            // The cause stays in the shop's journal; the bubble only learns
+            // that it failed and says so in its own words.
+            SomcpLogger::log('chatbot_failed', SomcpLogger::OUTCOME_FAILURE, get_class($e) . ': ' . $e->getMessage());
+            $this->answer(['error' => 'failed'], 500);
+        }
+    }
+
+    /**
+     * Finds the conversation of the customer or of the cookie, or starts one
+     * once the robot check is solved: an existing conversation was already
+     * paid for with one.
+     */
+    private function open(): void
+    {
+        if (!SomcpGuard::allow('chatbot_open')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        SomcpChatbot::purgeIfDue();
+
+        $idShop = Somcp::currentShopId();
+        $idCustomer = $this->customerId();
+        $idConversation = $this->conversation();
+        if ($idConversation === 0) {
+            if (!SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
+                $this->answer(['error' => 'failed'], 403);
+            }
+            $sessionHash = '';
+            if ($idCustomer === 0) {
+                $cookie = SomcpRandom::token(self::COOKIE_BYTES);
+                $sessionHash = SomcpRandom::hash($cookie);
+                $this->rememberVisitor($cookie);
+            }
+            $idConversation = SomcpChatbot::startConversation($idShop, $idCustomer, $sessionHash, (int) $this->context->language->id);
+            if ($idConversation === 0) {
+                throw new RuntimeException('The conversation could not be written.');
+            }
+        }
+
+        $settings = SomcpChatbot::settings($idShop);
+        $this->answer([
+            'id_conversation' => $idConversation,
+            'name' => $settings['name'],
+            'privacy_url' => SomcpChatbot::privacyUrl($idShop, (int) $this->context->language->id),
+            'messages' => SomcpChatbot::messages($idConversation, 0),
+        ]);
+    }
+
+    /**
+     * Keeps what the customer wrote in his conversation.
+     */
+    private function send(): void
+    {
+        if (!SomcpGuard::allow('chatbot_send')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        $idConversation = $this->conversation();
+        $text = trim((string) Tools::getValue('text', ''));
+        if ($idConversation === 0 || $text === '' || Tools::strlen($text) > SomcpChatbot::MESSAGE_MAX) {
+            $this->answer(['error' => 'failed'], 400);
+        }
+        $message = SomcpChatbot::addMessage($idConversation, 'customer', $text);
+        if ($message === null) {
+            throw new RuntimeException('The message could not be written.');
+        }
+
+        $this->answer($message);
+    }
+
+    /**
+     * The messages of the conversation after the last one the bubble has.
+     */
+    private function poll(): void
+    {
+        $idConversation = $this->conversation();
+        if ($idConversation === 0) {
+            $this->answer(['error' => 'failed'], 400);
+        }
+
+        $this->answer(['messages' => SomcpChatbot::messages($idConversation, (int) Tools::getValue('after', 0))]);
+    }
+
+    /**
+     * The conversation of whoever writes: the customer of the shop's own
+     * session, or the visitor of the cookie. Never an id from the request,
+     * or anyone could read another customer's conversation.
+     *
+     * @return int 0 when there is none yet
+     */
+    private function conversation(): int
+    {
+        $idCustomer = $this->customerId();
+        $cookie = (string) ($_COOKIE[self::COOKIE] ?? '');
+        $sessionHash = $idCustomer === 0 && preg_match('/^[A-Za-z0-9_-]{43}$/', $cookie) ? SomcpRandom::hash($cookie) : '';
+
+        return SomcpChatbot::conversationOf(Somcp::currentShopId(), $idCustomer, $sessionHash);
+    }
+
+    /**
+     * @return int 0 for a visitor
+     */
+    private function customerId(): int
+    {
+        $customer = $this->context->customer;
+
+        return $customer instanceof Customer && $customer->isLogged() ? (int) $customer->id : 0;
+    }
+
+    /**
+     * Gives the visitor the cookie his conversation is found by.
+     *
+     * Lax, so the bubble of a page reached from another site still finds the
+     * conversation; bound to the shop's base path, which both shapes of the
+     * address of this controller share.
+     *
+     * @param string $cookie
+     */
+    private function rememberVisitor(string $cookie): void
+    {
+        setcookie(self::COOKIE, $cookie, [
+            'expires' => strtotime('+' . self::COOKIE_MONTHS . ' months'),
+            'path' => $this->context->shop->getBaseURI(),
+            'secure' => Tools::usingSecureMode(),
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $payload
+     * @param int $status
+     *
+     * @return never
+     */
+    private function answer(array $payload, int $status = 200): void
+    {
+        SomcpHttp::json($payload, $status, ['Cache-Control' => 'no-store']);
+        exit;
+    }
+}

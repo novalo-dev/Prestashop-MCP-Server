@@ -2330,8 +2330,11 @@ if ($listMetaPages !== null && $updateMetaPage !== null) {
             if (!empty($changed['changed'])) {
                 $restore = $metaItem;
             }
-            $fields = array_column($changed['changes'] ?? [], 'field');
-            if (empty($changed['changed']) || $fields !== ['meta_title (' . $iso . ')']) {
+            // The field and its language travel apart, as in every update tool (#656).
+            $fields = array_map(static function ($change): array {
+                return [$change['field'] ?? null, $change['language'] ?? null];
+            }, $changed['changes'] ?? []);
+            if (empty($changed['changed']) || $fields !== [['meta_title', $iso]]) {
                 $failures[] = 'somcp_update_meta_page (the item with a new Page title): expected one change meta_title (' . $iso . ') - ' . json_encode($changed);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_meta_page (the item with a new Page title, one change)');
@@ -10179,8 +10182,8 @@ if ($getMaintenance !== null && $updateMaintenance !== null) {
             $original = (string) $decoded['maintenance_text'][$isoMaintenance];
             $steps = [
                 ['the read given back whole, nothing written', $decoded, ['"changed": false', 'Nothing was written.']],
-                ['the text of the default language changed', ['languages' => [$isoMaintenance], 'maintenance_text' => 'Back soon, the shop tests are running.'], ['"changed": true', '"field": "maintenance_text (' . $isoMaintenance . ')"', 'Back soon, the shop tests are running.']],
-                ['the text put back', ['languages' => [$isoMaintenance], 'maintenance_text' => [$isoMaintenance => $original]], ['"changed": true', '"field": "maintenance_text (' . $isoMaintenance . ')"']],
+                ['the text of the default language changed', ['languages' => [$isoMaintenance], 'maintenance_text' => 'Back soon, the shop tests are running.'], ['"changed": true', '"field": "maintenance_text"', '"language": "' . $isoMaintenance . '"', 'Back soon, the shop tests are running.']],
+                ['the text put back', ['languages' => [$isoMaintenance], 'maintenance_text' => [$isoMaintenance => $original]], ['"changed": true', '"field": "maintenance_text"', '"language": "' . $isoMaintenance . '"']],
             ];
             foreach ($steps as [$why, $arguments, $needles]) {
                 $result = SomcpToolRegistry::run($updateMaintenance, $arguments, $maintenanceContext($updateMaintenance, $arguments));

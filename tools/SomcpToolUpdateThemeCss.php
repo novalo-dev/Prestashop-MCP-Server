@@ -301,6 +301,26 @@ class SomcpToolUpdateThemeCss
             $answer['pages'] = $pages;
         }
 
+        $warning = self::warning($theme);
+        if ($warning !== null) {
+            $answer['warning'] = $warning;
+        }
+
+        return SomcpTool::json($answer);
+    }
+
+    /**
+     * Where a change of a stylesheet of the child shows, when it is not just
+     * this shop: the child is not its theme yet, or other shops use it too.
+     * Public: somcp_delete_theme_css warns in the same words.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return string|null
+     */
+    public static function warning(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): ?string
+    {
+        $name = (string) $theme->getName();
         $warnings = [];
         $displayName = (string) $theme->get('display_name', $name);
         if ($name !== (string) Somcp::currentShop()->theme_name) {
@@ -314,11 +334,8 @@ class SomcpToolUpdateThemeCss
         if ($others !== []) {
             $warnings[] = 'Shops ' . implode(', ', $others) . ' use this theme too: they show the change as well.';
         }
-        if ($warnings !== []) {
-            $answer['warning'] = implode(' ', $warnings);
-        }
 
-        return SomcpTool::json($answer);
+        return $warnings !== [] ? implode(' ', $warnings) : null;
     }
 
     /**
@@ -543,14 +560,17 @@ class SomcpToolUpdateThemeCss
      * yet, the first read of the theme makes it from theme.yml. The
      * declarations of other files, foreign ones included, stay as they are.
      *
+     * Public: somcp_delete_theme_css removes a stylesheet's declarations
+     * through here, given no page, so one place writes them.
+     *
      * @param string $dir the child's folder, with its trailing slash
      * @param string $name the theme's name, as the repository gave it
-     * @param string $file the stylesheet, a name checked by fileOf()
-     * @param array<int, array{page: string, media: string, priority: int}> $pages
+     * @param string $file the stylesheet, a name checked by fileOf() or listed by somcp_get_theme_css
+     * @param array<int, array{page: string, media: string, priority: int}> $pages none to remove every declaration
      *
      * @return bool false as soon as a write fails
      */
-    private static function writeDeclarations(string $dir, string $name, string $file, array $pages): bool
+    public static function writeDeclarations(string $dir, string $name, string $file, array $pages): bool
     {
         $ymlFile = $dir . 'config/theme.yml';
         $config = SomcpToolCreateChildTheme::readConfig($ymlFile);
@@ -619,13 +639,14 @@ class SomcpToolUpdateThemeCss
     }
 
     /**
-     * The theme as the answer gives it.
+     * The theme as the answer gives it. Public: somcp_delete_theme_css
+     * answers it the same way.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      *
      * @return array<string, string|null>
      */
-    private static function card(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    public static function card(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
         $described = SomcpToolGetTheme::describe($theme);
 
@@ -637,13 +658,14 @@ class SomcpToolUpdateThemeCss
     }
 
     /**
-     * The answer when the file cannot be written.
+     * The answer when the file cannot be written. Public:
+     * somcp_delete_theme_css stops on the same answer.
      *
      * @param int $idEmployee
      *
      * @return array<string, mixed>
      */
-    private static function failed(int $idEmployee): array
+    public static function failed(int $idEmployee): array
     {
         return SomcpToolUpdateGeneralSettings::failed(
             [],

@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the theme and the stylesheet are required, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "theme: required - find it with somcp_get_theme", "stylesheet: required - find it with somcp_get_theme_css"]},
+    {"why": "an unknown theme and a path in place of a file name are both refused, each named", "arguments": {"theme": "x", "stylesheet": "../config/theme.yml"}, "expect": "error", "contains": ["theme: no theme of this shop has the name x - find it with somcp_get_theme", "stylesheet: no stylesheet of this shop has the stylesheets[].file ../config/theme.yml - find it with somcp_get_theme_css"]},
+    {"why": "Classic itself is never written, and custom.css is never removed", "arguments": {"theme": "classic", "stylesheet": "custom.css"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird", "stylesheet: custom.css is loaded on every page and cannot be removed"]},
+    {"why": "a misspelt field is named", "arguments": {"theme": "x", "stylesheet": "home.css", "stylesheets": "home.css"}, "expect": "error", "contains": ["- stylesheets: not a field of this tool"]}
+  ]
+}

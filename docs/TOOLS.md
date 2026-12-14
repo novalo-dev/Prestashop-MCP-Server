@@ -12150,6 +12150,33 @@ Rules on `css`, each its own line, all checked before anything is written (`Somc
 
 **Differences between 8.0.1 and 9.0.0** - none in the file nor in the media and priorities accepted (the same on 9.2.1); the combined CSS is on on the 9.0.0 test shop only.
 
+#### `somcp_delete_theme_css`
+**State**: written · [issue #667](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/667)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - removes one stylesheet of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`, other than `custom.css`: its declarations in the child's `config/theme.yml` and in the configuration the storefront reads, then the file itself, kept as its previous version so it can be put back. The back office has no screen for it: this is what an integrator does by hand in a child theme. Removing the declarations is what stops it loading: `FrontController::setMedia()` loads the stylesheets declared for the page, and a declared file that is missing is looked for in the parent, then at the root of the shop (`StylesheetManager`).
+
+**Do not use for** - emptying `custom.css` (→ `somcp_update_theme_css` with an empty `css`); moving a stylesheet to other pages (→ `pages` of `somcp_update_theme_css`); a whole child theme (→ `somcp_delete_theme`); an entry of `foreign_declarations`, never written by these tools.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | yes | a child theme of Classic or Hummingbird, the lookup and the refusals of `somcp_get_theme_css` (`SomcpToolGetThemeCss::theme()`: unknown, a parent theme, a theme the module did not make); missing: `theme: required - find it with somcp_get_theme` |
+| `stylesheet` | string | yes | the file to remove, as the `file` field of `stylesheets` of `somcp_get_theme_css` gives it; only a name that list holds with `declared: true`, anything else, a path included, `stylesheet: no stylesheet of this shop has the stylesheets[].file <value> - find it with somcp_get_theme_css`; `custom.css`: `stylesheet: custom.css is loaded on every page and cannot be removed - write an empty css with somcp_update_theme_css instead`; missing: `stylesheet: required - find it with somcp_get_theme_css (stylesheets[].file)` |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Then** - the stylesheet read first through `SomcpToolGetThemeCss::answer()`, to answer it as it was. Every entry of `assets.css` whose `path` is `assets/css/<name>.css` removed from the child's `config/theme.yml` and from every `config/themes/<theme>/shop<id>.json` and `theme.json` that exists, through `SomcpToolUpdateThemeCss::writeDeclarations()` given no page, a page left with no entry losing its key, every other key and declaration kept. Then `assets/css/<name>.css` renamed to `<name>.previous.css` (`SomcpToolGetThemeCss::previousOf()`), replacing an older previous version; a file declared but missing (`bytes: null`): only the declarations go. Then `Media::clearCache()` when `PS_CSS_THEME_CACHE` is on, and `Tools::clearSmartyCache()`. The file read back through `SomcpToolGetThemeCss::stylesheets()` must no longer be listed. The paths are built from the child's folder (`SomcpToolGetThemeCss::directory()`) and the name taken from the list, never from the value given. Logged `theme_css_deleted` with the theme and the file name.
+
+**Returns** - `deleted: true`, `theme` (`name`, `display_name`, `parent`, `SomcpToolUpdateThemeCss::card()`), `stylesheet`, `css` and `pages` as they were, `previous_kept: true` when a file was kept, and `warning` as `somcp_update_theme_css` builds it (`SomcpToolUpdateThemeCss::warning()`): the child is not the theme of this shop, or other shops use it too.
+
+**Errors** - in the envelope `Nothing was deleted. Correct these and call again:` (`SomcpTool::refused('deleted', $problems)`), every problem at once; demo mode, as `somcp_delete_theme`: `This shop runs in demo mode, where the theme cannot be changed. Nothing was deleted.`; a step that fails stops the call with the answer of `SomcpToolUpdateThemeCss::failed()`.
+
+**Notes** - read the stylesheets with `somcp_get_theme_css` and have the merchant confirm the file and its pages first. To put it back: `somcp_update_theme_css` with the same `stylesheet`, `css` and `pages` this answers. Not replayable: a second call answers the stylesheet unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none in what is written.
+
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
 **Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`

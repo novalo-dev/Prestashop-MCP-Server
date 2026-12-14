@@ -59,6 +59,7 @@ any time.
 - `somcp_use_theme`
 - `somcp_get_theme_css`
 - `somcp_update_theme_css`
+- `somcp_delete_theme_css`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -563,6 +564,10 @@ its own stylesheet is loaded over the parent's.
   keep the pages of an existing one, never with `custom.css`. The version
   replaced is kept: `restore_previous: true` puts it back. A child not in use
   shows the change once `somcp_use_theme` puts it in place.
+- `somcp_delete_theme_css` removes a stylesheet of a child other than
+  `custom.css`: it stops loading on its pages and its text is kept. Name the
+  file and its pages and ask before calling; to put it back, give the
+  `stylesheet`, `css` and `pages` of its answer to `somcp_update_theme_css`.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

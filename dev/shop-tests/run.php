@@ -6707,6 +6707,46 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                         printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the configuration of the child in place follows)');
                     }
                 }
+                // The stylesheet removed (#667): its declarations leave
+                // theme.yml and, with the child in place, the configuration
+                // the storefront reads; its text is kept as the previous
+                // version, a second call answers it unknown, and the answer
+                // given back to somcp_update_theme_css puts it back the same.
+                $deleteThemeCss = $registry->get('somcp_delete_theme_css');
+                if ($deleteThemeCss !== null) {
+                    $calls += 3;
+                    [, , $before] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    [$result, , $deleted] = $childCall($deleteThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    [, , $after] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+                    $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                    $jsonFile = _PS_CONFIG_DIR_ . 'themes/somcp-test-child/shop' . (int) $context->shop->id . '.json';
+                    $json = $placed && is_file($jsonFile) ? json_decode((string) file_get_contents($jsonFile), true) : null;
+                    clearstatcache();
+                    if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['stylesheet'] ?? null) !== 'home.css'
+                        || ($deleted['css'] ?? null) !== 'h2{color:#333}' || ($deleted['pages'] ?? null) !== ($before['stylesheets'][1]['pages'] ?? false)
+                        || ($deleted['previous_kept'] ?? null) !== true
+                        || array_column($after['stylesheets'] ?? [], 'file') !== ['custom.css']
+                        || $declaredOf($yaml['assets']['css'] ?? []) !== [] || is_file($childDir . 'assets/css/home.css')
+                        || (string) @file_get_contents($childDir . 'assets/css/home.previous.css') !== 'h2{color:#333}'
+                        || ($placed && (!is_array($json) || $declaredOf($json['assets']['css'] ?? []) !== []))) {
+                        $failures[] = 'somcp_delete_theme_css (a stylesheet removed): expected its declarations gone and its text kept - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (a stylesheet removed, its text kept)');
+                    }
+                    [$result, $text] = $childCall($deleteThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    if (empty($result['isError']) || strpos($text, 'stylesheet: no stylesheet of this shop has the stylesheets[].file home.css') === false) {
+                        $failures[] = 'somcp_delete_theme_css (a second call): expected the stylesheet unknown - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (a second call answers it unknown)');
+                    }
+                    [$result, , $back] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css', 'css' => $deleted['css'] ?? '', 'pages' => $deleted['pages'] ?? []]);
+                    [, , $again] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    if (!empty($result['isError']) || ($again['css'] ?? null) !== 'h2{color:#333}' || ($again['stylesheets'][1]['file'] ?? null) !== 'home.css' || ($again['stylesheets'][1]['pages'] ?? null) !== ($before['stylesheets'][1]['pages'] ?? false)) {
+                        $failures[] = 'somcp_delete_theme_css (put back by somcp_update_theme_css): expected the same stylesheet and pages - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (put back with its answer)');
+                    }
+                }
             } catch (Throwable $e) {
                 $failures[] = 'somcp_update_theme_css (another stylesheet): ' . get_class($e) . ' - ' . $e->getMessage();
             } finally {

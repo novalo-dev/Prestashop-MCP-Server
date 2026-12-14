@@ -5317,6 +5317,11 @@
       <source>No link</source>
       <target>No link</target>
     </trans-unit>
+    <!-- Delete a stylesheet of a child theme -->
+    <trans-unit id="1a339623e049e43369d063ef660bfbc0" resname="Delete a stylesheet of a child theme">
+      <source>Delete a stylesheet of a child theme</source>
+      <target>Delete a stylesheet of a child theme</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

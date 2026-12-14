@@ -334,6 +334,36 @@ if (signedIn) {
         }
         await noPhpMessage();
     });
+
+    // New task only starts the request in a new conversation: the list
+    // closes, the field holds the start of the request, and nothing is sent.
+    await check('start a scheduled task from the list', async () => {
+        const sent = [];
+        const watch = (request) => {
+            if (request.method() === 'POST' && (request.postData() || '').includes('name="somcp_action"\r\n\r\nsend')) {
+                sent.push(request.url());
+            }
+        };
+        page.on('request', watch);
+        try {
+            const expected = await page.evaluate(() => JSON.parse(document.getElementById('somcp-assistant-js').getAttribute('data-config')).text.newTaskRequest);
+            await page.locator('#somcp-chat .somcp-task-new').click();
+            await page.locator('#somcp-chat .somcp-chat-tasks').waitFor({ state: 'hidden', timeout: 15000 });
+            const field = page.locator('#somcp-chat .somcp-composer textarea');
+            await page.waitForFunction((wanted) => {
+                const area = document.querySelector('#somcp-chat .somcp-composer textarea');
+                return area && area.value === wanted + ' ';
+            }, expected, { timeout: 15000 });
+            await page.waitForTimeout(1000);
+            if (sent.length > 0) {
+                throw new Error('New task sent a message');
+            }
+            await field.fill('');
+        } finally {
+            page.off('request', watch);
+        }
+        await noPhpMessage();
+    });
 }
 
 // The page an assistant sends the merchant to: sign in with the back office

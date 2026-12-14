@@ -4717,6 +4717,21 @@
       <source>Delete</source>
       <target>Eliminar</target>
     </trans-unit>
+    <!-- New task -->
+    <trans-unit id="fbd6d26c25684a7b3daf684953d522da" resname="New task">
+      <source>New task</source>
+      <target>Nueva tarea</target>
+    </trans-unit>
+    <!-- Create a scheduled task: -->
+    <trans-unit id="16c6777d17dbdaebb229731bf9a5013a" resname="Create a scheduled task:">
+      <source>Create a scheduled task:</source>
+      <target>Crear una tarea programada:</target>
+    </trans-unit>
+    <!-- Change the scheduled task "%name%" (id_task %id%): -->
+    <trans-unit id="731ebfb188866132d105244bb15184b0" resname="Change the scheduled task &quot;%name%&quot; (id_task %id%):">
+      <source>Change the scheduled task "%name%" (id_task %id%):</source>
+      <target>Modificar la tarea programada "%name%" (id_task %id%):</target>
+    </trans-unit>
     <!-- Delete the scheduled task %name%? -->
     <trans-unit id="ff4250c338ceff2bed64ebd2afe917b9" resname="Delete the scheduled task %name%?">
       <source>Delete the scheduled task %name%?</source>

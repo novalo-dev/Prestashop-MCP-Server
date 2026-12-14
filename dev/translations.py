@@ -3668,6 +3668,18 @@ T = {
  "Supprimer",
  "Eliminar",
  "Löschen"),
+"New task": (
+ "Nouvelle tâche",
+ "Nueva tarea",
+ "Neue Aufgabe"),
+"Create a scheduled task:": (
+ "Créer une tâche planifiée :",
+ "Crear una tarea programada:",
+ "Geplante Aufgabe erstellen:"),
+"Change the scheduled task \"%name%\" (id_task %id%):": (
+ "Modifier la tâche planifiée « %name% » (id_task %id%) :",
+ "Modificar la tarea programada \"%name%\" (id_task %id%):",
+ "Die geplante Aufgabe „%name%“ ändern (id_task %id%):"),
 "Delete the scheduled task %name%?": (
  "Supprimer la tâche planifiée %name% ?",
  "¿Eliminar la tarea programada %name%?",

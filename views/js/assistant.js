@@ -564,7 +564,13 @@
                     loadTasks('task_delete', { id_task: task.id_task });
                 }
             });
+            var edit = el('button', 'somcp-task-button', text.editTask);
+            edit.type = 'button';
+            edit.addEventListener('click', function () {
+                startTaskRequest(text.editTaskRequest.replace('%name%', task.name).replace('%id%', String(task.id_task)));
+            });
             actions.appendChild(pause);
+            actions.appendChild(edit);
             actions.appendChild(remove);
             card.appendChild(actions);
             tasksRows.appendChild(card);
@@ -1629,6 +1635,41 @@
             && !!window.matchMedia && window.matchMedia('(min-width: 1192px)').matches;
     }
 
+    // Starts a new conversation, as the button of the list of conversations
+    // does; the promise settles once it is on screen.
+    function newConversation() {
+        leaveThreads();
+        // On several shops, the conversation is created once its shop is
+        // picked on the cards; until then nothing is asked of the server.
+        if (state.pickShop) {
+            leave();
+            state.view = null;
+            state.shown = '';
+            state.switchesOf = '';
+            state.switches = startSwitches();
+            remember('');
+            render();
+            return Promise.resolve();
+        }
+        return run('new', choice({}));
+    }
+
+    // A task is created or changed by asking the model, whose call waits on
+    // its card for the approval like any other: the buttons of the list only
+    // start that request in a new conversation, and the employee says what
+    // to do and sends it himself.
+    function startTaskRequest(request) {
+        closeTasks();
+        newConversation().then(function () {
+            input.value = request + ' ';
+            grow();
+            if (!input.disabled) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        });
+    }
+
     function leaveThreads() {
         if (!docked()) {
             closeThreads();
@@ -1713,22 +1754,7 @@
         fresh.type = 'button';
         fresh.appendChild(icon('plus', 16));
         fresh.appendChild(el('span', '', text.newThread));
-        fresh.addEventListener('click', function () {
-            leaveThreads();
-            // On several shops, the conversation is created once its shop is
-            // picked on the cards; until then nothing is asked of the server.
-            if (state.pickShop) {
-                leave();
-                state.view = null;
-                state.shown = '';
-                state.switchesOf = '';
-                state.switches = startSwitches();
-                remember('');
-                render();
-                return;
-            }
-            run('new', choice({}));
-        });
+        fresh.addEventListener('click', newConversation);
         var tasksEntry = el('button', 'somcp-chat-tasks-entry');
         tasksEntry.type = 'button';
         tasksEntry.appendChild(icon('clock', 16));
@@ -1741,6 +1767,12 @@
         tasksPane.hidden = true;
         var tasksHead = el('div', 'somcp-tasks-head');
         tasksHead.appendChild(el('b', '', text.tasks));
+        var tasksNew = el('button', 'somcp-task-button somcp-task-new', text.newTask);
+        tasksNew.type = 'button';
+        tasksNew.addEventListener('click', function () {
+            startTaskRequest(text.newTaskRequest);
+        });
+        tasksHead.appendChild(tasksNew);
         var tasksClose = iconButton('close', text.close);
         tasksClose.addEventListener('click', closeTasks);
         tasksHead.appendChild(tasksClose);

@@ -47,7 +47,8 @@ ready for a crontab and the last call are in **Built-in assistant >
 Scheduled tasks**; from the chat, each employee lists, creates, changes,
 pauses and deletes his tasks, every change once he approves it, and the
 chat's menu opens the list of his tasks, each paused, resumed or deleted
-with a click.
+with a click, or created and edited from a request started in a new
+conversation.
 [Built-in assistant](docs/guide/en.md#tasks).
 
 **Get recommended by AI assistants.** Two new AEO tools: one counts the visits

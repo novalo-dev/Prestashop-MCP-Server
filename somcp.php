@@ -738,7 +738,12 @@ class Somcp extends Module
                 'openConversation' => $this->l10n('Open the conversation'),
                 'pause' => $this->l10n('Pause'),
                 'resume' => $this->l10n('Resume'),
+                'editTask' => $this->l10n('Edit'),
                 'deleteTask' => $this->l10n('Delete'),
+                'newTask' => $this->l10n('New task'),
+                // Put in the message field, then completed and sent by the employee.
+                'newTaskRequest' => $this->l10n('Create a scheduled task:'),
+                'editTaskRequest' => $this->l10n('Change the scheduled task "%name%" (id_task %id%):'),
                 'deleteTaskConfirm' => $this->l10n('Delete the scheduled task %name%?'),
                 // By the status SomcpAssistantTask keeps of the last run.
                 'taskStatus' => [

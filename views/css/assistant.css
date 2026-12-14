@@ -629,6 +629,11 @@
     cursor: pointer;
 }
 
+/* Beside the title, the close button kept at the far end. */
+#somcp-chat .somcp-task-new {
+    margin: 0 8px 0 auto;
+}
+
 #somcp-chat .somcp-task-delete:hover {
     color: #b42318;
 }

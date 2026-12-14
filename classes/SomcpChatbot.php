@@ -493,18 +493,37 @@ class SomcpChatbot
         if ($last === null || $last['role'] !== 'customer') {
             return ['error' => 'failed'];
         }
+        // Neuron refuses a thread that does not open on the customer and
+        // alternate after that, and the stored one often does not: a question
+        // left unanswered (a limit, a model that failed) is followed by the
+        // next one, a merchant's reply is not the model's, and the window of
+        // HISTORY_MAX can open on an answer. Messages of one side in a row
+        // become one turn, and the customer's still unanswered before the new
+        // one go with it, so every conversation can be answered.
+        $turns = [];
+        foreach ($history as $message) {
+            $side = $message['role'] === 'customer' ? 'user' : ($message['role'] === 'chatbot' ? 'assistant' : '');
+            if ($side === '' || ($turns === [] && $side !== 'user')) {
+                continue;
+            }
+            $index = count($turns) - 1;
+            if ($index >= 0 && $turns[$index][0] === $side) {
+                $turns[$index][1] .= "\n\n" . $message['content'];
+            } else {
+                $turns[] = [$side, (string) $message['content']];
+            }
+        }
         $question = (string) $last['content'];
+        if ($turns !== [] && $turns[count($turns) - 1][0] === 'user') {
+            $question = array_pop($turns)[1] . "\n\n" . $question;
+        }
         // Neuron's classes come from vendor/, which a shop installed without
         // Composer only loads on demand.
         Somcp::dependencies();
         $threadId = 'chatbot-' . $conversation['id_conversation'];
         $store = new InMemoryMessageStore();
-        foreach ($history as $message) {
-            if ($message['role'] === 'customer') {
-                $store->append($threadId, new UserMessage((string) $message['content']));
-            } elseif ($message['role'] === 'chatbot') {
-                $store->append($threadId, new AssistantMessage((string) $message['content']));
-            }
+        foreach ($turns as [$side, $content]) {
+            $store->append($threadId, $side === 'user' ? new UserMessage($content) : new AssistantMessage($content));
         }
 
         try {

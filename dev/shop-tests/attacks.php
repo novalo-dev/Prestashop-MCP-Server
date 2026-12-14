@@ -345,6 +345,14 @@ try {
             $hops[] = $page['status'] . ' ' . $url;
             $page['hops'] = $hops;
             $next = $page['headers']['location'] ?? '';
+            // In debug mode FrontController::canonicalRedirect() answers 200
+            // with a notice naming the canonical address instead of
+            // redirecting: it is followed as the redirect it stands for.
+            if ($page['status'] === 200 && strpos($page['body'], '[Debug] This page has moved') === 0
+                && preg_match('#<a href="([^"]+)"#', $page['body'], $moved)) {
+                $page['status'] = 302;
+                $next = html_entity_decode($moved[1], ENT_QUOTES);
+            }
             if ($page['status'] < 300 || $page['status'] >= 400 || $next === '') {
                 return $page;
             }

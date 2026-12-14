@@ -728,7 +728,10 @@ switched off from their card, for both at once. The scheduled tasks of the
 built-in assistant keep three of them per shop in `SomcpAssistantTask`: the
 key of the address the host calls (`SOMCP_TASK_TOKEN`, never in a log), how
 often it calls (`SOMCP_TASK_RHYTHM`, one of `RHYTHMS`) and its last call
-(`SOMCP_TASK_LAST_CALL`).
+(`SOMCP_TASK_LAST_CALL`). The list of the chat's menu reads and changes the
+tasks through the actions `tasks`, `task_pause` and `task_delete` of
+`AdminSomcpAssistantController`, which call the same
+`SomcpAssistantTask::listFor()`, `pause()` and `delete()` as the tools.
 
 ---
 

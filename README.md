@@ -45,7 +45,9 @@ address of the shop every few minutes, and the tasks that are due run in a
 conversation of their employee, with his rights only. The address, a line
 ready for a crontab and the last call are in **Built-in assistant >
 Scheduled tasks**; from the chat, each employee lists, creates, changes,
-pauses and deletes his tasks, every change once he approves it.
+pauses and deletes his tasks, every change once he approves it, and the
+chat's menu opens the list of his tasks, each paused, resumed or deleted
+with a click.
 [Built-in assistant](docs/guide/en.md#tasks).
 
 **Get recommended by AI assistants.** Two new AEO tools: one counts the visits
@@ -362,7 +364,9 @@ signed in, and asks for your approval before any change.
   nothing opened on your network.
 - Scheduled tasks run while nobody is in the back office, when your host
   calls the address of **Built-in assistant > Scheduled tasks**: each in a
-  conversation of its employee, with his rights only.
+  conversation of its employee, with his rights only. **Scheduled tasks**,
+  under **New conversation** in the chat's menu, lists them with their next
+  and last run.
 
 ### Switches of each conversation
 

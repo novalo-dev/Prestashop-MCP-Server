@@ -506,6 +506,133 @@
     color: var(--somcp-muted);
 }
 
+/* The entry of the scheduled tasks, under New conversation, with the number
+   of active ones. */
+#somcp-chat .somcp-chat-tasks-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--somcp-ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-chat-tasks-entry:hover {
+    background: var(--somcp-soft);
+}
+
+#somcp-chat .somcp-tasks-count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 11px;
+    background: var(--somcp-accent);
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+}
+
+#somcp-chat .somcp-tasks-count[hidden],
+#somcp-chat .somcp-chat-body[hidden],
+#somcp-chat .somcp-chat-tasks[hidden] {
+    display: none;
+}
+
+/* The list of tasks takes the place of the conversation. */
+#somcp-chat .somcp-chat-tasks {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    background: #fff;
+}
+
+#somcp-chat .somcp-tasks-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--somcp-line);
+}
+
+#somcp-chat .somcp-tasks-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+#somcp-chat .somcp-task {
+    flex: 0 0 auto;
+    padding: 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 12px;
+}
+
+#somcp-chat .somcp-task-paused {
+    background: var(--somcp-soft);
+}
+
+#somcp-chat .somcp-task-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+#somcp-chat .somcp-task-mode {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--somcp-soft);
+    color: var(--somcp-muted);
+    font-size: 12px;
+}
+
+#somcp-chat .somcp-task-line,
+#somcp-chat .somcp-task-none,
+#somcp-chat .somcp-task-loading {
+    color: var(--somcp-muted);
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-task-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--somcp-accent);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-task-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+#somcp-chat .somcp-task-button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--somcp-ink);
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-task-delete:hover {
+    color: #b42318;
+}
+
 #somcp-chat .somcp-thread {
     display: flex;
     align-items: center;

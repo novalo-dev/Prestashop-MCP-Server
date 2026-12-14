@@ -4592,6 +4592,106 @@
       <source>Scheduled tasks</source>
       <target>Tâches planifiées</target>
     </trans-unit>
+    <!-- No scheduled task yet. Ask the assistant to set one up. -->
+    <trans-unit id="7eb09c84259d1900dbb744530794e04f" resname="No scheduled task yet. Ask the assistant to set one up.">
+      <source>No scheduled task yet. Ask the assistant to set one up.</source>
+      <target>Aucune tâche planifiée pour l'instant. Demandez à l'assistant d'en créer une.</target>
+    </trans-unit>
+    <!-- Manual -->
+    <trans-unit id="e1ba155a9f2e8c3be94020eef32a0301" resname="Manual">
+      <source>Manual</source>
+      <target>Manuel</target>
+    </trans-unit>
+    <!-- Auto -->
+    <trans-unit id="06b9281e396db002010bde1de57262eb" resname="Auto">
+      <source>Auto</source>
+      <target>Auto</target>
+    </trans-unit>
+    <!-- Paused -->
+    <trans-unit id="e99180abf47a8b3a856e0bcb2656990a" resname="Paused">
+      <source>Paused</source>
+      <target>En pause</target>
+    </trans-unit>
+    <!-- Every hour at minute %minute% -->
+    <trans-unit id="1d657dcd4c4f7a86847113ee39600688" resname="Every hour at minute %minute%">
+      <source>Every hour at minute %minute%</source>
+      <target>Toutes les heures à la minute %minute%</target>
+    </trans-unit>
+    <!-- Every day at %time% -->
+    <trans-unit id="7e21ce81a7ca618b1a1107a49d33c02f" resname="Every day at %time%">
+      <source>Every day at %time%</source>
+      <target>Tous les jours à %time%</target>
+    </trans-unit>
+    <!-- Every week on %days% at %time% -->
+    <trans-unit id="ecd6d08cba73f751012eb7901984e087" resname="Every week on %days% at %time%">
+      <source>Every week on %days% at %time%</source>
+      <target>Chaque semaine le %days% à %time%</target>
+    </trans-unit>
+    <!-- Every month on day %day% at %time% -->
+    <trans-unit id="9f5a5bf6012a61d6aa926c1511cb86ea" resname="Every month on day %day% at %time%">
+      <source>Every month on day %day% at %time%</source>
+      <target>Chaque mois le %day% à %time%</target>
+    </trans-unit>
+    <!-- Runs with the rights of %name% -->
+    <trans-unit id="4174faed586ca86d653b2e09d5e09169" resname="Runs with the rights of %name%">
+      <source>Runs with the rights of %name%</source>
+      <target>S'exécute avec les droits de %name%</target>
+    </trans-unit>
+    <!-- Next run: %date% -->
+    <trans-unit id="aeb8d8331fc3d9aff79715f5bc9b4f39" resname="Next run: %date%">
+      <source>Next run: %date%</source>
+      <target>Prochaine exécution : %date%</target>
+    </trans-unit>
+    <!-- Last run: %date% -->
+    <trans-unit id="c2a084ed2d62a04c667ba4c5fe2b0595" resname="Last run: %date%">
+      <source>Last run: %date%</source>
+      <target>Dernière exécution : %date%</target>
+    </trans-unit>
+    <!-- Open the conversation -->
+    <trans-unit id="bc0015c5cdc421b570447d2a3571b66f" resname="Open the conversation">
+      <source>Open the conversation</source>
+      <target>Ouvrir la conversation</target>
+    </trans-unit>
+    <!-- Pause -->
+    <trans-unit id="105b296a83f9c105355403f3332af50f" resname="Pause">
+      <source>Pause</source>
+      <target>Mettre en pause</target>
+    </trans-unit>
+    <!-- Resume -->
+    <trans-unit id="f1cefec9e2196c672a622347f1fbc325" resname="Resume">
+      <source>Resume</source>
+      <target>Reprendre</target>
+    </trans-unit>
+    <!-- Delete -->
+    <trans-unit id="f2a6c498fb90ee345d997f888fce3b18" resname="Delete">
+      <source>Delete</source>
+      <target>Supprimer</target>
+    </trans-unit>
+    <!-- Delete the scheduled task %name%? -->
+    <trans-unit id="ff4250c338ceff2bed64ebd2afe917b9" resname="Delete the scheduled task %name%?">
+      <source>Delete the scheduled task %name%?</source>
+      <target>Supprimer la tâche planifiée %name% ?</target>
+    </trans-unit>
+    <!-- Failed -->
+    <trans-unit id="d7c8c85bf79bbe1b7188497c32c3b0ca" resname="Failed">
+      <source>Failed</source>
+      <target>Échec</target>
+    </trans-unit>
+    <!-- Waiting for your approval -->
+    <trans-unit id="d4a78934809f5f2c7311fa57ff843769" resname="Waiting for your approval">
+      <source>Waiting for your approval</source>
+      <target>En attente de votre accord</target>
+    </trans-unit>
+    <!-- Monthly cap of tokens reached -->
+    <trans-unit id="feb3926ca3b6254ceadbfd728710d82f" resname="Monthly cap of tokens reached">
+      <source>Monthly cap of tokens reached</source>
+      <target>Plafond mensuel de tokens atteint</target>
+    </trans-unit>
+    <!-- Paused: its employee can no longer run it -->
+    <trans-unit id="976731b7c06b60c6a3ee7f45656718cb" resname="Paused: its employee can no longer run it">
+      <source>Paused: its employee can no longer run it</source>
+      <target>En pause : son employé ne peut plus l'exécuter</target>
+    </trans-unit>
     <!-- The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks. -->
     <trans-unit id="91b58cb4331ff40230e29d47524dc056" resname="The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.">
       <source>The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.</source>

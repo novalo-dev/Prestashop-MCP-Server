@@ -19,8 +19,8 @@
  *
  * The integration workflow calls every tool, but no browser ever opened the
  * pages a merchant works in, so a script error or a pane left empty went
- * unnoticed. This signs in, opens the seven settings pages and the chat, uses
- * the search, a tool switch and a group switch of the Tools and prompts tab,
+ * unnoticed. This signs in, opens the seven settings pages, the chat and its
+ * list of scheduled tasks, uses the search, a tool switch and a group switch of the Tools and prompts tab,
  * connects an assistant through the authorization page, and fails on the
  * first uncaught script error, page error or PHP message on screen.
  *
@@ -319,6 +319,19 @@ if (signedIn) {
     await check('open the built-in assistant', async () => {
         await page.locator('#somcp-chat-button').first().click();
         await page.locator('#somcp-chat').waitFor({ state: 'visible', timeout: 15000 });
+        await noPhpMessage();
+    });
+
+    // The list of scheduled tasks opens from the chat's menu without opening
+    // a conversation, and draws its tasks or says there is none.
+    await check('open the scheduled tasks of the chat', async () => {
+        await page.locator('#somcp-chat .somcp-chat-menu').click();
+        await page.locator('#somcp-chat .somcp-chat-tasks-entry').click();
+        await page.locator('#somcp-chat .somcp-chat-tasks').waitFor({ state: 'visible', timeout: 15000 });
+        await page.locator('#somcp-chat .somcp-tasks-rows .somcp-task, #somcp-chat .somcp-tasks-rows .somcp-task-none').first().waitFor({ timeout: 15000 });
+        if (await page.locator('#somcp-chat .somcp-tasks-rows .somcp-error').count() > 0) {
+            throw new Error('the list of scheduled tasks answered an error');
+        }
         await noPhpMessage();
     });
 }

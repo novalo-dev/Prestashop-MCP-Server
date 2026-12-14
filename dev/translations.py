@@ -3568,6 +3568,86 @@ T = {
  "Tâches planifiées",
  "Tareas programadas",
  "Geplante Aufgaben"),
+"No scheduled task yet. Ask the assistant to set one up.": (
+ "Aucune tâche planifiée pour l'instant. Demandez à l'assistant d'en créer une.",
+ "Todavía no hay ninguna tarea programada. Pide al asistente que cree una.",
+ "Noch keine geplante Aufgabe. Bitten Sie den Assistenten, eine einzurichten."),
+"Manual": (
+ "Manuel",
+ "Manual",
+ "Manuell"),
+"Auto": (
+ "Auto",
+ "Auto",
+ "Auto"),
+"Paused": (
+ "En pause",
+ "En pausa",
+ "Pausiert"),
+"Every hour at minute %minute%": (
+ "Toutes les heures à la minute %minute%",
+ "Cada hora en el minuto %minute%",
+ "Stündlich zur Minute %minute%"),
+"Every day at %time%": (
+ "Tous les jours à %time%",
+ "Todos los días a las %time%",
+ "Täglich um %time%"),
+"Every week on %days% at %time%": (
+ "Chaque semaine le %days% à %time%",
+ "Cada semana el %days% a las %time%",
+ "Wöchentlich am %days% um %time%"),
+"Every month on day %day% at %time%": (
+ "Chaque mois le %day% à %time%",
+ "Cada mes el día %day% a las %time%",
+ "Monatlich am %day%. um %time%"),
+"Runs with the rights of %name%": (
+ "S'exécute avec les droits de %name%",
+ "Se ejecuta con los permisos de %name%",
+ "Läuft mit den Rechten von %name%"),
+"Next run: %date%": (
+ "Prochaine exécution : %date%",
+ "Próxima ejecución: %date%",
+ "Nächste Ausführung: %date%"),
+"Last run: %date%": (
+ "Dernière exécution : %date%",
+ "Última ejecución: %date%",
+ "Letzte Ausführung: %date%"),
+"Open the conversation": (
+ "Ouvrir la conversation",
+ "Abrir la conversación",
+ "Unterhaltung öffnen"),
+"Pause": (
+ "Mettre en pause",
+ "Pausar",
+ "Pausieren"),
+"Resume": (
+ "Reprendre",
+ "Reanudar",
+ "Fortsetzen"),
+"Delete": (
+ "Supprimer",
+ "Eliminar",
+ "Löschen"),
+"Delete the scheduled task %name%?": (
+ "Supprimer la tâche planifiée %name% ?",
+ "¿Eliminar la tarea programada %name%?",
+ "Die geplante Aufgabe %name% löschen?"),
+"Failed": (
+ "Échec",
+ "Error",
+ "Fehlgeschlagen"),
+"Waiting for your approval": (
+ "En attente de votre accord",
+ "Esperando tu aprobación",
+ "Wartet auf Ihre Freigabe"),
+"Monthly cap of tokens reached": (
+ "Plafond mensuel de tokens atteint",
+ "Límite mensual de tokens alcanzado",
+ "Monatliches Token-Limit erreicht"),
+"Paused: its employee can no longer run it": (
+ "En pause : son employé ne peut plus l'exécuter",
+ "En pausa: su empleado ya no puede ejecutarla",
+ "Pausiert: sein Mitarbeiter kann sie nicht mehr ausführen"),
 "The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.": (
  "L'assistant intégré exécute ses tâches planifiées quand l'hébergeur de la boutique appelle cette adresse. Réglez votre hébergeur pour l'appeler avec la ligne pour une crontab, ou avec un service de cron : une seule adresse pour la boutique, quel que soit le nombre de tâches.",
  "El asistente integrado ejecuta sus tareas programadas cuando el alojamiento de la tienda llama a esta dirección. Configure su alojamiento para que la llame con la línea para un crontab, o con un servicio de cron: una sola dirección para la tienda, sea cual sea el número de tareas.",

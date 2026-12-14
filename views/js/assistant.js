@@ -136,6 +136,11 @@
     var addButton;
     var promptList;
     var threadRows;
+    // The scheduled tasks: the entry under New conversation with the number
+    // of active ones, and the list it opens in place of the conversation.
+    var tasksCount;
+    var tasksPane;
+    var tasksRows;
     var shopBadge;
     var spendBar;
     var spendText;
@@ -427,6 +432,143 @@
         state.shops = json.shops || [];
         state.pickShop = !!json.pick_shop;
         state.memory = !!json.memory;
+        state.tasksActive = Number(json.tasks_active || 0);
+        drawTasksCount();
+    }
+
+    function drawTasksCount() {
+        if (!tasksCount) {
+            return;
+        }
+        tasksCount.textContent = String(state.tasksActive || 0);
+        tasksCount.hidden = !state.tasksActive;
+    }
+
+    // A task's schedule in words, the days in the employee's language.
+    function frequencyOf(task) {
+        var lang = document.documentElement.lang || undefined;
+        if (task.frequency === 'hourly') {
+            return text.everyHour.replace('%minute%', String(task.minute));
+        }
+        if (task.frequency === 'weekly') {
+            var days = (task.weekdays || []).map(function (day) {
+                try {
+                    // 1 January 2024 was a Monday, ISO day 1.
+                    return new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, Number(day))));
+                } catch (e) {
+                    return String(day);
+                }
+            }).join(', ');
+            return text.everyWeek.replace('%days%', days).replace('%time%', task.time);
+        }
+        if (task.frequency === 'monthly') {
+            return text.everyMonth.replace('%day%', String(task.day)).replace('%time%', task.time);
+        }
+        return text.everyDay.replace('%time%', task.time);
+    }
+
+    function dateOf(iso) {
+        if (!iso) {
+            return text.never;
+        }
+        try {
+            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+        } catch (e) {
+            return String(iso);
+        }
+    }
+
+    function shopOnScreen() {
+        return state.view && state.view.id_shop ? state.view.id_shop : '';
+    }
+
+    // Asks for the list, after a pause, a resume or a deletion when given.
+    function loadTasks(action, data) {
+        var payload = data || {};
+        payload.id_shop = shopOnScreen();
+        tasksRows.innerHTML = '';
+        tasksRows.appendChild(el('div', 'somcp-task-loading', text.working));
+        return request(action, payload).then(function (json) {
+            var tasks = json.tasks || [];
+            state.tasksActive = tasks.filter(function (task) {
+                return task.active;
+            }).length;
+            drawTasksCount();
+            drawTasks(tasks, !!json.failed);
+        }).catch(function () {
+            drawTasks([], true);
+        });
+    }
+
+    function openTasks() {
+        leaveThreads();
+        body.hidden = true;
+        tasksPane.hidden = false;
+        loadTasks('tasks');
+    }
+
+    function closeTasks() {
+        if (tasksPane && !tasksPane.hidden) {
+            tasksPane.hidden = true;
+            body.hidden = false;
+        }
+    }
+
+    // Every text a task holds was written by someone: set as text, never as
+    // markup.
+    function drawTasks(tasks, failed) {
+        tasksRows.innerHTML = '';
+        if (failed) {
+            tasksRows.appendChild(el('div', 'somcp-error', text.failed));
+        }
+        if (!tasks.length) {
+            tasksRows.appendChild(el('div', 'somcp-task-none', text.noTask));
+            return;
+        }
+        tasks.forEach(function (task) {
+            var card = el('div', 'somcp-task' + (task.active ? '' : ' somcp-task-paused'));
+            var top = el('div', 'somcp-task-top');
+            top.appendChild(el('b', 'somcp-task-name', task.name));
+            top.appendChild(el('span', 'somcp-task-mode', task.mode === 'auto' ? text.auto : text.manual));
+            if (!task.active) {
+                top.appendChild(el('span', 'somcp-task-mode', text.paused));
+            }
+            card.appendChild(top);
+            card.appendChild(el('div', 'somcp-task-line', frequencyOf(task)));
+            if (!task.mine && task.employee) {
+                card.appendChild(el('div', 'somcp-task-line', text.runsAs.replace('%name%', task.employee.name)));
+            }
+            card.appendChild(el('div', 'somcp-task-line', text.nextRun.replace('%date%', task.active ? dateOf(task.next_run) : text.never)));
+            var last = el('div', 'somcp-task-line', text.lastRun.replace('%date%', dateOf(task.last_run))
+                + (task.last_status && text.taskStatus[task.last_status] ? ' - ' + text.taskStatus[task.last_status] : ''));
+            if (task.mine && task.last_thread_id) {
+                var see = el('button', 'somcp-task-link', text.openConversation);
+                see.type = 'button';
+                see.addEventListener('click', function () {
+                    run('load', { thread_id: task.last_thread_id });
+                });
+                last.appendChild(document.createTextNode(' '));
+                last.appendChild(see);
+            }
+            card.appendChild(last);
+            var actions = el('div', 'somcp-task-actions');
+            var pause = el('button', 'somcp-task-button', task.active ? text.pause : text.resume);
+            pause.type = 'button';
+            pause.addEventListener('click', function () {
+                loadTasks('task_pause', { id_task: task.id_task, active: task.active ? '0' : '1' });
+            });
+            var remove = el('button', 'somcp-task-button somcp-task-delete', text.deleteTask);
+            remove.type = 'button';
+            remove.addEventListener('click', function () {
+                if (window.confirm(text.deleteTaskConfirm.replace('%name%', task.name))) {
+                    loadTasks('task_delete', { id_task: task.id_task });
+                }
+            });
+            actions.appendChild(pause);
+            actions.appendChild(remove);
+            card.appendChild(actions);
+            tasksRows.appendChild(card);
+        });
     }
 
     // What the assistant of the conversation on screen can honour: the
@@ -760,6 +902,9 @@
     }
 
     function run(action, data) {
+        // Any move on a conversation brings it back on screen in place of the
+        // list of tasks.
+        closeTasks();
         // Opening, starting or deleting a conversation is never held up by a
         // reply still on its way: that reply goes on on the server, and when
         // it comes back it no longer replaces the conversation on screen.
@@ -1504,6 +1649,24 @@
             }
             run('new', choice({}));
         });
+        var tasksEntry = el('button', 'somcp-chat-tasks-entry');
+        tasksEntry.type = 'button';
+        tasksEntry.appendChild(icon('clock', 16));
+        tasksEntry.appendChild(el('span', '', text.tasks));
+        tasksCount = el('span', 'somcp-tasks-count', '');
+        tasksCount.hidden = true;
+        tasksEntry.appendChild(tasksCount);
+        tasksEntry.addEventListener('click', openTasks);
+        tasksPane = el('div', 'somcp-chat-tasks');
+        tasksPane.hidden = true;
+        var tasksHead = el('div', 'somcp-tasks-head');
+        tasksHead.appendChild(el('b', '', text.tasks));
+        var tasksClose = iconButton('close', text.close);
+        tasksClose.addEventListener('click', closeTasks);
+        tasksHead.appendChild(tasksClose);
+        tasksRows = el('div', 'somcp-tasks-rows');
+        tasksPane.appendChild(tasksHead);
+        tasksPane.appendChild(tasksRows);
         var search = el('input', 'somcp-thread-search');
         search.type = 'search';
         search.placeholder = text.search;
@@ -1528,6 +1691,7 @@
         spend.appendChild(track);
         spend.appendChild(credit);
         threadList.appendChild(fresh);
+        threadList.appendChild(tasksEntry);
         threadList.appendChild(search);
         threadList.appendChild(threadRows);
         threadList.appendChild(spend);
@@ -1700,6 +1864,7 @@
         panel.appendChild(shade);
         panel.appendChild(threadList);
         panel.appendChild(body);
+        panel.appendChild(tasksPane);
         panel.appendChild(form);
         panel.appendChild(foot);
         document.body.appendChild(panel);

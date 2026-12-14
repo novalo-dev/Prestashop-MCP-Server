@@ -98,9 +98,10 @@ one object per call.
 The assistant of the back office runs tasks on a schedule: the host of the
 shop calls one address every few minutes, each task that is due runs in a
 conversation of its employee with his rights only, and from the chat each
-employee lists, creates, changes, pauses and deletes his tasks. The list of
-the tasks drawn in the conversation, and the card of a task where the
-employee switches it to auto, come next
+employee lists, creates, changes, pauses and deletes his tasks. The chat's
+menu opens the list of the tasks, where each one is paused, resumed or
+deleted with a click. The card of a task where the employee switches it to
+auto, and creating or editing a task from that list, come next
 ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 
 After that, a chatbot for the shop's customers, on the storefront, is being

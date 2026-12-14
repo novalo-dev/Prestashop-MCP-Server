@@ -47,6 +47,12 @@ class AdminSomcpAssistantController extends ModuleAdminController
     /** @var bool Whether a new conversation starts by picking its shop, read at the same time. */
     private $picksShop = false;
 
+    /** @var int The shop the request acts on, for the scheduled tasks counted beside the conversations. */
+    private $idShop = 0;
+
+    /** @var string[] The moves on the scheduled tasks of the chat's list, apart from the conversations. */
+    private const TASK_ACTIONS = ['tasks', 'task_pause', 'task_delete'];
+
     public function __construct()
     {
         $this->bootstrap = true;
@@ -129,6 +135,7 @@ class AdminSomcpAssistantController extends ModuleAdminController
         $this->chatShops = $shops;
         $this->picksShop = SomcpAssistantChat::picksShop($shops);
         $idShop = $this->shopOf($shops, $action, $threadId);
+        $this->idShop = $idShop;
 
         // The whole request then runs as that shop: the tools read the shop
         // of the context, and so do the assistants, the budget and the
@@ -136,6 +143,12 @@ class AdminSomcpAssistantController extends ModuleAdminController
         Somcp::actAsShop($idShop);
         $chat = new SomcpAssistantChat($employee, $idShop, $shops);
         $chat->openOn((string) Tools::getValue('page'));
+
+        if (in_array($action, self::TASK_ACTIONS, true)) {
+            $this->answerTasks($employee, $idShop, $action);
+
+            return;
+        }
 
         $thread = null;
         if ($threadId !== '') {
@@ -227,6 +240,11 @@ class AdminSomcpAssistantController extends ModuleAdminController
 
         $current = Somcp::currentShopId();
         $fallback = in_array($current, $shops, true) ? $current : $shops[0];
+        // The list of scheduled tasks is the one of the shop on screen in the
+        // chat, never one the employee may not chat about.
+        if (in_array($action, self::TASK_ACTIONS, true) && in_array((int) Tools::getValue('id_shop'), $shops, true)) {
+            return (int) Tools::getValue('id_shop');
+        }
         if ($action === 'new' || $action === 'send') {
             $picked = (int) Tools::getValue('id_shop');
             if (in_array($picked, $shops, true)) {
@@ -244,6 +262,44 @@ class AdminSomcpAssistantController extends ModuleAdminController
         $latest = SomcpAssistantChat::latestShop($idEmployee, $shops);
 
         return $latest > 0 ? $latest : $fallback;
+    }
+
+    /**
+     * Lists the scheduled tasks of the shop, after pausing, resuming or
+     * deleting one when asked. The rules are SomcpAssistantTask's, the same
+     * as for the tools of the chat: an employee touches his own tasks, a
+     * super administrator any task of the shop, and another employee's task
+     * answers as an unknown one.
+     *
+     * @param Employee $employee
+     * @param int $idShop
+     * @param string $action
+     */
+    private function answerTasks(Employee $employee, int $idShop, string $action): void
+    {
+        $done = [];
+        if ($action === 'task_pause') {
+            $done = SomcpAssistantTask::pause($employee, $idShop, [
+                'id_task' => (int) Tools::getValue('id_task'),
+                'active' => (string) Tools::getValue('active') === '1',
+            ]);
+        } elseif ($action === 'task_delete') {
+            $done = SomcpAssistantTask::delete($employee, $idShop, ['id_task' => (int) Tools::getValue('id_task')]);
+        }
+
+        $tasks = [];
+        foreach (SomcpAssistantTask::listFor($employee, $idShop) as $task) {
+            // The conversation a run wrote belongs to the employee of the
+            // task: only he can open it.
+            $task['mine'] = $task['employee']['id_employee'] === (int) $employee->id;
+            $tasks[] = $task;
+        }
+
+        SomcpHttp::json([
+            'tasks' => $tasks,
+            'id_shop' => $idShop,
+            'failed' => isset($done['errors']),
+        ]);
     }
 
     /**
@@ -340,6 +396,10 @@ class AdminSomcpAssistantController extends ModuleAdminController
             'shops' => Shop::isFeatureActive() ? SomcpAssistantChat::describeShops($this->chatShops) : [],
             'pick_shop' => $this->picksShop,
             'memory' => $chat->memoryOn(),
+            // The active tasks beside the entry of the list, under New conversation.
+            'tasks_active' => count(array_filter(SomcpAssistantTask::listFor($this->context->employee, $this->idShop), static function (array $task): bool {
+                return $task['active'];
+            })),
         ]);
     }
 }

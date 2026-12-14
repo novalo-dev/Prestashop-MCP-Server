@@ -4084,10 +4084,22 @@ T = {
  "Assistant de la boutique",
  "Asistente de la tienda",
  "Shop-Assistent"),
-"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.": (
- "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré. Elle n'est pas encore affichée sur la boutique.",
- "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado. Todavía no se muestra en la tienda.",
- "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Sie wird im Shop noch nicht angezeigt."),
+"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.": (
+ "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré. Pour l'instant, elle garde leurs messages ; les réponses viendront plus tard.",
+ "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado. Por ahora guarda sus mensajes; las respuestas llegarán más adelante.",
+ "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Vorerst speichert sie ihre Nachrichten; die Antworten folgen später."),
+"Open the chat": (
+ "Ouvrir la discussion",
+ "Abrir el chat",
+ "Chat öffnen"),
+"Automatic assistant": (
+ "Assistant automatique",
+ "Asistente automático",
+ "Automatischer Assistent"),
+"Sorry, a problem occurred, please excuse the inconvenience.": (
+ "Désolé, un problème est survenu, veuillez nous excuser pour la gêne occasionnée.",
+ "Lo sentimos, se ha producido un problema, disculpe las molestias.",
+ "Entschuldigung, es ist ein Problem aufgetreten. Bitte entschuldigen Sie die Unannehmlichkeiten."),
 "Chatbot on the shop": (
  "Chatbot sur la boutique",
  "Chatbot en la tienda",

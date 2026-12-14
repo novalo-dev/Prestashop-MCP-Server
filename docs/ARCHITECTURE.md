@@ -584,6 +584,19 @@ services switched on (`SomcpChatbot::SERVICES`), the contact of Customer
 Service the messages go to, read at the time of use by
 `SomcpChatbot::contact()`, and the CMS page of the privacy policy.
 
+The bubble itself is `views/js/chatbot.js` and `views/css/chatbot.css`, plain
+JavaScript and a style sheet scoped under the class `somcp-chatbot`, so the
+theme is left alone. `Somcp::hookActionFrontControllerSetMedia()` registers
+them while **Chatbot on the shop** is on, on every page of the shop but the
+checkout, the customer account and the PDF documents
+(`SomcpChatbot::HIDDEN_ON`, `SomcpChatbot::shownOn()`) and the module's own
+pages, with one `Media::addJsDef()` holding the addresses the bubble calls and
+loads and its texts, nothing about the customer. The script asks for the
+conversation only when the bubble is opened: an `open` without the robot
+check finds an existing one, and a new one is opened once the widget of
+`views/js/altcha/`, loaded at that moment, has solved the check without a
+click. Every text goes on the page with `textContent`, never as HTML.
+
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.

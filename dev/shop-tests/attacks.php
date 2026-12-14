@@ -335,7 +335,49 @@ try {
     Configuration::updateValue(SomcpChatbot::ON, '0');
     $expect('the chatbot address while the chatbot is off', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
     $expect('opening a conversation while the chatbot is off', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 404);
+    // The bubble on the pages of the shop (#653): a page is followed through
+    // the shop's own redirects to the address it settles on.
+    $shopPage = static function (string $query) use ($http, $shopUrl): array {
+        $url = $shopUrl . '/index.php' . ($query !== '' ? '?' . $query : '');
+        for ($hop = 0; $hop < 4; ++$hop) {
+            $page = $http('GET', $url, ['Accept: text/html']);
+            $next = $page['headers']['location'] ?? '';
+            if ($page['status'] < 300 || $page['status'] >= 400 || $next === '') {
+                return $page;
+            }
+            $url = preg_match('#^https?://#', $next) ? $next : $shopUrl . '/' . ltrim($next, '/');
+        }
+
+        return $page;
+    };
+    $bubbleOn = static function (array $page): array {
+        return [strpos($page['body'], 'views/js/chatbot.js') !== false, strpos($page['body'], 'views/css/chatbot.css') !== false];
+    };
+    ++$checks;
+    $homeOff = $shopPage('');
+    if ($homeOff['status'] !== 200 || $bubbleOn($homeOff) !== [false, false]) {
+        $failures[] = 'the home page while the chatbot is off: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP ' . $homeOff['status']
+            . ' and ' . json_encode($bubbleOn($homeOff));
+    }
     Configuration::updateValue(SomcpChatbot::ON, '1');
+    foreach (['the home page' => '', 'a product page' => 'controller=product&id_product=1'] as $what => $query) {
+        ++$checks;
+        $withBubble = $shopPage($query);
+        if ($withBubble['status'] !== 200 || $bubbleOn($withBubble) !== [true, true]) {
+            $failures[] = $what . ' while the chatbot is on: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP ' . $withBubble['status']
+                . ' and ' . json_encode($bubbleOn($withBubble));
+        }
+        // Nothing is kept in the browser before the customer opens the bubble.
+        if (strpos($withBubble['headers']['set-cookie'] ?? '', 'chat_session=') !== false) {
+            $failures[] = $what . ' sets the chat_session cookie before the bubble is opened';
+        }
+    }
+    ++$checks;
+    $cartPage = $shopPage('controller=cart&action=show');
+    if ($cartPage['status'] !== 200 || $bubbleOn($cartPage) !== [false, false]) {
+        $failures[] = 'the cart page while the chatbot is on: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP ' . $cartPage['status']
+            . ' and ' . json_encode($bubbleOn($cartPage));
+    }
 
     $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
     $expect('the robot check of the chatbot', $chatChallenge, 200);

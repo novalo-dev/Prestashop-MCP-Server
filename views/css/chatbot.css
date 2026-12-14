@@ -1,0 +1,235 @@
+/*
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+
+/* The chat bubble of the storefront. Every rule sits under .somcp-chatbot, so
+   the theme is never touched, and the few properties a theme sets on bare
+   elements (buttons, fields, links) are given here, so the bubble looks the
+   same on Classic and on Hummingbird. */
+.somcp-chatbot {
+    --somcp-chatbot-accent: #2563eb;
+    --somcp-chatbot-ink: #1f2937;
+    --somcp-chatbot-soft: #f3f4f6;
+    --somcp-chatbot-line: #e5e7eb;
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2147483000;
+    font: 14px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--somcp-chatbot-ink);
+}
+
+.somcp-chatbot *,
+.somcp-chatbot *::before,
+.somcp-chatbot *::after {
+    box-sizing: border-box;
+}
+
+.somcp-chatbot [hidden] {
+    display: none !important;
+}
+
+.somcp-chatbot .somcp-chatbot-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 0 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--somcp-chatbot-accent);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+}
+
+.somcp-chatbot .somcp-chatbot-toggle:focus-visible,
+.somcp-chatbot .somcp-chatbot-close:focus-visible,
+.somcp-chatbot .somcp-chatbot-send:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+/* A speech bubble drawn in CSS: the module loads no icon font on the shop. */
+.somcp-chatbot .somcp-chatbot-icon {
+    position: relative;
+    width: 24px;
+    height: 18px;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.somcp-chatbot .somcp-chatbot-icon::after {
+    content: "";
+    position: absolute;
+    left: 5px;
+    bottom: -5px;
+    border-width: 6px 6px 0 0;
+    border-style: solid;
+    border-color: #fff transparent transparent transparent;
+}
+
+.somcp-chatbot.is-open .somcp-chatbot-toggle {
+    display: none;
+}
+
+.somcp-chatbot .somcp-chatbot-panel {
+    display: flex;
+    flex-direction: column;
+    width: 360px;
+    max-width: calc(100vw - 40px);
+    height: 480px;
+    max-height: calc(100vh - 40px);
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.somcp-chatbot .somcp-chatbot-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--somcp-chatbot-accent);
+    color: #fff;
+}
+
+.somcp-chatbot .somcp-chatbot-titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.somcp-chatbot .somcp-chatbot-name {
+    overflow: hidden;
+    font-weight: 600;
+    font-size: 15px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.somcp-chatbot .somcp-chatbot-subtitle {
+    font-size: 12px;
+    opacity: 0.9;
+}
+
+.somcp-chatbot .somcp-chatbot-privacy {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #fff;
+    text-decoration: underline;
+}
+
+.somcp-chatbot .somcp-chatbot-close {
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #fff;
+    font-size: 22px;
+    line-height: 28px;
+    cursor: pointer;
+}
+
+.somcp-chatbot .somcp-chatbot-messages {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    overflow-y: auto;
+}
+
+.somcp-chatbot .somcp-chatbot-message {
+    max-width: 80%;
+    padding: 8px 12px;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The customer on the right, the chatbot and Customer Service on the left. */
+.somcp-chatbot .somcp-chatbot-message.is-customer {
+    align-self: flex-end;
+    background: var(--somcp-chatbot-accent);
+    color: #fff;
+}
+
+.somcp-chatbot .somcp-chatbot-message.is-other {
+    align-self: flex-start;
+    background: var(--somcp-chatbot-soft);
+}
+
+.somcp-chatbot .somcp-chatbot-problem {
+    margin: 0 12px 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: #fef2f2;
+    color: #991b1b;
+    font-size: 13px;
+}
+
+.somcp-chatbot .somcp-chatbot-form {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 12px;
+    border-top: 1px solid var(--somcp-chatbot-line);
+}
+
+.somcp-chatbot .somcp-chatbot-field {
+    flex: 1;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--somcp-chatbot-ink);
+    font: inherit;
+    resize: none;
+}
+
+.somcp-chatbot .somcp-chatbot-send {
+    margin: 0;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--somcp-chatbot-accent);
+    color: #fff;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.somcp-chatbot .somcp-chatbot-send:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+/* The robot check runs without being seen: it needs no click. */
+.somcp-chatbot .somcp-chatbot-check {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+}

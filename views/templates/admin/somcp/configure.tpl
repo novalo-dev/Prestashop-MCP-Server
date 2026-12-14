@@ -1208,7 +1208,7 @@
         {if $somcp_chatbot}
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-chatbot-settings">
                 <div class="panel">
-                    <div class="panel-heading"><i class="icon-comment"></i> {l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.' d='Modules.Somcp.Admin'}</span></span></div>
+                    <div class="panel-heading"><i class="icon-comment"></i> {l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.' d='Modules.Somcp.Admin'}</span></span></div>
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Chatbot on the shop' d='Modules.Somcp.Admin'}</label>
                         <div class="col-lg-6">

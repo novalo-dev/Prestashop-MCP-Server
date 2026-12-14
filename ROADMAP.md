@@ -116,9 +116,9 @@ hand-over to the merchant in **Customer Service** when it cannot answer
 conversations are kept twelve months, and the page **Chatbot** of the settings
 already sets the assistant that will answer, its name, its instructions, what
 it may do, where its messages go and the privacy page, and the address the
-bubble will call already opens a conversation, behind a robot check, and keeps
-what the customer writes; the bubble on the shop and the answers of the model
-come next.
+bubble calls opens a conversation, behind a robot check, and keeps what the
+customer writes. The bubble is on the shop, out of the checkout and the
+customer account; the answers of the model come next.
 
 ## Tests
 

@@ -50,6 +50,8 @@ class Somcp extends Module
         'actionObjectAddAfter',
         'actionObjectUpdateBefore',
         'actionObjectDeleteBefore',
+        // The chat bubble of the storefront: see hookActionFrontControllerSetMedia().
+        'actionFrontControllerSetMedia',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -764,6 +766,58 @@ class Somcp extends Module
         ]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
+    }
+
+    /**
+     * The chat bubble of the storefront, on every page of the shop but those
+     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on.
+     *
+     * The page only receives the addresses the bubble calls and loads, and
+     * its texts: nothing about the customer, whose conversation the script asks for
+     * once the bubble is opened. The style sheet is scoped under one class,
+     * so the theme is left as it is, Classic or Hummingbird.
+     */
+    public function hookActionFrontControllerSetMedia(): void
+    {
+        $controller = $this->context->controller;
+        // The module's own pages - the sign-in of an assistant, the address
+        // of the bubble - are not pages of the shop.
+        if (!$controller instanceof FrontController
+            || ($controller instanceof ModuleFrontController && $controller->module->name === $this->name)) {
+            return;
+        }
+        self::bootClasses();
+        $page = (string) $controller->php_self;
+        if (!SomcpChatbot::settings(self::currentShopId())['on'] || !SomcpChatbot::shownOn($page)) {
+            return;
+        }
+
+        $controller->registerStylesheet('modules-somcp-chatbot', 'modules/' . $this->name . '/views/css/chatbot.css', [
+            'media' => 'all',
+            'priority' => 200,
+            'server' => 'local',
+        ]);
+        $controller->registerJavascript('modules-somcp-chatbot', 'modules/' . $this->name . '/views/js/chatbot.js', [
+            'position' => 'bottom',
+            'priority' => 200,
+            'server' => 'local',
+        ]);
+        Media::addJsDef(['somcpChatbot' => [
+            'endpoint' => $this->context->link->getModuleLink($this->name, 'chatbot'),
+            // The robot check widget, loaded by the script when a new
+            // conversation needs it: its own address, as combining the
+            // theme's scripts renames the bubble's.
+            'widget' => $this->viewUrl('js/altcha/altcha.i18n.min.js'),
+            'text' => [
+                'open' => $this->l10n('Open the chat'),
+                'close' => $this->l10n('Close'),
+                'subtitle' => $this->l10n('Automatic assistant'),
+                'privacy' => $this->l10n('Privacy policy'),
+                'placeholder' => $this->l10n('Write your message...'),
+                'send' => $this->l10n('Send'),
+                'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
+            ],
+        ]]);
     }
 
     /**

@@ -5237,10 +5237,25 @@
       <source>Shop assistant</source>
       <target>Shop-Assistent</target>
     </trans-unit>
-    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet. -->
-    <trans-unit id="6e730398c4746ee72d3456c798688e4c" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.">
-      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.</source>
-      <target>Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Sie wird im Shop noch nicht angezeigt.</target>
+    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later. -->
+    <trans-unit id="0fd575997242143b275b2ebd2a43908b" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.">
+      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. For now it keeps their messages; the answers come later.</source>
+      <target>Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Vorerst speichert sie ihre Nachrichten; die Antworten folgen später.</target>
+    </trans-unit>
+    <!-- Open the chat -->
+    <trans-unit id="165661edfc0b22a5113f64ff69f9bfff" resname="Open the chat">
+      <source>Open the chat</source>
+      <target>Chat öffnen</target>
+    </trans-unit>
+    <!-- Automatic assistant -->
+    <trans-unit id="1580b53c30c1ba1fd994b0fd0e0a64ae" resname="Automatic assistant">
+      <source>Automatic assistant</source>
+      <target>Automatischer Assistent</target>
+    </trans-unit>
+    <!-- Sorry, a problem occurred, please excuse the inconvenience. -->
+    <trans-unit id="624cb51bef7da7bb0b4261492a34adac" resname="Sorry, a problem occurred, please excuse the inconvenience.">
+      <source>Sorry, a problem occurred, please excuse the inconvenience.</source>
+      <target>Entschuldigung, es ist ein Problem aufgetreten. Bitte entschuldigen Sie die Unannehmlichkeiten.</target>
     </trans-unit>
     <!-- Chatbot on the shop -->
     <trans-unit id="172ebc6245d2a4e99cd5fc53e7dbd287" resname="Chatbot on the shop">

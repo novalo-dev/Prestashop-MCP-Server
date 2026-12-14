@@ -74,6 +74,20 @@ class SomcpChatbot
     /** @var array<int, string> The services on when the merchant never chose. */
     private const SERVICES_DEFAULT = ['pages'];
 
+    /**
+     * @var array<int, string> the pages of the shop the bubble stays off, by
+     *                         their php_self: the checkout and the customer
+     *                         account, where a customer fills in what a
+     *                         bubble would cover, plus the PDF documents (see
+     *                         shownOn())
+     */
+    public const HIDDEN_ON = [
+        'cart', 'order', 'order-confirmation', 'authentication', 'registration', 'password',
+        'my-account', 'identity', 'address', 'addresses', 'history', 'order-detail',
+        'order-follow', 'order-return', 'order-slip', 'discount', 'guest-tracking',
+        'pdf-invoice', 'pdf-order-return', 'pdf-order-slip',
+    ];
+
     /** @var int Longest name, as the bubble has a single line for it. */
     public const NAME_MAX = 64;
 
@@ -403,6 +417,21 @@ class SomcpChatbot
         return array_map(static function (array $row): array {
             return ['id_cms' => (int) $row['id_cms'], 'title' => (string) $row['meta_title']];
         }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * Whether the bubble is loaded on a page of the shop.
+     *
+     * Every pdf- page is left out, not only those of HIDDEN_ON: a document
+     * never holds a bubble, whichever one a theme or a module adds.
+     *
+     * @param string $page php_self of the front controller
+     *
+     * @return bool
+     */
+    public static function shownOn(string $page): bool
+    {
+        return !in_array($page, self::HIDDEN_ON, true) && strpos($page, 'pdf-') !== 0;
     }
 
     /**

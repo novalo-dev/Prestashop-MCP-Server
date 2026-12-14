@@ -353,6 +353,31 @@ try {
     $bubbleOn = static function (array $page): array {
         return [strpos($page['body'], 'views/js/chatbot.js') !== false, strpos($page['body'], 'views/css/chatbot.css') !== false];
     };
+    // A page without the bubble says nothing of why: what the shop holds
+    // for the hook, and what the page itself is, go with the failure, as
+    // the storefront of the CI cannot be looked at once the run is over.
+    $bubbleWhy = static function (array $page) use ($db, $prefix): string {
+        $idShop = Somcp::currentShopId();
+        $hook = $db->getRow('SELECT h.`id_hook`, h.`active`, hm.`id_shop` FROM `' . $prefix . 'hook` h'
+            . ' LEFT JOIN `' . $prefix . 'hook_module` hm ON hm.`id_hook` = h.`id_hook` AND hm.`id_module` = ' . (int) Module::getModuleIdByName('somcp')
+            . " WHERE h.`name` = 'actionFrontControllerSetMedia'");
+        $idModule = (int) Module::getModuleIdByName('somcp');
+        $facts = [
+            'hook' => $hook,
+            'exceptions' => (int) $db->getValue('SELECT COUNT(*) FROM `' . $prefix . 'hook_module_exceptions` WHERE `id_module` = ' . $idModule),
+            'module_shop' => $db->getRow('SELECT `enable_device` FROM `' . $prefix . 'module_shop` WHERE `id_module` = ' . $idModule . ' AND `id_shop` = ' . $idShop),
+            'visitor_group' => (int) $db->getValue('SELECT COUNT(*) FROM `' . $prefix . 'module_group` WHERE `id_module` = ' . $idModule
+                . ' AND `id_shop` = ' . $idShop . ' AND `id_group` = ' . (int) Configuration::get('PS_UNIDENTIFIED_GROUP')),
+            'non_native_off' => Configuration::get('PS_DISABLE_NON_NATIVE_MODULE'),
+            'ccc' => [Configuration::get('PS_CSS_THEME_CACHE'), Configuration::get('PS_JS_THEME_CACHE')],
+            'on' => SomcpChatbot::settings($idShop)['on'],
+            'title' => preg_match('#<title>(.*?)</title>#s', $page['body'], $title) ? trim($title[1]) : null,
+            'bytes' => strlen($page['body']),
+            'scripts' => preg_match_all('#<script[^>]+src="([^"]+)"#', $page['body'], $sources) ? array_slice($sources[1], 0, 12) : [],
+        ];
+
+        return json_encode($facts, JSON_UNESCAPED_SLASHES) ?: '';
+    };
     ++$checks;
     $homeOff = $shopPage('');
     if ($homeOff['status'] !== 200 || $bubbleOn($homeOff) !== [false, false]) {
@@ -365,7 +390,7 @@ try {
         $withBubble = $shopPage($query);
         if ($withBubble['status'] !== 200 || $bubbleOn($withBubble) !== [true, true]) {
             $failures[] = $what . ' while the chatbot is on: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP ' . $withBubble['status']
-                . ' and ' . json_encode($bubbleOn($withBubble));
+                . ' and ' . json_encode($bubbleOn($withBubble)) . ' - ' . $bubbleWhy($withBubble);
         }
         // Nothing is kept in the browser before the customer opens the bubble.
         if (strpos($withBubble['headers']['set-cookie'] ?? '', 'chat_session=') !== false) {

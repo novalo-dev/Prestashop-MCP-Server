@@ -5217,7 +5217,8 @@ Unknown arguments through `SomcpTool::unknownFields()`: an item of
 unknown. Every mistake in one answer, in the envelope `Nothing was created.
 Correct these and call again:`.
 
-**Returns** - `created: true`, `store`: the store as `somcp_list_stores`
+**Returns** - `created: true`, then `id_store` of the store created
+(`SomcpTool::created()`), `store`: the store as `somcp_list_stores`
 answers one item, read again by `SomcpToolListStores::read()` (the query of
 the list, then `item()`), in the shop's default language, `language` beside
 it; `warning` when the shop runs several shops: `The store was created for
@@ -5570,7 +5571,8 @@ rows per country afterwards, and products take its `id_tax_rules_group`.
 context; then read back through `SomcpToolGetTaxRule::rule()`, the function of
 `somcp_get_tax_rule`.
 
-**Returns** - `created: true`, then `tax_rule`, the rule as
+**Returns** - `created: true`, then `id_tax_rules_group` of the rule created
+(`SomcpTool::created()`, always given), then `tax_rule`, the rule as
 `somcp_get_tax_rule` returns it in the shop default language
 (`id_tax_rules_group`, `name`, `active`, `date_add`, `date_upd`,
 `country_rules` empty, `rate_in_default_country` 0, `default_country`,
@@ -9836,7 +9838,7 @@ A name left out keeps its stored value. `also_required`, `shared_by_all_shops` a
 
 Then every field `SomcpToolGetAddressRequiredFields::settings()` reports required and left empty: `<field>: required - the merchant made it required in Customers > Addresses (somcp_get_address_required_fields)`. Each missing field among `alias`, `firstname`, `lastname`, `address1` and `city`: `<field>: required`. The keys of the answer (`id_address`, `country_name`, `state_name`, `country_iso`) are accepted and ignored, so an address read with `somcp_get_customer` can be given back to make a copy; any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in one answer, in the envelope `Nothing was created. Correct these and call again:`; the checks are in the public `plan()`, for the change of an address.
 
-**Returns** - `created: true`, `id_customer` and `address`: the row as `somcp_get_customer` gives it in `addresses[]` (`SomcpToolGetCustomer::address()`): `id_address`, `alias`, `company`, `firstname`, `lastname`, `address1`, `address2`, `postcode`, `city`, `country`, `country_name`, `state`, `state_name`, `country_iso`, `phone`, `phone_mobile`, `vat_number`, `dni`, `other`.
+**Returns** - `created: true`, then `id_address` of the address created (`SomcpTool::created()`), `id_customer` and `address`: the row as `somcp_get_customer` gives it in `addresses[]` (`SomcpToolGetCustomer::address()`): `id_address`, `alias`, `company`, `firstname`, `lastname`, `address1`, `address2`, `postcode`, `city`, `country`, `country_name`, `state`, `state_name`, `country_iso`, `phone`, `phone_mobile`, `vat_number`, `dni`, `other`.
 
 **Notes**
 - `AddCustomerAddressHandler::handle()`, the same on both versions: the whole `Address` through `validateFields(false, true)` and `validateFieldsLang(false, true)`, a refusal listed as `address: <reason>`, then `Address::add()`.
@@ -13894,7 +13896,7 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 `id_shop` is the token's shop; no **Shop** argument. The fields the list returns but the shop works out (`id_specific_price_rule`, `id_shop`, `group_name`, `amounts_currency`, `current`) are refused by name.
 
-**Returns** - `created: true`, `catalog_price_rule` (one entry of `somcp_list_catalog_price_rules`, read back from the shop, names in the shop default language), `all_products` and `products_affected`: the number of distinct products `getAffectedProducts()` picked, or for a rule without condition (`all_products: true`, one specific price for product 0) the number of products of the shop.
+**Returns** - `created: true`, then `id_specific_price_rule` of the rule created (`SomcpTool::created()`), `catalog_price_rule` (one entry of `somcp_list_catalog_price_rules`, read back from the shop, names in the shop default language), `all_products` and `products_affected`: the number of distinct products `getAffectedProducts()` picked, or for a rule without condition (`all_products: true`, one specific price for product 0) the number of products of the shop.
 
 **Errors** - in the shape of #169, all in one answer, nothing written: unknown arguments; `name` missing, empty, too long or refused by `isCleanHtml`; `reduction` missing; the checks of one rule of `specific_prices` in `somcp_create_product`, with the same texts (unknown currency, country or group, `from_quantity` below 1, a negative `price` other than -1, a negative `reduction`, above 1 for a percentage, neither a price nor a reduction, bad dates or `to` before `from`); a field the shop works out (`<field>: worked out by the shop, so it is not written here`); an unknown condition `type`, an empty group; a condition identifier that is not a whole number above 0 (`<path>: a whole number above 0`) or that the shop does not have, named with the word of the **Conditions** of the form (category, brand, supplier, attribute, feature value): `<path>: no <word> of this shop has the identifier <n> - find it with <tool>`.
 

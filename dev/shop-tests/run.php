@@ -1990,7 +1990,10 @@ if ($createCustomerAddress !== null && $getCustomer !== null) {
                 $readBack = $row;
             }
         }
-        if (($made['created'] ?? null) !== true || ($made['id_customer'] ?? null) !== 2 || $idMadeAddress <= 0
+        // The identifier of the address right after created (#670).
+        if (($made['created'] ?? null) !== true || array_slice(array_keys($made), 0, 2) !== ['created', 'id_address']
+            || ($made['id_address'] ?? null) !== $idMadeAddress
+            || ($made['id_customer'] ?? null) !== 2 || $idMadeAddress <= 0
             || ($made['address']['country'] ?? null) !== 'US' || ($made['address']['state'] ?? null) !== 'FL'
             || ($made['address']['alias'] ?? null) !== 'Somcp test' || ($made['address']['company'] ?? null) !== 'Somcp'
             || $readBack !== $made['address']) {
@@ -2616,7 +2619,9 @@ if ($createStore !== null && $listStoresAgain !== null) {
         $idNewStore = (int) ($created['store']['id_store'] ?? 0);
         $listed = $storeCall($listStoresAgain, ['name' => 'Somcp test store']);
         $item = $listed['stores'][0] ?? [];
-        if (($created['created'] ?? null) !== true || $idNewStore <= 5
+        // The identifier of the store right after created (#670).
+        if (($created['created'] ?? null) !== true || array_slice(array_keys($created), 0, 2) !== ['created', 'id_store']
+            || ($created['id_store'] ?? null) !== $idNewStore || $idNewStore <= 5
             || ($item['id_store'] ?? null) !== $idNewStore
             || ($item['hours']['monday'] ?? null) !== ['09:00AM - 07:00PM'] || ($item['hours']['tuesday'] ?? null) !== []
             || ($item['country'] ?? null) !== 'US' || ($item['state'] ?? null) !== 'FL'

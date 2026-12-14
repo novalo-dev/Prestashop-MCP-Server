@@ -407,10 +407,9 @@ class SomcpToolCreateCatalogPriceRule extends SomcpToolCreateProduct
         $idLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
         $defaultCurrency = (string) Currency::getIsoCodeById((int) Configuration::get('PS_CURRENCY_DEFAULT', null, null, $idShop));
 
-        $answer = [
-            'created' => true,
+        $answer = SomcpTool::created('id_specific_price_rule', $idRule, [
             'catalog_price_rule' => is_array($row) ? SomcpToolListCatalogPriceRules::buildRule($row, $idLang, $defaultCurrency) : ['id_specific_price_rule' => $idRule],
-        ];
+        ]);
 
         if ($plan['condition_groups'] === []) {
             // A rule without condition is one specific price for product 0,

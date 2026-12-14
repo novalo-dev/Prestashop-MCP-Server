@@ -171,11 +171,10 @@ class SomcpToolCreateCustomerAddress extends SomcpToolCreateManufacturerAddress
             SomcpLogger::log('customer_address_created', SomcpLogger::OUTCOME_SUCCESS, 'address ' . $idAddress
                 . ' of customer ' . $idCustomer, '', $idEmployee, ['Address', $idAddress]);
 
-            return SomcpTool::json([
-                'created' => true,
+            return SomcpTool::json(SomcpTool::created('id_address', $idAddress, [
                 'id_customer' => $idCustomer,
                 'address' => SomcpToolGetCustomer::address($idCustomer, $idAddress, $idShop),
-            ]);
+            ]));
         });
     }
 

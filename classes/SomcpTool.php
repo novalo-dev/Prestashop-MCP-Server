@@ -647,6 +647,26 @@ class SomcpTool
     }
 
     /**
+     * The start of the answer of a creation: `created`, then the identifier
+     * of the object created under the name its get, update and delete take,
+     * then the rest of the answer. An assistant reads the identifier there
+     * to pass it to the next tool, so every creation puts it in the same
+     * place rather than inside the object it reads back.
+     *
+     * @param string $field the identifier, as `id_address`
+     * @param int $id
+     * @param array<string, mixed> $rest what the tool answers besides
+     *
+     * @return array<string, mixed>
+     */
+    public static function created(string $field, int $id, array $rest = []): array
+    {
+        unset($rest['created'], $rest[$field]);
+
+        return ['created' => true, $field => $id] + $rest;
+    }
+
+    /**
      * One line of `changes` for a text kept per language.
      *
      * The language goes in a field of its own rather than glued to the name

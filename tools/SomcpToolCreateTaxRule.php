@@ -172,7 +172,7 @@ class SomcpToolCreateTaxRule
         $idGroup = (int) $rule->id;
         SomcpLogger::log('tax_rule_created', SomcpLogger::OUTCOME_SUCCESS, 'tax rule ' . $idGroup, '', $idEmployee);
 
-        $result = ['created' => true];
+        $result = SomcpTool::created('id_tax_rules_group', $idGroup);
         if (!array_key_exists('active', $arguments)) {
             // Said, so the merchant is not surprised that the product page
             // does not offer the rule yet.
@@ -185,8 +185,6 @@ class SomcpToolCreateTaxRule
         $language = SomcpTool::readLanguage([], $idShop);
         if ($language !== null) {
             $result['tax_rule'] = SomcpToolGetTaxRule::rule($idGroup, $language[0], $language[1], $idShop);
-        } else {
-            $result['id_tax_rules_group'] = $idGroup;
         }
 
         return SomcpTool::json($result);

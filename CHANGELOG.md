@@ -78,7 +78,7 @@ are:
 
 ### Security
 
-- **The name of a connected application is shown on one line.** The consent screen and the e-mail sent for a new connection now show the name an application gave itself on a single line of at most 80 characters, for the applications already connected too, and the e-mail shows no part of it as an address to open.
+- **The name of a connected application is shown on one line.** The consent screen and the e-mail sent for a new connection now show the name an application gave itself on a single line of at most 80 characters, for the applications already connected too, and the e-mail shows no part of it as an address to open, a site name written without its address or with look-alike characters included. Characters that show as nothing become a plain space in the name too.
 
 ## 2.1.2 - 2026-12-10
 

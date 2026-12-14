@@ -672,14 +672,17 @@ class SomcpOAuthClient
 
     /**
      * A client's name on one line: every control character, line or
-     * paragraph separator and invisible format mark becomes a space, spaces
-     * are collapsed, and the name is cut to NAME_MAX characters. The name of
-     * a real application fits; anything longer or on several lines would
-     * read, in a message of the shop, as text the shop wrote itself.
+     * paragraph separator and invisible format mark becomes a space, and so
+     * do the fillers Unicode draws as nothing though it files them as letters
+     * or symbols (the Hangul fillers, the blank Braille pattern), so that a
+     * name cannot hold a gap no one sees. Spaces are collapsed and the name
+     * is cut to NAME_MAX characters. The name of a real application fits;
+     * anything longer or on several lines would read, in a message of the
+     * shop, as text the shop wrote itself.
      */
     public static function cleanName(string $name): string
     {
-        $name = (string) preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s]+/u', ' ', $name);
+        $name = (string) preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s\x{115F}\x{1160}\x{3164}\x{FFA0}\x{2800}]+/u', ' ', $name);
 
         return trim(Tools::substr(trim($name), 0, self::NAME_MAX));
     }

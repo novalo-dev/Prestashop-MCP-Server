@@ -204,10 +204,31 @@ $named = SomcpOAuthClient::register([
 ]);
 $storedName = $named === null ? null : (string) $db->getValue('SELECT `client_name` FROM `' . $prefix . 'somcp_oauth_client` WHERE `id_client` = ' . (int) $named['id_client']);
 $mailName = SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => $several]);
+// A host needs no scheme, nor plain characters, for a mail reader to link it.
+$hostNames = array_map(static function (string $name): string {
+    return SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => $name]);
+}, [
+    'Test helper www.example-reset.test/login',
+    'Test helper example-reset.test',
+    "Test helper https\u{FF1A}//example.test",
+    "Test helper https:\u{2044}\u{2044}example.test",
+    "Test helper example\u{3002}test\u{FF0F}page",
+    'Test helper 192.0.2.10/login',
+]);
+$filler = SomcpOAuthClient::register([
+    'client_name' => "Test helper\u{3164}\u{115F}\u{2800}end",
+    'redirect_uris' => ['http://127.0.0.1:9/callback'],
+]);
+$storedFiller = $filler === null ? null : (string) $db->getValue('SELECT `client_name` FROM `' . $prefix . 'somcp_oauth_client` WHERE `id_client` = ' . (int) $filler['id_client']);
 foreach ([
     'a client name is stored on one line' => $storedName !== null && preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $storedName) === 0 && strpos($storedName, 'Second line') !== false,
     'a client name is stored short' => $storedName !== null && Tools::strlen($storedName) <= SomcpOAuthClient::NAME_MAX,
     'the e-mail shows a client name on one line, with no address to open' => preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $mailName) === 0 && strpos($mailName, '://') === false && strpos($mailName, 'Test helper') === 0,
+    'the e-mail shows no host of a client name as an address, written in any form' => $hostNames === array_values(array_filter($hostNames, static function (string $name): bool {
+        return preg_match('/[\p{L}\p{N}-]\.\p{L}|www\.|\d\.\d+\.\d+\.\d|:\s*\/|[\x{FF1A}\x{2044}\x{FF0F}\x{FF0E}\x{3002}]/iu', $name) === 0 && strpos($name, 'Test helper') === 0;
+    })),
+    'a client name holds no blank filler' => $storedFiller !== null && preg_match('/[\x{115F}\x{1160}\x{3164}\x{FFA0}\x{2800}]/u', $storedFiller) === 0 && strpos($storedFiller, 'Test helper') === 0,
+    'the name of a real application is shown as it was given' => SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => 'Claude 3.5 - Desktop']) === 'Claude 3.5 - Desktop',
 ] as $label => $kept) {
     ++$checks;
     if (!$kept) {

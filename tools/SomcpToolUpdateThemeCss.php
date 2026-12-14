@@ -45,7 +45,7 @@ class SomcpToolUpdateThemeCss
      * @var array<int, string> what somcp_get_theme_css works out itself: accepted when given back
      *                         unchanged, so its answer can be given back whole
      */
-    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning'];
+    private const COMPUTED = ['stylesheet', 'bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning', 'stylesheets', 'foreign_declarations'];
 
     /**
      * @return SomcpTool

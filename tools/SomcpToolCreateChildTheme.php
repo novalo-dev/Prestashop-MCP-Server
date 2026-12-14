@@ -269,13 +269,14 @@ class SomcpToolCreateChildTheme
     }
 
     /**
-     * The parent's configuration, read the way ThemeRepository reads it.
+     * A theme's configuration, read the way ThemeRepository reads it: the
+     * parent's here, the child's by somcp_get_theme_css for its stylesheets.
      *
      * @param string $file
      *
      * @return array<string, mixed>|null
      */
-    private static function readConfig(string $file): ?array
+    public static function readConfig(string $file): ?array
     {
         try {
             $data = Symfony\Component\Yaml\Yaml::parseFile($file);

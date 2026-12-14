@@ -551,6 +551,8 @@ its own stylesheet is loaded over the parent's.
   over its parent's. `css` is its text, empty for a child just made; `shops`
   lists every shop using the theme, which all show the same stylesheet. Only
   a child of Classic or Hummingbird is read: for any other theme, say so.
+  `stylesheets` lists every stylesheet of the child with the pages it is
+  loaded on; read another one with `stylesheet` set to its `file`.
 - `somcp_update_theme_css` writes that stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

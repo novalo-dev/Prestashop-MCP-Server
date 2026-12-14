@@ -6520,6 +6520,58 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the empty stylesheet of the child)');
             }
         }
+        // Every stylesheet of the child (#661): theme.yml written by hand
+        // with one file for every page and the same for the product page in
+        // print, and a remote entry the module never reads; the list read
+        // back, that file read by name, custom.css by name, a name not listed
+        // and a path refused, then theme.yml put back as it was.
+        if ($getThemeCss !== null && is_file($childDir . 'config/theme.yml')) {
+            $calls += 5;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            try {
+                $config = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                $config['assets']['css'] = [
+                    'all' => [['id' => 'somcp-extra', 'path' => 'assets/css/extra.css']],
+                    'product' => [['id' => 'somcp-extra-print', 'path' => 'assets/css/extra.css', 'media' => 'print']],
+                    'index' => [['id' => 'somcp-remote', 'path' => 'https://example.com/a.css', 'server' => 'remote']],
+                ];
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($config, 6, 2));
+                file_put_contents($childDir . 'assets/css/extra.css', 'h1{color:#222}');
+                [$result, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+                $extra = $read['stylesheets'][1] ?? [];
+                if (!empty($result['isError']) || ($read['stylesheet'] ?? null) !== 'custom.css' || count($read['stylesheets'] ?? []) !== 2
+                    || ($read['stylesheets'][0]['file'] ?? null) !== 'custom.css' || ($read['stylesheets'][0]['declared'] ?? null) !== false
+                    || ($extra['file'] ?? null) !== 'extra.css' || ($extra['declared'] ?? null) !== true || ($extra['bytes'] ?? null) !== 14
+                    || ($extra['pages'] ?? null) !== [['page' => 'all', 'media' => 'all', 'priority' => 50], ['page' => 'product', 'media' => 'print', 'priority' => 50]]
+                    || ($read['foreign_declarations'] ?? null) !== [['page' => 'index', 'id' => 'somcp-remote', 'path' => 'https://example.com/a.css']]) {
+                    $failures[] = 'somcp_get_theme_css (the stylesheets of theme.yml): expected custom.css then extra.css on two pages, the remote entry apart - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (the stylesheets of theme.yml listed)');
+                }
+                [$result, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'extra.css']);
+                [$customResult, , $custom] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'custom.css']);
+                if (!empty($result['isError']) || ($read['stylesheet'] ?? null) !== 'extra.css' || ($read['css'] ?? null) !== 'h1{color:#222}'
+                    || !empty($customResult['isError']) || ($custom['stylesheet'] ?? null) !== 'custom.css' || ($custom['css'] ?? null) !== '') {
+                    $failures[] = 'somcp_get_theme_css (a stylesheet read by name): expected extra.css, then custom.css - ' . excerpt($result) . ' ' . excerpt($customResult);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (a stylesheet read by name)');
+                }
+                [, $notListed] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                [, $path] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => '../config/theme.yml']);
+                if (strpos($notListed, 'stylesheet: no stylesheet of this shop has the stylesheets[].file home.css') === false
+                    || strpos($path, 'stylesheet: no stylesheet of this shop has the stylesheets[].file ../config/theme.yml') === false) {
+                    $failures[] = 'somcp_get_theme_css (a stylesheet not listed, a path): expected both refused - ' . $notListed . ' ' . $path;
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (a stylesheet not listed and a path refused)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_get_theme_css (the stylesheets of theme.yml): ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                @unlink($childDir . 'assets/css/extra.css');
+            }
+        }
         // The stylesheet of the child written (#501): a first text, the same
         // again as no change, an import and an outside address refused with
         // the file left as it was, a second text, then the first put back.

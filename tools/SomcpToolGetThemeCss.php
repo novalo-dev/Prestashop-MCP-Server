@@ -18,15 +18,17 @@
 declare(strict_types=1);
 
 /*
- * somcp_get_theme_css - the stylesheet assets/css/custom.css of a child theme
- * of Classic or Hummingbird.
+ * somcp_get_theme_css - the stylesheets of a child theme of Classic or
+ * Hummingbird: assets/css/custom.css, and those its config/theme.yml declares
+ * under assets.css, for every page or for one page.
  *
- * The storefront loads it over the theme's own stylesheet (theme-custom,
- * registered by FrontController::setMedia() and looked for in the theme in
- * use, then in its parent), and the back office has no screen for it: the tab
- * Advanced Customization of Theme & Logo sends the merchant to FTP. It is the
- * one file of a theme the module writes, so it is the one it reads: the
- * stylesheet of any other theme, and every other file of a theme, never are.
+ * The storefront loads custom.css over the theme's own stylesheet
+ * (theme-custom, registered by FrontController::setMedia() and looked for in
+ * the theme in use, then in its parent), then the stylesheets declared for the
+ * page, and the back office has no screen for any of them: the tab Advanced
+ * Customization of Theme & Logo sends the merchant to FTP. They are the files
+ * of a theme the module writes, so they are the ones it reads: the
+ * stylesheets of any other theme, and every other file of a theme, never are.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -53,6 +55,44 @@ class SomcpToolGetThemeCss
     /** The version kept before the last write, which can be put back. */
     public const PREVIOUS = 'assets/css/custom.previous.css';
 
+    /** The folder of the stylesheets the module reads and writes, under the theme's folder. */
+    public const CSS_DIR = 'assets/css/';
+
+    /** The stylesheet the core loads on every page without a declaration. */
+    public const CUSTOM = 'custom.css';
+
+    /**
+     * The pages a stylesheet can be declared for, by the name the core gives
+     * each ($php_self, read by Theme::getPageSpecificCss() as
+     * assets.css.<page>): the same on PrestaShop 8.0 to 9.2. One list, read
+     * by the tools that write and remove a stylesheet too.
+     */
+    public const PAGES = [
+        'address', 'addresses', 'authentication', 'best-sales', 'cart', 'category', 'cms', 'contact', 'discount',
+        'guest-tracking', 'history', 'identity', 'index', 'manufacturer', 'my-account', 'new-products', 'order',
+        'order-confirmation', 'order-detail', 'order-follow', 'order-return', 'order-slip', 'pagenotfound',
+        'password', 'pdf-invoice', 'pdf-order-return', 'pdf-order-slip', 'prices-drop', 'product', 'registration',
+        'search', 'sitemap', 'stores', 'supplier',
+    ];
+
+    /**
+     * The media and priority the core gives a declared stylesheet that names
+     * none (AbstractAssetManager::DEFAULT_MEDIA and DEFAULT_PRIORITY).
+     */
+    private const DEFAULT_MEDIA = 'all';
+
+    private const DEFAULT_PRIORITY = 50;
+
+    /** Where FrontController::setMedia() registers custom.css. */
+    private const CUSTOM_PAGES = [['page' => 'all', 'media' => 'all', 'priority' => 1000]];
+
+    /**
+     * The names the core registers itself from the parent theme, and the one
+     * it loads without a declaration: never a stylesheet declared by the
+     * module.
+     */
+    private const RESERVED = ['custom', 'theme', 'rtl'];
+
     /**
      * @return SomcpTool
      */
@@ -61,12 +101,12 @@ class SomcpToolGetThemeCss
         return new SomcpTool(
             'somcp_get_theme_css',
             Somcp::t('Read the stylesheet of a child theme'),
-            'Reads the stylesheet assets/css/custom.css of a child theme of Classic or Hummingbird, the one the '
-                . 'storefront loads over the theme\'s own: its content, its size and the largest size the module '
-                . 'writes, whether a previous version is kept, whether the theme is in use and the shops using it. '
-                . 'Read only. The stylesheet of any other theme and the other files of a theme are never read. '
-                . 'Take the theme from somcp_get_theme; a child is made with somcp_create_child_theme, and its '
-                . 'stylesheet written with somcp_update_theme_css.',
+            'Reads a stylesheet of a child theme of Classic or Hummingbird: custom.css, loaded on every page, or '
+                . 'the one stylesheet names. Answers its css, size and largest size written, whether a previous version '
+                . 'is kept, whether the theme is in use and its shops, and stylesheets: every stylesheet of the child '
+                . 'with the pages it is loaded on ({page, media, priority}); foreign_declarations lists those never read. '
+                . 'Read only, never another theme or file. Theme from somcp_get_theme; a child is made with '
+                . 'somcp_create_child_theme, a stylesheet written with somcp_update_theme_css.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -74,6 +114,11 @@ class SomcpToolGetThemeCss
                         'type' => 'string',
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
                             . 'field of somcp_get_theme. The theme of this shop when left out.',
+                    ],
+                    'stylesheet' => [
+                        'type' => 'string',
+                        'description' => 'The file name of the stylesheet to read, as the file field of stylesheets '
+                            . 'gives it (custom.css, home.css), never a path. custom.css when left out.',
                     ],
                 ],
                 'additionalProperties' => false,
@@ -94,13 +139,28 @@ class SomcpToolGetThemeCss
      */
     public static function handle(array $arguments, array $context): array
     {
-        $errors = SomcpTool::unknownFields($arguments, ['theme']);
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'stylesheet']);
         $theme = self::theme($arguments, $errors);
-        if ($errors !== [] || $theme === null) {
+        $wanted = $arguments['stylesheet'] ?? self::CUSTOM;
+        // A file name, never a path: what is read is the entry of the list
+        // that bears this name, never a path built from the value given.
+        $named = is_string($wanted) && $wanted !== '' && strpbrk($wanted, '/\\') === false && strpos($wanted, '..') === false;
+        $stylesheet = null;
+        if ($named && $theme !== null) {
+            foreach (self::stylesheets(self::directory(basename((string) $theme->getName())))['stylesheets'] as $listed) {
+                if ($listed['file'] === $wanted) {
+                    $stylesheet = $listed['file'];
+                }
+            }
+        }
+        if (!$named || ($theme !== null && $stylesheet === null)) {
+            $errors[] = SomcpTool::notFound('stylesheet', 'stylesheet', is_scalar($wanted) ? (string) $wanted : 'given', 'somcp_get_theme_css', 'stylesheets[].file');
+        }
+        if ($errors !== [] || $theme === null || $stylesheet === null) {
             return SomcpTool::refused('read', $errors);
         }
 
-        return SomcpTool::json(self::answer($theme));
+        return SomcpTool::json(self::answer($theme, $stylesheet));
     }
 
     /**
@@ -109,26 +169,40 @@ class SomcpToolGetThemeCss
      * stored file rather than from the css given, which is what changes.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param string $stylesheet the file field of an entry of stylesheets, custom.css by default
      *
      * @return array<string, mixed>
      */
-    public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $stylesheet = self::CUSTOM): array
     {
         $name = (string) $theme->getName();
         // The folder is the bare name the repository gave, never a path.
         $dir = self::directory(basename($name));
-        $file = $dir . self::FILE;
+        $listed = self::stylesheets($dir);
+        // The file read is the one the list names, custom.css when it names
+        // none: the list is built from theme.yml with names the module
+        // writes only.
+        $read = self::CUSTOM;
+        foreach ($listed['stylesheets'] as $entry) {
+            if ($entry['file'] === $stylesheet) {
+                $read = $entry['file'];
+            }
+        }
+        $file = $dir . self::CSS_DIR . $read;
         $css = is_file($file) ? file_get_contents($file) : '';
         $css = is_string($css) ? $css : '';
 
         $answer = [
             'theme' => SomcpToolGetTheme::describe($theme),
+            'stylesheet' => $read,
             'css' => $css,
             'bytes' => strlen($css),
             'max_bytes' => self::MAX_BYTES,
-            'previous_kept' => is_file($dir . self::PREVIOUS),
+            'previous_kept' => is_file($dir . self::CSS_DIR . self::previousOf($read)),
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => self::shops($name),
+            'stylesheets' => $listed['stylesheets'],
+            'foreign_declarations' => $listed['foreign'],
         ];
         // A file another tool or an FTP client left in another encoding
         // would break the JSON of the answer: its size is told, not its text.
@@ -138,6 +212,80 @@ class SomcpToolGetThemeCss
         }
 
         return $answer;
+    }
+
+    /**
+     * Every stylesheet of a child: custom.css first, then those its
+     * config/theme.yml declares under assets.css, in the order written, each
+     * with the pages it is loaded on. The child's assets replace the
+     * parent's whole (Theme::__construct() merges with array_merge()), so
+     * only the child's file is read. A declaration the module does not write
+     * - a file outside assets/css/ of the child, a name it would not give, an
+     * inline or remote one - is listed apart and never read.
+     *
+     * @param string $dir the child's folder, with its trailing slash
+     *
+     * @return array{stylesheets: array<int, array<string, mixed>>, foreign: array<int, array<string, mixed>>}
+     */
+    public static function stylesheets(string $dir): array
+    {
+        $config = SomcpToolCreateChildTheme::readConfig($dir . 'config/theme.yml') ?? [];
+        $declared = $config['assets']['css'] ?? [];
+        $files = [self::CUSTOM => ['file' => self::CUSTOM, 'pages' => self::CUSTOM_PAGES, 'declared' => false]];
+        $foreign = [];
+        foreach (is_array($declared) ? $declared : [] as $page => $entries) {
+            foreach (is_array($entries) ? $entries : [] as $entry) {
+                if (!is_array($entry)) {
+                    continue;
+                }
+                $path = $entry['path'] ?? null;
+                $file = is_string($path) && strpos($path, self::CSS_DIR) === 0 ? substr($path, strlen(self::CSS_DIR)) : '';
+                if (!self::ownName($file) || array_key_exists('inline', $entry) || array_key_exists('server', $entry)) {
+                    $foreign[] = ['page' => (string) $page, 'id' => $entry['id'] ?? null, 'path' => $path];
+                    continue;
+                }
+                if (!isset($files[$file])) {
+                    $files[$file] = ['file' => $file, 'pages' => [], 'declared' => true];
+                }
+                $files[$file]['pages'][] = [
+                    'page' => (string) $page,
+                    'media' => is_string($entry['media'] ?? null) ? $entry['media'] : self::DEFAULT_MEDIA,
+                    'priority' => is_numeric($entry['priority'] ?? null) ? (int) $entry['priority'] : self::DEFAULT_PRIORITY,
+                ];
+            }
+        }
+
+        $stylesheets = [];
+        foreach ($files as $file => $sheet) {
+            $path = $dir . self::CSS_DIR . $file;
+            $size = is_file($path) ? filesize($path) : false;
+            // Declared but missing: the core then looks for the same path in
+            // the parent, then at the root of the shop.
+            $sheet['bytes'] = $size !== false ? $size : null;
+            $sheet['previous_kept'] = is_file($dir . self::CSS_DIR . self::previousOf($file));
+            $stylesheets[] = $sheet;
+        }
+
+        return ['stylesheets' => $stylesheets, 'foreign' => $foreign];
+    }
+
+    /**
+     * Whether a file name is one the module writes in assets/css/ of a
+     * child: lower-case letters, digits and dashes, never a name the core
+     * registers itself nor a kept previous version.
+     */
+    public static function ownName(string $file): bool
+    {
+        return preg_match('/^([a-z0-9-]{1,64})\.css$/', $file, $match) === 1 && !in_array($match[1], self::RESERVED, true);
+    }
+
+    /**
+     * The file that keeps the previous version of a stylesheet:
+     * custom.previous.css for custom.css.
+     */
+    public static function previousOf(string $file): string
+    {
+        return substr($file, 0, -strlen('.css')) . '.previous.css';
     }
 
     /**

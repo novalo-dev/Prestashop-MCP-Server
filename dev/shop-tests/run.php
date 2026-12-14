@@ -7798,6 +7798,83 @@ if (class_exists('SomcpChatbot')) {
     }
 }
 
+// The settings of the page Chatbot (#651): each value saved is read back, an
+// image assistant or an unknown id leaves the one saved before, and a contact
+// or a privacy page of 0 stays 0 while contact() answers the smallest contact
+// of the shop, 1 on a demonstration shop. The page itself is opened by the
+// browser of the UI tests.
+if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
+    ++$calls;
+    $mismatch = [];
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS];
+    $keptChatbot = [];
+    foreach ($chatbotKeys as $key) {
+        $keptChatbot[$key] = Configuration::get($key);
+    }
+    $idShopChatbot = (int) $context->shop->id;
+    $idWriter = 0;
+    $idDrawer = 0;
+    try {
+        $idWriter = SomcpAssistant::save(0, [
+            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+        ]);
+        $idDrawer = SomcpAssistant::save(0, [
+            'provider' => 'gemini', 'api_key' => 'test-key', 'level' => 'image',
+            'model' => '', 'role' => 'images', 'active' => true,
+        ]);
+        $refused = SomcpChatbot::saveSettings([
+            'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
+            'instructions' => 'Answer in "short" sentences & stay polite.',
+            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
+        ]);
+        $read = SomcpChatbot::settings($idShopChatbot);
+        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true], 'id_contact' => 2, 'id_cms' => 3];
+        if ($refused !== [] || $read !== $wanted) {
+            $mismatch[] = 'saved ' . json_encode($wanted) . ', read ' . json_encode($read) . ', refused ' . json_encode($refused);
+        }
+        if (SomcpChatbot::contact($idShopChatbot) !== 2) {
+            $mismatch[] = 'contact() answers ' . SomcpChatbot::contact($idShopChatbot) . ' for the chosen contact 2';
+        }
+        foreach (['an image assistant' => $idDrawer, 'an unknown assistant' => 999999] as $what => $idRefused) {
+            $refused = SomcpChatbot::saveSettings([
+                'on' => false, 'id_assistant' => $idRefused, 'name' => 'Shop test bot',
+                'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0,
+            ]);
+            $read = SomcpChatbot::settings($idShopChatbot);
+            if ($refused !== ['id_assistant'] || $read['id_assistant'] !== $idWriter) {
+                $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
+            }
+            if ($read['on'] || $read['services'] !== ['pages' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
+                $mismatch[] = 'the other settings are not saved beside ' . $what . ': ' . json_encode($read);
+            }
+        }
+        if (SomcpChatbot::contact($idShopChatbot) !== 1) {
+            $mismatch[] = 'contact() answers ' . SomcpChatbot::contact($idShopChatbot) . ' for a contact of 0, not 1';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ([$idWriter, $idDrawer] as $idMade) {
+            if ($idMade > 0) {
+                SomcpAssistant::delete($idMade);
+            }
+        }
+        foreach ($keptChatbot as $key => $value) {
+            Configuration::deleteByName($key);
+            if ($value !== false && $value !== null) {
+                Configuration::updateValue($key, $value, $key === SomcpChatbot::INSTRUCTIONS);
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the settings of the page Chatbot): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the settings of the page Chatbot)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

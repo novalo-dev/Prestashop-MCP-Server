@@ -866,6 +866,7 @@ class Somcp extends Module
             'tools' => ['AdminSomcpTools', 'Tools and prompts'],
             'assistants' => ['AdminSomcpConnected', 'Connected assistants'],
             'assistant' => ['AdminSomcpBuiltin', 'Built-in assistant'],
+            'chatbot' => ['AdminSomcpChatbot', 'Chatbot'],
             'log' => ['AdminSomcpLog', 'Security log'],
             'help' => ['AdminSomcpHelp', 'Help and updates'],
         ];
@@ -884,6 +885,7 @@ class Somcp extends Module
             'tools' => ['icon-wrench', $this->l10n('The tools and prompts an assistant may use on this shop.')],
             'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, who may connect one and how they sign in.')],
             'assistant' => ['icon-comments', $this->l10n('The assistant inside your back office and the models it uses.')],
+            'chatbot' => ['icon-comment', $this->l10n('The chat bubble that answers your customers on the shop, and where its messages go.')],
             'log' => ['icon-list-alt', $this->l10n('What the assistants did on this shop, and when.')],
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
         ];
@@ -1065,6 +1067,32 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        if (Tools::isSubmit('submitSomcpChatbotSettings')) {
+            $refused = SomcpChatbot::saveSettings([
+                'on' => Tools::getValue(SomcpChatbot::ON) === '1',
+                'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
+                'name' => (string) Tools::getValue(SomcpChatbot::NAME),
+                'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
+                'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
+                    return $on === '1';
+                })),
+                'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
+                'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
+            ]);
+            $errors = [];
+            if (in_array('id_assistant', $refused, true)) {
+                $errors[] = $this->trans('This assistant does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if (in_array('name', $refused, true)) {
+                $errors[] = $this->trans('This name cannot be used: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if ($errors !== []) {
+                $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
+            } else {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            }
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpTaskRhythm')) {
             if (SomcpAssistantTask::setRhythm(self::currentShopId(), (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -1124,6 +1152,12 @@ class Somcp extends Module
             $this->redirectToSelf([
                 'somcp_diag' => $asked > 0 ? $asked : Somcp::currentShopId(),
             ]);
+        }
+
+        // Old conversations go once someone opens the page, even on a shop
+        // where nobody talks to the chatbot any more.
+        if ($this->settingsPane === 'chatbot') {
+            SomcpChatbot::purgeIfDue();
         }
 
         $diagnosticShop = (int) Tools::getValue('somcp_diag');
@@ -1208,6 +1242,8 @@ class Somcp extends Module
             // Only on the page that shows it: reading the address mints the
             // shop's key the first time.
             'somcp_tasks' => $this->settingsPane === 'assistant' ? $this->scheduledTasksBlock() : [],
+            // Only on the page that shows it, as the scheduled tasks.
+            'somcp_chatbot' => $this->settingsPane === 'chatbot' ? $this->chatbotBlock() : [],
             'somcp_assistant_instructions' => $assistantSettings['instructions'],
             'somcp_assistant_profile' => $assistantSettings['profile'],
             'somcp_assistant_providers' => SomcpAssistant::providers(),
@@ -1400,6 +1436,29 @@ class Somcp extends Module
      *
      * @return array<string, mixed>|null
      */
+    /**
+     * What the page Chatbot shows: its settings and the lists its fields
+     * pick from, all for the shop being edited.
+     *
+     * @return array<string, mixed>
+     */
+    private function chatbotBlock(): array
+    {
+        $idShop = (int) self::currentShopId();
+
+        return [
+            'settings' => SomcpChatbot::settings($idShop),
+            'assistants' => SomcpChatbot::assistants($idShop),
+            'contacts' => SomcpChatbot::contacts($idShop),
+            'cms' => SomcpChatbot::cmsPages($idShop),
+            // The creation form of the built-in assistant, so a key is never
+            // typed twice.
+            'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
+            'name_max' => SomcpChatbot::NAME_MAX,
+            'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
+        ];
+    }
+
     private function assistantBeingEdited(): ?array
     {
         if (Tools::getValue('somcp_assistant_add') === '1') {

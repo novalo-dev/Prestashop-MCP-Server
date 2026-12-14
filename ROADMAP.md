@@ -110,9 +110,13 @@ card of a change to an existing task comes next
 ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 
 After that, a chatbot for the shop's customers, on the storefront, is being
-designed: tools of its own that only read what belongs to the customer, and a
+built: tools of its own that only read what belongs to the customer, and a
 hand-over to the merchant in **Customer Service** when it cannot answer
-([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)).
+([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)). Its
+conversations are kept twelve months, and the page **Chatbot** of the settings
+already sets the assistant that will answer, its name, its instructions, what
+it may do, where its messages go and the privacy page; the bubble on the shop
+comes next.
 
 ## Tests
 

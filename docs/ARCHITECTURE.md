@@ -570,7 +570,13 @@ months after their last message (`SomcpChatbot::KEEP_MONTHS`), long enough to
 answer a claim about an order: `SomcpChatbot::purgeIfDue()` removes the older
 ones once a day, and `SomcpChatbot::eraseCustomer()` removes those of one
 customer at once. A visitor is known by the SHA-256 of his `chat_session`
-cookie, never by the cookie itself.
+cookie, never by the cookie itself. Its settings are those of the page
+Chatbot (`SomcpChatbot::settings()` and `saveSettings()`, keys
+`SOMCP_CHATBOT_*`, written at the level the back office edits): the built-in
+assistant that answers, never an image model, the name, the instructions, the
+services switched on (`SomcpChatbot::SERVICES`), the contact of Customer
+Service the messages go to, read at the time of use by
+`SomcpChatbot::contact()`, and the CMS page of the privacy policy.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

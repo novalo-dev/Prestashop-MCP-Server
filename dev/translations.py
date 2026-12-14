@@ -4064,6 +4064,90 @@ T = {
  "Le guide, les mises à jour du module et comment nous joindre.",
  "La guía, las actualizaciones del módulo y cómo contactarnos.",
  "Die Anleitung, die Updates des Moduls und wie Sie uns erreichen."),
+"Chatbot": (
+ "Chatbot",
+ "Chatbot",
+ "Chatbot"),
+"The chat bubble that answers your customers on the shop, and where its messages go.": (
+ "La bulle de discussion qui répond à vos clients sur la boutique, et où vont ses messages.",
+ "La burbuja de chat que responde a sus clientes en la tienda, y adónde van sus mensajes.",
+ "Die Chat-Blase, die Ihren Kunden im Shop antwortet, und wohin ihre Nachrichten gehen."),
+"This assistant does not exist: the chatbot keeps the one it had.": (
+ "Cet assistant n'existe pas : le chatbot garde celui qu'il avait.",
+ "Este asistente no existe: el chatbot conserva el que tenía.",
+ "Dieser Assistent existiert nicht: Der Chatbot behält den bisherigen."),
+"This name cannot be used: the chatbot keeps the one it had.": (
+ "Ce nom ne peut pas être utilisé : le chatbot garde celui qu'il avait.",
+ "Este nombre no se puede usar: el chatbot conserva el que tenía.",
+ "Dieser Name kann nicht verwendet werden: Der Chatbot behält den bisherigen."),
+"Shop assistant": (
+ "Assistant de la boutique",
+ "Asistente de la tienda",
+ "Shop-Assistent"),
+"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.": (
+ "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré. Elle n'est pas encore affichée sur la boutique.",
+ "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado. Todavía no se muestra en la tienda.",
+ "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet. Sie wird im Shop noch nicht angezeigt."),
+"Chatbot on the shop": (
+ "Chatbot sur la boutique",
+ "Chatbot en la tienda",
+ "Chatbot im Shop"),
+"The assistant whose key and model answer your customers. An image model cannot be chosen.": (
+ "L'assistant dont la clé et le modèle répondent à vos clients. Un modèle d'images ne peut pas être choisi.",
+ "El asistente cuya clave y modelo responden a sus clientes. No se puede elegir un modelo de imágenes.",
+ "Der Assistent, dessen Schlüssel und Modell Ihren Kunden antworten. Ein Bildmodell kann nicht gewählt werden."),
+"None": (
+ "Aucun",
+ "Ninguno",
+ "Keiner"),
+"Add a chatbot": (
+ "Ajouter un chatbot",
+ "Añadir un chatbot",
+ "Chatbot hinzufügen"),
+"The name your customers see at the top of the bubble.": (
+ "Le nom que vos clients voient en haut de la bulle.",
+ "El nombre que sus clientes ven en la parte superior de la burbuja.",
+ "Der Name, den Ihre Kunden oben in der Blase sehen."),
+"Instructions": (
+ "Consignes",
+ "Instrucciones",
+ "Anweisungen"),
+"What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.": (
+ "Ce que le chatbot doit savoir ou comment il doit répondre, avec vos mots. Envoyé au modèle à chaque conversation.",
+ "Lo que el chatbot debe saber o cómo debe responder, con sus palabras. Se envía al modelo en cada conversación.",
+ "Was der Chatbot wissen oder wie er antworten soll, in Ihren Worten. Wird bei jeder Unterhaltung an das Modell gesendet."),
+"What it may do": (
+ "Ce qu'il peut faire",
+ "Lo que puede hacer",
+ "Was er tun darf"),
+"Shop pages and contact details": (
+ "Pages de la boutique et coordonnées",
+ "Páginas de la tienda y datos de contacto",
+ "Shop-Seiten und Kontaktdaten"),
+"Where the messages go": (
+ "Où vont les messages",
+ "Adónde van los mensajes",
+ "Wohin die Nachrichten gehen"),
+"The contact of Customer Service that receives what the chatbot hands over to a person.": (
+ "Le contact du SAV qui reçoit ce que le chatbot transmet à une personne.",
+ "El contacto del Servicio al cliente que recibe lo que el chatbot transmite a una persona.",
+ "Der Kontakt des Kundenservice, der erhält, was der Chatbot an eine Person weitergibt."),
+"The first contact of the shop": (
+ "Le premier contact de la boutique",
+ "El primer contacto de la tienda",
+ "Der erste Kontakt des Shops"),
+"Privacy policy": (
+ "Politique de confidentialité",
+ "Política de privacidad",
+ "Datenschutzerklärung"),
+"The page the bubble links to so your customers know what is kept of their messages.": (
+ "La page vers laquelle la bulle renvoie pour que vos clients sachent ce qui est gardé de leurs messages.",
+ "La página a la que enlaza la burbuja para que sus clientes sepan qué se conserva de sus mensajes.",
+ "Die Seite, auf die die Blase verlinkt, damit Ihre Kunden wissen, was von ihren Nachrichten aufbewahrt wird."),
+"No link": (
+ "Aucun lien",
+ "Ningún enlace",
+ "Kein Link"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

@@ -19,7 +19,7 @@
  *
  * The integration workflow calls every tool, but no browser ever opened the
  * pages a merchant works in, so a script error or a pane left empty went
- * unnoticed. This signs in, opens the seven settings pages, the chat and its
+ * unnoticed. This signs in, opens the settings pages, the chat and its
  * list of scheduled tasks, uses the search, a tool switch and a group switch of the Tools and prompts tab,
  * connects an assistant through the authorization page, and fails on the
  * first uncaught script error, page error or PHP message on screen.
@@ -48,6 +48,7 @@ const PAGES = {
     tools: 'tools',
     assistants: 'assistants',
     assistant: 'assistant',
+    chatbot: 'chatbot',
     log: 'log',
     help: 'help',
 };

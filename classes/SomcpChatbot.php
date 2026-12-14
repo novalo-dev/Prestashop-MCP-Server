@@ -42,6 +42,229 @@ class SomcpChatbot
     /** @var string When the last purge ran, global to the installation. */
     private const PURGED_AT = 'SOMCP_CHATBOT_PURGED_AT';
 
+    /** @var string Whether the chatbot is shown on the shop, off until the merchant turns it on. */
+    public const ON = 'SOMCP_CHATBOT_ON';
+
+    /** @var string The id of the built-in assistant whose key and model answer the customers. */
+    public const ASSISTANT = 'SOMCP_CHATBOT_ASSISTANT';
+
+    /** @var string The name the bubble shows to the customers. */
+    public const NAME = 'SOMCP_CHATBOT_NAME';
+
+    /** @var string What the merchant tells the model about how to answer. */
+    public const INSTRUCTIONS = 'SOMCP_CHATBOT_INSTRUCTIONS';
+
+    /** @var string The services switched on, a JSON list of names of SERVICES. */
+    public const SERVICES_ON = 'SOMCP_CHATBOT_SERVICES';
+
+    /** @var string The contact of Customer Service the messages go to, 0 for the first one. */
+    public const CONTACT = 'SOMCP_CHATBOT_CONTACT';
+
+    /** @var string The CMS page linked as the privacy policy, 0 for no link. */
+    public const PRIVACY_CMS = 'SOMCP_CHATBOT_PRIVACY_CMS';
+
+    /**
+     * @var array<int, string> What the chatbot may do for a customer, each a
+     *                         switch of the page. Step 2 adds the orders here,
+     *                         so the page and the checks follow without a
+     *                         second list.
+     */
+    public const SERVICES = ['pages'];
+
+    /** @var array<int, string> The services on when the merchant never chose. */
+    private const SERVICES_DEFAULT = ['pages'];
+
+    /** @var int Longest name, as the bubble has a single line for it. */
+    public const NAME_MAX = 64;
+
+    /** @var int Longest instructions, the same bound as those of the built-in assistant. */
+    public const INSTRUCTIONS_MAX = 4000;
+
+    /**
+     * The settings of the page Chatbot, as one shop reads them.
+     *
+     * @param int $idShop
+     *
+     * @return array{on: bool, id_assistant: int, name: string, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int}
+     */
+    public static function settings(int $idShop): array
+    {
+        $read = static function (string $key) use ($idShop) {
+            return Configuration::get($key, null, null, $idShop);
+        };
+        $stored = $read(self::SERVICES_ON);
+        // Never saved, at this shop or above it: the services meant to be on
+        // from the start are. Configuration::get() answers false for that.
+        $on = $stored !== false
+            ? array_map('strval', (array) json_decode((string) $stored, true))
+            : self::SERVICES_DEFAULT;
+        $services = [];
+        foreach (self::SERVICES as $service) {
+            $services[$service] = in_array($service, $on, true);
+        }
+        $name = (string) $read(self::NAME);
+
+        return [
+            'on' => (string) $read(self::ON) === '1',
+            'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
+            'name' => $name !== '' ? $name : self::defaultName(),
+            'instructions' => (string) $read(self::INSTRUCTIONS),
+            'services' => $services,
+            'id_contact' => max(0, (int) $read(self::CONTACT)),
+            'id_cms' => max(0, (int) $read(self::PRIVACY_CMS)),
+        ];
+    }
+
+    /**
+     * Saves the settings of the page.
+     *
+     * Written with no shop given, so at the level the back office edits, as
+     * the settings of the built-in assistant are. A value that cannot be used
+     * leaves the stored one as it was and is named in the answer, so the page
+     * says which and the others are still saved.
+     *
+     * @param array<string, mixed> $values on, id_assistant, name, instructions, services (names on), id_contact, id_cms
+     *
+     * @return array<int, string> the keys of the values refused: id_assistant, name
+     */
+    public static function saveSettings(array $values): array
+    {
+        $refused = [];
+        $idShop = Somcp::currentShopId();
+
+        Configuration::updateValue(self::ON, !empty($values['on']) ? '1' : '0');
+
+        $idAssistant = (int) ($values['id_assistant'] ?? 0);
+        if (in_array($idAssistant, array_column(self::assistants($idShop), 'id_assistant'), true)) {
+            Configuration::updateValue(self::ASSISTANT, (string) $idAssistant);
+        } else {
+            $refused[] = 'id_assistant';
+        }
+
+        $name = trim((string) ($values['name'] ?? ''));
+        if ($name !== '' && Tools::strlen($name) <= self::NAME_MAX && Validate::isGenericName($name)) {
+            Configuration::updateValue(self::NAME, $name);
+        } else {
+            $refused[] = 'name';
+        }
+
+        // Stored as HTML-allowed so the merchant's punctuation survives: the
+        // value is only ever sent to the model and escaped wherever shown.
+        Configuration::updateValue(self::INSTRUCTIONS, (string) Tools::substr((string) ($values['instructions'] ?? ''), 0, self::INSTRUCTIONS_MAX), true);
+
+        $on = array_values(array_intersect(self::SERVICES, array_map('strval', (array) ($values['services'] ?? []))));
+        Configuration::updateValue(self::SERVICES_ON, (string) json_encode($on));
+
+        // An id the lists do not offer keeps what was stored: only a forged
+        // form sends one, and 0 is always a choice of its own.
+        $idContact = max(0, (int) ($values['id_contact'] ?? 0));
+        if ($idContact === 0 || in_array($idContact, array_column(self::contacts($idShop), 'id_contact'), true)) {
+            Configuration::updateValue(self::CONTACT, (string) $idContact);
+        }
+        $idCms = max(0, (int) ($values['id_cms'] ?? 0));
+        if ($idCms === 0 || in_array($idCms, array_column(self::cmsPages($idShop), 'id_cms'), true)) {
+            Configuration::updateValue(self::PRIVACY_CMS, (string) $idCms);
+        }
+
+        return $refused;
+    }
+
+    /**
+     * The contact of Customer Service the messages of a shop go to.
+     *
+     * Read at the time of use rather than saved by name: 0, or a contact
+     * deleted since, sends to the smallest id the shop has.
+     *
+     * @param int $idShop
+     *
+     * @return int 0 when the shop has no contact at all
+     */
+    public static function contact(int $idShop): int
+    {
+        $ids = array_column(self::contacts($idShop), 'id_contact');
+        $chosen = (int) Configuration::get(self::CONTACT, null, null, $idShop);
+        if ($chosen > 0 && in_array($chosen, $ids, true)) {
+            return $chosen;
+        }
+
+        return $ids !== [] ? min($ids) : 0;
+    }
+
+    /**
+     * The built-in assistants that may answer the customers: those of the
+     * shop that write text, an image model having nothing to say.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, array{id_assistant: int, label: string, model: string}>
+     */
+    public static function assistants(int $idShop): array
+    {
+        $listed = [];
+        foreach (SomcpAssistant::forShop($idShop) as $assistant) {
+            if ($assistant['level'] === SomcpAssistant::LEVEL_IMAGE) {
+                continue;
+            }
+            $listed[] = [
+                'id_assistant' => (int) $assistant['id_assistant'],
+                'label' => SomcpAssistant::providers()[$assistant['provider']]['label'] ?? (string) $assistant['provider'],
+                'model' => (string) $assistant['label'],
+            ];
+        }
+
+        return $listed;
+    }
+
+    /**
+     * The contacts of a shop, in the employee's language.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, array{id_contact: int, name: string}>
+     */
+    public static function contacts(int $idShop): array
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.`id_contact`, cl.`name` FROM `' . _DB_PREFIX_ . 'contact` c
+             INNER JOIN `' . _DB_PREFIX_ . 'contact_shop` cs ON cs.`id_contact` = c.`id_contact` AND cs.`id_shop` = ' . (int) $idShop . '
+             LEFT JOIN `' . _DB_PREFIX_ . 'contact_lang` cl ON cl.`id_contact` = c.`id_contact` AND cl.`id_lang` = ' . (int) Somcp::legacyContext()->language->id . '
+             ORDER BY c.`id_contact`'
+        );
+
+        return array_map(static function (array $row): array {
+            return ['id_contact' => (int) $row['id_contact'], 'name' => (string) $row['name']];
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * The active CMS pages of a shop, in the employee's language.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, array{id_cms: int, title: string}>
+     */
+    public static function cmsPages(int $idShop): array
+    {
+        $rows = CMS::getCMSPages((int) Somcp::legacyContext()->language->id, null, true, $idShop);
+
+        return array_map(static function (array $row): array {
+            return ['id_cms' => (int) $row['id_cms'], 'title' => (string) $row['meta_title']];
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * The name the chatbot has until the merchant gives one, in the language
+     * of whoever reads it.
+     *
+     * @return string
+     */
+    private static function defaultName(): string
+    {
+        $module = Module::getInstanceByName('somcp');
+
+        return $module instanceof Somcp ? $module->l10n('Shop assistant') : 'Shop assistant';
+    }
+
     /**
      * Removes the conversations past KEEP_MONTHS, with their messages, at most
      * once a day.
@@ -79,7 +302,9 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        Configuration::deleteByName(self::PURGED_AT);
+        foreach ([self::PURGED_AT, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS] as $key) {
+            Configuration::deleteByName($key);
+        }
     }
 
     /**

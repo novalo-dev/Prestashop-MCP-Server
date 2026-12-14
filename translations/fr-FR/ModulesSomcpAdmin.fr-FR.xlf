@@ -5212,6 +5212,111 @@
       <source>The guide, the updates of the module and how to reach us.</source>
       <target>Le guide, les mises à jour du module et comment nous joindre.</target>
     </trans-unit>
+    <!-- Chatbot -->
+    <trans-unit id="60b4e96f874a81a7bc9fd8e1cfbac2f2" resname="Chatbot">
+      <source>Chatbot</source>
+      <target>Chatbot</target>
+    </trans-unit>
+    <!-- The chat bubble that answers your customers on the shop, and where its messages go. -->
+    <trans-unit id="2edc4f0001e5703785d0818600ada6a3" resname="The chat bubble that answers your customers on the shop, and where its messages go.">
+      <source>The chat bubble that answers your customers on the shop, and where its messages go.</source>
+      <target>La bulle de discussion qui répond à vos clients sur la boutique, et où vont ses messages.</target>
+    </trans-unit>
+    <!-- This assistant does not exist: the chatbot keeps the one it had. -->
+    <trans-unit id="480299b98d447cb4b4b39f80d35c6629" resname="This assistant does not exist: the chatbot keeps the one it had.">
+      <source>This assistant does not exist: the chatbot keeps the one it had.</source>
+      <target>Cet assistant n'existe pas : le chatbot garde celui qu'il avait.</target>
+    </trans-unit>
+    <!-- This name cannot be used: the chatbot keeps the one it had. -->
+    <trans-unit id="7f900275bda96cd3b63de2fe53f17236" resname="This name cannot be used: the chatbot keeps the one it had.">
+      <source>This name cannot be used: the chatbot keeps the one it had.</source>
+      <target>Ce nom ne peut pas être utilisé : le chatbot garde celui qu'il avait.</target>
+    </trans-unit>
+    <!-- Shop assistant -->
+    <trans-unit id="d023bccc6c9d8e4e44e9ef7517a38ced" resname="Shop assistant">
+      <source>Shop assistant</source>
+      <target>Assistant de la boutique</target>
+    </trans-unit>
+    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet. -->
+    <trans-unit id="6e730398c4746ee72d3456c798688e4c" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.">
+      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. It is not shown on the shop yet.</source>
+      <target>Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré. Elle n'est pas encore affichée sur la boutique.</target>
+    </trans-unit>
+    <!-- Chatbot on the shop -->
+    <trans-unit id="172ebc6245d2a4e99cd5fc53e7dbd287" resname="Chatbot on the shop">
+      <source>Chatbot on the shop</source>
+      <target>Chatbot sur la boutique</target>
+    </trans-unit>
+    <!-- The assistant whose key and model answer your customers. An image model cannot be chosen. -->
+    <trans-unit id="fd112d9b339e15eea16725bcb3c27351" resname="The assistant whose key and model answer your customers. An image model cannot be chosen.">
+      <source>The assistant whose key and model answer your customers. An image model cannot be chosen.</source>
+      <target>L'assistant dont la clé et le modèle répondent à vos clients. Un modèle d'images ne peut pas être choisi.</target>
+    </trans-unit>
+    <!-- None -->
+    <trans-unit id="6adf97f83acf6453d4a6a4b1070f3754" resname="None">
+      <source>None</source>
+      <target>Aucun</target>
+    </trans-unit>
+    <!-- Add a chatbot -->
+    <trans-unit id="c70aabd085fe28cda008f3bef917b28e" resname="Add a chatbot">
+      <source>Add a chatbot</source>
+      <target>Ajouter un chatbot</target>
+    </trans-unit>
+    <!-- The name your customers see at the top of the bubble. -->
+    <trans-unit id="341eb1fd1d5e27d30a76391e9e878f56" resname="The name your customers see at the top of the bubble.">
+      <source>The name your customers see at the top of the bubble.</source>
+      <target>Le nom que vos clients voient en haut de la bulle.</target>
+    </trans-unit>
+    <!-- Instructions -->
+    <trans-unit id="49cc8e6220245b65cd7d20fc6ccc74f5" resname="Instructions">
+      <source>Instructions</source>
+      <target>Consignes</target>
+    </trans-unit>
+    <!-- What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation. -->
+    <trans-unit id="39ed8d39b8fe7e9beb497457ecccfbe8" resname="What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.">
+      <source>What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.</source>
+      <target>Ce que le chatbot doit savoir ou comment il doit répondre, avec vos mots. Envoyé au modèle à chaque conversation.</target>
+    </trans-unit>
+    <!-- What it may do -->
+    <trans-unit id="ec09a402ff80f8a6c31d1a1bc590f60e" resname="What it may do">
+      <source>What it may do</source>
+      <target>Ce qu'il peut faire</target>
+    </trans-unit>
+    <!-- Shop pages and contact details -->
+    <trans-unit id="e3839b7db79780f0b70678d2906324ad" resname="Shop pages and contact details">
+      <source>Shop pages and contact details</source>
+      <target>Pages de la boutique et coordonnées</target>
+    </trans-unit>
+    <!-- Where the messages go -->
+    <trans-unit id="3e8131e29a585a1cdf8178d395cc3af8" resname="Where the messages go">
+      <source>Where the messages go</source>
+      <target>Où vont les messages</target>
+    </trans-unit>
+    <!-- The contact of Customer Service that receives what the chatbot hands over to a person. -->
+    <trans-unit id="96dda0cde26bb438e873ca154eeb2861" resname="The contact of Customer Service that receives what the chatbot hands over to a person.">
+      <source>The contact of Customer Service that receives what the chatbot hands over to a person.</source>
+      <target>Le contact du SAV qui reçoit ce que le chatbot transmet à une personne.</target>
+    </trans-unit>
+    <!-- The first contact of the shop -->
+    <trans-unit id="8587243cb6f3c7604f02725502392993" resname="The first contact of the shop">
+      <source>The first contact of the shop</source>
+      <target>Le premier contact de la boutique</target>
+    </trans-unit>
+    <!-- Privacy policy -->
+    <trans-unit id="56c34c6410dd45c5cec44149ad0ce037" resname="Privacy policy">
+      <source>Privacy policy</source>
+      <target>Politique de confidentialité</target>
+    </trans-unit>
+    <!-- The page the bubble links to so your customers know what is kept of their messages. -->
+    <trans-unit id="8a8acb6fee2eb567a0a944a28570f7dc" resname="The page the bubble links to so your customers know what is kept of their messages.">
+      <source>The page the bubble links to so your customers know what is kept of their messages.</source>
+      <target>La page vers laquelle la bulle renvoie pour que vos clients sachent ce qui est gardé de leurs messages.</target>
+    </trans-unit>
+    <!-- No link -->
+    <trans-unit id="5e71a8f17341dac06da15ad46a988123" resname="No link">
+      <source>No link</source>
+      <target>Aucun lien</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

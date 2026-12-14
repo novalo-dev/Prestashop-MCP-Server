@@ -473,3 +473,40 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_file` (
     UNIQUE KEY `idx_sha1` (`sha1`),
     KEY `idx_date` (`date_upd`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_chatbot_conversation - one row per conversation of the chatbot of the
+-- storefront, with a customer or a visitor. A visitor is known by the hash of
+-- his chat_session cookie, never by the cookie itself, and gives an e-mail
+-- only to be handed over to Customer Service. Kept SomcpChatbot::KEEP_MONTHS
+-- after its last message, and erased with the customer it belongs to.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_conversation` (
+    `id_conversation`    INT(11)          NOT NULL AUTO_INCREMENT,
+    `id_shop`            INT(11)          NOT NULL DEFAULT 1,
+    `id_lang`            INT(11)          NOT NULL DEFAULT 0 COMMENT 'the language the customer writes in, as last detected',
+    `id_customer`        INT(11)          NOT NULL DEFAULT 0 COMMENT '0 for a visitor',
+    `session_hash`       CHAR(64)         NOT NULL DEFAULT '' COMMENT 'SHA-256 of the chat_session cookie of a visitor',
+    `email`              VARCHAR(255)     NOT NULL DEFAULT '' COMMENT 'given by a visitor for a handover only',
+    `id_customer_thread` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the thread of Customer Service once handed over',
+    `tokens`             INT(11) UNSIGNED NOT NULL DEFAULT 0,
+    `date_add`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_upd`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_conversation`),
+    KEY `idx_customer` (`id_shop`, `id_customer`),
+    KEY `idx_session` (`session_hash`),
+    KEY `idx_date` (`date_upd`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_chatbot_message - the messages of a conversation of the chatbot: what
+-- the customer wrote, what the chatbot answered and what the merchant wrote
+-- from Customer Service, which is shown once thanks to id_customer_message.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_message` (
+    `id_message`          INT(11)          NOT NULL AUTO_INCREMENT,
+    `id_conversation`     INT(11)          NOT NULL,
+    `role`                VARCHAR(16)      NOT NULL COMMENT 'customer, chatbot or merchant',
+    `content`             LONGTEXT         NOT NULL,
+    `tokens`              INT(11) UNSIGNED NOT NULL DEFAULT 0,
+    `id_customer_message` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service an answer of the merchant comes from',
+    `date_add`            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_message`),
+    KEY `idx_conversation` (`id_conversation`, `id_message`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

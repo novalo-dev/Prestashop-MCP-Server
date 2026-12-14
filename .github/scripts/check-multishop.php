@@ -47,6 +47,7 @@ $children = [
     'somcp_assistant_message' => 'somcp_assistant_thread',
     'somcp_assistant_run' => 'somcp_assistant_thread',
     'somcp_relay_job' => 'somcp_relay',
+    'somcp_chatbot_message' => 'somcp_chatbot_conversation',
     // The file a change of the history names by its fingerprint: the change
     // carries the shop, and the same content is kept once for all of them.
     'somcp_file' => 'somcp_change',

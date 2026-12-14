@@ -7615,6 +7615,87 @@ if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'c
     }
 }
 
+// The conversations of the chatbot (#650): nothing writes one yet, so rows are
+// written straight in the tables, dated 13 and 11 months ago, and go whatever
+// happens. The purge keeps the second, takes the first with its messages and
+// runs once a day; erasing a customer takes his conversations alone.
+if (class_exists('SomcpChatbot')) {
+    ++$calls;
+    $mismatch = [];
+    $db = Db::getInstance();
+    $madeChats = [];
+    $keptPurge = Configuration::getGlobalValue('SOMCP_CHATBOT_PURGED_AT');
+    $chatOf = static function (int $idCustomer, string $age) use ($db, &$madeChats): int {
+        $date = date('Y-m-d H:i:s', (int) strtotime($age));
+        $db->insert('somcp_chatbot_conversation', [
+            'id_shop' => 1,
+            'id_lang' => (int) Configuration::get('PS_LANG_DEFAULT'),
+            'id_customer' => $idCustomer,
+            'date_add' => $date,
+            'date_upd' => $date,
+        ]);
+        $id = (int) $db->Insert_ID();
+        $madeChats[] = $id;
+        foreach (['customer', 'chatbot'] as $role) {
+            $db->insert('somcp_chatbot_message', ['id_conversation' => $id, 'role' => $role, 'content' => 'Shop test', 'date_add' => $date]);
+        }
+
+        return $id;
+    };
+    $rowsOf = static function (int $id) use ($db): int {
+        return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $id)
+            + (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = ' . $id);
+    };
+    try {
+        foreach (['somcp_chatbot_conversation', 'somcp_chatbot_message'] as $table) {
+            if (!$db->executeS('SHOW TABLES LIKE \'' . pSQL(_DB_PREFIX_ . $table) . '\'')) {
+                $mismatch[] = 'the table ' . $table . ' is missing after install';
+            }
+        }
+        if ($mismatch === []) {
+            $old = $chatOf(0, '-13 months');
+            $recent = $chatOf(0, '-11 months');
+            Configuration::deleteByName('SOMCP_CHATBOT_PURGED_AT');
+            SomcpChatbot::purgeIfDue();
+            if ($rowsOf($old) !== 0) {
+                $mismatch[] = 'a conversation of 13 months is kept, rows left ' . $rowsOf($old);
+            }
+            if ($rowsOf($recent) !== 3) {
+                $mismatch[] = 'a conversation of 11 months is not kept whole, rows left ' . $rowsOf($recent);
+            }
+            $again = $chatOf(0, '-13 months');
+            SomcpChatbot::purgeIfDue();
+            if ($rowsOf($again) !== 3) {
+                $mismatch[] = 'a second purge the same day deleted, rows left ' . $rowsOf($again);
+            }
+
+            $mine = $chatOf(2, '-1 day');
+            $theirs = $chatOf(3, '-1 day');
+            SomcpChatbot::eraseCustomer(2);
+            if ($rowsOf($mine) !== 0 || $rowsOf($theirs) !== 3 || $rowsOf($recent) !== 3) {
+                $mismatch[] = 'erasing customer 2 left ' . $rowsOf($mine) . ' of his rows, ' . $rowsOf($theirs) . ' of 3 of customer 3 and ' . $rowsOf($recent) . ' of 3 of a visitor';
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($madeChats as $id) {
+            $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $id);
+            $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $id);
+        }
+        Configuration::deleteByName('SOMCP_CHATBOT_PURGED_AT');
+        if ($keptPurge !== false && $keptPurge !== null && $keptPurge !== '') {
+            Configuration::updateGlobalValue('SOMCP_CHATBOT_PURGED_AT', $keptPurge);
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (how long a conversation of the chatbot is kept): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (how long a conversation of the chatbot is kept)');
+    }
+}
+
 // The visits sent by assistants (#629): the demo data holds none but one
 // landing on the module's own page, so one connection of the shop gets three
 // origins dated now - ChatGPT by its referrer on a product page, Perplexity

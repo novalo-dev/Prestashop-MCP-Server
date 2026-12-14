@@ -127,6 +127,7 @@ class Somcp extends Module
         'SomcpModuleSettings',
         'SomcpAssistantChat',
         'SomcpAssistantTask',
+        'SomcpChatbot',
     ];
 
     /** @var array<int, string> */
@@ -538,6 +539,7 @@ class Somcp extends Module
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
         SomcpAssistantTask::purge();
+        SomcpChatbot::purge();
         SomcpLogger::purge();
         SomcpHistory::purge();
 

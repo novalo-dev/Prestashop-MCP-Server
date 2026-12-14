@@ -542,12 +542,13 @@ page or redirect names it.
 
 ## Data
 
-Twenty-one tables, created by `sql/install.sql` and dropped by
+Twenty-three tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
 refresh tokens, consents, the security log, the journal of calls, the
 history of their changes and the files it keeps, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
-messages, runs, scheduled tasks) and the counters of the public addresses.
+messages, runs, scheduled tasks), the conversations of the chatbot of the
+storefront and their messages, and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
@@ -561,6 +562,15 @@ and Object ID columns (`Order`, `Customer` or `Product` and its number, the
 sixth argument of `SomcpLogger::log()`), so the lines of one of them can be
 found there. A line about a connection names none: an OAuth client is not an
 object of PrestaShop.
+
+The conversations of the chatbot of the storefront (`SomcpChatbot`, tables
+`somcp_chatbot_conversation` and `somcp_chatbot_message`) hold what a customer
+wrote, and the e-mail a visitor gives to be handed over. They are kept twelve
+months after their last message (`SomcpChatbot::KEEP_MONTHS`), long enough to
+answer a claim about an order: `SomcpChatbot::purgeIfDue()` removes the older
+ones once a day, and `SomcpChatbot::eraseCustomer()` removes those of one
+customer at once. A visitor is known by the SHA-256 of his `chat_session`
+cookie, never by the cookie itself.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

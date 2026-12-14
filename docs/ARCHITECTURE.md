@@ -627,6 +627,21 @@ stored: only the question and the final answer are. With no answer, `send` says
 `limit` (a cap or a limit reached) or `failed` (logged as `chatbot_failed`, without the
 customer's text), and the message stays kept.
 
+A fourth tool, `hand_over` (`SomcpChatbot::HANDOVER_TOOL`), is offered
+whatever the services switched on: when the chatbot cannot help or the
+customer asks for a person, it passes the conversation to **Customer
+Service** as the contact form of the shop does. It writes a `CustomerThread`
+of the contact of the page Chatbot (`SomcpChatbot::contact()`), in the
+conversation's shop and language, and one `CustomerMessage` holding the
+summary the model wrote and the conversation (`SomcpChatbot::transcript()`),
+then sends the core e-mail `contact` to that contact when it has an address
+(a failure is logged as `chatbot_handover_mail`, with the id of the thread
+only). A visitor gives an e-mail address in the chat, kept in `email` of the
+conversation; a logged customer is always answered at the address of his
+account, whatever the model passes. The thread is kept in
+`id_customer_thread`: a second handover adds the messages since the last one
+to it and opens it again, and a thread the merchant deleted makes a new one.
+
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.

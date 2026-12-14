@@ -4084,6 +4084,10 @@ T = {
  "Assistant de la boutique",
  "Asistente de la tienda",
  "Shop-Assistent"),
+"Customer": (
+ "Client",
+ "Cliente",
+ "Kunde"),
 "A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.": (
  "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré.",
  "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado.",

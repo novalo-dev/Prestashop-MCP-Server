@@ -5237,6 +5237,11 @@
       <source>Shop assistant</source>
       <target>Shop-Assistent</target>
     </trans-unit>
+    <!-- Customer -->
+    <trans-unit id="ce26601dac0dea138b7295f02b7620a7" resname="Customer">
+      <source>Customer</source>
+      <target>Kunde</target>
+    </trans-unit>
     <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. -->
     <trans-unit id="93f9dacefd96be056de4291de81c8110" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.">
       <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</source>

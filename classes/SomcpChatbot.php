@@ -270,6 +270,22 @@ class SomcpChatbot
     /** @var string The tool giving the contact details of the shop. */
     public const CONTACT_TOOL = 'shop_contact';
 
+    /**
+     * @var string the tool passing the conversation to Customer Service,
+     *             offered whatever the services switched on: a customer
+     *             the chatbot cannot help always reaches a person
+     */
+    public const HANDOVER_TOOL = 'hand_over';
+
+    /** @var int Longest summary the model writes for the team. */
+    public const SUMMARY_MAX = 500;
+
+    /**
+     * @var int Longest user agent kept with a message of Customer Service:
+     *          the column holds 128 characters before PrestaShop 9.0.2.
+     */
+    private const USER_AGENT_MAX = 128;
+
     /** @var int Longest message a customer sends, trimmed first. */
     public const MESSAGE_MAX = 2000;
 
@@ -562,7 +578,7 @@ class SomcpChatbot
             // Every segment of the run hands only its own steps: they are
             // counted one by one, so a round of tools is billed once.
             $tokens = SomcpAssistantChat::accountOf($state->getSteps(), $assistant);
-            // The tools are the chatbot's own and read only: they run here,
+            // The tools are the chatbot's own, never one of the back office: they run here,
             // in the same request, and the run goes on with their results.
             $rounds = 0;
             while (($request = $state->getInterruptRequest()) instanceof ToolResultsRequest) {
@@ -577,7 +593,7 @@ class SomcpChatbot
                 foreach ($request->getToolCalls() as $call) {
                     $callId = (string) $call->getCallId();
                     if ($callId !== '' && !isset($done[$callId])) {
-                        $results[$callId] = self::execute($call, $conversation['id_shop'], $conversation['id_lang']);
+                        $results[$callId] = self::execute($call, $conversation);
                     }
                 }
                 $state = $agent->submitToolResults($results)->run();
@@ -624,7 +640,8 @@ class SomcpChatbot
             'Only speak of this shop and of what it sells; politely decline anything else.',
             'Never say or imply that you are a person.',
             'Never promise a refund, a discount, a delivery date or anything about an order: you cannot read orders.',
-            'When you cannot help, offer to pass the question to the team of the shop.',
+            'When you cannot help, or the customer asks for a person, pass the conversation to the team of the shop with '
+                . self::HANDOVER_TOOL . ', then tell the customer the team answers by e-mail and in this chat.',
         ];
         if ($settings['services']['pages'] ?? false) {
             $lines[] = 'Answer questions about the shop - delivery, payment, returns, who the shop is, how to reach it - from '
@@ -642,9 +659,10 @@ class SomcpChatbot
     }
 
     /**
-     * The tools the model may call: the chatbot's own, read only, never a
-     * tool of the back office whatever its scopes. None while Shop pages and
-     * contact details is off. In English, as they are read by the model only.
+     * The tools the model may call: the chatbot's own, never a tool of the
+     * back office whatever its scopes. The three of the pages only while
+     * Shop pages and contact details is on; the handover always. In English,
+     * as they are read by the model only.
      *
      * @param int $idShop
      * @param int $idLang the language of the conversation
@@ -653,8 +671,22 @@ class SomcpChatbot
      */
     public static function tools(int $idShop, int $idLang): array
     {
+        $handOver = new FrontendTool(
+            self::HANDOVER_TOOL,
+            'Pass the conversation to the team of the shop, in Customer Service, when you cannot help or the customer asks for a person. '
+                . 'The team answers by e-mail and in this chat. A visitor who is not logged in must give an e-mail address first: ask for it before calling. '
+                . 'A logged customer is answered at the address of the account, so do not ask him for one.',
+            [
+                'type' => 'object',
+                'properties' => [
+                    'summary' => ['type' => 'string', 'description' => 'What the customer needs, for the team, in the language of the conversation, ' . self::SUMMARY_MAX . ' characters at most.'],
+                    'email' => ['type' => 'string', 'description' => 'The e-mail address a visitor gave in the chat. Never read for a logged customer.'],
+                ],
+                'required' => ['summary'],
+            ]
+        );
         if (!(self::settings($idShop)['services']['pages'] ?? false)) {
-            return [];
+            return [$handOver];
         }
 
         return [
@@ -679,24 +711,26 @@ class SomcpChatbot
                 'The contact details of the shop - its name, e-mail, address, phone... only those it filled - and contact_page, the link of its contact form.',
                 ['type' => 'object']
             ),
+            $handOver,
         ];
     }
 
     /**
-     * Runs one call of a tool of the chatbot, in the language of the
-     * conversation, never in one the model names.
+     * Runs one call of a tool of the chatbot, for the shop, the language and
+     * the customer of the conversation, never for those the model names.
      *
      * @param ToolCall $call
-     * @param int $idShop
-     * @param int $idLang
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      *
      * @return array{result: string}|array{error: string}
      */
-    public static function execute(ToolCall $call, int $idShop, int $idLang): array
+    public static function execute(ToolCall $call, array $conversation): array
     {
+        $idShop = $conversation['id_shop'];
+        $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : [];
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : []);
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -714,6 +748,11 @@ class SomcpChatbot
                 $answer = $page;
             } elseif ($name === self::CONTACT_TOOL) {
                 $answer = self::shopContact($idShop, $idLang);
+            } elseif ($name === self::HANDOVER_TOOL) {
+                $answer = self::handOver($conversation, $arguments);
+                if (isset($answer['error'])) {
+                    return ['error' => (string) $answer['error']];
+                }
             } else {
                 return ['error' => 'Unknown tool.'];
             }
@@ -722,6 +761,185 @@ class SomcpChatbot
         }
 
         return ['result' => (string) json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
+    }
+
+    /**
+     * Passes a conversation to Customer Service, as the contact form of the
+     * shop writes a message there: a thread of the chosen contact, one
+     * message holding the summary and the conversation, and the e-mail the
+     * contact form sends to that contact. Handed over again, the same thread
+     * gets the messages since, and is open again.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param array<string, mixed> $arguments summary, and email for a visitor
+     *
+     * @return array{handed_over: true, id_customer_thread: int}|array{error: string}
+     */
+    private static function handOver(array $conversation, array $arguments): array
+    {
+        $summary = trim(is_string($arguments['summary'] ?? null) ? $arguments['summary'] : '');
+        if ($summary === '' || Tools::strlen($summary) > self::SUMMARY_MAX) {
+            return ['error' => 'Write a summary of 1 to ' . self::SUMMARY_MAX . ' characters.'];
+        }
+        // A logged customer is answered at the address of his account alone,
+        // so a model told another one cannot send the team's answer there.
+        if ($conversation['id_customer'] > 0) {
+            $customer = new Customer($conversation['id_customer']);
+            $email = Validate::isLoadedObject($customer) ? (string) $customer->email : '';
+            $firstname = Validate::isLoadedObject($customer) ? (string) $customer->firstname : '';
+            $lastname = Validate::isLoadedObject($customer) ? (string) $customer->lastname : '';
+        } else {
+            $email = trim(is_string($arguments['email'] ?? null) ? $arguments['email'] : '');
+            $firstname = '';
+            $lastname = '';
+        }
+        if ($email === '' || !Validate::isEmail($email)) {
+            return ['error' => 'Ask the customer for an e-mail address first: the team answers there.'];
+        }
+        $idContact = self::contact($conversation['id_shop']);
+        if ($idContact <= 0) {
+            return ['error' => 'The shop has no contact in Customer Service to pass the conversation to.'];
+        }
+
+        $db = Db::getInstance();
+        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . (int) $conversation['id_conversation']);
+        $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
+        $since = '';
+        if ($thread !== null && Validate::isLoadedObject($thread)) {
+            // The last message of the thread no employee wrote is the last
+            // handover: only what was said after it is new to the team.
+            $since = (string) $db->getValue('SELECT MAX(`date_add`) FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = '
+                . (int) $thread->id . ' AND `id_employee` = 0');
+            $thread->status = 'open';
+            $thread->update();
+        } else {
+            // A thread the merchant deleted since makes a new one.
+            $thread = new CustomerThread();
+            $thread->id_shop = $conversation['id_shop'];
+            $thread->id_lang = $conversation['id_lang'];
+            $thread->id_contact = $idContact;
+            $thread->id_customer = max(0, $conversation['id_customer']);
+            $thread->id_order = 0;
+            $thread->email = $email;
+            $thread->status = 'open';
+            $thread->token = Tools::passwdGen(12);
+            $thread->add();
+        }
+
+        $message = new CustomerMessage();
+        $message->id_customer_thread = (int) $thread->id;
+        $message->id_employee = 0;
+        $message->message = self::transcript($conversation, $summary, $since);
+        $message->ip_address = (string) ip2long(Tools::getRemoteAddr());
+        $message->user_agent = Tools::substr(isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '', 0, self::USER_AGENT_MAX);
+        $message->private = false;
+        $message->add();
+
+        $db->update('somcp_chatbot_conversation', [
+            'id_customer_thread' => (int) $thread->id,
+            'email' => $conversation['id_customer'] > 0 ? '' : pSQL($email),
+        ], '`id_conversation` = ' . (int) $conversation['id_conversation']);
+
+        self::tellTheTeam($idContact, $conversation, $email, $firstname, $lastname, (string) $message->message, (int) $thread->id);
+
+        return ['handed_over' => true, 'id_customer_thread' => (int) $thread->id];
+    }
+
+    /**
+     * The message the team reads in Customer Service: the summary, an empty
+     * line, then the messages of the conversation oldest first, each dated
+     * and signed with the words the merchant reads, in the language of the
+     * conversation.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param string $summary
+     * @param string $since a date: only the messages after it, empty for all of them
+     *
+     * @return string
+     */
+    public static function transcript(array $conversation, string $summary, string $since = ''): string
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT `role`, `content`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
+             WHERE `id_conversation` = ' . (int) $conversation['id_conversation']
+            . ($since !== '' ? ' AND `date_add` > \'' . pSQL($since) . '\'' : '') . '
+             ORDER BY `id_message` ASC'
+        );
+        $language = new Language($conversation['id_lang']);
+        $customer = Somcp::legacyContext()->getTranslator()->trans('Customer', [], 'Modules.Somcp.Admin', (string) $language->locale);
+        $name = self::settings($conversation['id_shop'])['name'];
+        $lines = [$summary, ''];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $lines[] = $row['date_add'] . ' - ' . ($row['role'] === 'customer' ? $customer : $name) . ': ' . $row['content'];
+        }
+        $text = implode("\n", $lines);
+
+        // Customer Service refuses a message PrestaShop would not show as is;
+        // a word joiner after a name it reads as a script keeps what was
+        // written readable and lets the message in.
+        if (!Validate::isCleanHtml($text)) {
+            $text = str_replace('<', "\u{2039}", $text);
+            $text = (string) preg_replace('/(script|on[a-z]+)(\s*)([:=])/i', "\$1\$2\u{2060}\$3", $text);
+        }
+
+        return $text;
+    }
+
+    /**
+     * The e-mail of the contact form to the contact a conversation went to,
+     * when that contact has an address. A mail that fails leaves the
+     * handover done: the thread is in Customer Service either way.
+     *
+     * @param int $idContact
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param string $email the customer's
+     * @param string $firstname
+     * @param string $lastname
+     * @param string $transcript
+     * @param int $idThread
+     */
+    private static function tellTheTeam(int $idContact, array $conversation, string $email, string $firstname, string $lastname, string $transcript, int $idThread): void
+    {
+        $contact = new Contact($idContact, $conversation['id_lang']);
+        if (!Validate::isLoadedObject($contact) || !Validate::isEmail((string) $contact->email)) {
+            return;
+        }
+        $language = new Language($conversation['id_lang']);
+        try {
+            $sent = Mail::Send(
+                $conversation['id_lang'],
+                'contact',
+                Somcp::legacyContext()->getTranslator()->trans('Message from contact form', [], 'Emails.Subject', (string) $language->locale) . ' [no_sync]',
+                [
+                    '{email}' => $email,
+                    '{message}' => Tools::nl2br(Tools::htmlentitiesUTF8($transcript)),
+                    '{order_name}' => '-',
+                    '{attached_file}' => '-',
+                    '{product_name}' => '',
+                    '{firstname}' => $firstname,
+                    '{lastname}' => $lastname,
+                ],
+                (string) $contact->email,
+                is_array($contact->name) ? '' : (string) $contact->name,
+                null,
+                null,
+                null,
+                null,
+                _PS_MAIL_DIR_,
+                false,
+                $conversation['id_shop'],
+                null,
+                $email
+            );
+        } catch (Throwable $e) {
+            $sent = false;
+        }
+        if (!$sent) {
+            // The id of the thread only: the journal is read by the
+            // employees, the conversation is not theirs to read there.
+            SomcpLogger::log('chatbot_handover_mail', SomcpLogger::OUTCOME_FAILURE, 'thread ' . $idThread);
+        }
     }
 
     /**

@@ -47,9 +47,9 @@ merchant does it:
   the product meta title are read and changed.
 - **Appearance**: the logos of the shop are read and changed, a child theme
   of Classic or Hummingbird is created, put in place and deleted, and its
-  `custom.css` is read and changed, every other stylesheet its `theme.yml`
-  declares, for every page or for one page, is read, never the parent theme
-  or its templates.
+  `custom.css` and every other stylesheet its `theme.yml` declares, for every
+  page or for one page, are read and changed, a new one created with the
+  pages it is loaded on, never the parent theme or its templates.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

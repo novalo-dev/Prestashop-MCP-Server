@@ -6625,6 +6625,108 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the previous stylesheet put back)');
             }
         }
+        // Another stylesheet of the child written (#665): a new one refused
+        // without its pages, written for the home page and read back, the
+        // same call again as no change, moved to the product page in print;
+        // then, from Classic, the child put in place and the stylesheet moved
+        // to the category page, which the configuration the storefront reads
+        // follows. theme.yml, the files and the theme of the shop are put back
+        // whatever happens.
+        if ($updateThemeCss !== null && $getThemeCss !== null && is_file($childDir . 'config/theme.yml')) {
+            $calls += 6;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $useChild = $registry->get('somcp_use_theme');
+            $shopTheme = (string) $context->shop->theme_name;
+            $placed = false;
+            $declaredOf = static function (array $css): array {
+                $found = [];
+                foreach ($css as $page => $entries) {
+                    foreach ((array) $entries as $entry) {
+                        if (($entry['path'] ?? null) === 'assets/css/home.css') {
+                            $found[] = [(string) $page, $entry['id'] ?? null, $entry['media'] ?? null, $entry['priority'] ?? null];
+                        }
+                    }
+                }
+
+                return $found;
+            };
+            try {
+                [$result, $text] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css', 'css' => 'h2{color:#333}']);
+                clearstatcache();
+                if (empty($result['isError']) || strpos($text, 'pages: required for the new stylesheet home.css') === false || is_file($childDir . 'assets/css/home.css')) {
+                    $failures[] = 'somcp_update_theme_css (a new stylesheet without pages): expected it refused, no file - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (a new stylesheet without pages refused)');
+                }
+                $home = ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css', 'css' => 'h2{color:#333}', 'pages' => [['page' => 'index']]];
+                [$result, , $written] = $childCall($updateThemeCss, $home);
+                [, , $read] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                $listed = null;
+                foreach ($read['stylesheets'] ?? [] as $sheet) {
+                    if (($sheet['file'] ?? null) === 'home.css') {
+                        $listed = $sheet['pages'] ?? null;
+                    }
+                }
+                $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['stylesheet'] ?? null) !== 'home.css'
+                    || ($written['pages'] ?? null) !== [['page' => 'index', 'media' => 'all', 'priority' => 50]]
+                    || ($read['css'] ?? null) !== 'h2{color:#333}' || $listed !== [['page' => 'index', 'media' => 'all', 'priority' => 50]]
+                    || $declaredOf($yaml['assets']['css'] ?? []) !== [['index', 'home', 'all', 50]] || ($yaml['assets']['use_parent_assets'] ?? null) !== true) {
+                    $failures[] = 'somcp_update_theme_css (a new stylesheet for the home page): expected it written and declared - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (a new stylesheet written for the home page)');
+                }
+                [$result, , $written] = $childCall($updateThemeCss, $home);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_css (the same stylesheet and pages): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the same stylesheet and pages is no change)');
+                }
+                [$result, , $written] = $childCall($updateThemeCss, ['pages' => [['page' => 'product', 'media' => 'print']]] + $home);
+                $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true
+                    || $declaredOf($yaml['assets']['css'] ?? []) !== [['product', 'home', 'print', 50]] || isset($yaml['assets']['css']['index'])) {
+                    $failures[] = 'somcp_update_theme_css (the stylesheet moved to the product page): expected the home page left - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the stylesheet moved to the product page in print)');
+                }
+                if ($useChild !== null && $shopTheme === 'classic') {
+                    $calls += 2;
+                    [$result] = $childCall($useChild, ['name' => 'somcp-test-child']);
+                    $placed = true;
+                    [$moved, , $written] = $childCall($updateThemeCss, ['pages' => [['page' => 'category', 'priority' => 200]]] + $home);
+                    $jsonFile = _PS_CONFIG_DIR_ . 'themes/somcp-test-child/shop' . (int) $context->shop->id . '.json';
+                    $json = is_file($jsonFile) ? json_decode((string) file_get_contents($jsonFile), true) : null;
+                    $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                    if (!empty($result['isError']) || !empty($moved['isError']) || ($written['changed'] ?? null) !== true || !is_array($json)
+                        || $declaredOf($json['assets']['css'] ?? []) !== [['category', 'home', 'all', 200]]
+                        || $declaredOf($yaml['assets']['css'] ?? []) !== [['category', 'home', 'all', 200]]) {
+                        $failures[] = 'somcp_update_theme_css (the child in place): expected shop' . (int) $context->shop->id . '.json to follow theme.yml - ' . excerpt($moved);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_css (the configuration of the child in place follows)');
+                    }
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_css (another stylesheet): ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if ($placed) {
+                    $childCall($useChild, ['name' => 'classic']);
+                    if ((string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id) !== 'classic') {
+                        Db::getInstance()->update('shop', ['theme_name' => 'classic'], '`id_shop` = ' . (int) $context->shop->id);
+                        $context->shop->theme_name = 'classic';
+                    }
+                }
+                file_put_contents($ymlFile, $ymlKept);
+                @unlink($childDir . 'assets/css/home.css');
+                @unlink($childDir . 'assets/css/home.previous.css');
+                // The configuration the storefront read while the child was
+                // in place holds the declarations just removed.
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    @unlink($json);
+                }
+            }
+        }
         // The child put in place (#499), then the theme of the shop again:
         // the theme in use is no change, and the round trip only runs from
         // Classic, whose child carries the same modules, hooks and image

@@ -553,12 +553,16 @@ its own stylesheet is loaded over the parent's.
   a child of Classic or Hummingbird is read: for any other theme, say so.
   `stylesheets` lists every stylesheet of the child with the pages it is
   loaded on; read another one with `stylesheet` set to its `file`.
-- `somcp_update_theme_css` writes that stylesheet, the whole file each time:
+- `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No
-  `@import`, no address outside the theme. The version replaced is kept:
-  `restore_previous: true` puts it back. A child not in use shows the change
-  once `somcp_use_theme` puts it in place.
+  `@import`, no address outside the theme. `stylesheet` names the file,
+  `custom.css` when left out, which every page loads. A style meant for some
+  pages goes in a stylesheet of its own, with `pages` listing where it is
+  loaded (`{page, media, priority}`): required for a new file, left out to
+  keep the pages of an existing one, never with `custom.css`. The version
+  replaced is kept: `restore_previous: true` puts it back. A child not in use
+  shows the change once `somcp_use_theme` puts it in place.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

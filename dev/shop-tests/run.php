@@ -7452,6 +7452,40 @@ if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'c
             $madeTasks[] = (int) ($forStaff['answer']['id_task'] ?? 0);
         }
 
+        // The card of a task (#647): Auto picked on it is kept, anything else
+        // is manual, and the card shows what create() and update() would do,
+        // or nothing of its own for a call they would refuse.
+        $auto = SomcpAssistantTask::create($employee, $idTaskShop, $weekly, 'auto');
+        $idAuto = (int) ($auto['answer']['id_task'] ?? 0);
+        if ($idAuto > 0) {
+            $madeTasks[] = $idAuto;
+        }
+        $odd = SomcpAssistantTask::create($employee, $idTaskShop, $weekly, 'always');
+        if ((int) ($odd['answer']['id_task'] ?? 0) > 0) {
+            $madeTasks[] = (int) $odd['answer']['id_task'];
+        }
+        if (($auto['answer']['task']['mode'] ?? '') !== 'auto' || ($odd['answer']['task']['mode'] ?? '') !== 'manual') {
+            $mismatch[] = 'the mode picked on the card: ' . json_encode([$auto, $odd]);
+        }
+        $card = SomcpAssistantTask::preview($employee, $idTaskShop, true, $weekly);
+        if (($card['kind'] ?? '') !== 'create' || ($card['task']['weekdays'] ?? []) !== [1, 5] || ($card['task']['name'] ?? '') !== 'Shop test - weekly sum'
+            || ($card['runs_as'] ?? '') !== trim($employee->firstname . ' ' . $employee->lastname)) {
+            $mismatch[] = 'the card of a creation: ' . json_encode($card);
+        }
+        if (SomcpAssistantTask::preview($staff, $idTaskShop, true, $weekly + ['id_employee' => (int) $employee->id]) !== null
+            || SomcpAssistantTask::preview($employee, $idTaskShop, true, ['name' => '', 'instruction' => 'x', 'frequency' => 'daily', 'time' => '25:00']) !== null) {
+            $mismatch[] = 'a card drawn for a creation that would be refused';
+        }
+        $change = SomcpAssistantTask::preview($employee, $idTaskShop, false, ['id_task' => $idAuto, 'name' => 'Shop test - renamed', 'time' => '08:30']);
+        if (($change['kind'] ?? '') !== 'update' || ($change['changed'] ?? null) !== ['name']
+            || ($change['before']['name'] ?? '') !== 'Shop test - weekly sum' || ($change['after']['name'] ?? '') !== 'Shop test - renamed'
+            || ($change['after']['time'] ?? '') !== '08:30') {
+            $mismatch[] = 'the card of a change: ' . json_encode($change);
+        }
+        if (SomcpAssistantTask::preview($staff, $idTaskShop, false, ['id_task' => $idAuto, 'name' => 'Taken']) !== null) {
+            $mismatch[] = 'a card drawn for another employee\'s task';
+        }
+
         $unchanged = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idTask, 'time' => '08:30', 'name' => ' Shop test - weekly sum ']);
         if (($unchanged['answer']['changed'] ?? true) !== false || ($unchanged['answer']['changes'] ?? null) !== []) {
             $mismatch[] = 'update with the same values: ' . json_encode($unchanged);

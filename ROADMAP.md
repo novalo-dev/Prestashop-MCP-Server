@@ -100,8 +100,10 @@ shop calls one address every few minutes, each task that is due runs in a
 conversation of its employee with his rights only, and from the chat each
 employee lists, creates, changes, pauses and deletes his tasks. The chat's
 menu opens the list of the tasks, where each one is paused, resumed or
-deleted with a click. The card of a task where the employee switches it to
-auto, and creating or editing a task from that list, come next
+deleted with a click. A task the assistant creates or changes waits on a
+card that shows what will run, when and with whose rights, where the
+employee picks Manual or Auto for a new one. Creating or editing a task
+from that list comes next
 ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 
 After that, a chatbot for the shop's customers, on the storefront, is being

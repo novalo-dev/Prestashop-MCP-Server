@@ -4637,6 +4637,56 @@
       <source>Runs with the rights of %name%</source>
       <target>S'exécute avec les droits de %name%</target>
     </trans-unit>
+    <!-- See the content -->
+    <trans-unit id="4a7fa78e4b6ad59b565fd952389bcc0d" resname="See the content">
+      <source>See the content</source>
+      <target>Voir le contenu</target>
+    </trans-unit>
+    <!-- Create -->
+    <trans-unit id="686e697538050e4664636337cc3b834f" resname="Create">
+      <source>Create</source>
+      <target>Créer</target>
+    </trans-unit>
+    <!-- Update -->
+    <trans-unit id="06933067aafd48425d67bcb01bba5cb6" resname="Update">
+      <source>Update</source>
+      <target>Mettre à jour</target>
+    </trans-unit>
+    <!-- Name -->
+    <trans-unit id="49ee3087348e8d44e1feda1917443987" resname="Name">
+      <source>Name</source>
+      <target>Nom</target>
+    </trans-unit>
+    <!-- Instruction -->
+    <trans-unit id="c742c5a36b6307267bb709355feb2c41" resname="Instruction">
+      <source>Instruction</source>
+      <target>Instruction</target>
+    </trans-unit>
+    <!-- Frequency -->
+    <trans-unit id="7cf395303ce3665a9834721d4b748e4b" resname="Frequency">
+      <source>Frequency</source>
+      <target>Fréquence</target>
+    </trans-unit>
+    <!-- Runs with the rights of -->
+    <trans-unit id="93aa06b4a8bfe610cfbcd677a4ee07ac" resname="Runs with the rights of">
+      <source>Runs with the rights of</source>
+      <target>S'exécute avec les droits de</target>
+    </trans-unit>
+    <!-- How it runs -->
+    <trans-unit id="07ca99f949f794dba90a986ed2597084" resname="How it runs">
+      <source>How it runs</source>
+      <target>Mode d'exécution</target>
+    </trans-unit>
+    <!-- Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking. -->
+    <trans-unit id="93770b540337d56ad58db3a032b403da" resname="Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.">
+      <source>Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.</source>
+      <target>Manuel : chaque modification demandée par la tâche attend votre accord. Auto : la tâche fait ses modifications sans demander.</target>
+    </trans-unit>
+    <!-- Nothing changes. -->
+    <trans-unit id="3d97445975bdb24bbb0333c84d21e655" resname="Nothing changes.">
+      <source>Nothing changes.</source>
+      <target>Rien ne change.</target>
+    </trans-unit>
     <!-- Next run: %date% -->
     <trans-unit id="aeb8d8331fc3d9aff79715f5bc9b4f39" resname="Next run: %date%">
       <source>Next run: %date%</source>

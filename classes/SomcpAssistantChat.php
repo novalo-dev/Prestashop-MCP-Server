@@ -1005,14 +1005,24 @@ class SomcpAssistantChat
      *
      * @param array<string, mixed> $thread
      * @param array<string, string> $decisions call id => approve or reject
+     * @param array<string, string> $modes call id => manual or auto, picked on the card of a new scheduled task
      *
      * @return array<string, mixed>
      */
-    public function decide(array $thread, array $decisions): array
+    public function decide(array $thread, array $decisions, array $modes = []): array
     {
         $clean = [];
+        $auto = [];
         foreach ($decisions as $callId => $decision) {
             $clean[(string) $callId] = $decision === 'approve' ? 'approve' : ['reject', 'The employee refused this change.'];
+            if ($decision === 'approve' && ($modes[$callId] ?? '') === 'auto') {
+                $auto[] = (string) $callId;
+            }
+        }
+        // Auto is the employee's word on the card of a new task, and the call
+        // may only run at a later step: it waits on the conversation, by call.
+        if ($auto !== []) {
+            $this->keepTaskModes($thread, array_merge($this->taskModes($thread), $auto));
         }
 
         return $this->advance($thread, static function (Agent $agent) use ($clean): ?AgentState {
@@ -1085,6 +1095,11 @@ class SomcpAssistantChat
                             'id' => $action->id,
                             'title' => $titles[$action->name] ?? $action->name,
                             'inputs' => $action->inputs,
+                            // A scheduled task gets a card of its own: what will
+                            // run, when, with whose rights.
+                            'task' => in_array($action->name, [self::TASK_CREATE_TOOL, self::TASK_UPDATE_TOOL], true)
+                                ? SomcpAssistantTask::preview($this->employee, $this->idShop, $action->name === self::TASK_CREATE_TOOL, $action->inputs)
+                                : null,
                         ];
                     }
                 }
@@ -1484,7 +1499,12 @@ class SomcpAssistantChat
             // Who may touch which task is judged here, at the moment of the
             // call, not when the tool was offered: the run may have waited.
             if ($name === self::TASK_CREATE_TOOL) {
-                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments);
+                $callId = (string) $call->getCallId();
+                $modes = $this->taskModes($thread);
+                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments, in_array($callId, $modes, true) ? 'auto' : 'manual');
+                if (in_array($callId, $modes, true)) {
+                    $this->keepTaskModes($thread, array_diff($modes, [$callId]));
+                }
             } elseif ($name === self::TASK_UPDATE_TOOL) {
                 $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments);
             } elseif ($name === self::TASK_PAUSE_TOOL) {
@@ -2092,7 +2112,7 @@ class SomcpAssistantChat
         $taskTools = [
             new FrontendTool(
                 self::TASK_CREATE_TOOL,
-                'Create a scheduled task of the built-in assistant on this shop: at each run, the instruction is sent in a new conversation of the employee, with his rights only. The task is created active and in manual mode, where every change waits for the employee\'s approval; only the employee may switch it to auto, on the card of the task. Ask the employee for the schedule he wants rather than choosing it. Answers the task and the fields set as changes {field, old, new}.',
+                'Create a scheduled task of the built-in assistant on this shop: at each run, the instruction is sent in a new conversation of the employee, with his rights only. The task is created active, in manual mode (every change waits for the employee\'s approval) unless the employee picks auto on the card he approves this call on: the mode is never an argument. Ask the employee for the schedule he wants rather than choosing it. Answers the task and the fields set as changes {field, old, new}.',
                 [
                     'type' => 'object',
                     'properties' => $taskSchedule + [
@@ -2250,6 +2270,42 @@ class SomcpAssistantChat
             'somcp_assistant_thread',
             ['tools' => pSQL((string) json_encode(array_slice($loaded, -self::MAX_LOADED)))],
             '`id_thread` = ' . (int) $thread['id_thread']
+        );
+    }
+
+    /**
+     * The calls creating a scheduled task the employee approved with Auto,
+     * read from the row: the decision and the run of the call are two
+     * requests apart.
+     *
+     * @param array<string, mixed> $thread
+     *
+     * @return array<int, string>
+     */
+    private function taskModes(array $thread): array
+    {
+        $raw = Db::getInstance()->getValue(
+            'SELECT `task_modes` FROM `' . _DB_PREFIX_ . 'somcp_assistant_thread` WHERE `id_thread` = ' . (int) $thread['id_thread']
+        );
+        $ids = json_decode((string) $raw, true);
+
+        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [];
+    }
+
+    /**
+     * @param array<string, mixed> $thread
+     * @param array<int, string> $ids
+     */
+    private function keepTaskModes(array $thread, array $ids): void
+    {
+        // A handful at most: a call refused or never run leaves its id behind.
+        $ids = array_slice(array_values(array_unique($ids)), -self::MAX_LOADED);
+        Db::getInstance()->update(
+            'somcp_assistant_thread',
+            ['task_modes' => $ids === [] ? null : pSQL((string) json_encode($ids))],
+            '`id_thread` = ' . (int) $thread['id_thread'],
+            0,
+            true
         );
     }
 

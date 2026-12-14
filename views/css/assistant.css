@@ -1109,6 +1109,57 @@
     white-space: pre-line;
 }
 
+#somcp-chat .somcp-task-modes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-task-modes-label {
+    color: var(--somcp-muted);
+}
+
+#somcp-chat .somcp-task-mode-pick {
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-task-modes-hint {
+    flex-basis: 100%;
+    color: var(--somcp-muted);
+    font-size: 12px;
+}
+
+#somcp-chat .somcp-approval-task-name {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+#somcp-chat .somcp-approval-compare {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-approval-compare th,
+#somcp-chat .somcp-approval-compare td {
+    padding: 4px 6px;
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+#somcp-chat .somcp-approval-compare th {
+    color: var(--somcp-muted);
+    font-weight: 400;
+}
+
 #somcp-chat .somcp-approval-raw {
     color: var(--somcp-muted);
     font-size: 12px;

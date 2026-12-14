@@ -3604,6 +3604,46 @@ T = {
  "S'exécute avec les droits de %name%",
  "Se ejecuta con los permisos de %name%",
  "Läuft mit den Rechten von %name%"),
+"See the content": (
+ "Voir le contenu",
+ "Ver el contenido",
+ "Inhalt anzeigen"),
+"Create": (
+ "Créer",
+ "Crear",
+ "Erstellen"),
+"Update": (
+ "Mettre à jour",
+ "Actualizar",
+ "Aktualisieren"),
+"Name": (
+ "Nom",
+ "Nombre",
+ "Name"),
+"Instruction": (
+ "Instruction",
+ "Instrucción",
+ "Anweisung"),
+"Frequency": (
+ "Fréquence",
+ "Frecuencia",
+ "Häufigkeit"),
+"Runs with the rights of": (
+ "S'exécute avec les droits de",
+ "Se ejecuta con los permisos de",
+ "Läuft mit den Rechten von"),
+"How it runs": (
+ "Mode d'exécution",
+ "Modo de ejecución",
+ "Ausführungsmodus"),
+"Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.": (
+ "Manuel : chaque modification demandée par la tâche attend votre accord. Auto : la tâche fait ses modifications sans demander.",
+ "Manual: cada cambio que pide la tarea espera su aprobación. Auto: la tarea hace sus cambios sin preguntar.",
+ "Manuell: Jede Änderung, die die Aufgabe anfordert, wartet auf Ihre Freigabe. Auto: Die Aufgabe nimmt ihre Änderungen ohne Rückfrage vor."),
+"Nothing changes.": (
+ "Rien ne change.",
+ "No cambia nada.",
+ "Es ändert sich nichts."),
 "Next run: %date%": (
  "Prochaine exécution : %date%",
  "Próxima ejecución: %date%",

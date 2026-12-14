@@ -528,14 +528,15 @@ class SomcpAssistantTask
      * Creates a task from the chat. It runs with the rights of $actor, or of
      * the employee named by `id_employee` when $actor is a super administrator:
      * he alone may hand a task to someone else, as he alone manages them all.
-     * A new task is always manual and active; auto is chosen by the employee
-     * himself, on the card of the task, never by the model.
+     * A new task is active, and manual unless the employee picked auto on the
+     * card of the task: the model never sets it.
      *
      * @param array<string, mixed> $values name, instruction, frequency, minute, time, weekdays, day, id_employee
+     * @param string $mode manual or auto, as chosen on the card when the call was approved
      *
      * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
      */
-    public static function create(Employee $actor, int $idShop, array $values): array
+    public static function create(Employee $actor, int $idShop, array $values, string $mode = 'manual'): array
     {
         $idEmployee = (int) $actor->id;
         $errors = self::formatErrors($values);
@@ -560,7 +561,7 @@ class SomcpAssistantTask
             'id_employee' => $idEmployee,
             // 0 when the employee created it for himself: no one else to name.
             'id_employee_creator' => $idEmployee !== (int) $actor->id ? (int) $actor->id : 0,
-            'mode' => 'manual',
+            'mode' => in_array($mode, self::MODES, true) ? $mode : 'manual',
             'active' => 1,
             'id_assistant' => 0,
             'next_run' => self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s'),
@@ -599,14 +600,7 @@ class SomcpAssistantTask
             return ['errors' => $errors];
         }
 
-        $changes = [];
-        $given = array_values(array_intersect(self::FIELDS, array_keys($values)));
-        $old = self::compared($given, $current);
-        foreach (self::compared($given, $task) as $field => $new) {
-            if ($old[$field] !== $new) {
-                $changes[] = ['field' => $field, 'old' => $old[$field], 'new' => $new];
-            }
-        }
+        $changes = self::changesOf($values, $current, $task);
         $idTask = (int) $row['id_task'];
         if ($changes === []) {
             return ['answer' => ['changed' => false, 'id_task' => $idTask, 'changes' => [], 'task' => self::listed($actor, $idShop, $idTask)]];
@@ -618,6 +612,86 @@ class SomcpAssistantTask
         SomcpLogger::log('assistant_task_updated', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask . ': ' . implode(', ', array_column($changes, 'field')), '', (int) $actor->id);
 
         return ['answer' => ['changed' => true, 'id_task' => $idTask, 'changes' => $changes, 'task' => self::listed($actor, $idShop, $idTask)]];
+    }
+
+    /**
+     * What the card of a task shows before the employee approves the call:
+     * for a creation, the task as create() would save it and whose rights it
+     * runs with; for a change, the task before and after, with the fields
+     * that change. Judged by the same rules as create() and update(), saving
+     * nothing. Null when the call would be refused anyway: the card then
+     * shows the call as it is, and the refusal comes when it runs.
+     *
+     * @param array<string, mixed> $values the arguments of the call
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function preview(Employee $actor, int $idShop, bool $creation, array $values): ?array
+    {
+        if ($creation) {
+            $task = self::merged(self::DEFAULTS, $values);
+            if (self::formatErrors($values) !== [] || self::validate($task) !== []) {
+                return null;
+            }
+            $idEmployee = (int) $actor->id;
+            if (array_key_exists('id_employee', $values) && $values['id_employee'] !== null) {
+                if (!self::inRange($values['id_employee'], 1, PHP_INT_MAX)
+                    || ((int) $values['id_employee'] !== $idEmployee && !$actor->isSuperAdmin())
+                    || !self::mayRun((int) $values['id_employee'], $idShop)) {
+                    return null;
+                }
+                $idEmployee = (int) $values['id_employee'];
+            }
+            $employee = new Employee($idEmployee);
+
+            return [
+                'kind' => 'create',
+                'task' => self::compared(self::FIELDS, $task),
+                'runs_as' => trim((string) $employee->firstname . ' ' . (string) $employee->lastname),
+            ];
+        }
+
+        $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
+        if ($row === null) {
+            return null;
+        }
+        $current = self::merged(self::DEFAULTS, $row);
+        $task = self::merged($current, $values);
+        if (self::formatErrors($values) !== [] || self::validate($task) !== []) {
+            return null;
+        }
+
+        return [
+            'kind' => 'update',
+            'before' => self::compared(self::FIELDS, $current),
+            'after' => self::compared(self::FIELDS, $task),
+            'changed' => array_column(self::changesOf($values, $current, $task), 'field'),
+        ];
+    }
+
+    /**
+     * The fields $values gives whose value differs between $current and
+     * $task, old and new as the list reads them: what update() reports and
+     * what the card of a change shows, worked out once.
+     *
+     * @param array<string, mixed> $values
+     * @param array<string, mixed> $current
+     * @param array<string, mixed> $task
+     *
+     * @return array<int, array{field: string, old: mixed, new: mixed}>
+     */
+    private static function changesOf(array $values, array $current, array $task): array
+    {
+        $changes = [];
+        $given = array_values(array_intersect(self::FIELDS, array_keys($values)));
+        $old = self::compared($given, $current);
+        foreach (self::compared($given, $task) as $field => $new) {
+            if ($old[$field] !== $new) {
+                $changes[] = ['field' => $field, 'old' => $old[$field], 'new' => $new];
+            }
+        }
+
+        return $changes;
     }
 
     /**

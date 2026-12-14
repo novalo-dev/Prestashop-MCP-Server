@@ -731,7 +731,14 @@ often it calls (`SOMCP_TASK_RHYTHM`, one of `RHYTHMS`) and its last call
 (`SOMCP_TASK_LAST_CALL`). The list of the chat's menu reads and changes the
 tasks through the actions `tasks`, `task_pause` and `task_delete` of
 `AdminSomcpAssistantController`, which call the same
-`SomcpAssistantTask::listFor()`, `pause()` and `delete()` as the tools.
+`SomcpAssistantTask::listFor()`, `pause()` and `delete()` as the tools. A
+call that creates or changes a task waits for approval on a card of its own,
+drawn from `SomcpAssistantTask::preview()` by the same rules as `create()`
+and `update()`: what will run, when and with whose rights, or the value
+before and after of each field that changes. Manual or Auto is picked on the
+card of a new task and nowhere else; the calls approved with Auto wait in
+the `task_modes` column of `somcp_assistant_thread` until they run, since
+approving and running are two requests apart.
 
 ---
 

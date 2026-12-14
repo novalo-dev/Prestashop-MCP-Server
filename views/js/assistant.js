@@ -1158,6 +1158,80 @@
         return out.length > 400 ? out.slice(0, 400) + '...' : out;
     }
 
+    // The card of a scheduled task: what will run, when and with whose
+    // rights for a new one, the value before and after of each field that
+    // changes for a change. Everything the model wrote is set as text.
+    function drawTaskCard(action, modes) {
+        var task = action.task;
+        var fields = el('dl', 'somcp-approval-task');
+        var row = function (label, value) {
+            fields.appendChild(el('dt', '', label));
+            fields.appendChild(el('dd', '', value));
+        };
+        if (task.kind === 'create') {
+            row(text.taskName, task.task.name);
+            row(text.taskInstruction, task.task.instruction);
+            row(text.taskFrequency, frequencyOf(task.task));
+            row(text.taskRunsAs, task.runs_as);
+            var wrap = el('div', 'somcp-task-modes');
+            wrap.appendChild(el('span', 'somcp-task-modes-label', text.taskMode));
+            // Manual until the employee picks Auto: a task never makes its
+            // changes alone unless someone chose it here.
+            modes[action.id] = 'manual';
+            ['manual', 'auto'].forEach(function (mode) {
+                var label = el('label', 'somcp-task-mode-pick');
+                var radio = el('input');
+                radio.type = 'radio';
+                radio.name = 'somcp-mode-' + action.id;
+                radio.value = mode;
+                radio.checked = mode === 'manual';
+                radio.addEventListener('change', function () {
+                    if (radio.checked) {
+                        modes[action.id] = mode;
+                    }
+                });
+                label.appendChild(radio);
+                label.appendChild(document.createTextNode(' ' + (mode === 'auto' ? text.auto : text.manual)));
+                wrap.appendChild(label);
+            });
+            wrap.appendChild(el('div', 'somcp-task-modes-hint', text.taskModeHint));
+            var box = el('div');
+            box.appendChild(fields);
+            box.appendChild(wrap);
+            return box;
+        }
+        var changed = task.changed || [];
+        var schedule = ['frequency', 'minute', 'time', 'weekdays', 'day'].some(function (field) {
+            return changed.indexOf(field) !== -1;
+        });
+        var table = el('table', 'somcp-approval-compare');
+        var headRow = el('tr');
+        headRow.appendChild(el('th', '', ''));
+        headRow.appendChild(el('th', '', text.before));
+        headRow.appendChild(el('th', '', text.after));
+        table.appendChild(headRow);
+        var line = function (label, before, after) {
+            var tr = el('tr');
+            tr.appendChild(el('th', '', label));
+            tr.appendChild(el('td', '', before));
+            tr.appendChild(el('td', '', after));
+            table.appendChild(tr);
+        };
+        if (changed.indexOf('name') !== -1) {
+            line(text.taskName, task.before.name, task.after.name);
+        }
+        if (changed.indexOf('instruction') !== -1) {
+            line(text.taskInstruction, task.before.instruction, task.after.instruction);
+        }
+        if (schedule) {
+            line(text.taskFrequency, frequencyOf(task.before), frequencyOf(task.after));
+        }
+        var box2 = el('div');
+        box2.appendChild(el('div', 'somcp-approval-task-name', task.before.name));
+        box2.appendChild(changed.length ? table : el('div', '', text.noChange));
+        return box2;
+    }
+
     function drawApproval(actions) {
         var card = el('section', 'somcp-approval');
         var head = el('div', 'somcp-approval-head');
@@ -1168,13 +1242,17 @@
 
         var content = el('div', 'somcp-approval-body');
         var raw = {};
+        // Manual or Auto, by call: picked here by the employee for a new task.
+        var modes = {};
         actions.forEach(function (action) {
             var block = el('div', 'somcp-approval-action');
             block.appendChild(el('div', 'somcp-approval-title', action.title));
             var inputs = action.inputs || {};
             raw[action.title] = inputs;
             var keys = Object.keys(inputs);
-            if (keys.length) {
+            if (action.task) {
+                block.appendChild(drawTaskCard(action, modes));
+            } else if (keys.length) {
                 var fields = el('dl');
                 keys.forEach(function (key) {
                     fields.appendChild(el('dt', '', fieldLabel(key)));
@@ -1186,8 +1264,10 @@
         });
         // The exact call stays one click away, for whoever wants to check
         // what the labels above stand for.
+        // One scheduled task alone names its buttons after what they do.
+        var kind = actions.length === 1 && actions[0].task ? actions[0].task.kind : '';
         var details = el('details', 'somcp-approval-raw');
-        details.appendChild(el('summary', '', text.technical));
+        details.appendChild(el('summary', '', kind ? text.seeContent : text.technical));
         details.appendChild(el('pre', '', JSON.stringify(raw, null, 2)));
         content.appendChild(details);
         card.appendChild(content);
@@ -1197,16 +1277,16 @@
             actions.forEach(function (action) {
                 decisions[action.id] = verdict;
             });
-            run('decide', threadData({ decisions: JSON.stringify(decisions) }));
+            run('decide', threadData({ decisions: JSON.stringify(decisions), modes: JSON.stringify(modes) }));
         };
         var foot = el('div', 'somcp-approval-foot');
-        var refuse = el('button', 'somcp-refuse', text.refuse);
+        var refuse = el('button', 'somcp-refuse', kind ? text.cancel : text.refuse);
         refuse.type = 'button';
         refuse.disabled = state.busy;
         refuse.addEventListener('click', function () {
             decide('reject');
         });
-        var approve = el('button', 'somcp-approve', text.approve);
+        var approve = el('button', 'somcp-approve', kind === 'create' ? text.create : (kind === 'update' ? text.update : text.approve));
         approve.type = 'button';
         approve.disabled = state.busy;
         approve.addEventListener('click', function () {

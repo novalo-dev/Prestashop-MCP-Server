@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_thread` (
     `tools`          TEXT         NULL COMMENT 'shop tools the model loaded in this conversation, JSON list of names',
     `busy_until`     DATETIME     NULL DEFAULT NULL COMMENT 'set while a move runs on the conversation, so a reload or a second tab does not start it twice',
     `pending`        TEXT         NULL COMMENT 'the message being answered, JSON: text, file names and the signed links of the photos, shown until the framework has stored it',
-    `task_modes`     TEXT         NULL COMMENT 'calls creating a scheduled task approved with Auto on their card, JSON list of call ids, read when the call runs',
+    `task_modes`     TEXT         NULL COMMENT 'mode picked on the card of each approved call creating or changing a scheduled task, JSON object call id => manual or auto, read when the call runs',
     `date_add`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `date_upd`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_thread`),

@@ -1166,7 +1166,8 @@
 
     // The card of a scheduled task: what will run, when and with whose
     // rights for a new one, the value before and after of each field that
-    // changes for a change. Everything the model wrote is set as text.
+    // changes for a change, and Manual or Auto for both. Everything the model
+    // wrote is set as text.
     function drawTaskCard(action, modes) {
         var task = action.task;
         var fields = el('dl', 'somcp-approval-task');
@@ -1179,31 +1180,11 @@
             row(text.taskInstruction, task.task.instruction);
             row(text.taskFrequency, frequencyOf(task.task));
             row(text.taskRunsAs, task.runs_as);
-            var wrap = el('div', 'somcp-task-modes');
-            wrap.appendChild(el('span', 'somcp-task-modes-label', text.taskMode));
-            // Manual until the employee picks Auto: a task never makes its
-            // changes alone unless someone chose it here.
-            modes[action.id] = 'manual';
-            ['manual', 'auto'].forEach(function (mode) {
-                var label = el('label', 'somcp-task-mode-pick');
-                var radio = el('input');
-                radio.type = 'radio';
-                radio.name = 'somcp-mode-' + action.id;
-                radio.value = mode;
-                radio.checked = mode === 'manual';
-                radio.addEventListener('change', function () {
-                    if (radio.checked) {
-                        modes[action.id] = mode;
-                    }
-                });
-                label.appendChild(radio);
-                label.appendChild(document.createTextNode(' ' + (mode === 'auto' ? text.auto : text.manual)));
-                wrap.appendChild(label);
-            });
-            wrap.appendChild(el('div', 'somcp-task-modes-hint', text.taskModeHint));
             var box = el('div');
             box.appendChild(fields);
-            box.appendChild(wrap);
+            // Manual until the employee picks Auto: a task never makes its
+            // changes alone unless someone chose it here.
+            box.appendChild(drawTaskModes(action, modes, 'manual'));
             return box;
         }
         var changed = task.changed || [];
@@ -1235,7 +1216,36 @@
         var box2 = el('div');
         box2.appendChild(el('div', 'somcp-approval-task-name', task.before.name));
         box2.appendChild(changed.length ? table : el('div', '', text.noChange));
+        // The mode the task has now, so approving a change of its schedule
+        // never switches it by surprise; picking the other one switches it.
+        box2.appendChild(drawTaskModes(action, modes, task.mode === 'auto' ? 'auto' : 'manual'));
         return box2;
+    }
+
+    // Manual or Auto for one call, preselected on current; the pick travels
+    // with the approval, by call.
+    function drawTaskModes(action, modes, current) {
+        var wrap = el('div', 'somcp-task-modes');
+        wrap.appendChild(el('span', 'somcp-task-modes-label', text.taskMode));
+        modes[action.id] = current;
+        ['manual', 'auto'].forEach(function (mode) {
+            var label = el('label', 'somcp-task-mode-pick');
+            var radio = el('input');
+            radio.type = 'radio';
+            radio.name = 'somcp-mode-' + action.id;
+            radio.value = mode;
+            radio.checked = mode === current;
+            radio.addEventListener('change', function () {
+                if (radio.checked) {
+                    modes[action.id] = mode;
+                }
+            });
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(' ' + (mode === 'auto' ? text.auto : text.manual)));
+            wrap.appendChild(label);
+        });
+        wrap.appendChild(el('div', 'somcp-task-modes-hint', text.taskModeHint));
+        return wrap;
     }
 
     function drawApproval(actions) {
@@ -1248,7 +1258,8 @@
 
         var content = el('div', 'somcp-approval-body');
         var raw = {};
-        // Manual or Auto, by call: picked here by the employee for a new task.
+        // Manual or Auto, by call: picked here by the employee for a new task
+        // or a change of one.
         var modes = {};
         actions.forEach(function (action) {
             var block = el('div', 'somcp-approval-action');

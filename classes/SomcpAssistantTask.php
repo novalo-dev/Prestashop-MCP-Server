@@ -582,11 +582,15 @@ class SomcpAssistantTask
      * Changes the fields given of a task, and only those; the schedule is
      * judged whole, as it will run, and the next run worked out again.
      *
+     * The mode only changes from the card of the call, never from what the
+     * model wrote: a call that runs without a card passes null.
+     *
      * @param array<string, mixed> $values id_task, then any of name, instruction, frequency, minute, time, weekdays, day
+     * @param string|null $mode manual or auto as picked on the card, null to keep the mode
      *
      * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
      */
-    public static function update(Employee $actor, int $idShop, array $values): array
+    public static function update(Employee $actor, int $idShop, array $values, ?string $mode = null): array
     {
         $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
         if ($row === null) {
@@ -601,12 +605,19 @@ class SomcpAssistantTask
         }
 
         $changes = self::changesOf($values, $current, $task);
+        $mode = in_array($mode, self::MODES, true) ? $mode : null;
+        if ($mode !== null && $mode !== (string) $row['mode']) {
+            $changes[] = ['field' => 'mode', 'old' => (string) $row['mode'], 'new' => $mode];
+        }
         $idTask = (int) $row['id_task'];
         if ($changes === []) {
             return ['answer' => ['changed' => false, 'id_task' => $idTask, 'changes' => [], 'task' => self::listed($actor, $idShop, $idTask)]];
         }
 
         $set = self::stored($task);
+        if ($mode !== null) {
+            $set['mode'] = $mode;
+        }
         $set['next_run'] = self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s');
         Db::getInstance()->update('somcp_assistant_task', self::escaped($set), '`id_task` = ' . $idTask);
         SomcpLogger::log('assistant_task_updated', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask . ': ' . implode(', ', array_column($changes, 'field')), '', (int) $actor->id);
@@ -666,6 +677,9 @@ class SomcpAssistantTask
             'before' => self::compared(self::FIELDS, $current),
             'after' => self::compared(self::FIELDS, $task),
             'changed' => array_column(self::changesOf($values, $current, $task), 'field'),
+            // What the card preselects, so approving never switches it by
+            // surprise.
+            'mode' => (string) $row['mode'],
         ];
     }
 

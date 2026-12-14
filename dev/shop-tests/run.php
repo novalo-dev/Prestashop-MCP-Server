@@ -7643,6 +7643,27 @@ if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'c
             $mismatch[] = 'a card drawn for another employee\'s task';
         }
 
+        // The mode on the card of a change (#666): the card preselects the
+        // mode the task has now, even for id_task alone; the mode picked is
+        // one more change, and null keeps it.
+        $modeCard = SomcpAssistantTask::preview($employee, $idTaskShop, false, ['id_task' => $idAuto]);
+        if (($modeCard['kind'] ?? '') !== 'update' || ($modeCard['changed'] ?? null) !== [] || ($modeCard['mode'] ?? '') !== 'auto') {
+            $mismatch[] = 'the card of id_task alone: ' . json_encode($modeCard);
+        }
+        $toManual = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idAuto], 'manual');
+        if (($toManual['answer']['changed'] ?? false) !== true || ($toManual['answer']['changes'] ?? null) !== [['field' => 'mode', 'old' => 'auto', 'new' => 'manual']]
+            || ($toManual['answer']['task']['mode'] ?? '') !== 'manual') {
+            $mismatch[] = 'switching a task to Manual on its card: ' . json_encode($toManual);
+        }
+        $keptMode = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idAuto], null);
+        if (($keptMode['answer']['changed'] ?? true) !== false || ($keptMode['answer']['task']['mode'] ?? '') !== 'manual') {
+            $mismatch[] = 'an update with no mode changed the mode: ' . json_encode($keptMode);
+        }
+        $backToAuto = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idAuto], 'auto');
+        if (($backToAuto['answer']['task']['mode'] ?? '') !== 'auto') {
+            $mismatch[] = 'switching a task back to Auto on its card: ' . json_encode($backToAuto);
+        }
+
         $unchanged = SomcpAssistantTask::update($employee, $idTaskShop, ['id_task' => $idTask, 'time' => '08:30', 'name' => ' Shop test - weekly sum ']);
         if (($unchanged['answer']['changed'] ?? true) !== false || ($unchanged['answer']['changes'] ?? null) !== []) {
             $mismatch[] = 'update with the same values: ' . json_encode($unchanged);

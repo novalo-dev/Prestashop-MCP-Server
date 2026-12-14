@@ -754,10 +754,13 @@ then calls the tool, whose approval goes through the card as for a request
 typed by hand. A call that creates or changes a task waits for approval on a card of its own,
 drawn from `SomcpAssistantTask::preview()` by the same rules as `create()`
 and `update()`: what will run, when and with whose rights, or the value
-before and after of each field that changes. Manual or Auto is picked on the
-card of a new task and nowhere else; the calls approved with Auto wait in
-the `task_modes` column of `somcp_assistant_thread` until they run, since
-approving and running are two requests apart.
+before and after of each field that changes. Manual or Auto is picked on
+both cards and nowhere else, the card of a change preselecting the mode the
+task has now (`mode` of the preview); the mode picked for each approved call
+waits in the `task_modes` column of `somcp_assistant_thread`, call id =>
+mode, until the call runs, since approving and running are two requests
+apart. A call that runs without a card, in a run of an Auto task, never
+changes the mode: `update()` gets null there.
 
 ---
 

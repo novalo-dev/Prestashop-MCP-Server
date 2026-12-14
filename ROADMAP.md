@@ -105,9 +105,8 @@ menu opens the list of the tasks, where each one is paused, resumed or
 deleted with a click, and where **New task** and **Edit** start the request
 in a new conversation. A task the assistant creates or changes waits on a
 card that shows what will run, when and with whose rights, where the
-employee picks Manual or Auto for a new one. Picking Manual or Auto on the
-card of a change to an existing task comes next
-([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
+employee picks Manual or Auto, for a new task as for a change to an existing
+one ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 
 After that, a chatbot for the shop's customers, on the storefront, is being
 built: tools of its own that only read what belongs to the customer, and a

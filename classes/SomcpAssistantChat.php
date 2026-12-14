@@ -1005,24 +1005,26 @@ class SomcpAssistantChat
      *
      * @param array<string, mixed> $thread
      * @param array<string, string> $decisions call id => approve or reject
-     * @param array<string, string> $modes call id => manual or auto, picked on the card of a new scheduled task
+     * @param array<string, string> $modes call id => manual or auto, picked on the card of a scheduled task, new or changed
      *
      * @return array<string, mixed>
      */
     public function decide(array $thread, array $decisions, array $modes = []): array
     {
         $clean = [];
-        $auto = [];
+        $picked = [];
         foreach ($decisions as $callId => $decision) {
             $clean[(string) $callId] = $decision === 'approve' ? 'approve' : ['reject', 'The employee refused this change.'];
-            if ($decision === 'approve' && ($modes[$callId] ?? '') === 'auto') {
-                $auto[] = (string) $callId;
+            $mode = $modes[$callId] ?? '';
+            if ($decision === 'approve' && in_array($mode, SomcpAssistantTask::MODES, true)) {
+                $picked[(string) $callId] = $mode;
             }
         }
-        // Auto is the employee's word on the card of a new task, and the call
-        // may only run at a later step: it waits on the conversation, by call.
-        if ($auto !== []) {
-            $this->keepTaskModes($thread, array_merge($this->taskModes($thread), $auto));
+        // The mode is the employee's word on the card of the task, and the
+        // call may only run at a later step: it waits on the conversation, by
+        // call.
+        if ($picked !== []) {
+            $this->keepTaskModes($thread, array_replace($this->taskModes($thread), $picked));
         }
 
         return $this->advance($thread, static function (Agent $agent) use ($clean): ?AgentState {
@@ -1501,12 +1503,21 @@ class SomcpAssistantChat
             if ($name === self::TASK_CREATE_TOOL) {
                 $callId = (string) $call->getCallId();
                 $modes = $this->taskModes($thread);
-                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments, in_array($callId, $modes, true) ? 'auto' : 'manual');
-                if (in_array($callId, $modes, true)) {
-                    $this->keepTaskModes($thread, array_diff($modes, [$callId]));
+                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments, $modes[$callId] ?? 'manual');
+                if (isset($modes[$callId])) {
+                    unset($modes[$callId]);
+                    $this->keepTaskModes($thread, $modes);
                 }
             } elseif ($name === self::TASK_UPDATE_TOOL) {
-                $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments);
+                // Null without a card - a run of an Auto task approves no
+                // call one by one - so only the employee switches the mode.
+                $callId = (string) $call->getCallId();
+                $modes = $this->taskModes($thread);
+                $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments, $modes[$callId] ?? null);
+                if (isset($modes[$callId])) {
+                    unset($modes[$callId]);
+                    $this->keepTaskModes($thread, $modes);
+                }
             } elseif ($name === self::TASK_PAUSE_TOOL) {
                 $done = SomcpAssistantTask::pause($this->employee, $this->idShop, $arguments);
             } else {
@@ -2221,7 +2232,7 @@ class SomcpAssistantChat
         return [
             new FrontendTool(
                 self::TASK_UPDATE_TOOL,
-                'Change a scheduled task of the built-in assistant: only the fields given, the others stay. The next run is worked out again. An employee changes his own tasks, a super administrator any task of the shop. Answers the task and the changes {field, old, new}; changed false when nothing differed.',
+                'Change a scheduled task of the built-in assistant: only the fields given, the others stay. The next run is worked out again. An employee changes his own tasks, a super administrator any task of the shop. Answers the task and the changes {field, old, new}; changed false when nothing differed. To switch a task between Manual and Auto, call it with id_task alone: the employee picks the mode on the card.',
                 [
                     'type' => 'object',
                     'properties' => ['id_task' => $taskId] + $taskSchedule,
@@ -2274,35 +2285,48 @@ class SomcpAssistantChat
     }
 
     /**
-     * The calls creating a scheduled task the employee approved with Auto,
-     * read from the row: the decision and the run of the call are two
-     * requests apart.
+     * The mode the employee picked on the card of each approved call that
+     * creates or changes a scheduled task, read from the row: the decision
+     * and the run of the call are two requests apart.
      *
      * @param array<string, mixed> $thread
      *
-     * @return array<int, string>
+     * @return array<string, string> call id => manual or auto
      */
     private function taskModes(array $thread): array
     {
         $raw = Db::getInstance()->getValue(
             'SELECT `task_modes` FROM `' . _DB_PREFIX_ . 'somcp_assistant_thread` WHERE `id_thread` = ' . (int) $thread['id_thread']
         );
-        $ids = json_decode((string) $raw, true);
+        $kept = json_decode((string) $raw, true);
+        if (!is_array($kept)) {
+            return [];
+        }
+        $modes = [];
+        foreach ($kept as $key => $value) {
+            if (in_array($value, SomcpAssistantTask::MODES, true)) {
+                $modes[(string) $key] = $value;
+            } elseif (is_int($key) && is_string($value)) {
+                // A list of ids, as kept before the mode of a change: only
+                // the calls approved with Auto were in it.
+                $modes[$value] = 'auto';
+            }
+        }
 
-        return is_array($ids) ? array_values(array_filter($ids, 'is_string')) : [];
+        return $modes;
     }
 
     /**
      * @param array<string, mixed> $thread
-     * @param array<int, string> $ids
+     * @param array<string, string> $modes call id => manual or auto
      */
-    private function keepTaskModes(array $thread, array $ids): void
+    private function keepTaskModes(array $thread, array $modes): void
     {
         // A handful at most: a call refused or never run leaves its id behind.
-        $ids = array_slice(array_values(array_unique($ids)), -self::MAX_LOADED);
+        $modes = array_slice($modes, -self::MAX_LOADED, null, true);
         Db::getInstance()->update(
             'somcp_assistant_thread',
-            ['task_modes' => $ids === [] ? null : pSQL((string) json_encode($ids))],
+            ['task_modes' => $modes === [] ? null : pSQL((string) json_encode($modes))],
             '`id_thread` = ' . (int) $thread['id_thread'],
             0,
             true

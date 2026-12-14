@@ -411,7 +411,7 @@ not offered over MCP, so no connected assistant sees them.
 | `somcp_update_module_setting` | ✎ Change a module setting | super administrator |
 | `somcp_list_scheduled_tasks` | ● List the scheduled tasks | nothing: an employee reads his own tasks, a super administrator every task of the shop |
 | `somcp_create_scheduled_task` | ✎ Create a scheduled task | nothing: an employee creates his own tasks, a super administrator also for another employee; a new task is manual unless the employee picks Auto on its card |
-| `somcp_update_scheduled_task` | ✎ Change a scheduled task | the tasks read first in the conversation; an employee changes his own tasks, a super administrator any task of the shop |
+| `somcp_update_scheduled_task` | ✎ Change a scheduled task | the tasks read first in the conversation; an employee changes his own tasks, a super administrator any task of the shop; Manual or Auto switched by the employee on its card |
 | `somcp_pause_scheduled_task` | ✎ Pause or resume a scheduled task | the same |
 | `somcp_delete_scheduled_task` | ✎ Delete a scheduled task | the same |
 

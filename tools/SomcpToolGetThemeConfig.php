@@ -39,11 +39,34 @@ if (!defined('_PS_VERSION_')) {
 require_once __DIR__ . '/SomcpToolGetTheme.php';
 require_once __DIR__ . '/SomcpToolCreateChildTheme.php';
 require_once __DIR__ . '/SomcpToolGetThemeCss.php';
+// The names and the words of the display settings are those of the tool that
+// changes them on the shop.
+require_once __DIR__ . '/SomcpToolUpdateProductSettings.php';
 
 class SomcpToolGetThemeConfig
 {
     /** When the blocks answered take effect: none does when the file changes. */
     public const APPLIES = 'when the theme is enabled with somcp_use_theme';
+
+    /**
+     * @var array<int, string> the display settings a theme may bring, under the names of
+     *                         somcp_update_product_settings. A closed list: a theme decides how the shop
+     *                         looks, what decides how it sells stays with that tool. Public: the tool that
+     *                         writes them takes the same ones.
+     */
+    public const SETTINGS = [
+        'products_per_page', 'default_order_by', 'default_order_way', 'new_product_days',
+        'display_available_quantities', 'remaining_quantities_below', 'display_unavailable_attributes',
+        'add_to_cart_with_combinations', 'display_discounted_unit_price', 'out_of_stock_label_in_listings',
+        'combination_image_in_listings',
+    ];
+
+    /** The one display setting of Design > Image Settings, and its configuration key. */
+    public const IMAGE_FORMAT = 'image_base_format';
+    public const IMAGE_FORMAT_KEY = 'PS_IMAGE_QUALITY';
+
+    /** @var array<int, string> the base formats every version offers */
+    public const IMAGE_FORMATS = ['jpg', 'png', 'png_all'];
 
     /** The keys of global_settings a block of the answer holds. */
     private const GLOBAL_KEYS = ['configuration', 'modules', 'hooks', 'image_types'];
@@ -60,11 +83,11 @@ class SomcpToolGetThemeConfig
             'somcp_get_theme_config',
             Somcp::t('Read the configuration of a child theme'),
             'Reads what a child theme of Classic or Hummingbird sets when it is enabled (its config/theme.yml): modules '
-                . 'enabled, disabled, reset and hooked (hooks, in order: somcp_update_theme_hooks), hooks created, '
-                . 'image_types (somcp_update_theme_image_type), configuration values and other_settings. '
-                . 'differs_from_parent names the blocks that are not the parent\'s, missing_required the keys it cannot be '
-                . 'enabled without, malformed the blocks written wrong. Not what the shop has now: the modules hooked '
-                . 'now are in somcp_list_module_positions. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
+                . 'enabled, disabled, reset and hooked (hooks: somcp_update_theme_hooks), hooks created, image_types '
+                . '(somcp_update_theme_image_type), configuration with its display settings in settings '
+                . '(somcp_update_theme_configuration), other_settings. differs_from_parent names the blocks that are not '
+                . 'the parent\'s, missing_required the keys it cannot be enabled without, malformed the blocks written '
+                . 'wrong. Not what the shop has now. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -122,6 +145,7 @@ class SomcpToolGetThemeConfig
                 }
             }
         }
+        $settings = self::settings($blocks['configuration']);
         // Maps, even when empty: an empty list would say another shape.
         $blocks['configuration'] = (object) $blocks['configuration'];
         $blocks['other_settings'] = (object) $blocks['other_settings'];
@@ -132,6 +156,7 @@ class SomcpToolGetThemeConfig
             'shops' => SomcpToolGetThemeCss::shops($name),
             'parent_found' => $parent !== null,
         ] + $blocks + [
+            'settings' => (object) $settings,
             'missing_required' => self::missing($declared),
             'malformed' => $config['malformed'],
             'differs_from_parent' => $differs,
@@ -336,6 +361,34 @@ class SomcpToolGetThemeConfig
         ];
 
         return ['blocks' => $blocks, 'malformed' => array_values(array_unique($malformed))];
+    }
+
+    /**
+     * The display settings a configuration block sets, in the words of
+     * somcp_update_product_settings: what somcp_update_theme_configuration
+     * takes back. A key the list does not hold, or a stored value outside the
+     * words of its setting, is left out: it stays readable in configuration.
+     * Public: the tool that writes them reads them here.
+     *
+     * @param array<string, mixed> $configuration global_settings.configuration, {KEY: value}
+     *
+     * @return array<string, bool|int|string>
+     */
+    public static function settings(array $configuration): array
+    {
+        $settings = [];
+        foreach (self::SETTINGS as $field) {
+            $key = SomcpToolUpdateProductSettings::configurationKey($field);
+            $word = array_key_exists($key, $configuration) ? SomcpToolUpdateProductSettings::worded($field, $configuration[$key]) : null;
+            if ($word !== null) {
+                $settings[$field] = $word;
+            }
+        }
+        if (in_array($configuration[self::IMAGE_FORMAT_KEY] ?? null, self::IMAGE_FORMATS, true)) {
+            $settings[self::IMAGE_FORMAT] = $configuration[self::IMAGE_FORMAT_KEY];
+        }
+
+        return $settings;
     }
 
     /**

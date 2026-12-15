@@ -222,7 +222,7 @@ class SomcpToolUpdateProductSettings
         $texts = $languages === null ? [] : self::texts($arguments, $languages, $before, $problems);
 
         $given = [];
-        foreach (self::FIELDS as $field => [, $kind, $rule, $since]) {
+        foreach (array_keys(self::FIELDS) as $field) {
             if (!array_key_exists($field, $arguments) || $arguments[$field] === null) {
                 // Null is what the read gives for a field of a later version.
                 continue;
@@ -234,46 +234,9 @@ class SomcpToolUpdateProductSettings
                 // must not block the other fields of the call.
                 continue;
             }
-            if (version_compare(_PS_VERSION_, $since, '<')) {
-                $problems[] = SomcpTool::notOnThisVersion($field, self::SCREEN[$field] ?? $field);
+            $value = self::checked($field, $value, $field, $problems);
+            if ($value === null) {
                 continue;
-            }
-            if ($kind === 'bool') {
-                if (!is_bool($value)) {
-                    $problems[] = $field . ': true or false';
-                    continue;
-                }
-            } elseif ($kind === 'int') {
-                if (is_string($value) && ctype_digit($value)) {
-                    $value = (int) $value;
-                }
-                if (!is_int($value) || $value < $rule[0]) {
-                    $problems[] = $field . ': ' . $rule[1];
-                    continue;
-                }
-            } elseif ($kind === 'choice') {
-                if (!is_string($value) || !array_key_exists($value, $rule)) {
-                    $problems[] = SomcpTool::oneOf($field, array_map('strval', array_keys($rule)));
-                    continue;
-                }
-            } elseif ($kind === 'order_by') {
-                $words = self::orderBy();
-                if (!is_string($value) || !in_array($value, $words, true)) {
-                    $problems[] = SomcpTool::oneOf($field, $words);
-                    continue;
-                }
-            } else {
-                $words = array_values(SomcpToolGetProductSettings::PRIORITIES);
-                if (!is_array($value) || !array_is_list($value) || count($value) !== 4
-                    || count(array_filter($value, 'is_string')) !== 4 || array_diff($value, $words) !== []) {
-                    $problems[] = $field . ': four of ' . implode(', ', $words);
-                    continue;
-                }
-                if (count(array_unique($value)) !== 4) {
-                    // The sentence of the core's GeneralConfiguration.
-                    $problems[] = $field . ': The selected condition must be different in each field to set an order of priority.';
-                    continue;
-                }
             }
             $given[$field] = $value;
         }
@@ -419,6 +382,129 @@ class SomcpToolUpdateProductSettings
     }
 
     /**
+     * A value given for a setting, checked by the rule of its field: the
+     * value to keep, or null with its line in $problems. Public: the tool
+     * that writes the display settings a child theme brings checks them
+     * here, so a value is refused in the same words wherever it is given.
+     *
+     * @param string $field a key of FIELDS
+     * @param mixed $value as given, never null
+     * @param string $path how the field is named in a refusal
+     * @param array<int, string> $problems
+     *
+     * @return mixed
+     */
+    public static function checked(string $field, $value, string $path, array &$problems)
+    {
+        [, $kind, $rule, $since] = self::FIELDS[$field];
+        if (version_compare(_PS_VERSION_, $since, '<')) {
+            $problems[] = SomcpTool::notOnThisVersion($path, self::SCREEN[$field] ?? $field);
+
+            return null;
+        }
+        if ($kind === 'bool') {
+            if (!is_bool($value)) {
+                $problems[] = $path . ': true or false';
+
+                return null;
+            }
+        } elseif ($kind === 'int') {
+            if (is_string($value) && ctype_digit($value)) {
+                $value = (int) $value;
+            }
+            if (!is_int($value) || $value < $rule[0]) {
+                $problems[] = $path . ': ' . $rule[1];
+
+                return null;
+            }
+        } elseif ($kind === 'choice') {
+            if (!is_string($value) || !array_key_exists($value, $rule)) {
+                $problems[] = SomcpTool::oneOf($path, array_map('strval', array_keys($rule)));
+
+                return null;
+            }
+        } elseif ($kind === 'order_by') {
+            $words = self::orderBy();
+            if (!is_string($value) || !in_array($value, $words, true)) {
+                $problems[] = SomcpTool::oneOf($path, $words);
+
+                return null;
+            }
+        } else {
+            $words = array_values(SomcpToolGetProductSettings::PRIORITIES);
+            if (!is_array($value) || !array_is_list($value) || count($value) !== 4
+                || count(array_filter($value, 'is_string')) !== 4 || array_diff($value, $words) !== []) {
+                $problems[] = $path . ': four of ' . implode(', ', $words);
+
+                return null;
+            }
+            if (count(array_unique($value)) !== 4) {
+                // The sentence of the core's GeneralConfiguration.
+                $problems[] = $path . ': The selected condition must be different in each field to set an order of priority.';
+
+                return null;
+            }
+        }
+
+        return $value;
+    }
+
+    /**
+     * The configuration key a setting is stored under. Public: a theme
+     * declares its settings by these keys.
+     *
+     * @param string $field a key of FIELDS
+     *
+     * @return string
+     */
+    public static function configurationKey(string $field): string
+    {
+        return self::FIELDS[$field][0];
+    }
+
+    /**
+     * A stored value in the words this tool takes for its setting, the
+     * reverse of stored(), or null when it is none of them or the setting is
+     * not of this version. Public: the read of a theme's configuration
+     * answers the settings it declares in these words.
+     *
+     * @param string $field a key of FIELDS, of the kinds bool, int, choice or order_by
+     * @param mixed $stored
+     *
+     * @return bool|int|string|null
+     */
+    public static function worded(string $field, $stored)
+    {
+        [, $kind, $rule, $since] = self::FIELDS[$field];
+        if (version_compare(_PS_VERSION_, $since, '<') || (!is_scalar($stored))) {
+            return null;
+        }
+        $whole = is_int($stored) || (is_string($stored) && ctype_digit($stored)) || is_bool($stored);
+        if ($kind === 'bool') {
+            return $whole && in_array((int) $stored, [0, 1], true) ? (bool) (int) $stored : null;
+        }
+        if ($kind === 'int') {
+            return $whole && !is_bool($stored) && (int) $stored >= $rule[0] ? (int) $stored : null;
+        }
+        if ($kind === 'choice') {
+            foreach ($rule as $word => $code) {
+                if ((string) $code === (string) (is_bool($stored) ? (int) $stored : $stored)) {
+                    return (string) $word;
+                }
+            }
+
+            return null;
+        }
+        if ($kind === 'order_by') {
+            $word = $whole && !is_bool($stored) ? (SomcpToolGetProductSettings::ORDER_BY[(int) $stored] ?? null) : null;
+
+            return $word !== null && in_array($word, self::orderBy(), true) ? $word : null;
+        }
+
+        return null;
+    }
+
+    /**
      * The words of Default order by this version offers: Product sales came with 9.0.0.
      *
      * @return array<int, string>
@@ -432,13 +518,14 @@ class SomcpToolUpdateProductSettings
 
     /**
      * A value as the core's configurations store it: 0 or 1, an integer, the code of a choice.
+     * Public: a theme's configuration holds the same codes.
      *
      * @param string $field a key of FIELDS
      * @param mixed $value checked already
      *
      * @return int|string
      */
-    private static function stored(string $field, $value)
+    public static function stored(string $field, $value)
     {
         [, $kind, $rule] = self::FIELDS[$field];
         if ($kind === 'bool') {

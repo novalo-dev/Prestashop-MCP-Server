@@ -2550,6 +2550,10 @@ T = {
  "Définir une taille d'image d'un thème enfant",
  "Definir un tamaño de imagen de un tema hijo",
  "Eine Bildgröße eines Child-Themes festlegen"),
+"Set the display settings of a child theme": (
+ "Définir les réglages d'affichage d'un thème enfant",
+ "Definir los ajustes de visualización de un tema hijo",
+ "Die Anzeigeeinstellungen eines Child-Themes festlegen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

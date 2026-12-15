@@ -7133,6 +7133,81 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
             }
         }
+        // The display settings of the child (#688): two written, read back in
+        // settings and stored as the core's codes beside the parent's own
+        // key; what differs from the shop named; the same again no change;
+        // previous given back; a key the tool does not know kept.
+        $updateThemeConfiguration = $registry->get('somcp_update_theme_configuration');
+        if ($updateThemeConfiguration !== null && $getThemeConfig !== null) {
+            $calls += 5;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $mapOf = static function () use ($ymlFile): array {
+                return Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['configuration'] ?? [];
+            };
+            try {
+                // A key no tool knows, written by hand: it must survive.
+                $withOwn = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                $withOwn['global_settings']['configuration']['PS_SOMCP_TEST'] = 1;
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($withOwn, 6, 2));
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+                [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                $settingsBefore = (array) ($read['settings'] ?? ['unread' => true]);
+                $two = ['products_per_page' => 24, 'default_order_way' => 'desc'];
+                // The theme object of the read, given back as the name.
+                [$result, , $set] = $childCall($updateThemeConfiguration, ['theme' => $read['theme'] ?? 'somcp-test-child', 'settings' => $two]);
+                [, , $after] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                $map = $mapOf();
+                $shopPerPage = (int) Configuration::get('PS_PRODUCTS_PER_PAGE');
+                $named = array_column($set['differs_from_shop'] ?? [], 'field');
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true
+                    || ($map['PS_PRODUCTS_PER_PAGE'] ?? null) !== 24 || ($map['PS_PRODUCTS_ORDER_WAY'] ?? null) !== 1
+                    || ($map['PS_IMAGE_QUALITY'] ?? null) !== 'png' || ($map['PS_SOMCP_TEST'] ?? null) !== 1
+                    || (array) ($after['settings'] ?? []) != $two + $settingsBefore || ($set['settings'] ?? null) != ($after['settings'] ?? false)
+                    || ($set['previous'] ?? null) !== ['products_per_page' => null, 'default_order_way' => null]
+                    || ($set['changes'][0] ?? null) !== ['field' => 'products_per_page', 'old' => null, 'new' => 24]
+                    || in_array('products_per_page', $named, true) !== ($shopPerPage !== 24)) {
+                    $failures[] = 'somcp_update_theme_configuration (two display settings): expected them stored as codes, read back, the other keys kept - ' . json_encode($map) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (two settings written, read back, the keys it does not know kept)');
+                }
+                // The settings of the read given back as they are.
+                [$result, , $same] = $childCall($updateThemeConfiguration, ['theme' => 'somcp-test-child', 'settings' => (array) ($after['settings'] ?? $two)]);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_configuration (the settings of the read given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (the settings of the read given back are no change)');
+                }
+                [$result, $text] = $childCall($updateThemeConfiguration, ['theme' => 'somcp-test-child', 'settings' => ['products_per_page' => 0, 'PS_SHOP_ENABLE' => 0]]);
+                if (empty($result['isError']) || strpos($text, 'settings.products_per_page: a number of products, 1 or more') === false
+                    || strpos($text, 'settings.PS_SHOP_ENABLE: not a field of this tool') === false || ($mapOf()['PS_PRODUCTS_PER_PAGE'] ?? null) !== 24) {
+                    $failures[] = 'somcp_update_theme_configuration (a wrong value and a key by its name): expected both refused, nothing written - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (a wrong value and a configuration key by its name refused)');
+                }
+                [$result] = $childCall($updateThemeConfiguration, ['theme' => 'somcp-test-child', 'settings' => (array) ($set['previous'] ?? [])]);
+                $map = $mapOf();
+                [, , $undone] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                if (!empty($result['isError']) || array_key_exists('PS_PRODUCTS_PER_PAGE', $map) || array_key_exists('PS_PRODUCTS_ORDER_WAY', $map)
+                    || ($map['PS_IMAGE_QUALITY'] ?? null) !== 'png' || ($map['PS_SOMCP_TEST'] ?? null) !== 1 || (array) ($undone['settings'] ?? []) != $settingsBefore) {
+                    $failures[] = 'somcp_update_theme_configuration (previous given back): expected both settings out, the rest kept - ' . json_encode($map) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (previous given back takes the settings out)');
+                }
+                // The base format, the one setting of Design > Image Settings.
+                [$result, , $format] = $childCall($updateThemeConfiguration, ['theme' => 'somcp-test-child', 'settings' => ['image_base_format' => 'jpg']]);
+                if (!empty($result['isError']) || ($mapOf()['PS_IMAGE_QUALITY'] ?? null) !== 'jpg' || ($format['changes'][0] ?? null) !== ['field' => 'image_base_format', 'old' => 'png', 'new' => 'jpg']) {
+                    $failures[] = 'somcp_update_theme_configuration (the base format): expected jpg written - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (the base format of the pictures)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_configuration: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other

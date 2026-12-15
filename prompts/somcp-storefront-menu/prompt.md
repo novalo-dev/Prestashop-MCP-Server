@@ -61,6 +61,7 @@ any time.
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
 - `somcp_update_theme_image_type`
+- `somcp_update_theme_configuration`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
@@ -583,6 +584,14 @@ its own stylesheet is loaded over the parent's.
   true, enabling replaces every size of the shop by the theme's: say that a
   size he added himself and the theme does not declare will be lost. The six
   sizes PrestaShop requires cannot be removed; ask before removing another.
+- `somcp_update_theme_configuration` sets the display settings a child
+  brings when it is enabled, such as `products_per_page` or
+  `default_order_by`: read `settings` of `somcp_get_theme_config` first and
+  give back the ones to change; `null` takes a setting out of the theme.
+  They replace the shop's own when the theme is enabled and stay after
+  another theme is enabled: show the merchant `differs_from_shop` before
+  `somcp_use_theme`. To change a setting of the shop now, use
+  `somcp_update_product_settings`.
 - `somcp_list_theme_files` lists the images and fonts of a child, its own
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`

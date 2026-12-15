@@ -12155,6 +12155,7 @@ Any other key through `SomcpTool::unknownFields()`.
 | `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates |
 | `image_types` | `[{name, width, height, scope, image_fitment}]` in the order of the file; `image_fitment` (`fit`, `crop`, `bound`) is read by PrestaShop 9.2 and later, `null` for a size that does not say |
 | `configuration` | `global_settings.configuration`, `{KEY: value}` |
+| `settings` | the display settings `configuration` sets, in the words `somcp_update_theme_configuration` takes: the twelve keys of its table the file holds (`SomcpToolGetThemeConfig::settings()`), `{}` when none; a stored value outside the words of its setting (`webp_all`, for example) is left out and stays readable in `configuration`. Given back as read, it changes nothing |
 | `other_settings` | every other key of `global_settings` and `theme_settings` but the layouts (`new_password_policy_feature`, `rtl_generation`...) |
 | `missing_required` | the keys of `ThemeValidator::getRequiredProperties()` the theme lacks, without which it is not enabled |
 | `malformed` | the blocks whose value, or one entry, has not the shape the core reads: that value is left out, the rest is read |
@@ -12225,6 +12226,50 @@ Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal
 **Notes** - enabling only writes the sizes: the thumbnails of a new size do not exist until they are regenerated on **Design > Image Settings**, which `somcp_use_theme` warns about. Read the list first with `somcp_get_theme_config`, and have the merchant confirm a removal.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.1** - the block is written the same way on the three; what enabling does with it differs (`ImageTypeRepository::setTypes()`). 8.0.1 and 9.2.1 empty `image_type` then insert the theme's sizes: every size of the shop is replaced, and one the merchant added on **Design > Image Settings** that the theme does not declare is lost. 9.0.0 deletes the rows whose `theme_name` is the theme enabled and inserts the theme's with it, the other rows kept. `image_fitment` is a column from 9.2 only.
+
+#### `somcp_update_theme_configuration`
+**State**: written · [issue #688](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/688)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes `global_settings.configuration` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the settings of the shop the theme sets when it is enabled, such as how many products a list shows. A closed list of twelve display settings, under the names `somcp_update_product_settings` gives them. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The settings the shop uses now are changed with `somcp_update_product_settings`, not here.
+
+**Do not use for** - the settings of the shop now (→ `somcp_update_product_settings`); the layouts (→ `somcp_update_theme_setting`); the modules hooked (→ `somcp_update_theme_hooks`); the image sizes (→ `somcp_update_theme_image_type`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | through `SomcpToolGetThemeCss::givenBack()`: the name, or the `theme` object of the read given back; left out: `theme: required - find it with somcp_get_theme`; a `config/theme.yml` that cannot be read: `theme: the configuration of <name> (config/theme.yml) cannot be read` |
+| `settings` | object | yes | at least one key of the table below; a key left out is kept; `null` takes the setting out of the theme, which then no longer sets it; missing, empty or a list: `settings: required - at least one display setting, as somcp_get_theme_config answers settings` |
+
+The keys of `settings` (`SomcpToolGetThemeConfig::SETTINGS` and `IMAGE_FORMAT`), each with the rule and the refusal of `somcp_update_product_settings` (`SomcpToolUpdateProductSettings::checked()`), named `settings.<key>`:
+
+| Key | On screen (**Shop Parameters > Product Settings**, but the last) | Value |
+|---|---|---|
+| `products_per_page` | **Products per page** | integer, 1 or more |
+| `default_order_by` | **Default order by** | a word of `SomcpToolGetProductSettings::ORDER_BY` the version offers |
+| `default_order_way` | **Default order method** | `asc`, `desc` |
+| `new_product_days` | **Number of days for which the product is considered 'new'** | integer, 0 or more |
+| `display_available_quantities` | **Display available quantities on the product page** | boolean |
+| `remaining_quantities_below` | **Display remaining quantities when the quantity is lower than** | integer, 0 or more |
+| `display_unavailable_attributes` | **Display unavailable attributes on the product page** | boolean |
+| `add_to_cart_with_combinations` | **Display the "Add to cart" button when a product has attributes** (8.0.1), **has combinations** (9.0.0) | boolean |
+| `display_discounted_unit_price` | **Display the discounted unit price** | boolean |
+| `out_of_stock_label_in_listings` | **Display out-of-stock label on product listing pages** | boolean |
+| `combination_image_in_listings` | **Use combination image in listings** | boolean, from 9.0.0: before, `SomcpTool::notOnThisVersion()` as the settings tool |
+| `image_base_format` | **Image format** (8.0.1), **Base format** (9.0.0), **Design > Image Settings** (`PS_IMAGE_QUALITY`) | `jpg`, `png`, `png_all`, otherwise `SomcpTool::oneOf()` |
+
+Any other key of `settings`: `settings.<key>: not a field of this tool`. **The list is closed on purpose**: a theme decides how the shop looks, so what decides how it sells (catalog mode, stock management, ordering out of stock, price priorities) stays with `somcp_update_product_settings`, and no configuration key is ever taken by its name. Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written.
+
+**One rule for a value** - the checks are those of `somcp_update_product_settings`, written once in `SomcpToolUpdateProductSettings::checked()`, and the stored code is its `stored()` (a boolean as `1` or `0`, the code of a choice); `worded()` is the way back, for the read. `image_base_format` is the one key checked here: the three formats every version offers.
+
+**Writing** - the theme read as enabling reads it (`SomcpToolGetThemeConfig::declared()`). The new map: the keys of `global_settings.configuration` as they are, each setting given replaced by its stored code, each `null` removed; a key the tool does not know is kept untouched. A value equal to the one read is no change; none changed: `updated: false`. Otherwise `SomcpToolGetThemeConfig::writeBlock($dir, $name, ['global_settings', 'configuration'], <map>)`: the child's `config/theme.yml` and every `theme.json` and `shop<id>.json` of `config/themes/<theme>/`, every other block kept; an empty map removes the key. A write that fails answers through `SomcpToolUpdateThemeCss::failed()`. Logged `theme_configuration_updated` with the theme and the names of the settings. Nothing is applied to the shop now.
+
+**Returns** - `updated: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `changes` (one `{field, old, new}` per setting that changed, `null` for a setting the theme did not set or no longer sets), `settings` (as the read answers it now), `previous` (the settings given, each with its value before, `null` for one the theme did not set: given back as `settings`, it undoes the call), `differs_from_shop` (one `{field, theme, shop}` per setting of the theme whose value is not the shop's own now, read through `SomcpToolGetProductSettings::settings()` and `PS_IMAGE_QUALITY`: what enabling will change), `applies` (`when the theme is enabled with somcp_use_theme`) and `warning` through `SomcpToolUpdateThemeCss::warning()`. A call that writes what is already there: `updated: false`, `theme`, `settings`, `reason`.
+
+**Notes** - when the theme is enabled, `ThemeManager::doApplyConfiguration()` runs one `Configuration::updateValue()` per key, for the shop the theme is enabled on. Nothing is put back when the shop leaves the theme (`ThemeManager::disable()` does not read the block): a value set by a theme stays until someone changes it. Show `differs_from_shop` to the merchant before `somcp_use_theme`.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.1** - the block is written and applied the same way on the three; `combination_image_in_listings` from 9.0.0; the order `sales` on 9 only, as in the settings tool; the screen's name of `image_base_format` (above). Classic and Hummingbird declare `PS_IMAGE_QUALITY: png` and nothing else.
 
 #### `somcp_update_theme_css`
 **State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501), [#665](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/665)

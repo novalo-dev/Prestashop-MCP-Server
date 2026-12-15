@@ -55,8 +55,8 @@ merchant does it:
   or replaced with the one before kept, and removed and put back, and what it
   sets when it is enabled - the modules it hooks, its image sizes, its
   settings - is read with what differs from its parent, and the modules it
-  puts on a hook and its image sizes are chosen, never the parent theme or its
-  templates; next, its settings.
+  puts on a hook, its image sizes and its display settings are chosen, never
+  the parent theme or its templates; next, the modules it enables.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

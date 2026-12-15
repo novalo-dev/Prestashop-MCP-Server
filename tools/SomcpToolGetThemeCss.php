@@ -117,8 +117,8 @@ class SomcpToolGetThemeCss
                     ],
                     'stylesheet' => [
                         'type' => 'string',
-                        'description' => 'The file name of the stylesheet to read, as the file field of stylesheets '
-                            . 'gives it (custom.css, home.css), never a path. custom.css when left out.',
+                        'description' => 'The name of the stylesheet to read, as somcp_get_theme_css answers '
+                            . 'stylesheets[].file (custom.css, home.css), never a path. custom.css when left out.',
                     ],
                 ],
                 'additionalProperties' => false,

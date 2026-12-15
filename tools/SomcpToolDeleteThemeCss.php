@@ -66,8 +66,8 @@ class SomcpToolDeleteThemeCss
                     ],
                     'stylesheet' => [
                         'type' => 'string',
-                        'description' => 'The file to remove, as the file field of stylesheets of '
-                            . 'somcp_get_theme_css gives it, never a path. Only a declared stylesheet: not custom.css.',
+                        'description' => 'The name of the stylesheet to remove, as somcp_get_theme_css answers '
+                            . 'stylesheets[].file, never a path. Only a declared stylesheet: not custom.css.',
                     ],
                 ],
                 'required' => ['theme', 'stylesheet'],

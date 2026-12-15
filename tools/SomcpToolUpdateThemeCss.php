@@ -86,9 +86,9 @@ class SomcpToolUpdateThemeCss
                     ],
                     'stylesheet' => [
                         'type' => 'string',
-                        'description' => 'The file to write, <name>.css as the file field of stylesheets gives it, '
-                            . 'never a path: <name> of a-z, 0-9 and -, 64 at most, not theme or rtl. A name not listed '
-                            . 'creates it. custom.css when left out.',
+                        'description' => 'The stylesheet to write, as somcp_get_theme_css answers '
+                            . 'stylesheets[].file, never a path: a-z, 0-9 and -, 64 at most, then .css, not theme or '
+                            . 'rtl. Not listed: created. custom.css when left out.',
                     ],
                     'pages' => [
                         'type' => 'array',

@@ -71,8 +71,8 @@ class SomcpToolGetSalesSummary
                     ],
                     'delivery_country' => [
                         'type' => 'string',
-                        'description' => 'ISO code of a country, for example FR: only the orders delivered there, as the '
-                            . 'All countries filter of Sales and orders. Every country when left out.',
+                        'description' => 'Country, as somcp_list_countries answers iso_code (for example FR): only the '
+                            . 'orders delivered there, as the All countries filter of Sales and orders. Every country when left out.',
                     ],
                     'language' => [
                         'type' => 'string',

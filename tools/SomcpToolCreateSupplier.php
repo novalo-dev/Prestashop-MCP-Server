@@ -133,10 +133,10 @@ class SomcpToolCreateSupplier extends SomcpToolCreateManufacturer
                 'postcode' => $plain('Merchant. Postal code, 12 characters at most, in the format of the country '
                     . 'when it has one.'),
                 'city' => $plain('Merchant. Required. 64 characters at most.'),
-                'country' => $plain('Merchant. Required. ISO code of the country, for example FR, among the '
-                    . 'countries of this shop.'),
-                'state' => $plain('Merchant. ISO code of the state, for example CA: required when the country has '
-                    . 'states, refused when it has none.'),
+                'country' => $plain('Merchant. Required. Country, its ISO code of 2 letters (for example US), as '
+                    . 'somcp_list_countries gives it.'),
+                'state' => $plain('Merchant. State, its ISO code (for example FL), as somcp_list_states gives it; '
+                    . 'required when the country has states, refused when it has none.'),
                 'dni' => $plain('Merchant. National identification number, 16 characters at most: required when '
                     . 'the country asks for one.'),
                 'meta_title' => $text('Assistant. 255 at most; over 70 cut in search. Without < > { } (nor = before PrestaShop 9.1).'),

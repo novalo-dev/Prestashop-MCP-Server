@@ -94,8 +94,8 @@ class SomcpToolUpdateCustomerAddress extends SomcpToolCreateCustomerAddress
         }
         $properties['id_customer']['description'] = 'The customer of the address, as somcp_get_customer gives it: '
             . 'accepted when it is the same, refused otherwise, since an address does not move to another customer.';
-        $properties['country']['description'] = 'Merchant. ISO code of the country, for example FR, among the '
-            . 'countries of this shop. A new country takes the state given with it, none otherwise.' . $kept;
+        $properties['country']['description'] = 'Merchant. Country, its ISO code of 2 letters (for example US), '
+            . 'as somcp_list_countries gives it. A new country takes the state given with it, none otherwise.' . $kept;
 
         $schema['properties'] = [
             'id_address' => [

@@ -199,7 +199,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         $properties['shipping']['properties']['carriers']['description'] .= $kept;
         $properties['customization']['properties']['fields']['description'] .= $kept;
         $properties['suppliers']['properties']['id_supplier_default']['description'] = 'Merchant, from the shop: '
-            . 'default supplier, one already associated or given in suppliers.';
+            . 'default supplier, as somcp_list_suppliers answers id_supplier, one already associated or given in suppliers.';
         $properties['suppliers']['properties']['suppliers']['description'] = 'Merchant: per supplier, and per '
             . 'combination when it differs. A row already there has the values given replaced, the others kept.';
 
@@ -255,7 +255,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             'remove_combinations' => 'Merchant: combinations to delete, with their stock, by id_product_attribute.',
             'remove_images' => 'Merchant: images to delete, by id_image.',
             'remove_specific_prices' => 'Merchant: specific prices to delete, by id_specific_price.',
-            'remove_suppliers' => 'Merchant: suppliers to dissociate from the product and its combinations, by id_supplier.',
+            'remove_suppliers' => 'Merchant: suppliers to dissociate from the product and its combinations, as somcp_list_suppliers answers id_supplier.',
         ];
         foreach ($removals as $name => $description) {
             $properties[$name] = ['type' => 'array', 'description' => $description, 'items' => ['type' => 'integer']];

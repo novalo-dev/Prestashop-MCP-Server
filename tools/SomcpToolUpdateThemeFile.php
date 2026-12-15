@@ -91,9 +91,9 @@ class SomcpToolUpdateThemeFile
                     ],
                     'file' => [
                         'type' => 'string',
-                        'description' => 'The file name, never a path: a-z, 0-9, - and _, then .png, .jpg, .jpeg, '
-                            . '.gif or .webp for an image, .woff2, .woff, .ttf or .otf for a font, the format of the '
-                            . 'file. New: created; listed: replaced.',
+                        'description' => 'File name, never a path: a-z, 0-9, - and _, then .png, .jpg, .jpeg, .gif, '
+                            . '.webp, .woff2, .woff, .ttf or .otf, the format of the file. New: created; as '
+                            . 'somcp_list_theme_files answers file: replaced.',
                     ],
                     'image' => SomcpUpload::schema('The image to write in the child theme.', 'the image'),
                     'font' => SomcpUpload::schema('The font to write in the child theme.', 'the font', SomcpUpload::fonts()),

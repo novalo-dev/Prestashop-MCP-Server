@@ -180,21 +180,38 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
                 ],
                 'reduction_applies_to' => [
                     'type' => ['string', 'object'],
-                    'description' => 'Apply a discount to: order (default), specific_product (with id_product in '
-                        . 'reduction, or {"type": "specific_product", "id_product": 12}), and for a percent only '
-                        . 'cheapest_product or selected_products.',
+                    'description' => 'order (default); specific_product: {"type": "specific_product", "id_product": 12} or '
+                        . 'id_product in reduction, as somcp_search_products answers it; percent only: '
+                        . 'cheapest_product, selected_products.',
                 ],
                 'reduction_exclude_special' => $flag('Exclude discounted products, for a percent. False by default.'),
                 'gift' => [
                     'type' => ['object', 'null'],
-                    'description' => 'Send a free gift: {"id_product": 3, "id_product_attribute": 13}, the combination '
-                        . 'from somcp_get_product, required when the product has some. Null: none.',
+                    'description' => 'Free gift: {"id_product": 3, "id_product_attribute": 13}, id_product as '
+                        . 'somcp_search_products answers it, the combination from somcp_get_product, required when '
+                        . 'the product has some. Null: none.',
                 ],
                 'restrictions' => [
                     'type' => 'object',
                     'description' => 'As somcp_get_cart_rule gives it; null: none; cart_rule []: combines with none. product: '
                         . '[{"quantity", "rules": [{"type", "values"}]}], type: products, attributes, categories, '
                         . 'manufacturers, suppliers.',
+                    // Only the description of the values lives here, where it has its own budget: the keys
+                    // of restrictions and their shape stay checked by newRestrictions().
+                    'properties' => [
+                        'product' => [
+                            'type' => ['array', 'null'],
+                            'items' => ['type' => 'object', 'properties' => ['rules' => ['type' => 'array', 'items' => [
+                                'type' => 'object',
+                                'properties' => ['values' => [
+                                    'type' => 'array',
+                                    'description' => 'As answered by: id_product somcp_search_products, '
+                                        . 'id_attribute somcp_list_attributes, id_category somcp_list_categories, '
+                                        . 'id_manufacturer somcp_list_manufacturers, id_supplier somcp_list_suppliers.',
+                                ]],
+                            ]]]],
+                        ],
+                    ],
                 ],
             ],
             'required' => ['name'],

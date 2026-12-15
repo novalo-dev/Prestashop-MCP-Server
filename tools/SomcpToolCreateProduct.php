@@ -495,7 +495,9 @@ class SomcpToolCreateProduct
                         ],
                         'id_type_redirected' => [
                             'type' => 'integer',
-                            'description' => 'Assistant. The product or category a 301 or 302 redirects to.',
+                            'description' => 'Assistant. Where a 301 or 302 redirects: the product, as '
+                                . 'somcp_search_products answers id_product, or the category, as '
+                                . 'somcp_list_categories answers id_category.',
                         ],
                         'meta_keywords' => $text('Assistant. PrestaShop 8 only; refused on 9, which dropped them.'),
                         'tags' => $text('Assistant and merchant. Tags (Étiquettes), comma separated, not meta_keywords; '
@@ -523,8 +525,8 @@ class SomcpToolCreateProduct
                     'properties' => [
                         'id_supplier_default' => [
                             'type' => 'integer',
-                            'description' => 'Merchant, from the shop: default supplier from somcp_list_suppliers. '
-                                . 'The first supplier given otherwise.',
+                            'description' => 'Merchant, from the shop: default supplier, as somcp_list_suppliers '
+                                . 'answers id_supplier. The first supplier given otherwise.',
                         ],
                         'suppliers' => [
                             'type' => 'array',
@@ -532,7 +534,7 @@ class SomcpToolCreateProduct
                             'items' => [
                                 'type' => 'object',
                                 'properties' => [
-                                    'id_supplier' => ['type' => 'integer'],
+                                    'id_supplier' => ['type' => 'integer', 'description' => 'The supplier, as somcp_list_suppliers answers id_supplier.'],
                                     'combination' => ['type' => 'integer', 'description' => 'Position in combinations, from 0. Left out: the product.'],
                                     'product_supplier_reference' => ['type' => 'string', 'description' => 'The supplier\'s own reference.'],
                                     'wholesale_price' => ['type' => 'number', 'description' => 'Cost price at this supplier, tax excluded, as the screen\'s Cost price (tax excl.).'],

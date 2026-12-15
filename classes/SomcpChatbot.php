@@ -70,6 +70,13 @@ class SomcpChatbot
     public const DESIGN = 'SOMCP_CHATBOT_DESIGN';
 
     /**
+     * What the merchant decided for a customer group, as JSON by id of group:
+     * whether its customers get the chat, and their own limit of tokens over
+     * 24 hours. A group never edited is not in it.
+     */
+    public const GROUPS = 'SOMCP_CHATBOT_GROUPS';
+
+    /**
      * @var array<int, string> The models of the chat: a card above its button, a tab on the edge
      *                         of the screen, a light card under a button that says what it is for.
      *                         views/css/chatbot.css draws each, views/js/chatbot.js knows the same three.
@@ -811,7 +818,8 @@ class SomcpChatbot
                 . (int) $conversation['id_conversation']) >= $settings['tokens_conversation']) {
             return true;
         }
-        if ($settings['tokens_customer'] > 0) {
+        $perCustomer = self::customerLimit($conversation['id_shop'], $conversation['id_customer']);
+        if ($perCustomer > 0) {
             if ($conversation['id_customer'] > 0) {
                 $who = 'c.`id_customer` = ' . (int) $conversation['id_customer'];
             } elseif (preg_match('/^[a-f0-9]{64}$/', $conversation['session_hash'])) {
@@ -819,12 +827,121 @@ class SomcpChatbot
             } else {
                 $who = '';
             }
-            if ($who !== '' && self::tokensSince($conversation['id_shop'], $who) >= $settings['tokens_customer']) {
+            if ($who !== '' && self::tokensSince($conversation['id_shop'], $who) >= $perCustomer) {
                 return true;
             }
         }
 
         return $settings['tokens_shop'] > 0 && self::tokensSince($conversation['id_shop']) >= $settings['tokens_shop'];
+    }
+
+    /**
+     * The customer group the chat goes by for someone: the default group of
+     * a customer, as PrestaShop goes by it for his prices, and the group of
+     * visitors for whoever is not signed in.
+     *
+     * @param int $idCustomer 0 for a visitor
+     *
+     * @return int
+     */
+    public static function groupOf(int $idCustomer): int
+    {
+        return $idCustomer > 0 ? (int) Customer::getDefaultGroupId($idCustomer) : (int) Configuration::get('PS_UNIDENTIFIED_GROUP');
+    }
+
+    /**
+     * What the merchant decided for a group: the chat or not, and its own
+     * limit of tokens per customer over 24 hours, null while it follows the
+     * limit of the page.
+     *
+     * @param int $idShop
+     * @param int $idGroup
+     *
+     * @return array{on: bool, tokens: int|null}
+     */
+    public static function groupRule(int $idShop, int $idGroup): array
+    {
+        $stored = json_decode((string) Configuration::get(self::GROUPS, null, null, $idShop), true);
+        $rule = is_array($stored) && is_array($stored[$idGroup] ?? null) ? $stored[$idGroup] : [];
+
+        return [
+            'on' => ($rule['on'] ?? true) !== false,
+            'tokens' => isset($rule['tokens']) && is_int($rule['tokens']) && $rule['tokens'] >= 0 ? $rule['tokens'] : null,
+        ];
+    }
+
+    /**
+     * Whether someone gets the chat: asked by the page that would load the
+     * bubble and again by the address the bubble calls, so a group switched
+     * off cannot write to it either.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     *
+     * @return bool
+     */
+    public static function offeredTo(int $idShop, int $idCustomer): bool
+    {
+        return self::groupRule($idShop, self::groupOf($idCustomer))['on'];
+    }
+
+    /**
+     * The tokens someone may spend over 24 hours, 0 for no limit: the limit
+     * of his group when it has one, otherwise the one of the page.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     *
+     * @return int
+     */
+    public static function customerLimit(int $idShop, int $idCustomer): int
+    {
+        $own = self::groupRule($idShop, self::groupOf($idCustomer))['tokens'];
+
+        return $own !== null ? $own : self::settings($idShop)['tokens_customer'];
+    }
+
+    /**
+     * The customer groups of a shop with what was decided for each, for the
+     * page Chatbot.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<int, array{id_group: int, name: string, on: bool, tokens: int|null}>
+     */
+    public static function groups(int $idShop, int $idLang): array
+    {
+        $groups = [];
+        foreach (Group::getGroups($idLang, $idShop) as $group) {
+            $groups[] = ['id_group' => (int) $group['id_group'], 'name' => (string) $group['name']] + self::groupRule($idShop, (int) $group['id_group']);
+        }
+
+        return $groups;
+    }
+
+    /**
+     * Saves what the merchant decided for a group. Written with no shop
+     * given, as the other settings of the page are.
+     *
+     * @param int $idGroup
+     * @param bool $on
+     * @param string $tokens as typed: empty to follow the limit of the page, a whole number otherwise, 0 for no limit
+     *
+     * @return bool false, and nothing saved, for a group that does not exist or a limit that is no whole number
+     */
+    public static function saveGroup(int $idGroup, bool $on, string $tokens): bool
+    {
+        $tokens = trim($tokens);
+        if ($idGroup <= 0 || !Group::existsInDatabase($idGroup, 'group') || ($tokens !== '' && !ctype_digit($tokens))) {
+            return false;
+        }
+        $stored = json_decode((string) Configuration::get(self::GROUPS), true);
+        $stored = is_array($stored) ? $stored : [];
+        $stored[$idGroup] = ['on' => $on, 'tokens' => $tokens === '' ? null : (int) $tokens];
+        Configuration::updateValue(self::GROUPS, (string) json_encode($stored));
+
+        return true;
     }
 
     /**
@@ -1725,7 +1842,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::GROUPS, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

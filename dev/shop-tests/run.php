@@ -9751,7 +9751,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
@@ -9882,6 +9882,34 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::saveDesign(['model' => 'drawer']) || SomcpChatbot::saveDesign(['look_of' => 'drawer', 'colour' => '#000000'])
             || SomcpChatbot::saveDesign(['look_of' => 'pill', 'colour' => 'blue'])) {
             $mismatch[] = 'a model or a colour that does not exist was taken as right';
+        }
+        // The customer groups: never edited, each gets the chat and follows
+        // the limit of the page; a group switched off loses the chat, its
+        // own limit replaces the one of the page, 0 lifting it; what is no
+        // group or no whole number saves nothing.
+        Configuration::deleteByName(SomcpChatbot::GROUPS);
+        $visitors = (int) Configuration::get('PS_UNIDENTIFIED_GROUP');
+        $pageLimit = SomcpChatbot::settings($idShopChatbot)['tokens_customer'];
+        if (SomcpChatbot::groupOf(0) !== $visitors || !SomcpChatbot::offeredTo($idShopChatbot, 0) || SomcpChatbot::customerLimit($idShopChatbot, 0) !== $pageLimit
+            || SomcpChatbot::groupRule($idShopChatbot, $visitors) !== ['on' => true, 'tokens' => null]) {
+            $mismatch[] = 'a group never edited reads ' . json_encode(SomcpChatbot::groupRule($idShopChatbot, $visitors));
+        }
+        if (!SomcpChatbot::saveGroup($visitors, true, ' 1234 ') || SomcpChatbot::customerLimit($idShopChatbot, 0) !== 1234 || !SomcpChatbot::offeredTo($idShopChatbot, 0)) {
+            $mismatch[] = 'the limit of a group reads ' . SomcpChatbot::customerLimit($idShopChatbot, 0);
+        }
+        if (!SomcpChatbot::saveGroup($visitors, true, '0') || SomcpChatbot::customerLimit($idShopChatbot, 0) !== 0) {
+            $mismatch[] = 'a group without a limit reads ' . SomcpChatbot::customerLimit($idShopChatbot, 0);
+        }
+        if (!SomcpChatbot::saveGroup($visitors, false, '') || SomcpChatbot::offeredTo($idShopChatbot, 0) || SomcpChatbot::customerLimit($idShopChatbot, 0) !== $pageLimit) {
+            $mismatch[] = 'a group switched off still gets the chat';
+        }
+        $listed = array_column(SomcpChatbot::groups($idShopChatbot, (int) $context->language->id), 'on', 'id_group');
+        if (($listed[$visitors] ?? null) !== false || count(array_filter($listed)) !== count($listed) - 1) {
+            $mismatch[] = 'the groups of the page read ' . json_encode($listed);
+        }
+        if (SomcpChatbot::saveGroup(0, true, '') || SomcpChatbot::saveGroup(999999, true, '') || SomcpChatbot::saveGroup($visitors, true, '-1')
+            || SomcpChatbot::saveGroup($visitors, true, '1.5') || SomcpChatbot::offeredTo($idShopChatbot, 0)) {
+            $mismatch[] = 'a group or a limit that cannot be used was saved';
         }
         // An address of an icon that is not one the module kept is never shown.
         Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['icon' => 'https://elsewhere.example/img/cms/somcp-chatbot-x.png" onerror="alert(1)']));

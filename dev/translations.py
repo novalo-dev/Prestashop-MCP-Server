@@ -241,6 +241,34 @@ T = {
  "L'aspect du modèle est enregistré.",
  "El aspecto del modelo se ha guardado.",
  "Das Aussehen des Modells wurde gespeichert."),
+"Customers": (
+ "Clients",
+ "Clientes",
+ "Kunden"),
+"Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.": (
+ "Qui a le chat, par groupe de clients. Un client est compté dans son groupe par défaut, un visiteur non connecté dans le groupe des visiteurs. Un groupe sans limite propre suit Tokens par client du bloc Limites.",
+ "Quién tiene el chat, por grupo de clientes. Un cliente cuenta en su grupo predeterminado, un visitante sin iniciar sesión en el grupo de visitantes. Un grupo sin límite propio sigue Tokens por cliente del bloque Límites.",
+ "Wer den Chat bekommt, nach Kundengruppe. Ein Kunde zählt zu seiner Standardgruppe, ein nicht angemeldeter Besucher zur Gruppe der Besucher. Eine Gruppe ohne eigenes Limit folgt Tokens pro Kunde im Block Limits."),
+"Customer group": (
+ "Groupe de clients",
+ "Grupo de clientes",
+ "Kundengruppe"),
+"No limit": (
+ "Aucune limite",
+ "Sin límite",
+ "Kein Limit"),
+"The limit of the page": (
+ "La limite de la page",
+ "El límite de la página",
+ "Das Limit der Seite"),
+"On No, the customers of this group see no chat on the shop and cannot write to it.": (
+ "Sur Non, les clients de ce groupe ne voient pas le chat sur la boutique et ne peuvent pas y écrire.",
+ "En No, los clientes de este grupo no ven el chat en la tienda y no pueden escribir en él.",
+ "Bei Nein sehen die Kunden dieser Gruppe keinen Chat im Shop und können nicht darin schreiben."),
+"Empty: the limit of the block Limits. 0: no limit for this group.": (
+ "Vide : la limite du bloc Limites. 0 : aucune limite pour ce groupe.",
+ "Vacío: el límite del bloque Límites. 0: sin límite para este grupo.",
+ "Leer: das Limit des Blocks Limits. 0: kein Limit für diese Gruppe."),
 "Colour": (
  "Couleur",
  "Color",

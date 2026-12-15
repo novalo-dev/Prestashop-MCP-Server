@@ -1362,6 +1362,29 @@
                     </div>
                 </div>
                 <div class="panel">
+                    <div class="panel-heading"><i class="icon-group"></i> {l s='Customers' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.' d='Modules.Somcp.Admin'}</span></span></div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>{l s='Customer group' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Chat' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Tokens per customer, over 24 hours' d='Modules.Somcp.Admin'}</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {foreach from=$somcp_chatbot.groups item=chatbot_group}
+                                <tr>
+                                    <td>{$chatbot_group.name|escape:'html':'UTF-8'}</td>
+                                    <td>{if $chatbot_group.on}<span class="badge badge-success">{l s='Yes' d='Modules.Somcp.Admin'}</span>{else}<span class="badge badge-danger">{l s='No' d='Modules.Somcp.Admin'}</span>{/if}</td>
+                                    <td>{if !$chatbot_group.on}-{elseif $chatbot_group.tokens === null}{l s='The limit of the page' d='Modules.Somcp.Admin'}{elseif $chatbot_group.tokens === 0}{l s='No limit' d='Modules.Somcp.Admin'}{else}{$chatbot_group.tokens|intval}{/if}</td>
+                                    <td class="text-right"><button type="button" class="btn btn-default" data-somcp-dialog-open="somcp-chatbot-group-{$chatbot_group.id_group|intval}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Somcp.Admin'}</button></td>
+                                </tr>
+                            {/foreach}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="panel">
                     <div class="panel-heading"><i class="icon-dashboard"></i> {l s='Limits' d='Modules.Somcp.Admin'}</div>
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Tokens' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.' d='Modules.Somcp.Admin'}</span></span></label>
@@ -1422,6 +1445,43 @@
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" id="somcp-chatbot-model">
                 <input type="hidden" name="submitSomcpChatbotModel" value="1">
             </form>
+
+            {* What is decided for a customer group, in a window of its own. *}
+            {foreach from=$somcp_chatbot.groups item=chatbot_group}
+                <dialog class="somcp-dialog" id="somcp-chatbot-group-{$chatbot_group.id_group|intval}" aria-labelledby="somcp-chatbot-group-{$chatbot_group.id_group|intval}-title">
+                    <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="modal-content form-horizontal">
+                        <input type="hidden" name="SOMCP_CHATBOT_GROUP" value="{$chatbot_group.id_group|intval}">
+                        <div class="modal-header">
+                            <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                            <h4 class="modal-title" id="somcp-chatbot-group-{$chatbot_group.id_group|intval}-title">{$chatbot_group.name|escape:'html':'UTF-8'}</h4>
+                        </div>
+                        <div class="modal-body">
+                            <div class="form-group">
+                                <label class="control-label col-lg-5">{l s='Chat' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, the customers of this group see no chat on the shop and cannot write to it.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <div class="col-lg-6">
+                                    <span class="switch prestashop-switch fixed-width-lg">
+                                        <input type="radio" name="SOMCP_CHATBOT_GROUP_ON" id="somcp_chatbot_group_{$chatbot_group.id_group|intval}_on" value="1"{if $chatbot_group.on} checked{/if}>
+                                        <label for="somcp_chatbot_group_{$chatbot_group.id_group|intval}_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                                        <input type="radio" name="SOMCP_CHATBOT_GROUP_ON" id="somcp_chatbot_group_{$chatbot_group.id_group|intval}_off" value="0"{if !$chatbot_group.on} checked{/if}>
+                                        <label for="somcp_chatbot_group_{$chatbot_group.id_group|intval}_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                                        <a class="slide-button btn"></a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="control-label col-lg-5" for="somcp-chatbot-group-tokens-{$chatbot_group.id_group|intval}">{l s='Tokens per customer, over 24 hours' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Empty: the limit of the block Limits. 0: no limit for this group.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <div class="col-lg-6">
+                                    <input type="number" name="SOMCP_CHATBOT_GROUP_TOKENS" id="somcp-chatbot-group-tokens-{$chatbot_group.id_group|intval}" class="form-control" min="0" step="1" value="{if $chatbot_group.tokens !== null}{$chatbot_group.tokens|intval}{/if}">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-default" data-somcp-dialog-close>{l s='Cancel' d='Modules.Somcp.Admin'}</button>
+                            <button type="submit" name="submitSomcpChatbotGroup" value="1" class="btn btn-primary">{l s='Save' d='Modules.Somcp.Admin'}</button>
+                        </div>
+                    </form>
+                </dialog>
+            {/foreach}
 
             {* The look of each model, in a window of its own. *}
             {foreach from=$somcp_chatbot.models key=chatbot_model item=chatbot_model_words}

@@ -895,6 +895,11 @@ class Somcp extends Module
         if (!$settings['on'] || !SomcpChatbot::shownOn($page)) {
             return;
         }
+        // A customer group the merchant keeps the chat from gets no bubble.
+        $customer = $this->context->customer;
+        if (!SomcpChatbot::offeredTo(self::currentShopId(), $customer instanceof Customer && $customer->isLogged() ? (int) $customer->id : 0)) {
+            return;
+        }
         $design = $settings['design'];
 
         $controller->registerStylesheet('modules-somcp-chatbot', 'modules/' . $this->name . '/views/css/chatbot.css', [
@@ -1383,6 +1388,15 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        // The window of a customer group: the chat or not, and its own limit.
+        if (Tools::isSubmit('submitSomcpChatbotGroup')) {
+            if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'))) {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpTaskRhythm')) {
             if (SomcpAssistantTask::setRhythm(self::currentShopId(), (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -1745,6 +1759,7 @@ class Somcp extends Module
             'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
+            'groups' => SomcpChatbot::groups($idShop, (int) $this->context->language->id),
             // The face the chat wears while the merchant gave no icon.
             'face' => $this->viewUrl('img/chatbot.svg'),
             'label_max' => SomcpChatbot::LABEL_MAX,

@@ -292,6 +292,41 @@
       <source>The look of the model is saved.</source>
       <target>L'aspect du modèle est enregistré.</target>
     </trans-unit>
+    <!-- Customers -->
+    <trans-unit id="e6d0e1c8fc6a4fcf47869df87e04cd88" resname="Customers">
+      <source>Customers</source>
+      <target>Clients</target>
+    </trans-unit>
+    <!-- Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits. -->
+    <trans-unit id="decf2a3418e634b6578a204050e444e7" resname="Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.">
+      <source>Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.</source>
+      <target>Qui a le chat, par groupe de clients. Un client est compté dans son groupe par défaut, un visiteur non connecté dans le groupe des visiteurs. Un groupe sans limite propre suit Tokens par client du bloc Limites.</target>
+    </trans-unit>
+    <!-- Customer group -->
+    <trans-unit id="c38266740494aa4980d05c606fccac10" resname="Customer group">
+      <source>Customer group</source>
+      <target>Groupe de clients</target>
+    </trans-unit>
+    <!-- No limit -->
+    <trans-unit id="af605ea55ee39e54c444f217e346048f" resname="No limit">
+      <source>No limit</source>
+      <target>Aucune limite</target>
+    </trans-unit>
+    <!-- The limit of the page -->
+    <trans-unit id="4ccea9f7d1c045cfe0d43af9ca2304e8" resname="The limit of the page">
+      <source>The limit of the page</source>
+      <target>La limite de la page</target>
+    </trans-unit>
+    <!-- On No, the customers of this group see no chat on the shop and cannot write to it. -->
+    <trans-unit id="4f03f57085f3cc369d94fae92517e4c4" resname="On No, the customers of this group see no chat on the shop and cannot write to it.">
+      <source>On No, the customers of this group see no chat on the shop and cannot write to it.</source>
+      <target>Sur Non, les clients de ce groupe ne voient pas le chat sur la boutique et ne peuvent pas y écrire.</target>
+    </trans-unit>
+    <!-- Empty: the limit of the block Limits. 0: no limit for this group. -->
+    <trans-unit id="ba7cd8654cebe140fde8469c32dc8b2c" resname="Empty: the limit of the block Limits. 0: no limit for this group.">
+      <source>Empty: the limit of the block Limits. 0: no limit for this group.</source>
+      <target>Vide : la limite du bloc Limites. 0 : aucune limite pour ce groupe.</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

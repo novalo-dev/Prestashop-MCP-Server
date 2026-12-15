@@ -732,6 +732,16 @@ says an answer is being written, a field that grows, Enter to send, Escape
 to close, and the chat found open again on the next page of the visit
 (`sessionStorage`).
 
+Who gets the chat is decided by customer group (`SomcpChatbot::GROUPS`, the
+block Customers of the page): `groupOf()` is the default group of a customer
+and PrestaShop's group of visitors for whoever is not signed in,
+`offeredTo()` is asked by the hook that would load the bubble and again by
+the address the bubble calls, so a group switched off cannot write to it
+either, and `customerLimit()` gives the tokens of 24 hours `limitReached()`
+holds someone to: the limit of his group when it has one, otherwise the one
+of the page. A page of the shop therefore differs by group, as its prices
+already do.
+
 The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
 the settings through the same `SomcpAssistantChat::providerOf()` as the
 built-in assistant, and records its tokens with `accountOf()`, so the monthly

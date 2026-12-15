@@ -80,6 +80,12 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             $this->answer(['error' => 'failed'], 405);
         }
 
+        // A customer group the merchant keeps the chat from: its page loads
+        // no bubble, and the address answers none of its calls either.
+        if (!SomcpChatbot::offeredTo(Somcp::currentShopId(), $this->customerId())) {
+            $this->answer(['error' => 'failed'], 403);
+        }
+
         try {
             if ($action === 'challenge') {
                 $this->answer((array) json_decode(SomcpGuard::challenge(), true));

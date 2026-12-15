@@ -198,7 +198,10 @@ class SomcpToolGetThemeConfig
         if ($config === null || $keys === []) {
             return false;
         }
-        $files = [$ymlFile => $config];
+        // The paths apart from what the files hold: the value written comes
+        // from the call, the paths never do.
+        $paths = [$ymlFile];
+        $contents = [$config];
         $confDir = rtrim((string) _PS_CONFIG_DIR_, '/') . '/themes/' . basename($name) . '/';
         foreach (is_dir($confDir) ? (scandir($confDir) ?: []) : [] as $entry) {
             if ($entry !== 'theme.json' && !preg_match('/^shop\d+\.json$/', $entry)) {
@@ -206,7 +209,8 @@ class SomcpToolGetThemeConfig
             }
             $data = json_decode((string) file_get_contents($confDir . $entry), true);
             if (is_array($data)) {
-                $files[$confDir . $entry] = $data;
+                $paths[] = $confDir . $entry;
+                $contents[] = $data;
             }
         }
 
@@ -214,7 +218,7 @@ class SomcpToolGetThemeConfig
         $parent = null;
         // Every file is worked out before the first is written, so a parent
         // that cannot be read leaves them all as they were.
-        foreach ($files as $file => $data) {
+        foreach ($contents as $i => $data) {
             if (!array_key_exists($first, $data)) {
                 // The folder is the bare name the child's own file gives.
                 $parent = $parent ?? SomcpToolCreateChildTheme::readConfig(
@@ -239,13 +243,13 @@ class SomcpToolGetThemeConfig
                 $at[$last] = $value;
             }
             unset($at);
-            $files[$file] = $data;
+            $contents[$i] = $data;
         }
-        foreach ($files as $file => $data) {
+        foreach ($paths as $i => $path) {
             // The YAML as the other tools of the child write it, the JSON as
             // ThemeRepository does.
-            $text = $file === $ymlFile ? Symfony\Component\Yaml\Yaml::dump($data, 6, 2) : json_encode($data);
-            if (!is_string($text) || file_put_contents($file, $text) === false) {
+            $text = $i === 0 ? Symfony\Component\Yaml\Yaml::dump($contents[$i], 6, 2) : json_encode($contents[$i]);
+            if (!is_string($text) || file_put_contents($path, $text) === false) {
                 return false;
             }
         }

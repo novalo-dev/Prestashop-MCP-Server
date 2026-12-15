@@ -5427,11 +5427,6 @@
       <source>This name cannot be used: the chatbot keeps the one it had.</source>
       <target>Dieser Name kann nicht verwendet werden: Der Chatbot behält den bisherigen.</target>
     </trans-unit>
-    <!-- Shop assistant -->
-    <trans-unit id="d023bccc6c9d8e4e44e9ef7517a38ced" resname="Shop assistant">
-      <source>Shop assistant</source>
-      <target>Shop-Assistent</target>
-    </trans-unit>
     <!-- Customer -->
     <trans-unit id="ce26601dac0dea138b7295f02b7620a7" resname="Customer">
       <source>Customer</source>

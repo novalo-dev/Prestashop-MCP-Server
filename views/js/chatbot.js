@@ -96,9 +96,12 @@
   // The face of the chat: the picture the merchant gave, or the drawing.
   function face(className, size, drawing) {
     var holder = make('span', className);
-    if (typeof design.icon === 'string' && /^https?:\/\//.test(design.icon)) {
+    // His picture, else the face the module ships; the drawing only when
+    // neither loads.
+    var source = typeof design.icon === 'string' && /^https?:\/\//.test(design.icon) ? design.icon : (typeof design.face === 'string' ? design.face : '');
+    if (source !== '') {
       var picture = make('img', 'somcp-chatbot-picture');
-      picture.src = design.icon;
+      picture.src = source;
       picture.alt = '';
       // A picture that no longer loads gives its place back to the drawing.
       picture.addEventListener('error', function () {

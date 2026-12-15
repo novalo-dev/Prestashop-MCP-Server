@@ -721,7 +721,8 @@ the ink that reads on it, the side of the screen, the words of the button,
 the welcome and up to four questions to start from, and an icon. The icon is
 a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
 `SomcpMailing::keepPicture()`: only an address of that shape is ever given
-to the page. The three models share one script and one behaviour: the
+to the page; without one the chat wears `views/img/chatbot.svg`, and
+the drawing of the script only when no picture loads. The three models share one script and one behaviour: the
 message shown at once and marked when it could not be sent, the line that
 says an answer is being written, a field that grows, Enter to send, Escape
 to close, and the chat found open again on the next page of the visit

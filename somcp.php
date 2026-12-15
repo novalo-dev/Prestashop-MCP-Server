@@ -924,6 +924,8 @@ class Somcp extends Module
                 'side' => $design['side'],
                 'label' => $design['label'] !== '' ? $design['label'] : $this->l10n('Need help?'),
                 'icon' => $design['icon'],
+                // The face of the chat while he gave none.
+                'face' => $this->viewUrl('img/chatbot.svg'),
             ],
             // What the merchant typed, else the module's own words in the
             // language of the page.

@@ -165,6 +165,9 @@ class SomcpChatbot
     /** @var int Longest name, as the bubble has a single line for it. */
     public const NAME_MAX = 64;
 
+    /** What the chatbot is called until the merchant names it. */
+    public const DEFAULT_NAME = 'Nova AI';
+
     /** @var int Longest instructions, the same bound as those of the built-in assistant. */
     public const INSTRUCTIONS_MAX = 4000;
 
@@ -1553,16 +1556,14 @@ class SomcpChatbot
     }
 
     /**
-     * The name the chatbot has until the merchant gives one, in the language
-     * of whoever reads it.
+     * The name the chatbot has until the merchant gives one: a name, the
+     * same in every language.
      *
      * @return string
      */
     private static function defaultName(): string
     {
-        $module = Module::getInstanceByName('somcp');
-
-        return $module instanceof Somcp ? $module->l10n('Shop assistant') : 'Shop assistant';
+        return self::DEFAULT_NAME;
     }
 
     /**

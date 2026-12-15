@@ -4236,10 +4236,6 @@ T = {
  "Ce nom ne peut pas être utilisé : le chatbot garde celui qu'il avait.",
  "Este nombre no se puede usar: el chatbot conserva el que tenía.",
  "Dieser Name kann nicht verwendet werden: Der Chatbot behält den bisherigen."),
-"Shop assistant": (
- "Assistant de la boutique",
- "Asistente de la tienda",
- "Shop-Assistent"),
 "Customer": (
  "Client",
  "Cliente",

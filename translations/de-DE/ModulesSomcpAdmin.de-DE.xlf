@@ -5447,6 +5447,76 @@
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>
       <target>%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen.</target>
     </trans-unit>
+    <!-- The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message. -->
+    <trans-unit id="e7fe7b4c805b4d4ea0eea6c77d158418" resname="The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.">
+      <source>The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.</source>
+      <target>Die Unterhaltungen Ihrer Kunden mit dem Chatbot, die neuesten zuerst. Eine Unterhaltung wird 12 Monate nach ihrer letzten Nachricht aufbewahrt.</target>
+    </trans-unit>
+    <!-- Tokens used in the last 30 days: %count% -->
+    <trans-unit id="8d49b97ff4bc6c66af54f46b8c4a4f32" resname="Tokens used in the last 30 days: %count%">
+      <source>Tokens used in the last 30 days: %count%</source>
+      <target>In den letzten 30 Tagen verbrauchte Tokens: %count%</target>
+    </trans-unit>
+    <!-- The 100 most recent of %total% conversations. -->
+    <trans-unit id="5b3f1d46163a6dcca5f6711398f99b14" resname="The 100 most recent of %total% conversations.">
+      <source>The 100 most recent of %total% conversations.</source>
+      <target>Die 100 neuesten von %total% Unterhaltungen.</target>
+    </trans-unit>
+    <!-- No conversation yet. -->
+    <trans-unit id="73a4d31c0c8f43707b4e3fed7881bf58" resname="No conversation yet.">
+      <source>No conversation yet.</source>
+      <target>Noch keine Unterhaltung.</target>
+    </trans-unit>
+    <!-- Conversation -->
+    <trans-unit id="9c84e2b9302627e683f348e57fd14e6b" resname="Conversation">
+      <source>Conversation</source>
+      <target>Unterhaltung</target>
+    </trans-unit>
+    <!-- Last message -->
+    <trans-unit id="cf090b8fa4a136ed6058aaf84d5d2538" resname="Last message">
+      <source>Last message</source>
+      <target>Letzte Nachricht</target>
+    </trans-unit>
+    <!-- Language -->
+    <trans-unit id="4994a8ffeba4ac3140beb89e8d41f174" resname="Language">
+      <source>Language</source>
+      <target>Sprache</target>
+    </trans-unit>
+    <!-- Messages -->
+    <trans-unit id="41de6d6cfb8953c021bbe4ba0701c8a1" resname="Messages">
+      <source>Messages</source>
+      <target>Nachrichten</target>
+    </trans-unit>
+    <!-- Message -->
+    <trans-unit id="4c2a8fe7eaf24721cc7a9f0175115bd4" resname="Message">
+      <source>Message</source>
+      <target>Nachricht</target>
+    </trans-unit>
+    <!-- Tokens -->
+    <trans-unit id="f6861770bdf2fb702a665f1b34e4f9ed" resname="Tokens">
+      <source>Tokens</source>
+      <target>Tokens</target>
+    </trans-unit>
+    <!-- From -->
+    <trans-unit id="5da618e8e4b89c66fe86e32cdafde142" resname="From">
+      <source>From</source>
+      <target>Von</target>
+    </trans-unit>
+    <!-- Visitor -->
+    <trans-unit id="c9fb01bb38360f1f3f595b7ccf3d3abe" resname="Visitor">
+      <source>Visitor</source>
+      <target>Besucher</target>
+    </trans-unit>
+    <!-- Customer Service -->
+    <trans-unit id="d5552e0564007d93ff5937a9cb3bc491" resname="Customer Service">
+      <source>Customer Service</source>
+      <target>Kundenservice</target>
+    </trans-unit>
+    <!-- See the thread -->
+    <trans-unit id="5ac7798c2a98a7011e78afbcb5f36537" resname="See the thread">
+      <source>See the thread</source>
+      <target>Verlauf anzeigen</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

@@ -663,6 +663,14 @@ role `merchant`, its own date and as plain text. The bubble shows it under
 `[Team]`. A failure is logged as `chatbot_merchant_failed`, with the id of the
 thread only, and the call goes on with the messages it has.
 
+The page Chatbot lists the hundred most recent conversations of the shop being
+edited (`SomcpChatbot::recentConversations()`) under its settings, and opens
+one in a window, as the Security log opens a call: the eye is a link to the
+page with `somcp_chatbot_conversation`, and `Somcp::chatbotConversation()`
+answers nothing for a conversation of another shop. It reads only. The link to
+the thread is drawn for an employee who may view **Customer Service**, and
+only while the thread exists.
+
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is
 still attached to one of them.

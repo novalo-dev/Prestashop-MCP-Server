@@ -4252,6 +4252,62 @@ T = {
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",
  "%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen."),
+"The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.": (
+ "Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée 12 mois après son dernier message.",
+ "Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva 12 meses después de su último mensaje.",
+ "Die Unterhaltungen Ihrer Kunden mit dem Chatbot, die neuesten zuerst. Eine Unterhaltung wird 12 Monate nach ihrer letzten Nachricht aufbewahrt."),
+"Tokens used in the last 30 days: %count%": (
+ "Tokens utilisés sur les 30 derniers jours : %count%",
+ "Tokens usados en los últimos 30 días: %count%",
+ "In den letzten 30 Tagen verbrauchte Tokens: %count%"),
+"The 100 most recent of %total% conversations.": (
+ "Les 100 plus récentes sur %total% conversations.",
+ "Las 100 más recientes de %total% conversaciones.",
+ "Die 100 neuesten von %total% Unterhaltungen."),
+"No conversation yet.": (
+ "Aucune conversation pour l'instant.",
+ "Ninguna conversación por ahora.",
+ "Noch keine Unterhaltung."),
+"Conversation": (
+ "Conversation",
+ "Conversación",
+ "Unterhaltung"),
+"Last message": (
+ "Dernier message",
+ "Último mensaje",
+ "Letzte Nachricht"),
+"Language": (
+ "Langue",
+ "Idioma",
+ "Sprache"),
+"Messages": (
+ "Messages",
+ "Mensajes",
+ "Nachrichten"),
+"Message": (
+ "Message",
+ "Mensaje",
+ "Nachricht"),
+"Tokens": (
+ "Tokens",
+ "Tokens",
+ "Tokens"),
+"From": (
+ "De",
+ "De",
+ "Von"),
+"Visitor": (
+ "Visiteur",
+ "Visitante",
+ "Besucher"),
+"Customer Service": (
+ "SAV",
+ "Servicio al cliente",
+ "Kundenservice"),
+"See the thread": (
+ "Voir le fil de discussion",
+ "Ver el hilo",
+ "Verlauf anzeigen"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

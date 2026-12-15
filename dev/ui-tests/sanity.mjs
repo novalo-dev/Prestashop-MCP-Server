@@ -175,6 +175,16 @@ if (signedIn) {
         await switchFeature('SOMCP_EXPERIMENTAL_CHATBOT', PAGES.chatbot, true);
     });
 
+    // A new install has no conversation: the panel says so, without a table.
+    await check('the page Chatbot lists the conversations, none yet', async () => {
+        await openPane(PAGES.chatbot);
+        await noPhpMessage();
+        await page.locator('#somcp-chatbot-conversations p.text-muted').waitFor({ state: 'visible', timeout: 15000 });
+        if ((await page.locator('#somcp-chatbot-conversations table').count()) !== 0) {
+            throw new Error('a list of conversations shows on a new install');
+        }
+    });
+
     await check('the built-in assistant switched off, then on again', async () => {
         await openPane(PAGES.assistant);
         const address = page.url();

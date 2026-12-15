@@ -1549,9 +1549,10 @@ class Somcp extends Module
     private function chatbotBlock(): array
     {
         $idShop = (int) self::currentShopId();
+        $settings = SomcpChatbot::settings($idShop);
 
         return [
-            'settings' => SomcpChatbot::settings($idShop),
+            'settings' => $settings,
             'assistants' => SomcpChatbot::assistants($idShop),
             'contacts' => SomcpChatbot::contacts($idShop),
             'cms' => SomcpChatbot::cmsPages($idShop),
@@ -1563,7 +1564,70 @@ class Somcp extends Module
             // What the chatbot of the shop spent over the last 24 hours, shown
             // under each limit so the merchant sets them from what he sees.
             'used' => SomcpChatbot::tokensSince($idShop),
+            'conversations' => $this->chatbotConversations($idShop),
+            'conversations_total' => SomcpChatbot::conversationCount($idShop),
+            'conversations_max' => SomcpChatbot::LIST_MAX,
+            'used_month' => SomcpChatbot::tokensSince($idShop, '', SomcpChatbot::USAGE_WINDOW),
+            'conversation' => $this->chatbotConversation((int) Tools::getValue('somcp_chatbot_conversation'), $idShop, $settings['name']),
+            'close_url' => $this->paneUrl('chatbot'),
         ];
+    }
+
+    /**
+     * The list of the conversations of the page Chatbot, each with the
+     * address that opens it and, when it went to Customer Service, the one of
+     * its thread. That address is only given to an employee who may open the
+     * page it leads to: to another it would be a refusal.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function chatbotConversations(int $idShop): array
+    {
+        $mayRead = SomcpPermission::employeeCan((int) $this->context->employee->id, 'AdminCustomerThreads', SomcpPermission::VIEW);
+
+        return array_map(function (array $row) use ($mayRead): array {
+            $row['thread_url'] = $mayRead && $row['id_customer_thread'] > 0
+                ? $this->context->link->getAdminLink('AdminCustomerThreads', true, [], [
+                    'id_customer_thread' => $row['id_customer_thread'],
+                    'viewcustomer_thread' => 1,
+                ])
+                : '';
+            $row['read_url'] = $this->paneUrl('chatbot', ['somcp_chatbot_conversation' => $row['id_conversation']]);
+
+            return $row;
+        }, SomcpChatbot::recentConversations($idShop));
+    }
+
+    /**
+     * One conversation of the chatbot, for the window over the list.
+     *
+     * @param int $idConversation
+     * @param int $idShop
+     * @param string $name the name the chatbot answers under
+     *
+     * @return array<int, array{date: string, from: string, content: string}>|null null when none is asked for or it is not of this shop
+     */
+    private function chatbotConversation(int $idConversation, int $idShop, string $name): ?array
+    {
+        $conversation = $idConversation > 0 ? SomcpChatbot::conversation($idConversation) : null;
+        if ($conversation === null || $conversation['id_shop'] !== $idShop) {
+            return null;
+        }
+        $from = [
+            'customer' => $this->trans('Customer', [], 'Modules.Somcp.Admin'),
+            'merchant' => $this->trans('Answer of the team', [], 'Modules.Somcp.Admin'),
+        ];
+
+        return array_map(static function (array $message) use ($from, $name): array {
+            return [
+                // Written as in the list, not with the offset the bubble reads.
+                'date' => $message['date_add'] !== null ? date('Y-m-d H:i:s', (int) strtotime($message['date_add'])) : '',
+                'from' => $from[$message['role']] ?? $name,
+                'content' => $message['content'],
+            ];
+        }, SomcpChatbot::messages($idConversation, 0, SomcpChatbot::READ_MAX));
     }
 
     /**

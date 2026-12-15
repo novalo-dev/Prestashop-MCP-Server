@@ -406,12 +406,16 @@
             });
         });
 
-        // The preview of a call of the log. Its link leads to the same page
-        // with the window filled: the window is taken from that page and
-        // opened here, so the list stays where it is. Close, Escape and a
-        // click on the backdrop close it; a link that fails is followed.
-        (function () {
-            var callDialog = document.getElementById('somcp-call-dialog');
+        // The preview of a call of the log, and of a conversation of the
+        // chatbot. Its link leads to the same page with the window filled:
+        // the window is taken from that page and opened here, so the list
+        // stays where it is. Close, Escape and a click on the backdrop close
+        // it; a link that fails is followed.
+        [
+            ['somcp-call-dialog', '[data-somcp-call-preview]'],
+            ['somcp-chat-dialog', '[data-somcp-chat-preview]']
+        ].forEach(function (preview) {
+            var callDialog = document.getElementById(preview[0]);
             if (!callDialog || typeof callDialog.showModal !== 'function') {
                 return;
             }
@@ -432,7 +436,7 @@
             if (callDialog.hasAttribute('data-somcp-call-open')) {
                 callDialog.showModal();
             }
-            document.querySelectorAll('[data-somcp-call-preview]').forEach(function (link) {
+            document.querySelectorAll(preview[1]).forEach(function (link) {
                 link.addEventListener('click', function (event) {
                     if (typeof window.fetch !== 'function' || typeof window.DOMParser !== 'function') {
                         return;
@@ -441,7 +445,7 @@
                     window.fetch(link.href, { credentials: 'same-origin' }).then(function (response) {
                         return response.ok ? response.text() : Promise.reject(new Error('refused'));
                     }).then(function (html) {
-                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#somcp-call-dialog [data-somcp-call-content]');
+                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#' + preview[0] + ' [data-somcp-call-content]');
                         var content = callDialog.querySelector('[data-somcp-call-content]');
                         if (!fetched || !fetched.children.length || !content) {
                             throw new Error('empty');
@@ -456,7 +460,7 @@
                     });
                 });
             });
-        }());
+        });
 
         // Windows opened from a link on the page, such as the update details.
         // The link still leads somewhere useful in a browser without dialogs;

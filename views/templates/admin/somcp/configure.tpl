@@ -1345,6 +1345,83 @@
                     </div>
                 </div>
             </form>
+
+            {* One conversation, in a window over the list, opened as the
+               window of a call of the Security log: the eye is a link whose
+               page carries the window already filled. *}
+            <dialog class="somcp-dialog somcp-update-dialog" id="somcp-chat-dialog"{if $somcp_chatbot.conversation !== null} data-somcp-call-open{/if}>
+                <div class="modal-content" data-somcp-call-content>
+                {if $somcp_chatbot.conversation !== null}
+                    <div class="modal-header">
+                        <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
+                        <h4 class="modal-title">{l s='Conversation' d='Modules.Somcp.Admin'}</h4>
+                    </div>
+                    <div class="modal-body">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>{l s='Date' d='Modules.Somcp.Admin'}</th>
+                                    <th>{l s='From' d='Modules.Somcp.Admin'}</th>
+                                    <th>{l s='Message' d='Modules.Somcp.Admin'}</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                            {foreach from=$somcp_chatbot.conversation item=chat_message}
+                                <tr>
+                                    <td>{$chat_message.date|escape:'html':'UTF-8'}</td>
+                                    <td>{$chat_message.from|escape:'html':'UTF-8'}</td>
+                                    <td>{$chat_message.content|escape:'html':'UTF-8'|nl2br}</td>
+                                </tr>
+                            {/foreach}
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="modal-footer">
+                        <a class="btn btn-default" href="{$somcp_chatbot.close_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>
+                    </div>
+                {/if}
+                </div>
+            </dialog>
+
+            <div class="panel" id="somcp-chatbot-conversations">
+                <div class="panel-heading"><i class="icon-comments"></i> {l s='Conversations' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.' d='Modules.Somcp.Admin'}</span></span></div>
+            {if $somcp_chatbot.conversations}
+                <p>{l s='Tokens used in the last 30 days: %count%' sprintf=['%count%' => ($somcp_chatbot.used_month|intval)] d='Modules.Somcp.Admin'}</p>
+                {if $somcp_chatbot.conversations_total > $somcp_chatbot.conversations_max}
+                    <p>{l s='The 100 most recent of %total% conversations.' sprintf=['%total%' => ($somcp_chatbot.conversations_total|intval)] d='Modules.Somcp.Admin'}</p>
+                {/if}
+                <table class="table somcp-log">
+                    <thead>
+                        <tr>
+                            <th>{l s='Last message' d='Modules.Somcp.Admin'}</th>
+                            <th>{l s='Customer' d='Modules.Somcp.Admin'}</th>
+                            <th>{l s='Language' d='Modules.Somcp.Admin'}</th>
+                            <th>{l s='Messages' d='Modules.Somcp.Admin'}</th>
+                            <th>{l s='Tokens' d='Modules.Somcp.Admin'}</th>
+                            <th>{l s='Customer Service' d='Modules.Somcp.Admin'}</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {foreach from=$somcp_chatbot.conversations item=chat}
+                        <tr>
+                            <td>{$chat.date_upd|escape:'html':'UTF-8'}</td>
+                            <td>{if $chat.customer}{$chat.customer|escape:'html':'UTF-8'}{else}{l s='Visitor' d='Modules.Somcp.Admin'}{/if}{if $chat.email} - {$chat.email|escape:'html':'UTF-8'}{/if}</td>
+                            <td>{$chat.language|escape:'html':'UTF-8'}</td>
+                            <td>{$chat.messages|intval}</td>
+                            <td>{$chat.tokens|intval}</td>
+                            <td>{if $chat.thread_url}<a href="{$chat.thread_url|escape:'html':'UTF-8'}">{l s='See the thread' d='Modules.Somcp.Admin'}</a>{else}-{/if}</td>
+                            <td class="text-right somcp-log-actions">
+                                <a class="somcp-log-eye" href="{$chat.read_url|escape:'html':'UTF-8'}" data-somcp-chat-preview title="{l s='Preview' d='Modules.Somcp.Admin'}" aria-label="{l s='Preview' d='Modules.Somcp.Admin'}"><i class="icon-eye" aria-hidden="true"></i></a>
+                            </td>
+                        </tr>
+                    {/foreach}
+                    </tbody>
+                </table>
+            {else}
+                <p class="text-muted">{l s='No conversation yet.' d='Modules.Somcp.Admin'}</p>
+            {/if}
+            </div>
         {/if}
     </div>
 

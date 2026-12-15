@@ -325,6 +325,15 @@ class SomcpChatbot
     /** @var int Most messages one reading of a conversation gives back. */
     public const POLL_MAX = 50;
 
+    /** @var int Most conversations the page Chatbot lists. */
+    public const LIST_MAX = 100;
+
+    /** @var int Most messages the window of a conversation shows. */
+    public const READ_MAX = 1000;
+
+    /** @var int What the page Chatbot counts the tokens over above its list: 30 days, in seconds. */
+    public const USAGE_WINDOW = 2592000;
+
     /** @var int Messages before the new one the model reads, for the thread of the conversation. */
     public const HISTORY_MAX = 20;
 
@@ -491,21 +500,82 @@ class SomcpChatbot
      *
      * @param int $idConversation
      * @param int $after an id_message, 0 for the first ones
+     * @param int $limit the most messages given back
      *
      * @return array<int, array{id_message: int, role: string, content: string, date_add: ?string}>
      */
-    public static function messages(int $idConversation, int $after): array
+    public static function messages(int $idConversation, int $after, int $limit = self::POLL_MAX): array
     {
         $rows = Db::getInstance()->executeS(
             'SELECT `id_message`, `role`, `content`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
              WHERE `id_conversation` = ' . (int) $idConversation . ' AND `id_message` > ' . max(0, (int) $after) . '
              ORDER BY `id_message` ASC
-             LIMIT ' . (int) self::POLL_MAX
+             LIMIT ' . max(1, (int) $limit)
         );
 
         return array_map(static function (array $row): array {
             return self::messageOut($row);
         }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * The conversations of a shop for the list of the page Chatbot, the most
+     * recent first.
+     *
+     * A thread the merchant deleted from Customer Service since answers 0, so
+     * the page never links to one that is gone. A visitor has no name, and an
+     * e-mail address only when he gave one to be handed over.
+     *
+     * @param int $idShop
+     * @param int $limit
+     *
+     * @return array<int, array{id_conversation: int, date_add: string, date_upd: string, customer: string, email: string, language: string, messages: int, tokens: int, id_customer_thread: int}>
+     */
+    public static function recentConversations(int $idShop, int $limit = self::LIST_MAX): array
+    {
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.`id_conversation`, c.`date_add`, c.`date_upd`, c.`tokens`,
+                    COALESCE(CONCAT(u.`firstname`, \' \', u.`lastname`), \'\') AS `customer`,
+                    COALESCE(u.`email`, c.`email`) AS `email`,
+                    COALESCE(l.`iso_code`, \'\') AS `language`,
+                    COALESCE(t.`id_customer_thread`, 0) AS `id_customer_thread`,
+                    (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` m WHERE m.`id_conversation` = c.`id_conversation`) AS `messages`
+             FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             LEFT JOIN `' . _DB_PREFIX_ . 'customer` u ON u.`id_customer` = c.`id_customer` AND c.`id_customer` > 0
+             LEFT JOIN `' . _DB_PREFIX_ . 'lang` l ON l.`id_lang` = c.`id_lang`
+             LEFT JOIN `' . _DB_PREFIX_ . 'customer_thread` t ON t.`id_customer_thread` = c.`id_customer_thread` AND c.`id_customer_thread` > 0
+             WHERE c.`id_shop` = ' . (int) $idShop . '
+             ORDER BY c.`date_upd` DESC, c.`id_conversation` DESC
+             LIMIT ' . max(1, (int) $limit)
+        );
+
+        return array_map(static function (array $row): array {
+            return [
+                'id_conversation' => (int) $row['id_conversation'],
+                'date_add' => (string) $row['date_add'],
+                'date_upd' => (string) $row['date_upd'],
+                'customer' => (string) $row['customer'],
+                'email' => (string) $row['email'],
+                'language' => (string) $row['language'],
+                'messages' => (int) $row['messages'],
+                'tokens' => (int) $row['tokens'],
+                'id_customer_thread' => (int) $row['id_customer_thread'],
+            ];
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
+     * How many conversations of a shop are kept, beside the LIST_MAX shown.
+     *
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function conversationCount(int $idShop): int
+    {
+        return (int) Db::getInstance()->getValue(
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_shop` = ' . (int) $idShop
+        );
     }
 
     /**
@@ -575,18 +645,20 @@ class SomcpChatbot
     }
 
     /**
-     * What the chatbot of a shop spent over the last 24 hours: the tokens of
-     * its answers, of every conversation or of those a condition names. Shown
-     * on the page Chatbot under the limits, so they are set from what is seen.
+     * What the chatbot of a shop spent lately, over the last 24 hours unless
+     * told otherwise: the tokens of its answers, of every conversation or of
+     * those a condition names. Shown on the page Chatbot under the limits, so
+     * they are set from what is seen, and above the list of conversations.
      *
      * @param int $idShop
      * @param string $who a condition on the conversation c, already escaped; empty for the whole shop
+     * @param int $window how far back to count, in seconds
      *
      * @return int
      */
-    public static function tokensSince(int $idShop, string $who = ''): int
+    public static function tokensSince(int $idShop, string $who = '', int $window = self::LIMIT_WINDOW): int
     {
-        $since = pSQL(date('Y-m-d H:i:s', time() - self::LIMIT_WINDOW));
+        $since = pSQL(date('Y-m-d H:i:s', time() - $window));
 
         // date_upd is at least the date of the conversation's newest
         // message: it keeps the old conversations out through its index.

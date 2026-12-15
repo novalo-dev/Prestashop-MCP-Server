@@ -8596,6 +8596,87 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
     }
 }
 
+// The conversations listed on the page Chatbot (#675): those of the shop
+// only, the most recent first, with the customer's name or none for a visitor,
+// their count of messages and the thread while it exists; the tokens are
+// counted over the window asked for. What the test writes goes whatever
+// happens.
+if (method_exists('SomcpChatbot', 'recentConversations')) {
+    ++$calls;
+    $mismatch = [];
+    $idShopList = Somcp::currentShopId();
+    $idLangList = (int) $context->language->id;
+    $listMade = [];
+    try {
+        $idOwnerList = (int) Db::getInstance()->getValue('SELECT MIN(`id_customer`) FROM `' . _DB_PREFIX_ . 'customer` WHERE `deleted` = 0');
+        $ownerList = new Customer($idOwnerList);
+        $countWas = SomcpChatbot::conversationCount($idShopList);
+        $dayWas = SomcpChatbot::tokensSince($idShopList);
+        $monthWas = SomcpChatbot::tokensSince($idShopList, '', SomcpChatbot::USAGE_WINDOW);
+        $writeChat = static function (int $idShop, int $idCustomer, string $age, array $row = []) use ($idLangList, &$listMade): int {
+            $date = date('Y-m-d H:i:s', (int) strtotime($age));
+            $id = SomcpChatbot::startConversation($idShop, $idCustomer, $idCustomer > 0 ? '' : str_repeat('5e', 32), $idLangList);
+            $listMade[] = $id;
+            SomcpChatbot::addMessage($id, 'customer', 'Hello <b>there</b>', 0, 0, $date);
+            SomcpChatbot::addMessage($id, 'chatbot', 'Hello, how can I help?', 40, 0, $date);
+            Db::getInstance()->update('somcp_chatbot_conversation', $row + ['date_add' => $date, 'date_upd' => $date], '`id_conversation` = ' . $id);
+
+            return $id;
+        };
+        // A thread number no thread has: the list must not link to it.
+        $idOldList = $writeChat($idShopList, 0, '-3 days', ['email' => 'visitor@example.com', 'id_customer_thread' => 99999999]);
+        $idNewList = $writeChat($idShopList, $idOwnerList, '-1 hour');
+        $idLongAgo = $writeChat($idShopList, 0, '-40 days');
+        $idOtherList = $writeChat($idShopList + 1000, 0, '-1 minute');
+
+        $listed = [];
+        foreach (SomcpChatbot::recentConversations($idShopList) as $listRow) {
+            if (in_array($listRow['id_conversation'], $listMade, true)) {
+                $listed[] = $listRow;
+            }
+        }
+        if (array_column($listed, 'id_conversation') !== [$idNewList, $idOldList, $idLongAgo]) {
+            $mismatch[] = 'the list holds ' . json_encode(array_column($listed, 'id_conversation')) . ' for ' . json_encode([$idNewList, $idOldList, $idLongAgo]);
+        } else {
+            $isoList = (string) Language::getIsoById($idLangList);
+            foreach ([
+                [$listed[0], $ownerList->firstname . ' ' . $ownerList->lastname, $ownerList->email],
+                [$listed[1], '', 'visitor@example.com'],
+            ] as [$listRow, $wantName, $wantEmail]) {
+                if ($listRow['customer'] !== $wantName || $listRow['email'] !== $wantEmail || $listRow['language'] !== $isoList || $listRow['messages'] !== 2
+                    || $listRow['tokens'] !== 40 || $listRow['id_customer_thread'] !== 0) {
+                    $mismatch[] = 'a conversation is listed as ' . json_encode($listRow);
+                }
+            }
+        }
+        if (count(SomcpChatbot::recentConversations($idShopList, 1)) !== 1 || SomcpChatbot::conversationCount($idShopList) !== $countWas + 3) {
+            $mismatch[] = 'the limit of the list or its total is wrong, total ' . SomcpChatbot::conversationCount($idShopList) . ' from ' . $countWas;
+        }
+        $spentList = [
+            SomcpChatbot::tokensSince($idShopList) - $dayWas,
+            SomcpChatbot::tokensSince($idShopList, '', SomcpChatbot::USAGE_WINDOW) - $monthWas,
+        ];
+        if ($spentList !== [40, 80]) {
+            $mismatch[] = 'the tokens of a day and of 30 days are ' . json_encode($spentList) . ', not [40,80]';
+        }
+        if (count(SomcpChatbot::messages($idNewList, 0, 1)) !== 1 || count(SomcpChatbot::messages($idNewList, 0, SomcpChatbot::READ_MAX)) !== 2) {
+            $mismatch[] = 'the messages of a conversation do not follow the limit given';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($listMade as $idMade) {
+            Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
+            Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the conversations of the page Chatbot): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the conversations of the page Chatbot)');
+    }
+}
+
 // The shop pages and contact details of the chatbot (#662): its own three
 // tools, read only, answer the active pages of the shop, one page without
 // its markup and the contact details that are filled; a model asking for a

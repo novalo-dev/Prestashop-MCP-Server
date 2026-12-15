@@ -85,9 +85,15 @@ class SomcpToolUpdateThemeFile
                 'type' => 'object',
                 'properties' => [
                     'theme' => [
-                        'type' => 'string',
+                        'type' => ['string', 'object'],
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
-                            . 'field of somcp_get_theme.',
+                            . 'field of somcp_get_theme, or the theme object somcp_get_theme_css returns.',
+                    ],
+                    'folder' => [
+                        'type' => 'string',
+                        'enum' => array_keys(SomcpToolListThemeFiles::FOLDERS),
+                        'description' => 'Optional: the folder of the file as somcp_list_theme_files answers folder, '
+                            . 'img or fonts. The extension decides; another folder than its own is refused.',
                     ],
                     'file' => [
                         'type' => 'string',
@@ -132,7 +138,7 @@ class SomcpToolUpdateThemeFile
         }
 
         // Every mistake of the call in one refusal, so it is corrected in one go.
-        $errors = SomcpTool::unknownFields($arguments, ['theme', 'file', 'image', 'font', 'restore_previous']);
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'folder', 'file', 'image', 'font', 'restore_previous']);
 
         $theme = null;
         if (!array_key_exists('theme', $arguments) || $arguments['theme'] === null) {
@@ -140,7 +146,8 @@ class SomcpToolUpdateThemeFile
             // without being told.
             $errors[] = 'theme: required - find it with somcp_get_theme';
         } else {
-            $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+            // By name, or as the theme object the list answers.
+            $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
 
         $restore = false;
@@ -189,6 +196,15 @@ class SomcpToolUpdateThemeFile
         }
         // The field the file comes in by, which is also what it is called.
         $field = $folder === self::FONTS ? 'font' : 'image';
+        // An entry of the list is given back with its folder: accepted when
+        // it is the one the extension names, which still decides.
+        if (array_key_exists('folder', $arguments) && $arguments['folder'] !== null) {
+            if ($file !== null && $arguments['folder'] !== $folder) {
+                $errors[] = 'folder: ' . $file . ' goes in ' . $folder;
+            } elseif ($file === null && (!is_string($arguments['folder']) || !isset(SomcpToolListThemeFiles::FOLDERS[$arguments['folder']]))) {
+                $errors[] = 'folder: img or fonts';
+            }
+        }
 
         $child = $theme !== null ? basename((string) $theme->getName()) : null;
         $dir = $child !== null ? SomcpToolGetThemeCss::directory($child) . 'assets/' . $folder . '/' : null;
@@ -197,13 +213,24 @@ class SomcpToolUpdateThemeFile
         }
 
         // The download_ref the list gave for this very file, given back
-        // alone, is no change.
+        // alone, is no change. Anything else is read as a file whatever the
+        // other mistakes are, so its own join them in the same refusal; only
+        // a download_ref cannot be judged before the theme and the name it
+        // would stand for are known.
         $source = null;
         $same = false;
-        if (!$restore && $child !== null && $file !== null && $errors === []) {
-            $same = SomcpUpload::same($arguments[$field], 'theme_file', SomcpToolListThemeFiles::fileId($child, $folder, $file));
-            if (!$same) {
-                $source = SomcpUpload::argument($arguments, $field, $errors, $field);
+        foreach (['image' => $hasImage, 'font' => $hasFont] as $key => $has) {
+            if (!$has || $restore) {
+                continue;
+            }
+            $known = $child !== null && $file !== null && $key === $field;
+            if ($known && SomcpUpload::same($arguments[$key], 'theme_file', SomcpToolListThemeFiles::fileId($child, $folder, $file))) {
+                $same = true;
+            } elseif ($known || !self::isReference($arguments[$key])) {
+                $read = SomcpUpload::argument($arguments, $key, $errors, $key);
+                if ($key === $field) {
+                    $source = $read;
+                }
             }
         }
 
@@ -233,20 +260,23 @@ class SomcpToolUpdateThemeFile
         $base = (string) pathinfo($file, PATHINFO_FILENAME);
         $tmp = $dir . '.' . $base . '-' . bin2hex(random_bytes(8)) . '.tmp';
 
-        try {
-            if ($restore) {
-                // A swap through a temporary name: the file put back takes
-                // the place of the current one, which becomes the kept one.
-                $ok = !$existed || @rename($path, $tmp);
-                $ok = $ok && @rename($previous, $path);
-                $ok = $ok && (!$existed || @rename($tmp, $previous));
-                if (!$ok) {
-                    return self::failed($idEmployee, 'The ' . $field);
-                }
-            } else {
-                if ($source === null) {
-                    return self::failed($idEmployee, 'The ' . $field);
-                }
+        if ($restore) {
+            // A swap through a temporary name: the file put back takes the
+            // place of the current one, which becomes the kept one. The
+            // temporary name holds the merchant's current file here, so it is
+            // never removed: moves() puts it back when a step fails.
+            $steps = $existed ? [[$path, $tmp], [$previous, $path], [$tmp, $previous]] : [[$previous, $path]];
+            if (!self::moves($steps)) {
+                return self::failed($idEmployee, 'The ' . $field);
+            }
+        } else {
+            if ($source === null) {
+                return self::failed($idEmployee, 'The ' . $field);
+            }
+            // The older kept version waits under a second temporary name
+            // until the new file is in place, so a failure can put it back.
+            $older = $dir . '.' . $base . '-' . bin2hex(random_bytes(8)) . '.old';
+            try {
                 // Fetched as the account behind the token: a file it deposited
                 // is only found for the employee who deposited it.
                 $received = SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($source, $tmp, $file, $field): array {
@@ -269,17 +299,29 @@ class SomcpToolUpdateThemeFile
                 if ($refusal !== '') {
                     return SomcpTool::refused('changed', [$field . ': ' . $refusal]);
                 }
-                // The file replaced is kept first, replacing an older kept
-                // one, then the new one takes its name.
-                $ok = !$existed || @rename($path, $previous);
-                $ok = $ok && @rename($tmp, $path);
-                if (!$ok) {
+                // The order matters: the older kept version steps aside, the
+                // file replaced takes its name, then the new one takes the
+                // file's. Renamed over directly, the older kept version would
+                // be gone before the new file is known to be in place.
+                $aside = $existed && is_file($previous);
+                $steps = [[$tmp, $path]];
+                if ($existed) {
+                    array_unshift($steps, [$path, $previous]);
+                }
+                if ($aside) {
+                    array_unshift($steps, [$previous, $older]);
+                }
+                if (!self::moves($steps)) {
                     return self::failed($idEmployee, 'The ' . $field);
                 }
-            }
-        } finally {
-            if (is_file($tmp)) {
-                @unlink($tmp);
+                if ($aside) {
+                    @unlink($older);
+                }
+            } finally {
+                // Here the temporary file only ever holds the bytes received.
+                if (is_file($tmp)) {
+                    @unlink($tmp);
+                }
             }
         }
 
@@ -303,6 +345,51 @@ class SomcpToolUpdateThemeFile
         }
 
         return SomcpTool::json($answer);
+    }
+
+    /**
+     * Renames in the order given, or none at all: when one fails, those that
+     * worked are undone, last first, so every file is back under the name it
+     * had. That is what failed() then tells the assistant.
+     *
+     * @param array<int, array{0: string, 1: string}> $steps from, to
+     * @param callable|null $rename rename() unless given
+     *
+     * @return bool
+     */
+    private static function moves(array $steps, ?callable $rename = null): bool
+    {
+        $rename = $rename ?? static function (string $from, string $to): bool {
+            return @rename($from, $to);
+        };
+        $done = [];
+        foreach ($steps as $step) {
+            if (!$rename($step[0], $step[1])) {
+                foreach (array_reverse($done) as $undo) {
+                    $rename($undo[1], $undo[0]);
+                }
+
+                return false;
+            }
+            $done[] = $step;
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether a file field holds a download_ref alone, the shape
+     * SomcpUpload::same() compares with the stored file.
+     *
+     * @param mixed $given
+     *
+     * @return bool
+     */
+    private static function isReference($given): bool
+    {
+        return is_string($given) || (is_array($given) && !array_is_list($given)
+            && is_string($given[SomcpDownload::ARG_REF] ?? null)
+            && !array_key_exists('url', $given) && !array_key_exists(SomcpUpload::ARG_REF, $given));
     }
 
     /**

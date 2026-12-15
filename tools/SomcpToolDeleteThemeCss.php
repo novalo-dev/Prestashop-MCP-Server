@@ -60,9 +60,9 @@ class SomcpToolDeleteThemeCss
                 'type' => 'object',
                 'properties' => [
                     'theme' => [
-                        'type' => 'string',
+                        'type' => ['string', 'object'],
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
-                            . 'field of somcp_get_theme.',
+                            . 'field of somcp_get_theme, or the theme object somcp_get_theme_css returns.',
                     ],
                     'stylesheet' => [
                         'type' => 'string',
@@ -104,7 +104,8 @@ class SomcpToolDeleteThemeCss
             // shop's theme without being told.
             $errors[] = 'theme: required - find it with somcp_get_theme';
         } else {
-            $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+            // By name, or as the theme object a read answers.
+            $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
 
         $wanted = $arguments['stylesheet'] ?? null;

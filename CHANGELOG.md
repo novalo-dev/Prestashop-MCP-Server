@@ -85,6 +85,7 @@ are:
 
 ### Fixed
 
+- **An image or a font of a child theme that could not be replaced or put back is now left as it was, instead of being lost.** When the server refused one step of the change halfway, somcp_update_theme_file could lose the file the theme had, or the version kept before. Each step that worked is now undone, so both are back under their names.
 - **The assistant is told the right formats and size for the slide, reassurance, banner, order status icon and favicon pictures, instead of being refused after sending one.**
 - **Your team receives everything a customer said since the last time the chatbot passed it a conversation.** When a customer passes a conversation of the chatbot to Customer Service a second time, the team now receives every message since the first handover, even when the customer also wrote through the contact form in between; a handover the shop could not save is no longer announced to the customer.
 - **An & in your instructions for the built-in assistant stays an &.** Instructions for the shop of Settings > Built-in assistant kept a typed & as &amp;, which the assistant read, the field showed and each save encoded once more. The instructions are now read back as you typed them, including those saved before, in the field, in the settings tools and in every conversation.

@@ -6,6 +6,8 @@
     {"why": "a font is given as font, never as image", "arguments": {"theme": "x", "file": "a.woff2", "image": {"url": "https://example.com/a.png"}}, "expect": "error", "contains": ["Nothing was changed.", "image: a.woff2 is a font - give it as font"]},
     {"why": "an image is given as image, never as font", "arguments": {"theme": "classic", "file": "a.png", "font": {"url": "https://example.com/a.woff2"}}, "expect": "error", "contains": ["font: a.png is an image - give it as image"]},
     {"why": "one file per call, and none with restore_previous", "arguments": {"theme": "classic", "file": "a.woff2", "image": {"url": "https://example.com/a.png"}, "font": {"url": "https://example.com/a.woff2"}, "restore_previous": true}, "expect": "error", "contains": ["font: give image or font, not both", "image: give image or restore_previous, not both", "font: give font or restore_previous, not both"]},
+    {"why": "the mistakes of the image are named with those of the theme and the file, in one refusal", "arguments": {"theme": "x", "file": "../theme.yml", "image": {}}, "expect": "error", "contains": ["theme", "file: lowercase letters, digits", "image: the public https address of the image (url), or the upload_ref of a file on the shop"]},
+    {"why": "the folder of the list is accepted for its own files only", "arguments": {"theme": "classic", "folder": "fonts", "file": "a.png", "restore_previous": true}, "expect": "error", "contains": ["folder: a.png goes in img"]},
     {"why": "a misspelt field is named", "arguments": {"theme": "classic", "file": "a.png", "path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]}
   ]
 }

@@ -6738,8 +6738,11 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (a stylesheet removed, its text kept)');
                     }
-                    [$result, $text] = $childCall($deleteThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
-                    if (empty($result['isError']) || strpos($text, 'stylesheet: no stylesheet of this shop has the stylesheets[].file home.css') === false) {
+                    // With the theme object the read answered (#684), which
+                    // the removal takes as the name: the stylesheet alone is refused.
+                    [$result, $text] = $childCall($deleteThemeCss, ['theme' => $after['theme'] ?? 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    if (empty($result['isError']) || !is_array($after['theme'] ?? null) || strpos($text, 'theme:') !== false || strpos($text, 'theme.') !== false
+                        || strpos($text, 'stylesheet: no stylesheet of this shop has the stylesheets[].file home.css') === false) {
                         $failures[] = 'somcp_delete_theme_css (a second call): expected the stylesheet unknown - ' . excerpt($result);
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (a second call answers it unknown)');
@@ -6938,20 +6941,25 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             }
         }
         // An image of the child written (#669): pin.png created from a
-        // deposit of a 2x2 PNG, replaced by a 3x3 one with the first kept,
-        // put back by restore_previous, its download_ref given back alone
-        // changing nothing, and a JPEG under a .png name refused with the
-        // name to give it. The folder goes whatever happens.
+        // deposit of a 2x2 PNG and listed, replaced by a 3x3 one with the
+        // first kept, put back by restore_previous, its download_ref given
+        // back alone changing nothing, and a JPEG under a .png name refused
+        // with the name to give it. Then (#684) every mistake in one refusal,
+        // the folder of the list accepted or refused, and a write or a
+        // restore that fails halfway leaving the files as they were. The
+        // folder goes whatever happens.
         $updateThemeFile = $registry->get('somcp_update_theme_file');
-        if ($updateThemeFile !== null && $listThemeFiles !== null && function_exists('imagecreatetruecolor')) {
-            $calls += 5;
-            $picture = static function (int $size, string $format): string {
-                $image = imagecreatetruecolor($size, $size);
-                ob_start();
-                $format === 'jpeg' ? imagejpeg($image) : imagepng($image);
-                imagedestroy($image);
-
-                return (string) ob_get_clean();
+        if ($updateThemeFile !== null && $listThemeFiles !== null) {
+            $calls += 11;
+            // Fixed bytes, so the case runs on a shop without GD: a 2x2 PNG,
+            // a 3x3 PNG and a 2x2 JPEG.
+            $pictures = [
+                'png2' => 'iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DwnwGM/zMwAAAf7gP9NRsAMwAAAABJRU5ErkJggg==',
+                'png3' => 'iVBORw0KGgoAAAANSUhEUgAAAAMAAAADCAIAAADZSiLoAAAACXBIWXMAAA7EAAAOxAGVKw4bAAAAC0lEQVQI12NgwAcAAB4AAW6FRzIAAAAASUVORK5CYII=',
+                'jpeg2' => '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAACAAIBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAA//EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AN//Z',
+            ];
+            $picture = static function (int $size, string $format) use ($pictures): string {
+                return (string) base64_decode($pictures[$format . $size]);
             };
             $deposit = static function (string $bytes, string $mime, string $name) use ($updateThemeFile, $employee): array {
                 $reference = SomcpUpload::inviteFor((int) $employee->id, $updateThemeFile, 'image');
@@ -6963,11 +6971,14 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             $small = $picture(2, 'png');
             try {
                 [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => $deposit($small, 'image/png', 'pin.png')]);
+                // Read where the assistant reads it next: the list.
+                [, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child', 'folder' => 'img']);
                 if (!empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2
-                    || !is_array($written) || !array_key_exists('previous_bytes', $written) || $written['previous_bytes'] !== null) {
-                    $failures[] = 'somcp_update_theme_file (an image created): expected created with width 2 - ' . excerpt($result);
+                    || !is_array($written) || !array_key_exists('previous_bytes', $written) || $written['previous_bytes'] !== null
+                    || array_column($listed['files'] ?? [], 'file') !== ['pin.png'] || ($listed['files'][0]['width'] ?? null) !== 2) {
+                    $failures[] = 'somcp_update_theme_file (an image created): expected created and listed with width 2 - ' . excerpt($result);
                 } else {
-                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (an image created)');
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (an image created, listed with width 2)');
                 }
                 [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => $deposit($picture(3, 'png'), 'image/png', 'pin.png')]);
                 if (!empty($result['isError']) || ($written['created'] ?? null) !== false || ($written['file']['width'] ?? null) !== 3
@@ -6994,6 +7005,67 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     $failures[] = 'somcp_update_theme_file (a JPEG named .png): expected refused with pin.jpg - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a JPEG named .png refused)');
+                }
+                // Every mistake at once (#684): the theme, the file and the
+                // image are named by one refusal.
+                [$result, $text] = $childCall($updateThemeFile, ['theme' => 'somcp-no-such-theme', 'file' => '../theme.yml', 'image' => []]);
+                if (empty($result['isError']) || strpos($text, 'theme:') === false || strpos($text, 'file:') === false || strpos($text, 'image:') === false) {
+                    $failures[] = 'somcp_update_theme_file (a theme, a file and an image all wrong): expected the three named at once - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (every mistake in one refusal)');
+                }
+                // The folder of the list given back: its own accepted, the
+                // other one refused.
+                $pinPath = $childDir . 'assets/img/pin.png';
+                $pinBytes = (string) @file_get_contents($pinPath);
+                [$result, $text] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'folder' => 'fonts', 'file' => 'pin.png', 'restore_previous' => true]);
+                if (empty($result['isError']) || strpos($text, 'folder: pin.png goes in img') === false || (string) @file_get_contents($pinPath) !== $pinBytes) {
+                    $failures[] = 'somcp_update_theme_file (pin.png with folder fonts): expected refused, nothing changed - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a folder that is not the one of the name refused)');
+                }
+                // A folder where the kept version should be: nothing to put
+                // back, and pin.png keeps its bytes.
+                $keptPath = $childDir . 'assets/img/pin.previous.png';
+                $keptBytes = (string) @file_get_contents($keptPath);
+                @unlink($keptPath);
+                @mkdir($keptPath, 0755);
+                [$result, $text] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'restore_previous' => true]);
+                @rmdir($keptPath);
+                clearstatcache();
+                if (empty($result['isError']) || strpos($text, 'Nothing was changed') === false || (string) @file_get_contents($pinPath) !== $pinBytes) {
+                    $failures[] = 'somcp_update_theme_file (a folder where the kept version should be): expected refused, pin.png as it was - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a restore that cannot be done leaves the file)');
+                }
+                file_put_contents($keptPath, $keptBytes);
+                // A rename that fails halfway, for a restore then for a
+                // write, at each step in turn: the renames that worked are
+                // undone, so both files are back under their names. No real
+                // rename can be made to fail after another worked, hence the
+                // steps of the tool run here with a rename that refuses one.
+                $moves = new ReflectionMethod('SomcpToolUpdateThemeFile', 'moves');
+                $moves->setAccessible(true);
+                $imgDir = $childDir . 'assets/img/';
+                $left = [];
+                foreach (['restore' => [[$pinPath, $imgDir . '.t'], [$keptPath, $pinPath], [$imgDir . '.t', $keptPath]],
+                    'write' => [[$keptPath, $imgDir . '.o'], [$pinPath, $keptPath], [$imgDir . '.n', $pinPath]]] as $kind => $steps) {
+                    foreach ([1, 2, 3] as $refused) {
+                        file_put_contents($imgDir . '.n', 'new');
+                        $step = 0;
+                        $done = $moves->invoke(null, $steps, static function (string $from, string $to) use (&$step, $refused): bool {
+                            return ++$step !== $refused && @rename($from, $to);
+                        });
+                        clearstatcache();
+                        $left[$kind . ' ' . $refused] = $done === false && (string) @file_get_contents($pinPath) === $pinBytes
+                            && (string) @file_get_contents($keptPath) === $keptBytes && !is_file($imgDir . '.t') && !is_file($imgDir . '.o');
+                    }
+                }
+                @unlink($imgDir . '.n');
+                if (in_array(false, $left, true)) {
+                    $failures[] = 'somcp_update_theme_file (a rename that fails halfway): expected pin.png and its kept version as they were - ' . json_encode($left);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a write or a restore that fails halfway leaves the files)');
                 }
             } finally {
                 Tools::deleteDirectory($childDir . 'assets/img/');
@@ -7108,15 +7180,19 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (a second call answers it unknown)');
                 }
-                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'restore_previous' => true]);
+                // Given back as the list answered them (#684): its theme
+                // object and the entry of deleted_kept, folder included.
+                $listedTheme = $listed['theme'] ?? 'somcp-test-child';
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => $listedTheme, 'restore_previous' => true] + ($listed['deleted_kept'][0] ?? ['file' => 'pin.png']));
                 [, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child', 'folder' => 'img']);
-                if (!empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['restored'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2
+                if (!is_array($listedTheme) || !empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['restored'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2
                     || array_column($listed['files'] ?? [], 'file') !== ['pin.png'] || ($listed['deleted_kept'] ?? null) !== []) {
                     $failures[] = 'somcp_delete_theme_file (put back by restore_previous): expected the image back - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (the image put back by somcp_update_theme_file)');
                 }
-                [$result, , $deleted] = $childCall($deleteThemeFile, $of('fonts', 'brand.woff2'));
+                // The removal takes the theme object too.
+                [$result, , $deleted] = $childCall($deleteThemeFile, ['theme' => $listedTheme] + $of('fonts', 'brand.woff2'));
                 [$restored, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'brand.woff2', 'restore_previous' => true]);
                 if (!empty($result['isError']) || ($deleted['still_used_in'] ?? null) !== [] || !empty($restored['isError'])
                     || ($written['created'] ?? null) !== true || ($written['file']['folder'] ?? null) !== 'fonts'

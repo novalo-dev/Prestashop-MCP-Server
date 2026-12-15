@@ -60,11 +60,12 @@ class SomcpToolListThemeFiles
             'somcp_list_theme_files',
             Somcp::t('List the files of a child theme'),
             'Lists the images (assets/img/) and fonts (assets/fonts/) of a child theme of Classic or Hummingbird, '
-                . 'its own only. Each file: size, width and height of an image, previous_kept, a download_ref to see '
-                . 'it, in_stylesheet and in_template - what a stylesheet or a template of the child writes to use it, '
-                . 'as given. other_files names what is there under another name, never read. Read only. Theme from '
-                . 'somcp_get_theme. To add or replace an image: somcp_update_theme_file. Not for the shop logos '
-                . '(somcp_get_theme) nor the stylesheets (somcp_get_theme_css).',
+                . 'its own only: size, width and height, previous_kept, a download_ref to see it, in_stylesheet and '
+                . 'in_template - what a stylesheet or template of the child writes to use it. '
+                . 'deleted_kept names the files removed that restore_previous of somcp_update_theme_file puts back; '
+                . 'other_files what is there under another name, never read. Read only. Theme from somcp_get_theme. '
+                . 'To write an image: somcp_update_theme_file; to remove a file: somcp_delete_theme_file. Not for the '
+                . 'shop logos.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -123,6 +124,7 @@ class SomcpToolListThemeFiles
             'theme' => SomcpToolGetTheme::describe($theme),
             'max_bytes' => SomcpUpload::IMAGE_MAX_BYTES,
             'files' => $listed['files'],
+            'deleted_kept' => $listed['deleted_kept'],
             'other_files' => $listed['other'],
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => SomcpToolGetThemeCss::shops($name),
@@ -131,17 +133,19 @@ class SomcpToolListThemeFiles
 
     /**
      * The files of a child in the folders asked, sorted by folder then name,
-     * and the names off the patterns apart.
+     * the files removed whose previous version is still there, and the names
+     * off the patterns apart.
      *
      * @param string $child the bare name of the child's folder
      * @param int $idShop the shop the download_ref is made for
      * @param array<int, string> $folders keys of FOLDERS
      *
-     * @return array{files: array<int, array<string, mixed>>, other: array<int, array{folder: string, file: string}>}
+     * @return array{files: array<int, array<string, mixed>>, deleted_kept: array<int, array{folder: string, file: string}>, other: array<int, array{folder: string, file: string}>}
      */
     public static function files(string $child, int $idShop, array $folders): array
     {
         $files = [];
+        $deleted = [];
         $other = [];
         // fonts before img: sorted by folder, then by name.
         sort($folders, SORT_STRING);
@@ -154,7 +158,11 @@ class SomcpToolListThemeFiles
                 if ($file === '.' || $file === '..' || $file === 'index.php' || !is_file($dir . $file)) {
                     continue;
                 }
-                if (self::isPrevious($folder, $file)) {
+                $keptOf = self::keptOf($folder, $file);
+                if ($keptOf !== null) {
+                    if (!is_file($dir . $keptOf)) {
+                        $deleted[] = ['folder' => $folder, 'file' => $keptOf];
+                    }
                     continue;
                 }
                 $entry = preg_match(self::FOLDERS[$folder], $file) === 1 ? self::entry($child, $folder, $file, $idShop) : null;
@@ -166,7 +174,7 @@ class SomcpToolListThemeFiles
             }
         }
 
-        return ['files' => $files, 'other' => $other];
+        return ['files' => $files, 'deleted_kept' => $deleted, 'other' => $other];
     }
 
     /**
@@ -256,15 +264,17 @@ class SomcpToolListThemeFiles
     }
 
     /**
-     * Whether a name is the kept previous version of another file of the
-     * folder, which the list gives as previous_kept, never on its own.
+     * The file of the folder a name keeps the previous version of, or null
+     * when it is not one. The list gives it as previous_kept of that file, or
+     * in deleted_kept once the file is gone, never on its own.
      */
-    private static function isPrevious(string $folder, string $file): bool
+    private static function keptOf(string $folder, string $file): ?string
     {
         if (preg_match('/^(.+)\.previous(\.[a-z0-9]+)$/', $file, $match) !== 1) {
-            return false;
+            return null;
         }
+        $name = $match[1] . $match[2];
 
-        return preg_match(self::FOLDERS[$folder], $match[1] . $match[2]) === 1;
+        return preg_match(self::FOLDERS[$folder], $name) === 1 ? $name : null;
     }
 }

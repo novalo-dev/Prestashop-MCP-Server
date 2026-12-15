@@ -19,9 +19,10 @@ declare(strict_types=1);
 /*
  * somcp_update_theme_file - adds or replaces one image in assets/img/ of a
  * child theme of Classic or Hummingbird, for its stylesheets and templates
- * to use, and keeps the image it replaces so one call puts it back. The
- * back office has no screen for it: an integrator puts these files there by
- * hand.
+ * to use, and keeps the image it replaces so one call puts it back. A file
+ * somcp_delete_theme_file removed, an image or a font, is put back the same
+ * way. The back office has no screen for it: an integrator puts these files
+ * there by hand.
  *
  * The path is built from the child's folder and a name checked against the
  * pattern of somcp_list_theme_files, never from a path of the request, and
@@ -42,8 +43,11 @@ require_once __DIR__ . '/SomcpToolListThemeFiles.php';
 
 class SomcpToolUpdateThemeFile
 {
-    /** @var string The folder of assets/ this tool writes: the images only. */
+    /** @var string The folder of assets/ an image is written to. */
     private const FOLDER = 'img';
+
+    /** @var string The folder of the fonts: a kept one is put back, none is written from a file given. */
+    private const FONTS = 'fonts';
 
     /** @var array<string, int> the image type each extension of IMAGE_PATTERN names */
     private const TYPES = [
@@ -87,13 +91,13 @@ class SomcpToolUpdateThemeFile
                     'file' => [
                         'type' => 'string',
                         'description' => 'The file name, never a path: a-z, 0-9, - and _, then .png, .jpg, .jpeg, '
-                            . '.gif or .webp, the format of the image. A new name creates the file, a listed one replaces it.',
+                            . '.gif or .webp, the image\'s format. New: created; listed: replaced. A font only with restore_previous.',
                     ],
                     'image' => SomcpUpload::schema('The image to write in the child theme.', 'the image'),
                     'restore_previous' => [
                         'type' => 'boolean',
-                        'description' => 'true puts back the image kept before the last write, and keeps the '
-                            . 'current one in its place, so a second call undoes the first. Not with image.',
+                        'description' => 'true swaps the file with the version kept before the last write, or '
+                            . 'brings back a file of deleted_kept of somcp_list_theme_files. A second call undoes a swap. Not with image.',
                     ],
                 ],
                 'required' => ['theme', 'file'],
@@ -136,18 +140,6 @@ class SomcpToolUpdateThemeFile
             $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
         }
 
-        $file = null;
-        $given = $arguments['file'] ?? null;
-        if ($given === null) {
-            $errors[] = 'file: required - the name of the image, such as pin.png';
-        } elseif (!is_string($given) || preg_match(SomcpToolListThemeFiles::IMAGE_PATTERN, $given) !== 1) {
-            $errors[] = 'file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path';
-        } else {
-            // The pattern already allows a bare name only; basename() keeps
-            // every path below built from a name that cannot leave assets/img/.
-            $file = basename($given);
-        }
-
         $restore = false;
         if (array_key_exists('restore_previous', $arguments) && $arguments['restore_previous'] !== null) {
             if (!is_bool($arguments['restore_previous'])) {
@@ -163,8 +155,26 @@ class SomcpToolUpdateThemeFile
             $errors[] = 'image: required - the image, or restore_previous: true';
         }
 
+        // The two patterns share no extension, so the name says the folder.
+        // A font is only put back here, never written from a file given.
+        $file = null;
+        $folder = self::FOLDER;
+        $given = $arguments['file'] ?? null;
+        if ($given === null) {
+            $errors[] = 'file: required - the name of the image, such as pin.png';
+        } elseif (is_string($given) && preg_match(SomcpToolListThemeFiles::IMAGE_PATTERN, $given) === 1) {
+            // The pattern already allows a bare name only; basename() keeps
+            // every path below built from a name that cannot leave its folder.
+            $file = basename($given);
+        } elseif ($restore && is_string($given) && preg_match(SomcpToolListThemeFiles::FONT_PATTERN, $given) === 1) {
+            $file = basename($given);
+            $folder = self::FONTS;
+        } else {
+            $errors[] = 'file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path';
+        }
+
         $child = $theme !== null ? basename((string) $theme->getName()) : null;
-        $dir = $child !== null ? SomcpToolGetThemeCss::directory($child) . 'assets/' . self::FOLDER . '/' : null;
+        $dir = $child !== null ? SomcpToolGetThemeCss::directory($child) . 'assets/' . $folder . '/' : null;
         if ($restore && $dir !== null && $file !== null && !is_file($dir . SomcpToolListThemeFiles::previousOf($file))) {
             $errors[] = 'restore_previous: no earlier version is kept for this file';
         }
@@ -174,7 +184,7 @@ class SomcpToolUpdateThemeFile
         $source = null;
         $same = false;
         if ($hasImage && $child !== null && $file !== null && $errors === []) {
-            $same = SomcpUpload::same($arguments['image'], 'theme_file', SomcpToolListThemeFiles::fileId($child, self::FOLDER, $file));
+            $same = SomcpUpload::same($arguments['image'], 'theme_file', SomcpToolListThemeFiles::fileId($child, $folder, $file));
             if (!$same) {
                 $source = SomcpUpload::argument($arguments, 'image', $errors, 'image');
             }
@@ -185,13 +195,13 @@ class SomcpToolUpdateThemeFile
         }
         // The folder is the bare name the repository gave, never a path.
         $child = basename((string) $theme->getName());
-        $dir = SomcpToolGetThemeCss::directory($child) . 'assets/' . self::FOLDER . '/';
+        $dir = SomcpToolGetThemeCss::directory($child) . 'assets/' . $folder . '/';
 
         if ($same) {
             return SomcpTool::json([
                 'updated' => false,
                 'theme' => SomcpToolUpdateThemeCss::card($theme),
-                'file' => SomcpToolListThemeFiles::entry($child, self::FOLDER, $file, $idShop),
+                'file' => SomcpToolListThemeFiles::entry($child, $folder, $file, $idShop),
                 'reason' => 'The child theme already holds this image.',
             ]);
         }
@@ -258,14 +268,14 @@ class SomcpToolUpdateThemeFile
         $name = (string) $theme->getName();
         // The theme, the file and the size only: what the image shows is not
         // the journal's.
-        SomcpLogger::log('theme_file_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . self::FOLDER . '/' . $file . ' '
+        SomcpLogger::log('theme_file_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $folder . '/' . $file . ' '
             . (int) filesize($path) . ' bytes' . ($restore ? ' restored' : ''), '', $idEmployee);
 
         $answer = [
             'updated' => true,
             'created' => !$existed,
             'theme' => SomcpToolUpdateThemeCss::card($theme),
-            'file' => SomcpToolListThemeFiles::entry($child, self::FOLDER, $file, $idShop),
+            'file' => SomcpToolListThemeFiles::entry($child, $folder, $file, $idShop),
             'previous_bytes' => $replacedBytes,
             'restored' => $restore,
         ];
@@ -303,18 +313,20 @@ class SomcpToolUpdateThemeFile
 
     /**
      * The answer when the file cannot be written, the folder left as it was.
+     * Public: somcp_delete_theme_file stops on the same answer.
      *
      * @param int $idEmployee
+     * @param string $what what could not be changed, as the sentence opens
      *
      * @return array<string, mixed>
      */
-    private static function failed(int $idEmployee): array
+    public static function failed(int $idEmployee, string $what = 'The image'): array
     {
         return SomcpToolUpdateGeneralSettings::failed(
             [],
             'the file could not be written on the server, it was left as it was',
             $idEmployee,
-            'The image',
+            $what,
             'somcp_list_theme_files',
             'theme_file_update_failed'
         );

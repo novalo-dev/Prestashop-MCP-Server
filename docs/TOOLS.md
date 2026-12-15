@@ -12198,11 +12198,11 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Reading** - the two folders `assets/img/` and `assets/fonts/` under `SomcpToolGetThemeCss::directory()` of the child, built by the module, never from a value given; a folder that does not exist is an empty list. A file is listed when its name matches `SomcpToolListThemeFiles::IMAGE_PATTERN` (`^[a-z0-9][a-z0-9_-]{0,63}\.(png|jpg|jpeg|gif|webp)$`) in `img/` or `FONT_PATTERN` (`^[a-z0-9][a-z0-9_-]{0,63}\.(woff2|woff|ttf|otf)$`) in `fonts/`, the constants every tool of these files reads. `<base>.previous.<ext>` is the kept version of `<base>.<ext>` (`SomcpToolListThemeFiles::previousOf()`), never listed on its own. Anything else in these folders is named in `other_files`, never read. Only the child's folders: nothing of the parent is listed.
 
-**Returns** - `theme` (`SomcpToolGetTheme::describe()`), `max_bytes` (`SomcpUpload::IMAGE_MAX_BYTES`, the largest image the module writes), `files`, one entry per file sorted by folder then name: `file`, `folder`, `bytes`, `width` and `height` of an image (`getimagesize()`, `null` for a font), `updated_at` (`Y-m-d H:i:s`), `in_stylesheet` (`url("../img/<file>")` or `url("../fonts/<file>")`, from a stylesheet of the child in `assets/css/`), `in_template` (`{$urls.child_img_url}<file>` or `{$urls.child_theme_assets}fonts/<file>`: with `use_parent_assets`, `$urls.img_url` points to the parent), `previous_kept`, `download_ref` (`SomcpDownload::offer('theme_file', ...)`: the id is the base64url of `<theme>/<folder>/<file>`, as a reference is split on its dots; `SomcpToolListThemeFiles::stored()` checks the theme, the folder and the name again before it builds the path); `other_files` (`[{folder, file}]`); `in_use` and `shops` as `somcp_get_theme_css` answers them.
+**Returns** - `theme` (`SomcpToolGetTheme::describe()`), `max_bytes` (`SomcpUpload::IMAGE_MAX_BYTES`, the largest image the module writes), `files`, one entry per file sorted by folder then name: `file`, `folder`, `bytes`, `width` and `height` of an image (`getimagesize()`, `null` for a font), `updated_at` (`Y-m-d H:i:s`), `in_stylesheet` (`url("../img/<file>")` or `url("../fonts/<file>")`, from a stylesheet of the child in `assets/css/`), `in_template` (`{$urls.child_img_url}<file>` or `{$urls.child_theme_assets}fonts/<file>`: with `use_parent_assets`, `$urls.img_url` points to the parent), `previous_kept`, `download_ref` (`SomcpDownload::offer('theme_file', ...)`: the id is the base64url of `<theme>/<folder>/<file>`, as a reference is split on its dots; `SomcpToolListThemeFiles::stored()` checks the theme, the folder and the name again before it builds the path); `deleted_kept` (`[{folder, file}]`, the files removed by `somcp_delete_theme_file` whose previous version is still there, the names `restore_previous` of `somcp_update_theme_file` puts back; empty when there is none); `other_files` (`[{folder, file}]`); `in_use` and `shops` as `somcp_get_theme_css` answers them.
 
 **Errors** - in the envelope `Nothing was read. Correct these and call again:`.
 
-**Notes** - read only, replayable. A stylesheet or a template of the child uses a file by `in_stylesheet` or `in_template` as given. To add or replace an image: `somcp_update_theme_file`.
+**Notes** - read only, replayable. A stylesheet or a template of the child uses a file by `in_stylesheet` or `in_template` as given. To add or replace an image: `somcp_update_theme_file`; to remove a file: `somcp_delete_theme_file`.
 
 **Differences between 8.0.1 and 9.0.0** - none in what is read; the line of `FrontController` that sets `child_img_url` differs only (8.0.1 line 1463, 9.0.0 line 1508). Classic keeps its own images and fonts in `assets/css/`, Hummingbird in `assets/fonts/` and `assets/img-dist/`: never listed, they are the parent's.
 
@@ -12212,16 +12212,16 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Does** - adds or replaces one image in `assets/img/` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`, given by `url` or `upload_ref` as every image of the module, and keeps the image it replaces so it can be put back. A stylesheet or a template of the child then uses it by `in_stylesheet` or `in_template` as `somcp_list_theme_files` answers them. The back office has no screen for it.
 
-**Do not use for** - the logos of the shop (→ `somcp_update_logos`); the images of a module of the storefront (→ `somcp_update_banner`, the slide and reassurance tools); a font or removing an image (to come).
+**Do not use for** - the logos of the shop (→ `somcp_update_logos`); the images of a module of the storefront (→ `somcp_update_banner`, the slide and reassurance tools); writing a font (to come); removing an image or a font (→ `somcp_delete_theme_file`).
 
 **Parameters**
 
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string | yes | through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); left out: `theme: required - find it with somcp_get_theme` |
-| `file` | string | yes | the file name, never a path: `SomcpToolListThemeFiles::IMAGE_PATTERN`, otherwise `file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path`. A new name creates the file, a name `files` lists replaces it |
+| `file` | string | yes | the file name, never a path: `SomcpToolListThemeFiles::IMAGE_PATTERN`, otherwise `file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path`. A new name creates the file, a name `files` lists replaces it. With `restore_previous: true`, also a name of `FONT_PATTERN`, in `assets/fonts/`: a font removed is put back, none is written |
 | `image` | object | one of the two | `SomcpUpload::schema('The image to write in the child theme.', 'the image')`, rule `SomcpUpload::images()`. The `download_ref` `somcp_list_theme_files` gave for this same file, given back alone, changes nothing (`SomcpUpload::same($image, 'theme_file', <id>)`) |
-| `restore_previous` | boolean | one of the two | `true` puts back the image kept before the last write, the one written now kept in its place; refused with `image` (`image: give image or restore_previous, not both`) and when nothing is kept (`restore_previous: no earlier version is kept for this file`) |
+| `restore_previous` | boolean | one of the two | `true` puts back the image kept before the last write, the one written now kept in its place; a file `somcp_delete_theme_file` removed, an image or a font, comes back with `created: true`; refused with `image` (`image: give image or restore_previous, not both`) and when nothing is kept (`restore_previous: no earlier version is kept for this file`) |
 
 Neither `image` nor `restore_previous`: `image: required - the image, or restore_previous: true`. Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_update_theme_css`, nothing written.
 
@@ -12232,6 +12232,32 @@ Neither `image` nor `restore_previous`: `image: required - the image, or restore
 **Notes** - list the files with `somcp_list_theme_files` first, have the merchant confirm the name before replacing an image, and use `in_stylesheet` or `in_template` as answered; a stylesheet already using the name shows the new image once the browser reads it again. Replayable: the same image written twice keeps the first as the previous one.
 
 **Differences between 8.0.1 and 9.0.0** - none in what is written. 9.2.1 (source): the same.
+
+#### `somcp_delete_theme_file`
+**State**: written · [issue #674](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/674)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - removes one image of `assets/img/` or one font of `assets/fonts/` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`, keeps it as its previous version so it can be put back, and names the stylesheets of the child that still use it. The back office has no screen for it: this is what an integrator does by hand in a child theme.
+
+**Do not use for** - the logos of the shop (→ `somcp_update_logos`); a stylesheet (→ `somcp_delete_theme_css`); a whole child theme (→ `somcp_delete_theme`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | yes | through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_delete_theme_css`); left out: `theme: required - find it with somcp_get_theme` |
+| `folder` | string | yes | `img` or `fonts`, as `somcp_list_theme_files` gives it; anything else: `folder: <value> - img or fonts`; left out: `folder: required - img or fonts` |
+| `file` | string | yes | a name `files` of `somcp_list_theme_files` lists in that folder; anything else, a path or a name of `other_files` included: `file: no file of this shop has the files[].file <value> - find it with somcp_list_theme_files`; left out: `file: required - find it with somcp_list_theme_files (files[].file)` |
+
+Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was deleted. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_delete_theme_css`, nothing removed.
+
+**Then** - the entry of `files` read first, to answer it as it was; the file renamed to `<base>.previous.<ext>` (`SomcpToolListThemeFiles::previousOf()`), replacing an older previous version. A rename that fails stops the call (`SomcpToolUpdateThemeFile::failed()`), the folder left as it was. The stylesheets of `SomcpToolGetThemeCss::stylesheets()` whose text holds `../<folder>/<file>` are named in `still_used_in`, by file name only. No declaration and no cache names an image or a font: nothing else to rewrite or clear. Logged `theme_file_deleted` with the theme, the folder and the file name only. The paths are built from the child's folder, the folder and the name the list holds, never from a value given.
+
+**Returns** - `deleted: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `folder`, `file`, `entry` (the entry of `files` read before, its `download_ref` included), `previous_kept: true`, `still_used_in` (empty when none), and `warning` through `SomcpToolUpdateThemeCss::warning()`.
+
+**Notes** - list the files with `somcp_list_theme_files` first and have the merchant confirm the file; change the stylesheets of `still_used_in` with `somcp_update_theme_css`, otherwise the browser looks for a missing file. To put it back: `somcp_update_theme_file` with the same `theme` and `file` and `restore_previous: true`; `deleted_kept` of `somcp_list_theme_files` names the files that can come back. Not replayable: a second call answers the file unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none in what is removed. 9.2.1 (source): the same.
 
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)

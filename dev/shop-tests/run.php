@@ -6886,6 +6886,65 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($childDir . 'assets/img/');
             }
         }
+        // A file of the child removed (#674): pin.png, used by custom.css,
+        // kept as its previous version, gone from the list and named in
+        // deleted_kept, put back by restore_previous; a file gone answered
+        // unknown; a font removed and put back the same way.
+        $deleteThemeFile = $registry->get('somcp_delete_theme_file');
+        if ($deleteThemeFile !== null && $updateThemeFile !== null && $listThemeFiles !== null) {
+            $calls += 8;
+            $customCss = $childDir . 'assets/css/custom.css';
+            $cssKept = (string) file_get_contents($customCss);
+            $of = static function (string $folder, string $file): array {
+                return ['theme' => 'somcp-test-child', 'folder' => $folder, 'file' => $file];
+            };
+            try {
+                @mkdir($childDir . 'assets/img', 0755, true);
+                @mkdir($childDir . 'assets/fonts', 0755, true);
+                file_put_contents($childDir . 'assets/img/pin.png', (string) base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP4z8DwnwGM/zMwAAAf7gP9NRsAMwAAAABJRU5ErkJggg=='));
+                file_put_contents($childDir . 'assets/fonts/brand.woff2', 'wOF2 shop test');
+                file_put_contents($customCss, 'h1{background:url("../img/pin.png")}');
+                [$result, , $deleted] = $childCall($deleteThemeFile, $of('img', 'pin.png'));
+                [, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child']);
+                clearstatcache();
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['previous_kept'] ?? null) !== true
+                    || ($deleted['entry']['width'] ?? null) !== 2 || ($deleted['still_used_in'] ?? null) !== ['custom.css']
+                    || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2']
+                    || ($listed['deleted_kept'] ?? null) !== [['folder' => 'img', 'file' => 'pin.png']]
+                    || is_file($childDir . 'assets/img/pin.png') || !is_file($childDir . 'assets/img/pin.previous.png')) {
+                    $failures[] = 'somcp_delete_theme_file (an image a stylesheet uses): expected it kept, custom.css named and deleted_kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (an image removed and kept, the stylesheet using it named)');
+                }
+                [$result, $text] = $childCall($deleteThemeFile, $of('img', 'pin.png'));
+                if (empty($result['isError']) || strpos($text, 'file: no file of this shop has the files[].file pin.png') === false) {
+                    $failures[] = 'somcp_delete_theme_file (a second call): expected the file unknown - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (a second call answers it unknown)');
+                }
+                [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'restore_previous' => true]);
+                [, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child', 'folder' => 'img']);
+                if (!empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['restored'] ?? null) !== true || ($written['file']['width'] ?? null) !== 2
+                    || array_column($listed['files'] ?? [], 'file') !== ['pin.png'] || ($listed['deleted_kept'] ?? null) !== []) {
+                    $failures[] = 'somcp_delete_theme_file (put back by restore_previous): expected the image back - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (the image put back by somcp_update_theme_file)');
+                }
+                [$result, , $deleted] = $childCall($deleteThemeFile, $of('fonts', 'brand.woff2'));
+                [$restored, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'brand.woff2', 'restore_previous' => true]);
+                if (!empty($result['isError']) || ($deleted['still_used_in'] ?? null) !== [] || !empty($restored['isError'])
+                    || ($written['created'] ?? null) !== true || ($written['file']['folder'] ?? null) !== 'fonts'
+                    || (string) @file_get_contents($childDir . 'assets/fonts/brand.woff2') !== 'wOF2 shop test') {
+                    $failures[] = 'somcp_delete_theme_file (a font): expected it removed and put back the same - ' . excerpt($result) . ' ' . excerpt($restored);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_file (a font removed, then put back)');
+                }
+            } finally {
+                file_put_contents($customCss, $cssKept);
+                Tools::deleteDirectory($childDir . 'assets/img/');
+                Tools::deleteDirectory($childDir . 'assets/fonts/');
+            }
+        }
         // The child put in place (#499), then the theme of the shop again:
         // the theme in use is no change, and the round trip only runs from
         // Classic, whose child carries the same modules, hooks and image

@@ -60,6 +60,7 @@ any time.
 - `somcp_get_theme_css`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
+- `somcp_delete_theme_file`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -564,6 +565,11 @@ its own stylesheet is loaded over the parent's.
   or `upload_ref`: list the files first, and ask the merchant before
   replacing one. The image replaced is kept; `restore_previous: true` puts it
   back. Use the `in_stylesheet` or `in_template` it answers, as given.
+- `somcp_delete_theme_file` removes an image or a font of a child and keeps
+  it: list the files, name the one to remove and ask before calling. Change
+  the stylesheets it names in `still_used_in`. To put it back,
+  `somcp_update_theme_file` with the same `file` and `restore_previous: true`;
+  `deleted_kept` of the list names the files that can come back.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

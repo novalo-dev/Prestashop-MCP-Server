@@ -203,6 +203,27 @@ $settle = static function () use (&$prepared, &$failures, $undoTool, $contextFor
     $prepared = [];
     $forget();
 };
+// Deposits a file for a call, as an assistant deposits one, and puts its
+// reference in the argument named. Answers why it could not, or nothing.
+$depositFor = static function (SomcpTool $for, array $deposit, array &$arguments) use ($employee): string {
+    $field = (string) ($deposit['field'] ?? '');
+    $reference = SomcpUpload::inviteFor((int) $employee->id, $for, $field);
+    $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+    $archive = (string) ($deposit['module'] ?? '');
+    $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
+        $invitation,
+        'data',
+        $archive !== ''
+            ? 'data:application/zip;base64,' . base64_encode(somcpTestModuleArchive($archive, '1.0.0'))
+            : 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')),
+        $archive !== '' ? $archive . '.zip' : 'logo.png'
+    );
+    if ($entered === '') {
+        $arguments[$field] = $field === SomcpUpload::ARG_REF ? $reference : [SomcpUpload::ARG_REF => $reference];
+    }
+
+    return $entered;
+};
 // HISTORY_ONLY=<pattern> runs the tools whose name matches, to look at a few.
 $only = (string) getenv('HISTORY_ONLY');
 
@@ -239,7 +260,13 @@ foreach (array_keys($shipped) as $name) {
         // hand the call a value of its answer.
         foreach ((array) ($call['first'] ?? []) as $step) {
             $firstTool = $registry->get((string) ($step['tool'] ?? ''));
-            $stepAnswer = $firstTool === null ? ['outcome' => 'error', 'text' => 'no such tool'] : $request($firstTool->getName(), (array) ($step['arguments'] ?? []));
+            $stepArguments = (array) ($step['arguments'] ?? []);
+            if ($firstTool !== null && is_array($step['deposit'] ?? null)) {
+                // Refused by the tool when the deposit failed: the file is
+                // then missing, and the step says so.
+                $depositFor($firstTool, $step['deposit'], $stepArguments);
+            }
+            $stepAnswer = $firstTool === null ? ['outcome' => 'error', 'text' => 'no such tool'] : $request($firstTool->getName(), $stepArguments);
             if (($stepAnswer['outcome'] ?? '') !== 'ok') {
                 $failures[] = "$label: could not prepare the shop with " . (string) ($step['tool'] ?? '') . ' - ' . substr((string) ($stepAnswer['text'] ?? $stepAnswer['thrown'] ?? ''), 0, 160);
                 continue 2;
@@ -269,26 +296,10 @@ foreach (array_keys($shipped) as $name) {
         // the archive of a module made for the test. Its reference goes in
         // the argument named.
         if (is_array($call['deposit'] ?? null)) {
-            $field = (string) ($call['deposit']['field'] ?? '');
-            $reference = SomcpUpload::inviteFor((int) $employee->id, $tool, $field);
-            $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
-            $archive = (string) ($call['deposit']['module'] ?? '');
-            $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
-                $invitation,
-                'data',
-                $archive !== ''
-                    ? 'data:application/zip;base64,' . base64_encode(somcpTestModuleArchive($archive, '1.0.0'))
-                    : 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')),
-                $archive !== '' ? $archive . '.zip' : 'logo.png'
-            );
+            $entered = $depositFor($tool, $call['deposit'], $arguments);
             if ($entered !== '') {
                 $failures[] = "$label: the file could not be deposited - " . substr($entered, 0, 160);
                 continue;
-            }
-            if ($field === SomcpUpload::ARG_REF) {
-                $arguments[$field] = $reference;
-            } else {
-                $arguments[$field] = [SomcpUpload::ARG_REF => $reference];
             }
         }
 

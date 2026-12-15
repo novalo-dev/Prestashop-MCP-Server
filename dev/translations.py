@@ -4224,6 +4224,10 @@ T = {
  "Écrire une image d'un thème enfant",
  "Escribir una imagen de un tema hijo",
  "Ein Bild eines Child-Themes schreiben"),
+"Delete a file of a child theme": (
+ "Supprimer un fichier d'un thème enfant",
+ "Eliminar un archivo de un tema hijo",
+ "Eine Datei eines Child-Themes löschen"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Remove an image or a font of a child theme from the conversation; it is kept to put it back, and you are told which stylesheets still use it.** The new tool somcp_delete_theme_file removes one file of a child theme.
 - **Add or replace an image of a child theme from the conversation, from a link or a file sent in the chat, for its stylesheets and templates to use; the image replaced is kept to put it back.** The new tool somcp_update_theme_file writes one image of a child theme.
 - **See the images and fonts of a child theme from the conversation, with what its stylesheets and templates write to use each one.** The new tool somcp_list_theme_files lists the child's own images and fonts, each with its size and a preview.
 - **Remove a stylesheet of a child theme from the conversation.** The new tool somcp_delete_theme_css removes one stylesheet of a child theme other than custom.css: it stops loading on the pages it was declared for, and its text is kept so it can be put back.

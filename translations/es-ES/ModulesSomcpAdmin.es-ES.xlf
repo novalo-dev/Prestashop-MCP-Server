@@ -5412,6 +5412,11 @@
       <source>Write an image of a child theme</source>
       <target>Escribir una imagen de un tema hijo</target>
     </trans-unit>
+    <!-- Delete a file of a child theme -->
+    <trans-unit id="8a48aa6c385d97922ad44de12fad928a" resname="Delete a file of a child theme">
+      <source>Delete a file of a child theme</source>
+      <target>Eliminar un archivo de un tema hijo</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

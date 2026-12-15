@@ -52,6 +52,9 @@ class Somcp extends Module
         'actionObjectDeleteBefore',
         // The chat bubble of the storefront: see hookActionFrontControllerSetMedia().
         'actionFrontControllerSetMedia',
+        // What the chatbot keeps of a customer, for the GDPR module.
+        'actionDeleteGDPRCustomer',
+        'actionExportGDPRData',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -424,10 +427,14 @@ class Somcp extends Module
             return;
         }
         if ($object instanceof Customer || $object instanceof Employee) {
-            // A customer deleted from anywhere takes what the history kept of
-            // them, an employee pauses his scheduled tasks: the cases that
-            // load the classes outside a tool.
+            // A customer deleted from anywhere takes what the history and the
+            // chatbot kept of them, an employee pauses his scheduled tasks:
+            // the cases that load the classes outside a tool.
             self::bootClasses();
+        }
+        if ($object instanceof Customer) {
+            // Whether the GDPR module is installed or not.
+            SomcpChatbot::eraseCustomer((int) $object->id);
         }
         if ($object instanceof Employee) {
             SomcpAssistantTask::employeeGone((int) $object->id);
@@ -435,6 +442,44 @@ class Somcp extends Module
         if (class_exists('SomcpHistory', false)) {
             SomcpHistory::deleting($object);
         }
+    }
+
+    /**
+     * The GDPR module erases a customer: his conversations with the chatbot
+     * go, and those of a visitor who gave the same address.
+     *
+     * @param array<string, mixed> $customer the fields of the customer, or the e-mail or the phone alone without an account
+     *
+     * @return string JSON, as the GDPR module expects of every module
+     */
+    public function hookActionDeleteGDPRCustomer(array $customer): string
+    {
+        self::bootClasses();
+        SomcpChatbot::eraseCustomer((int) ($customer['id'] ?? 0));
+        SomcpChatbot::eraseEmail((string) ($customer['email'] ?? ''));
+
+        return (string) json_encode(true);
+    }
+
+    /**
+     * The GDPR module exports what the shop holds on a customer: his messages
+     * with the chatbot, or a sentence when there are none.
+     *
+     * @param array<string, mixed> $customer see hookActionDeleteGDPRCustomer()
+     *
+     * @return string JSON, as the GDPR module expects of every module
+     */
+    public function hookActionExportGDPRData(array $customer): string
+    {
+        self::bootClasses();
+        $messages = SomcpChatbot::exportOf((int) ($customer['id'] ?? 0), (string) ($customer['email'] ?? ''));
+
+        // A message cut in the middle of a character must not cost the
+        // customer the rest of his export.
+        return (string) json_encode(
+            $messages !== [] ? $messages : $this->l10n('Chatbot: no conversation kept for this customer.'),
+            JSON_INVALID_UTF8_SUBSTITUTE
+        );
     }
 
     /**

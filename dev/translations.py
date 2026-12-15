@@ -4268,6 +4268,10 @@ T = {
  "Les 100 plus récentes sur %total% conversations.",
  "Las 100 más recientes de %total% conversaciones.",
  "Die 100 neuesten von %total% Unterhaltungen."),
+"Chatbot: no conversation kept for this customer.": (
+ "Chatbot : aucune conversation conservée pour ce client.",
+ "Chatbot: ninguna conversación conservada para este cliente.",
+ "Chatbot: keine Unterhaltung für diesen Kunden gespeichert."),
 "No conversation yet.": (
  "Aucune conversation pour l'instant.",
  "Ninguna conversación por ahora.",

@@ -43,6 +43,11 @@ function upgrade_module_2_1_3($module)
     // not shown.
     $module->registerHook('actionFrontControllerSetMedia', Shop::getShops(false, null, true));
 
+    // The conversations of the chatbot in the erase and the export of the GDPR
+    // module, on every shop too.
+    $module->registerHook('actionDeleteGDPRCustomer', Shop::getShops(false, null, true));
+    $module->registerHook('actionExportGDPRData', Shop::getShops(false, null, true));
+
     // The page Chatbot of the settings, with its label in every language.
     if (!$module->installTabs()) {
         return false;

@@ -1479,6 +1479,67 @@ class SomcpChatbot
     }
 
     /**
+     * Deletes the conversations a visitor gave this e-mail in, with their
+     * messages.
+     *
+     * The GDPR module also erases an address that has no account: the e-mail
+     * given for a handover is then all that names the visitor.
+     */
+    public static function eraseEmail(string $email): void
+    {
+        // An empty address would match every visitor who gave none.
+        if (!Validate::isEmail($email)) {
+            return;
+        }
+        self::deleteWhere('`email` = \'' . pSQL($email) . '\'');
+    }
+
+    /**
+     * What the chatbot keeps of a customer, for the export of the GDPR
+     * module: the messages of the conversations of that account or of that
+     * address, oldest first.
+     *
+     * The cookie's hash, the tokens and the ids of Customer Service are left
+     * out: they are the module's own, not something the customer gave.
+     *
+     * @param int $idCustomer 0 when only the address is known
+     * @param string $email ignored when it is not an e-mail
+     *
+     * @return array<int, array{conversation: int, date: string, from: string, message: string}>
+     */
+    public static function exportOf(int $idCustomer, string $email): array
+    {
+        $whose = [];
+        // 0 marks a visitor and an empty address one who gave none: either
+        // would hand over the conversations of everybody else.
+        if ($idCustomer > 0) {
+            $whose[] = 'c.`id_customer` = ' . (int) $idCustomer;
+        }
+        if (Validate::isEmail($email)) {
+            $whose[] = 'c.`email` = \'' . pSQL($email) . '\'';
+        }
+        if ($whose === []) {
+            return [];
+        }
+        $rows = Db::getInstance()->executeS(
+            'SELECT m.`id_conversation`, m.`date_add`, m.`role`, m.`content`
+             FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` m
+             INNER JOIN `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c ON c.`id_conversation` = m.`id_conversation`
+             WHERE ' . implode(' OR ', $whose) . '
+             ORDER BY m.`date_add`, m.`id_message`'
+        );
+
+        return array_map(static function (array $row): array {
+            return [
+                'conversation' => (int) $row['id_conversation'],
+                'date' => (string) $row['date_add'],
+                'from' => (string) $row['role'],
+                'message' => (string) $row['content'],
+            ];
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
      * Removes what the module stored outside its tables, on uninstall.
      */
     public static function purge(): void

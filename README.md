@@ -46,7 +46,9 @@ from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It stays away from the cart, the
 checkout and the customer account. When it passes a conversation to Customer
 Service, what your team answers there shows in the bubble too. You read every
-conversation on the page **Chatbot**, with what it cost in tokens. It is still
+conversation on the page **Chatbot**, with what it cost in tokens. A
+customer's conversations are in the data export of PrestaShop's GDPR module
+and are erased with his account. It is still
 being built, so it is off until you switch it on in **Configuration >
 Experimental features**.
 [Chatbot](docs/guide/en.md#chatbot).

@@ -8263,6 +8263,120 @@ if (class_exists('SomcpChatbot')) {
     }
 }
 
+// The conversations of the chatbot in the GDPR module (#678): the hooks are
+// called as psgdpr calls them, with the fields of a customer or an address
+// alone, on conversations made here. The export gives the messages of that
+// customer and nothing of another, the erase takes his and no other, and a
+// customer deleted anywhere takes his own with him.
+if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
+    ++$calls;
+    $mismatch = [];
+    $db = Db::getInstance();
+    $madeGdpr = [];
+    $gdprCustomer = null;
+    $idSomcp = (int) Module::getModuleIdByName('somcp');
+    $idLangGdpr = (int) Configuration::get('PS_LANG_DEFAULT');
+    $gdprChat = static function (int $idCustomer, string $email, string $text) use ($db, $idLangGdpr, &$madeGdpr): int {
+        $id = SomcpChatbot::startConversation(1, $idCustomer, $idCustomer > 0 ? '' : hash('sha256', $text), $idLangGdpr);
+        $madeGdpr[] = $id;
+        if ($email !== '') {
+            $db->update('somcp_chatbot_conversation', ['email' => pSQL($email)], '`id_conversation` = ' . $id);
+        }
+        SomcpChatbot::addMessage($id, 'customer', $text);
+        SomcpChatbot::addMessage($id, 'chatbot', 'Answer to ' . $text, 12);
+
+        return $id;
+    };
+    $gdprLeft = static function () use ($db, &$madeGdpr): array {
+        $rows = $db->executeS('SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` IN ('
+            . implode(',', array_map('intval', $madeGdpr)) . ') ORDER BY `id_conversation`', true, false);
+
+        return array_map('intval', array_column(is_array($rows) ? $rows : [], 'id_conversation'));
+    };
+    $gdprExport = static function (array $customer) use ($idSomcp) {
+        return json_decode((string) Hook::exec('actionExportGDPRData', $customer, $idSomcp), true);
+    };
+    try {
+        $gdprCustomer = new Customer();
+        $gdprCustomer->firstname = 'Shop';
+        $gdprCustomer->lastname = 'Test';
+        $gdprCustomer->email = 'somcp-gdpr@example.com';
+        $gdprCustomer->passwd = Tools::hash(Tools::passwdGen(16));
+        $gdprCustomer->add();
+        $idGdpr = (int) $gdprCustomer->id;
+        $fields = (array) $gdprCustomer;
+
+        $none = $gdprExport($fields);
+        if (!is_string($none) || $none === '') {
+            $mismatch[] = 'a customer without a conversation is exported as ' . json_encode($none);
+        }
+
+        $mine = $gdprChat($idGdpr, '', 'Where is my order?');
+        $sameAddress = $gdprChat(0, 'somcp-gdpr@example.com', 'It is me, signed out.');
+        $other = $gdprChat($idGdpr + 1000, '', 'Not yours.');
+        $visitor = $gdprChat(0, 'somcp-visitor@example.com', 'Call me back.');
+        $unknown = $gdprChat(0, '', 'Who am I?');
+
+        $rows = $gdprExport($fields);
+        $seen = array_map(static function ($row): array {
+            return [$row['conversation'] ?? null, $row['from'] ?? null, $row['message'] ?? null];
+        }, is_array($rows) ? $rows : []);
+        $wanted = [
+            [$mine, 'customer', 'Where is my order?'],
+            [$mine, 'chatbot', 'Answer to Where is my order?'],
+            [$sameAddress, 'customer', 'It is me, signed out.'],
+            [$sameAddress, 'chatbot', 'Answer to It is me, signed out.'],
+        ];
+        if ($seen !== $wanted || array_keys($rows[0] ?? []) !== ['conversation', 'date', 'from', 'message']) {
+            $mismatch[] = 'the export of a customer gives ' . json_encode($rows);
+        }
+        foreach ([['phone' => '0102030405'], ['id' => 0, 'email' => '']] as $nobody) {
+            if (!is_string($gdprExport($nobody))) {
+                $mismatch[] = 'an export naming nobody gives messages, asked with ' . json_encode($nobody);
+            }
+        }
+
+        // Nobody named: nothing goes. Then a visitor by his address alone.
+        Hook::exec('actionDeleteGDPRCustomer', ['phone' => '0102030405'], $idSomcp);
+        Hook::exec('actionDeleteGDPRCustomer', ['id' => 0, 'email' => ''], $idSomcp);
+        if ($gdprLeft() !== [$mine, $sameAddress, $other, $visitor, $unknown]) {
+            $mismatch[] = 'an erase naming nobody left ' . json_encode($gdprLeft());
+        }
+        $answered = Hook::exec('actionDeleteGDPRCustomer', ['email' => 'somcp-visitor@example.com'], $idSomcp);
+        if ($answered !== 'true' || $gdprLeft() !== [$mine, $sameAddress, $other, $unknown]) {
+            $mismatch[] = 'erasing a visitor by his address answered ' . json_encode($answered) . ' and left ' . json_encode($gdprLeft());
+        }
+        Hook::exec('actionDeleteGDPRCustomer', $fields, $idSomcp);
+        if ($gdprLeft() !== [$other, $unknown]) {
+            $mismatch[] = 'erasing the customer left ' . json_encode($gdprLeft());
+        }
+
+        // Deleted without the GDPR module: the account alone is known.
+        $again = $gdprChat($idGdpr, '', 'One more question.');
+        $gdprCustomer->delete();
+        $gdprCustomer = null;
+        if ($gdprLeft() !== [$other, $unknown]) {
+            $mismatch[] = 'deleting the customer left ' . json_encode($gdprLeft()) . ', his conversation is ' . $again;
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($madeGdpr as $id) {
+            $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $id);
+            $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $id);
+        }
+        if ($gdprCustomer instanceof Customer && (int) $gdprCustomer->id > 0) {
+            $gdprCustomer->delete();
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpChatbot (the conversations in the GDPR module): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the conversations in the GDPR module)');
+    }
+}
+
 // The settings of the page Chatbot (#651): each value saved is read back, an
 // image assistant or an unknown id leaves the one saved before while None is
 // saved, the list names each model, and a contact

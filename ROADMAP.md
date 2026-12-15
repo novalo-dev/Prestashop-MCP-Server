@@ -130,9 +130,10 @@ shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
 person. What the team answers there shows in the bubble too, and the merchant
 reads the conversations on the page **Chatbot**, with what each cost in
-tokens. Until it is finished it is an experimental feature, off until the
-merchant switches it on in **Configuration > Experimental features**; the
-conversations in PrestaShop's GDPR export and erasure come next.
+tokens. A customer's conversations are given in the data export of
+PrestaShop's GDPR module and erased with his account. Until it is finished it
+is an experimental feature, off until the merchant switches it on in
+**Configuration > Experimental features**.
 
 ## Tests
 

@@ -573,8 +573,19 @@ wrote, and the e-mail a visitor gives to be handed over. They are kept twelve
 months after their last message (`SomcpChatbot::KEEP_MONTHS`), long enough to
 answer a claim about an order: `SomcpChatbot::purgeIfDue()` removes the older
 ones once a day, and `SomcpChatbot::eraseCustomer()` removes those of one
-customer at once. A visitor is known by the SHA-256 of his `chat_session`
-cookie, never by the cookie itself, and a customer by the shop's own session,
+customer at once. That runs whenever a customer is deleted, from the back
+office, a tool or a module (`Somcp::hookActionObjectDeleteBefore()`), and when
+the GDPR module of PrestaShop (`psgdpr`) erases one
+(`Somcp::hookActionDeleteGDPRCustomer()`), which also removes the conversations
+a visitor gave that e-mail in (`SomcpChatbot::eraseEmail()`). Its export of a
+customer (`Somcp::hookActionExportGDPRData()`) holds his messages
+(`SomcpChatbot::exportOf()`): the conversation, the date, who wrote and the
+text. An account deleted while its e-mail is kept from signing up again stays
+in the shop, marked as deleted, and keeps its conversations until the delay. A
+visitor who gave no e-mail is reached by neither, since only the hash of his
+cookie is kept: his conversations go with the delay.
+
+A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone
 (`SomcpChatbot::conversationOf()`). Its settings are those of the page

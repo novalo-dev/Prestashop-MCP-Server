@@ -7956,6 +7956,46 @@ if (class_exists('SomcpAssistantTask') && method_exists('SomcpAssistantTask', 'c
     }
 }
 
+// What the schema of a file field says (#677): the formats and the size of the
+// rule the field declares, so an assistant never sends a file the shop refuses.
+++$calls;
+$mismatch = [];
+foreach ([
+    'no rule given' => [null, 'x Its url (public https, no redirect, 10 MB at most) or an upload_ref (somcp_upload_file). JPEG, PNG, GIF or WebP; never file content.'],
+    'GIF alone' => [SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES), 'x Its url (public https, no redirect, 10 MB at most) or an upload_ref (somcp_upload_file). GIF; never file content.'],
+    '4 000 000 bytes' => [SomcpUpload::rule(SomcpUpload::IMAGES, 4000000), 'x Its url (public https, no redirect, 3.8 MB at most) or an upload_ref (somcp_upload_file). JPEG, PNG, GIF or WebP; never file content.'],
+    'the favicon' => [SomcpUpload::favicon(), 'x Its url (public https, no redirect, 10 MB at most) or an upload_ref (somcp_upload_file). ICO; never file content.'],
+    'a size read in the shop' => [SomcpUpload::rule(['pdf'], static function (): int {
+        throw new RuntimeException('The setting was read.');
+    }), 'x Its url (public https, no redirect, the size the shop allows) or an upload_ref (somcp_upload_file). PDF; never file content.'],
+] as $what => [$rule, $expected]) {
+    $said = SomcpUpload::schema('x', 'it', $rule)['description'];
+    if ($said !== $expected) {
+        $mismatch[] = $what . ': ' . $said;
+    }
+}
+foreach ([
+    'somcp_create_slide' => ['image', 'JPEG, PNG or GIF;', '10 MB'],
+    'somcp_update_slide' => ['image', 'JPEG, PNG or GIF;', '10 MB'],
+    'somcp_create_reassurance_block' => ['image', 'JPEG, PNG or GIF;', '10 MB'],
+    'somcp_update_reassurance_block' => ['image', 'JPEG, PNG or GIF;', '10 MB'],
+    'somcp_create_order_status' => ['icon', '. GIF;', '10 MB'],
+    'somcp_update_order_status' => ['icon', '. GIF;', '10 MB'],
+    'somcp_update_banner' => ['image', 'JPEG, PNG, GIF or WebP;', '3.8 MB'],
+    'somcp_update_logos' => ['favicon', '. ICO;', '10 MB'],
+] as $name => [$field, $formats, $size]) {
+    $tool = $registry->get($name);
+    $said = $tool === null ? '' : (string) ($tool->describe()['inputSchema']['properties'][$field]['description'] ?? '');
+    if (strpos($said, $formats) === false || strpos($said, 'no redirect, ' . $size . ' at most') === false) {
+        $mismatch[] = $name . ' ' . $field . ': ' . $said;
+    }
+}
+if ($mismatch !== []) {
+    $failures[] = 'SomcpUpload::schema() (the formats and the size of the rule): ' . implode('; ', $mismatch);
+} else {
+    printf("  %-6s %s\n", 'ok', 'SomcpUpload::schema() (the formats and the size of the rule)');
+}
+
 // The conversations of the chatbot (#650): nothing writes one yet, so rows are
 // written straight in the tables, dated 13 and 11 months ago, and go whatever
 // happens. The purge keeps the second, takes the first with its messages and

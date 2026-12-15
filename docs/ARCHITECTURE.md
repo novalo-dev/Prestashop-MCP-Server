@@ -402,7 +402,8 @@ A tool that takes a file says so next to its schema: `SomcpTool`'s `files`
 argument names each field that takes one (`images`, `virtual_file.file`,
 `logo`...) and what it accepts, built with `SomcpUpload::rule()` or
 `SomcpUpload::images()`. The field itself is an object with `url` or
-`upload_ref`, described by `SomcpUpload::schema()` and read by
+`upload_ref`, described by `SomcpUpload::schema()`, which takes that same rule
+and says its formats and its size (an image's when left out), and read by
 `SomcpUpload::source()`, `argument()` and `fetchImage()` or `receive()`.
 Given a `url`, the shop fetches the file from another site, so such a tool ends
 its `define()` with `->reachesOutside()`, which announces it with

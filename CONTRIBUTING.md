@@ -395,7 +395,8 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
   address the shop downloads itself** (`SomcpUpload::fromUrl()`, address guard
   on). A tool that takes a file declares its fields with `files:` in its
   `SomcpTool` (`SomcpUpload::rule()`, `SomcpUpload::images()`), describes each
-  with `SomcpUpload::schema()` and reads it with `SomcpUpload::source()`; it
+  with `SomcpUpload::schema()`, given that same rule so it says the formats and
+  the size the field takes, and reads it with `SomcpUpload::source()`; it
   never opens a deposit or downloads anything itself, and `somcp_upload_file`
   then opens deposits for it with those rules. It works the same for an
   assistant connected over MCP and for the built-in assistant, where a file the

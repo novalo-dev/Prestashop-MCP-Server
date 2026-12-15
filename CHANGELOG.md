@@ -83,6 +83,7 @@ are:
 
 ### Fixed
 
+- **The assistant is told the right formats and size for the slide, reassurance, banner, order status icon and favicon pictures, instead of being refused after sending one.**
 - **An & in your instructions for the built-in assistant stays an &.** Instructions for the shop of Settings > Built-in assistant kept a typed & as &amp;, which the assistant read, the field showed and each save encoded once more. The instructions are now read back as you typed them, including those saved before, in the field, in the settings tools and in every conversation.
 - **An address added to a customer is shown at once.** somcp_get_customer, and the addresses somcp_set_order_address and somcp_create_order offer, read the customer's addresses again each time, where an address created a moment before in the same series of calls could be missing until the next one.
 - **A translation is only said to be changed once the shop holds it.** somcp_update_translation now reads the wording again after saving it and answers that the translation could not be saved when the shop does not show the new text, where it used to say it was changed: the change is then never one the history of calls missed and could not undo.

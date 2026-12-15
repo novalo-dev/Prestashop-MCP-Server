@@ -81,7 +81,7 @@ class SomcpToolUpdateBanner
             [
                 'type' => 'object',
                 'properties' => [
-                    'image' => SomcpUpload::schema('Merchant. The Banner image, for every language written.', 'the banner image'),
+                    'image' => SomcpUpload::schema('Merchant. The Banner image, for every language written.', 'the banner image', self::imageRule()),
                     'link' => [
                         'type' => ['object', 'string'],
                         'description' => 'Merchant. The Banner Link, a full address starting with https:// or http:// '
@@ -111,7 +111,7 @@ class SomcpToolUpdateBanner
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as somcp_update_custom_text.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
-            files: ['image' => SomcpUpload::rule(SomcpUpload::IMAGES, self::IMAGE_MAX_BYTES)]
+            files: ['image' => self::imageRule()]
         ))->onModule(SomcpNativeModules::PS_BANNER)->reachesOutside();
     }
 
@@ -128,6 +128,16 @@ class SomcpToolUpdateBanner
         }
 
         return $properties;
+    }
+
+    /**
+     * What the banner image takes, said by its schema and checked when a file comes in.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    private static function imageRule(): array
+    {
+        return SomcpUpload::rule(SomcpUpload::IMAGES, self::IMAGE_MAX_BYTES);
     }
 
     /**

@@ -84,7 +84,7 @@ class SomcpToolUpdateReassuranceBlock
                         'type' => ['string', 'null'],
                         'description' => 'An icon of the module, one of icons in somcp_list_reassurance_blocks; null with no image removes the picture.',
                     ],
-                    'image' => SomcpUpload::schema('Merchant. Own picture, not with icon.', 'the block picture'),
+                    'image' => SomcpUpload::schema('Merchant. Own picture, not with icon.', 'the block picture', SomcpToolCreateReassuranceBlock::imageRule()),
                     'title' => $text('The Title, plain text of 100 characters at most,'),
                     'description' => $text('The Description, plain text of 100 characters at most,'),
                     'link_type' => [
@@ -116,7 +116,7 @@ class SomcpToolUpdateReassuranceBlock
             // The form sits on the module's configuration page, opened from
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
-            files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['image' => SomcpToolCreateReassuranceBlock::imageRule()]
         ))->onModule(SomcpNativeModules::BLOCKREASSURANCE)->reachesOutside();
     }
 

@@ -94,7 +94,7 @@ class SomcpToolCreateReassuranceBlock
                         'type' => 'string',
                         'description' => 'An icon of the module, one of icons in somcp_list_reassurance_blocks, such as pack2/carrier. Give icon or image, not both.',
                     ],
-                    'image' => SomcpUpload::schema('Merchant. Own picture, not with icon.', 'the block picture'),
+                    'image' => SomcpUpload::schema('Merchant. Own picture, not with icon.', 'the block picture', self::imageRule()),
                     'title' => $text('The Title, plain text of 100 characters at most, required in the shop default language,'),
                     'description' => $text('The Description, plain text of 100 characters at most,'),
                     'link_type' => [
@@ -130,7 +130,7 @@ class SomcpToolCreateReassuranceBlock
             // The form sits on the module's configuration page, opened from
             // Module Manager, and takes the edit right there.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
-            files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['image' => self::imageRule()]
         ))->onModule(SomcpNativeModules::BLOCKREASSURANCE)->reachesOutside();
     }
 
@@ -148,6 +148,17 @@ class SomcpToolCreateReassuranceBlock
         }
 
         return $properties;
+    }
+
+    /**
+     * What the picture of a block takes, said by its schema and checked when a file comes in.
+     * Public: the update takes the same.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    public static function imageRule(): array
+    {
+        return SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES);
     }
 
     /**

@@ -77,7 +77,7 @@ class SomcpToolCreateSlide
             [
                 'type' => 'object',
                 'properties' => [
-                    'image' => SomcpUpload::schema('Merchant. The Image, one picture for every language written.', 'the slide picture'),
+                    'image' => SomcpUpload::schema('Merchant. The Image, one picture for every language written.', 'the slide picture', self::imageRule()),
                     'title' => $text('The Title, plain text of 255 characters at most,'),
                     'url' => $text('The Target URL, 255 characters at most,'),
                     'legend' => $text('The Caption, plain text of 255 characters at most,'),
@@ -105,7 +105,7 @@ class SomcpToolCreateSlide
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as the other slide writes.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
-            files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['image' => self::imageRule()]
         ))->onModule(SomcpNativeModules::PS_IMAGESLIDER)->reachesOutside();
     }
 
@@ -123,6 +123,17 @@ class SomcpToolCreateSlide
         }
 
         return $properties;
+    }
+
+    /**
+     * What the picture of a slide takes, said by its schema and checked when a file comes in.
+     * Public: the update takes the same.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    public static function imageRule(): array
+    {
+        return SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES);
     }
 
     /**

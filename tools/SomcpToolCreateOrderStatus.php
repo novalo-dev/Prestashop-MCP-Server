@@ -123,8 +123,18 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
             // Adding an order status is what the statuses page asks for in
             // Team, Permissions; the same page as the return statuses.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminStatuses'),
-            files: ['icon' => SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['icon' => self::iconRule()]
         ))->reachesOutside();
+    }
+
+    /**
+     * What the icon of a status takes, said by its schema and checked when a file comes in.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    protected static function iconRule(): array
+    {
+        return SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES);
     }
 
     /**
@@ -163,7 +173,7 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
                         . '#RRGGBB, for example #E84C3D. Optional, as in the form: left out, the status is '
                         . 'stored without one.',
                 ],
-                'icon' => SomcpUpload::schema('Merchant. A 16x16 GIF; one refused leaves no icon.', 'the icon'),
+                'icon' => SomcpUpload::schema('Merchant. A 16x16 GIF; one refused leaves no icon.', 'the icon', self::iconRule()),
                 'counts_as_valid' => $box('Consider the associated order as validated.'),
                 'invoice' => $box('Allow a customer to download and view PDF versions of their invoices.'),
                 'hidden_from_customer' => $box('Hide this status in all customer orders.'),

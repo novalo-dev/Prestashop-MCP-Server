@@ -196,6 +196,14 @@ class SomcpUpload
         'json' => ['mime' => 'application/json', 'check' => 'json'],
     ];
 
+    /** @var array<string, string> The formats a sentence does not name by their extension in capitals. */
+    private const FORMAT_NAMES = [
+        'jpg' => 'JPEG',
+        'jpeg' => 'JPEG',
+        'tif' => 'TIFF',
+        'webp' => 'WebP',
+    ];
+
     /**
      * Everything a tool has to do to ask the merchant for files.
      *
@@ -652,17 +660,26 @@ class SomcpUpload
      * the same thing wherever it goes, including the tool that deposits a file
      * for it when the assistant has no address to give.
      *
+     * The formats and the size are read in the rule the field declares in
+     * files: an assistant told another format sends a file the shop refuses.
+     *
      * @param string $description who fills it and what it is, first
      * @param string $of the image named in the property descriptions, e.g. "the logo"
+     * @param array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}|null $rule what the field declares in files, images() when left out
      *
      * @return array<string, mixed>
      */
-    public static function schema(string $description, string $of): array
+    public static function schema(string $description, string $of, ?array $rule = null): array
     {
+        $rule = $rule ?? self::images();
+        // A setting of the shop is not read here: the tools are defined
+        // before the shop is.
+        $size = is_int($rule['bytes']) ? self::megabytes($rule['bytes']) . ' at most' : 'the size the shop allows';
+
         return [
             'type' => 'object',
-            'description' => $description . ' Its url (public https, no redirect, 10 MB at most) or an upload_ref '
-                . '(somcp_upload_file). JPEG, PNG, GIF or WebP; never file content.',
+            'description' => $description . ' Its url (public https, no redirect, ' . $size . ') or an upload_ref '
+                . '(somcp_upload_file). ' . self::formats($rule['accept']) . '; never file content.',
             'properties' => [
                 'url' => ['type' => 'string', 'description' => 'Public https address of ' . $of . '. Give url or upload_ref, not both.'],
                 'upload_ref' => ['type' => 'string', 'description' => 'Reference of ' . $of . ' on the shop, from somcp_upload_file or the chat, exactly as given. Give url or upload_ref, not both.'],
@@ -670,6 +687,34 @@ class SomcpUpload
             ],
             'additionalProperties' => false,
         ];
+    }
+
+    /**
+     * The formats a rule takes, as a sentence names them: "JPEG, PNG or GIF".
+     *
+     * @param string|array<int, string> $accept a KINDS shorthand or a list of extensions
+     *
+     * @return string
+     */
+    private static function formats($accept): string
+    {
+        $names = [];
+        foreach (is_array($accept) ? $accept : (self::KINDS[$accept] ?? []) as $extension) {
+            // jpg and jpeg are one format, named once.
+            $names[] = self::FORMAT_NAMES[$extension] ?? strtoupper($extension);
+        }
+        $names = array_values(array_unique($names));
+        $last = (string) array_pop($names);
+
+        return $names === [] ? $last : implode(', ', $names) . ' or ' . $last;
+    }
+
+    /**
+     * A size as every text of the module says it: "10 MB", "3.8 MB".
+     */
+    private static function megabytes(int $bytes): string
+    {
+        return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
     }
 
     /**
@@ -1025,7 +1070,7 @@ class SomcpUpload
      */
     public static function tooLarge(int $maxBytes): string
     {
-        return 'the file is larger than ' . rtrim(rtrim(number_format($maxBytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
+        return 'the file is larger than ' . self::megabytes($maxBytes);
     }
 
     /**

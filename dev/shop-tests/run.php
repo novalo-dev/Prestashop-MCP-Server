@@ -6794,7 +6794,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 [$result, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
                 $hooked = [];
                 foreach ($read['hooks'] ?? [] as $entry) {
-                    $hooked[$entry['hook']] = array_column($entry['modules'], 'module');
+                    $hooked[$entry['hook']] = ['modules' => array_column($entry['modules'], 'module'), 'keeps_other_modules' => $entry['keeps_other_modules']];
                 }
                 $types = [];
                 foreach ($read['image_types'] ?? [] as $type) {
@@ -6805,6 +6805,18 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 // answer does not say which one the tool and the file disagree on.
                 $parentGlobal = $parentYaml['global_settings'] ?? [];
                 $parentTypes = $parentGlobal['image_types'] ?? null;
+                // From PrestaShop 9.1 Classic ends the list of each hook with
+                // ~, which keeps the modules the theme does not name: the tool
+                // answers it apart, in keeps_other_modules, never as a module.
+                $parentHooks = [];
+                foreach ($parentGlobal['hooks']['modules_to_hook'] ?? [] as $hook => $entries) {
+                    $parentHooks[$hook] = [
+                        'modules' => array_values(array_filter($entries, static function ($entry): bool {
+                            return $entry !== null;
+                        })),
+                        'keeps_other_modules' => in_array(null, $entries, true),
+                    ];
+                }
                 $expected = [
                     'isError' => [false, !empty($result['isError'])],
                     'differs_from_parent' => [[], $read['differs_from_parent'] ?? null],
@@ -6816,7 +6828,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     // The order of the image types is not looked at, the order
                     // of the hooks and of their modules is.
                     'image_types' => [$parentTypes, $types == $parentTypes ? $parentTypes : $types],
-                    'hooks' => [$parentGlobal['hooks']['modules_to_hook'] ?? null, $hooked],
+                    'hooks' => [$parentHooks, $hooked],
                 ];
                 $wrong = $hooked === [] ? ['hooks: none read'] : [];
                 foreach ($expected as $block => [$wanted, $got]) {

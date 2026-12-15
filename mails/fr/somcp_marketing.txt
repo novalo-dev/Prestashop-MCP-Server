@@ -1,0 +1,12 @@
+{heading_txt}
+
+{message_txt}
+
+{button_txt}
+
+--
+{shop_name} - {shop_url}
+{address_txt}
+
+Vous recevez cet e-mail car vous avez coché Newsletter dans votre compte chez {shop_name}.
+Se désabonner: {unsubscribe_txt}

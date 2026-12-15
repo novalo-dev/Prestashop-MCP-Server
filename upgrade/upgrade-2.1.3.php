@@ -51,6 +51,11 @@ function upgrade_module_2_1_3($module)
     // The unsubscribe headers of the marketing e-mails, on every shop too.
     $module->registerHook('actionMailAlterMessageBeforeSend', Shop::getShops(false, null, true));
 
+    // The marketing e-mail among those Design > Email Theme generates, in the
+    // theme the merchant picks.
+    $module->registerHook('actionListMailThemes', Shop::getShops(false, null, true));
+    $module->registerHook('actionBuildMailLayoutVariables', Shop::getShops(false, null, true));
+
     // The page Chatbot of the settings, with its label in every language.
     if (!$module->installTabs()) {
         return false;

@@ -1,0 +1,12 @@
+{heading_txt}
+
+{message_txt}
+
+{button_txt}
+
+--
+{shop_name} - {shop_url}
+{address_txt}
+
+Sie erhalten diese E-Mail, weil Sie in Ihrem Konto bei {shop_name} Newsletter angekreuzt haben.
+Abmelden: {unsubscribe_txt}

@@ -57,6 +57,9 @@ class Somcp extends Module
         'actionExportGDPRData',
         // The unsubscribe headers of a marketing e-mail: see SomcpMailing::alterMessage().
         'actionMailAlterMessageBeforeSend',
+        // The marketing e-mail in the e-mail themes of the shop: see SomcpMailing::addToThemes().
+        'actionListMailThemes',
+        'actionBuildMailLayoutVariables',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -503,6 +506,32 @@ class Somcp extends Module
             return;
         }
         SomcpMailing::alterMessage($params['message'] ?? null);
+    }
+
+    /**
+     * Design > Email Theme lists the e-mails it can generate: the marketing
+     * e-mail of the module is added to each theme.
+     *
+     * @param array<string, mixed> $params mailThemes
+     */
+    public function hookActionListMailThemes(array $params): void
+    {
+        self::bootClasses();
+        SomcpMailing::addToThemes($params['mailThemes'] ?? null, _PS_ROOT_DIR_ . '/mails/themes');
+    }
+
+    /**
+     * An e-mail is being generated from its layout: ours is told the layout
+     * of its theme and the sentences of its foot.
+     *
+     * @param array<string, mixed> $params mailLayout, and mailLayoutVariables by reference
+     */
+    public function hookActionBuildMailLayoutVariables(array $params): void
+    {
+        if (!class_exists('SomcpMailing', false) || !isset($params['mailLayoutVariables']) || !is_array($params['mailLayoutVariables'])) {
+            return;
+        }
+        SomcpMailing::layoutVariables($params['mailLayout'] ?? null, $params['mailLayoutVariables']);
     }
 
     /**

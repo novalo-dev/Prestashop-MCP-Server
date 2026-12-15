@@ -33,6 +33,15 @@ if (!defined('_PS_VERSION_')) {
  * Every message carries a way out that works in one click: the address of
  * controllers/front/unsubscribe.php, in the message and in the two headers
  * mail services read to show their own Unsubscribe button.
+ *
+ * A message has one layout, mails/<iso>/somcp_marketing, in the look of the
+ * e-mails of the shop: it is one more layout of PrestaShop's e-mail themes
+ * (addToThemes()), so Design > Email Theme generates it in the theme the
+ * merchant picks, as it does the order confirmation. The files shipped are
+ * that layout in PrestaShop's default theme. The assistant gives words and
+ * never markup: content() checks them, templateVars() turns them into what
+ * the two files take, the paragraphs and the button drawn by
+ * views/templates/front/mail_marketing.tpl.
  */
 class SomcpMailing
 {
@@ -45,8 +54,25 @@ class SomcpMailing
     /** The key the unsubscribe links are signed with, one for all shops. */
     public const LINK_KEY = 'SOMCP_MAILING_LINK_KEY';
 
+    /** @var array<int, string> the layout of the theme each of our layouts was added to, by object id */
+    private static $parents = [];
+
     /** @var string the unsubscribe address of the message being sent, empty outside sending() */
     private static $unsubscribeUrl = '';
+
+    /** The template of every marketing message, under mails/<iso>/. */
+    public const TEMPLATE = 'somcp_marketing';
+
+    /** The longest heading, message and label of a button, in characters. */
+    public const HEADING_MAX = 150;
+    public const MESSAGE_MAX = 5000;
+    public const LABEL_MAX = 60;
+
+    /** What the module fills in a heading or a message, from the account. */
+    private const FILLED = ['{firstname}', '{lastname}'];
+
+    /** The colour of the button when the shop's own is not a colour. */
+    private const BUTTON_COLOUR = '#1f2933';
 
     /** The longest event key and the longest subject the table holds. */
     private const EVENT_KEY_MAX = 128;
@@ -220,6 +246,189 @@ class SomcpMailing
     }
 
     /**
+     * Checks the words of a message and answers them ready for
+     * templateVars(), or null with every problem named at once.
+     *
+     * Words only: a text holding < or > is refused, so a message is never
+     * HTML, and a link is the button, to a page of this shop alone.
+     * PrestaShop 8 fills the variables of an e-mail one after the other and
+     * PrestaShop 9 in one pass: a {shop_name} typed in the text would be
+     * filled on one and not on the other, so only the two the module fills
+     * itself are taken.
+     *
+     * @param array<string, mixed> $given heading, message and button, as a tool received them
+     * @param int $idShop
+     * @param array<int, string> $problems what is wrong, added to
+     *
+     * @return array{heading: string, message: string, button: array{label: string, url: string}|null}|null
+     */
+    public static function content(array $given, int $idShop, array &$problems): ?array
+    {
+        $before = count($problems);
+        foreach (SomcpTool::unknownFields($given, ['heading', 'message', 'button']) as $problem) {
+            $problems[] = $problem;
+        }
+
+        $heading = self::words($given['heading'] ?? '', 'heading', self::HEADING_MAX, true, $problems);
+        $message = self::words($given['message'] ?? null, 'message', self::MESSAGE_MAX, true, $problems);
+        if ($message === '' && (!isset($given['message']) || is_string($given['message']))) {
+            $problems[] = 'message: required';
+        }
+
+        $button = null;
+        if (array_key_exists('button', $given) && $given['button'] !== null) {
+            if (!is_array($given['button']) || array_is_list($given['button'])) {
+                $problems[] = 'button: an object with label and url';
+            } else {
+                foreach (SomcpTool::unknownFields($given['button'], ['label', 'url'], [], 'button.') as $problem) {
+                    $problems[] = $problem;
+                }
+                $label = self::words($given['button']['label'] ?? null, 'button.label', self::LABEL_MAX, false, $problems);
+                if ($label === '' && (!isset($given['button']['label']) || is_string($given['button']['label']))) {
+                    $problems[] = 'button.label: required';
+                }
+                $url = self::shopAddress($given['button']['url'] ?? null, $idShop, $problems);
+                $button = ['label' => (string) $label, 'url' => (string) $url];
+            }
+        }
+
+        if (count($problems) > $before) {
+            return null;
+        }
+
+        return ['heading' => (string) $heading, 'message' => (string) $message, 'button' => $button];
+    }
+
+    /**
+     * What Mail::send() takes for the template of a message: each value
+     * twice, escaped for the HTML file and plain for the text file.
+     *
+     * {firstname} and {lastname} are filled here, before anything is
+     * escaped. A name is the one thing of a message a customer typed: its
+     * braces and angle brackets are removed, so it is never read as a
+     * variable nor as markup.
+     *
+     * @param array{heading: string, message: string, button: array{label: string, url: string}|null} $content what content() answered
+     * @param Customer $customer who receives it
+     * @param int $idShop
+     * @param int $idLang the language of the customer
+     *
+     * @return array<string, string>
+     */
+    public static function templateVars(array $content, Customer $customer, int $idShop, int $idLang): array
+    {
+        $names = [];
+        foreach (['{firstname}' => $customer->firstname, '{lastname}' => $customer->lastname] as $variable => $name) {
+            $names[$variable] = trim(str_replace(['{', '}', '<', '>'], '', (string) $name));
+        }
+        $heading = strtr($content['heading'], $names);
+        $message = strtr($content['message'], $names);
+
+        // An empty line starts a paragraph, a line break stays one.
+        $paragraphs = [];
+        foreach (preg_split('/\n[ \t]*\n\s*/', $message) ?: [] as $paragraph) {
+            if (trim($paragraph) !== '') {
+                $paragraphs[] = array_map('trim', explode("\n", trim($paragraph)));
+            }
+        }
+        $button = $content['button'];
+        $colour = (string) Configuration::get('PS_MAIL_COLOR', null, null, $idShop);
+        $address = self::shopLine($idShop);
+        $unsubscribe = self::unsubscribeUrl((int) $customer->id, $idShop, $idLang);
+
+        return [
+            // Words alone: the theme of the e-mails draws its own title around them.
+            '{heading_html}' => Tools::safeOutput($heading),
+            '{heading_txt}' => $heading,
+            '{message_html}' => self::draw(['part' => 'message', 'paragraphs' => $paragraphs]),
+            '{message_txt}' => implode("\n\n", array_map(static function (array $lines): string {
+                return implode("\n", $lines);
+            }, $paragraphs)),
+            '{button_html}' => $button === null ? '' : self::draw([
+                'part' => 'button',
+                'label' => $button['label'],
+                'url' => $button['url'],
+                // Core fills {color} in the file, not inside a value: PrestaShop 9
+                // replaces in one pass. The same setting is read here.
+                'colour' => preg_match('/^#[0-9a-fA-F]{3,8}$/D', $colour) === 1 ? $colour : self::BUTTON_COLOUR,
+            ]),
+            '{button_txt}' => $button === null ? '' : $button['label'] . ': ' . $button['url'],
+            '{address_html}' => Tools::safeOutput($address),
+            '{address_txt}' => $address,
+            '{unsubscribe_html}' => Tools::safeOutput($unsubscribe),
+            '{unsubscribe_txt}' => $unsubscribe,
+        ];
+    }
+
+    /**
+     * Adds the marketing e-mail to every e-mail theme of the shop, for
+     * actionListMailThemes: Design > Email Theme then generates it in the
+     * theme the merchant picks, and a theme he installed gets it too.
+     *
+     * A theme is built as PrestaShop's Modern one (blocks of MJML) or as its
+     * Classic one (rows of a table), and the words of a message sit in the
+     * blocks of its kind: the layout of the theme tells which. A theme
+     * without a layout of its own gets nothing, and the files shipped stay.
+     *
+     * @param mixed $themes the collection of themes the hook hands over
+     * @param string $themesFolder where the e-mail themes of the shop are
+     */
+    public static function addToThemes($themes, string $themesFolder): void
+    {
+        if (!is_iterable($themes)) {
+            return;
+        }
+        // By the name Twig knows the modules folder under, on PrestaShop 8
+        // and 9: its loader finds no file by its path on the disk.
+        $layouts = '@Modules/somcp/mails/layouts/';
+        foreach ($themes as $theme) {
+            if (!is_object($theme) || !method_exists($theme, 'getName') || !method_exists($theme, 'getLayouts')) {
+                continue;
+            }
+            $name = (string) $theme->getName();
+            // A theme is a folder of the shop: its name is read from the
+            // disk, and still never trusted as a path.
+            if (preg_match('/^[A-Za-z0-9_-]+$/D', $name) !== 1) {
+                continue;
+            }
+            $parent = rtrim($themesFolder, '/') . '/' . $name . '/components/layout.html.twig';
+            if (!is_file($parent)) {
+                continue;
+            }
+            $kind = strpos((string) file_get_contents($parent), 'mj-') !== false ? 'modern' : 'classic';
+            $layout = new PrestaShop\PrestaShop\Core\MailTemplate\Layout\Layout(
+                self::TEMPLATE,
+                $layouts . $kind . '/' . self::TEMPLATE . '.html.twig',
+                $layouts . self::TEMPLATE . '.txt.twig',
+                'somcp'
+            );
+            $theme->getLayouts()->add($layout);
+            self::$parents[spl_object_id($layout)] = '@MailThemes/' . $name . '/components/layout.html.twig';
+        }
+    }
+
+    /**
+     * What the layout of the marketing e-mail needs to be generated, for
+     * actionBuildMailLayoutVariables: the layout of its theme, and the two
+     * sentences of its foot in the language generated.
+     *
+     * @param mixed $layout the layout being generated, ours or any other
+     * @param array<string, mixed> $variables added to
+     */
+    public static function layoutVariables($layout, array &$variables): void
+    {
+        if (!is_object($layout) || !isset(self::$parents[spl_object_id($layout)])) {
+            return;
+        }
+        $translator = Somcp::legacyContext()->getTranslator();
+        $locale = (string) ($variables['locale'] ?? '');
+        $variables['somcp_parent'] = self::$parents[spl_object_id($layout)];
+        // {shop_name} is filled when the message is sent, not here.
+        $variables['somcp_reason'] = $translator->trans('You receive this e-mail because you ticked Newsletter in your account at {shop_name}.', [], 'Modules.Somcp.Admin', $locale);
+        $variables['somcp_unsubscribe'] = $translator->trans('Unsubscribe', [], 'Modules.Somcp.Admin', $locale);
+    }
+
+    /**
      * The address that unsubscribes a customer from the marketing messages
      * of a shop, in his language.
      *
@@ -368,6 +577,137 @@ class SomcpMailing
     {
         Configuration::deleteByName(self::HOURLY_CAP);
         Configuration::deleteByName(self::LINK_KEY);
+    }
+
+    /**
+     * One text of a message, checked: a string of plain words, short enough.
+     *
+     * @param mixed $value as given
+     * @param string $key its name in the refusal
+     * @param int $max characters
+     * @param bool $filled whether {firstname} and {lastname} are filled in it
+     * @param array<int, string> $problems added to
+     *
+     * @return string the text with its line ends as \n, empty when it is not one
+     */
+    private static function words($value, string $key, int $max, bool $filled, array &$problems): string
+    {
+        if (!is_string($value)) {
+            if ($value !== null) {
+                $problems[] = $key . ': a text';
+            }
+
+            return '';
+        }
+        $text = trim(str_replace(["\r\n", "\r"], "\n", $value));
+        if (strpbrk($text, '<>') !== false) {
+            $problems[] = $key . ': plain text, without < or >';
+        }
+        if (strpbrk($filled ? str_replace(self::FILLED, '', $text) : $text, '{}') !== false) {
+            $problems[] = $key . ($filled
+                ? ': only {firstname} and {lastname} are filled in'
+                : ': no braces - {firstname} and {lastname} are filled in heading and message only');
+        }
+        if (Tools::strlen($text) > $max) {
+            $problems[] = $key . ': ' . $max . ' characters at most, ' . Tools::strlen($text) . ' given';
+        }
+
+        return $text;
+    }
+
+    /**
+     * The address of a button, checked: a full address of this shop.
+     *
+     * A marketing message that sends to another site is how a shop's name is
+     * used to phish its own customers: the host must be one of the shop's.
+     *
+     * @param mixed $value as given
+     * @param int $idShop
+     * @param array<int, string> $problems added to
+     *
+     * @return string
+     */
+    private static function shopAddress($value, int $idShop, array &$problems): string
+    {
+        if (!is_string($value) || trim($value) === '') {
+            $problems[] = 'button.url: required';
+
+            return '';
+        }
+        $url = trim($value);
+        // The tools are loaded by their registry, which a caller outside a
+        // tool may not have started.
+        SomcpToolRegistry::getInstance();
+        $secure = (bool) Configuration::get('PS_SSL_ENABLED', null, null, $idShop);
+        $authority = SomcpHttp::authority($url);
+        if (strpbrk($url, '<>{}') !== false || $authority === null
+            || !in_array($authority, SomcpToolAuditPage::hosts($idShop), true)) {
+            $problems[] = 'button.url: an address of this shop - ' . Tools::substr($url, 0, 200) . ' is not';
+        } elseif ($secure && stripos($url, 'https://') !== 0) {
+            $problems[] = 'button.url: starts with https:// on this shop';
+        }
+
+        return $url;
+    }
+
+    /**
+     * The address of the shop on one line, as Contact > Stores holds it,
+     * in the format of its country. Empty when the shop gave no street and
+     * no city: a country alone is no address.
+     *
+     * @param int $idShop
+     *
+     * @return string
+     */
+    private static function shopLine(int $idShop): string
+    {
+        $read = static function (string $key) use ($idShop): string {
+            return trim((string) Configuration::get($key, null, null, $idShop));
+        };
+        if ($read('PS_SHOP_ADDR1') === '' && $read('PS_SHOP_CITY') === '') {
+            return '';
+        }
+        // Shop::getAddress() reads the shop of the context: a message is
+        // sent for the shop of the call.
+        $address = new Address();
+        $address->id_country = (int) ($read('PS_SHOP_COUNTRY_ID') ?: Configuration::get('PS_COUNTRY_DEFAULT', null, null, $idShop));
+        $address->id_state = (int) $read('PS_SHOP_STATE_ID');
+        $address->address1 = $read('PS_SHOP_ADDR1');
+        $address->address2 = $read('PS_SHOP_ADDR2');
+        $address->postcode = $read('PS_SHOP_CODE');
+        $address->city = $read('PS_SHOP_CITY');
+        $line = AddressFormat::generateAddress($address, ['avoid' => ['firstname', 'lastname', 'company', 'phone', 'phone_mobile', 'vat_number']], ' - ');
+
+        return trim((string) preg_replace('/\s+/', ' ', strip_tags((string) $line)), ' -');
+    }
+
+    /**
+     * Draws one part of the HTML of a message, with its values escaped.
+     *
+     * PrestaShop escapes every variable by itself on the shop side and not
+     * in the back office, and its escape modifier steps aside where the
+     * first does the work; a compiled template keeps whichever side met it
+     * first. A message is sent from both sides, so the part is compiled
+     * apart and drawn with the automatic escaping off: the modifier written
+     * on each variable of the template is then the one that applies.
+     *
+     * @param array<string, mixed> $vars part, and what that part shows
+     *
+     * @return string
+     */
+    private static function draw(array $vars): string
+    {
+        $smarty = Somcp::legacyContext()->smarty;
+        $escaping = $smarty->escape_html;
+        $smarty->escape_html = false;
+        try {
+            $template = $smarty->createTemplate(_PS_MODULE_DIR_ . 'somcp/views/templates/front/mail_marketing.tpl', null, 'somcp_mail');
+            $template->assign('somcp_mail', $vars);
+
+            return trim((string) $template->fetch());
+        } finally {
+            $smarty->escape_html = $escaping;
+        }
     }
 
     /**

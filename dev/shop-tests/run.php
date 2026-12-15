@@ -9171,6 +9171,172 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'unsubscribeUr
     }
 }
 
+// The words and the layout of a marketing e-mail (#690): what is refused in
+// a content, every problem at once, what the template takes for a customer
+// whose name holds what must never be read as a variable or as markup, and
+// the eight files of the template, and the layout added to the e-mail themes
+// of the shop so Design > Email Theme generates it in the theme picked.
+if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars')) {
+    ++$calls;
+    $mismatch = [];
+    $wordShop = (int) Context::getContext()->shop->id;
+    $wordLang = (int) Configuration::get('PS_LANG_DEFAULT');
+    try {
+        $home = Context::getContext()->link->getPageLink('index', true, $wordLang, null, false, $wordShop);
+        $problems = [];
+        $full = ['heading' => 'Hello {firstname}', 'message' => "Dear {firstname} {lastname},\r\nour spring sale starts.\r\n\r\nSee you soon.", 'button' => ['label' => 'See the sale', 'url' => $home]];
+        $content = SomcpMailing::content($full, $wordShop, $problems);
+        if ($content === null || $problems !== [] || $content['message'] !== "Dear {firstname} {lastname},\nour spring sale starts.\n\nSee you soon." || ($content['button']['url'] ?? '') !== $home) {
+            $mismatch[] = 'a full content is refused or changed: ' . json_encode($problems) . ' ' . json_encode($content);
+        }
+        $problems = [];
+        if (SomcpMailing::content(['message' => 'Only words.'], $wordShop, $problems) !== ['heading' => '', 'message' => 'Only words.', 'button' => null] || $problems !== []) {
+            $mismatch[] = 'a message alone is refused: ' . json_encode($problems);
+        }
+
+        $wrong = [
+            'message: required' => ['message' => '  '],
+            'heading: plain text, without < or >' => ['heading' => '<b>Sale</b>', 'message' => 'x'],
+            'message: only {firstname} and {lastname} are filled in' => ['message' => 'Welcome to {shop_name}'],
+            'button.url: required' => ['message' => 'x', 'button' => ['label' => 'Go']],
+            'button.label: required' => ['message' => 'x', 'button' => ['url' => $home]],
+            'button.url: an address of this shop - https://elsewhere.example/sale is not' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => 'https://elsewhere.example/sale']],
+            'button.url: an address of this shop - javascript:alert(1) is not' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => 'javascript:alert(1)']],
+            'button.label: no braces - {firstname} and {lastname} are filled in heading and message only' => ['message' => 'x', 'button' => ['label' => 'Go {firstname}', 'url' => $home]],
+            'button: an object with label and url' => ['message' => 'x', 'button' => [$home]],
+            'html: not a field of this tool' => ['message' => 'x', 'html' => 'y'],
+            'button.style: not a field of this tool' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => $home, 'style' => 'red']],
+            'heading: ' . SomcpMailing::HEADING_MAX . ' characters at most, ' . (SomcpMailing::HEADING_MAX + 1) . ' given' => ['heading' => str_repeat('a', SomcpMailing::HEADING_MAX + 1), 'message' => 'x'],
+            'message: a text' => ['message' => ['x']],
+        ];
+        foreach ($wrong as $expected => $given) {
+            $problems = [];
+            if (SomcpMailing::content($given, $wordShop, $problems) !== null || !in_array($expected, $problems, true)) {
+                $mismatch[] = json_encode($given) . ' does not answer "' . $expected . '" but ' . json_encode($problems);
+            }
+        }
+        // Every mistake of one content in one answer.
+        $problems = ['kept'];
+        SomcpMailing::content(['heading' => '<b>', 'message' => '', 'button' => ['label' => 'Go'], 'colour' => 'red'], $wordShop, $problems);
+        $expected = ['kept', 'colour: not a field of this tool', 'heading: plain text, without < or >', 'message: required', 'button.url: required'];
+        if ($problems !== $expected) {
+            $mismatch[] = 'every mistake at once: ' . json_encode($problems);
+        }
+
+        // Never saved: nothing of this customer reaches the shop.
+        $reader = new Customer();
+        $reader->firstname = 'Ann & {color}';
+        $reader->lastname = '<b>Lee</b>';
+        $vars = SomcpMailing::templateVars(
+            ['heading' => 'Hello {firstname}', 'message' => "Dear {firstname} {lastname},\nour \"sale\" starts.\n\nSee you soon.", 'button' => ['label' => 'See & buy', 'url' => $home . '?a=1&b=2']],
+            $reader,
+            $wordShop,
+            $wordLang
+        );
+        $checks = [
+            // Words alone: the title around them is the theme's.
+            'the heading in HTML' => [$vars['{heading_html}'] === 'Hello Ann &amp; color', $vars['{heading_html}']],
+            'the heading in text' => [$vars['{heading_txt}'] === 'Hello Ann & color', $vars['{heading_txt}']],
+            'two paragraphs and a line break' => [substr_count($vars['{message_html}'], '<p ') === 2 && substr_count($vars['{message_html}'], '<br>') === 1
+                && strpos($vars['{message_html}'], 'Dear Ann &amp; color bLee/b,<br>our &quot;sale&quot; starts.') !== false, $vars['{message_html}']],
+            'the message in text' => [$vars['{message_txt}'] === "Dear Ann & color bLee/b,\nour \"sale\" starts.\n\nSee you soon.", $vars['{message_txt}']],
+            'the button in HTML' => [strpos($vars['{button_html}'], 'href="' . htmlspecialchars($home . '?a=1&b=2', ENT_QUOTES, 'UTF-8') . '"') !== false
+                && strpos($vars['{button_html}'], '>See &amp; buy</a>') !== false && strpos($vars['{button_html}'], '{') === false, $vars['{button_html}']],
+            'the button in text' => [$vars['{button_txt}'] === 'See & buy: ' . $home . '?a=1&b=2', $vars['{button_txt}']],
+            'the address to unsubscribe' => [strpos($vars['{unsubscribe_txt}'], 'unsubscribe') !== false && $vars['{unsubscribe_html}'] === Tools::safeOutput($vars['{unsubscribe_txt}']), $vars['{unsubscribe_html}']],
+            'the address of the shop' => [$vars['{address_html}'] === Tools::safeOutput($vars['{address_txt}']) && strpos($vars['{address_txt}'], "\n") === false, $vars['{address_txt}']],
+        ];
+        foreach ($checks as $what => [$held, $got]) {
+            if (!$held) {
+                $mismatch[] = $what . ': ' . json_encode($got);
+            }
+        }
+        $bare = SomcpMailing::templateVars(['heading' => '', 'message' => 'Only words.', 'button' => null], $reader, $wordShop, $wordLang);
+        if ($bare['{button_html}'] !== '' || $bare['{button_txt}'] !== '' || $bare['{heading_html}'] !== '' || $bare['{heading_txt}'] !== ''
+            || substr_count($bare['{message_html}'], '<p ') !== 1) {
+            $mismatch[] = 'a message alone gives ' . json_encode($bare);
+        }
+        // Drawn again as the shop side would: the escaping must not depend
+        // on which side of the shop sends.
+        $smarty = Context::getContext()->smarty;
+        $side = $smarty->escape_html;
+        $smarty->escape_html = !$side;
+        $other = SomcpMailing::templateVars(['heading' => 'Hello {firstname}', 'message' => 'A & B', 'button' => null], $reader, $wordShop, $wordLang);
+        $smarty->escape_html = $side;
+        if ($other['{heading_html}'] !== 'Hello Ann &amp; color' || strpos($other['{message_html}'], '>A &amp; B</p>') === false) {
+            $mismatch[] = 'drawn from the other side of the shop: ' . json_encode([$other['{heading_html}'], $other['{message_html}']]);
+        }
+
+        // The eight files: what must be there, and no variable nobody fills.
+        $core = ['{shop_logo}', '{shop_name}', '{shop_url}', '{color}'];
+        foreach (['en', 'fr', 'es', 'de'] as $iso) {
+            foreach (['html', 'txt'] as $kind) {
+                $file = _PS_MODULE_DIR_ . 'somcp/mails/' . $iso . '/' . SomcpMailing::TEMPLATE . '.' . $kind;
+                $body = is_file($file) ? (string) file_get_contents($file) : '';
+                preg_match_all('/\{[a-z_]+\}/', $body, $found);
+                $unfilled = array_values(array_diff(array_unique($found[0]), $core, array_keys($vars)));
+                $missing = array_values(array_filter(['{unsubscribe_' . $kind . '}', '{message_' . $kind . '}', '{heading_' . $kind . '}', '{button_' . $kind . '}', '{address_' . $kind . '}'], static function (string $variable) use ($body): bool {
+                    return strpos($body, $variable) === false;
+                }));
+                $crossed = preg_match('/\{[a-z_]+_' . ($kind === 'html' ? 'txt' : 'html') . '\}/', $body) === 1;
+                if ($body === '' || $unfilled !== [] || $missing !== [] || $crossed || stripos($body, '<script') !== false) {
+                    $mismatch[] = 'mails/' . $iso . '/' . SomcpMailing::TEMPLATE . '.' . $kind . ': unfilled ' . json_encode($unfilled) . ', missing ' . json_encode($missing) . ($crossed ? ', a variable of the other file' : '');
+                }
+            }
+        }
+
+        // The themes as Design > Email Theme lists them, handed to the hook:
+        // PrestaShop's two, one that has no layout of its own, and a name
+        // that is no folder name.
+        $themeClass = 'PrestaShop\\PrestaShop\\Core\\MailTemplate\\Theme';
+        $themes = [];
+        foreach (['modern', 'classic', 'somcp-no-such-theme', '../classic'] as $name) {
+            $themes[$name] = new $themeClass($name);
+        }
+        $module = Module::getInstanceByName('somcp');
+        $module->hookActionListMailThemes(['mailThemes' => $themes]);
+        foreach (['modern' => 'modern', 'classic' => 'classic', 'somcp-no-such-theme' => null, '../classic' => null] as $name => $kind) {
+            $added = $themes[$name]->getLayouts()->getLayout(SomcpMailing::TEMPLATE, 'somcp');
+            if ($kind === null) {
+                if ($added !== null) {
+                    $mismatch[] = 'the theme ' . $name . ' gets the layout';
+                }
+                continue;
+            }
+            $variables = ['locale' => 'fr-FR'];
+            $params = ['mailLayout' => $added, 'mailLayoutVariables' => &$variables];
+            $module->hookActionBuildMailLayoutVariables($params);
+            unset($params);
+            $file = $added === null ? '' : str_replace('@Modules/', _PS_MODULE_DIR_, (string) $added->getHtmlPath());
+            $text = $added === null ? '' : str_replace('@Modules/', _PS_MODULE_DIR_, (string) $added->getTxtPath());
+            if ($added === null || strpos((string) $added->getHtmlPath(), '@Modules/somcp/mails/layouts/' . $kind . '/') !== 0 || !is_file($file) || !is_file($text)
+                || ($variables['somcp_parent'] ?? '') !== '@MailThemes/' . $name . '/components/layout.html.twig'
+                || strpos((string) ($variables['somcp_reason'] ?? ''), '{shop_name}') === false || ($variables['somcp_unsubscribe'] ?? '') === '') {
+                $mismatch[] = 'the theme ' . $name . ': layout ' . json_encode($added === null ? null : $added->getHtmlPath()) . ', variables ' . json_encode($variables);
+            } elseif (strpos((string) file_get_contents($file), '{% extends somcp_parent %}') === false || stripos((string) file_get_contents($file), 'googleapis') !== false) {
+                $mismatch[] = 'the layout of ' . $name . ' does not extend the layout of its theme, or loads a font from another site';
+            }
+        }
+        // Any other layout being generated is left as it is.
+        $layoutClass = 'PrestaShop\\PrestaShop\\Core\\MailTemplate\\Layout\\Layout';
+        $variables = ['locale' => 'fr-FR'];
+        $params = ['mailLayout' => new $layoutClass('account', '', ''), 'mailLayoutVariables' => &$variables];
+        $module->hookActionBuildMailLayoutVariables($params);
+        unset($params);
+        if ($variables !== ['locale' => 'fr-FR']) {
+            $mismatch[] = 'the layout of another e-mail gets ' . json_encode($variables);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpMailing (the words and the layout of a marketing e-mail): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpMailing (the words and the layout of a marketing e-mail)');
+    }
+}
+
 // The conversations of the chatbot in the GDPR module (#678): the hooks are
 // called as psgdpr calls them, with the fields of a customer or an address
 // alone, on conversations made here. The export gives the messages of that

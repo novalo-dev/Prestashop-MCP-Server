@@ -117,6 +117,10 @@ T = {
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",
  "Ihr Code zum Verbinden eines Assistenten"),
+"You receive this e-mail because you ticked Newsletter in your account at {shop_name}.": (
+ "Vous recevez cet e-mail car vous avez coché Newsletter dans votre compte chez {shop_name}.",
+ "Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.",
+ "Sie erhalten diese E-Mail, weil Sie in Ihrem Konto bei {shop_name} Newsletter angekreuzt haben."),
 "Unsubscribe": (
  "Se désabonner",
  "Darse de baja",

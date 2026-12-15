@@ -1,0 +1,12 @@
+{heading_txt}
+
+{message_txt}
+
+{button_txt}
+
+--
+{shop_name} - {shop_url}
+{address_txt}
+
+You receive this e-mail because you ticked Newsletter in your account at {shop_name}.
+Unsubscribe: {unsubscribe_txt}

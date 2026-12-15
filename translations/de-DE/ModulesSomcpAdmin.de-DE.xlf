@@ -137,6 +137,11 @@
       <source>Your code to connect an assistant</source>
       <target>Ihr Code zum Verbinden eines Assistenten</target>
     </trans-unit>
+    <!-- You receive this e-mail because you ticked Newsletter in your account at {shop_name}. -->
+    <trans-unit id="47f6c606ba9ec69ed78e78bc16c1cc81" resname="You receive this e-mail because you ticked Newsletter in your account at {shop_name}.">
+      <source>You receive this e-mail because you ticked Newsletter in your account at {shop_name}.</source>
+      <target>Sie erhalten diese E-Mail, weil Sie in Ihrem Konto bei {shop_name} Newsletter angekreuzt haben.</target>
+    </trans-unit>
     <!-- Unsubscribe -->
     <trans-unit id="4182c8f19d40c7ca236a5f4f83faeb6b" resname="Unsubscribe">
       <source>Unsubscribe</source>

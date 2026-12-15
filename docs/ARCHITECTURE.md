@@ -610,6 +610,38 @@ no other. Unsubscribing (`SomcpMailing::unsubscribe()`) writes the column
 so an old account that today's rules would refuse can still leave, and dates
 the last message sent to the customer (`date_unsubscribed`).
 
+A marketing message looks like the other e-mails of the shop. It is one more
+layout of PrestaShop's e-mail themes: `actionListMailThemes` adds
+`somcp_marketing` to each theme (`SomcpMailing::addToThemes()`), so **Design >
+Email Theme > Generate emails** writes it in the theme the merchant picks, in
+every language of the shop, as it writes the order confirmation. The layout is
+a Twig file of `mails/layouts/` that extends the layout of that theme
+(`somcp_parent`, handed by `actionBuildMailLayoutVariables`): its header with
+the logo, its footer, its fonts and colours. A theme is built as PrestaShop's
+Modern one (blocks of MJML) or as its Classic one (rows of a table), read in
+its own layout, and each kind has its file; a theme without a layout of its own
+gets none. The files shipped, `mails/<iso>/somcp_marketing.html` and `.txt` in
+the four languages beside the templates of `SomcpNotify`, are that layout
+generated in the Modern theme, the default of a shop:
+`dev/mail-templates.sh <shop>` writes them again when a layout changes. Our
+layout keeps the styles of the theme's layout and does not add the fonts
+PrestaShop's own Modern e-mails fetch from Google: a marketing e-mail must not
+tell another site who opened it.
+
+The assistant gives words and never markup: `SomcpMailing::content()` refuses
+`<` and `>`, any `{variable}` but `{firstname}` and `{lastname}` (PrestaShop 8
+fills the variables of an e-mail one after the other and PrestaShop 9 in one
+pass, so a `{shop_name}` in the text would read differently on each), and a
+button that leads anywhere but a page of this shop.
+`SomcpMailing::templateVars()` fills the two names, then hands each value
+twice, escaped for the HTML file and plain for the text file. The heading is
+words alone, the theme drawing its title around them; the paragraphs and the
+button, whose markup depends on the words, are drawn by
+`views/templates/front/mail_marketing.tpl` with no font and no colour of text
+of their own. That template is compiled apart with PrestaShop's automatic
+escaping off, so the `escape` written on each variable applies whether the
+message is sent from the shop side or from the back office.
+
 A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone

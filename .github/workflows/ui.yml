@@ -162,6 +162,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # The sanity run below only opens the back office: a script of the shop,
+      # such as the chat bubble, would reach every page with a syntax error in
+      # it. One file at a time, so the one that fails is named. altcha/ is the
+      # widget as its authors ship it.
+      - name: Script syntax
+        working-directory: module
+        run: |
+          for script in views/js/*.js; do
+            echo "$script"
+            node --check "$script"
+          done
       - name: Playwright and ${{ matrix.browser }}
         working-directory: module/dev/ui-tests
         run: |

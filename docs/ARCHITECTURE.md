@@ -585,6 +585,17 @@ in the shop, marked as deleted, and keeps its conversations until the delay. A
 visitor who gave no e-mail is reached by neither, since only the hash of his
 cookie is kept: his conversations go with the delay.
 
+The marketing e-mails the assistant sends (`SomcpMailing`, table
+`somcp_mailing_send`) leave one row per message sent or tried: the shop, the
+customer's id, the event (`abandoned_cart:42`, `campaign:spring-sale`), the
+subject, the language, sent or refused by the mail server. No name and no
+address: the address is read from the account at each send. One event is sent
+once to a customer of a shop (`alreadySent()`), a shop sends
+`SomcpMailing::hourlyCap()` messages an hour at most, and only an account with
+**Newsletter** ticked receives one (`mayReceive()`; **Partner offers** is never
+read). `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
+deleted and when the GDPR module erases him.
+
 A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone

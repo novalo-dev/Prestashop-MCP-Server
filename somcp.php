@@ -133,6 +133,7 @@ class Somcp extends Module
         'SomcpAssistantChat',
         'SomcpAssistantTask',
         'SomcpChatbot',
+        'SomcpMailing',
     ];
 
     /** @var array<int, string> */
@@ -427,14 +428,16 @@ class Somcp extends Module
             return;
         }
         if ($object instanceof Customer || $object instanceof Employee) {
-            // A customer deleted from anywhere takes what the history and the
-            // chatbot kept of them, an employee pauses his scheduled tasks:
+            // A customer deleted from anywhere takes what the history, the
+            // chatbot and the mailing kept of them, an employee pauses his
+            // scheduled tasks:
             // the cases that load the classes outside a tool.
             self::bootClasses();
         }
         if ($object instanceof Customer) {
             // Whether the GDPR module is installed or not.
             SomcpChatbot::eraseCustomer((int) $object->id);
+            SomcpMailing::eraseCustomer((int) $object->id);
         }
         if ($object instanceof Employee) {
             SomcpAssistantTask::employeeGone((int) $object->id);
@@ -457,6 +460,8 @@ class Somcp extends Module
         self::bootClasses();
         SomcpChatbot::eraseCustomer((int) ($customer['id'] ?? 0));
         SomcpChatbot::eraseEmail((string) ($customer['email'] ?? ''));
+        // The marketing messages sent to him: rows that name his account only.
+        SomcpMailing::eraseCustomer((int) ($customer['id'] ?? 0));
 
         return (string) json_encode(true);
     }
@@ -587,6 +592,7 @@ class Somcp extends Module
         SomcpAssistantMemory::purge();
         SomcpAssistantTask::purge();
         SomcpChatbot::purge();
+        SomcpMailing::purge();
         SomcpLogger::purge();
         SomcpHistory::purge();
 

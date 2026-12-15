@@ -1,3 +1,4 @@
+DROP TABLE IF EXISTS `PREFIX_somcp_mailing_send`;
 DROP TABLE IF EXISTS `PREFIX_somcp_chatbot_message`;
 DROP TABLE IF EXISTS `PREFIX_somcp_chatbot_conversation`;
 DROP TABLE IF EXISTS `PREFIX_somcp_assistant_task`;

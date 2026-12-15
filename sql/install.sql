@@ -511,3 +511,22 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_message` (
     PRIMARY KEY (`id_message`),
     KEY `idx_conversation` (`id_conversation`, `id_message`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_mailing_send - one row per marketing e-mail the assistant sent or
+-- tried for the shop, one customer per row: what says an event was already
+-- sent to a customer, and how many messages left in the last hour. It holds
+-- no name and no address, which are read from the account at each send.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_mailing_send` (
+    `id_send`           INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`           INT(11)      NOT NULL DEFAULT 1,
+    `id_customer`       INT(11)      NOT NULL COMMENT 'never 0',
+    `event_key`         VARCHAR(128) NOT NULL COMMENT '<kind>:<id or name>, such as abandoned_cart:42 or campaign:spring-sale',
+    `subject`           VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'as sent',
+    `id_lang`           INT(11)      NOT NULL DEFAULT 0 COMMENT 'the language of the customer',
+    `status`            VARCHAR(16)  NOT NULL DEFAULT 'sent' COMMENT 'sent, or failed when the mail server refused it',
+    `date_add`          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_unsubscribed` DATETIME     NULL DEFAULT NULL COMMENT 'set on the last message sent to a customer before he unsubscribed',
+    PRIMARY KEY (`id_send`),
+    UNIQUE KEY `uniq_event` (`id_shop`, `id_customer`, `event_key`),
+    KEY `idx_date` (`id_shop`, `date_add`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

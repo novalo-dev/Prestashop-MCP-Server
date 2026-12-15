@@ -8878,6 +8878,157 @@ if (class_exists('SomcpChatbot')) {
     }
 }
 
+// The marketing e-mails (#681): no tool sends one yet, so the class is asked
+// straight, about a customer made here. Who may receive, what an event key
+// is, a send written once and written again after a refusal, the count of
+// the hour, the cap, and nothing left of a customer once he is deleted.
+if (class_exists('SomcpMailing')) {
+    ++$calls;
+    $mismatch = [];
+    $db = Db::getInstance();
+    $mailShop = (int) Context::getContext()->shop->id;
+    $mailGroup = (int) Shop::getGroupFromShop($mailShop);
+    $mailMade = [];
+    $mailCustomer = static function (string $email, bool $newsletter, int $idShop) use (&$mailMade): Customer {
+        $customer = new Customer();
+        $customer->firstname = 'Shop';
+        $customer->lastname = 'Test';
+        $customer->email = $email;
+        $customer->passwd = Tools::hash(Tools::passwdGen(16));
+        $customer->newsletter = $newsletter;
+        $customer->id_shop = $idShop;
+        $customer->id_shop_group = (int) Shop::getGroupFromShop($idShop);
+        $customer->add();
+        $mailMade[] = (int) $customer->id;
+
+        return $customer;
+    };
+    $mailRows = static function (int $idCustomer) use ($db): int {
+        return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . (int) $idCustomer);
+    };
+    // The rows of the cap are read and put back as they are: on a single
+    // shop PrestaShop deletes nothing "from the context".
+    $capRows = $db->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'') ?: [];
+    $dropCap = static function () use ($db): void {
+        $db->delete('configuration', '`name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'');
+        Configuration::loadConfiguration();
+    };
+    try {
+        $reader = $mailCustomer('somcp-mailing@example.com', false, $mailShop);
+        $idReader = (int) $reader->id;
+        if (SomcpMailing::mayReceive($idReader, $mailShop) !== 'Newsletter is not ticked on this account') {
+            $mismatch[] = 'Newsletter off: ' . json_encode(SomcpMailing::mayReceive($idReader, $mailShop));
+        }
+        $reader->newsletter = true;
+        $reader->update();
+        if (SomcpMailing::mayReceive($idReader, $mailShop) !== null) {
+            $mismatch[] = 'Newsletter on: ' . json_encode(SomcpMailing::mayReceive($idReader, $mailShop));
+        }
+        $reader->active = false;
+        $reader->update();
+        if (SomcpMailing::mayReceive($idReader, $mailShop) !== 'account disabled') {
+            $mismatch[] = 'a disabled account: ' . json_encode(SomcpMailing::mayReceive($idReader, $mailShop));
+        }
+        $reader->active = true;
+        $reader->update();
+        if (SomcpMailing::mayReceive(0, $mailShop) !== 'no customer account') {
+            $mismatch[] = 'customer 0: ' . json_encode(SomcpMailing::mayReceive(0, $mailShop));
+        }
+
+        // A customer of a shop that does not share its customers with this
+        // one: only a shop with several shops has one.
+        $shared = array_map('intval', Shop::getSharedShops($mailShop, Shop::SHARE_CUSTOMER) ?: [$mailShop]);
+        $elsewhere = array_values(array_diff(array_map('intval', Shop::getShops(false, null, true)), $shared));
+        if ($elsewhere !== []) {
+            $other = $mailCustomer('somcp-mailing-other@example.com', true, $elsewhere[0]);
+            if (SomcpMailing::mayReceive((int) $other->id, $mailShop) !== 'no customer account') {
+                $mismatch[] = 'the customer of shop ' . $elsewhere[0] . ': ' . json_encode(SomcpMailing::mayReceive((int) $other->id, $mailShop));
+            }
+            if (SomcpMailing::mayReceive((int) $other->id, $elsewhere[0]) !== null) {
+                $mismatch[] = 'the customer of shop ' . $elsewhere[0] . ' asked from his shop: ' . json_encode(SomcpMailing::mayReceive((int) $other->id, $elsewhere[0]));
+            }
+        }
+
+        $keys = ['campaign:spring-sale' => true, 'abandoned_cart:42' => true, 'Campaign:X' => false, 'campaign:' => false,
+            'campaign' => false, "campaign:x\n" => false, 'campaign:' . str_repeat('a', 120) => false];
+        foreach ($keys as $key => $expected) {
+            if (SomcpMailing::isValidEventKey((string) $key) !== $expected) {
+                $mismatch[] = 'the event key ' . json_encode(Tools::substr((string) $key, 0, 24)) . ' is ' . ($expected ? 'refused' : 'accepted');
+            }
+        }
+
+        $before = SomcpMailing::sentLastHour($mailShop);
+        $first = SomcpMailing::record($idReader, $mailShop, 'campaign:shop-test', str_repeat('s', 300), 1, false);
+        if ($first <= 0 || SomcpMailing::alreadySent($idReader, $mailShop, 'campaign:shop-test')) {
+            $mismatch[] = 'a refused send: row ' . $first . ', already sent ' . json_encode(SomcpMailing::alreadySent($idReader, $mailShop, 'campaign:shop-test'));
+        }
+        $second = SomcpMailing::record($idReader, $mailShop, 'campaign:shop-test', 'Spring sale', 1, true);
+        if ($second !== $first || $mailRows($idReader) !== 1 || !SomcpMailing::alreadySent($idReader, $mailShop, 'campaign:shop-test')) {
+            $mismatch[] = 'the send tried again: row ' . $second . ' after ' . $first . ', ' . $mailRows($idReader) . ' rows';
+        }
+        // One sent is never written again: it would send it twice.
+        if (SomcpMailing::record($idReader, $mailShop, 'campaign:shop-test', 'Again', 1, true) !== 0) {
+            $mismatch[] = 'a send already sent is written again';
+        }
+        $subject = (string) $db->getValue('SELECT `subject` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_send` = ' . (int) $first);
+        if ($subject !== 'Spring sale') {
+            $mismatch[] = 'the subject kept is ' . json_encode($subject);
+        }
+        SomcpMailing::record($idReader, $mailShop, 'campaign:shop-test-long', str_repeat('s', 300), 1, false);
+        $long = (string) $db->getValue('SELECT `subject` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . $idReader . ' AND `event_key` = \'campaign:shop-test-long\'');
+        if (Tools::strlen($long) !== 255) {
+            $mismatch[] = 'a subject of 300 characters is kept on ' . Tools::strlen($long);
+        }
+        if (SomcpMailing::sentLastHour($mailShop) !== $before + 2) {
+            $mismatch[] = 'the hour counts ' . (SomcpMailing::sentLastHour($mailShop) - $before) . ' of 2, one sent and one refused';
+        }
+        if (SomcpMailing::record($idReader, $mailShop, 'Campaign:X', 'x', 1, true) !== 0 || SomcpMailing::record(0, $mailShop, 'campaign:x', 'x', 1, true) !== 0) {
+            $mismatch[] = 'a row is written for a wrong key or for customer 0';
+        }
+
+        $dropCap();
+        if (SomcpMailing::hourlyCap($mailShop) !== SomcpMailing::DEFAULT_HOURLY_CAP) {
+            $mismatch[] = 'the cap of a shop that set none is ' . SomcpMailing::hourlyCap($mailShop);
+        }
+        foreach (['0' => SomcpMailing::DEFAULT_HOURLY_CAP, 'many' => SomcpMailing::DEFAULT_HOURLY_CAP, '25' => 25] as $stored => $expected) {
+            Configuration::updateValue(SomcpMailing::HOURLY_CAP, (string) $stored, false, $mailGroup, $mailShop);
+            if (SomcpMailing::hourlyCap($mailShop) !== $expected) {
+                $mismatch[] = 'the cap with ' . json_encode((string) $stored) . ' stored is ' . SomcpMailing::hourlyCap($mailShop);
+            }
+        }
+
+        // Deleted as the back office deletes: the hook of the module takes
+        // his rows with him.
+        $reader->delete();
+        if ($mailRows($idReader) !== 0) {
+            $mismatch[] = 'the customer deleted leaves ' . $mailRows($idReader) . ' rows';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($mailMade as $id) {
+            $db->delete('somcp_mailing_send', '`id_customer` = ' . (int) $id);
+            $left = new Customer($id);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+        $dropCap();
+        foreach ($capRows as $capRow) {
+            $db->insert('configuration', array_map(static function ($value) {
+                return $value === null ? null : pSQL((string) $value);
+            }, $capRow), true);
+        }
+        Configuration::loadConfiguration();
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpMailing (who may receive a marketing e-mail, and what was sent): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpMailing (who may receive a marketing e-mail, and what was sent)');
+    }
+}
+
 // The conversations of the chatbot in the GDPR module (#678): the hooks are
 // called as psgdpr calls them, with the fields of a customer or an address
 // alone, on conversations made here. The export gives the messages of that

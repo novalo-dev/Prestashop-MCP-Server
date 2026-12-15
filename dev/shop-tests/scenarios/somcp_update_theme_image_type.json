@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme and the name are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "name: required - the name of the size"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "name": "x", "width": 10, "height": 10, "scope": ["products"]}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a name with a slash, a width of 0 and a scope the shop does not have are all named", "arguments": {"theme": "x", "name": "a/b", "width": 0, "scope": ["pictures"]}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "name: letters, digits, spaces, - and _ only", "width: a whole number from 1 to 9999", "scope[0]: one of products, categories, manufacturers, suppliers, stores"]},
+    {"why": "a size and remove are not given together, and a fitment is one of three words", "arguments": {"theme": "x", "name": "home_default", "width": 300, "image_fitment": "stretch", "remove": true}, "expect": "error", "contains": ["remove: give the size or remove, not both", "remove: home_default is required by PrestaShop to enable a theme"]},
+    {"why": "a fitment that is not one of the three words and a misspelt field are named", "arguments": {"theme": "x", "name": "somcp_test", "width": 300, "height": 200, "scope": ["products", "products"], "image_fitment": "stretch", "size": 3}, "expect": "error", "contains": ["- size: not a field of this tool", "image_fitment: one of fit, crop, bound", "scope[1]: one of products"]}
+  ]
+}

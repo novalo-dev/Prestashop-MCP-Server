@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Choose from the conversation the image sizes a child theme brings when it is enabled: width, height and the pictures each is made for.** The new tool somcp_update_theme_image_type sets or removes one image size in the configuration of a child theme, and tells you when enabling the theme will replace every image size of your shop. The sizes PrestaShop requires cannot be removed.
 - **Choose from the conversation which modules a child theme places on each hook when it is enabled, in which order, and whether your other modules stay there.** The new tool somcp_update_theme_hooks sets the modules of one hook in the configuration of a child theme, and tells you which other places a module will leave when the theme is put in place. Nothing changes on your shop until then.
 - **Read what a child theme sets when it is enabled - the modules it hooks and where, its image sizes, its settings - and what differs from its parent, from the conversation.** The new tool somcp_get_theme_config reads the configuration of a child theme and names what would keep it from being enabled.
 - **Remove an image or a font of a child theme from the conversation; it is kept to put it back, and you are told which stylesheets still use it.** The new tool somcp_delete_theme_file removes one file of a child theme.

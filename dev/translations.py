@@ -2546,6 +2546,10 @@ T = {
  "Définir les modules qu'un thème enfant greffe",
  "Definir los módulos que un tema hijo engancha",
  "Die Module festlegen, die ein Child-Theme einhängt"),
+"Set an image size of a child theme": (
+ "Définir une taille d'image d'un thème enfant",
+ "Definir un tamaño de imagen de un tema hijo",
+ "Eine Bildgröße eines Child-Themes festlegen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

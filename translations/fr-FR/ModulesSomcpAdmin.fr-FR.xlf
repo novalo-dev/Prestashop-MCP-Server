@@ -3192,6 +3192,11 @@
       <source>Set the modules a child theme hooks</source>
       <target>Définir les modules qu'un thème enfant greffe</target>
     </trans-unit>
+    <!-- Set an image size of a child theme -->
+    <trans-unit id="a4fe6250d9b61b4bff2a69265129047a" resname="Set an image size of a child theme">
+      <source>Set an image size of a child theme</source>
+      <target>Définir une taille d'image d'un thème enfant</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

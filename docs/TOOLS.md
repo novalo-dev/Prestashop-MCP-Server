@@ -12153,7 +12153,7 @@ Any other key through `SomcpTool::unknownFields()`.
 | `hooks` | `global_settings.hooks.modules_to_hook` in the order of the file: `{hook, modules: [{module, exceptions}], keeps_other_modules}`; `exceptions` the pages of `except_pages`, under the name `somcp_hook_module` takes; `keeps_other_modules` true when the list holds `null`, which keeps the modules already on the hook |
 | `modules_unhooked` | `global_settings.hooks.modules_to_unhook`: `{hook, modules, all_modules}`, the modules taken off a hook, `all_modules` true when the list holds `null` (`~`), which takes every module off it; read from PrestaShop 9.1.0, ignored before |
 | `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates |
-| `image_types` | `[{name, width, height, scope}]` in the order of the file |
+| `image_types` | `[{name, width, height, scope, image_fitment}]` in the order of the file; `image_fitment` (`fit`, `crop`, `bound`) is read by PrestaShop 9.2 and later, `null` for a size that does not say |
 | `configuration` | `global_settings.configuration`, `{KEY: value}` |
 | `other_settings` | every other key of `global_settings` and `theme_settings` but the layouts (`new_password_policy_feature`, `rtl_generation`...) |
 | `missing_required` | the keys of `ThemeValidator::getRequiredProperties()` the theme lacks, without which it is not enabled |
@@ -12196,6 +12196,35 @@ None of the three: `modules: required - the list of modules, keeps_other_modules
 **Notes** - when the theme is enabled the core (`HookConfigurator::getThemeHooksConfiguration()`) removes every module written as a plain name anywhere in `modules_to_hook` from every display hook it is on, then gives each listed hook its list, `~` putting back at its place the modules already there that the theme does not name; `persistHooksConfiguration()` skips a module that is not installed, and `Theme::getModulesToEnable()` installs and enables the modules of the list first. Read the list with `somcp_get_theme_config` and have the merchant confirm before emptying a hook. Replayable: the same list again answers `updated: false`.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.1** - the entries this tool writes are applied the same way on the three. The Classic shipped from 9.1.0 ends every hook with `~`, so a child made there has `keeps_other_modules` true on each, kept when left out.
+
+#### `somcp_update_theme_image_type`
+**State**: written · [issue #687](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/687)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - sets one entry of `global_settings.image_types` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the name of an image size, its width and height in pixels and the kinds of pictures it is made for, applied when the theme is enabled. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The sizes the shop uses now are those of **Design > Image Settings**, which this tool does not change.
+
+**Do not use for** - the sizes the shop uses now (**Design > Image Settings**: no tool yet); the modules hooked by the theme (→ `somcp_update_theme_hooks`); the layouts (→ `somcp_update_theme_setting`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | yes | through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`: a parent, another theme, an unknown name); left out: `theme: required - find it with somcp_get_theme`; a `config/theme.yml` that cannot be read: `theme: the configuration of <name> (config/theme.yml) cannot be read` |
+| `name` | string | yes | the size as `somcp_get_theme_config` answers it in `image_types[].name`, or a new one; `Validate::isImageTypeName()` and 64 characters at most, otherwise `name: letters, digits, spaces, - and _ only`; left out: `name: required - the name of the size, as somcp_get_theme_config answers image_types[].name` |
+| `width`, `height` | integer | for a new size | 1 to 9999 (`MIN_PX_SIZE`, `MAX_PX_SIZE` of the form **Design > Image Settings**), otherwise `<field>: a whole number from 1 to 9999`; kept when left out for an existing size; left out for a new one: `<field>: required for a new size - a whole number from 1 to 9999` |
+| `scope` | array | for a new size | among `products`, `categories`, `manufacturers`, `suppliers`, `stores` (the names `image_types[].scope` answers), each once, otherwise `scope[<i>]: one of products, categories, manufacturers, suppliers, stores, each once`; not a list: `scope: a list among ...`; kept when left out; left out for a new size: `scope: required for a new size - among ...` |
+| `image_fitment` | string | no | `fit`, `crop` or `bound`, otherwise `image_fitment: one of fit, crop, bound`; written only when given or already in the file, and read by PrestaShop 9.2 and later (**Image fitment**); `null`, which the read answers for a size without it, is a value left out |
+| `remove` | boolean | no | `true` takes the size out of the list. With `width`, `height`, `scope` or `image_fitment`: `remove: give the size or remove, not both`; one of the sizes `ThemeValidator::getRequiredProperties()` lists (`cart_default`, `small_default`, `medium_default`, `large_default`, `home_default`, `category_default`): `remove: <name> is required by PrestaShop to enable a theme`; a size the theme has not: `remove: the theme has no size <name>` |
+
+Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written. The names are those of the entry `image_types` of `somcp_get_theme_config`: an entry read there and given back as it was changes nothing.
+
+**Writing** - the theme read as enabling reads it (`SomcpToolGetThemeConfig::declared()`). The entry built as the core reads it, `{width, height, scope}`, plus `image_fitment` when given or already in the file; the same as the file: `updated: false`. Otherwise `SomcpToolGetThemeConfig::writeBlock($dir, $name, ['global_settings', 'image_types', <name>], <entry or null>)`: the child's `config/theme.yml` and every `theme.json` and `shop<id>.json` of `config/themes/<theme>/`, every other key kept. A write that fails answers through `SomcpToolUpdateThemeCss::failed()`. Nothing is applied to the shop now: `image_type` changes when the theme is enabled with `somcp_use_theme`. Logged `theme_image_type_updated` with the theme, the size and `set` or `removed`. The paths are built by the module from the child's folder and the theme's name, never from a value given.
+
+**Returns** - `updated: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `name`, `previous` (the entry before the call as `somcp_get_theme_config` answers it, `null` for a new size: given back as it is, it undoes the change, `null` given back as `remove: true`), `entry` (the entry now, `null` after `remove`), `applies` (`when the theme is enabled with somcp_use_theme, then regenerate the thumbnails on Design > Image Settings`), `replaces_shop_sizes` (`true` unless `image_type` has the column `theme_name`) and `warning` through `SomcpToolUpdateThemeCss::warning()`. A call that writes what is already there: `updated: false`, `theme`, `name`, `entry`, `reason`.
+
+**Notes** - enabling only writes the sizes: the thumbnails of a new size do not exist until they are regenerated on **Design > Image Settings**, which `somcp_use_theme` warns about. Read the list first with `somcp_get_theme_config`, and have the merchant confirm a removal.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.1** - the block is written the same way on the three; what enabling does with it differs (`ImageTypeRepository::setTypes()`). 8.0.1 and 9.2.1 empty `image_type` then insert the theme's sizes: every size of the shop is replaced, and one the merchant added on **Design > Image Settings** that the theme does not declare is lost. 9.0.0 deletes the rows whose `theme_name` is the theme enabled and inserts the theme's with it, the other rows kept. `image_fitment` is a column from 9.2 only.
 
 #### `somcp_update_theme_css`
 **State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501), [#665](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/665)

@@ -60,6 +60,7 @@ any time.
 - `somcp_get_theme_css`
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
+- `somcp_update_theme_image_type`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
@@ -574,6 +575,14 @@ its own stylesheet is loaded over the parent's.
   `somcp_use_theme`; to move a module on the shop now, use
   `somcp_hook_module` and `somcp_move_module_position`. Have the merchant
   confirm before emptying a hook; `previous` given back undoes the change.
+- `somcp_update_theme_image_type` sets one image size a child brings when it
+  is enabled: `width`, `height` and `scope`, the pictures it is made for.
+  Read `image_types` of `somcp_get_theme_config` first. The sizes of the shop
+  change only when the theme is enabled, and the merchant then regenerates
+  the thumbnails on Design > Image Settings. When `replaces_shop_sizes` is
+  true, enabling replaces every size of the shop by the theme's: say that a
+  size he added himself and the theme does not declare will be lost. The six
+  sizes PrestaShop requires cannot be removed; ask before removing another.
 - `somcp_list_theme_files` lists the images and fonts of a child, its own
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`

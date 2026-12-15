@@ -7047,6 +7047,92 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', $copies());
             }
         }
+        // An image size of the child (#687): a new one written and read
+        // back, in theme.yml and in the copies the core keeps; the same again
+        // no change; one side of an existing size changed, the rest kept;
+        // previous given back; the new size taken out; a required one never.
+        $updateThemeImageType = $registry->get('somcp_update_theme_image_type');
+        if ($updateThemeImageType !== null && $getThemeConfig !== null) {
+            $calls += 7;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $typeOf = static function (string $name) use ($childCall, $getThemeConfig): ?array {
+                [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                foreach ($read['image_types'] ?? [] as $type) {
+                    if ($type['name'] === $name) {
+                        return $type;
+                    }
+                }
+
+                return null;
+            };
+            // The size as theme.yml and each copy hold it.
+            $storedType = static function (string $name) use ($ymlFile): array {
+                $held = [Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['image_types'][$name] ?? 'none'];
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    $held[] = json_decode((string) file_get_contents($json), true)['global_settings']['image_types'][$name] ?? 'none';
+                }
+
+                return array_values(array_unique($held, SORT_REGULAR));
+            };
+            $new = ['theme' => 'somcp-test-child', 'name' => 'somcp_test', 'width' => 300, 'height' => 200, 'scope' => ['products', 'categories']];
+            $wanted = ['name' => 'somcp_test', 'width' => 300, 'height' => 200, 'scope' => ['products', 'categories'], 'image_fitment' => null];
+            // PrestaShop 9.0 and 9.1 keep the sizes by theme, the others
+            // replace them all.
+            $replaces = !Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'');
+            try {
+                [$result, , $set] = $childCall($updateThemeImageType, $new);
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
+                    || ($set['entry'] ?? null) !== $wanted || $typeOf('somcp_test') !== $wanted
+                    || $storedType('somcp_test') !== [['width' => 300, 'height' => 200, 'scope' => ['products', 'categories']]]
+                    || ($set['replaces_shop_sizes'] ?? null) !== $replaces) {
+                    $failures[] = 'somcp_update_theme_image_type (a new size): expected it read back, in theme.yml and in each copy - ' . json_encode($storedType('somcp_test')) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (a new size written, read back, in theme.yml and in the copies the core keeps)');
+                }
+                // The entry of the read given back as it was.
+                [$result, , $same] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child'] + $wanted);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
+                    $failures[] = 'somcp_update_theme_image_type (the entry of the read given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (the entry of the read given back is no change)');
+                }
+                $homeBefore = $typeOf('home_default');
+                [$result, , $wider] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child', 'name' => 'home_default', 'width' => 300]);
+                $homeNow = $typeOf('home_default');
+                if (!empty($result['isError']) || $homeBefore === null || ($wider['previous'] ?? null) !== $homeBefore
+                    || $homeNow !== array_merge($homeBefore, ['width' => 300])) {
+                    $failures[] = 'somcp_update_theme_image_type (the width of home_default): expected its height and scope kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (one side of a size changed, the rest kept)');
+                }
+                [$result] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child'] + (array) ($wider['previous'] ?? []));
+                if (!empty($result['isError']) || $typeOf('home_default') !== $homeBefore) {
+                    $failures[] = 'somcp_update_theme_image_type (previous given back): expected home_default as it was - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (previous given back undoes the change)');
+                }
+                [$result, , $removed] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child', 'name' => 'somcp_test', 'remove' => true]);
+                [$again, $text] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child', 'name' => 'somcp_test', 'remove' => true]);
+                if (!empty($result['isError']) || ($removed['previous'] ?? null) !== $wanted || $typeOf('somcp_test') !== null || $storedType('somcp_test') !== ['none']
+                    || empty($again['isError']) || strpos($text, 'remove: the theme has no size somcp_test') === false) {
+                    $failures[] = 'somcp_update_theme_image_type (remove): expected the size out of the list, then refused - ' . excerpt($result) . ' ' . excerpt($again);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (a size taken out, a second call refused)');
+                }
+                [$result, $text] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child', 'name' => 'cart_default', 'remove' => true]);
+                if (empty($result['isError']) || strpos($text, 'remove: cart_default is required by PrestaShop to enable a theme') === false || $typeOf('cart_default') === null) {
+                    $failures[] = 'somcp_update_theme_image_type (remove on cart_default): expected refused, the size kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (a size PrestaShop requires is never taken out)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_image_type: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other

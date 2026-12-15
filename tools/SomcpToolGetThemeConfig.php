@@ -60,11 +60,11 @@ class SomcpToolGetThemeConfig
             'somcp_get_theme_config',
             Somcp::t('Read the configuration of a child theme'),
             'Reads what a child theme of Classic or Hummingbird sets when it is enabled (its config/theme.yml): modules '
-                . 'enabled, disabled, reset and hooked (hooks, in order, pages in exceptions; change one with somcp_update_theme_hooks), hooks '
-                . 'created, image_types, configuration values and other_settings. differs_from_parent names the blocks that '
-                . 'are not the parent\'s, missing_required the keys it cannot be enabled without, malformed the blocks '
-                . 'written wrong. Not what the shop has now: the modules hooked now are in '
-                . 'somcp_list_module_positions. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
+                . 'enabled, disabled, reset and hooked (hooks, in order: somcp_update_theme_hooks), hooks created, '
+                . 'image_types (somcp_update_theme_image_type), configuration values and other_settings. '
+                . 'differs_from_parent names the blocks that are not the parent\'s, missing_required the keys it cannot be '
+                . 'enabled without, malformed the blocks written wrong. Not what the shop has now: the modules hooked '
+                . 'now are in somcp_list_module_positions. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -483,7 +483,7 @@ class SomcpToolGetThemeConfig
      * @param array<int|string, mixed> $types
      * @param array<int, string> $malformed
      *
-     * @return array<int, array{name: string, width: mixed, height: mixed, scope: array<int, string>}>
+     * @return array<int, array{name: string, width: mixed, height: mixed, scope: array<int, string>, image_fitment: mixed}>
      */
     private static function imageTypes(array $types, array &$malformed): array
     {
@@ -499,6 +499,9 @@ class SomcpToolGetThemeConfig
                 'width' => $type['width'] ?? null,
                 'height' => $type['height'] ?? null,
                 'scope' => self::names($scope, 'image_types', $malformed),
+                // How a picture fits the size, read by PrestaShop 9.2 and
+                // later; null for a size that does not say.
+                'image_fitment' => $type['image_fitment'] ?? null,
             ];
         }
 
@@ -515,13 +518,25 @@ class SomcpToolGetThemeConfig
      */
     private static function missing(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
+        return array_values(array_filter(self::requiredProperties(), static function (string $key) use ($theme): bool {
+            return !$theme->has($key);
+        }));
+    }
+
+    /**
+     * The keys without which the core does not enable a theme, by its own
+     * list. Public: a tool that takes an entry out of a block asks it which
+     * ones must stay.
+     *
+     * @return array<int, string>
+     */
+    public static function requiredProperties(): array
+    {
         $validator = new PrestaShop\PrestaShop\Core\Addon\Theme\ThemeValidator(
             Somcp::legacyContext()->getTranslator(),
             new PrestaShop\PrestaShop\Adapter\Configuration()
         );
 
-        return array_values(array_filter($validator->getRequiredProperties(), static function (string $key) use ($theme): bool {
-            return !$theme->has($key);
-        }));
+        return array_values($validator->getRequiredProperties());
     }
 }

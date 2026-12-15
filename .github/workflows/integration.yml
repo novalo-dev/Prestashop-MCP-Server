@@ -390,6 +390,13 @@ jobs:
           git -C module fetch --quiet --depth 1 origin tag "v$LAST"
           rm -rf shop/modules/somcp && mkdir shop/modules/somcp
           git -C module archive "v$LAST" | tar -x -C shop/modules/somcp
+          # A published release is never changed, so a library it pins stays
+          # pinned after an advisory is published against it, and Composer
+          # then refuses to install it. This step has to rebuild the shops
+          # merchants run, as they are: the refusal is lifted for this copy
+          # of the last release alone, in a shop thrown away with the job.
+          # The code under test is installed below with the refusal on.
+          php -r '$f = "shop/modules/somcp/composer.json"; $c = json_decode(file_get_contents($f), true, 512, JSON_THROW_ON_ERROR); $c["config"]["policy"]["advisories"]["block"] = false; file_put_contents($f, json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
           composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
           if ! php shop/bin/console prestashop:module install somcp > last.log 2>&1; then
             echo "::warning title=Last release not installed::$LAST does not install on this PrestaShop, so no shop updates from it here"

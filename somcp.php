@@ -770,7 +770,8 @@ class Somcp extends Module
 
     /**
      * The chat bubble of the storefront, on every page of the shop but those
-     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on.
+     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on and the
+     * feature itself is (SomcpChatbot::enabled()).
      *
      * The page only receives the addresses the bubble calls and loads, and
      * its texts: nothing about the customer, whose conversation the script asks for
@@ -787,6 +788,9 @@ class Somcp extends Module
             return;
         }
         self::bootClasses();
+        if (!SomcpChatbot::enabled(self::currentShopId())) {
+            return;
+        }
         $page = (string) $controller->php_self;
         if (!SomcpChatbot::settings(self::currentShopId())['on'] || !SomcpChatbot::shownOn($page)) {
             return;
@@ -915,6 +919,8 @@ class Somcp extends Module
      * shown in the menu, in the order of the tabs.
      *
      * A method rather than a constant for the reason given on hiddenTabs().
+     * Every page is here, switched off or not, since the install creates them
+     * all: offeredPages() holds those the settings show.
      *
      * @return array<string, array{0: string, 1: string}>
      */
@@ -929,6 +935,26 @@ class Somcp extends Module
             'log' => ['AdminSomcpLog', 'Security log'],
             'help' => ['AdminSomcpHelp', 'Help and updates'],
         ];
+    }
+
+    /**
+     * The settings pages shown at the level the back office edits: all of
+     * them but those of a feature switched off in Configuration >
+     * Experimental features.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private static function offeredPages(): array
+    {
+        $pages = self::settingsPages();
+        if (!SomcpAssistant::enabled()) {
+            unset($pages['assistant']);
+        }
+        if (!SomcpChatbot::enabled()) {
+            unset($pages['chatbot']);
+        }
+
+        return $pages;
     }
 
     /**
@@ -949,7 +975,7 @@ class Somcp extends Module
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
         ];
         $cards = [];
-        foreach (self::settingsPages() as $pane => [, $label]) {
+        foreach (self::offeredPages() as $pane => [, $label]) {
             $cards[] = [
                 'id' => $pane,
                 'name' => $this->l10n($label),
@@ -994,6 +1020,13 @@ class Somcp extends Module
         // open to the profiles the administrator allowed.
         if (!$this->context->employee->isSuperAdmin()) {
             return $this->renderRestrictedNotice();
+        }
+
+        // The page of a feature switched off, reached by its address or by a
+        // link kept from before: the switch is on the page it is sent to.
+        if ($this->settingsPane !== self::HOME_PANE && !isset(self::offeredPages()[$this->settingsPane])) {
+            $this->flash($this->trans('%feature% is switched off. Switch it on here, under Experimental features, to open its page.', ['%feature%' => $this->l10n(self::settingsPages()[$this->settingsPane][1])], 'Modules.Somcp.Admin'), true);
+            SomcpHttp::redirect($this->paneUrl('config'));
         }
 
         $diagnostic = [];
@@ -1127,6 +1160,13 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpChatbotSettings')) {
+            // This page is only open while the feature is on. A shop that has
+            // it from before the switch existed gets it written here: left to
+            // follow Chatbot on the shop, saving that as No would take the
+            // page away from the merchant who is on it.
+            if (Configuration::get(SomcpChatbot::EXPERIMENTAL) === false && SomcpChatbot::enabled()) {
+                SomcpConfig::set(SomcpChatbot::EXPERIMENTAL, '1');
+            }
             $refused = SomcpChatbot::saveSettings([
                 'on' => Tools::getValue(SomcpChatbot::ON) === '1',
                 'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
@@ -1336,6 +1376,10 @@ class Somcp extends Module
                 : '',
             'somcp_compatible' => $this->compatibleModules(),
             'somcp_settings' => $this->currentSettings(),
+            'somcp_experimental' => [
+                'chatbot' => SomcpChatbot::enabled(),
+                'assistant' => SomcpAssistant::enabled(),
+            ],
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
             'somcp_ps_mcp_accounts' => SomcpPsMcpServer::accounts(),
@@ -1511,8 +1555,8 @@ class Somcp extends Module
             'contacts' => SomcpChatbot::contacts($idShop),
             'cms' => SomcpChatbot::cmsPages($idShop),
             // The creation form of the built-in assistant, so a key is never
-            // typed twice.
-            'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
+            // typed twice. None while that page is switched off.
+            'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
             'name_max' => SomcpChatbot::NAME_MAX,
             'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
             // What the chatbot of the shop spent over the last 24 hours, shown
@@ -1587,9 +1631,11 @@ class Somcp extends Module
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
-        // The settings of the Built-in assistant tab follow the same levels.
+        // The settings of the Built-in assistant tab and the two switches of
+        // Experimental features follow the same levels.
         // The memory's switch stands for its provider and key too.
-        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON] as $key) {
+        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON,
+            SomcpChatbot::EXPERIMENTAL, SomcpAssistant::EXPERIMENTAL] as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
 
@@ -1678,6 +1724,8 @@ class Somcp extends Module
             }
         }
 
+        $this->saveExperimental($inheritable);
+
         if (isset($ownFields[SomcpConfig::TOOLS_OFF])) {
             SomcpConfig::set(SomcpConfig::TOOLS_OFF, $this->readToolSwitches());
             SomcpConfig::set(SomcpConfig::TOOLS_OFF_CHAT, $this->readToolSwitches(true));
@@ -1711,6 +1759,35 @@ class Somcp extends Module
             return;
         }
         $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin') . $endedLine);
+    }
+
+    /**
+     * Saves the two switches of Experimental features.
+     *
+     * The form posts them whatever page was saved, so a switch nobody moved
+     * is left as it was: writing it would end, at that save, the rule that a
+     * switch never saved keeps what a shop already uses, and from all shops
+     * would switch the chatbot of one of them off.
+     *
+     * @param bool $inheritable whether the level edited has one above it
+     */
+    private function saveExperimental(bool $inheritable): void
+    {
+        $shown = [
+            SomcpChatbot::EXPERIMENTAL => SomcpChatbot::enabled(),
+            SomcpAssistant::EXPERIMENTAL => SomcpAssistant::enabled(),
+        ];
+        foreach ($shown as $key => $on) {
+            $posted = Tools::getValue($key);
+            if ($posted === false) {
+                continue;
+            }
+            if ($inheritable && Tools::getValue('somcp_own_' . $key) !== '1') {
+                SomcpConfig::inherit($key);
+            } elseif (($posted === '1') !== $on || ($inheritable && !SomcpConfig::level($key)['own'])) {
+                SomcpConfig::set($key, $posted === '1' ? '1' : '0');
+            }
+        }
     }
 
     /**

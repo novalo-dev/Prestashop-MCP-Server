@@ -329,6 +329,8 @@ if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
 // back, and nothing it answers is cached.
 $section('Chatbot of the storefront');
 $chatbotWas = Configuration::get(SomcpChatbot::ON);
+$chatbotSwitchWas = Configuration::get(SomcpChatbot::EXPERIMENTAL);
+Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
 $chatbotMade = [];
 // What the bubble check reads is whether the module adds its files to a
 // page, not how the shop serves it. The canonical redirect sends a page to
@@ -425,6 +427,24 @@ try {
             . ' and ' . json_encode($bubbleOn($cartPage));
     }
 
+    // The switch of Experimental features (#676), off while Chatbot on the
+    // shop stays on: no bubble and an address the shop does not know.
+    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '0');
+    ++$checks;
+    $switchedOff = $shopPage('');
+    if ($switchedOff['status'] !== 200 || $bubbleOn($switchedOff) !== [false, false]) {
+        $failures[] = 'the home page while the chatbot is switched off in Experimental features: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP '
+            . $switchedOff['status'] . ' and ' . json_encode($bubbleOn($switchedOff));
+    }
+    $expect('the chatbot address while it is switched off in Experimental features', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
+    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '1');
+    ++$checks;
+    $switchedOn = $shopPage('');
+    if ($switchedOn['status'] !== 200 || $bubbleOn($switchedOn) !== [true, true]) {
+        $failures[] = 'the home page once the chatbot is switched on again: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP '
+            . $switchedOn['status'] . ' and ' . json_encode($bubbleOn($switchedOn));
+    }
+
     $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
     $expect('the robot check of the chatbot', $chatChallenge, 200);
     if (stripos($chatChallenge['headers']['cache-control'] ?? '', 'no-store') === false) {
@@ -493,6 +513,10 @@ try {
     Configuration::deleteByName(SomcpChatbot::ON);
     if ($chatbotWas !== false && $chatbotWas !== null) {
         Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
+    }
+    Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
+    if ($chatbotSwitchWas !== false && $chatbotSwitchWas !== null) {
+        Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, $chatbotSwitchWas);
     }
     foreach ($pageSettingsWere as $name => $was) {
         Configuration::updateValue($name, $was === false || $was === null ? '0' : $was);

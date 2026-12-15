@@ -5417,6 +5417,31 @@
       <source>Delete a file of a child theme</source>
       <target>Eliminar un archivo de un tema hijo</target>
     </trans-unit>
+    <!-- Experimental features -->
+    <trans-unit id="59c5b60130df8c2d91ce4e20f5a622bf" resname="Experimental features">
+      <source>Experimental features</source>
+      <target>Funciones experimentales</target>
+    </trans-unit>
+    <!-- Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again. -->
+    <trans-unit id="54aaab8794887426fe0d2f63e2207273" resname="Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.">
+      <source>Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.</source>
+      <target>Desactivada, una función no tiene página en estos ajustes y no se muestra nada de ella. Sus ajustes y sus conversaciones se conservan, y vuelven cuando se activa de nuevo.</target>
+    </trans-unit>
+    <!-- The chat bubble that answers your customers on the shop. This feature is still being built and may change. -->
+    <trans-unit id="f9db3d6f02b0645a976cf2bf0a8df125" resname="The chat bubble that answers your customers on the shop. This feature is still being built and may change.">
+      <source>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</source>
+      <target>La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.</target>
+    </trans-unit>
+    <!-- The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned. -->
+    <trans-unit id="2c9fd2ad0b3626fb92a29c6ea481eb6c" resname="The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.">
+      <source>The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.</source>
+      <target>El asistente dentro de su back office, con su chat y sus tareas programadas, que no se ejecutan mientras está desactivado. Los asistentes conectados no se ven afectados.</target>
+    </trans-unit>
+    <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
+    <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
+      <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>
+      <target>%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

@@ -25,7 +25,7 @@ domain.
 | `/module/somcp/oauth?a=token`, `a=register`, `a=revoke` | `controllers/front/oauth.php` | Token, dynamic registration, revocation. |
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
-| `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
+| `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). With the built-in assistant switched off it still answers, and runs nothing. Without the key it is the shop's "page not found". |
 | `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -584,10 +584,22 @@ services switched on (`SomcpChatbot::SERVICES`), the contact of Customer
 Service the messages go to, read at the time of use by
 `SomcpChatbot::contact()`, and the CMS page of the privacy policy.
 
+The chatbot is an experimental feature, switched on in **Configuration >
+Experimental features** (`SOMCP_EXPERIMENTAL_CHATBOT`) and read through
+`SomcpChatbot::enabled()` alone: switched off, its card and its page are not
+shown (`Somcp::offeredPages()`), the bubble is not loaded and its address is
+the shop's "page not found", while its settings and conversations stay. Until
+the switch is saved it follows **Chatbot on the shop**, so a shop already using
+the chatbot keeps it at an update. The built-in assistant has its own switch
+beside it, on by default (`SomcpAssistant::enabled()`): off, its card, its page
+and its chat are gone (`SomcpAssistantChat::shopsFor()` answers no shop), and
+the address of the scheduled tasks answers the host but runs nothing. The MCP
+endpoint reads neither.
+
 The bubble itself is `views/js/chatbot.js` and `views/css/chatbot.css`, plain
 JavaScript and a style sheet scoped under the class `somcp-chatbot`, so the
 theme is left alone. `Somcp::hookActionFrontControllerSetMedia()` registers
-them while **Chatbot on the shop** is on, on every page of the shop but the
+them while the chatbot is enabled and **Chatbot on the shop** is on, on every page of the shop but the
 checkout, the customer account and the PDF documents
 (`SomcpChatbot::HIDDEN_ON`, `SomcpChatbot::shownOn()`) and the module's own
 pages, with one `Media::addJsDef()` holding the addresses the bubble calls and

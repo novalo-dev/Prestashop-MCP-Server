@@ -151,6 +151,44 @@ const signedIn = await check('sign in to the back office', async () => {
 if (signedIn) {
     await check('open Configuration', () => openPane(PAGES.config));
 
+    // A switch of Experimental features, saved as soon as it is moved, and
+    // whether the card of its page follows.
+    const switchFeature = async (key, pane, on) => {
+        await openPane(PAGES.config);
+        // Clicked as a whole, as the switch of the Security log page below.
+        await submitted(page.locator('span.prestashop-switch').filter({ has: page.locator(`#${key}_on`) }));
+        await noPhpMessage();
+        await follow(`a[href*="controller=${ITEM}"]`);
+        const cards = await page.locator(`#somcp-card-${pane}`).count();
+        if (cards !== (on ? 1 : 0)) {
+            throw new Error(`${cards} card for the page ${pane} once its feature is switched ${on ? 'on' : 'off'}`);
+        }
+    };
+
+    // Off on a new install: its card shows once it is switched on, which the
+    // checks of the pages below need.
+    await check('the chatbot has no card until it is switched on', async () => {
+        await follow(`a[href*="controller=${ITEM}"]`);
+        if ((await page.locator('#somcp-card-chatbot').count()) !== 0) {
+            throw new Error('the card of the chatbot shows on a new install');
+        }
+        await switchFeature('SOMCP_EXPERIMENTAL_CHATBOT', PAGES.chatbot, true);
+    });
+
+    await check('the built-in assistant switched off, then on again', async () => {
+        await openPane(PAGES.assistant);
+        const address = page.url();
+        await switchFeature('SOMCP_EXPERIMENTAL_ASSISTANT', PAGES.assistant, false);
+        if ((await page.locator('#somcp-chat-button').count()) !== 0) {
+            throw new Error('the button of the chat still shows');
+        }
+        // Its page, reached by the address it had, leads to the switch.
+        await page.goto(address);
+        await noPhpMessage();
+        await page.locator('#somcp-experimental').waitFor({ state: 'visible', timeout: 15000 });
+        await switchFeature('SOMCP_EXPERIMENTAL_ASSISTANT', PAGES.assistant, true);
+    });
+
     await check('the settings open on one card per page', async () => {
         await follow(`a[href*="controller=${ITEM}"]`);
         // The cards of the pages only: other cards may share the page.

@@ -44,7 +44,8 @@ In the back office the module is called **O'So MCP Server**.
 on your shop that answers your customers with one of your built-in assistants,
 from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It stays away from the cart, the
-checkout and the customer account.
+checkout and the customer account. It is still being built, so it is off until
+you switch it on in **Configuration > Experimental features**.
 [Chatbot](docs/guide/en.md#chatbot).
 
 **The built-in assistant runs tasks on a schedule.** Your host calls one
@@ -377,7 +378,9 @@ signed in, and asks for your approval before any change.
   and last run.
 - A chat bubble on your shop answers your customers with one of these
   assistants, set up on the page **Chatbot**: its name, your instructions,
-  what it may answer from and how many tokens it may spend.
+  what it may answer from and how many tokens it may spend. It is an
+  experimental feature, switched on in **Configuration > Experimental
+  features**, where this assistant can be switched off as a whole too.
 
 ### Switches of each conversation
 

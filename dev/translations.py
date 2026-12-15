@@ -4228,6 +4228,26 @@ T = {
  "Supprimer un fichier d'un thème enfant",
  "Eliminar un archivo de un tema hijo",
  "Eine Datei eines Child-Themes löschen"),
+"Experimental features": (
+ "Fonctions expérimentales",
+ "Funciones experimentales",
+ "Experimentelle Funktionen"),
+"Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.": (
+ "Désactivée, une fonction n'a plus de page dans ces réglages et rien n'en est affiché. Ses réglages et ses conversations sont conservés, et reviennent quand elle est réactivée.",
+ "Desactivada, una función no tiene página en estos ajustes y no se muestra nada de ella. Sus ajustes y sus conversaciones se conservan, y vuelven cuando se activa de nuevo.",
+ "Ausgeschaltet hat eine Funktion keine Seite in diesen Einstellungen, und nichts davon wird angezeigt. Ihre Einstellungen und Unterhaltungen bleiben erhalten und kommen zurück, wenn sie wieder eingeschaltet wird."),
+"The chat bubble that answers your customers on the shop. This feature is still being built and may change.": (
+ "La bulle de discussion qui répond à vos clients sur la boutique. Cette fonction est encore en construction et peut changer.",
+ "La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.",
+ "Die Chat-Blase, die Ihren Kunden im Shop antwortet. Diese Funktion ist noch im Aufbau und kann sich ändern."),
+"The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.": (
+ "L'assistant dans votre back-office, avec sa discussion et ses tâches planifiées, qui ne s'exécutent pas tant qu'il est désactivé. Les assistants connectés ne sont pas concernés.",
+ "El asistente dentro de su back office, con su chat y sus tareas programadas, que no se ejecutan mientras está desactivado. Los asistentes conectados no se ven afectados.",
+ "Der Assistent in Ihrem Backoffice, mit seinem Chat und seinen geplanten Aufgaben, die nicht laufen, solange er ausgeschaltet ist. Die verbundenen Assistenten sind nicht betroffen."),
+"%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
+ "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
+ "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",
+ "%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen."),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

@@ -100,7 +100,10 @@ class SomcpCronModuleFrontController extends ModuleFrontController
         ignore_user_abort(true);
         SomcpAssistantChat::allowTime();
 
-        if (SomcpAssistantTask::anyDue($idShop)) {
+        // With the built-in assistant switched off the host is still answered,
+        // so its line needs no change the day the assistant comes back, but no
+        // task runs: the employees could not see nor stop it.
+        if (SomcpAssistant::enabled($idShop) && SomcpAssistantTask::anyDue($idShop)) {
             // A run is a conversation, which needs Neuron AI: a legacy front
             // controller of PrestaShop 8 never loads the module's vendor/.
             Somcp::dependencies();

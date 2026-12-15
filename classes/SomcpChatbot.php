@@ -50,6 +50,13 @@ class SomcpChatbot
     /** @var string When the last purge ran, global to the installation. */
     private const PURGED_AT = 'SOMCP_CHATBOT_PURGED_AT';
 
+    /**
+     * @var string Whether the chatbot is offered at all: the switch Chatbot of
+     *             Configuration > Experimental features, as the feature is
+     *             still being built. Read through enabled(), never alone.
+     */
+    public const EXPERIMENTAL = 'SOMCP_EXPERIMENTAL_CHATBOT';
+
     /** @var string Whether the chatbot is shown on the shop, off until the merchant turns it on. */
     public const ON = 'SOMCP_CHATBOT_ON';
 
@@ -135,6 +142,28 @@ class SomcpChatbot
 
     /** @var int Longest instructions, the same bound as those of the built-in assistant. */
     public const INSTRUCTIONS_MAX = 4000;
+
+    /**
+     * Whether the chatbot is offered on a shop: its card and page in the
+     * settings, its bubble and its address. Off, nothing of it is shown and
+     * nothing it kept is erased.
+     *
+     * Never saved, the switch follows Chatbot on the shop: a shop already
+     * using the chatbot when the switch appeared keeps it, without a value to
+     * write at the update. Configuration::get() answers false for that, which
+     * is not the '0' of a switch saved off.
+     *
+     * @param int|null $idShop null for the level the back office edits
+     */
+    public static function enabled(?int $idShop = null): bool
+    {
+        $stored = Configuration::get(self::EXPERIMENTAL, null, null, $idShop);
+        if ($stored === false) {
+            $stored = Configuration::get(self::ON, null, null, $idShop);
+        }
+
+        return (string) $stored === '1';
+    }
 
     /**
      * The settings of the page Chatbot, as one shop reads them.
@@ -1254,7 +1283,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

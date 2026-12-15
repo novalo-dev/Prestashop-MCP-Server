@@ -61,7 +61,8 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     {
         Somcp::bootClasses();
 
-        if (!SomcpChatbot::settings(Somcp::currentShopId())['on']) {
+        $idShop = Somcp::currentShopId();
+        if (!SomcpChatbot::enabled($idShop) || !SomcpChatbot::settings($idShop)['on']) {
             SomcpHttp::notFoundPage();
         }
 

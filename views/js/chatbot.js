@@ -155,7 +155,14 @@
       lastId = id;
     }
     var mine = message.role === 'customer';
-    list.appendChild(make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other'), message.content));
+    var team = message.role === 'merchant';
+    var bubble = make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-merchant' : ''), team ? '' : message.content);
+    if (team) {
+      // Said above the text, so the customer tells the team from the chatbot.
+      bubble.appendChild(make('div', 'somcp-chatbot-team', text.team || ''));
+      bubble.appendChild(document.createTextNode(message.content));
+    }
+    list.appendChild(bubble);
     list.scrollTop = list.scrollHeight;
   }
 

@@ -4104,6 +4104,10 @@ T = {
  "La discussion ne peut plus répondre aujourd'hui. Vous pouvez nous écrire depuis la page de contact.",
  "El chat no puede responder más hoy. Puede escribirnos desde la página de contacto.",
  "Der Chat kann heute nicht mehr antworten. Sie können uns über die Kontaktseite schreiben."),
+"Answer of the team": (
+ "Réponse de l'équipe",
+ "Respuesta del equipo",
+ "Antwort des Teams"),
 "Contact page": (
  "Page de contact",
  "Página de contacto",

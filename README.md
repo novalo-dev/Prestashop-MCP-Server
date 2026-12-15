@@ -44,7 +44,8 @@ In the back office the module is called **O'So MCP Server**.
 on your shop that answers your customers with one of your built-in assistants,
 from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It stays away from the cart, the
-checkout and the customer account. It is still being built, so it is off until
+checkout and the customer account. When it passes a conversation to Customer
+Service, what your team answers there shows in the bubble too. It is still being built, so it is off until
 you switch it on in **Configuration > Experimental features**.
 [Chatbot](docs/guide/en.md#chatbot).
 

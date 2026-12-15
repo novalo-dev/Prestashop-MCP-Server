@@ -8661,13 +8661,21 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // address, with one message holding the summary and every message; a logged
 // customer is answered at the address of his account, whatever the model
 // passes; a second handover adds the messages since to the same thread and
-// opens it again. What the test writes goes whatever happens.
+// opens it again. What the team answers in that thread comes back in the
+// conversation once, private notes left out (#673), and the model reads it
+// marked. What the test writes goes whatever happens.
 if (method_exists('SomcpChatbot', 'transcript')) {
     ++$calls;
     $mismatch = [];
     $idShopHand = Somcp::currentShopId();
     $idLangHand = (int) $context->language->id;
-    $handWas = Configuration::get(SomcpChatbot::CONTACT, null, null, $idShopHand);
+    $handKeys = [SomcpChatbot::CONTACT, SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP,
+        SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
+    $handWas = [];
+    foreach ($handKeys as $key) {
+        $handWas[$key] = Configuration::get($key, null, null, $idShopHand);
+    }
+    $idHandAssistant = 0;
     $handChats = [];
     $handThreads = [];
     $hand = static function (array $conversation, array $inputs): array {
@@ -8725,6 +8733,79 @@ if (method_exists('SomcpChatbot', 'transcript')) {
             $mismatch[] = 'a second handover answers ' . json_encode($again) . ' and writes ' . json_encode($written);
         }
 
+        // The team answers in Customer Service: its answer is copied once,
+        // as plain text with its date, and the private note stays there.
+        $teamIds = [];
+        foreach (['It ships tomorrow, size < 40 & free.' => false, 'He already asked twice.' => true] as $reply => $private) {
+            $answer = new CustomerMessage();
+            $answer->id_customer_thread = $idThread;
+            $answer->id_employee = 1;
+            $answer->message = $reply;
+            $answer->private = $private;
+            $answer->add();
+            $teamIds[] = (int) $answer->id;
+        }
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message` SET `date_add` = \'2026-01-02 03:04:05\' WHERE `id_customer_message` = ' . $teamIds[0]);
+        $datedWas = (string) Db::getInstance()->getValue('SELECT `date_upd` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idVisitor, false);
+        $copied = [SomcpChatbot::merchantAnswers($visitor), SomcpChatbot::merchantAnswers($visitor)];
+        $team = Db::getInstance()->executeS('SELECT `content`, `tokens`, `id_customer_message`, `date_add` FROM `' . _DB_PREFIX_
+            . 'somcp_chatbot_message` WHERE `role` = \'merchant\' AND `id_conversation` = ' . $idVisitor, true, false);
+        $team = is_array($team) ? $team : [];
+        if ($copied !== [1, 0] || count($team) !== 1 || $team[0]['content'] !== 'It ships tomorrow, size < 40 & free.' || (int) $team[0]['tokens'] !== 0
+            || (int) $team[0]['id_customer_message'] !== $teamIds[0] || $team[0]['date_add'] !== '2026-01-02 03:04:05') {
+            $mismatch[] = 'the answer of the team is copied as ' . json_encode([$copied, $team]);
+        }
+        if ((string) Db::getInstance()->getValue('SELECT `date_upd` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idVisitor, false) !== $datedWas) {
+            $mismatch[] = 'an older answer of the team changes the date of the conversation';
+        }
+        $read = SomcpChatbot::messages($idVisitor, 0);
+        $read = end($read);
+        if (($read['role'] ?? '') !== 'merchant' || ($read['content'] ?? '') !== 'It ships tomorrow, size < 40 & free.') {
+            $mismatch[] = 'the bubble reads the answer of the team as ' . json_encode($read);
+        }
+        if (strpos(SomcpChatbot::transcript($visitor, 'x'), 'It ships tomorrow') === false) {
+            $mismatch[] = 'the transcript leaves the answer of the team out';
+        }
+
+        // The model reads it on the side of the shop, marked as the team's.
+        $idHandAssistant = SomcpAssistant::save(0, [
+            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+        ]);
+        Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopHand);
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idHandAssistant, false, null, $idShopHand);
+        foreach ($handKeys as $key) {
+            if (!in_array($key, [SomcpChatbot::ON, SomcpChatbot::ASSISTANT], true)) {
+                Configuration::updateValue($key, '0', false, null, $idShopHand);
+            }
+        }
+        $handModel = new NeuronAI\Testing\FakeAIProvider(new NeuronAI\Chat\Messages\AssistantMessage('You are welcome.'));
+        SomcpAssistantChat::overrideProvider($handModel);
+        SomcpChatbot::addMessage($idVisitor, 'customer', 'Thank you.');
+        $answered = SomcpChatbot::answer($visitor);
+        $sent = $handModel->getRecorded()[0]->messages ?? [];
+        $marked = array_filter($sent, static function ($message): bool {
+            return $message instanceof NeuronAI\Chat\Messages\AssistantMessage
+                && strpos((string) $message->getContent(), '[Team] It ships tomorrow') === 0;
+        });
+        if (($answered['answer']['content'] ?? '') !== 'You are welcome.' || count($marked) !== 1) {
+            $mismatch[] = 'the model read the answer of the team as ' . json_encode([$answered, array_map(static function ($message): string {
+                return get_class($message) . ': ' . $message->getContent();
+            }, $sent)]);
+        }
+
+        // Of another shop, or never handed over: nothing is copied.
+        $idAlone = SomcpChatbot::startConversation($idShopHand, 0, str_repeat('8d', 32), $idLangHand);
+        $handChats[] = $idAlone;
+        $alone = SomcpChatbot::conversation($idAlone);
+        if ($alone === null || SomcpChatbot::merchantAnswers($alone) !== 0) {
+            $mismatch[] = 'a conversation never handed over gets an answer of the team';
+        }
+        Db::getInstance()->update('somcp_chatbot_conversation', ['id_customer_thread' => $idThread], '`id_conversation` = ' . $idAlone);
+        if ($alone !== null && SomcpChatbot::merchantAnswers(['id_shop' => $idShopHand + 1000] + $alone) !== 0) {
+            $mismatch[] = 'a conversation gets the answer of a thread of another shop';
+        }
+
         // A logged customer gets his own address, not the one the model gives.
         $idCustomerHand = (int) Db::getInstance()->getValue('SELECT MIN(`id_customer`) FROM `' . _DB_PREFIX_ . 'customer` WHERE `deleted` = 0');
         $owner = new Customer($idCustomerHand);
@@ -8746,6 +8827,7 @@ if (method_exists('SomcpChatbot', 'transcript')) {
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {
+        SomcpAssistantChat::overrideProvider(null);
         foreach ($handThreads as $idThread) {
             Db::getInstance()->delete('customer_message', '`id_customer_thread` = ' . (int) $idThread);
             Db::getInstance()->delete('customer_thread', '`id_customer_thread` = ' . (int) $idThread);
@@ -8754,9 +8836,15 @@ if (method_exists('SomcpChatbot', 'transcript')) {
             Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idChat);
             Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idChat);
         }
-        Configuration::deleteByName(SomcpChatbot::CONTACT);
-        if ($handWas !== false && $handWas !== null) {
-            Configuration::updateValue(SomcpChatbot::CONTACT, $handWas, false, null, $idShopHand);
+        if ($idHandAssistant > 0) {
+            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idHandAssistant);
+            SomcpAssistant::delete($idHandAssistant);
+        }
+        foreach ($handWas as $key => $value) {
+            Configuration::deleteByName($key);
+            if ($value !== false && $value !== null) {
+                Configuration::updateValue($key, $value, false, null, $idShopHand);
+            }
         }
     }
     if ($mismatch !== []) {

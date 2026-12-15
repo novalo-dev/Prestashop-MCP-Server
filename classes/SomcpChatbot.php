@@ -328,6 +328,9 @@ class SomcpChatbot
     /** @var int Messages before the new one the model reads, for the thread of the conversation. */
     public const HISTORY_MAX = 20;
 
+    /** @var string What opens an answer of the team in the history the model reads, and only there. */
+    private const TEAM_MARK = '[Team] ';
+
     /**
      * The conversation of a customer or of a visitor on a shop.
      *
@@ -392,28 +395,95 @@ class SomcpChatbot
      * @param string $role customer, chatbot or merchant
      * @param string $content
      * @param int $tokens what the model call of an answer cost, added to the conversation
+     * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
+     * @param string $date when it was written, now when left out
      *
      * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
      */
-    public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0): ?array
+    public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0, int $idCustomerMessage = 0, string $date = ''): ?array
     {
         $db = Db::getInstance();
-        $now = date('Y-m-d H:i:s');
+        $now = $date !== '' ? $date : date('Y-m-d H:i:s');
         $tokens = max(0, $tokens);
         if (!$db->insert('somcp_chatbot_message', [
             'id_conversation' => (int) $idConversation,
             'role' => pSQL($role),
             'content' => pSQL($content, true),
             'tokens' => $tokens,
-            'date_add' => $now,
+            'id_customer_message' => max(0, $idCustomerMessage),
+            'date_add' => pSQL($now),
         ])) {
             return null;
         }
         $idMessage = (int) $db->Insert_ID();
-        $db->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_upd` = \'' . pSQL($now) . '\', `tokens` = `tokens` + ' . $tokens
+        // An answer copied after the customer wrote again is older than the
+        // conversation, which keeps the date of its newest message.
+        $db->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_upd` = GREATEST(`date_upd`, \'' . pSQL($now) . '\'), `tokens` = `tokens` + ' . $tokens
             . ' WHERE `id_conversation` = ' . (int) $idConversation);
 
         return self::messageOut(['id_message' => $idMessage, 'role' => $role, 'content' => $content, 'date_add' => $now]);
+    }
+
+    /**
+     * Copies into a conversation what the team answered in Customer Service
+     * since the last copy, so the bubble shows it. Each answer is copied once,
+     * known by its id_customer_message, and a private note never is. A failure
+     * is logged and the conversation goes on with the messages it has.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     *
+     * @return int the messages copied
+     */
+    public static function merchantAnswers(array $conversation): int
+    {
+        $db = Db::getInstance();
+        $idConversation = (int) $conversation['id_conversation'];
+        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . $idConversation);
+        if ($idThread <= 0) {
+            return 0;
+        }
+
+        $copied = 0;
+        // Two pages open on the same conversation ask at the same time: the
+        // second leaves the copy to the first, or an answer would show twice.
+        // Hashed, as MySQL takes a lock name of 64 characters at most.
+        $lock = 'somcp_chat_' . md5(_DB_NAME_ . _DB_PREFIX_ . $idConversation);
+        try {
+            if ((int) $db->getValue('SELECT GET_LOCK(\'' . $lock . '\', 0)', false) !== 1) {
+                return 0;
+            }
+            try {
+                $last = (int) $db->getValue('SELECT MAX(`id_customer_message`) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = '
+                    . $idConversation, false);
+                $rows = $db->executeS(
+                    'SELECT m.`id_customer_message`, m.`message`, m.`date_add` FROM `' . _DB_PREFIX_ . 'customer_message` m
+                     INNER JOIN `' . _DB_PREFIX_ . 'customer_thread` t ON t.`id_customer_thread` = m.`id_customer_thread`
+                     WHERE m.`id_customer_thread` = ' . $idThread . ' AND t.`id_shop` = ' . (int) $conversation['id_shop'] . '
+                       AND m.`id_employee` > 0 AND m.`private` = 0 AND m.`id_customer_message` > ' . $last . '
+                     ORDER BY m.`id_customer_message` ASC
+                     LIMIT ' . (int) self::POLL_MAX,
+                    true,
+                    false
+                );
+                foreach (is_array($rows) ? $rows : [] as $row) {
+                    // PrestaShop stores the message as clean HTML, so a typed
+                    // & is an entity there; the bubble writes plain text.
+                    $text = trim(SomcpAssistant::typedText($row['message']));
+                    if ($text !== '' && self::addMessage($idConversation, 'merchant', $text, 0, (int) $row['id_customer_message'], (string) $row['date_add']) !== null) {
+                        ++$copied;
+                    }
+                }
+            } finally {
+                $db->getValue('SELECT RELEASE_LOCK(\'' . $lock . '\')', false);
+            }
+        } catch (Throwable $e) {
+            // The id of the thread only: the journal is read by the
+            // employees, what the team wrote is not theirs to read there.
+            SomcpLogger::log('chatbot_merchant_failed', SomcpLogger::OUTCOME_FAILURE, 'thread ' . $idThread);
+        }
+
+        return $copied;
     }
 
     /**
@@ -569,21 +639,23 @@ class SomcpChatbot
         // Neuron refuses a thread that does not open on the customer and
         // alternate after that, and the stored one often does not: a question
         // left unanswered (a limit, a model that failed) is followed by the
-        // next one, a merchant's reply is not the model's, and the window of
-        // HISTORY_MAX can open on an answer. Messages of one side in a row
-        // become one turn, and the customer's still unanswered before the new
-        // one go with it, so every conversation can be answered.
+        // next one, and the window of HISTORY_MAX can open on an answer.
+        // Messages of one side in a row become one turn, and the customer's
+        // still unanswered before the new one go with it, so every
+        // conversation can be answered. What the team wrote is on the side of
+        // the shop, marked so the model knows it is not its own.
         $turns = [];
         foreach ($history as $message) {
-            $side = $message['role'] === 'customer' ? 'user' : ($message['role'] === 'chatbot' ? 'assistant' : '');
-            if ($side === '' || ($turns === [] && $side !== 'user')) {
+            $side = $message['role'] === 'customer' ? 'user' : 'assistant';
+            if ($turns === [] && $side !== 'user') {
                 continue;
             }
+            $content = ($message['role'] === 'merchant' ? self::TEAM_MARK : '') . $message['content'];
             $index = count($turns) - 1;
             if ($index >= 0 && $turns[$index][0] === $side) {
-                $turns[$index][1] .= "\n\n" . $message['content'];
+                $turns[$index][1] .= "\n\n" . $content;
             } else {
-                $turns[] = [$side, (string) $message['content']];
+                $turns[] = [$side, $content];
             }
         }
         $question = (string) $last['content'];
@@ -675,6 +747,8 @@ class SomcpChatbot
             'Never promise a refund, a discount, a delivery date or anything about an order: you cannot read orders.',
             'When you cannot help, or the customer asks for a person, pass the conversation to the team of the shop with '
                 . self::HANDOVER_TOOL . ', then tell the customer the team answers by e-mail and in this chat.',
+            'In the earlier answers, a part starting with ' . trim(self::TEAM_MARK) . ' was written by the team of the shop and is true: '
+                . 'never contradict it, and never start an answer of yours that way.',
         ];
         if ($settings['services']['pages'] ?? false) {
             $lines[] = 'Answer questions about the shop - delivery, payment, returns, who the shop is, how to reach it - from '
@@ -900,11 +974,13 @@ class SomcpChatbot
              ORDER BY `id_message` ASC'
         );
         $language = new Language($conversation['id_lang']);
-        $customer = Somcp::legacyContext()->getTranslator()->trans('Customer', [], 'Modules.Somcp.Admin', (string) $language->locale);
+        $translator = Somcp::legacyContext()->getTranslator();
+        $customer = $translator->trans('Customer', [], 'Modules.Somcp.Admin', (string) $language->locale);
+        $team = $translator->trans('Answer of the team', [], 'Modules.Somcp.Admin', (string) $language->locale);
         $name = self::settings($conversation['id_shop'])['name'];
         $lines = [$summary, ''];
         foreach (is_array($rows) ? $rows : [] as $row) {
-            $lines[] = $row['date_add'] . ' - ' . ($row['role'] === 'customer' ? $customer : $name) . ': ' . $row['content'];
+            $lines[] = $row['date_add'] . ' - ' . ($row['role'] === 'customer' ? $customer : ($row['role'] === 'merchant' ? $team : $name)) . ': ' . $row['content'];
         }
         $text = implode("\n", $lines);
 

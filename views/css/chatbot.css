@@ -178,6 +178,17 @@
     background: var(--somcp-chatbot-soft);
 }
 
+/* What the team wrote, told from the answers of the chatbot. */
+.somcp-chatbot .somcp-chatbot-message.is-merchant {
+    border-left: 3px solid var(--somcp-chatbot-accent);
+}
+
+.somcp-chatbot .somcp-chatbot-team {
+    margin-bottom: 2px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
 .somcp-chatbot .somcp-chatbot-problem {
     margin: 0 12px 8px;
     padding: 8px 10px;

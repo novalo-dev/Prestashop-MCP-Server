@@ -130,6 +130,8 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             }
         }
 
+        $this->copyTeamAnswers($idConversation);
+
         $settings = SomcpChatbot::settings($idShop);
         $this->answer([
             'id_conversation' => $idConversation,
@@ -175,8 +177,21 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         if ($idConversation === 0) {
             $this->answer(['error' => 'failed'], 400);
         }
+        $this->copyTeamAnswers($idConversation);
 
         $this->answer(['messages' => SomcpChatbot::messages($idConversation, (int) Tools::getValue('after', 0))]);
+    }
+
+    /**
+     * Brings in what the team answered in Customer Service since the last
+     * call, so it comes back with the messages of this one.
+     */
+    private function copyTeamAnswers(int $idConversation): void
+    {
+        $conversation = SomcpChatbot::conversation($idConversation);
+        if ($conversation !== null) {
+            SomcpChatbot::merchantAnswers($conversation);
+        }
     }
 
     /**

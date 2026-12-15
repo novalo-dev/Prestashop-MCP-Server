@@ -26,7 +26,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). With the built-in assistant switched off it still answers, and runs nothing. Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
 puts it there through the `moduleRoutes` hook, which needs friendly URLs, and a
@@ -653,6 +653,14 @@ conversation; a logged customer is always answered at the address of his
 account, whatever the model passes. The thread is kept in
 `id_customer_thread`: a second handover adds the messages since the last one
 to it and opens it again, and a thread the merchant deleted makes a new one.
+
+What the team answers in that thread comes back to the bubble: `open` and
+`poll` first call `SomcpChatbot::merchantAnswers()`, which copies each message
+of an employee that is not private, once (`id_customer_message`), with the
+role `merchant`, its own date and as plain text. The bubble shows it under
+**Answer of the team**; the model reads it among the earlier answers, marked
+`[Team]`. A failure is logged as `chatbot_merchant_failed`, with the id of the
+thread only, and the call goes on with the messages it has.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
 deposit folder, and the two hooks somcp declared, unless another module is

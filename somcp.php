@@ -825,6 +825,7 @@ class Somcp extends Module
                 'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
                 'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
                 'contact' => $this->l10n('Contact page'),
+                'team' => $this->l10n('Answer of the team'),
             ],
         ]]);
     }

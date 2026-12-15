@@ -15204,6 +15204,49 @@ if ($createOrderMessage !== null && $listOrderMessages !== null) {
     }
 }
 
+// The news of a new version (SomcpUpdate): the titles of its changelog
+// section, whether an entry is a line of its own, as until 2.1.1, or an item
+// of a list, as since 2.1.2 - whose window showed nothing. A title that runs
+// long is cut, never dropped, and the same one is listed once.
+if (class_exists('SomcpUpdate')) {
+    ++$calls;
+    $titlesOf = new ReflectionMethod('SomcpUpdate', 'titles');
+    $titlesOf->setAccessible(true);
+    $long = 'Choose from the conversation which modules a child theme enables, disables or resets when you put it in place; you are told what it would change before you do';
+    $notes = "\n### Added\n\n- **Know which address fields your shop requires.** The new tool reads **Set required fields**.\n"
+        . "- **" . $long . ".** The new tool sets these lists.\n"
+        . "* **A star as a list mark:** read too.\n"
+        . "  - **Know which address fields your shop requires.** Said twice.\n"
+        . "\n### Fixed\n\n**Settings page.** The page was slow.\nNo title on this line, though **bold** is in it.\n";
+    $read = $titlesOf->invoke(null, $notes);
+    $mismatch = [];
+    if (($read[0] ?? '') !== 'Know which address fields your shop requires' || ($read[2] ?? '') !== 'A star as a list mark'
+        || ($read[3] ?? '') !== 'Settings page' || count($read) !== 4) {
+        $mismatch[] = 'the titles read are ' . json_encode($read);
+    }
+    $cut = (string) ($read[1] ?? '');
+    if (Tools::strlen($cut) > 120 || substr($cut, -3) !== '...' || strpos($long, substr($cut, 0, -3)) !== 0 || Tools::strlen($cut) < 80) {
+        $mismatch[] = 'a title of ' . Tools::strlen($long) . ' characters is shown as ' . json_encode($cut);
+    }
+    // The section of 2.1.2 as the module ships it: every entry gives a title.
+    $changelog = (string) @file_get_contents(_PS_MODULE_DIR_ . 'somcp/CHANGELOG.md');
+    if (preg_match('/^## 2\.1\.2 [^\n]*\n(.*?)^## /ms', $changelog, $section) === 1) {
+        $entries = preg_match_all('/^- \*\*/m', $section[1]);
+        $found = count($titlesOf->invoke(null, $section[1]));
+        if ($entries < 40 || $found !== $entries) {
+            $mismatch[] = 'the section of 2.1.2 has ' . $entries . ' entries and gives ' . $found . ' titles';
+        }
+    }
+    if ($titlesOf->invoke(null, 'No entry here.') !== []) {
+        $mismatch[] = 'notes without an entry give titles';
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpUpdate (the titles of the news of a version): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpUpdate (the titles of the news of a version)');
+    }
+}
+
 // The lists of scopes (#564): kept in TEXT by a fresh install, so the scopes
 // of the module and of every module that declares its own fit whole, where
 // a VARCHAR(500) cut them in the middle of a name.

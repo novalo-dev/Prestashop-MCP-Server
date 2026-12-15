@@ -58,6 +58,9 @@ class SomcpUpdate
      */
     private const MAX_BYTES = 1048576;
 
+    /** @var int The longest title shown, in characters: a longer one is cut, never dropped. */
+    private const TITLE_MAX = 120;
+
     /**
      * @var int Changelog titles kept before "and N more".
      *
@@ -202,7 +205,10 @@ class SomcpUpdate
      * The headings of the release notes.
      *
      * The notes are the CHANGELOG section of the version, where every entry
-     * opens with its subject in bold - "**Settings page.** The page was...".
+     * opens with its subject in bold - "**Settings page.** The page was...",
+     * as a line of its own or as an item of a list: the sections wrote the
+     * first until 2.1.1 and write the second since, and a window that only
+     * read the first showed the news of 2.1.2 empty.
      * Those subjects alone make a summary a merchant can read at a glance;
      * the whole text is one click away. They are kept as plain text and
      * escaped when shown, never rendered: the notes are Markdown from the
@@ -214,13 +220,20 @@ class SomcpUpdate
      */
     private static function titles(string $body): array
     {
-        if (!preg_match_all('/^\*\*([^*\r\n]{1,120})\*\*/m', $body, $matches)) {
+        if (!preg_match_all('/^[ \t]*(?:[-*+][ \t]+)?\*\*([^*\r\n]+)\*\*/m', $body, $matches)) {
             return [];
         }
 
         $titles = [];
         foreach ($matches[1] as $title) {
             $title = rtrim(trim($title), '.:');
+            if (Tools::strlen($title) > self::TITLE_MAX) {
+                // Cut at the last whole word that fits: a subject that runs
+                // long still tells the merchant what changed.
+                $cut = Tools::substr($title, 0, self::TITLE_MAX - 3);
+                $space = strrpos($cut, ' ');
+                $title = rtrim($space !== false && $space > 60 ? substr($cut, 0, $space) : $cut, ' ,;:') . '...';
+            }
             if ($title !== '' && !in_array($title, $titles, true)) {
                 $titles[] = $title;
             }

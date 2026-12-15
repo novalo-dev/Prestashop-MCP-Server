@@ -358,7 +358,11 @@ class SomcpDownload
     {
         $kind = (string) ($query['kind'] ?? '');
         $id = (string) ($query['id'] ?? '');
-        if (!isset(self::KINDS[$kind]) || preg_match('/^[A-Za-z0-9_-]{1,32}$/', $id) !== 1) {
+        // As long as the longest identifier a kind hands out: a file of a
+        // child theme is named by its path in base64url (up to 400
+        // characters, SomcpToolListThemeFiles::stored()), so a shorter cap
+        // turned every one of its references down. The signature decides.
+        if (!isset(self::KINDS[$kind]) || preg_match('/^[A-Za-z0-9_-]{1,400}$/', $id) !== 1) {
             return 'signature';
         }
 

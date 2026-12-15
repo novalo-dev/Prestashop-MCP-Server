@@ -6800,12 +6800,45 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 foreach ($read['image_types'] ?? [] as $type) {
                     $types[$type['name']] = ['width' => $type['width'], 'height' => $type['height'], 'scope' => $type['scope']];
                 }
-                if (!empty($result['isError']) || ($read['differs_from_parent'] ?? null) !== [] || ($read['missing_required'] ?? null) !== []
-                    || ($read['malformed'] ?? null) !== [] || ($read['in_use'] ?? null) !== false || ($read['parent_found'] ?? null) !== true
-                    || $hooked === [] || $hooked !== $parentYaml['global_settings']['hooks']['modules_to_hook']
-                    || $types != $parentYaml['global_settings']['image_types']
-                    || ($read['configuration'] ?? null) !== $parentYaml['global_settings']['configuration']) {
-                    $failures[] = 'somcp_get_theme_config (the child just made): expected the blocks of its parent - ' . excerpt($result);
+                // Each expectation apart: the parents declare other blocks from
+                // one version of PrestaShop to the next, and the start of the
+                // answer does not say which one the tool and the file disagree on.
+                $parentGlobal = $parentYaml['global_settings'] ?? [];
+                $parentTypes = $parentGlobal['image_types'] ?? null;
+                $expected = [
+                    'isError' => [false, !empty($result['isError'])],
+                    'differs_from_parent' => [[], $read['differs_from_parent'] ?? null],
+                    'missing_required' => [[], $read['missing_required'] ?? null],
+                    'malformed' => [[], $read['malformed'] ?? null],
+                    'in_use' => [false, $read['in_use'] ?? null],
+                    'parent_found' => [true, $read['parent_found'] ?? null],
+                    'configuration' => [$parentGlobal['configuration'] ?? null, $read['configuration'] ?? null],
+                    // The order of the image types is not looked at, the order
+                    // of the hooks and of their modules is.
+                    'image_types' => [$parentTypes, $types == $parentTypes ? $parentTypes : $types],
+                    'hooks' => [$parentGlobal['hooks']['modules_to_hook'] ?? null, $hooked],
+                ];
+                $wrong = $hooked === [] ? ['hooks: none read'] : [];
+                foreach ($expected as $block => [$wanted, $got]) {
+                    if ($wanted === $got) {
+                        continue;
+                    }
+                    // Only the entries that differ: a whole block is too long
+                    // for an annotation. The same entries in another order
+                    // leave nothing, so their keys are written instead.
+                    if (is_array($wanted) && is_array($got)) {
+                        $apart = static function (array $from, array $other): array {
+                            return array_filter($from, static function ($value, $key) use ($other): bool {
+                                return !array_key_exists($key, $other) || $other[$key] !== $value;
+                            }, ARRAY_FILTER_USE_BOTH);
+                        };
+                        $both = [$apart($wanted, $got), $apart($got, $wanted)];
+                        [$wanted, $got] = $both === [[], []] ? [array_keys($wanted), array_keys($got)] : $both;
+                    }
+                    $wrong[] = $block . ': wanted ' . json_encode($wanted) . ', read ' . json_encode($got);
+                }
+                if ($wrong !== []) {
+                    $failures[] = 'somcp_get_theme_config (the child just made): expected the blocks of its parent - ' . implode(' ; ', $wrong);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_get_theme_config (the child just made sets what its parent does)');
                 }

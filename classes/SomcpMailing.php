@@ -39,8 +39,9 @@ if (!defined('_PS_VERSION_')) {
  * (addToThemes()), so Design > Email Theme generates it in the theme the
  * merchant picks, as it does the order confirmation. The files shipped are
  * that layout in PrestaShop's default theme. The assistant gives words and
- * never markup: content() checks them, templateVars() turns them into what
- * the two files take, the paragraphs and the button drawn by
+ * never markup: a list of blocks - headings, texts, pictures, buttons,
+ * separators - in the order and number the merchant wants. content() checks
+ * them, templateVars() turns them into what the two files take, drawn by
  * views/templates/front/mail_marketing.tpl.
  */
 class SomcpMailing
@@ -66,10 +67,25 @@ class SomcpMailing
     /** The template of every marketing message, under mails/<iso>/. */
     public const TEMPLATE = 'somcp_marketing';
 
-    /** The longest heading, message and label of a button, in characters. */
+    /** What a message is made of: the kinds of blocks, and the fields of each. */
+    public const BLOCKS = [
+        'heading' => ['text'],
+        'text' => ['text'],
+        'image' => ['url', 'alt', 'link'],
+        'button' => ['label', 'url'],
+        'divider' => [],
+    ];
+
+    /** The most blocks a message takes. */
+    public const BLOCKS_MAX = 30;
+
+    /** The longest heading (and words of a picture), text and label of a button, in characters. */
     public const HEADING_MAX = 150;
-    public const MESSAGE_MAX = 5000;
+    public const TEXT_MAX = 5000;
     public const LABEL_MAX = 60;
+
+    /** The longest address of a link or a picture. */
+    private const URL_MAX = 2000;
 
     /** What the module fills in a heading or a message, from the account. */
     private const FILLED = ['{firstname}', '{lastname}'];
@@ -288,57 +304,106 @@ class SomcpMailing
     }
 
     /**
-     * Checks the words of a message and answers them ready for
+     * Checks what a message is made of and answers it ready for
      * templateVars(), or null with every problem named at once.
      *
-     * Words only: a text holding < or > is refused, so a message is never
-     * HTML, and a link is the button, to a page of this shop alone.
-     * PrestaShop 8 fills the variables of an e-mail one after the other and
-     * PrestaShop 9 in one pass: a {shop_name} typed in the text would be
-     * filled on one and not on the other, so only the two the module fills
-     * itself are taken.
+     * What a message says, and in which order, is the merchant's: any number
+     * of headings, texts, pictures, buttons and separators. What is given is
+     * still never markup: each block is words and addresses, a text holding
+     * < or > is refused, and the layout draws them, so a message keeps the
+     * look of the e-mails of the shop.
      *
-     * @param array<string, mixed> $given heading, message and button, as a tool received them
+     * A picture is one of this shop: mail software loads it when the message
+     * is opened, and another site would then learn who opened it. A link is
+     * followed by a person who chose to, so it may lead anywhere over https.
+     *
+     * PrestaShop 8 fills the variables of an e-mail one after the other and
+     * PrestaShop 9 in one pass: a {shop_name} typed in a text would be filled
+     * on one and not on the other, so only the two the module fills itself
+     * are taken.
+     *
+     * @param mixed $given the blocks, as a tool received them
      * @param int $idShop
      * @param array<int, string> $problems what is wrong, added to
      *
-     * @return array{heading: string, message: string, button: array{label: string, url: string}|null}|null
+     * @return array<int, array<string, string>>|null
      */
-    public static function content(array $given, int $idShop, array &$problems): ?array
+    public static function content($given, int $idShop, array &$problems): ?array
     {
+        if (!is_array($given) || !array_is_list($given) || $given === []) {
+            $problems[] = 'blocks: required - a list of blocks, each with its type among ' . implode(', ', array_keys(self::BLOCKS));
+
+            return null;
+        }
         $before = count($problems);
-        foreach (SomcpTool::unknownFields($given, ['heading', 'message', 'button']) as $problem) {
-            $problems[] = $problem;
+        if (count($given) > self::BLOCKS_MAX) {
+            $problems[] = 'blocks: ' . self::BLOCKS_MAX . ' at most, ' . count($given) . ' given';
+        }
+        $blocks = [];
+        $said = false;
+        foreach (array_slice($given, 0, self::BLOCKS_MAX) as $i => $block) {
+            $path = 'blocks[' . $i . ']';
+            $type = is_array($block) && !array_is_list($block) ? ($block['type'] ?? null) : null;
+            if (!is_string($type) || !isset(self::BLOCKS[$type])) {
+                $problems[] = $path . '.type: one of ' . implode(', ', array_keys(self::BLOCKS));
+                continue;
+            }
+            foreach (SomcpTool::unknownFields($block, array_merge(['type'], self::BLOCKS[$type]), [], $path . '.') as $problem) {
+                $problems[] = $problem;
+            }
+            $read = ['type' => $type];
+            switch ($type) {
+                case 'heading':
+                    $read['text'] = self::words($block['text'] ?? null, $path . '.text', self::HEADING_MAX, true, true, $problems);
+                    break;
+                case 'text':
+                    $read['text'] = self::words($block['text'] ?? null, $path . '.text', self::TEXT_MAX, true, true, $problems);
+                    break;
+                case 'button':
+                    $read['label'] = self::words($block['label'] ?? null, $path . '.label', self::LABEL_MAX, false, true, $problems);
+                    $read['url'] = self::link($block['url'] ?? null, $path . '.url', $idShop, true, $problems);
+                    break;
+                case 'image':
+                    $read['url'] = self::picture($block['url'] ?? null, $path . '.url', $idShop, $problems);
+                    // Mail software hides pictures until the reader asks for
+                    // them: without its words a banner says nothing.
+                    $read['alt'] = self::words($block['alt'] ?? null, $path . '.alt', self::HEADING_MAX, false, true, $problems);
+                    $read['link'] = self::link($block['link'] ?? null, $path . '.link', $idShop, false, $problems);
+                    break;
+            }
+            $said = $said || $type !== 'divider';
+            $blocks[] = $read;
+        }
+        if (!$said && count($problems) === $before) {
+            $problems[] = 'blocks: a message of separators alone says nothing';
         }
 
-        $heading = self::words($given['heading'] ?? '', 'heading', self::HEADING_MAX, true, $problems);
-        $message = self::words($given['message'] ?? null, 'message', self::MESSAGE_MAX, true, $problems);
-        if ($message === '' && (!isset($given['message']) || is_string($given['message']))) {
-            $problems[] = 'message: required';
-        }
+        return count($problems) > $before ? null : $blocks;
+    }
 
-        $button = null;
-        if (array_key_exists('button', $given) && $given['button'] !== null) {
-            if (!is_array($given['button']) || array_is_list($given['button'])) {
-                $problems[] = 'button: an object with label and url';
-            } else {
-                foreach (SomcpTool::unknownFields($given['button'], ['label', 'url'], [], 'button.') as $problem) {
-                    $problems[] = $problem;
-                }
-                $label = self::words($given['button']['label'] ?? null, 'button.label', self::LABEL_MAX, false, $problems);
-                if ($label === '' && (!isset($given['button']['label']) || is_string($given['button']['label']))) {
-                    $problems[] = 'button.label: required';
-                }
-                $url = self::shopAddress($given['button']['url'] ?? null, $idShop, $problems);
-                $button = ['label' => (string) $label, 'url' => (string) $url];
+    /**
+     * Every address a message leads to, in the order of its blocks, for the
+     * preview the merchant approves: where each button and each picture
+     * sends, and whether that is out of the shop.
+     *
+     * @param array<int, array<string, string>> $content what content() answered
+     * @param int $idShop
+     *
+     * @return array<int, array{block: int, url: string, external: bool}>
+     */
+    public static function links(array $content, int $idShop): array
+    {
+        SomcpToolRegistry::getInstance();
+        $hosts = SomcpToolAuditPage::hosts($idShop);
+        $links = [];
+        foreach ($content as $i => $block) {
+            $url = $block['type'] === 'button' ? $block['url'] : ($block['type'] === 'image' ? $block['link'] : '');
+            if ($url !== '') {
+                $links[] = ['block' => $i, 'url' => $url, 'external' => !in_array(SomcpHttp::authority($url), $hosts, true)];
             }
         }
 
-        if (count($problems) > $before) {
-            return null;
-        }
-
-        return ['heading' => (string) $heading, 'message' => (string) $message, 'button' => $button];
+        return $links;
     }
 
     /**
@@ -350,7 +415,7 @@ class SomcpMailing
      * braces and angle brackets are removed, so it is never read as a
      * variable nor as markup.
      *
-     * @param array{heading: string, message: string, button: array{label: string, url: string}|null} $content what content() answered
+     * @param array<int, array<string, string>> $content what content() answered
      * @param Customer $customer who receives it
      * @param int $idShop
      * @param int $idLang the language of the customer
@@ -363,38 +428,50 @@ class SomcpMailing
         foreach (['{firstname}' => $customer->firstname, '{lastname}' => $customer->lastname] as $variable => $name) {
             $names[$variable] = trim(str_replace(['{', '}', '<', '>'], '', (string) $name));
         }
-        $heading = strtr($content['heading'], $names);
-        $message = strtr($content['message'], $names);
-
-        // An empty line starts a paragraph, a line break stays one.
-        $paragraphs = [];
-        foreach (preg_split('/\n[ \t]*\n\s*/', $message) ?: [] as $paragraph) {
-            if (trim($paragraph) !== '') {
-                $paragraphs[] = array_map('trim', explode("\n", trim($paragraph)));
+        $drawn = [];
+        $text = [];
+        foreach ($content as $block) {
+            switch ($block['type']) {
+                case 'heading':
+                    $block['text'] = strtr($block['text'], $names);
+                    $text[] = $block['text'];
+                    break;
+                case 'text':
+                    $filled = strtr($block['text'], $names);
+                    // An empty line starts a paragraph, a line break stays one.
+                    $block['paragraphs'] = [];
+                    foreach (preg_split('/\n[ \t]*\n\s*/', $filled) ?: [] as $paragraph) {
+                        if (trim($paragraph) !== '') {
+                            $block['paragraphs'][] = array_map('trim', explode("\n", trim($paragraph)));
+                        }
+                    }
+                    $text[] = implode("\n\n", array_map(static function (array $lines): string {
+                        return implode("\n", $lines);
+                    }, $block['paragraphs']));
+                    break;
+                case 'button':
+                    $text[] = $block['label'] . ': ' . $block['url'];
+                    break;
+                case 'image':
+                    $text[] = '[' . $block['alt'] . ']' . ($block['link'] !== '' ? ' ' . $block['link'] : '');
+                    break;
+                default:
+                    $text[] = '----------';
             }
+            $drawn[] = $block;
         }
-        $button = $content['button'];
         $colour = (string) Configuration::get('PS_MAIL_COLOR', null, null, $idShop);
         $address = self::shopLine($idShop);
         $unsubscribe = self::unsubscribeUrl((int) $customer->id, $idShop, $idLang);
 
         return [
-            // Words alone: the theme of the e-mails draws its own title around them.
-            '{heading_html}' => Tools::safeOutput($heading),
-            '{heading_txt}' => $heading,
-            '{message_html}' => self::draw(['part' => 'message', 'paragraphs' => $paragraphs]),
-            '{message_txt}' => implode("\n\n", array_map(static function (array $lines): string {
-                return implode("\n", $lines);
-            }, $paragraphs)),
-            '{button_html}' => $button === null ? '' : self::draw([
-                'part' => 'button',
-                'label' => $button['label'],
-                'url' => $button['url'],
+            '{content_html}' => self::draw([
+                'blocks' => $drawn,
                 // Core fills {color} in the file, not inside a value: PrestaShop 9
                 // replaces in one pass. The same setting is read here.
                 'colour' => preg_match('/^#[0-9a-fA-F]{3,8}$/D', $colour) === 1 ? $colour : self::BUTTON_COLOUR,
             ]),
-            '{button_txt}' => $button === null ? '' : $button['label'] . ': ' . $button['url'],
+            '{content_txt}' => implode("\n\n", $text),
             '{address_html}' => Tools::safeOutput($address),
             '{address_txt}' => $address,
             '{unsubscribe_html}' => Tools::safeOutput($unsubscribe),
@@ -630,7 +707,7 @@ class SomcpMailing
      * @param int $idLang the language of the customer
      * @param string $eventKey a key isValidEventKey() accepts
      * @param string $subject plain text
-     * @param array{heading: string, message: string, button: array{label: string, url: string}|null} $content what content() answered
+     * @param array<int, array<string, string>> $content what content() answered
      * @param callable|null $mailer what sends in place of Mail::send(), for the tests: no message may leave them
      *
      * @return string sent, already_sent, stopped (the shop sends no e-mail, or a module stopped this one) or failed (the mail server refused it)
@@ -704,27 +781,33 @@ class SomcpMailing
      * @param string $key its name in the refusal
      * @param int $max characters
      * @param bool $filled whether {firstname} and {lastname} are filled in it
+     * @param bool $required whether an empty one is a problem
      * @param array<int, string> $problems added to
      *
      * @return string the text with its line ends as \n, empty when it is not one
      */
-    private static function words($value, string $key, int $max, bool $filled, array &$problems): string
+    private static function words($value, string $key, int $max, bool $filled, bool $required, array &$problems): string
     {
-        if (!is_string($value)) {
-            if ($value !== null) {
-                $problems[] = $key . ': a text';
+        if ($value !== null && !is_string($value)) {
+            $problems[] = $key . ': a text';
+
+            return '';
+        }
+        $text = trim(str_replace(["\r\n", "\r"], "\n", (string) $value));
+        if ($text === '') {
+            if ($required) {
+                $problems[] = $key . ': required';
             }
 
             return '';
         }
-        $text = trim(str_replace(["\r\n", "\r"], "\n", $value));
         if (strpbrk($text, '<>') !== false) {
             $problems[] = $key . ': plain text, without < or >';
         }
         if (strpbrk($filled ? str_replace(self::FILLED, '', $text) : $text, '{}') !== false) {
             $problems[] = $key . ($filled
                 ? ': only {firstname} and {lastname} are filled in'
-                : ': no braces - {firstname} and {lastname} are filled in heading and message only');
+                : ': no braces - {firstname} and {lastname} are filled in a heading and a text only');
         }
         if (Tools::strlen($text) > $max) {
             $problems[] = $key . ': ' . $max . ' characters at most, ' . Tools::strlen($text) . ' given';
@@ -734,38 +817,125 @@ class SomcpMailing
     }
 
     /**
-     * The address of a button, checked: a full address of this shop.
-     *
-     * A marketing message that sends to another site is how a shop's name is
-     * used to phish its own customers: the host must be one of the shop's.
+     * An address a reader follows, checked: a full https address, of any
+     * site. http is only taken for this shop, when the shop itself has no
+     * SSL: any other would send a customer over a line anyone can read.
      *
      * @param mixed $value as given
+     * @param string $key its name in the refusal
+     * @param int $idShop
+     * @param bool $required
+     * @param array<int, string> $problems added to
+     *
+     * @return string empty when there is none or it is refused
+     */
+    private static function link($value, string $key, int $idShop, bool $required, array &$problems): string
+    {
+        if ($value === null || (is_string($value) && trim($value) === '')) {
+            if ($required) {
+                $problems[] = $key . ': required';
+            }
+
+            return '';
+        }
+        $url = is_string($value) ? trim($value) : '';
+        $authority = $url === '' || strpbrk($url, '<>{}"\'') !== false || Tools::strlen($url) > self::URL_MAX ? null : SomcpHttp::authority($url);
+        if ($authority === null) {
+            $problems[] = $key . ': a full address starting with https://';
+
+            return '';
+        }
+        if (stripos($url, 'https://') !== 0) {
+            SomcpToolRegistry::getInstance();
+            if ((bool) Configuration::get('PS_SSL_ENABLED', null, null, $idShop) || !in_array($authority, SomcpToolAuditPage::hosts($idShop), true)) {
+                $problems[] = $key . ': a full address starting with https://';
+
+                return '';
+            }
+        }
+
+        return $url;
+    }
+
+    /**
+     * The address of a picture, checked: a picture of this shop.
+     *
+     * Mail software loads a picture when the message is opened: from another
+     * site, that site would learn who opened it and when. A picture from
+     * elsewhere is brought onto the shop first (somcp_upload_marketing_image).
+     *
+     * @param mixed $value as given
+     * @param string $key its name in the refusal
      * @param int $idShop
      * @param array<int, string> $problems added to
      *
      * @return string
      */
-    private static function shopAddress($value, int $idShop, array &$problems): string
+    private static function picture($value, string $key, int $idShop, array &$problems): string
     {
         if (!is_string($value) || trim($value) === '') {
-            $problems[] = 'button.url: required';
+            $problems[] = $key . ': required - the address of a picture of this shop, as somcp_upload_marketing_image answers it';
 
             return '';
         }
         $url = trim($value);
-        // The tools are loaded by their registry, which a caller outside a
-        // tool may not have started.
         SomcpToolRegistry::getInstance();
-        $secure = (bool) Configuration::get('PS_SSL_ENABLED', null, null, $idShop);
-        $authority = SomcpHttp::authority($url);
-        if (strpbrk($url, '<>{}') !== false || $authority === null
-            || !in_array($authority, SomcpToolAuditPage::hosts($idShop), true)) {
-            $problems[] = 'button.url: an address of this shop - ' . Tools::substr($url, 0, 200) . ' is not';
-        } elseif ($secure && stripos($url, 'https://') !== 0) {
-            $problems[] = 'button.url: starts with https:// on this shop';
+        $authority = strpbrk($url, '<>{}"\'') !== false || Tools::strlen($url) > self::URL_MAX ? null : SomcpHttp::authority($url);
+        $path = (string) parse_url($url, PHP_URL_PATH);
+        if ($authority === null || !in_array($authority, SomcpToolAuditPage::hosts($idShop), true)) {
+            $problems[] = $key . ': a picture of this shop - put it on the shop with somcp_upload_marketing_image and give the address it answers';
+        } elseif (preg_match('/\.(jpe?g|png|gif|webp)$/iD', $path) !== 1) {
+            $problems[] = $key . ': a JPEG, PNG, GIF or WebP picture';
+        } elseif ((bool) Configuration::get('PS_SSL_ENABLED', null, null, $idShop) && stripos($url, 'https://') !== 0) {
+            $problems[] = $key . ': starts with https:// on this shop';
         }
 
         return $url;
+    }
+
+    /**
+     * Puts a picture on the shop for the marketing e-mails and answers its
+     * public address there, or null with the reason.
+     *
+     * Under img/cms, where PrestaShop keeps the pictures a merchant adds to
+     * his pages: served by the shop itself, never emptied by a cache. Named
+     * after what it holds, so the same banner brought twice is one file, and
+     * nothing of the name comes from the call. It stays for good: a message
+     * already sent keeps showing it.
+     *
+     * @param string $file a picture already checked, anywhere on the disk
+     * @param int $idShop
+     * @param string $reason set when it could not be kept
+     * @param bool $held set to true when the shop already held this very picture, and nothing was written
+     *
+     * @return string|null
+     */
+    public static function keepPicture(string $file, int $idShop, string &$reason, bool &$held = false): ?string
+    {
+        $info = @getimagesize($file);
+        $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
+        $extension = is_array($info) ? ($extensions[(int) $info[2]] ?? null) : null;
+        $hash = $extension === null ? false : hash_file('sha256', $file);
+        if ($extension === null || !is_string($hash)) {
+            $reason = 'it is not a JPEG, PNG, GIF or WebP image';
+
+            return null;
+        }
+        $name = 'somcp-mail-' . substr($hash, 0, 32) . '.' . $extension;
+        $folder = _PS_IMG_DIR_ . 'cms/';
+        $held = is_file($folder . $name);
+        if ((!is_dir($folder) && !@mkdir($folder, 0755, true)) || (!$held && !@copy($file, $folder . $name))) {
+            $reason = 'the shop could not write it under img/cms';
+
+            return null;
+        }
+        // The domain the shop is served on, not the one of this request: a
+        // scheduled task has none. Pictures sit under the shop's folder,
+        // which several shops of a multistore share.
+        $shop = new Shop($idShop);
+        $secure = (bool) Configuration::get('PS_SSL_ENABLED', null, null, $idShop);
+
+        return ($secure ? 'https://' . $shop->domain_ssl : 'http://' . $shop->domain) . '/' . ltrim((string) $shop->physical_uri, '/') . 'img/cms/' . $name;
     }
 
     /**

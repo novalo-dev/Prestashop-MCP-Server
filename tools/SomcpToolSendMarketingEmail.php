@@ -46,11 +46,11 @@ class SomcpToolSendMarketingEmail
             'somcp_send_marketing_email',
             Somcp::t('Send a marketing e-mail to a customer'),
             'Sends one marketing message to one customer, from the shop\'s mail, in the look of its e-mails, with a '
-                . 'link to unsubscribe. Only a customer who ticked Newsletter gets it, once per event_key: sent false '
-                . 'with a reason (already_sent, not_allowed, hourly_cap) is a normal answer, go on to the next '
-                . 'customer. It leaves for good: show the merchant one preview and have him approve the message '
-                . 'before the first send. Keep one event_key per message, never a new one to send it again. Not for '
-                . 'a message about an order: PrestaShop sends those, and Customer Service answers them.',
+                . 'link to unsubscribe. The merchant decides what it says: blocks in any order and number. Only a '
+                . 'customer who ticked Newsletter gets it, once per event_key: sent false with a reason (already_sent, '
+                . 'not_allowed, hourly_cap) is a normal answer, go on to the next customer. It leaves for good: show '
+                . 'the merchant one preview, with its links, and have him approve it before the first send. One '
+                . 'event_key per message, never a new one to send it again. Not for a message about an order.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -73,33 +73,40 @@ class SomcpToolSendMarketingEmail
                         'type' => 'string',
                         'description' => 'Plain text on one line, 120 characters at most, without <, >, { nor }.',
                     ],
-                    'heading' => [
-                        'type' => 'string',
-                        'description' => 'Optional title, plain text, 150 characters at most. {firstname} and '
-                            . '{lastname} are filled in.',
-                    ],
-                    'message' => [
-                        'type' => 'string',
-                        'description' => 'Plain text, 5000 characters at most, never HTML. An empty line starts a '
-                            . 'paragraph. {firstname} and {lastname} are filled in.',
-                    ],
-                    'button' => [
-                        'type' => 'object',
-                        'properties' => [
-                            'label' => ['type' => 'string', 'description' => 'Plain text, 60 characters at most.'],
-                            'url' => ['type' => 'string', 'description' => 'A full address of a page of this shop.'],
+                    'blocks' => [
+                        'type' => 'array',
+                        'description' => 'The message, top to bottom, 30 blocks at most. Words and addresses only, '
+                            . 'never HTML. {firstname} and {lastname} are filled in a heading and a text.',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'type' => [
+                                    'type' => 'string',
+                                    'enum' => array_keys(SomcpMailing::BLOCKS),
+                                    'description' => 'heading (text), text (text; an empty line starts a paragraph), '
+                                        . 'image (url, alt, link), button (label, url) or divider.',
+                                ],
+                                'text' => ['type' => 'string', 'description' => 'Plain text: 150 characters for a heading, 5000 for a text.'],
+                                'label' => ['type' => 'string', 'description' => 'The words of a button, 60 characters at most.'],
+                                'url' => [
+                                    'type' => 'string',
+                                    'description' => 'A button: any https address. An image: a picture of this shop, as '
+                                        . 'somcp_upload_marketing_image answers it.',
+                                ],
+                                'alt' => ['type' => 'string', 'description' => 'What an image shows, read when pictures are hidden. Required.'],
+                                'link' => ['type' => 'string', 'description' => 'Optional https address an image leads to.'],
+                            ],
+                            'required' => ['type'],
+                            'additionalProperties' => false,
                         ],
-                        'required' => ['label', 'url'],
-                        'additionalProperties' => false,
-                        'description' => 'Optional, the one link of the message, to a page of this shop.',
                     ],
                     'preview' => [
                         'type' => 'boolean',
-                        'description' => 'true checks everything and answers the subject and the text as the customer '
-                            . 'will read them: nothing is sent nor written.',
+                        'description' => 'true checks everything and answers the subject, the text and every link as the '
+                            . 'customer will get them: nothing is sent nor written.',
                     ],
                 ],
-                'required' => ['id_customer', 'event_key', 'language', 'subject', 'message'],
+                'required' => ['id_customer', 'event_key', 'language', 'subject', 'blocks'],
                 'additionalProperties' => false,
             ],
             [SomcpScope::SALES_WRITE],
@@ -125,7 +132,7 @@ class SomcpToolSendMarketingEmail
         }
 
         // Every mistake of the call in one refusal, so it is corrected in one go.
-        $errors = SomcpTool::unknownFields($arguments, ['id_customer', 'event_key', 'language', 'subject', 'heading', 'message', 'button', 'preview']);
+        $errors = SomcpTool::unknownFields($arguments, ['id_customer', 'event_key', 'language', 'subject', 'blocks', 'preview']);
 
         $customer = null;
         $idCustomer = SomcpTool::id($arguments, 'id_customer');
@@ -187,7 +194,7 @@ class SomcpToolSendMarketingEmail
             }
         }
 
-        $content = SomcpMailing::content(array_intersect_key($arguments, ['heading' => 1, 'message' => 1, 'button' => 1]), $idShop, $errors);
+        $content = SomcpMailing::content($arguments['blocks'] ?? null, $idShop, $errors);
 
         $preview = false;
         if (array_key_exists('preview', $arguments) && $arguments['preview'] !== null) {
@@ -227,13 +234,10 @@ class SomcpToolSendMarketingEmail
 
             return SomcpTool::json(['sent' => false, 'preview' => true, 'would_send' => $skipped === null] + ($skipped ?? []) + $base + [
                 'subject' => self::asRead($subject, $idShop),
-                // The parts the message has, an empty heading or button left out.
-                'text' => implode("\n\n", array_filter(
-                    [$vars['{heading_txt}'], $vars['{message_txt}'], $vars['{button_txt}']],
-                    static function (string $part): bool {
-                        return $part !== '';
-                    }
-                )),
+                'text' => $vars['{content_txt}'],
+                // Where each button and picture sends, for the merchant to
+                // approve with the words: external marks a site that is not his.
+                'links' => SomcpMailing::links($content, $idShop),
             ]);
         }
         if ($skipped !== null) {

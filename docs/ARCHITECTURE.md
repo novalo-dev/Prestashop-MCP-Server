@@ -628,19 +628,32 @@ layout keeps the styles of the theme's layout and does not add the fonts
 PrestaShop's own Modern e-mails fetch from Google: a marketing e-mail must not
 tell another site who opened it.
 
-The assistant gives words and never markup: `SomcpMailing::content()` refuses
-`<` and `>`, any `{variable}` but `{firstname}` and `{lastname}` (PrestaShop 8
-fills the variables of an e-mail one after the other and PrestaShop 9 in one
-pass, so a `{shop_name}` in the text would read differently on each), and a
-button that leads anywhere but a page of this shop.
+What a message says is the merchant's: a list of blocks - headings, texts,
+pictures, buttons, separators - as many as he wants, in the order he wants.
+The module decides none of it; it only keeps a block from being markup. A
+block is words and addresses: `SomcpMailing::content()` refuses `<` and `>`,
+any `{variable}` but `{firstname}` and `{lastname}` (PrestaShop 8 fills the
+variables of an e-mail one after the other and PrestaShop 9 in one pass, so a
+`{shop_name}` in a text would read differently on each), and names each problem
+under its block. Two addresses are not treated alike. A link is followed by a
+reader who chose to, so it may lead anywhere over https, and the preview of
+`somcp_send_marketing_email` lists every link with `external` for a site that
+is not the shop (`SomcpMailing::links()`). A picture is loaded by mail software
+when the message is opened: from another site, that site would learn who
+opened it, so a picture is always one of the shop.
+`somcp_upload_marketing_image` puts a banner or a photo there once
+(`SomcpMailing::keepPicture()`, under `img/cms`, named after what the file
+holds), and its address goes in the message of every customer.
+
 `SomcpMailing::templateVars()` fills the two names, then hands each value
-twice, escaped for the HTML file and plain for the text file. The heading is
-words alone, the theme drawing its title around them; the paragraphs and the
-button, whose markup depends on the words, are drawn by
+twice, escaped for the HTML file and plain for the text file: the blocks as
+one, `{content_html}` and `{content_txt}`, the address of the shop and the
+address to unsubscribe. The blocks are drawn by
 `views/templates/front/mail_marketing.tpl` with no font and no colour of text
-of their own. That template is compiled apart with PrestaShop's automatic
-escaping off, so the `escape` written on each variable applies whether the
-message is sent from the shop side or from the back office.
+of their own: those are the theme's, set around them by the layout. That
+template is compiled apart with PrestaShop's automatic escaping off, so the
+`escape` written on each variable applies whether the message is sent from the
+shop side or from the back office.
 
 The path of a message, from `somcp_send_marketing_email` to the customer:
 the tool checks the call, every mistake in one refusal, and refuses a shop

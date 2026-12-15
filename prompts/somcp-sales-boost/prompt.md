@@ -20,6 +20,7 @@ identifier, so the merchant can find it in the back office.
 - `somcp_list_catalog_price_rules`
 - `somcp_create_catalog_price_rule`
 - `somcp_send_marketing_email`
+- `somcp_upload_marketing_image`
 
 ## Know which shop you are in
 
@@ -222,17 +223,24 @@ the shop's own mail, in the look of its e-mails. It leaves for good, so:
 
 1. **Only when the merchant asks for it.** A list of abandoned carts is a
    report, not a reason to write to anyone.
-2. **Write the message with the merchant**, in the language of the customer
-   (`language`; a refusal names it): a subject, the text, and one button to a
-   page of this shop. Words only: never HTML. `{firstname}` and `{lastname}`
-   are filled in from the account.
-3. **Show one `preview`** - the subject and the text as the customer will read
-   them - and wait for the merchant's approval of that message before the first
-   send. A change of the text is a new preview.
-4. **One `event_key` per message**, the same for every customer who gets it
+2. **The merchant decides what the message says.** Write it with him, in the
+   language of the customer (`language`; a refusal names it): a subject, then
+   `blocks` top to bottom - `heading`, `text`, `image`, `button`, `divider` -
+   as many as he wants, in the order he wants. Never choose a button, a
+   picture or a link he did not ask for. Words and addresses only: never HTML.
+   `{firstname}` and `{lastname}` are filled in a heading and a text.
+3. **A picture is one of the shop.** The image of a product is given by its
+   address. A banner or a photo of the merchant's is put on the shop once with
+   `somcp_upload_marketing_image`, and the `url` it answers goes in the image
+   block of every customer's message. Every image needs its `alt`: mail
+   software hides pictures until the reader asks for them.
+4. **Show one `preview`** - the subject, the text and every link, those that
+   leave the shop marked `external` - and wait for the merchant's approval of
+   that message before the first send. A change of a block is a new preview.
+5. **One `event_key` per message**, the same for every customer who gets it
    (`campaign:spring-sale`, `abandoned_cart:42`). Never a new key to send a
    message again: the key is what keeps a customer from getting it twice.
-5. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
+6. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
    did not tick Newsletter, unsubscribed, or his account is disabled) and
    `hourly_cap` are normal answers. Count them and tell the merchant; after
    `hourly_cap`, stop and say when to go on (`retry_after`, in minutes).

@@ -142,6 +142,11 @@
       <source>You receive this e-mail because you ticked Newsletter in your account at {shop_name}.</source>
       <target>Vous recevez cet e-mail car vous avez coché Newsletter dans votre compte chez {shop_name}.</target>
     </trans-unit>
+    <!-- Put a picture on the shop for the marketing e-mails -->
+    <trans-unit id="0d676cc42ed067d4ce1d09aaf94da500" resname="Put a picture on the shop for the marketing e-mails">
+      <source>Put a picture on the shop for the marketing e-mails</source>
+      <target>Mettre une image sur la boutique pour les e-mails marketing</target>
+    </trans-unit>
     <!-- Send a marketing e-mail to a customer -->
     <trans-unit id="6a8e7156efcebe512539e438ec79d8b6" resname="Send a marketing e-mail to a customer">
       <source>Send a marketing e-mail to a customer</source>

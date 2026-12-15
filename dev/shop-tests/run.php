@@ -234,6 +234,7 @@ $openWorld = [
     'somcp_update_order_status' => true, 'somcp_update_product' => true, 'somcp_update_reassurance_block' => true,
     'somcp_update_slide' => true, 'somcp_update_supplier' => true, 'somcp_upload_file' => true,
     'somcp_update_attribute_value' => true, 'somcp_update_store' => true, 'somcp_update_title' => true,
+    'somcp_upload_marketing_image' => true,
     'somcp_get_product' => false, 'somcp_upload_module' => false,
 ];
 foreach ($openWorld as $name => $open) {
@@ -9183,42 +9184,66 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars'
     $wordLang = (int) Configuration::get('PS_LANG_DEFAULT');
     try {
         $home = Context::getContext()->link->getPageLink('index', true, $wordLang, null, false, $wordShop);
+        // A picture of this shop: its logo, by the address the shop serves it at.
+        $picture = rtrim($home, '/') . '/img/' . Configuration::get('PS_LOGO');
+        $picture = preg_replace('#/[a-z]{2}/img/#', '/img/', $picture);
         $problems = [];
-        $full = ['heading' => 'Hello {firstname}', 'message' => "Dear {firstname} {lastname},\r\nour spring sale starts.\r\n\r\nSee you soon.", 'button' => ['label' => 'See the sale', 'url' => $home]];
+        $full = [
+            ['type' => 'image', 'url' => $picture, 'alt' => 'Spring sale', 'link' => 'https://elsewhere.example/sale?a=1&b=2'],
+            ['type' => 'heading', 'text' => 'Hello {firstname}'],
+            ['type' => 'text', 'text' => "Dear {firstname} {lastname},\r\nour \"sale\" starts.\r\n\r\nSee you soon."],
+            ['type' => 'button', 'label' => 'See & buy', 'url' => $home . '?a=1&b=2'],
+            ['type' => 'divider'],
+            ['type' => 'heading', 'text' => 'And more'],
+            ['type' => 'button', 'label' => 'Our partner', 'url' => 'https://elsewhere.example/'],
+        ];
         $content = SomcpMailing::content($full, $wordShop, $problems);
-        if ($content === null || $problems !== [] || $content['message'] !== "Dear {firstname} {lastname},\nour spring sale starts.\n\nSee you soon." || ($content['button']['url'] ?? '') !== $home) {
-            $mismatch[] = 'a full content is refused or changed: ' . json_encode($problems) . ' ' . json_encode($content);
+        if ($content === null || $problems !== [] || count($content) !== 7 || $content[2]['text'] !== "Dear {firstname} {lastname},\nour \"sale\" starts.\n\nSee you soon."
+            || $content[3]['url'] !== $home . '?a=1&b=2' || $content[0]['url'] !== $picture) {
+            $mismatch[] = 'a message of seven blocks is refused or changed: ' . json_encode($problems) . ' ' . json_encode($content);
+        }
+        $links = $content === null ? [] : SomcpMailing::links($content, $wordShop);
+        if (array_column($links, 'external') !== [true, false, true] || array_column($links, 'block') !== [0, 3, 6]) {
+            $mismatch[] = 'the links of the message are ' . json_encode($links);
         }
         $problems = [];
-        if (SomcpMailing::content(['message' => 'Only words.'], $wordShop, $problems) !== ['heading' => '', 'message' => 'Only words.', 'button' => null] || $problems !== []) {
-            $mismatch[] = 'a message alone is refused: ' . json_encode($problems);
+        if (SomcpMailing::content([['type' => 'text', 'text' => 'Only words.']], $wordShop, $problems) !== [['type' => 'text', 'text' => 'Only words.']] || $problems !== []) {
+            $mismatch[] = 'one text alone is refused: ' . json_encode($problems);
         }
 
         $wrong = [
-            'message: required' => ['message' => '  '],
-            'heading: plain text, without < or >' => ['heading' => '<b>Sale</b>', 'message' => 'x'],
-            'message: only {firstname} and {lastname} are filled in' => ['message' => 'Welcome to {shop_name}'],
-            'button.url: required' => ['message' => 'x', 'button' => ['label' => 'Go']],
-            'button.label: required' => ['message' => 'x', 'button' => ['url' => $home]],
-            'button.url: an address of this shop - https://elsewhere.example/sale is not' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => 'https://elsewhere.example/sale']],
-            'button.url: an address of this shop - javascript:alert(1) is not' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => 'javascript:alert(1)']],
-            'button.label: no braces - {firstname} and {lastname} are filled in heading and message only' => ['message' => 'x', 'button' => ['label' => 'Go {firstname}', 'url' => $home]],
-            'button: an object with label and url' => ['message' => 'x', 'button' => [$home]],
-            'html: not a field of this tool' => ['message' => 'x', 'html' => 'y'],
-            'button.style: not a field of this tool' => ['message' => 'x', 'button' => ['label' => 'Go', 'url' => $home, 'style' => 'red']],
-            'heading: ' . SomcpMailing::HEADING_MAX . ' characters at most, ' . (SomcpMailing::HEADING_MAX + 1) . ' given' => ['heading' => str_repeat('a', SomcpMailing::HEADING_MAX + 1), 'message' => 'x'],
-            'message: a text' => ['message' => ['x']],
+            'blocks: required - a list of blocks, each with its type among heading, text, image, button, divider' => [],
+            'blocks[0].text: required' => [['type' => 'text', 'text' => '  ']],
+            'blocks[0].text: plain text, without < or >' => [['type' => 'heading', 'text' => '<b>Sale</b>']],
+            'blocks[0].text: only {firstname} and {lastname} are filled in' => [['type' => 'text', 'text' => 'Welcome to {shop_name}']],
+            'blocks[1].url: required' => [['type' => 'text', 'text' => 'x'], ['type' => 'button', 'label' => 'Go']],
+            'blocks[0].label: required' => [['type' => 'button', 'url' => $home]],
+            'blocks[0].url: a full address starting with https://' => [['type' => 'button', 'label' => 'Go', 'url' => 'javascript:alert(1)']],
+            'blocks[1].url: a full address starting with https://' => [['type' => 'text', 'text' => 'x'], ['type' => 'button', 'label' => 'Go', 'url' => 'http://elsewhere.example/']],
+            'blocks[0].label: no braces - {firstname} and {lastname} are filled in a heading and a text only' => [['type' => 'button', 'label' => 'Go {firstname}', 'url' => $home]],
+            'blocks[0].type: one of heading, text, image, button, divider' => [['type' => 'html', 'text' => 'x']],
+            'blocks[1].type: one of heading, text, image, button, divider' => [['type' => 'text', 'text' => 'x'], 'a line'],
+            'blocks[0].html: not a field of this tool' => [['type' => 'text', 'text' => 'x', 'html' => 'y']],
+            'blocks[0].url: not a field of this tool' => [['type' => 'text', 'text' => 'x', 'url' => $home]],
+            'blocks[0].text: ' . SomcpMailing::HEADING_MAX . ' characters at most, ' . (SomcpMailing::HEADING_MAX + 1) . ' given' => [['type' => 'heading', 'text' => str_repeat('a', SomcpMailing::HEADING_MAX + 1)]],
+            'blocks[0].text: a text' => [['type' => 'text', 'text' => ['x']]],
+            'blocks[0].url: a picture of this shop - put it on the shop with somcp_upload_marketing_image and give the address it answers' => [['type' => 'image', 'url' => 'https://elsewhere.example/banner.png', 'alt' => 'Sale']],
+            'blocks[0].url: a JPEG, PNG, GIF or WebP picture' => [['type' => 'image', 'url' => $home . 'img/banner.svg', 'alt' => 'Sale']],
+            'blocks[0].alt: required' => [['type' => 'image', 'url' => $picture]],
+            'blocks[0].link: a full address starting with https://' => [['type' => 'image', 'url' => $picture, 'alt' => 'Sale', 'link' => 'ftp://elsewhere.example/']],
+            'blocks: a message of separators alone says nothing' => [['type' => 'divider'], ['type' => 'divider']],
+            'blocks: ' . SomcpMailing::BLOCKS_MAX . ' at most, ' . (SomcpMailing::BLOCKS_MAX + 1) . ' given' => array_fill(0, SomcpMailing::BLOCKS_MAX + 1, ['type' => 'divider']),
         ];
         foreach ($wrong as $expected => $given) {
             $problems = [];
             if (SomcpMailing::content($given, $wordShop, $problems) !== null || !in_array($expected, $problems, true)) {
-                $mismatch[] = json_encode($given) . ' does not answer "' . $expected . '" but ' . json_encode($problems);
+                $mismatch[] = Tools::substr((string) json_encode($given), 0, 120) . ' does not answer "' . $expected . '" but ' . json_encode($problems);
             }
         }
-        // Every mistake of one content in one answer.
+        // Every mistake of one message in one answer, each under its block.
         $problems = ['kept'];
-        SomcpMailing::content(['heading' => '<b>', 'message' => '', 'button' => ['label' => 'Go'], 'colour' => 'red'], $wordShop, $problems);
-        $expected = ['kept', 'colour: not a field of this tool', 'heading: plain text, without < or >', 'message: required', 'button.url: required'];
+        SomcpMailing::content([['type' => 'heading', 'text' => '<b>'], ['type' => 'text'], ['type' => 'button', 'label' => 'Go'], ['type' => 'image', 'url' => $picture, 'alt' => 'x', 'colour' => 'red']], $wordShop, $problems);
+        $expected = ['kept', 'blocks[0].text: plain text, without < or >', 'blocks[1].text: required', 'blocks[2].url: required', 'blocks[3].colour: not a field of this tool'];
         if ($problems !== $expected) {
             $mismatch[] = 'every mistake at once: ' . json_encode($problems);
         }
@@ -9227,44 +9252,37 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars'
         $reader = new Customer();
         $reader->firstname = 'Ann & {color}';
         $reader->lastname = '<b>Lee</b>';
-        $vars = SomcpMailing::templateVars(
-            ['heading' => 'Hello {firstname}', 'message' => "Dear {firstname} {lastname},\nour \"sale\" starts.\n\nSee you soon.", 'button' => ['label' => 'See & buy', 'url' => $home . '?a=1&b=2']],
-            $reader,
-            $wordShop,
-            $wordLang
-        );
+        $vars = $content === null ? [] : SomcpMailing::templateVars($content, $reader, $wordShop, $wordLang);
+        $html = (string) ($vars['{content_html}'] ?? '');
+        $positions = array_map(static function (string $part) use ($html) {
+            return strpos($html, $part);
+        }, ['<img ', '>Hello Ann &amp; color</div>', 'Dear Ann &amp; color bLee/b,<br>our &quot;sale&quot; starts.', '>See &amp; buy</a>', 'border-top', '>And more</div>', '>Our partner</a>']);
+        $ordered = $positions;
+        sort($ordered);
         $checks = [
-            // Words alone: the title around them is the theme's.
-            'the heading in HTML' => [$vars['{heading_html}'] === 'Hello Ann &amp; color', $vars['{heading_html}']],
-            'the heading in text' => [$vars['{heading_txt}'] === 'Hello Ann & color', $vars['{heading_txt}']],
-            'two paragraphs and a line break' => [substr_count($vars['{message_html}'], '<p ') === 2 && substr_count($vars['{message_html}'], '<br>') === 1
-                && strpos($vars['{message_html}'], 'Dear Ann &amp; color bLee/b,<br>our &quot;sale&quot; starts.') !== false, $vars['{message_html}']],
-            'the message in text' => [$vars['{message_txt}'] === "Dear Ann & color bLee/b,\nour \"sale\" starts.\n\nSee you soon.", $vars['{message_txt}']],
-            'the button in HTML' => [strpos($vars['{button_html}'], 'href="' . htmlspecialchars($home . '?a=1&b=2', ENT_QUOTES, 'UTF-8') . '"') !== false
-                && strpos($vars['{button_html}'], '>See &amp; buy</a>') !== false && strpos($vars['{button_html}'], '{') === false, $vars['{button_html}']],
-            'the button in text' => [$vars['{button_txt}'] === 'See & buy: ' . $home . '?a=1&b=2', $vars['{button_txt}']],
-            'the address to unsubscribe' => [strpos($vars['{unsubscribe_txt}'], 'unsubscribe') !== false && $vars['{unsubscribe_html}'] === Tools::safeOutput($vars['{unsubscribe_txt}']), $vars['{unsubscribe_html}']],
-            'the address of the shop' => [$vars['{address_html}'] === Tools::safeOutput($vars['{address_txt}']) && strpos($vars['{address_txt}'], "\n") === false, $vars['{address_txt}']],
+            'the blocks in their order' => [!in_array(false, $positions, true) && $ordered === $positions, $positions],
+            'two paragraphs and a line break' => [substr_count($html, '<p ') === 2 && substr_count($html, '<br>') === 1, $html],
+            'the picture, its words and its link' => [strpos($html, '<a href="https://elsewhere.example/sale?a=1&amp;b=2"><img src="' . htmlspecialchars((string) $picture, ENT_QUOTES, 'UTF-8') . '" alt="Spring sale"') !== false, $html],
+            'the button to the shop' => [strpos($html, 'href="' . htmlspecialchars($home . '?a=1&b=2', ENT_QUOTES, 'UTF-8') . '"') !== false, $html],
+            'no variable and no script in what is drawn' => [strpos($html, '{') === false && stripos($html, '<script') === false && stripos($html, '<b>') === false, $html],
+            'the text version' => [($vars['{content_txt}'] ?? '') === "[Spring sale] https://elsewhere.example/sale?a=1&b=2\n\nHello Ann & color\n\nDear Ann & color bLee/b,\nour \"sale\" starts.\n\nSee you soon.\n\nSee & buy: " . $home . "?a=1&b=2\n\n----------\n\nAnd more\n\nOur partner: https://elsewhere.example/", $vars['{content_txt}'] ?? null],
+            'the address to unsubscribe' => [strpos((string) ($vars['{unsubscribe_txt}'] ?? ''), 'unsubscribe') !== false && ($vars['{unsubscribe_html}'] ?? '') === Tools::safeOutput((string) ($vars['{unsubscribe_txt}'] ?? '')), $vars['{unsubscribe_html}'] ?? null],
+            'the address of the shop' => [($vars['{address_html}'] ?? null) === Tools::safeOutput((string) ($vars['{address_txt}'] ?? '')) && strpos((string) ($vars['{address_txt}'] ?? ''), "\n") === false, $vars['{address_txt}'] ?? null],
         ];
         foreach ($checks as $what => [$held, $got]) {
             if (!$held) {
-                $mismatch[] = $what . ': ' . json_encode($got);
+                $mismatch[] = $what . ': ' . Tools::substr((string) json_encode($got), 0, 400);
             }
         }
-        $bare = SomcpMailing::templateVars(['heading' => '', 'message' => 'Only words.', 'button' => null], $reader, $wordShop, $wordLang);
-        if ($bare['{button_html}'] !== '' || $bare['{button_txt}'] !== '' || $bare['{heading_html}'] !== '' || $bare['{heading_txt}'] !== ''
-            || substr_count($bare['{message_html}'], '<p ') !== 1) {
-            $mismatch[] = 'a message alone gives ' . json_encode($bare);
-        }
-        // Drawn again as the shop side would: the escaping must not depend
-        // on which side of the shop sends.
+        // Drawn again as the other side of the shop would: the escaping
+        // must not depend on which side sends.
         $smarty = Context::getContext()->smarty;
         $side = $smarty->escape_html;
         $smarty->escape_html = !$side;
-        $other = SomcpMailing::templateVars(['heading' => 'Hello {firstname}', 'message' => 'A & B', 'button' => null], $reader, $wordShop, $wordLang);
+        $other = SomcpMailing::templateVars([['type' => 'heading', 'text' => 'Hello {firstname}'], ['type' => 'text', 'text' => 'A & B']], $reader, $wordShop, $wordLang);
         $smarty->escape_html = $side;
-        if ($other['{heading_html}'] !== 'Hello Ann &amp; color' || strpos($other['{message_html}'], '>A &amp; B</p>') === false) {
-            $mismatch[] = 'drawn from the other side of the shop: ' . json_encode([$other['{heading_html}'], $other['{message_html}']]);
+        if (strpos($other['{content_html}'], '>Hello Ann &amp; color</div>') === false || strpos($other['{content_html}'], '>A &amp; B</p>') === false) {
+            $mismatch[] = 'drawn from the other side of the shop: ' . json_encode($other['{content_html}']);
         }
 
         // The eight files: what must be there, and no variable nobody fills.
@@ -9274,12 +9292,12 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars'
                 $file = _PS_MODULE_DIR_ . 'somcp/mails/' . $iso . '/' . SomcpMailing::TEMPLATE . '.' . $kind;
                 $body = is_file($file) ? (string) file_get_contents($file) : '';
                 preg_match_all('/\{[a-z_]+\}/', $body, $found);
-                $unfilled = array_values(array_diff(array_unique($found[0]), $core, array_keys($vars)));
-                $missing = array_values(array_filter(['{unsubscribe_' . $kind . '}', '{message_' . $kind . '}', '{heading_' . $kind . '}', '{button_' . $kind . '}', '{address_' . $kind . '}'], static function (string $variable) use ($body): bool {
+                $unfilled = array_values(array_diff(array_unique($found[0]), $core, array_keys($other)));
+                $missing = array_values(array_filter(['{unsubscribe_' . $kind . '}', '{content_' . $kind . '}', '{address_' . $kind . '}'], static function (string $variable) use ($body): bool {
                     return strpos($body, $variable) === false;
                 }));
                 $crossed = preg_match('/\{[a-z_]+_' . ($kind === 'html' ? 'txt' : 'html') . '\}/', $body) === 1;
-                if ($body === '' || $unfilled !== [] || $missing !== [] || $crossed || stripos($body, '<script') !== false) {
+                if ($body === '' || $unfilled !== [] || $missing !== [] || $crossed || stripos($body, '<script') !== false || stripos($body, 'googleapis') !== false) {
                     $mismatch[] = 'mails/' . $iso . '/' . SomcpMailing::TEMPLATE . '.' . $kind . ': unfilled ' . json_encode($unfilled) . ', missing ' . json_encode($missing) . ($crossed ? ', a variable of the other file' : '');
                 }
             }
@@ -9392,7 +9410,7 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
         return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . $idSent);
     };
     try {
-        $content = ['heading' => 'Hello {firstname}', 'message' => 'Our sale starts.', 'button' => null];
+        $content = [['type' => 'heading', 'text' => 'Hello {firstname}'], ['type' => 'text', 'text' => 'Our sale starts.']];
         $messageClass = class_exists('Swift_Message') ? 'Swift_Message' : 'Symfony\\Component\\Mime\\Email';
         $given = [];
         // As Mail::send() when the message is about to leave.
@@ -9427,8 +9445,8 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
         $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, $leaves);
         if ($outcome !== 'sent' || $statusOf('campaign:shop-test') !== 'sent' || $rowsOfSent() !== 2
             || ($given[3] ?? '') !== 'somcp-marketing@example.com' || ($given[4] ?? '') !== 'Camille Test' || ($given[5] ?? false) !== true
-            || ($given[2]['{heading_txt}'] ?? '') !== 'Hello Camille' || strpos((string) ($given[2]['{unsubscribe_txt}'] ?? ''), 'unsubscribe') === false) {
-            $mismatch[] = 'the message tried again is ' . $outcome . ', row ' . $statusOf('campaign:shop-test') . ', ' . $rowsOfSent() . ' rows, handed ' . json_encode([$given[3] ?? null, $given[4] ?? null, $given[5] ?? null, $given[2]['{heading_txt}'] ?? null]);
+            || ($given[2]['{content_txt}'] ?? '') !== "Hello Camille\n\nOur sale starts." || strpos((string) ($given[2]['{unsubscribe_txt}'] ?? ''), 'unsubscribe') === false) {
+            $mismatch[] = 'the message tried again is ' . $outcome . ', row ' . $statusOf('campaign:shop-test') . ', ' . $rowsOfSent() . ' rows, handed ' . json_encode([$given[3] ?? null, $given[4] ?? null, $given[5] ?? null, $given[2]['{content_txt}'] ?? null]);
         }
         $given = [];
         $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, $leaves);
@@ -9440,7 +9458,11 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
             $mismatch[] = 'the log keeps ' . json_encode($logged);
         }
 
-        $arguments = ['id_customer' => $idSent, 'event_key' => 'campaign:shop-test', 'language' => $sendIso, 'subject' => 'Our sale', 'heading' => 'Hello {firstname}', 'message' => "Dear {firstname},\nour sale starts."];
+        $arguments = ['id_customer' => $idSent, 'event_key' => 'campaign:shop-test', 'language' => $sendIso, 'subject' => 'Our sale', 'blocks' => [
+            ['type' => 'heading', 'text' => 'Hello {firstname}'],
+            ['type' => 'text', 'text' => "Dear {firstname},\nour sale starts."],
+            ['type' => 'button', 'label' => 'Our partner', 'url' => 'https://elsewhere.example/'],
+        ]];
         // The runner's Never send emails: nothing is tried.
         [$isError, , $text] = $sendCall(['event_key' => 'campaign:shop-test-new'] + $arguments);
         if (!$isError || strpos($text, 'The shop sends no e-mail: Advanced Parameters > E-mail is on Never send emails. Nothing was sent.') === false || $rowsOfSent() !== 2) {
@@ -9450,7 +9472,8 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
         Configuration::updateValue('PS_MAIL_METHOD', 1);
         [$isError, $data, $text] = $sendCall(['preview' => true, 'event_key' => 'campaign:shop-test-new'] + $arguments);
         if ($isError || ($data['sent'] ?? null) !== false || ($data['preview'] ?? null) !== true || ($data['would_send'] ?? null) !== true
-            || ($data['text'] ?? '') !== "Hello Camille\n\nDear Camille,\nour sale starts." || strpos((string) ($data['subject'] ?? ''), 'Our sale') === false
+            || ($data['text'] ?? '') !== "Hello Camille\n\nDear Camille,\nour sale starts.\n\nOur partner: https://elsewhere.example/" || strpos((string) ($data['subject'] ?? ''), 'Our sale') === false
+            || ($data['links'] ?? null) !== [['block' => 2, 'url' => 'https://elsewhere.example/', 'external' => true]]
             || strpos($text, 'example.com') !== false || $rowsOfSent() !== 2) {
             $mismatch[] = 'a preview: ' . Tools::substr($text, 0, 300) . ', rows ' . $rowsOfSent();
         }
@@ -9510,6 +9533,98 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
         $failures[] = 'somcp_send_marketing_email (one message to one customer, once): ' . implode('; ', $mismatch);
     } else {
         printf("  %-6s %s\n", 'ok', 'somcp_send_marketing_email (one message to one customer, once)');
+    }
+}
+
+// A picture put on the shop for the marketing e-mails (#694): deposited as an
+// assistant deposits it, kept under img/cms under a name of the module's own
+// making, the same file for the same picture, and taken by an image block.
+$uploadMarketing = $registry->get('somcp_upload_marketing_image');
+if ($uploadMarketing !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $pictureShop = (int) $context->shop->id;
+    $pictureContext = [
+        'id_shop' => $pictureShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $uploadMarketing->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    $pictureCall = static function (array $arguments) use ($uploadMarketing, $pictureContext, &$calls): array {
+        ++$calls;
+        $result = SomcpToolRegistry::run($uploadMarketing, $arguments, $pictureContext + ['arguments' => $arguments]);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '');
+        }
+        $data = json_decode($text, true);
+
+        return [!empty($result['isError']), is_array($data) ? $data : [], $text];
+    };
+    $pictureDeposit = static function (string $bytes, string $mime, string $name) use ($uploadMarketing, $employee): array {
+        $reference = SomcpUpload::inviteFor((int) $employee->id, $uploadMarketing, 'image');
+        $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+        $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter($invitation, 'data', 'data:' . $mime . ';base64,' . base64_encode($bytes), $name);
+
+        return $entered === '' ? [SomcpUpload::ARG_REF => $reference] : ['url' => 'deposit refused: ' . $entered];
+    };
+    $made = [];
+    try {
+        // A banner of its own colour, so no file of an earlier run is found.
+        $canvas = imagecreatetruecolor(600, 200);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+        ob_start();
+        imagepng($canvas);
+        $banner = (string) ob_get_clean();
+
+        [$isError, $data, $text] = $pictureCall(['image' => $pictureDeposit($banner, 'image/png', '../../banner <script>.png')]);
+        $url = (string) ($data['url'] ?? '');
+        $name = basename((string) parse_url($url, PHP_URL_PATH));
+        $made[] = $name;
+        if ($isError || ($data['created'] ?? null) !== true || ($data['width'] ?? 0) !== 600 || ($data['height'] ?? 0) !== 200
+            || preg_match('#/img/cms/somcp-mail-[a-f0-9]{32}\.png$#D', $url) !== 1 || !is_file(_PS_IMG_DIR_ . 'cms/' . $name)
+            || (string) file_get_contents(_PS_IMG_DIR_ . 'cms/' . $name) !== $banner) {
+            $mismatch[] = 'a banner deposited: ' . Tools::substr($text, 0, 300);
+        }
+        // The same picture again is the same file, at the same address.
+        [$isError, $data] = $pictureCall(['image' => $pictureDeposit($banner, 'image/png', 'again.png')]);
+        if ($isError || ($data['created'] ?? null) !== false || ($data['url'] ?? '') !== $url || count(glob(_PS_IMG_DIR_ . 'cms/somcp-mail-' . substr($name, 11, 32) . '*') ?: []) !== 1) {
+            $mismatch[] = 'the same banner again: ' . json_encode($data);
+        }
+        // What it answers is what an image block takes.
+        $problems = [];
+        $taken = SomcpMailing::content([['type' => 'image', 'url' => $url, 'alt' => 'Our banner']], $pictureShop, $problems);
+        if ($taken === null || $problems !== []) {
+            $mismatch[] = 'the address answered is refused by an image block: ' . json_encode($problems);
+        }
+        // A file that is no picture, whatever it is called.
+        [$isError, , $text] = $pictureCall(['image' => $pictureDeposit('<?php echo 1;', 'image/png', 'banner.png')]);
+        if (!$isError || strpos($text, 'Nothing was created.') === false || strpos($text, '- image: ') === false) {
+            $mismatch[] = 'a script named as a picture: ' . Tools::substr($text, 0, 200);
+        }
+        if (glob(_PS_IMG_DIR_ . 'cms/*.php') !== [] && array_filter(glob(_PS_IMG_DIR_ . 'cms/*.php') ?: [], static function (string $file): bool {
+            return basename($file) !== 'index.php';
+        }) !== []) {
+            $mismatch[] = 'a PHP file was written under img/cms';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($made as $name) {
+            if (preg_match('/^somcp-mail-[a-f0-9]{32}\.(png|jpg|gif|webp)$/D', $name) === 1) {
+                @unlink(_PS_IMG_DIR_ . 'cms/' . $name);
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_upload_marketing_image (a picture put on the shop for the e-mails): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_upload_marketing_image (a picture put on the shop for the e-mails)');
     }
 }
 

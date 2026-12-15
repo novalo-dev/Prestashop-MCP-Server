@@ -1,8 +1,4 @@
-{heading_txt}
-
-{message_txt}
-
-{button_txt}
+{content_txt}
 
 --
 {shop_name} - {shop_url}

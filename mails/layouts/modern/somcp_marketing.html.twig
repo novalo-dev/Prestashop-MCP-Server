@@ -6,8 +6,8 @@
  # the merchant picks; somcp_parent is the layout of that theme
  # (SomcpMailing::layoutVariables()).
  #
- # The words of a message come at send time, as variables in braces:
- # SomcpMailing::templateVars().
+ # What a message says comes at send time, as variables in braces: its
+ # blocks as one, {content_html} (SomcpMailing::templateVars()).
  #
  # The styles are those of the layout of the theme, left as they are. The
  # e-mails of PrestaShop's Modern theme repeat them and add the fonts of
@@ -32,48 +32,13 @@
                                 <td style="vertical-align:top;padding:0;">
                                   <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
                                     <tbody>
-                                      <!-- HEADING BEGINING -->
+                                      <!-- THE BLOCKS OF THE MESSAGE BEGINING -->
                                       <tr>
                                         <td align="{{ align_left }}" style="font-size:0px;padding:10px 25px;padding-top:0;padding-bottom:20px;word-break:break-word;">
-                                          <div style="font-family:Open sans, arial, sans-serif;font-size:20px;font-weight:600;line-height:25px;text-align:{{ align_left }};color:#363A41;">{heading_html}</div>
+                                          <div style="font-family:Open sans, arial, sans-serif;font-size:14px;line-height:25px;text-align:{{ align_left }};color:#363A41;">{content_html}</div>
                                         </td>
                                       </tr>
-                                      <!-- HEADING ENDING -->
-                                    </tbody>
-                                  </table>
-                                </td>
-                              </tr>
-                            </tbody>
-                          </table>
-                        </div>
-                        <!--[if mso | IE]></td></tr></table><![endif]-->
-                      </td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-              <!--[if mso | IE]></td></tr></table></td></tr><![endif]-->
-<!--[if mso | IE]><tr><td class="" width="604px" ><table align="center" border="0" cellpadding="0" cellspacing="0" class="" role="presentation" style="width:604px;" width="604" ><tr><td style="line-height:0px;font-size:0px;mso-line-height-rule:exactly;"><![endif]-->
-              <div style="margin:0px auto;max-width:604px;">
-                <table align="center" border="0" cellpadding="0" cellspacing="0" role="presentation" style="width:100%;">
-                  <tbody>
-                    <tr>
-                      <td style="direction:{{ direction }};font-size:0px;padding:0 25px;text-align:center;">
-                        <!--[if mso | IE]><table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr><td class="" style="vertical-align:top;width:554px;" ><![endif]-->
-                        <div class="mj-column-per-100 mj-outlook-group-fix" style="font-size:0px;text-align:{{ align_left }};direction:{{ direction }};display:inline-block;vertical-align:top;width:100%;">
-                          <table border="0" cellpadding="0" cellspacing="0" role="presentation" width="100%">
-                            <tbody>
-                              <tr>
-                                <td style="vertical-align:top;padding:0;">
-                                  <table border="0" cellpadding="0" cellspacing="0" role="presentation" style="" width="100%">
-                                    <tbody>
-                                      <!-- MESSAGE BEGINING -->
-                                      <tr>
-                                        <td align="{{ align_left }}" style="font-size:0px;padding:10px 25px;padding-top:0;padding-bottom:20px;word-break:break-word;">
-                                          <div style="font-family:Open sans, arial, sans-serif;font-size:14px;line-height:25px;text-align:{{ align_left }};color:#363A41;">{message_html}{button_html}</div>
-                                        </td>
-                                      </tr>
-                                      <!-- MESSAGE ENDING -->
+                                      <!-- THE BLOCKS OF THE MESSAGE ENDING -->
                                     </tbody>
                                   </table>
                                 </td>

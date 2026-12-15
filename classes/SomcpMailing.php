@@ -234,7 +234,7 @@ class SomcpMailing
      */
     public static function unsubscribeUrl(int $idCustomer, int $idShop, int $idLang): string
     {
-        return Context::getContext()->link->getModuleLink(
+        return Somcp::legacyContext()->link->getModuleLink(
             'somcp',
             'unsubscribe',
             ['c' => (int) $idCustomer . '-' . self::signature($idCustomer, $idShop)],

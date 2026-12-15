@@ -18,7 +18,8 @@
     "somcp_set_cart_rule_active",
     "somcp_delete_cart_rule",
     "somcp_list_catalog_price_rules",
-    "somcp_create_catalog_price_rule"
+    "somcp_create_catalog_price_rule",
+    "somcp_send_marketing_email"
   ],
   "controller": "AdminStats",
   "action": "view",

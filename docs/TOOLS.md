@@ -14137,6 +14137,42 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Differences between 8.0.1 and 9.0.0**
 - None in what the tool writes: the same class, tables and save. `name` is checked for 255 characters by the tool on both, since only 9.0.0 declares the `size`. The multistore field is **Shop** on 8.0.1 and **Store** on 9.0.0.
 
+#### `somcp_send_marketing_email`
+**State**: written · [issue #694](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/694)
+**Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.sales.write`
+
+**Does** - sends one marketing message to one customer of the shop, from the shop's own mail, in the look of its e-mails, with a link to unsubscribe. The same call for each customer makes a campaign (`somcp_run_write_batch`); a scheduled task of the built-in assistant makes an automated message. A customer gets a given message once, so it can be called again safely. PrestaShop has no screen for it.
+
+**Do not use for** - a message to a customer about his order (→ the messages of the order, **Customer Service**); the list of the newsletter addresses (→ `somcp_list_newsletter_registrations`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `id_customer` | integer | yes | the `id_customer` of `somcp_search_customers`; his address is read from his account, never given nor answered |
+| `event_key` | string | yes | what this message is, the same for everyone who gets it: `<kind>:<name or id>`, as `campaign:spring-sale` or `abandoned_cart:42`; lower-case letters, digits, `_`, `-` and `.` only, 128 characters at most |
+| `language` | string | yes | ISO code of the language the texts are written in. It must be the customer's, the one of his account or the shop's default when that one is no longer active: `language: this customer reads <iso> - write the message in that language` |
+| `subject` | string | yes | plain text on one line, 120 characters at most, without `<`, `>`, `{` nor `}` |
+| `heading` | string | no | plain text, 150 characters at most; `{firstname}` and `{lastname}` are filled in |
+| `message` | string | yes | plain text, 5000 characters at most; an empty line starts a paragraph, a line break stays one; `{firstname}` and `{lastname}` are filled in, any other `{variable}` is refused |
+| `button` | object | no | `{label, url}`: `label` plain text, 60 characters at most; `url` a full address whose host is one of this shop's (`https://` on a shop with SSL) |
+| `preview` | boolean | no | `true`: everything is checked and nothing is sent nor written |
+
+**Returns** - `sent: true`, `id_send`, `id_customer`, `event_key`, `language`, `left_this_hour` (the cap of the hour less what was sent). Who does not get the message is an answer, not an error, so a batch or a scheduled task goes on to the next customer: `sent: false` with `reason` `already_sent`, `not_allowed` (with `detail`: the account is disabled or deleted, or **Newsletter** is not ticked) or `hourly_cap` (with `cap` and `retry_after`, the minutes until the oldest send of the hour is an hour old). With `preview`: `sent: false`, `preview: true`, `would_send`, `reason` and `detail` when it would not, `subject` as the customer will read it (with the name of the shop before it when the shop puts it) and `text`, the text version with the names filled in.
+
+**Errors** - every mistake in one refusal, `Nothing was sent. Correct these and call again:`: unknown arguments; a customer who is not one of this shop (`SomcpTool::notFound()`, naming `somcp_search_customers`); an `event_key` of another shape; another `language` than the customer's; a subject or a text with markup, too long, or with a `{variable}` the module does not fill; a button that leads out of the shop. In demo mode: `This shop runs in demo mode, where no message is sent.` With **Advanced Parameters > E-mail** on **Never send emails**: `The shop sends no e-mail`. A message a module of the shop stopped, or the mail server refused, is an error and is never said sent; its row stays `failed`, so a later call tries again.
+
+**Notes**
+- It changes nothing on the shop but leaves for good: the description tells the assistant to show the merchant one `preview` and have him approve the message before the first send, to keep one `event_key` per message, and that PrestaShop already sends the e-mails about orders.
+- Who may receive, what was sent, the cap of the hour, the words and the layout of a message and the way out are `SomcpMailing`'s (see **The marketing e-mails** in `docs/ARCHITECTURE.md`): the tool checks the call and reports.
+- `Mail::send()` answering true does not mean the message left: it answers true with e-mails switched off and when a module stops the message. The module knows a message was about to leave because PrestaShop handed it over for its unsubscribe headers (`actionMailAlterMessageBeforeSend`).
+- The row is written before the mail leaves, as refused, so the cap counts a message even when the request dies on the way; a lock by customer and `event_key` keeps two calls made at the same time from sending two.
+- The message is listed on **Advanced Parameters > E-mail** like any other e-mail of the shop, when the shop logs its e-mails.
+
+**Differences between 8.0.1 and 9.0.0**
+- The subject: PrestaShop 8 always puts `[<shop name>]` before it, PrestaShop 9 only when **Advanced Parameters > E-mail** says so. `preview` answers the subject as it will be read.
+- The message handed to the hook is a `Swift_Message` on 8 and a Symfony `Email` on 9; nothing is typed on its class.
+
 ## Prompts
 
 A prompt is the guide an assistant reads before using the tools of one part of the
@@ -14322,6 +14358,6 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `period` (optional: the number of days to look back, 30 by default).
 
-**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_send_marketing_email`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never email or contact a customer: report the carts, the merchant decides.

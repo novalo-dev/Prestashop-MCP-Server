@@ -121,6 +121,10 @@ T = {
  "Vous recevez cet e-mail car vous avez coché Newsletter dans votre compte chez {shop_name}.",
  "Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.",
  "Sie erhalten diese E-Mail, weil Sie in Ihrem Konto bei {shop_name} Newsletter angekreuzt haben."),
+"Send a marketing e-mail to a customer": (
+ "Envoyer un e-mail marketing à un client",
+ "Enviar un correo de marketing a un cliente",
+ "Eine Marketing-E-Mail an einen Kunden senden"),
 "Unsubscribe": (
  "Se désabonner",
  "Darse de baja",

@@ -142,6 +142,11 @@
       <source>You receive this e-mail because you ticked Newsletter in your account at {shop_name}.</source>
       <target>Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.</target>
     </trans-unit>
+    <!-- Send a marketing e-mail to a customer -->
+    <trans-unit id="6a8e7156efcebe512539e438ec79d8b6" resname="Send a marketing e-mail to a customer">
+      <source>Send a marketing e-mail to a customer</source>
+      <target>Enviar un correo de marketing a un cliente</target>
+    </trans-unit>
     <!-- Unsubscribe -->
     <trans-unit id="4182c8f19d40c7ca236a5f4f83faeb6b" resname="Unsubscribe">
       <source>Unsubscribe</source>

@@ -91,6 +91,10 @@ merchant does it:
   the required fields of the customer account form are read and
   changed, and those of addresses are read and changed;
   the shop's e-mails come next.
+- **E-mailing**: a marketing message is sent from the shop's own mail, in the
+  look of its e-mails, to one customer who ticked Newsletter, once, with a
+  link to unsubscribe in one click; next, finding the customers a message is
+  for and reading what became of it.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).

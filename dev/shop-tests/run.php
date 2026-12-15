@@ -9337,6 +9337,182 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars'
     }
 }
 
+// A marketing e-mail sent (#694). No message leaves a test: the runner keeps
+// Never send emails, which the tool refuses, and SomcpMailing::send() is
+// driven with a callable in place of Mail::send() - one that hands the
+// message over as PrestaShop does when it is about to leave, one that says
+// yes without it (a module stopped it), one that says no (the server refused).
+// The tool is then called where it answers without sending: a preview, who
+// does not get the message, the cap of the hour, another language.
+$sendMarketing = $registry->get('somcp_send_marketing_email');
+if ($sendMarketing !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $db = Db::getInstance();
+    $sendShop = (int) $context->shop->id;
+    $sendContext = [
+        'id_shop' => $sendShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $sendMarketing->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    $sendCall = static function (array $arguments) use ($sendMarketing, $sendContext, &$calls): array {
+        ++$calls;
+        $result = SomcpToolRegistry::run($sendMarketing, $arguments, $sendContext);
+        $text = '';
+        foreach ($result['content'] ?? [] as $block) {
+            $text .= (string) ($block['text'] ?? '');
+        }
+        $data = json_decode($text, true);
+
+        return [!empty($result['isError']), is_array($data) ? $data : [], $text];
+    };
+    $sendLanguages = SomcpTool::activeLanguages($sendShop);
+    $sendLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $sendShop);
+    $sendIso = (string) ($sendLanguages[$sendLang] ?? 'en');
+    $capRows = $db->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'') ?: [];
+    $sendCustomer = new Customer();
+    $sendCustomer->firstname = 'Camille';
+    $sendCustomer->lastname = 'Test';
+    $sendCustomer->email = 'somcp-marketing@example.com';
+    $sendCustomer->passwd = Tools::hash(Tools::passwdGen(16));
+    $sendCustomer->newsletter = true;
+    $sendCustomer->id_lang = $sendLang;
+    $sendCustomer->add();
+    $idSent = (int) $sendCustomer->id;
+    $logBefore = (int) $db->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'somcp_log`');
+    $statusOf = static function (string $key) use ($db, $idSent): string {
+        return (string) $db->getValue('SELECT `status` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . $idSent . ' AND `event_key` = \'' . pSQL($key) . '\'');
+    };
+    $rowsOfSent = static function () use ($db, $idSent): int {
+        return (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . $idSent);
+    };
+    try {
+        $content = ['heading' => 'Hello {firstname}', 'message' => 'Our sale starts.', 'button' => null];
+        $messageClass = class_exists('Swift_Message') ? 'Swift_Message' : 'Symfony\\Component\\Mime\\Email';
+        $given = [];
+        // As Mail::send() when the message is about to leave.
+        $leaves = static function (int $idLang, string $subject, array $vars, string $to, string $name) use ($messageClass, &$given) {
+            $given = [$idLang, $subject, $vars, $to, $name];
+            $message = new $messageClass();
+            SomcpMailing::alterMessage($message);
+            $given[] = $message->getHeaders()->get('List-Unsubscribe') !== null;
+
+            return true;
+        };
+        ++$calls;
+        $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test-stopped', 'Sale', $content, static function (): bool {
+            return true;
+        });
+        if ($outcome !== 'stopped' || $statusOf('campaign:shop-test-stopped') !== 'failed') {
+            $mismatch[] = 'a message a module stopped is ' . $outcome . ', its row ' . $statusOf('campaign:shop-test-stopped');
+        }
+        $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, static function (): bool {
+            return false;
+        });
+        if ($outcome !== 'failed' || $statusOf('campaign:shop-test') !== 'failed' || SomcpMailing::alreadySent($idSent, $sendShop, 'campaign:shop-test')) {
+            $mismatch[] = 'a message the server refused is ' . $outcome . ', its row ' . $statusOf('campaign:shop-test');
+        }
+        $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, static function (): bool {
+            throw new RuntimeException('the server is away');
+        });
+        if ($outcome !== 'failed') {
+            $mismatch[] = 'a mail server that throws is ' . $outcome;
+        }
+        // Tried again, it leaves: the same row, now sent.
+        $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, $leaves);
+        if ($outcome !== 'sent' || $statusOf('campaign:shop-test') !== 'sent' || $rowsOfSent() !== 2
+            || ($given[3] ?? '') !== 'somcp-marketing@example.com' || ($given[4] ?? '') !== 'Camille Test' || ($given[5] ?? false) !== true
+            || ($given[2]['{heading_txt}'] ?? '') !== 'Hello Camille' || strpos((string) ($given[2]['{unsubscribe_txt}'] ?? ''), 'unsubscribe') === false) {
+            $mismatch[] = 'the message tried again is ' . $outcome . ', row ' . $statusOf('campaign:shop-test') . ', ' . $rowsOfSent() . ' rows, handed ' . json_encode([$given[3] ?? null, $given[4] ?? null, $given[5] ?? null, $given[2]['{heading_txt}'] ?? null]);
+        }
+        $given = [];
+        $outcome = SomcpMailing::send($sendCustomer, $sendShop, $sendLang, 'campaign:shop-test', 'Sale', $content, $leaves);
+        if ($outcome !== 'already_sent' || $given !== []) {
+            $mismatch[] = 'a message already sent is ' . $outcome . ($given !== [] ? ', and was handed to the mail again' : '');
+        }
+        $logged = array_column($db->executeS('SELECT `event`, `message` FROM `' . _DB_PREFIX_ . 'somcp_log` WHERE `event` IN (\'mailing_sent\', \'mailing_failed\') AND `id_log` > ' . $logBefore) ?: [], 'message', 'event');
+        if (($logged['mailing_sent'] ?? '') !== 'customer ' . $idSent . ', campaign:shop-test' || strpos(json_encode($logged), 'example.com') !== false || strpos(json_encode($logged), 'Camille') !== false) {
+            $mismatch[] = 'the log keeps ' . json_encode($logged);
+        }
+
+        $arguments = ['id_customer' => $idSent, 'event_key' => 'campaign:shop-test', 'language' => $sendIso, 'subject' => 'Our sale', 'heading' => 'Hello {firstname}', 'message' => "Dear {firstname},\nour sale starts."];
+        // The runner's Never send emails: nothing is tried.
+        [$isError, , $text] = $sendCall(['event_key' => 'campaign:shop-test-new'] + $arguments);
+        if (!$isError || strpos($text, 'The shop sends no e-mail: Advanced Parameters > E-mail is on Never send emails. Nothing was sent.') === false || $rowsOfSent() !== 2) {
+            $mismatch[] = 'with Never send emails: ' . Tools::substr($text, 0, 160);
+        }
+
+        Configuration::updateValue('PS_MAIL_METHOD', 1);
+        [$isError, $data, $text] = $sendCall(['preview' => true, 'event_key' => 'campaign:shop-test-new'] + $arguments);
+        if ($isError || ($data['sent'] ?? null) !== false || ($data['preview'] ?? null) !== true || ($data['would_send'] ?? null) !== true
+            || ($data['text'] ?? '') !== "Hello Camille\n\nDear Camille,\nour sale starts." || strpos((string) ($data['subject'] ?? ''), 'Our sale') === false
+            || strpos($text, 'example.com') !== false || $rowsOfSent() !== 2) {
+            $mismatch[] = 'a preview: ' . Tools::substr($text, 0, 300) . ', rows ' . $rowsOfSent();
+        }
+        [$isError, $data, $text] = $sendCall($arguments);
+        if ($isError || ($data['sent'] ?? null) !== false || ($data['reason'] ?? '') !== 'already_sent' || ($data['id_customer'] ?? 0) !== $idSent) {
+            $mismatch[] = 'the same event again: ' . Tools::substr($text, 0, 200);
+        }
+        [$isError, $data, $text] = $sendCall(['preview' => true] + $arguments);
+        if ($isError || ($data['would_send'] ?? null) !== false || ($data['reason'] ?? '') !== 'already_sent') {
+            $mismatch[] = 'the preview of an event already sent: ' . Tools::substr($text, 0, 200);
+        }
+
+        // The cap of the hour, reached by the rows above.
+        $db->delete('configuration', '`name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'');
+        Configuration::updateValue(SomcpMailing::HOURLY_CAP, '1', false, (int) Shop::getGroupFromShop($sendShop), $sendShop);
+        [$isError, $data, $text] = $sendCall(['event_key' => 'campaign:shop-test-new'] + $arguments);
+        if ($isError || ($data['reason'] ?? '') !== 'hourly_cap' || ($data['cap'] ?? 0) !== 1 || ($data['retry_after'] ?? 0) < 1 || ($data['retry_after'] ?? 0) > 60 || $rowsOfSent() !== 2) {
+            $mismatch[] = 'a cap of 1: ' . Tools::substr($text, 0, 200);
+        }
+        $db->delete('configuration', '`name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'');
+        Configuration::loadConfiguration();
+
+        $db->update('customer', ['newsletter' => 0], '`id_customer` = ' . $idSent);
+        [$isError, $data, $text] = $sendCall(['event_key' => 'campaign:shop-test-new'] + $arguments);
+        if ($isError || ($data['reason'] ?? '') !== 'not_allowed' || ($data['detail'] ?? '') !== 'Newsletter is not ticked on this account' || $rowsOfSent() !== 2) {
+            $mismatch[] = 'Newsletter off: ' . Tools::substr($text, 0, 200);
+        }
+        $db->update('customer', ['newsletter' => 1], '`id_customer` = ' . $idSent);
+
+        // Written in another language than the customer's: refused, his named.
+        $otherIso = $sendIso === 'en' ? 'fr' : 'en';
+        [$isError, , $text] = $sendCall(['language' => $otherIso, 'event_key' => 'campaign:shop-test-new'] + $arguments);
+        if (!$isError || strpos($text, '- language: this customer reads ' . $sendIso . ' - write the message in that language') === false) {
+            $mismatch[] = 'written in ' . $otherIso . ': ' . Tools::substr($text, 0, 200);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        // Never send emails again, whatever happened above.
+        Configuration::updateValue('PS_MAIL_METHOD', 3);
+        $db->delete('configuration', '`name` = \'' . pSQL(SomcpMailing::HOURLY_CAP) . '\'');
+        foreach ($capRows as $capRow) {
+            $db->insert('configuration', array_map(static function ($value) {
+                return $value === null ? null : pSQL((string) $value);
+            }, $capRow), true);
+        }
+        Configuration::loadConfiguration();
+        $db->delete('somcp_mailing_send', '`id_customer` = ' . $idSent);
+        $db->delete('somcp_log', '`event` IN (\'mailing_sent\', \'mailing_failed\') AND `id_log` > ' . $logBefore);
+        $left = new Customer($idSent);
+        if (Validate::isLoadedObject($left)) {
+            $left->delete();
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_send_marketing_email (one message to one customer, once): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_send_marketing_email (one message to one customer, once)');
+    }
+}
+
 // The conversations of the chatbot in the GDPR module (#678): the hooks are
 // called as psgdpr calls them, with the fields of a customer or an address
 // alone, on conversations made here. The export gives the messages of that

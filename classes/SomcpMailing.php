@@ -60,6 +60,9 @@ class SomcpMailing
     /** @var string the unsubscribe address of the message being sent, empty outside sending() */
     private static $unsubscribeUrl = '';
 
+    /** @var bool whether the message of the last sending() reached alterMessage(): it was about to leave */
+    private static $leaving = false;
+
     /** The template of every marketing message, under mails/<iso>/. */
     public const TEMPLATE = 'somcp_marketing';
 
@@ -179,7 +182,46 @@ class SomcpMailing
     {
         return (int) Db::getInstance()->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_mailing_send`'
-            . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `date_add` > DATE_SUB(NOW(), INTERVAL 60 MINUTE)'
+            // The hour is counted on the clock the rows were dated with,
+            // PHP's: the database may keep another time zone.
+            . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `date_add` > \'' . pSQL(date('Y-m-d H:i:s', time() - 3600)) . '\''
+        );
+    }
+
+    /**
+     * The minutes until the shop may send again once its cap is reached:
+     * until the oldest message of the hour is an hour old.
+     *
+     * @param int $idShop
+     *
+     * @return int 1 to 60
+     */
+    public static function retryAfter(int $idShop): int
+    {
+        $oldest = (string) Db::getInstance()->getValue(
+            'SELECT MIN(`date_add`) FROM `' . _DB_PREFIX_ . 'somcp_mailing_send`'
+            . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `date_add` > \'' . pSQL(date('Y-m-d H:i:s', time() - 3600)) . '\''
+        );
+        $left = $oldest === '' ? 0 : (int) strtotime($oldest) + 3600 - time();
+
+        return max(1, min(60, (int) ceil($left / 60)));
+    }
+
+    /**
+     * The row of an event for a customer of a shop, sent or refused.
+     *
+     * @param int $idCustomer
+     * @param int $idShop
+     * @param string $eventKey
+     *
+     * @return int 0 when there is none
+     */
+    public static function sendOf(int $idCustomer, int $idShop, string $eventKey): int
+    {
+        return (int) Db::getInstance()->getValue(
+            'SELECT `id_send` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send`'
+            . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `id_customer` = ' . (int) $idCustomer
+            . ' AND `event_key` = \'' . pSQL($eventKey) . '\''
         );
     }
 
@@ -531,6 +573,7 @@ class SomcpMailing
     public static function sending(string $unsubscribeUrl, callable $send)
     {
         self::$unsubscribeUrl = $unsubscribeUrl;
+        self::$leaving = false;
         try {
             return $send();
         } finally {
@@ -567,6 +610,81 @@ class SomcpMailing
                 $headers->remove($name);
             }
             $headers->addTextHeader($name, $value);
+        }
+        // PrestaShop only hands over a message about to leave: with e-mails
+        // switched off, or stopped by a module, it answers that all went
+        // well without ever coming here.
+        self::$leaving = true;
+    }
+
+    /**
+     * Sends one message to one customer, once, and says what became of it.
+     *
+     * The row is written before the mail leaves, as refused, so the cap of
+     * the hour counts a message even when the request dies on the way, and
+     * only becomes sent once the shop's mail took it. A lock by customer and
+     * event keeps two calls made at the same time from sending two.
+     *
+     * @param Customer $customer who receives it; mayReceive() was asked
+     * @param int $idShop
+     * @param int $idLang the language of the customer
+     * @param string $eventKey a key isValidEventKey() accepts
+     * @param string $subject plain text
+     * @param array{heading: string, message: string, button: array{label: string, url: string}|null} $content what content() answered
+     * @param callable|null $mailer what sends in place of Mail::send(), for the tests: no message may leave them
+     *
+     * @return string sent, already_sent, stopped (the shop sends no e-mail, or a module stopped this one) or failed (the mail server refused it)
+     */
+    public static function send(Customer $customer, int $idShop, int $idLang, string $eventKey, string $subject, array $content, ?callable $mailer = null): string
+    {
+        $idCustomer = (int) $customer->id;
+        $db = Db::getInstance();
+        // Hashed, as MySQL takes a lock name of 64 characters at most.
+        $lock = 'somcp_mail_' . md5(_DB_NAME_ . _DB_PREFIX_ . $idShop . '|' . $idCustomer . '|' . $eventKey);
+        if ((int) $db->getValue('SELECT GET_LOCK(\'' . pSQL($lock) . '\', 0)', false) !== 1) {
+            return 'already_sent';
+        }
+        try {
+            if (self::alreadySent($idCustomer, $idShop, $eventKey)
+                || self::record($idCustomer, $idShop, $eventKey, $subject, $idLang, false) === 0) {
+                return 'already_sent';
+            }
+            $vars = self::templateVars($content, $customer, $idShop, $idLang);
+            $name = trim($customer->firstname . ' ' . $customer->lastname);
+            $mailer = $mailer ?? static function (int $idLang, string $subject, array $vars, string $to, string $name) use ($idShop) {
+                return Mail::send($idLang, self::TEMPLATE, $subject, $vars, $to, $name, null, null, null, null, _PS_MODULE_DIR_ . 'somcp/mails/', false, $idShop);
+            };
+            $outcome = 'failed';
+            try {
+                $taken = self::sending(
+                    self::unsubscribeUrl($idCustomer, $idShop, $idLang),
+                    static function () use ($mailer, $idLang, $subject, $vars, $customer, $name) {
+                        return $mailer($idLang, $subject, $vars, (string) $customer->email, $name);
+                    }
+                );
+                // PrestaShop 8 answers the number of addresses the server took.
+                if ($taken !== false && $taken !== 0 && $taken !== null) {
+                    $outcome = self::$leaving ? 'sent' : 'stopped';
+                }
+            } catch (Throwable $e) {
+                $outcome = 'failed';
+            }
+            if ($outcome === 'sent') {
+                self::record($idCustomer, $idShop, $eventKey, $subject, $idLang, true);
+            }
+            // The customer and the event, never an address nor the text.
+            SomcpLogger::log(
+                $outcome === 'sent' ? 'mailing_sent' : 'mailing_failed',
+                $outcome === 'sent' ? SomcpLogger::OUTCOME_SUCCESS : SomcpLogger::OUTCOME_FAILURE,
+                'customer ' . $idCustomer . ', ' . $eventKey . ($outcome === 'sent' ? '' : ', ' . $outcome),
+                '',
+                0,
+                ['Customer', $idCustomer]
+            );
+
+            return $outcome;
+        } finally {
+            $db->getValue('SELECT RELEASE_LOCK(\'' . pSQL($lock) . '\')', false);
         }
     }
 

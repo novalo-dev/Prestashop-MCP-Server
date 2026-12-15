@@ -923,6 +923,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_delete_cart_rule` | ✎ Delete a cart rule | Cart Rules › delete |
 | `somcp_list_catalog_price_rules` | ● List catalogue price rules | Catalog Price Rules › view |
 | `somcp_create_catalog_price_rule` | ✎ Create a catalogue price rule | Catalog Price Rules › add |
+| `somcp_send_marketing_email` | ✎ Send a marketing e-mail to a customer | Customers › edit |
 
 `somcp_ping` needs no right: it only tells the assistant which shop, account,
 language and currency it is connected to. `somcp_upload_file` and

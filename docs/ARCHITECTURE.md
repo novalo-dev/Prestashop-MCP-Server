@@ -642,6 +642,21 @@ of their own. That template is compiled apart with PrestaShop's automatic
 escaping off, so the `escape` written on each variable applies whether the
 message is sent from the shop side or from the back office.
 
+The path of a message, from `somcp_send_marketing_email` to the customer:
+the tool checks the call, every mistake in one refusal, and refuses a shop
+whose **Advanced Parameters > E-mail** is on **Never send emails**. Who does
+not get the message is then an answer, not an error (`already_sent`,
+`not_allowed`, `hourly_cap`), so a batch goes on to the next customer.
+`SomcpMailing::send()` takes a lock by customer and event, writes the row as
+refused before the mail leaves, so the cap of the hour counts a message even
+when the request dies on the way, and hands the message to `Mail::send()`
+inside `sending()`. `Mail::send()` answers that all went well when the shop
+sends no e-mail and when a module stops the message: the module only believes
+it once PrestaShop handed the message over for its unsubscribe headers
+(`alterMessage()`), which it does for a message about to leave and no other.
+The row then becomes `sent`. A message that did not leave stays `failed` and is
+never said sent; a later call tries it again.
+
 A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone

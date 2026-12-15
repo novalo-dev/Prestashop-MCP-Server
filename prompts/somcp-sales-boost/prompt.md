@@ -19,6 +19,7 @@ identifier, so the merchant can find it in the back office.
 - `somcp_delete_cart_rule`
 - `somcp_list_catalog_price_rules`
 - `somcp_create_catalog_price_rule`
+- `somcp_send_marketing_email`
 
 ## Know which shop you are in
 
@@ -214,10 +215,35 @@ in the shop, unlike cart rules which act in the cart.
    it reaches. If an answer is lost, look for the rule with
    `somcp_list_catalog_price_rules` before calling again.
 
+## Writing to customers
+
+`somcp_send_marketing_email` sends one marketing message to one customer, from
+the shop's own mail, in the look of its e-mails. It leaves for good, so:
+
+1. **Only when the merchant asks for it.** A list of abandoned carts is a
+   report, not a reason to write to anyone.
+2. **Write the message with the merchant**, in the language of the customer
+   (`language`; a refusal names it): a subject, the text, and one button to a
+   page of this shop. Words only: never HTML. `{firstname}` and `{lastname}`
+   are filled in from the account.
+3. **Show one `preview`** - the subject and the text as the customer will read
+   them - and wait for the merchant's approval of that message before the first
+   send. A change of the text is a new preview.
+4. **One `event_key` per message**, the same for every customer who gets it
+   (`campaign:spring-sale`, `abandoned_cart:42`). Never a new key to send a
+   message again: the key is what keeps a customer from getting it twice.
+5. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
+   did not tick Newsletter, unsubscribed, or his account is disabled) and
+   `hourly_cap` are normal answers. Count them and tell the merchant; after
+   `hourly_cap`, stop and say when to go on (`retry_after`, in minutes).
+
+A customer who unsubscribed is never written to, whatever the merchant asks.
+The e-mails about an order are PrestaShop's: this tool does not replace them.
+
 ## Never
 
-- Never email, call or contact a customer, and never suggest that a tool
-  will: report the carts, the merchant decides what to do with them.
+- Never write to a customer without the merchant asking for that message and
+  approving its preview, and never call or contact one any other way.
 - Never give a customer's email, phone or address from this list: it holds a
   name only.
 

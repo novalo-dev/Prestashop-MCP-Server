@@ -2542,6 +2542,10 @@ T = {
  "Lire la configuration d'un thème enfant",
  "Leer la configuración de un tema hijo",
  "Die Konfiguration eines Child-Themes lesen"),
+"Set the modules a child theme hooks": (
+ "Définir les modules qu'un thème enfant greffe",
+ "Definir los módulos que un tema hijo engancha",
+ "Die Module festlegen, die ein Child-Theme einhängt"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

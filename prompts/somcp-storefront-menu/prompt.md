@@ -59,6 +59,7 @@ any time.
 - `somcp_use_theme`
 - `somcp_get_theme_css`
 - `somcp_get_theme_config`
+- `somcp_update_theme_hooks`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
@@ -563,6 +564,16 @@ its own stylesheet is loaded over the parent's.
   settings. It is not what the shop has now: for that, read
   `somcp_list_module_positions`. `differs_from_parent` names what was changed
   in the child; a key in `missing_required` keeps it from being enabled.
+- `somcp_update_theme_hooks` sets the modules a child puts on one hook when
+  it is enabled, in their order: read the list first with
+  `somcp_get_theme_config` and give back its `modules`, changed. The list
+  replaces the modules of that hook, and a module named there leaves the
+  other places it is on unless the theme lists it there too: tell the
+  merchant what `unhooked_elsewhere` names. `keeps_other_modules: true`
+  keeps his other blocks on the hook. Nothing changes on the shop until
+  `somcp_use_theme`; to move a module on the shop now, use
+  `somcp_hook_module` and `somcp_move_module_position`. Have the merchant
+  confirm before emptying a hook; `previous` given back undoes the change.
 - `somcp_list_theme_files` lists the images and fonts of a child, its own
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`

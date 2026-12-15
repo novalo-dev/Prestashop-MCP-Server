@@ -3187,6 +3187,11 @@
       <source>Read the configuration of a child theme</source>
       <target>Die Konfiguration eines Child-Themes lesen</target>
     </trans-unit>
+    <!-- Set the modules a child theme hooks -->
+    <trans-unit id="478e512531b7d49efd8be1b35ee0c455" resname="Set the modules a child theme hooks">
+      <source>Set the modules a child theme hooks</source>
+      <target>Die Module festlegen, die ein Child-Theme einhängt</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

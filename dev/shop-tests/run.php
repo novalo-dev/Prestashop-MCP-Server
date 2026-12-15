@@ -6908,6 +6908,145 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $forget();
             }
         }
+        // The modules the child puts on a hook when it is enabled (#685):
+        // displayHome set to two modules and read back, in theme.yml and in
+        // the copies the core keeps; pages on a module refused; the same
+        // again no change; previous given back; keeps_other_modules alone;
+        // a child without global_settings given its parent's whole; the hook
+        // taken out; and what a module leaves elsewhere. theme.yml put back.
+        $updateThemeHooks = $registry->get('somcp_update_theme_hooks');
+        if ($updateThemeHooks !== null && $getThemeConfig !== null
+            && is_dir(_PS_MODULE_DIR_ . 'ps_banner') && is_dir(_PS_MODULE_DIR_ . 'ps_customtext')) {
+            $calls += 12;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $copies = static function (): array {
+                return glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [];
+            };
+            // displayHome as theme.yml and each copy hold it.
+            $stored = static function () use ($ymlFile, $copies): array {
+                $held = [Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['hooks']['modules_to_hook']['displayHome'] ?? 'none'];
+                foreach ($copies() as $json) {
+                    $held[] = json_decode((string) file_get_contents($json), true)['global_settings']['hooks']['modules_to_hook']['displayHome'] ?? 'none';
+                }
+
+                return array_values(array_unique($held, SORT_REGULAR));
+            };
+            $homeOf = static function () use ($childCall, $getThemeConfig): ?array {
+                [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                foreach ($read['hooks'] ?? [] as $entry) {
+                    if ($entry['hook'] === 'displayHome') {
+                        return $entry;
+                    }
+                }
+
+                return null;
+            };
+            $home = ['theme' => 'somcp-test-child', 'hook' => 'displayHome'];
+            $two = [['module' => 'ps_banner', 'exceptions' => []], ['module' => 'ps_customtext', 'exceptions' => []]];
+            try {
+                $before = $homeOf();
+                $keeps = (bool) ($before['keeps_other_modules'] ?? false);
+                [$result, , $set] = $childCall($updateThemeHooks, $home + ['modules' => [['module' => 'ps_banner'], ['module' => 'ps_customtext']]]);
+                $wanted = ['hook' => 'displayHome', 'modules' => $two, 'keeps_other_modules' => $keeps];
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || ($set['previous'] ?? null) !== $before || ($set['entry'] ?? null) !== $wanted
+                    || $homeOf() !== $wanted || $stored() !== [$keeps ? ['ps_banner', 'ps_customtext', null] : ['ps_banner', 'ps_customtext']]
+                    || ($set['applies'] ?? null) !== 'when the theme is enabled with somcp_use_theme' || !is_array($set['unhooked_elsewhere'] ?? null)) {
+                    $failures[] = 'somcp_update_theme_hooks (displayHome set to two modules): expected them read back, in theme.yml and in each copy - ' . json_encode($stored()) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (a hook set, read back, in theme.yml and in the copies the core keeps)');
+                }
+                [$result, $text] = $childCall($updateThemeHooks, $home + ['modules' => [['module' => 'ps_banner', 'exceptions' => ['category']]]]);
+                if (empty($result['isError']) || strpos($text, 'modules[0].exceptions: set the pages with somcp_update_module_exceptions once the theme is enabled') === false || $homeOf() !== $wanted) {
+                    $failures[] = 'somcp_update_theme_hooks (pages on a module): expected refused, naming it - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (pages on a module refused)');
+                }
+                // The entry of the read given back as it was.
+                [$result, , $same] = $childCall($updateThemeHooks, ['theme' => 'somcp-test-child'] + $wanted);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
+                    $failures[] = 'somcp_update_theme_hooks (the entry of the read given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (the entry of the read given back is no change)');
+                }
+                [$result] = $childCall($updateThemeHooks, ['theme' => 'somcp-test-child'] + (array) ($set['previous'] ?? []));
+                if (!empty($result['isError']) || $before === null || $homeOf() !== $before) {
+                    $failures[] = 'somcp_update_theme_hooks (previous given back): expected the entry of the parent again - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (previous given back undoes the change)');
+                }
+                // keeps_other_modules alone: ~ written last, then taken out,
+                // the modules as they were.
+                [$result, , $kept] = $childCall($updateThemeHooks, $home + ['keeps_other_modules' => true]);
+                $last = $stored()[0] ?? [];
+                [$off, , $dropped] = $childCall($updateThemeHooks, $home + ['keeps_other_modules' => false]);
+                if (!empty($result['isError']) || !empty($off['isError']) || !is_array($last) || end($last) !== null
+                    || ($kept['entry']['modules'] ?? null) !== ($before['modules'] ?? false) || ($kept['entry']['keeps_other_modules'] ?? null) !== true
+                    || in_array(null, (array) ($stored()[0] ?? [null]), true)
+                    || ($homeOf()['modules'] ?? null) !== ($before['modules'] ?? false) || ($homeOf()['keeps_other_modules'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_hooks (keeps_other_modules alone): expected ~ last then gone, the modules kept - ' . json_encode($stored()) . ' ' . excerpt($result) . ' ' . excerpt($off);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (keeps_other_modules alone, on then off)');
+                }
+                // A child without global_settings has its parent's whole: a
+                // write gives it that whole first, then changes the one hook.
+                $bare = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                unset($bare['global_settings']);
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($bare, 6, 2));
+                array_map('unlink', $copies());
+                $parentGlobal = Symfony\Component\Yaml\Yaml::parseFile(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')['global_settings'] ?? [];
+                [$result] = $childCall($updateThemeHooks, $home + ['modules' => [['module' => 'ps_banner']]]);
+                $written = Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings'] ?? [];
+                $others = static function (array $global): array {
+                    unset($global['hooks']['modules_to_hook']['displayHome']);
+
+                    return $global;
+                };
+                if (!empty($result['isError']) || $parentGlobal === [] || $others($written) != $others($parentGlobal)
+                    || array_values(array_filter((array) ($written['hooks']['modules_to_hook']['displayHome'] ?? []))) !== ['ps_banner']) {
+                    $failures[] = 'somcp_update_theme_hooks (a child without global_settings): expected its parent\'s whole with the one hook changed - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (a child without global_settings given its parent\'s whole)');
+                }
+                [$result, , $removed] = $childCall($updateThemeHooks, $home + ['remove' => true]);
+                [$again, $text] = $childCall($updateThemeHooks, $home + ['remove' => true]);
+                if (!empty($result['isError']) || !is_array($removed) || !array_key_exists('entry', $removed) || $removed['entry'] !== null || $stored() !== ['none']
+                    || empty($again['isError']) || strpos($text, 'remove: the theme does not set displayHome') === false) {
+                    $failures[] = 'somcp_update_theme_hooks (remove): expected the hook out of the list, then refused - ' . excerpt($result) . ' ' . excerpt($again);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (a hook taken out of the list, a second call refused)');
+                }
+                // ps_banner now listed on displayFooterBefore alone: enabling
+                // the theme takes it off every other display hook it is on.
+                [$result, , $moved] = $childCall($updateThemeHooks, ['theme' => 'somcp-test-child', 'hook' => 'displayFooterBefore', 'modules' => [['module' => 'ps_banner']]]);
+                $listedOn = [];
+                foreach (Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['hooks']['modules_to_hook'] ?? [] as $hook => $modules) {
+                    if (in_array('ps_banner', (array) $modules, true)) {
+                        $listedOn[] = strtolower((string) $hook);
+                    }
+                }
+                $elsewhere = [];
+                foreach (Db::getInstance()->executeS(
+                    'SELECT h.`name` FROM `' . _DB_PREFIX_ . 'hook_module` hm INNER JOIN `' . _DB_PREFIX_ . 'hook` h ON h.`id_hook` = hm.`id_hook`'
+                    . ' INNER JOIN `' . _DB_PREFIX_ . 'module` m ON m.`id_module` = hm.`id_module`'
+                    . ' WHERE hm.`id_shop` = ' . (int) $context->shop->id . ' AND m.`name` = \'ps_banner\' ORDER BY h.`name` ASC'
+                ) ?: [] as $row) {
+                    if (Hook::isDisplayHookName((string) $row['name']) && !in_array(strtolower((string) $row['name']), $listedOn, true)) {
+                        $elsewhere[] = (string) $row['name'];
+                    }
+                }
+                if (!empty($result['isError']) || $listedOn === [] || ($moved['unhooked_elsewhere'] ?? null) !== ($elsewhere === [] ? [] : [['module' => 'ps_banner', 'hooks' => $elsewhere]])) {
+                    $failures[] = 'somcp_update_theme_hooks (a module the theme lists on one hook only): expected unhooked_elsewhere ' . json_encode($elsewhere) . ' - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (what a module leaves elsewhere named)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_hooks: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', $copies());
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other

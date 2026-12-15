@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Choose from the conversation which modules a child theme places on each hook when it is enabled, in which order, and whether your other modules stay there.** The new tool somcp_update_theme_hooks sets the modules of one hook in the configuration of a child theme, and tells you which other places a module will leave when the theme is put in place. Nothing changes on your shop until then.
 - **Read what a child theme sets when it is enabled - the modules it hooks and where, its image sizes, its settings - and what differs from its parent, from the conversation.** The new tool somcp_get_theme_config reads the configuration of a child theme and names what would keep it from being enabled.
 - **Remove an image or a font of a child theme from the conversation; it is kept to put it back, and you are told which stylesheets still use it.** The new tool somcp_delete_theme_file removes one file of a child theme.
 - **Add or replace an image or a font of a child theme from the conversation, from a link or a file sent in the chat, for its stylesheets and templates to use; the file replaced is kept to put it back.** The new tool somcp_update_theme_file writes one image or one font of a child theme.

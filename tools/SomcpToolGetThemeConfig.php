@@ -60,10 +60,10 @@ class SomcpToolGetThemeConfig
             'somcp_get_theme_config',
             Somcp::t('Read the configuration of a child theme'),
             'Reads what a child theme of Classic or Hummingbird sets when it is enabled (its config/theme.yml): modules '
-                . 'enabled, disabled, reset and hooked (hooks, in order, with the pages in exceptions), hooks created, '
-                . 'image_types, configuration values and other_settings. differs_from_parent names the blocks that are not '
-                . 'the parent\'s, missing_required the keys without which it cannot be enabled, malformed the blocks written '
-                . 'wrong. Read only; nothing here says what the shop has now: the modules hooked now are in '
+                . 'enabled, disabled, reset and hooked (hooks, in order, pages in exceptions; change one with somcp_update_theme_hooks), hooks '
+                . 'created, image_types, configuration values and other_settings. differs_from_parent names the blocks that '
+                . 'are not the parent\'s, missing_required the keys it cannot be enabled without, malformed the blocks '
+                . 'written wrong. Not what the shop has now: the modules hooked now are in '
                 . 'somcp_list_module_positions. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
             [
                 'type' => 'object',
@@ -169,6 +169,88 @@ class SomcpToolGetThemeConfig
         } catch (Throwable $e) {
             return null;
         }
+    }
+
+    /**
+     * Replaces one value of a child theme's configuration, every other key
+     * kept: in its config/theme.yml and in the copies the core keeps of it
+     * (config/themes/<theme>/theme.json and shop<id>.json), which the shop
+     * reads instead of theme.yml while they exist. Public: every tool that
+     * writes a block of the configuration writes it through here.
+     *
+     * A file without the first key of the path has its parent's whole value
+     * for it (Theme::__construct() lays the child over the parent key by key
+     * at the first level only), and would lose it the day it gets its own:
+     * the parent's value is copied into the file first. Nothing is written
+     * when the parent's file is then needed and cannot be read.
+     *
+     * @param string $dir the child's folder, with its trailing slash
+     * @param string $name the theme's name, as the repository gave it
+     * @param array<int, string> $keys the path of the value, for example global_settings, image_types, <name>
+     * @param mixed $value null removes the key
+     *
+     * @return bool false when nothing could be written, or as soon as a write fails
+     */
+    public static function writeBlock(string $dir, string $name, array $keys, $value): bool
+    {
+        $ymlFile = $dir . 'config/theme.yml';
+        $config = SomcpToolCreateChildTheme::readConfig($ymlFile);
+        if ($config === null || $keys === []) {
+            return false;
+        }
+        $files = [$ymlFile => $config];
+        $confDir = rtrim((string) _PS_CONFIG_DIR_, '/') . '/themes/' . basename($name) . '/';
+        foreach (is_dir($confDir) ? (scandir($confDir) ?: []) : [] as $entry) {
+            if ($entry !== 'theme.json' && !preg_match('/^shop\d+\.json$/', $entry)) {
+                continue;
+            }
+            $data = json_decode((string) file_get_contents($confDir . $entry), true);
+            if (is_array($data)) {
+                $files[$confDir . $entry] = $data;
+            }
+        }
+
+        $first = (string) $keys[0];
+        $parent = null;
+        // Every file is worked out before the first is written, so a parent
+        // that cannot be read leaves them all as they were.
+        foreach ($files as $file => $data) {
+            if (!array_key_exists($first, $data)) {
+                // The folder is the bare name the child's own file gives.
+                $parent = $parent ?? SomcpToolCreateChildTheme::readConfig(
+                    SomcpToolGetThemeCss::directory(basename((string) ($config['parent'] ?? ''))) . 'config/theme.yml'
+                );
+                if ($parent === null) {
+                    return false;
+                }
+                $data[$first] = $parent[$first] ?? [];
+            }
+            $at = &$data;
+            foreach (array_slice($keys, 0, -1) as $key) {
+                if (!isset($at[$key]) || !is_array($at[$key])) {
+                    $at[$key] = [];
+                }
+                $at = &$at[$key];
+            }
+            $last = $keys[count($keys) - 1];
+            if ($value === null) {
+                unset($at[$last]);
+            } else {
+                $at[$last] = $value;
+            }
+            unset($at);
+            $files[$file] = $data;
+        }
+        foreach ($files as $file => $data) {
+            // The YAML as the other tools of the child write it, the JSON as
+            // ThemeRepository does.
+            $text = $file === $ymlFile ? Symfony\Component\Yaml\Yaml::dump($data, 6, 2) : json_encode($data);
+            if (!is_string($text) || file_put_contents($file, $text) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

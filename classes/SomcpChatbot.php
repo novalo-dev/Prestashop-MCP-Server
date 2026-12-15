@@ -247,7 +247,7 @@ class SomcpChatbot
      *
      * @param mixed $stored the JSON of DESIGN, false when never saved
      *
-     * @return array{model: string, colour: string, side: string, label: string, welcome_title: string, welcome_text: string, questions: array<int, string>, icon: string}
+     * @return array{model: string, colour: string, side: string, label: string, looks: array<string, array{colour: string, side: string, label: string}>, welcome_title: string, welcome_text: string, questions: array<int, string>, icon: string}
      */
     public static function design($stored): array
     {
@@ -266,18 +266,93 @@ class SomcpChatbot
             }
         }
         $icon = is_string($given['icon'] ?? null) ? $given['icon'] : '';
+        $model = in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0];
+        // Each model keeps its own colour, side and words, so trying another
+        // one loses nothing. A row from before the models had theirs holds
+        // one look for all: it is read as the look of each.
+        $looks = [];
+        foreach (self::MODELS as $one) {
+            $look = is_array($given['looks'][$one] ?? null) ? $given['looks'][$one] : $given;
+            $label = is_string($look['label'] ?? null) ? trim(strip_tags($look['label'])) : '';
+            $looks[$one] = [
+                'colour' => is_string($look['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $look['colour']) === 1 ? Tools::strtolower($look['colour']) : self::COLOUR,
+                'side' => ($look['side'] ?? '') === 'left' ? 'left' : 'right',
+                'label' => Tools::strlen($label) <= self::LABEL_MAX ? $label : (string) Tools::substr($label, 0, self::LABEL_MAX),
+            ];
+        }
 
         return [
-            'model' => in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0],
-            'colour' => is_string($given['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $given['colour']) === 1 ? Tools::strtolower($given['colour']) : self::COLOUR,
-            'side' => ($given['side'] ?? '') === 'left' ? 'left' : 'right',
-            'label' => $words('label', self::LABEL_MAX),
+            'model' => $model,
+            // The look of the model in use, for whoever draws the chat.
+            'colour' => $looks[$model]['colour'],
+            'side' => $looks[$model]['side'],
+            'label' => $looks[$model]['label'],
+            'looks' => $looks,
             'welcome_title' => $words('welcome_title', self::WELCOME_TITLE_MAX),
             'welcome_text' => $words('welcome_text', self::WELCOME_TEXT_MAX),
             'questions' => $questions,
             // Only a picture the module kept itself, by the name it gave it.
             'icon' => preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '',
         ];
+    }
+
+    /**
+     * Saves what a form sent of the look of the chat, and leaves the rest as
+     * it is kept: the page Chatbot sends the welcome, a card of a model its
+     * name alone (Apply), the window of a model its colour, side and words.
+     *
+     * A value that cannot be used is put right, with the module's own, and
+     * the answer says so.
+     *
+     * @param array<string, mixed> $typed model, look_of (the model whose look is sent, the one in use
+     *                                    when absent), colour, side, label, welcome_title, welcome_text,
+     *                                    questions (one per line), remove_icon
+     *
+     * @return bool false when a value was put right
+     */
+    public static function saveDesign(array $typed): bool
+    {
+        $design = self::design(Configuration::get(self::DESIGN));
+        $right = true;
+        if (array_key_exists('model', $typed)) {
+            $right = in_array($typed['model'], self::MODELS, true);
+            $design['model'] = $right ? (string) $typed['model'] : self::MODELS[0];
+        }
+        $of = array_key_exists('look_of', $typed) ? $typed['look_of'] : $design['model'];
+        if (!in_array($of, self::MODELS, true)) {
+            $of = $design['model'];
+            $right = false;
+        }
+        if (array_key_exists('colour', $typed)) {
+            $valid = preg_match('/^#[0-9a-fA-F]{6}$/D', (string) $typed['colour']) === 1;
+            $design['looks'][$of]['colour'] = $valid ? (string) $typed['colour'] : self::COLOUR;
+            $right = $right && $valid;
+        }
+        if (array_key_exists('side', $typed)) {
+            $design['looks'][$of]['side'] = $typed['side'] === 'left' ? 'left' : 'right';
+        }
+        if (array_key_exists('label', $typed)) {
+            $design['looks'][$of]['label'] = (string) $typed['label'];
+            $right = $right && Tools::strlen(trim((string) $typed['label'])) <= self::LABEL_MAX;
+        }
+        foreach (['welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
+            if (array_key_exists($field, $typed)) {
+                $design[$field] = (string) $typed[$field];
+                $right = $right && Tools::strlen(trim((string) $typed[$field])) <= $max;
+            }
+        }
+        if (array_key_exists('questions', $typed)) {
+            $design['questions'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $typed['questions']) ?: [])));
+            $right = $right && count($design['questions']) <= self::QUESTIONS_MAX;
+        }
+        if (!empty($typed['remove_icon'])) {
+            $design['icon'] = '';
+        }
+        // Read back through design(), which cuts what is too long.
+        unset($design['colour'], $design['side'], $design['label']);
+        Configuration::updateValue(self::DESIGN, (string) json_encode(self::design((string) json_encode($design))));
+
+        return $right;
     }
 
     /**
@@ -303,6 +378,8 @@ class SomcpChatbot
         }
         $design = self::design(Configuration::get(self::DESIGN));
         $design['icon'] = $url;
+        // The look of each model is in looks: the three above only repeat one.
+        unset($design['colour'], $design['side'], $design['label']);
         Configuration::updateValue(self::DESIGN, (string) json_encode($design));
 
         return '';
@@ -348,25 +425,9 @@ class SomcpChatbot
             $refused[] = 'name';
         }
 
-        // How the chat looks, when the form sent it: read through design(),
-        // which keeps what is right and puts the module's own in place of
-        // the rest. The icon is kept apart (keepIcon()) and only taken away
-        // here when asked.
-        if (is_array($values['design'] ?? null)) {
-            $kept = self::design(Configuration::get(self::DESIGN));
-            $typed = $values['design'];
-            $typed['questions'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($typed['questions'] ?? '')) ?: [])));
-            $typed['icon'] = !empty($typed['remove_icon']) ? '' : $kept['icon'];
-            foreach (['label' => self::LABEL_MAX, 'welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
-                if (Tools::strlen(trim((string) ($typed[$field] ?? ''))) > $max) {
-                    $refused[] = 'design';
-                }
-            }
-            if (!in_array($typed['model'] ?? '', self::MODELS, true) || preg_match('/^#[0-9a-fA-F]{6}$/D', (string) ($typed['colour'] ?? '')) !== 1
-                || count($typed['questions']) > self::QUESTIONS_MAX) {
-                $refused[] = 'design';
-            }
-            Configuration::updateValue(self::DESIGN, (string) json_encode(self::design((string) json_encode($typed))));
+        // How the chat looks, when the form sent it.
+        if (is_array($values['design'] ?? null) && !self::saveDesign($values['design'])) {
+            $refused[] = 'design';
         }
 
         // Stored as HTML-allowed so the merchant's punctuation survives, and

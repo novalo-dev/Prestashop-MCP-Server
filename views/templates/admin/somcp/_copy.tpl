@@ -462,6 +462,35 @@
             });
         });
 
+        // The file picker: the button opens the browser's dialog, and the
+        // field says what was chosen.
+        document.querySelectorAll('[data-nv-file-browse]').forEach(function (button) {
+            var input = document.getElementById(button.getAttribute('data-nv-file-browse'));
+            var shown = document.querySelector('[data-nv-file-name="' + button.getAttribute('data-nv-file-browse') + '"]');
+            if (!input) {
+                return;
+            }
+            button.addEventListener('click', function () {
+                input.click();
+            });
+            input.addEventListener('change', function () {
+                if (shown) {
+                    shown.value = Array.prototype.map.call(input.files || [], function (file) {
+                        return file.name;
+                    }).join(', ');
+                }
+            });
+        });
+
+        // The sketch of a model wears the colour the merchant gave it.
+        document.querySelectorAll('[data-nv-colour]').forEach(function (sketch) {
+            var colour = sketch.getAttribute('data-nv-colour');
+            // No counted repetition in the pattern: Smarty reads braces as a tag.
+            if (colour.length === 7 && /^#[0-9a-f]+$/i.test(colour)) {
+                sketch.style.setProperty('--nv-model', colour);
+            }
+        });
+
         // Windows opened from a link on the page, such as the update details.
         // The link still leads somewhere useful in a browser without dialogs;
         // with one, the click opens the window instead. Escape, a close button

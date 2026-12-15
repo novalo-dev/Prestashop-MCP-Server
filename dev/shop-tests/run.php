@@ -9836,7 +9836,9 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         // said; markup never reaches the page of the shop.
         Configuration::deleteByName(SomcpChatbot::DESIGN);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
-        if ($look !== ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'welcome_title' => '', 'welcome_text' => '', 'questions' => [], 'icon' => '']) {
+        $plain = ['colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => ''];
+        if ($look !== ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
+            'welcome_title' => '', 'welcome_text' => '', 'questions' => [], 'icon' => '']) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
         $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
@@ -9856,6 +9858,30 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if ($refused !== ['design', 'design'] && $refused !== ['design'] || $look['model'] !== 'window' || $look['colour'] !== SomcpChatbot::COLOUR || $look['side'] !== 'right'
             || Tools::strlen($look['label']) !== SomcpChatbot::LABEL_MAX || strpos($look['welcome_title'], '<') !== false || count($look['questions']) !== SomcpChatbot::QUESTIONS_MAX) {
             $mismatch[] = 'a look that cannot be used reads ' . json_encode($look) . ', refused ' . json_encode($refused);
+        }
+        // Each model keeps its own look: the window of a model saves its
+        // colour, its side and its words without putting it in use, Apply
+        // puts it in use with what it kept, and the welcome is nobody's.
+        Configuration::deleteByName(SomcpChatbot::DESIGN);
+        $right = SomcpChatbot::saveDesign(['look_of' => 'tab', 'colour' => '#0F766E', 'side' => 'left', 'label' => 'Ask us']);
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if (!$right || $look['model'] !== 'window' || $look['colour'] !== SomcpChatbot::COLOUR || $look['looks']['tab'] !== ['colour' => '#0f766e', 'side' => 'left', 'label' => 'Ask us']
+            || $look['looks']['pill'] !== $plain) {
+            $mismatch[] = 'the look of a model not in use reads ' . json_encode($look);
+        }
+        $right = SomcpChatbot::saveDesign(['model' => 'tab']);
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if (!$right || $look['model'] !== 'tab' || $look['colour'] !== '#0f766e' || $look['side'] !== 'left' || $look['label'] !== 'Ask us' || $look['looks']['window'] !== $plain) {
+            $mismatch[] = 'a model put in use reads ' . json_encode($look);
+        }
+        SomcpChatbot::saveDesign(['welcome_title' => 'Welcome', 'questions' => 'One']);
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if ($look['model'] !== 'tab' || $look['colour'] !== '#0f766e' || $look['welcome_title'] !== 'Welcome' || $look['questions'] !== ['One']) {
+            $mismatch[] = 'the welcome saved alone reads ' . json_encode($look);
+        }
+        if (SomcpChatbot::saveDesign(['model' => 'drawer']) || SomcpChatbot::saveDesign(['look_of' => 'drawer', 'colour' => '#000000'])
+            || SomcpChatbot::saveDesign(['look_of' => 'pill', 'colour' => 'blue'])) {
+            $mismatch[] = 'a model or a colour that does not exist was taken as right';
         }
         // An address of an icon that is not one the module kept is never shown.
         Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['icon' => 'https://elsewhere.example/img/cms/somcp-chatbot-x.png" onerror="alert(1)']));

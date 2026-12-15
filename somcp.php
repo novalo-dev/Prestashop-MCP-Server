@@ -1305,11 +1305,8 @@ class Somcp extends Module
                 'on' => Tools::getValue(SomcpChatbot::ON) === '1',
                 'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
                 'name' => (string) Tools::getValue(SomcpChatbot::NAME),
+                // The model and its look have their own forms, below.
                 'design' => [
-                    'model' => (string) Tools::getValue('SOMCP_CHATBOT_MODEL'),
-                    'colour' => (string) Tools::getValue('SOMCP_CHATBOT_COLOUR'),
-                    'side' => (string) Tools::getValue('SOMCP_CHATBOT_SIDE'),
-                    'label' => (string) Tools::getValue('SOMCP_CHATBOT_LABEL'),
                     'welcome_title' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
                     'welcome_text' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
                     'questions' => (string) Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
@@ -1358,6 +1355,31 @@ class Somcp extends Module
                 $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
             } else {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            }
+            $this->redirectToSelf();
+        }
+        // Apply, on the card of a model: that model is the one of the shop,
+        // with the look it kept.
+        if (Tools::isSubmit('submitSomcpChatbotModel')) {
+            $model = (string) Tools::getValue('SOMCP_CHATBOT_MODEL');
+            if (SomcpChatbot::saveDesign(['model' => $model])) {
+                $this->flash($this->trans('%model% is now the model of the chat on your shop.', ['%model%' => $this->chatbotModels()[$model]['name']], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('This model does not exist: the chat keeps the first one.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        // The window of a model: its colour, its side and its words, saved
+        // for that model whether it is the one in use or not.
+        if (Tools::isSubmit('submitSomcpChatbotLook')) {
+            $look = ['look_of' => (string) Tools::getValue('SOMCP_CHATBOT_LOOK_OF'), 'colour' => (string) Tools::getValue('SOMCP_CHATBOT_COLOUR'), 'side' => (string) Tools::getValue('SOMCP_CHATBOT_SIDE')];
+            if (Tools::getIsset('SOMCP_CHATBOT_LABEL')) {
+                $look['label'] = (string) Tools::getValue('SOMCP_CHATBOT_LABEL');
+            }
+            if (SomcpChatbot::saveDesign($look)) {
+                $this->flash($this->trans('The look of the model is saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin'), true);
             }
             $this->redirectToSelf();
         }
@@ -1722,11 +1744,9 @@ class Somcp extends Module
             // typed twice. None while that page is switched off.
             'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
             'name_max' => SomcpChatbot::NAME_MAX,
-            'models' => [
-                'window' => $this->trans('Window - a card above a round button', [], 'Modules.Somcp.Admin'),
-                'tab' => $this->trans('Tab - a tab on the edge of the screen that unfolds', [], 'Modules.Somcp.Admin'),
-                'pill' => $this->trans('Pill - a light card under a button with words', [], 'Modules.Somcp.Admin'),
-            ],
+            'models' => $this->chatbotModels(),
+            // The face the chat wears while the merchant gave no icon.
+            'face' => $this->viewUrl('img/chatbot.svg'),
             'label_max' => SomcpChatbot::LABEL_MAX,
             'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
             'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,
@@ -1741,6 +1761,21 @@ class Somcp extends Module
             'used_month' => SomcpChatbot::tokensSince($idShop, '', SomcpChatbot::USAGE_WINDOW),
             'conversation' => $this->chatbotConversation((int) Tools::getValue('somcp_chatbot_conversation'), $idShop, $settings['name']),
             'close_url' => $this->paneUrl('chatbot'),
+        ];
+    }
+
+    /**
+     * The models of the chat as the page Chatbot names them, in the order of
+     * SomcpChatbot::MODELS.
+     *
+     * @return array<string, array{name: string, text: string}>
+     */
+    private function chatbotModels(): array
+    {
+        return [
+            'window' => ['name' => $this->trans('Window', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A card above a round button.', [], 'Modules.Somcp.Admin')],
+            'tab' => ['name' => $this->trans('Tab', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A tab on the edge of the screen that unfolds.', [], 'Modules.Somcp.Admin')],
+            'pill' => ['name' => $this->trans('Pill', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A light card under a button with words.', [], 'Modules.Somcp.Admin')],
         ];
     }
 

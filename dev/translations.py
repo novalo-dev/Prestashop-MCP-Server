@@ -165,22 +165,82 @@ T = {
  "Une valeur de l'apparence du chat n'a pas pu être utilisée et a été corrigée.",
  "Un valor de la apariencia del chat no se pudo usar y se ha corregido.",
  "Ein Wert des Aussehens des Chats konnte nicht verwendet werden und wurde korrigiert."),
-"Window - a card above a round button": (
- "Fenêtre - une carte au-dessus d'un bouton rond",
- "Ventana - una tarjeta sobre un botón redondo",
- "Fenster - eine Karte über einem runden Button"),
-"Tab - a tab on the edge of the screen that unfolds": (
- "Onglet - un onglet au bord de l'écran qui se déplie",
- "Pestaña - una pestaña en el borde de la pantalla que se despliega",
- "Reiter - ein Reiter am Bildschirmrand, der sich aufklappt"),
-"Pill - a light card under a button with words": (
- "Pastille - une carte claire sous un bouton avec du texte",
- "Pastilla - una tarjeta clara bajo un botón con texto",
- "Pille - eine helle Karte unter einem Button mit Text"),
-"How the chat looks on the shop. The three behave the same.": (
- "L'apparence du chat sur la boutique. Les trois se comportent de la même façon.",
- "El aspecto del chat en la tienda. Los tres se comportan igual.",
- "Wie der Chat im Shop aussieht. Alle drei verhalten sich gleich."),
+"Window": (
+ "Fenêtre",
+ "Ventana",
+ "Fenster"),
+"Tab": (
+ "Onglet",
+ "Pestaña",
+ "Reiter"),
+"Pill": (
+ "Pastille",
+ "Pastilla",
+ "Pille"),
+"A card above a round button.": (
+ "Une carte au-dessus d'un bouton rond.",
+ "Una tarjeta sobre un botón redondo.",
+ "Eine Karte über einem runden Button."),
+"A tab on the edge of the screen that unfolds.": (
+ "Un onglet au bord de l'écran, qui se déplie.",
+ "Una pestaña en el borde de la pantalla, que se despliega.",
+ "Ein Reiter am Bildschirmrand, der sich aufklappt."),
+"A light card under a button with words.": (
+ "Une carte claire sous un bouton avec du texte.",
+ "Una tarjeta clara bajo un botón con texto.",
+ "Eine helle Karte unter einem Button mit Text."),
+"Appearance": (
+ "Apparence",
+ "Apariencia",
+ "Aussehen"),
+"How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.": (
+ "L'aspect du chat sur votre boutique, quel que soit son thème. Les trois modèles se comportent de la même façon et chacun garde sa couleur, son côté et son texte : essayez-en un, revenez à un autre.",
+ "El aspecto del chat en su tienda, sea cual sea su tema. Los tres modelos se comportan igual y cada uno conserva su color, su lado y su texto: pruebe uno, vuelva a otro.",
+ "Das Aussehen des Chats in Ihrem Shop, unabhängig vom Theme. Die drei Modelle verhalten sich gleich und jedes behält seine Farbe, seine Seite und seinen Text: Probieren Sie eines aus, kehren Sie zu einem anderen zurück."),
+"In use": (
+ "Actif",
+ "En uso",
+ "Aktiv"),
+"Apply": (
+ "Appliquer",
+ "Aplicar",
+ "Anwenden"),
+"Look of the model %model%": (
+ "Aspect du modèle %model%",
+ "Aspecto del modelo %model%",
+ "Aussehen des Modells %model%"),
+"Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.": (
+ "Vide : le texte du module, dans la langue du visiteur. Ce que vous saisissez ici est affiché dans toutes les langues.",
+ "Vacío: el texto del módulo, en el idioma del visitante. Lo que escriba aquí se muestra en todos los idiomas.",
+ "Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in allen Sprachen angezeigt."),
+"Title and sentence": (
+ "Titre et phrase",
+ "Título y frase",
+ "Titel und Satz"),
+"Messages and privacy": (
+ "Messages et confidentialité",
+ "Mensajes y privacidad",
+ "Nachrichten und Datenschutz"),
+"No file chosen": (
+ "Aucun fichier choisi",
+ "Ningún archivo elegido",
+ "Keine Datei ausgewählt"),
+"Browse": (
+ "Parcourir",
+ "Examinar",
+ "Durchsuchen"),
+"%model% is now the model of the chat on your shop.": (
+ "%model% est maintenant le modèle du chat sur votre boutique.",
+ "%model% es ahora el modelo del chat en su tienda.",
+ "%model% ist jetzt das Modell des Chats in Ihrem Shop."),
+"This model does not exist: the chat keeps the first one.": (
+ "Ce modèle n'existe pas : le chat garde le premier.",
+ "Este modelo no existe: el chat conserva el primero.",
+ "Dieses Modell existiert nicht: Der Chat behält das erste."),
+"The look of the model is saved.": (
+ "L'aspect du modèle est enregistré.",
+ "El aspecto del modelo se ha guardado.",
+ "Das Aussehen des Modells wurde gespeichert."),
 "Colour": (
  "Couleur",
  "Color",
@@ -217,10 +277,6 @@ T = {
  "Texte du bouton",
  "Texto del botón",
  "Text des Buttons"),
-"Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.": (
- "Affiché sur le bouton des modèles Onglet et Pastille. Vide : le texte du module, dans la langue du visiteur.",
- "Se muestra en el botón de los modelos Pestaña y Pastilla. Vacío: el texto del módulo, en el idioma del visitante.",
- "Wird auf dem Button der Modelle Reiter und Pille angezeigt. Leer: der Text des Moduls in der Sprache des Besuchers."),
 "Welcome": (
  "Accueil",
  "Bienvenida",

@@ -197,25 +197,100 @@
       <source>A value of the look of the chat could not be used and was put right.</source>
       <target>Ein Wert des Aussehens des Chats konnte nicht verwendet werden und wurde korrigiert.</target>
     </trans-unit>
-    <!-- Window - a card above a round button -->
-    <trans-unit id="00fde88be5107c6f38e3ea02cd8cdc5e" resname="Window - a card above a round button">
-      <source>Window - a card above a round button</source>
-      <target>Fenster - eine Karte über einem runden Button</target>
+    <!-- Window -->
+    <trans-unit id="c89686a387d2b12b3c729ce35a0bcb5b" resname="Window">
+      <source>Window</source>
+      <target>Fenster</target>
     </trans-unit>
-    <!-- Tab - a tab on the edge of the screen that unfolds -->
-    <trans-unit id="aad9347ab1252b203629f2c5e6803d18" resname="Tab - a tab on the edge of the screen that unfolds">
-      <source>Tab - a tab on the edge of the screen that unfolds</source>
-      <target>Reiter - ein Reiter am Bildschirmrand, der sich aufklappt</target>
+    <!-- Tab -->
+    <trans-unit id="5c6ba25104401c9ee0650230fc6ba413" resname="Tab">
+      <source>Tab</source>
+      <target>Reiter</target>
     </trans-unit>
-    <!-- Pill - a light card under a button with words -->
-    <trans-unit id="16edf851a65091a0aac3ee7adccf52c7" resname="Pill - a light card under a button with words">
-      <source>Pill - a light card under a button with words</source>
-      <target>Pille - eine helle Karte unter einem Button mit Text</target>
+    <!-- Pill -->
+    <trans-unit id="5579726f3f99842c8bd6aa672b0ba1df" resname="Pill">
+      <source>Pill</source>
+      <target>Pille</target>
     </trans-unit>
-    <!-- How the chat looks on the shop. The three behave the same. -->
-    <trans-unit id="f55629122785d83881b2edd78f17cff2" resname="How the chat looks on the shop. The three behave the same.">
-      <source>How the chat looks on the shop. The three behave the same.</source>
-      <target>Wie der Chat im Shop aussieht. Alle drei verhalten sich gleich.</target>
+    <!-- A card above a round button. -->
+    <trans-unit id="540bd0d2920d70dbc43ecea7d9b332ff" resname="A card above a round button.">
+      <source>A card above a round button.</source>
+      <target>Eine Karte über einem runden Button.</target>
+    </trans-unit>
+    <!-- A tab on the edge of the screen that unfolds. -->
+    <trans-unit id="c2784430ffdbef3494eb7c3c7fc6f937" resname="A tab on the edge of the screen that unfolds.">
+      <source>A tab on the edge of the screen that unfolds.</source>
+      <target>Ein Reiter am Bildschirmrand, der sich aufklappt.</target>
+    </trans-unit>
+    <!-- A light card under a button with words. -->
+    <trans-unit id="31037119309cfe42ca580bf53e1b4cf3" resname="A light card under a button with words.">
+      <source>A light card under a button with words.</source>
+      <target>Eine helle Karte unter einem Button mit Text.</target>
+    </trans-unit>
+    <!-- Appearance -->
+    <trans-unit id="a1c58e94227389415de133efdf78ea6e" resname="Appearance">
+      <source>Appearance</source>
+      <target>Aussehen</target>
+    </trans-unit>
+    <!-- How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another. -->
+    <trans-unit id="dc13b3dc55a86637614587a2a564a950" resname="How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.">
+      <source>How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.</source>
+      <target>Das Aussehen des Chats in Ihrem Shop, unabhängig vom Theme. Die drei Modelle verhalten sich gleich und jedes behält seine Farbe, seine Seite und seinen Text: Probieren Sie eines aus, kehren Sie zu einem anderen zurück.</target>
+    </trans-unit>
+    <!-- In use -->
+    <trans-unit id="fb13b06128391d01035d684dfb9b511b" resname="In use">
+      <source>In use</source>
+      <target>Aktiv</target>
+    </trans-unit>
+    <!-- Apply -->
+    <trans-unit id="9639e32cab248434a17ab32237cb3b71" resname="Apply">
+      <source>Apply</source>
+      <target>Anwenden</target>
+    </trans-unit>
+    <!-- Look of the model %model% -->
+    <trans-unit id="c049d3de15ad2b99fb9571a94146ed5d" resname="Look of the model %model%">
+      <source>Look of the model %model%</source>
+      <target>Aussehen des Modells %model%</target>
+    </trans-unit>
+    <!-- Empty: the words of the module, in the language of the visitor. What you type here is shown in every language. -->
+    <trans-unit id="b47dee654be8cb3e5351bc793463f80a" resname="Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.">
+      <source>Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.</source>
+      <target>Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in allen Sprachen angezeigt.</target>
+    </trans-unit>
+    <!-- Title and sentence -->
+    <trans-unit id="09501510f13fc749f7bce86069c758e5" resname="Title and sentence">
+      <source>Title and sentence</source>
+      <target>Titel und Satz</target>
+    </trans-unit>
+    <!-- Messages and privacy -->
+    <trans-unit id="887e6fe46f14a0340afdac0d236791a1" resname="Messages and privacy">
+      <source>Messages and privacy</source>
+      <target>Nachrichten und Datenschutz</target>
+    </trans-unit>
+    <!-- No file chosen -->
+    <trans-unit id="8b0ac7ced332ce1d87925d657baabc94" resname="No file chosen">
+      <source>No file chosen</source>
+      <target>Keine Datei ausgewählt</target>
+    </trans-unit>
+    <!-- Browse -->
+    <trans-unit id="1b9abf135ccb7ed2f2cd9c155137c351" resname="Browse">
+      <source>Browse</source>
+      <target>Durchsuchen</target>
+    </trans-unit>
+    <!-- %model% is now the model of the chat on your shop. -->
+    <trans-unit id="88615393090e1212ebad5d7d2174dce0" resname="%model% is now the model of the chat on your shop.">
+      <source>%model% is now the model of the chat on your shop.</source>
+      <target>%model% ist jetzt das Modell des Chats in Ihrem Shop.</target>
+    </trans-unit>
+    <!-- This model does not exist: the chat keeps the first one. -->
+    <trans-unit id="3ecf7d229e02bc14e6c5715878da77e0" resname="This model does not exist: the chat keeps the first one.">
+      <source>This model does not exist: the chat keeps the first one.</source>
+      <target>Dieses Modell existiert nicht: Der Chat behält das erste.</target>
+    </trans-unit>
+    <!-- The look of the model is saved. -->
+    <trans-unit id="ecde94dd5891662270058f97a12df60b" resname="The look of the model is saved.">
+      <source>The look of the model is saved.</source>
+      <target>Das Aussehen des Modells wurde gespeichert.</target>
     </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
@@ -261,11 +336,6 @@
     <trans-unit id="56fb789763dce038749a78df59abb499" resname="Words of the button">
       <source>Words of the button</source>
       <target>Text des Buttons</target>
-    </trans-unit>
-    <!-- Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor. -->
-    <trans-unit id="b23f63904d1e374d9593d4e1f0347e46" resname="Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.">
-      <source>Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.</source>
-      <target>Wird auf dem Button der Modelle Reiter und Pille angezeigt. Leer: der Text des Moduls in der Sprache des Besuchers.</target>
     </trans-unit>
     <!-- Welcome -->
     <trans-unit id="83218ac34c1834c26781fe4bde918ee4" resname="Welcome">

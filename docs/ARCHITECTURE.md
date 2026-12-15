@@ -716,9 +716,13 @@ colours, and `SomcpChatbot::DESIGN` keeps what he chose on the page Chatbot,
 checked by `SomcpChatbot::design()` when saved and when read. A model out of
 three (`SomcpChatbot::MODELS`: `window`, a card above a round button; `tab`,
 a tab on the edge of the screen the chat unfolds beside; `pill`, a light
-card under a button with words), one colour, from which the script works out
-the ink that reads on it, the side of the screen, the words of the button,
-the welcome and up to four questions to start from, and an icon. The icon is
+card under a button with words), each with a look of its own (`looks`: a
+colour, from which the script works out the ink that reads on it, the side
+of the screen, the words of the button), then the welcome, up to four
+questions to start from, and an icon. `SomcpChatbot::saveDesign()` saves
+what a form sent and leaves the rest: the page sends the welcome, **Apply**
+on the card of a model its name alone, the window **Edit** opens the look
+of that model, in use or not. The icon is
 a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
 `SomcpMailing::keepPicture()`: only an address of that shape is ever given
 to the page; without one the chat wears `views/img/chatbot.svg`, and

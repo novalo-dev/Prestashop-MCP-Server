@@ -3202,6 +3202,11 @@
       <source>Set the display settings of a child theme</source>
       <target>Set the display settings of a child theme</target>
     </trans-unit>
+    <!-- Set the modules a child theme enables -->
+    <trans-unit id="4bca0cf80245d719066e9d318faa3067" resname="Set the modules a child theme enables">
+      <source>Set the modules a child theme enables</source>
+      <target>Set the modules a child theme enables</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

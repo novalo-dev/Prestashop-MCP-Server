@@ -12271,6 +12271,53 @@ Any other key of `settings`: `settings.<key>: not a field of this tool`. **The l
 
 **Differences between 8.0.1, 9.0.0 and 9.2.1** - the block is written and applied the same way on the three; `combination_image_in_listings` from 9.0.0; the order `sales` on 9 only, as in the settings tool; the screen's name of `image_base_format` (above). Classic and Hummingbird declare `PS_IMAGE_QUALITY: png` and nothing else.
 
+#### `somcp_update_theme_modules`
+**State**: written · [issue #693](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/693)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes the lists `global_settings.modules.to_enable`, `to_disable`, `to_reset` and `dependencies.modules` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the modules the theme enables, disables and resets when it is enabled, and those it disables when the shop leaves it. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The modules of the shop now are changed with `somcp_set_module_active` and `somcp_install_module`, not here.
+
+**Do not use for** - the modules of the shop now (→ `somcp_set_module_active`, `somcp_install_module`); where the theme places its modules (→ `somcp_update_theme_hooks`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | through `SomcpToolGetThemeCss::givenBack()`: the name, or the `theme` object of the read given back; left out: `theme: required - find it with somcp_get_theme`; a `config/theme.yml` that cannot be read: `theme: the configuration of <name> (config/theme.yml) cannot be read` |
+| `modules_to_enable` | array of strings | one of the four | the whole list, in its order; an empty list removes it; left out, it is kept |
+| `modules_to_disable` | array of strings | one of the four | the same |
+| `modules_to_reset` | array of strings | one of the four | the same |
+| `modules_disabled_on_leave` | array of strings | one of the four | the same |
+
+The names are the ones `somcp_get_theme_config` answers: what it reads is given back as it is. None of the four: `modules_to_enable: required - give at least one of the four lists`. Not a list: `<list>: a list of module names, as somcp_list_modules answers name`; more than 50: `<list>: 50 at most`. Any other key through `SomcpTool::unknownFields()`. Each module, named `<list>[<i>]`:
+
+- the technical name `somcp_list_modules` answers as `name`: `Validate::isModuleName()`, then `Module::getInstanceByName()` (present in `modules/`, installed or not), otherwise `SomcpTool::notFound('<list>[<i>]', 'module', <value>, 'somcp_list_modules', 'name')`. A name already in the child's list is accepted even when its folder is gone, so a list read can be given back;
+- twice in one list: `<list>[<i>]: <name> is already in the list`;
+- `somcp` in `modules_to_disable`, `modules_to_reset` or `modules_disabled_on_leave`: `<list>[<i>]: every connected assistant would lose its access`;
+- a payment module (`instanceof PaymentModule`) in any of the four: `<list>[<i>]: a theme does not decide how the shop is paid - <name> is managed on Modules > Module Manager`;
+- in `modules_to_disable` while the resulting configuration also enables or hooks it, checked when `modules_to_disable` or `modules_to_enable` is given: `modules_to_disable[<i>]: <name> is enabled or hooked by the theme too, it would end enabled`.
+
+Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written.
+
+**What enabling does with the lists** - `ThemeManager::enable()` goes through them in this order:
+
+| List | What enabling does | Differences |
+|---|---|---|
+| `to_disable` | `doDisableModules()`: disables each module that is installed and enabled | none |
+| `to_enable`, plus every module of `modules_to_hook` (`Theme::getModulesToEnable()`) | `doEnableModules()`: installs the module when it is not, then enables it | a module absent from `modules/` stops the enabling on 8.0.1 and 9.0.0; from 9.1.0 it is left out with a line in the log |
+| `to_reset` | `doResetModules()`: for each installed module, `ModuleManager::reset()` without keeping its data, so it is uninstalled and installed again: its settings and what it stored are lost | none |
+| `dependencies.modules` | nothing at the enabling; `ThemeManager::disable()` disables them when the shop leaves the theme | none |
+
+So a module both in `to_disable` and in `to_enable`, or hooked by the theme, ends enabled: the first list has no effect on it, hence the refusal.
+
+**Writing** - the theme read as enabling reads it (`SomcpToolGetThemeConfig::declared()`). Each list given that differs from the one read is written through `SomcpToolGetThemeConfig::writeBlock()` with `['global_settings', 'modules', 'to_enable']`, `[... 'to_disable']`, `[... 'to_reset']` or `['dependencies', 'modules']`, an empty list removing the key: the child's `config/theme.yml` and every `theme.json` and `shop<id>.json` of `config/themes/<theme>/`. None differs: `updated: false`. A write that fails answers through `SomcpToolUpdateThemeCss::failed()`. Logged `theme_modules_updated` with the theme and the names of the lists changed. Nothing is applied to the shop now.
+
+**Returns** - `updated: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `changes` (one `{field, old, new}` per list that changed), the four lists as the read answers them now, `previous` (the lists given, each with its value before: given back as they are, they undo the call), `on_this_shop`, what enabling the theme would do here now: `{installs, enables, disables, resets}`, four lists of names worked out from `module` and `module_shop` of the token's shop, the modules hooked by the theme counted in the first two; `applies` (`when the theme is enabled with somcp_use_theme`) and `warning` through `SomcpToolUpdateThemeCss::warning()`, followed by `<names> will be reset: their settings and what they stored are lost.` when `resets` is not empty. A call that writes what is already there: `updated: false`, `theme`, the four lists, `reason`.
+
+**Notes** - a reset loses the settings of the module: it is only asked for by the merchant in so many words. Show `on_this_shop` to him before `somcp_use_theme`, and read the lists first with `somcp_get_theme_config`.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.1** - the lists are written the same way on the three; a module whose folder is gone stops the enabling on 8.0.1 and 9.0.0, and is left out from 9.1.0. Classic and Hummingbird declare `to_enable: [ps_linklist]` and nothing in the three others.
+
 #### `somcp_update_theme_css`
 **State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501), [#665](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/665)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`

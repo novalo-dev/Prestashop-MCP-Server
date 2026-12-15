@@ -2554,6 +2554,10 @@ T = {
  "Définir les réglages d'affichage d'un thème enfant",
  "Definir los ajustes de visualización de un tema hijo",
  "Die Anzeigeeinstellungen eines Child-Themes festlegen"),
+"Set the modules a child theme enables": (
+ "Définir les modules qu'un thème enfant active",
+ "Definir los módulos que un tema hijo activa",
+ "Die Module festlegen, die ein Child-Theme aktiviert"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

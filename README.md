@@ -850,6 +850,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_theme_hooks` | ✎ Set the modules a child theme hooks | Theme & Logo › edit |
 | `somcp_update_theme_image_type` | ✎ Set an image size of a child theme | Theme & Logo › edit |
 | `somcp_update_theme_configuration` | ✎ Set the display settings of a child theme | Theme & Logo › edit |
+| `somcp_update_theme_modules` | ✎ Set the modules a child theme enables | Theme & Logo › edit |
 | `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_css` | ✎ Delete a stylesheet of a child theme | Theme & Logo › delete |
 | `somcp_list_theme_files` | ● List the files of a child theme | Theme & Logo › view |

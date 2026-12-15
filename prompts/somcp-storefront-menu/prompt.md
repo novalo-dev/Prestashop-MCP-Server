@@ -62,6 +62,7 @@ any time.
 - `somcp_update_theme_hooks`
 - `somcp_update_theme_image_type`
 - `somcp_update_theme_configuration`
+- `somcp_update_theme_modules`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
@@ -592,6 +593,15 @@ its own stylesheet is loaded over the parent's.
   another theme is enabled: show the merchant `differs_from_shop` before
   `somcp_use_theme`. To change a setting of the shop now, use
   `somcp_update_product_settings`.
+- `somcp_update_theme_modules` sets the modules a child enables, disables
+  and resets when it is enabled, and those it disables when the shop leaves
+  it: read the four lists of `somcp_get_theme_config` first and give back a
+  whole list, changed. A reset uninstalls a module and installs it again,
+  so its settings and what it stored are lost: put a module in
+  `modules_to_reset` only when the merchant asks for a reset in so many
+  words. Show him `on_this_shop`, what enabling the theme would install,
+  enable, disable and reset on his shop, before `somcp_use_theme`. To
+  change a module of the shop now, use `somcp_set_module_active`.
 - `somcp_list_theme_files` lists the images and fonts of a child, its own
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`

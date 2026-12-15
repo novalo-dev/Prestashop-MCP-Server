@@ -7208,6 +7208,81 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
             }
         }
+        // The modules the child enables, disables and resets (#693): one the
+        // parent hooks refused in the list to disable; a reset and a module
+        // disabled on leave written, read back, named in on_this_shop and in
+        // the warning; the same again no change; previous given back; this
+        // module and a payment module refused. The theme is never enabled.
+        $updateThemeModules = $registry->get('somcp_update_theme_modules');
+        if ($updateThemeModules !== null && $getThemeConfig !== null && is_dir(_PS_MODULE_DIR_ . 'ps_banner')) {
+            $calls += 5;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $child = ['theme' => 'somcp-test-child'];
+            try {
+                // A module the parent hooks, read from its file.
+                $hookedByParent = null;
+                foreach (Symfony\Component\Yaml\Yaml::parseFile(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml')['global_settings']['hooks']['modules_to_hook'] ?? [] as $entries) {
+                    foreach ((array) $entries as $entry) {
+                        if ($hookedByParent === null && is_string($entry) && is_dir(_PS_MODULE_DIR_ . $entry)) {
+                            $hookedByParent = $entry;
+                        }
+                    }
+                }
+                [$result, $text] = $childCall($updateThemeModules, $child + ['modules_to_disable' => [(string) $hookedByParent]]);
+                if ($hookedByParent === null || empty($result['isError'])
+                    || strpos($text, 'modules_to_disable[0]: ' . $hookedByParent . ' is enabled or hooked by the theme too, it would end enabled') === false) {
+                    $failures[] = 'somcp_update_theme_modules (a module the parent hooks, to disable): expected refused, named - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (a module the theme hooks is not disabled by it)');
+                }
+                [, , $read] = $childCall($getThemeConfig, $child);
+                $lists = ['modules_to_reset' => ['ps_banner'], 'modules_disabled_on_leave' => ['ps_banner']];
+                [$result, , $set] = $childCall($updateThemeModules, ['theme' => $read['theme'] ?? 'somcp-test-child'] + $lists);
+                [, , $after] = $childCall($getThemeConfig, $child);
+                $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                $installed = (bool) Module::getModuleIdByName('ps_banner');
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true
+                    || ($yaml['global_settings']['modules']['to_reset'] ?? null) !== ['ps_banner'] || ($yaml['dependencies']['modules'] ?? null) !== ['ps_banner']
+                    || ($after['modules_to_reset'] ?? null) !== ['ps_banner'] || ($after['modules_disabled_on_leave'] ?? null) !== ['ps_banner']
+                    || ($after['modules_to_enable'] ?? null) !== ($read['modules_to_enable'] ?? false)
+                    || ($set['previous'] ?? null) !== ['modules_to_reset' => [], 'modules_disabled_on_leave' => []]
+                    || ($set['on_this_shop']['resets'] ?? null) !== ($installed ? ['ps_banner'] : [])
+                    || ($installed && strpos((string) ($set['warning'] ?? ''), 'ps_banner will be reset: their settings and what they stored are lost.') === false)) {
+                    $failures[] = 'somcp_update_theme_modules (a reset and a module disabled on leave): expected both written, read back and named - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (two lists written, read back, the reset named in on_this_shop and the warning)');
+                }
+                // The lists of the read given back as they are.
+                [$result, , $same] = $childCall($updateThemeModules, $child + array_intersect_key((array) $after, array_flip(['modules_to_enable', 'modules_to_disable', 'modules_to_reset', 'modules_disabled_on_leave'])));
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_modules (the lists of the read given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (the lists of the read given back are no change)');
+                }
+                [$result] = $childCall($updateThemeModules, $child + (array) ($set['previous'] ?? []));
+                $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
+                if (!empty($result['isError']) || isset($yaml['global_settings']['modules']['to_reset']) || isset($yaml['dependencies']['modules'])
+                    || ($yaml['global_settings']['modules']['to_enable'] ?? null) !== (Symfony\Component\Yaml\Yaml::parse($ymlKept)['global_settings']['modules']['to_enable'] ?? null)) {
+                    $failures[] = 'somcp_update_theme_modules (previous given back): expected both lists out, the others kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (previous given back takes the lists out)');
+                }
+                $payment = is_dir(_PS_MODULE_DIR_ . 'ps_wirepayment') ? 'ps_wirepayment' : 'ps_checkpayment';
+                [$result, $text] = $childCall($updateThemeModules, $child + ['modules_to_reset' => ['somcp'], 'modules_to_disable' => [$payment]]);
+                if (empty($result['isError']) || strpos($text, 'modules_to_reset[0]: every connected assistant would lose its access') === false
+                    || strpos($text, 'modules_to_disable[0]: a theme does not decide how the shop is paid - ' . $payment) === false) {
+                    $failures[] = 'somcp_update_theme_modules (this module and a payment module): expected both refused - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (this module and a payment module refused)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_modules: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other

@@ -5412,10 +5412,10 @@
       <source>List the files of a child theme</source>
       <target>Lister les fichiers d'un thème enfant</target>
     </trans-unit>
-    <!-- Write an image of a child theme -->
-    <trans-unit id="862558760336fb7d66bac4f2a85d6160" resname="Write an image of a child theme">
-      <source>Write an image of a child theme</source>
-      <target>Écrire une image d'un thème enfant</target>
+    <!-- Write an image or a font of a child theme -->
+    <trans-unit id="fcda14285f8c040e19121c35b7e8e2a3" resname="Write an image or a font of a child theme">
+      <source>Write an image or a font of a child theme</source>
+      <target>Écrire une image ou une police d'un thème enfant</target>
     </trans-unit>
     <!-- Delete a file of a child theme -->
     <trans-unit id="8a48aa6c385d97922ad44de12fad928a" resname="Delete a file of a child theme">

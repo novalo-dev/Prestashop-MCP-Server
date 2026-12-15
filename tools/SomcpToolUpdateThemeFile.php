@@ -17,16 +17,16 @@
 declare(strict_types=1);
 
 /*
- * somcp_update_theme_file - adds or replaces one image in assets/img/ of a
- * child theme of Classic or Hummingbird, for its stylesheets and templates
- * to use, and keeps the image it replaces so one call puts it back. A file
- * somcp_delete_theme_file removed, an image or a font, is put back the same
- * way. The back office has no screen for it: an integrator puts these files
- * there by hand.
+ * somcp_update_theme_file - adds or replaces one image in assets/img/ or one
+ * font in assets/fonts/ of a child theme of Classic or Hummingbird, for its
+ * stylesheets and templates to use, and keeps the file it replaces so one
+ * call puts it back. A file somcp_delete_theme_file removed is put back the
+ * same way. The back office has no screen for it: an integrator puts these
+ * files there by hand.
  *
  * The path is built from the child's folder and a name checked against the
- * pattern of somcp_list_theme_files, never from a path of the request, and
- * the image comes in through SomcpUpload as every image of the module.
+ * patterns of somcp_list_theme_files, never from a path of the request, and
+ * the file comes in through SomcpUpload as every file of the module.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -46,7 +46,7 @@ class SomcpToolUpdateThemeFile
     /** @var string The folder of assets/ an image is written to. */
     private const FOLDER = 'img';
 
-    /** @var string The folder of the fonts: a kept one is put back, none is written from a file given. */
+    /** @var string The folder of assets/ a font is written to. */
     private const FONTS = 'fonts';
 
     /** @var array<string, int> the image type each extension of IMAGE_PATTERN names */
@@ -73,13 +73,14 @@ class SomcpToolUpdateThemeFile
     {
         return (new SomcpTool(
             'somcp_update_theme_file',
-            Somcp::t('Write an image of a child theme'),
-            'Adds or replaces one image in assets/img/ of a child theme of Classic or Hummingbird, by url or '
-                . 'upload_ref, for its stylesheets and templates to use; the image replaced is kept and '
+            Somcp::t('Write an image or a font of a child theme'),
+            'Adds or replaces one image (assets/img/) or font (assets/fonts/) of a child theme of Classic or '
+                . 'Hummingbird, for its stylesheets and templates to use; the file replaced is kept and '
                 . 'restore_previous puts it back. List the files with somcp_list_theme_files first, and have the '
-                . 'merchant confirm the name before replacing an image. Use the in_stylesheet or in_template of the '
-                . 'answer as given; a stylesheet already using the name shows the new image once the browser reads '
-                . 'it again. Replayable. Not for the shop logos (somcp_update_logos) nor the banner (somcp_update_banner).',
+                . 'merchant confirm the name before replacing one. Use the in_stylesheet or in_template of the answer '
+                . 'as given: a font goes in an @font-face, with somcp_update_theme_css. Browsers show a replaced file '
+                . 'once they read it again. Replayable. Not for the shop logos (somcp_update_logos) nor the banner '
+                . '(somcp_update_banner).',
             [
                 'type' => 'object',
                 'properties' => [
@@ -91,13 +92,15 @@ class SomcpToolUpdateThemeFile
                     'file' => [
                         'type' => 'string',
                         'description' => 'The file name, never a path: a-z, 0-9, - and _, then .png, .jpg, .jpeg, '
-                            . '.gif or .webp, the image\'s format. New: created; listed: replaced. A font only with restore_previous.',
+                            . '.gif or .webp for an image, .woff2, .woff, .ttf or .otf for a font, the format of the '
+                            . 'file. New: created; listed: replaced.',
                     ],
                     'image' => SomcpUpload::schema('The image to write in the child theme.', 'the image'),
+                    'font' => SomcpUpload::schema('The font to write in the child theme.', 'the font', SomcpUpload::fonts()),
                     'restore_previous' => [
                         'type' => 'boolean',
                         'description' => 'true swaps the file with the version kept before the last write, or '
-                            . 'brings back a file of deleted_kept of somcp_list_theme_files. A second call undoes a swap. Not with image.',
+                            . 'brings back a file of deleted_kept of somcp_list_theme_files. A second call undoes a swap. Not with image or font.',
                     ],
                 ],
                 'required' => ['theme', 'file'],
@@ -108,7 +111,7 @@ class SomcpToolUpdateThemeFile
             // The theme's files are the themes page's, as somcp_update_theme_css:
             // the edit right.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminThemes'),
-            files: ['image' => SomcpUpload::images()]
+            files: ['image' => SomcpUpload::images(), 'font' => SomcpUpload::fonts()]
         ))->reachesOutside();
     }
 
@@ -129,7 +132,7 @@ class SomcpToolUpdateThemeFile
         }
 
         // Every mistake of the call in one refusal, so it is corrected in one go.
-        $errors = SomcpTool::unknownFields($arguments, ['theme', 'file', 'image', 'restore_previous']);
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'file', 'image', 'font', 'restore_previous']);
 
         $theme = null;
         if (!array_key_exists('theme', $arguments) || $arguments['theme'] === null) {
@@ -149,29 +152,43 @@ class SomcpToolUpdateThemeFile
             }
         }
         $hasImage = array_key_exists('image', $arguments) && $arguments['image'] !== null;
+        $hasFont = array_key_exists('font', $arguments) && $arguments['font'] !== null;
         if ($restore && $hasImage) {
             $errors[] = 'image: give image or restore_previous, not both';
-        } elseif (!$restore && !$hasImage) {
-            $errors[] = 'image: required - the image, or restore_previous: true';
+        }
+        if ($restore && $hasFont) {
+            $errors[] = 'font: give font or restore_previous, not both';
+        }
+        if ($hasImage && $hasFont) {
+            $errors[] = 'font: give image or font, not both';
+        } elseif (!$restore && !$hasImage && !$hasFont) {
+            $errors[] = 'image: required - the image, the font, or restore_previous: true';
         }
 
         // The two patterns share no extension, so the name says the folder.
-        // A font is only put back here, never written from a file given.
         $file = null;
         $folder = self::FOLDER;
         $given = $arguments['file'] ?? null;
         if ($given === null) {
-            $errors[] = 'file: required - the name of the image, such as pin.png';
+            $errors[] = 'file: required - the name of the file, such as pin.png or brand.woff2';
         } elseif (is_string($given) && preg_match(SomcpToolListThemeFiles::IMAGE_PATTERN, $given) === 1) {
             // The pattern already allows a bare name only; basename() keeps
             // every path below built from a name that cannot leave its folder.
             $file = basename($given);
-        } elseif ($restore && is_string($given) && preg_match(SomcpToolListThemeFiles::FONT_PATTERN, $given) === 1) {
+            if ($hasFont && !$hasImage) {
+                $errors[] = 'font: ' . $file . ' is an image - give it as image';
+            }
+        } elseif (is_string($given) && preg_match(SomcpToolListThemeFiles::FONT_PATTERN, $given) === 1) {
             $file = basename($given);
             $folder = self::FONTS;
+            if ($hasImage && !$hasFont) {
+                $errors[] = 'image: ' . $file . ' is a font - give it as font';
+            }
         } else {
-            $errors[] = 'file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif or .webp - never a path';
+            $errors[] = 'file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif, .webp, .woff2, .woff, .ttf or .otf - never a path';
         }
+        // The field the file comes in by, which is also what it is called.
+        $field = $folder === self::FONTS ? 'font' : 'image';
 
         $child = $theme !== null ? basename((string) $theme->getName()) : null;
         $dir = $child !== null ? SomcpToolGetThemeCss::directory($child) . 'assets/' . $folder . '/' : null;
@@ -183,10 +200,10 @@ class SomcpToolUpdateThemeFile
         // alone, is no change.
         $source = null;
         $same = false;
-        if ($hasImage && $child !== null && $file !== null && $errors === []) {
-            $same = SomcpUpload::same($arguments['image'], 'theme_file', SomcpToolListThemeFiles::fileId($child, $folder, $file));
+        if (!$restore && $child !== null && $file !== null && $errors === []) {
+            $same = SomcpUpload::same($arguments[$field], 'theme_file', SomcpToolListThemeFiles::fileId($child, $folder, $file));
             if (!$same) {
-                $source = SomcpUpload::argument($arguments, 'image', $errors, 'image');
+                $source = SomcpUpload::argument($arguments, $field, $errors, $field);
             }
         }
 
@@ -202,12 +219,12 @@ class SomcpToolUpdateThemeFile
                 'updated' => false,
                 'theme' => SomcpToolUpdateThemeCss::card($theme),
                 'file' => SomcpToolListThemeFiles::entry($child, $folder, $file, $idShop),
-                'reason' => 'The child theme already holds this image.',
+                'reason' => 'The child theme already holds this ' . $field . '.',
             ]);
         }
 
         if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
-            return self::failed($idEmployee);
+            return self::failed($idEmployee, 'The ' . $field);
         }
         $path = $dir . $file;
         $existed = is_file($path);
@@ -218,27 +235,28 @@ class SomcpToolUpdateThemeFile
 
         try {
             if ($restore) {
-                // A swap through a temporary name: the image put back takes
+                // A swap through a temporary name: the file put back takes
                 // the place of the current one, which becomes the kept one.
                 $ok = !$existed || @rename($path, $tmp);
                 $ok = $ok && @rename($previous, $path);
                 $ok = $ok && (!$existed || @rename($tmp, $previous));
                 if (!$ok) {
-                    return self::failed($idEmployee);
+                    return self::failed($idEmployee, 'The ' . $field);
                 }
             } else {
                 if ($source === null) {
-                    return self::failed($idEmployee);
+                    return self::failed($idEmployee, 'The ' . $field);
                 }
                 // Fetched as the account behind the token: a file it deposited
                 // is only found for the employee who deposited it.
-                $received = SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($source, $tmp, $file): array {
+                $received = SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($source, $tmp, $file, $field): array {
                     try {
-                        $refusal = SomcpUpload::receive($source, $tmp, SomcpUpload::IMAGE_MAX_BYTES);
+                        $isFont = $field === 'font';
+                        $refusal = SomcpUpload::receive($source, $tmp, $isFont ? SomcpUpload::FONT_MAX_BYTES : SomcpUpload::IMAGE_MAX_BYTES);
                         if ($refusal === '') {
-                            $refusal = SomcpUpload::checkImage($tmp);
+                            $refusal = $isFont ? self::fontProblem($tmp, $file) : SomcpUpload::checkImage($tmp);
                         }
-                        if ($refusal === '') {
+                        if ($refusal === '' && !$isFont) {
                             $refusal = self::formatProblem($tmp, $file);
                         }
                     } catch (Throwable $e) {
@@ -249,14 +267,14 @@ class SomcpToolUpdateThemeFile
                 });
                 $refusal = (string) ($received['refusal'] ?? 'the shop could not save it');
                 if ($refusal !== '') {
-                    return SomcpTool::refused('changed', ['image: ' . $refusal]);
+                    return SomcpTool::refused('changed', [$field . ': ' . $refusal]);
                 }
-                // The image replaced is kept first, replacing an older kept
+                // The file replaced is kept first, replacing an older kept
                 // one, then the new one takes its name.
                 $ok = !$existed || @rename($path, $previous);
                 $ok = $ok && @rename($tmp, $path);
                 if (!$ok) {
-                    return self::failed($idEmployee);
+                    return self::failed($idEmployee, 'The ' . $field);
                 }
             }
         } finally {
@@ -266,7 +284,7 @@ class SomcpToolUpdateThemeFile
         }
 
         $name = (string) $theme->getName();
-        // The theme, the file and the size only: what the image shows is not
+        // The theme, the file and the size only: what the file holds is not
         // the journal's.
         SomcpLogger::log('theme_file_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $folder . '/' . $file . ' '
             . (int) filesize($path) . ' bytes' . ($restore ? ' restored' : ''), '', $idEmployee);
@@ -309,6 +327,26 @@ class SomcpToolUpdateThemeFile
 
         return $file . ' names a ' . self::NAMES[$named][0] . ' image, this one is a ' . self::NAMES[$type][0]
             . ' - name it ' . pathinfo($file, PATHINFO_FILENAME) . '.' . self::NAMES[$type][1];
+    }
+
+    /**
+     * Why a font cannot take the name given, as formatProblem() for an image.
+     *
+     * @param string $path the font received
+     * @param string $file the name given, of FONT_PATTERN
+     *
+     * @return string empty when the format is the one named
+     */
+    private static function fontProblem(string $path, string $file): string
+    {
+        $extension = (string) pathinfo($file, PATHINFO_EXTENSION);
+        $problem = SomcpUpload::checkFont($path, $extension);
+        if (!isset(SomcpUpload::FONT_NAMES[$problem], SomcpUpload::FONT_NAMES[$extension])) {
+            return $problem;
+        }
+
+        return $file . ' names a ' . SomcpUpload::FONT_NAMES[$extension] . ' font, this one is a ' . SomcpUpload::FONT_NAMES[$problem]
+            . ' font - name it ' . pathinfo($file, PATHINFO_FILENAME) . '.' . $problem;
     }
 
     /**

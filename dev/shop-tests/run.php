@@ -6886,6 +6886,79 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($childDir . 'assets/img/');
             }
         }
+        // A font written in the child (#679): created from a deposit, replaced
+        // with the first kept, put back, its download_ref changing nothing, a
+        // TrueType one under a .woff2 name refused with the name to give it.
+        // checkFont() on each format. The folder goes whatever happens.
+        if ($updateThemeFile !== null && $listThemeFiles !== null) {
+            $calls += 6;
+            $fontOf = static function (string $open, int $size): string {
+                return str_pad($open, $size, 'x');
+            };
+            $depositFont = static function (string $bytes, string $name) use ($updateThemeFile, $employee): array {
+                $reference = SomcpUpload::inviteFor((int) $employee->id, $updateThemeFile, 'font');
+                $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+                $entered = $invitation === null ? 'no deposit could be opened'
+                    : SomcpUpload::enter($invitation, 'data', 'data:font/' . pathinfo($name, PATHINFO_EXTENSION) . ';base64,' . base64_encode($bytes), $name);
+
+                return $entered === '' ? [SomcpUpload::ARG_REF => $reference] : ['url' => 'deposit refused: ' . $entered];
+            };
+            $brand = ['theme' => 'somcp-test-child', 'file' => 'brand.woff2'];
+            $brandPath = $childDir . 'assets/fonts/brand.woff2';
+            try {
+                [$result, , $written] = $childCall($updateThemeFile, $brand + ['font' => $depositFont($fontOf('wOF2', 64), 'brand.woff2')]);
+                [, , $listed] = $childCall($listThemeFiles, ['theme' => 'somcp-test-child', 'folder' => 'fonts']);
+                if (!empty($result['isError']) || ($written['created'] ?? null) !== true || ($written['file']['folder'] ?? null) !== 'fonts' || ($written['file']['bytes'] ?? null) !== 64
+                    || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2'] || ($listed['font_max_bytes'] ?? null) !== SomcpUpload::FONT_MAX_BYTES) {
+                    $failures[] = 'somcp_update_theme_file (a font created): expected created and listed - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a font created)');
+                }
+                [$result, , $written] = $childCall($updateThemeFile, $brand + ['font' => $depositFont($fontOf('wOF2', 80), 'brand.woff2')]);
+                if (!empty($result['isError']) || ($written['created'] ?? null) !== false || ($written['file']['bytes'] ?? null) !== 80
+                    || ($written['file']['previous_kept'] ?? null) !== true || ($written['previous_bytes'] ?? null) !== 64) {
+                    $failures[] = 'somcp_update_theme_file (a font replaced): expected 80 bytes, the first kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a font replaced, the first kept)');
+                }
+                [$result, , $written] = $childCall($updateThemeFile, $brand + ['restore_previous' => true]);
+                if (!empty($result['isError']) || ($written['restored'] ?? null) !== true || (string) @file_get_contents($brandPath) !== $fontOf('wOF2', 64)) {
+                    $failures[] = 'somcp_update_theme_file (restore_previous of a font): expected the first font back - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (restore_previous of a font)');
+                }
+                $ref = $written['file']['download_ref'] ?? null;
+                [$result, , $written] = $childCall($updateThemeFile, $brand + ['font' => [SomcpDownload::ARG_REF => $ref]]);
+                if (!is_string($ref) || !empty($result['isError']) || ($written['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_file (the download_ref of a font given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (the download_ref of a font given back, no change)');
+                }
+                [$result, $text] = $childCall($updateThemeFile, $brand + ['font' => $depositFont($fontOf("\x00\x01\x00\x00", 64), 'brand.ttf')]);
+                if (empty($result['isError']) || strpos($text, 'this one is a TrueType font - name it brand.ttf') === false
+                    || (string) @file_get_contents($brandPath) !== $fontOf('wOF2', 64)) {
+                    $failures[] = 'somcp_update_theme_file (a TrueType font named .woff2): expected refused with brand.ttf - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (a TrueType font named .woff2 refused)');
+                }
+                // The formats a font opens with, and a picture, which no name
+                // of a font lets in.
+                $probe = $childDir . 'assets/fonts/probe';
+                $read = [];
+                foreach (['woff2' => 'wOF2', 'woff' => 'wOFF', 'ttf' => "\x00\x01\x00\x00", 'otf' => 'OTTO', 'png' => "\x89PNG"] as $format => $open) {
+                    file_put_contents($probe, $fontOf($open, 16));
+                    $read[$format] = SomcpUpload::checkFont($probe, $format === 'png' ? 'woff2' : $format);
+                }
+                if ($read !== ['woff2' => '', 'woff' => '', 'ttf' => '', 'otf' => '', 'png' => 'it is not a WOFF2, WOFF, TrueType or OpenType font']
+                    || strpos((string) ($depositFont("\x89PNG and more", 'brand.woff2')['url'] ?? ''), 'deposit refused') !== 0) {
+                    $failures[] = 'SomcpUpload::checkFont() (the four formats and a PNG): ' . json_encode($read);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'SomcpUpload::checkFont() (the four formats and a PNG)');
+                }
+            } finally {
+                Tools::deleteDirectory($childDir . 'assets/fonts/');
+            }
+        }
         // A file of the child removed (#674): pin.png, used by custom.css,
         // kept as its previous version, gone from the list and named in
         // deleted_kept, put back by restore_previous; a file gone answered

@@ -561,10 +561,12 @@ its own stylesheet is loaded over the parent's.
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`
   shows it. A file in `other_files` has a name the module does not read.
-- `somcp_update_theme_file` adds or replaces one image of a child, by `url`
-  or `upload_ref`: list the files first, and ask the merchant before
-  replacing one. The image replaced is kept; `restore_previous: true` puts it
-  back. Use the `in_stylesheet` or `in_template` it answers, as given.
+- `somcp_update_theme_file` adds or replaces one `image` or one `font` of a
+  child, by `url` or `upload_ref`: list the files first, and ask the merchant
+  before replacing one. The file replaced is kept; `restore_previous: true`
+  puts it back. Use the `in_stylesheet` or `in_template` it answers, as given:
+  a font goes in the `src` of an `@font-face` of a stylesheet of the child,
+  written with `somcp_update_theme_css`.
 - `somcp_delete_theme_file` removes an image or a font of a child and keeps
   it: list the files, name the one to remove and ask before calling. Change
   the stylesheets it names in `still_used_in`. To put it back,

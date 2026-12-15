@@ -4224,10 +4224,10 @@ T = {
  "Lister les fichiers d'un thème enfant",
  "Listar los archivos de un tema hijo",
  "Die Dateien eines Child-Themes auflisten"),
-"Write an image of a child theme": (
- "Écrire une image d'un thème enfant",
- "Escribir una imagen de un tema hijo",
- "Ein Bild eines Child-Themes schreiben"),
+"Write an image or a font of a child theme": (
+ "Écrire une image ou une police d'un thème enfant",
+ "Escribir una imagen o una fuente de un tema hijo",
+ "Ein Bild oder eine Schriftart eines Child-Themes schreiben"),
 "Delete a file of a child theme": (
  "Supprimer un fichier d'un thème enfant",
  "Eliminar un archivo de un tema hijo",

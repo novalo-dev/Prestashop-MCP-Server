@@ -64,7 +64,7 @@ class SomcpToolListThemeFiles
                 . 'in_template - what a stylesheet or template of the child writes to use it. '
                 . 'deleted_kept names the files removed that restore_previous of somcp_update_theme_file puts back; '
                 . 'other_files what is there under another name, never read. Read only. Theme from somcp_get_theme. '
-                . 'To write an image: somcp_update_theme_file; to remove a file: somcp_delete_theme_file. Not for the '
+                . 'To write an image or a font: somcp_update_theme_file; to remove a file: somcp_delete_theme_file. Not for the '
                 . 'shop logos.',
             [
                 'type' => 'object',
@@ -123,6 +123,7 @@ class SomcpToolListThemeFiles
         return SomcpTool::json([
             'theme' => SomcpToolGetTheme::describe($theme),
             'max_bytes' => SomcpUpload::IMAGE_MAX_BYTES,
+            'font_max_bytes' => SomcpUpload::FONT_MAX_BYTES,
             'files' => $listed['files'],
             'deleted_kept' => $listed['deleted_kept'],
             'other_files' => $listed['other'],

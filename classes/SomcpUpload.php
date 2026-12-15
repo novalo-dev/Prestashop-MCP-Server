@@ -66,6 +66,15 @@ class SomcpUpload
     /** @var int The most files one invitation may hold, whatever a tool asks. */
     public const MAX_FILES = 20;
 
+    /** @var array<int, string> What a font of a theme may be, by extension. */
+    public const FONTS = ['woff2', 'woff', 'ttf', 'otf'];
+
+    /** @var int 2 MB per font: the largest of Classic and Hummingbird is under 200 KB. */
+    public const FONT_MAX_BYTES = 2097152;
+
+    /** @var array<string, string> The name of each font format in a message. */
+    public const FONT_NAMES = ['woff2' => 'WOFF2', 'woff' => 'WOFF', 'ttf' => 'TrueType', 'otf' => 'OpenType'];
+
     /** @var int 10 MB per image a tool downloads or takes from a deposit. */
     public const IMAGE_MAX_BYTES = 10485760;
 
@@ -175,6 +184,12 @@ class SomcpUpload
         // The favicon of the shop, and nothing else: no KINDS shorthand
         // names it, so only a field declared with favicon() takes one.
         'ico' => ['mime' => 'image/x-icon', 'check' => 'ico'],
+        // The fonts of a child theme, the same way: only a field declared
+        // with fonts() takes one.
+        'woff2' => ['mime' => 'font/woff2', 'check' => 'font'],
+        'woff' => ['mime' => 'font/woff', 'check' => 'font'],
+        'ttf' => ['mime' => 'font/ttf', 'check' => 'font'],
+        'otf' => ['mime' => 'font/otf', 'check' => 'font'],
         'pdf' => ['mime' => 'application/pdf', 'check' => 'pdf'],
         // Office and OpenDocument files are zip containers, and that is as far
         // as their shape can be checked without opening them.
@@ -619,6 +634,16 @@ class SomcpUpload
     public static function favicon(): array
     {
         return self::rule(['ico'], self::IMAGE_MAX_BYTES);
+    }
+
+    /**
+     * What a font field takes.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    public static function fonts(): array
+    {
+        return self::rule(self::FONTS, self::FONT_MAX_BYTES);
     }
 
     /**
@@ -2401,6 +2426,9 @@ class SomcpUpload
                 // nothing else is stored under the favicon's name.
                 return strncmp($head, "\0\0\1\0", 4) === 0;
 
+            case 'font':
+                return self::checkFont($path, $extension) === '';
+
             case 'pdf':
                 return strncmp($head, '%PDF-', 5) === 0;
 
@@ -2428,6 +2456,34 @@ class SomcpUpload
                 // loose can be checked.
                 return self::isText($head);
         }
+    }
+
+    /**
+     * Whether the bytes of a file are the font its extension names, read in
+     * the four that open every font file.
+     *
+     * @param string $file
+     * @param string $extension one of FONTS
+     *
+     * @return string empty when they are, the extension of FONTS they should
+     *                carry when they are another font, or why they are none
+     */
+    public static function checkFont(string $file, string $extension): string
+    {
+        $signatures = [
+            'wOF2' => 'woff2',
+            'wOFF' => 'woff',
+            'OTTO' => 'otf',
+            "\x00\x01\x00\x00" => 'ttf',
+            // TrueType as Apple's own tools write it.
+            'true' => 'ttf',
+        ];
+        $real = $signatures[(string) @file_get_contents($file, false, null, 0, 4)] ?? null;
+        if ($real === null) {
+            return 'it is not a WOFF2, WOFF, TrueType or OpenType font';
+        }
+
+        return $real === $extension ? '' : $real;
     }
 
     /**

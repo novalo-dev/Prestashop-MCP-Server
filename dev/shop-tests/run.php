@@ -7228,13 +7228,99 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             }
         }
         // The child put in place (#499), then the theme of the shop again:
-        // the theme in use is no change, and the round trip only runs from
+        // the theme in use is no change, and the round trip runs from
         // Classic, whose child carries the same modules, hooks and image
-        // sizes, so it leaves the shop as it was (Hummingbird is the default
-        // theme from 9.1).
+        // sizes, so it leaves the shop as it was. From 9.1 the default theme
+        // is Hummingbird: the same round trip runs there with a child of
+        // Hummingbird made for it (#692). Both first hide two modules on a
+        // page, which the core loses or stumbles on when it applies the hooks
+        // of a theme, and find them hidden there after.
         $useTheme = $registry->get('somcp_use_theme');
         if ($useTheme !== null) {
             $themeBefore = (string) $context->shop->theme_name;
+            $shopNow = (int) $context->shop->id;
+            $pagesOf = static function (array $pair) use ($shopNow): array {
+                return array_column(Db::getInstance()->executeS(
+                    'SELECT `file_name` FROM `' . _DB_PREFIX_ . 'hook_module_exceptions` WHERE `id_shop` = ' . $shopNow
+                    . ' AND `id_module` = ' . (int) $pair[0] . ' AND `id_hook` = ' . (int) $pair[1] . ' ORDER BY `id_hook_module_exceptions` ASC'
+                ) ?: [], 'file_name');
+            };
+            $onHook = static function (array $pair) use ($shopNow): bool {
+                return (bool) Db::getInstance()->getValue(
+                    'SELECT 1 FROM `' . _DB_PREFIX_ . 'hook_module` WHERE `id_shop` = ' . $shopNow
+                    . ' AND `id_module` = ' . (int) $pair[0] . ' AND `id_hook` = ' . (int) $pair[1]
+                );
+            };
+            // Two modules hidden on the category page: one on a hook the
+            // parent lists and places it on, and one the parent names nowhere,
+            // hooked by the test on a display hook the parent does not list
+            // (a module the parent names is taken off every other hook).
+            $hidePages = static function (string $parent) use ($shopNow, $onHook): ?array {
+                $listed = Symfony\Component\Yaml\Yaml::parseFile(_PS_ALL_THEMES_DIR_ . $parent . '/config/theme.yml')['global_settings']['hooks']['modules_to_hook'] ?? [];
+                $named = [];
+                $placed = null;
+                foreach ($listed as $hook => $entries) {
+                    foreach ((array) $entries as $entry) {
+                        $module = is_array($entry) ? (string) key($entry) : $entry;
+                        if (!is_string($module)) {
+                            continue;
+                        }
+                        $named[$module] = true;
+                        $pair = [
+                            (int) Module::getModuleIdByName($module),
+                            (int) Db::getInstance()->getValue('SELECT `id_hook` FROM `' . _DB_PREFIX_ . 'hook` WHERE `name` = \'' . pSQL((string) $hook) . '\''),
+                        ];
+                        if ($placed === null && is_string($entry) && stripos((string) $hook, 'display') === 0 && strtolower((string) $hook) !== 'displayheader'
+                            && $pair[0] > 0 && $pair[1] > 0 && $onHook($pair)) {
+                            $placed = $pair;
+                        }
+                    }
+                }
+                $free = null;
+                $hooksListed = array_map('strtolower', array_map('strval', array_keys($listed)));
+                foreach (Db::getInstance()->executeS(
+                    'SELECT h.`id_hook`, h.`name` FROM `' . _DB_PREFIX_ . 'hook` h WHERE h.`name` LIKE \'display%\' AND h.`id_hook` NOT IN ('
+                    . 'SELECT hm.`id_hook` FROM `' . _DB_PREFIX_ . 'hook_module` hm WHERE hm.`id_shop` = ' . $shopNow . ') ORDER BY h.`id_hook` ASC'
+                ) ?: [] as $row) {
+                    if (!in_array(strtolower((string) $row['name']), $hooksListed, true) && strtolower((string) $row['name']) !== 'displayheader') {
+                        $free = (int) $row['id_hook'];
+                        break;
+                    }
+                }
+                $other = 0;
+                foreach (Db::getInstance()->executeS(
+                    'SELECT m.`id_module`, m.`name` FROM `' . _DB_PREFIX_ . 'module` m INNER JOIN `' . _DB_PREFIX_ . 'module_shop` ms'
+                    . ' ON ms.`id_module` = m.`id_module` AND ms.`id_shop` = ' . $shopNow . ' ORDER BY m.`id_module` ASC'
+                ) ?: [] as $row) {
+                    if (!isset($named[(string) $row['name']]) && (string) $row['name'] !== 'somcp') {
+                        $other = (int) $row['id_module'];
+                        break;
+                    }
+                }
+                if ($placed === null || $free === null || $other === 0) {
+                    return null;
+                }
+                Db::getInstance()->insert('hook_module', ['id_module' => $other, 'id_shop' => $shopNow, 'id_hook' => $free, 'position' => 1]);
+                foreach ([$placed, [$other, $free]] as $pair) {
+                    Db::getInstance()->insert('hook_module_exceptions', ['id_shop' => $shopNow, 'id_module' => $pair[0], 'id_hook' => $pair[1], 'file_name' => 'category']);
+                }
+
+                return [$placed, [$other, $free]];
+            };
+            $showPages = static function (?array $hidden) use ($shopNow): void {
+                foreach ($hidden ?? [] as $pair) {
+                    Db::getInstance()->delete('hook_module_exceptions', '`id_shop` = ' . $shopNow . ' AND `id_module` = ' . (int) $pair[0] . ' AND `id_hook` = ' . (int) $pair[1]);
+                }
+                if ($hidden !== null) {
+                    Db::getInstance()->delete('hook_module', '`id_shop` = ' . $shopNow . ' AND `id_module` = ' . (int) $hidden[1][0] . ' AND `id_hook` = ' . (int) $hidden[1][1]);
+                }
+            };
+            // What the answer and the shop must say once the theme changed.
+            $pagesKept = static function (?array $hidden, $used) use ($pagesOf, $onHook): bool {
+                return $hidden !== null && $onHook($hidden[0]) && $onHook($hidden[1])
+                    && $pagesOf($hidden[0]) === ['category'] && $pagesOf($hidden[1]) === ['category']
+                    && ($used['exceptions_kept'] ?? null) === 2 && ($used['exceptions_lost'] ?? null) === [];
+            };
             ++$calls;
             [$result, $text] = $childCall($useTheme, ['name' => $themeBefore]);
             if (!empty($result['isError']) || strpos($text, '"changed": false') === false || strpos($text, 'is already the theme of this shop.') === false) {
@@ -7247,13 +7333,21 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $themeOf = static function () use ($context): string {
                     return (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
                 };
+                $hidden = null;
                 try {
+                    $hidden = $hidePages('classic');
                     [$result, , $used] = $childCall($useTheme, ['name' => 'somcp-test-child']);
                     if (!empty($result['isError']) || ($used['changed'] ?? null) !== true || ($used['theme']['name'] ?? null) !== 'somcp-test-child'
                         || ($used['previous']['name'] ?? null) !== 'classic' || $themeOf() !== 'somcp-test-child') {
                         $failures[] = 'somcp_use_theme (the child of classic): expected the child in place - ' . excerpt($result);
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the child of classic put in place)');
+                    }
+                    if (!$pagesKept($hidden, $used)) {
+                        $failures[] = 'somcp_use_theme (two modules hidden on a page, the child of classic): expected both on their hook with their page - '
+                            . json_encode($hidden === null ? 'no module to hide' : [$onHook($hidden[0]), $pagesOf($hidden[0]), $onHook($hidden[1]), $pagesOf($hidden[1])]) . ' ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the pages two modules are hidden on kept)');
                     }
                     // The child in use cannot be deleted (#506): the refusal
                     // names the shop and the folder stays.
@@ -7279,6 +7373,56 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (classic put back in place)');
                     }
+                    $showPages($hidden);
+                }
+            }
+            // The same from Hummingbird (#692), where every hook of the theme
+            // ends with ~ and the core stopped halfway on a module that has
+            // pages. Its child is made here and goes after; the modules of
+            // the hooks are noted first and put back, so what follows finds
+            // the shop as it was.
+            if ($themeBefore === 'hummingbird' && is_file(_PS_ALL_THEMES_DIR_ . 'hummingbird/config/theme.yml')) {
+                $calls += 3;
+                $hbDir = _PS_ALL_THEMES_DIR_ . 'somcp-test-hb/';
+                $hooksKept = Db::getInstance()->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'hook_module` WHERE `id_shop` = ' . $shopNow) ?: [];
+                $themeNow = static function () use ($shopNow): string {
+                    return (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . $shopNow);
+                };
+                $hidden = null;
+                try {
+                    [$made] = $childCall($createChild, ['parent' => 'hummingbird', 'name' => 'somcp-test-hb']);
+                    $hidden = $hidePages('hummingbird');
+                    [$result, , $used] = $childCall($useTheme, ['name' => 'somcp-test-hb']);
+                    if (!empty($made['isError']) || !empty($result['isError']) || ($used['changed'] ?? null) !== true || $themeNow() !== 'somcp-test-hb') {
+                        $failures[] = 'somcp_use_theme (the child of hummingbird): expected the child in place - ' . excerpt($made) . ' ' . excerpt($result);
+                    } elseif (!$pagesKept($hidden, $used)) {
+                        $failures[] = 'somcp_use_theme (two modules hidden on a page, the child of hummingbird): expected both on their hook with their page - '
+                            . json_encode($hidden === null ? 'no module to hide' : [$onHook($hidden[0]), $pagesOf($hidden[0]), $onHook($hidden[1]), $pagesOf($hidden[1])]) . ' ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the child of hummingbird put in place, the pages two modules are hidden on kept)');
+                    }
+                } catch (Throwable $e) {
+                    $failures[] = 'somcp_use_theme (the child of hummingbird): ' . get_class($e) . ' - ' . $e->getMessage();
+                } finally {
+                    [$result] = $childCall($useTheme, ['name' => 'hummingbird']);
+                    if ($themeNow() !== 'hummingbird') {
+                        $failures[] = 'somcp_use_theme (hummingbird again): expected hummingbird back in place - ' . excerpt($result);
+                        // Never leave the shop on a theme whose folder is
+                        // about to be removed.
+                        Db::getInstance()->update('shop', ['theme_name' => 'hummingbird'], '`id_shop` = ' . $shopNow);
+                        $context->shop->theme_name = 'hummingbird';
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_use_theme (hummingbird put back in place)');
+                    }
+                    $showPages($hidden);
+                    if ($hooksKept !== []) {
+                        Db::getInstance()->delete('hook_module', '`id_shop` = ' . $shopNow);
+                        foreach ($hooksKept as $row) {
+                            Db::getInstance()->insert('hook_module', array_map('intval', $row));
+                        }
+                    }
+                    Tools::deleteDirectory($hbDir);
+                    Tools::deleteDirectory(_PS_CONFIG_DIR_ . 'themes/somcp-test-hb/');
                 }
             }
         }

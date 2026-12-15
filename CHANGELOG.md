@@ -85,6 +85,7 @@ are:
 
 ### Fixed
 
+- **Putting a theme in place from the conversation keeps the pages your modules are hidden on, and no longer stops half way for it on PrestaShop 9.1 and later.** A module hidden on some pages in Design > Positions lost its place, or stopped the change of theme part of the way with an answer saying nothing was changed. somcp_use_theme now sets those pages aside and puts them back, names the modules it could not put them back for, and says so when PrestaShop stops part of the way.
 - **An image or a font of a child theme that could not be replaced or put back is now left as it was, instead of being lost.** When the server refused one step of the change halfway, somcp_update_theme_file could lose the file the theme had, or the version kept before. Each step that worked is now undone, so both are back under their names.
 - **The assistant is told the right formats and size for the slide, reassurance, banner, order status icon and favicon pictures, instead of being refused after sending one.**
 - **Your team receives everything a customer said since the last time the chatbot passed it a conversation.** When a customer passes a conversation of the chatbot to Customer Service a second time, the team now receives every message since the first handover, even when the customer also wrote through the contact form in between; a handover the shop could not save is no longer announced to the customer.

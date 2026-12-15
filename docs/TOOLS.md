@@ -12126,7 +12126,7 @@ The pages - `all`, or the name the core gives each page (`$php_self`, read by `T
 **State**: written · [issue #680](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/680)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
 
-**Does** - reads what a **child theme of Classic or Hummingbird** sets when it is enabled, block by block, and names the blocks that differ from its parent. The back office has no screen for it: an integrator reads `config/theme.yml` by hand. The theme is read through `ThemeRepository` as every theme tool reads it (`config/themes/<theme>/shop<id>.json` when the shop kept one, otherwise the child's `config/theme.yml`), and `Theme::__construct()` puts the child's first-level keys over the parent's with `array_merge()`: a child without `global_settings` has its parent's whole, one with them has nothing of its parent's.
+**Does** - reads what a **child theme of Classic or Hummingbird** sets when it is enabled, block by block, and names the blocks that differ from its parent. The back office has no screen for it: an integrator reads `config/theme.yml` by hand. The file read is the child's `config/theme.yml`, as enabling does: `ThemeManager::enable()` deletes `config/themes/<theme>/shop<id>.json` and reads `theme.yml` again, so the JSON the repository answers while it exists would describe, for a file edited since, what enabling will not do (`SomcpToolGetThemeConfig::declared()`). `Theme::__construct()` puts the child's first-level keys over the parent's with `array_merge()`: a child without `global_settings` has its parent's whole, one with them has nothing of its parent's.
 
 **Do not use for** - the modules hooked on the shop now (→ `somcp_list_module_positions`); the image types of **Design > Image Settings** as the shop holds them; the layouts (→ `somcp_get_theme`); the stylesheets (→ `somcp_get_theme_css`).
 
@@ -12146,7 +12146,7 @@ Any other key through `SomcpTool::unknownFields()`.
 | `modules_to_enable`, `modules_to_disable`, `modules_to_reset` | the lists of `global_settings.modules`; the modules named in `hooks` are enabled too |
 | `modules_disabled_on_leave` | `dependencies.modules`, disabled when the shop leaves the theme |
 | `hooks` | `global_settings.hooks.modules_to_hook` in the order of the file: `{hook, modules: [{module, exceptions}], keeps_other_modules}`; `exceptions` the pages of `except_pages`, under the name `somcp_hook_module` takes; `keeps_other_modules` true when the list holds `null`, which keeps the modules already on the hook |
-| `modules_unhooked` | `global_settings.hooks.modules_to_unhook`: `{hook, modules}`, the modules taken off a hook; read by PrestaShop 9.2.1, ignored by 8.0.1 and 9.0.0 |
+| `modules_unhooked` | `global_settings.hooks.modules_to_unhook`: `{hook, modules, all_modules}`, the modules taken off a hook, `all_modules` true when the list holds `null` (`~`), which takes every module off it; read from PrestaShop 9.1.0, ignored before |
 | `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates |
 | `image_types` | `[{name, width, height, scope}]` in the order of the file |
 | `configuration` | `global_settings.configuration`, `{KEY: value}` |
@@ -12156,11 +12156,11 @@ Any other key through `SomcpTool::unknownFields()`.
 | `differs_from_parent` | the names of the blocks above (`compatibility` to `other_settings`) whose value is not the parent's, both read the same way; empty for a child just made, `null` when `parent_found` is false |
 | `applies` | `when the theme is enabled with somcp_use_theme`: none of these blocks takes effect when the file changes |
 
-**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`; a `config/theme.yml` that cannot be read, or without its `name` or its `parent`: `theme: the configuration of <name> (config/theme.yml) cannot be read`.
 
-**Notes** - read only, replayable. The blocks are read by `SomcpToolGetThemeConfig::config()`, public for the tools that write one.
+**Notes** - read only, replayable. The blocks are read by `SomcpToolGetThemeConfig::config()` from the theme `declared()` answers, both public for the tools that write one.
 
-**Differences between 8.0.1 and 9.0.0** - in the values only: Classic 2.0.6 and 3.0.2 declare the same modules, hooks and image types. Hummingbird, which needs 8.1.0, has nine more image types and its own hooks.
+**Differences between 8.0.1 and 9.0.0** - in the values only: Classic 2.0.6 and 3.0.2 declare the same modules, hooks and image types. Hummingbird, which needs 8.1.0, has nine more image types and its own hooks. From 9.1.0, Classic ends the list of every hook with `~`, answered in `keeps_other_modules`.
 
 #### `somcp_update_theme_css`
 **State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501), [#665](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/665)

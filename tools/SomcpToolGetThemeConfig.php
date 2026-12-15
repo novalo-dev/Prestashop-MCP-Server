@@ -24,8 +24,9 @@ declare(strict_types=1);
  * settings, with the blocks that differ from its parent.
  *
  * The back office has no screen for it: an integrator reads config/theme.yml
- * by hand. The theme is read through the core's repository, as the shop reads
- * it. The layouts and the stylesheets have their own tools.
+ * by hand. The blocks are read from that file, as enabling the theme reads
+ * it, not from the copy the core keeps of it while the theme is in place. The
+ * layouts and the stylesheets have their own tools.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -98,7 +99,11 @@ class SomcpToolGetThemeConfig
         }
 
         $name = (string) $theme->getName();
-        $config = self::config($theme);
+        $declared = self::declared($theme);
+        if ($declared === null) {
+            return SomcpTool::refused('read', ['theme: the configuration of ' . $name . ' (config/theme.yml) cannot be read']);
+        }
+        $config = self::config($declared);
         $blocks = $config['blocks'];
         // The folder is the bare name the theme's own file gives, one of the
         // two parents theme() lets through.
@@ -127,11 +132,43 @@ class SomcpToolGetThemeConfig
             'shops' => SomcpToolGetThemeCss::shops($name),
             'parent_found' => $parent !== null,
         ] + $blocks + [
-            'missing_required' => self::missing($theme),
+            'missing_required' => self::missing($declared),
             'malformed' => $config['malformed'],
             'differs_from_parent' => $differs,
             'applies' => self::APPLIES,
         ]);
+    }
+
+    /**
+     * A child theme as its config/theme.yml declares it now, or null when the
+     * file cannot be read. Public: the tools that write a block read it here.
+     *
+     * ThemeManager::enable() deletes the JSON the core keeps of a theme
+     * (config/themes/<theme>/shop<id>.json) and reads theme.yml again, while
+     * the repository answers that JSON as long as it exists: for a file
+     * edited since, the repository's theme describes what enabling will not
+     * do. Built as ThemeRepository::getInstanceByName() builds it from the
+     * file, so the core's own constructor lays it over the parent's.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child, as the repository gives it
+     *
+     * @return PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null
+     */
+    public static function declared(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme
+    {
+        // The folder is the bare name the repository gave, never a path.
+        $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
+        $data = SomcpToolCreateChildTheme::readConfig($dir . 'config/theme.yml');
+        // The constructor reads the name and, for a child, its parent's file.
+        if ($data === null || !is_string($data['name'] ?? null) || !is_string($data['parent'] ?? null)) {
+            return null;
+        }
+        $data['directory'] = rtrim($dir, '/');
+        try {
+            return new PrestaShop\PrestaShop\Core\Addon\Theme\Theme($data);
+        } catch (Throwable $e) {
+            return null;
+        }
     }
 
     /**
@@ -305,12 +342,15 @@ class SomcpToolGetThemeConfig
     }
 
     /**
-     * The modules the theme takes off a hook, read by PrestaShop 9.2.
+     * The modules the theme takes off a hook, read from PrestaShop 9.1.0 and
+     * ignored before. A null entry (~) takes every module off the hook
+     * (HookRepository::unHookModules()), so it is answered apart, in
+     * all_modules, and is not malformed.
      *
      * @param array<int|string, mixed> $hooks
      * @param array<int, string> $malformed
      *
-     * @return array<int, array{hook: string, modules: array<int, string>}>
+     * @return array<int, array{hook: string, modules: array<int, string>, all_modules: bool}>
      */
     private static function unhooked(array $hooks, array &$malformed): array
     {
@@ -320,7 +360,14 @@ class SomcpToolGetThemeConfig
                 $malformed[] = 'modules_unhooked';
                 continue;
             }
-            $read[] = ['hook' => $hook, 'modules' => self::names($modules, 'modules_unhooked', $malformed)];
+            $named = array_values(array_filter($modules, static function ($module): bool {
+                return $module !== null;
+            }));
+            $read[] = [
+                'hook' => $hook,
+                'modules' => self::names($named, 'modules_unhooked', $malformed),
+                'all_modules' => count($named) !== count($modules),
+            ];
         }
 
         return $read;

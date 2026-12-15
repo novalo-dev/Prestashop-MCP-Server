@@ -31,8 +31,8 @@ function upgrade_module_2_1_3($module)
     }
 
     // The scheduled tasks of the built-in assistant, the conversations and
-    // messages of the chatbot, and the mode a conversation keeps for the task
-    // it creates: install.sql creates the tables a shop lacks and the column
+    // messages of the chatbot, the marketing e-mails sent, and the mode a
+    // conversation keeps for the task it creates: install.sql creates the tables a shop lacks and the column
     // the conversations lack, and leaves the rest as it is.
     if (!$module->installDatabase()) {
         return false;
@@ -47,6 +47,9 @@ function upgrade_module_2_1_3($module)
     // module, on every shop too.
     $module->registerHook('actionDeleteGDPRCustomer', Shop::getShops(false, null, true));
     $module->registerHook('actionExportGDPRData', Shop::getShops(false, null, true));
+
+    // The unsubscribe headers of the marketing e-mails, on every shop too.
+    $module->registerHook('actionMailAlterMessageBeforeSend', Shop::getShops(false, null, true));
 
     // The page Chatbot of the settings, with its label in every language.
     if (!$module->installTabs()) {

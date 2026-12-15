@@ -27,6 +27,7 @@ domain.
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). With the built-in assistant switched off it still answers, and runs nothing. Without the key it is the shop's "page not found". |
 | `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
 puts it there through the `moduleRoutes` hook, which needs friendly URLs, and a
@@ -595,6 +596,19 @@ once to a customer of a shop (`alreadySent()`), a shop sends
 **Newsletter** ticked receives one (`mayReceive()`; **Partner offers** is never
 read). `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
 deleted and when the GDPR module erases him.
+
+Every one of these messages carries a way out. `SomcpMailing::unsubscribeUrl()`
+builds the address of a customer, signed with a key of its own kept for all
+shops (`SOMCP_MAILING_LINK_KEY`, made the first time it is needed): emptying it
+kills every unsubscribe link and nothing else. A send runs inside
+`SomcpMailing::sending()`, which holds that address while `Mail::send()` works;
+the hook `actionMailAlterMessageBeforeSend`, which PrestaShop runs for every
+e-mail of the shop, then adds `List-Unsubscribe` and, over https,
+`List-Unsubscribe-Post` to that message (`SomcpMailing::alterMessage()`) and to
+no other. Unsubscribing (`SomcpMailing::unsubscribe()`) writes the column
+`newsletter` of the account alone, as the newsletter module of the shop does,
+so an old account that today's rules would refuse can still leave, and dates
+the last message sent to the customer (`date_unsubscribed`).
 
 A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble

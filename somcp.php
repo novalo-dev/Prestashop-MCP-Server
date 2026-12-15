@@ -55,6 +55,8 @@ class Somcp extends Module
         // What the chatbot keeps of a customer, for the GDPR module.
         'actionDeleteGDPRCustomer',
         'actionExportGDPRData',
+        // The unsubscribe headers of a marketing e-mail: see SomcpMailing::alterMessage().
+        'actionMailAlterMessageBeforeSend',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -485,6 +487,22 @@ class Somcp extends Module
             $messages !== [] ? $messages : $this->l10n('Chatbot: no conversation kept for this customer.'),
             JSON_INVALID_UTF8_SUBSTITUTE
         );
+    }
+
+    /**
+     * Every e-mail of the shop passes here before it leaves. Only a marketing
+     * message the module is sending gets anything: its unsubscribe headers.
+     *
+     * @param array<string, mixed> $params message, by reference
+     */
+    public function hookActionMailAlterMessageBeforeSend(array $params): void
+    {
+        // Not loaded means no message of the module is being sent in this
+        // request: an order confirmation must not cost the load of a class.
+        if (!class_exists('SomcpMailing', false)) {
+            return;
+        }
+        SomcpMailing::alterMessage($params['message'] ?? null);
     }
 
     /**

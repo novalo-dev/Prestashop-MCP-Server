@@ -137,6 +137,26 @@
       <source>Your code to connect an assistant</source>
       <target>Votre code pour connecter un assistant</target>
     </trans-unit>
+    <!-- Unsubscribe -->
+    <trans-unit id="4182c8f19d40c7ca236a5f4f83faeb6b" resname="Unsubscribe">
+      <source>Unsubscribe</source>
+      <target>Se désabonner</target>
+    </trans-unit>
+    <!-- Stop receiving the news and offers of %shop% by e-mail? -->
+    <trans-unit id="4452a062089d1c887161f646c1256978" resname="Stop receiving the news and offers of %shop% by e-mail?">
+      <source>Stop receiving the news and offers of %shop% by e-mail?</source>
+      <target>Ne plus recevoir les nouveautés et les offres de %shop% par e-mail ?</target>
+    </trans-unit>
+    <!-- You are unsubscribed -->
+    <trans-unit id="f2ab5e9ffa7a88b3ee47a6bd994e07d0" resname="You are unsubscribed">
+      <source>You are unsubscribed</source>
+      <target>Vous êtes désabonné</target>
+    </trans-unit>
+    <!-- You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you. -->
+    <trans-unit id="4ae942dd74c5052ed8c8b482b9001fce" resname="You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.">
+      <source>You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.</source>
+      <target>Vous ne recevrez plus les nouveautés et les offres de %shop% par e-mail. Les messages concernant vos commandes continuent de vous parvenir.</target>
+    </trans-unit>
     <!-- Check your e-mail -->
     <trans-unit id="7f27317e84e28bf5a0ae9e4f52bf254d" resname="Check your e-mail">
       <source>Check your e-mail</source>

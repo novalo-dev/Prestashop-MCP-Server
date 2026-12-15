@@ -1438,6 +1438,68 @@ $expect('expired link', $http('GET', $endpoint('file', http_build_query([
 ]))), 404);
 
 // ---------------------------------------------------------------------------
+$section('Unsubscribing from the marketing e-mails');
+// The address at the bottom of a marketing message (#689), opened as the
+// customer or his mail service would: no session, the token alone. Opening
+// it must change nothing, since mail software opens links to check them.
+$reader = new Customer();
+$reader->firstname = 'Shop';
+$reader->lastname = 'Test';
+$reader->email = 'somcp-unsubscribe@example.com';
+$reader->passwd = Tools::hash(Tools::passwdGen(16));
+$reader->newsletter = true;
+$reader->add();
+$idReader = (int) $reader->id;
+try {
+    $ticked = static function () use ($db, $prefix, $idReader): int {
+        return (int) $db->getValue('SELECT `newsletter` FROM `' . $prefix . 'customer` WHERE `id_customer` = ' . $idReader);
+    };
+    parse_str((string) parse_url(SomcpMailing::unsubscribeUrl($idReader, (int) Context::getContext()->shop->id, (int) Configuration::get('PS_LANG_DEFAULT')), PHP_URL_QUERY), $linkQuery);
+    $linkToken = (string) ($linkQuery['c'] ?? '');
+    // The same token with its last character changed: a signature of the
+    // right shape that is not this customer's.
+    $changed = substr($linkToken, 0, -1) . (substr($linkToken, -1) === '0' ? '1' : '0');
+    $door = $endpoint('unsubscribe', 'c=' . $linkToken);
+    $wrongDoor = $endpoint('unsubscribe', 'c=' . $changed);
+    $oneClick = 'List-Unsubscribe=One-Click';
+
+    $expect('a changed token opens the page not found', $http('GET', $wrongDoor, ['Accept: text/html']), 404);
+    $expect('a changed token posts to the page not found', $http('POST', $wrongDoor, $form, $oneClick), 404);
+    $expect('no token opens the page not found', $http('GET', $endpoint('unsubscribe')), 404);
+    $see('a changed token leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+
+    $page = $http('GET', $door, ['Accept: text/html']);
+    $expect('the address of a message opens', $page, 200);
+    $see('its page has the button and no script', strpos($page['body'], '<button type="submit">') !== false
+        && stripos($page['body'], '<script') === false && strpos($page['body'], $reader->email) === false, $page);
+    $see('opening the address leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+    $expect('the one-click words in the address of a GET', $http('GET', $door . '&confirm=1&' . $oneClick), 200);
+    $see('a GET that says to unsubscribe leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+    $expect('a POST that says nothing gets the page', $http('POST', $door, $form, 'x=1'), 200);
+    $see('a POST that says nothing leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+
+    $answer = $http('POST', $door, $form, $oneClick);
+    $expect('the one-click request of a mail service', $answer, 200);
+    $see('it answers with an empty body and unticks Newsletter', $answer['body'] === '' && $ticked() === 0, ['body' => 'newsletter ' . $ticked() . ', body of ' . strlen($answer['body'])]);
+    $expect('the same request again', $http('POST', $door, $form, $oneClick), 200);
+
+    $db->update('customer', ['newsletter' => 1], '`id_customer` = ' . $idReader);
+    $answer = $http('POST', $door, $form, 'confirm=1');
+    $expect('the button of the page', $answer, 200);
+    $see('it unticks Newsletter and shows no form again', $ticked() === 0 && strpos($answer['body'], '<form') === false, $answer);
+
+    $reader->delete();
+    $expect('the address of a deleted account', $http('GET', $door, ['Accept: text/html']), 404);
+} finally {
+    $left = new Customer($idReader);
+    if (Validate::isLoadedObject($left)) {
+        $left->delete();
+    }
+    $db->delete('somcp_mailing_send', '`id_customer` = ' . $idReader);
+    $db->delete('somcp_log', '`event` = \'mailing_unsubscribed\' AND `message` = \'customer ' . $idReader . '\'');
+}
+
+// ---------------------------------------------------------------------------
 $section('Files sent by an assistant');
 // The direct address of a deposit, posted to the way an assistant's code tool
 // posts: multipart, one file in the field the answer names.

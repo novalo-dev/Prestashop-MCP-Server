@@ -117,6 +117,22 @@ T = {
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",
  "Ihr Code zum Verbinden eines Assistenten"),
+"Unsubscribe": (
+ "Se désabonner",
+ "Darse de baja",
+ "Abmelden"),
+"Stop receiving the news and offers of %shop% by e-mail?": (
+ "Ne plus recevoir les nouveautés et les offres de %shop% par e-mail ?",
+ "¿Dejar de recibir las novedades y las ofertas de %shop% por correo?",
+ "Keine Neuigkeiten und Angebote von %shop% mehr per E-Mail erhalten?"),
+"You are unsubscribed": (
+ "Vous êtes désabonné",
+ "Se ha dado de baja",
+ "Sie sind abgemeldet"),
+"You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.": (
+ "Vous ne recevrez plus les nouveautés et les offres de %shop% par e-mail. Les messages concernant vos commandes continuent de vous parvenir.",
+ "Ya no recibirá las novedades y las ofertas de %shop% por correo. Los mensajes sobre sus pedidos le seguirán llegando.",
+ "Sie erhalten keine Neuigkeiten und Angebote von %shop% mehr per E-Mail. Die Nachrichten zu Ihren Bestellungen erreichen Sie weiterhin."),
 "Check your e-mail": (
  "Vérifiez votre e-mail",
  "Revise su correo",

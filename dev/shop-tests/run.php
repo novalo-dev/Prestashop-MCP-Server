@@ -9029,6 +9029,148 @@ if (class_exists('SomcpMailing')) {
     }
 }
 
+// The way out of a marketing e-mail (#689): the token of the address, the
+// two headers on the message the module sends and on no other, and what
+// unsubscribing writes. The address itself is knocked on in attacks.php.
+if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'unsubscribeUrl')) {
+    ++$calls;
+    $mismatch = [];
+    $db = Db::getInstance();
+    $outShop = (int) Context::getContext()->shop->id;
+    $outLang = (int) Configuration::get('PS_LANG_DEFAULT');
+    $outCustomer = new Customer();
+    $outCustomer->firstname = 'Shop';
+    $outCustomer->lastname = 'Test';
+    $outCustomer->email = 'somcp-way-out@example.com';
+    $outCustomer->passwd = Tools::hash(Tools::passwdGen(16));
+    $outCustomer->newsletter = true;
+    $outCustomer->add();
+    $idOut = (int) $outCustomer->id;
+    $logBefore = (int) $db->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'somcp_log`');
+    try {
+        $address = SomcpMailing::unsubscribeUrl($idOut, $outShop, $outLang);
+        parse_str((string) parse_url($address, PHP_URL_QUERY), $outQuery);
+        $token = (string) ($outQuery['c'] ?? '');
+        if (strpos($address, 'unsubscribe') === false || strpos($address, 'example.com') !== false
+            || SomcpMailing::customerOfToken($token, $outShop) !== $idOut) {
+            $mismatch[] = 'the token of ' . $address . ' names customer ' . SomcpMailing::customerOfToken($token, $outShop) . ', not ' . $idOut;
+        }
+        $changed = substr($token, 0, -1) . (substr($token, -1) === '0' ? '1' : '0');
+        $refused = ['one character changed' => [$changed, $outShop], 'another shop' => [$token, $outShop + 1000],
+            'another customer under the same signature' => [($idOut + 1) . substr($token, strlen((string) $idOut)), $outShop],
+            'no signature' => [(string) $idOut, $outShop], 'a line after it' => [$token . "\n", $outShop], 'nothing' => ['', $outShop]];
+        foreach ($refused as $what => [$given, $shop]) {
+            if (SomcpMailing::customerOfToken($given, $shop) !== 0) {
+                $mismatch[] = 'a token with ' . $what . ' names customer ' . SomcpMailing::customerOfToken($given, $shop);
+            }
+        }
+
+        // The message of the version, as Mail::send() hands it to the hook.
+        $messageClass = class_exists('Swift_Message') ? 'Swift_Message' : 'Symfony\Component\Mime\Email';
+        $headersOf = static function ($message): array {
+            $lines = [];
+            foreach (['List-Unsubscribe', 'List-Unsubscribe-Post'] as $name) {
+                $header = $message->getHeaders()->get($name);
+                $lines[] = $header === null ? '' : trim((string) $header->toString());
+            }
+
+            return $lines;
+        };
+        $module = Module::getInstanceByName('somcp');
+        $outside = new $messageClass();
+        $module->hookActionMailAlterMessageBeforeSend(['message' => $outside]);
+        SomcpMailing::alterMessage($outside);
+        if ($headersOf($outside) !== ['', '']) {
+            $mismatch[] = 'an e-mail the module does not send gets ' . json_encode($headersOf($outside));
+        }
+        $inside = new $messageClass();
+        $returned = SomcpMailing::sending($address, static function () use ($module, $inside): string {
+            // Twice, as two modules altering one message would: one header each.
+            $module->hookActionMailAlterMessageBeforeSend(['message' => $inside]);
+            $module->hookActionMailAlterMessageBeforeSend(['message' => $inside]);
+
+            return 'sent';
+        });
+        $secure = strpos($address, 'https://') === 0;
+        $expected = ['List-Unsubscribe: <' . $address . '>', $secure ? 'List-Unsubscribe-Post: List-Unsubscribe=One-Click' : ''];
+        if ($returned !== 'sent' || $headersOf($inside) !== $expected) {
+            $mismatch[] = 'the message of the module gets ' . json_encode($headersOf($inside)) . ', expected ' . json_encode($expected);
+        }
+        foreach (['http://shop.example/out' => '', 'https://shop.example/out' => 'List-Unsubscribe-Post: List-Unsubscribe=One-Click'] as $given => $post) {
+            $message = new $messageClass();
+            SomcpMailing::sending($given, static function () use ($message): void {
+                SomcpMailing::alterMessage($message);
+            });
+            if ($headersOf($message) !== ['List-Unsubscribe: <' . $given . '>', $post]) {
+                $mismatch[] = 'with the address ' . $given . ': ' . json_encode($headersOf($message));
+            }
+        }
+        // A send that fails must not leave the address for the next e-mail.
+        try {
+            SomcpMailing::sending($address, static function (): void {
+                throw new RuntimeException('refused');
+            });
+        } catch (RuntimeException $e) {
+        }
+        $after = new $messageClass();
+        SomcpMailing::alterMessage($after);
+        SomcpMailing::alterMessage(null);
+        if ($headersOf($after) !== ['', '']) {
+            $mismatch[] = 'the e-mail after a send that failed gets ' . json_encode($headersOf($after));
+        }
+
+        $older = SomcpMailing::record($idOut, $outShop, 'campaign:shop-test-older', 'Older', $outLang, true);
+        $db->update('somcp_mailing_send', ['date_add' => date('Y-m-d H:i:s', time() - 86400)], '`id_send` = ' . (int) $older);
+        $newest = SomcpMailing::record($idOut, $outShop, 'campaign:shop-test-newest', 'Newest', $outLang, true);
+        $refusedSend = SomcpMailing::record($idOut, $outShop, 'campaign:shop-test-refused', 'Refused', $outLang, false);
+        $accountOf = static function () use ($db, $idOut): array {
+            return (array) $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'customer` WHERE `id_customer` = ' . $idOut);
+        };
+        $marked = static function () use ($db, $idOut): array {
+            return array_map('intval', array_column($db->executeS('SELECT `id_send` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_customer` = ' . $idOut . ' AND `date_unsubscribed` IS NOT NULL') ?: [], 'id_send'));
+        };
+        $accountBefore = $accountOf();
+        SomcpMailing::unsubscribe($idOut, $outShop);
+        $accountAfter = $accountOf();
+        $moved = array_keys(array_diff_assoc($accountAfter, $accountBefore));
+        if ((int) ($accountAfter['newsletter'] ?? 1) !== 0 || $moved !== ['newsletter']) {
+            $mismatch[] = 'unsubscribing changed the columns ' . json_encode($moved) . ' of the account';
+        }
+        if ($marked() !== [$newest] || $refusedSend <= 0) {
+            $mismatch[] = 'the message he left after is ' . json_encode($marked()) . ', expected row ' . $newest;
+        }
+        $logged = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_log` WHERE `event` = \'mailing_unsubscribed\' AND `id_log` > ' . $logBefore);
+        $stamp = (string) $db->getValue('SELECT `date_unsubscribed` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_send` = ' . (int) $newest);
+        $db->update('somcp_mailing_send', ['date_unsubscribed' => '2020-01-01 00:00:00'], '`id_send` = ' . (int) $newest);
+        SomcpMailing::unsubscribe($idOut, $outShop);
+        $again = (string) $db->getValue('SELECT `date_unsubscribed` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` WHERE `id_send` = ' . (int) $newest);
+        $loggedAgain = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_log` WHERE `event` = \'mailing_unsubscribed\' AND `id_log` > ' . $logBefore);
+        if ($stamp === '' || $again !== '2020-01-01 00:00:00' || $marked() !== [$newest] || $loggedAgain !== $logged) {
+            $mismatch[] = 'a second unsubscribe wrote again: date ' . $again . ', rows ' . json_encode($marked()) . ', log lines ' . $logged . ' then ' . $loggedAgain;
+        }
+
+        $outCustomer->delete();
+        if (SomcpMailing::customerOfToken($token, $outShop) !== 0) {
+            $mismatch[] = 'the token of a deleted customer still names him';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        $db->delete('somcp_mailing_send', '`id_customer` = ' . $idOut);
+        $db->delete('somcp_log', '`event` = \'mailing_unsubscribed\' AND `id_log` > ' . $logBefore);
+        $left = new Customer($idOut);
+        if (Validate::isLoadedObject($left)) {
+            $left->delete();
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'SomcpMailing (the way out of a marketing e-mail): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpMailing (the way out of a marketing e-mail)');
+    }
+}
+
 // The conversations of the chatbot in the GDPR module (#678): the hooks are
 // called as psgdpr calls them, with the fields of a customer or an address
 // alone, on conversations made here. The export gives the messages of that

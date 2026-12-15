@@ -66,6 +66,31 @@ class SomcpChatbot
     /** @var string The name the bubble shows to the customers. */
     public const NAME = 'SOMCP_CHATBOT_NAME';
 
+    /** How the chat looks on the shop, as JSON: see design(). */
+    public const DESIGN = 'SOMCP_CHATBOT_DESIGN';
+
+    /**
+     * @var array<int, string> The models of the chat: a card above its button, a tab on the edge
+     *                         of the screen, a light card under a button that says what it is for.
+     *                         views/css/chatbot.css draws each, views/js/chatbot.js knows the same three.
+     */
+    public const MODELS = ['window', 'tab', 'pill'];
+
+    /** The colour of the chat until the merchant picks his. */
+    public const COLOUR = '#2563eb';
+
+    /** The longest words of the button, title and text of the welcome, and question to start from. */
+    public const LABEL_MAX = 40;
+    public const WELCOME_TITLE_MAX = 80;
+    public const WELCOME_TEXT_MAX = 300;
+    public const QUESTION_MAX = 80;
+
+    /** The most questions the welcome offers. */
+    public const QUESTIONS_MAX = 4;
+
+    /** The largest icon taken, in bytes: it loads with every page of the shop. */
+    public const ICON_MAX_BYTES = 524288;
+
     /** @var string What the merchant tells the model about how to answer. */
     public const INSTRUCTIONS = 'SOMCP_CHATBOT_INSTRUCTIONS';
 
@@ -170,7 +195,7 @@ class SomcpChatbot
      *
      * @param int $idShop
      *
-     * @return array{on: bool, id_assistant: int, name: string, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
+     * @return array{on: bool, id_assistant: int, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
      */
     public static function settings(int $idShop): array
     {
@@ -199,6 +224,7 @@ class SomcpChatbot
             'on' => (string) $read(self::ON) === '1',
             'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
             'name' => $name !== '' ? $name : self::defaultName(),
+            'design' => self::design($read(self::DESIGN)),
             'instructions' => SomcpAssistant::typedText($read(self::INSTRUCTIONS)),
             'services' => $services,
             'id_contact' => max(0, (int) $read(self::CONTACT)),
@@ -210,6 +236,76 @@ class SomcpChatbot
     }
 
     /**
+     * How the chat looks, from what is stored: every value checked again, so
+     * a row written by hand never reaches the page of a shop as it is.
+     *
+     * An empty text is the module's own, in the language of whoever reads:
+     * what the merchant typed is in his language, and shown to everyone.
+     *
+     * @param mixed $stored the JSON of DESIGN, false when never saved
+     *
+     * @return array{model: string, colour: string, side: string, label: string, welcome_title: string, welcome_text: string, questions: array<int, string>, icon: string}
+     */
+    public static function design($stored): array
+    {
+        $given = is_string($stored) ? json_decode($stored, true) : null;
+        $given = is_array($given) ? $given : [];
+        $words = static function (string $key, int $max) use ($given): string {
+            $value = is_string($given[$key] ?? null) ? trim(strip_tags($given[$key])) : '';
+
+            return Tools::strlen($value) <= $max ? $value : (string) Tools::substr($value, 0, $max);
+        };
+        $questions = [];
+        foreach (is_array($given['questions'] ?? null) ? $given['questions'] : [] as $question) {
+            $question = is_string($question) ? trim(strip_tags($question)) : '';
+            if ($question !== '' && Tools::strlen($question) <= self::QUESTION_MAX && count($questions) < self::QUESTIONS_MAX) {
+                $questions[] = $question;
+            }
+        }
+        $icon = is_string($given['icon'] ?? null) ? $given['icon'] : '';
+
+        return [
+            'model' => in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0],
+            'colour' => is_string($given['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $given['colour']) === 1 ? Tools::strtolower($given['colour']) : self::COLOUR,
+            'side' => ($given['side'] ?? '') === 'left' ? 'left' : 'right',
+            'label' => $words('label', self::LABEL_MAX),
+            'welcome_title' => $words('welcome_title', self::WELCOME_TITLE_MAX),
+            'welcome_text' => $words('welcome_text', self::WELCOME_TEXT_MAX),
+            'questions' => $questions,
+            // Only a picture the module kept itself, by the name it gave it.
+            'icon' => preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '',
+        ];
+    }
+
+    /**
+     * Keeps a picture as the icon of the chat and answers why it could not,
+     * or an empty text. The picture is already where the module put it: an
+     * upload is moved there first, never read where PHP left it.
+     *
+     * @param string $file
+     * @param int $bytes its size as the upload said it
+     *
+     * @return string the reason, in English for the log; empty when kept
+     */
+    public static function keepIcon(string $file, int $bytes): string
+    {
+        if ($bytes > self::ICON_MAX_BYTES || (int) @filesize($file) > self::ICON_MAX_BYTES) {
+            return 'too large';
+        }
+        $reason = SomcpUpload::checkImage($file);
+        $held = false;
+        $url = $reason === '' ? SomcpMailing::keepPicture($file, Somcp::currentShopId(), $reason, $held, 'chatbot') : null;
+        if ($url === null) {
+            return $reason !== '' ? $reason : 'not kept';
+        }
+        $design = self::design(Configuration::get(self::DESIGN));
+        $design['icon'] = $url;
+        Configuration::updateValue(self::DESIGN, (string) json_encode($design));
+
+        return '';
+    }
+
+    /**
      * Saves the settings of the page.
      *
      * Written with no shop given, so at the level the back office edits, as
@@ -217,11 +313,13 @@ class SomcpChatbot
      * leaves the stored one as it was and is named in the answer, so the page
      * says which and the others are still saved.
      *
-     * @param array<string, mixed> $values on, id_assistant, name, instructions, services (names on), id_contact, id_cms,
+     * @param array<string, mixed> $values on, id_assistant, name, design (model, colour, side, label, welcome_title,
+     *                                     welcome_text, questions one per line, remove_icon), instructions, services (names on), id_contact, id_cms,
      *                                     and the limits of LIMITS as typed
      *
      * @return array<int, string> the keys of the values refused: id_assistant (an id above 0 the
-     *                            list does not hold; 0, None, is never refused), name, and those of LIMITS
+     *                            list does not hold; 0, None, is never refused), name, design (a value of the
+     *                            look that was put right or left out) and those of LIMITS
      */
     public static function saveSettings(array $values): array
     {
@@ -245,6 +343,27 @@ class SomcpChatbot
             Configuration::updateValue(self::NAME, $name);
         } else {
             $refused[] = 'name';
+        }
+
+        // How the chat looks, when the form sent it: read through design(),
+        // which keeps what is right and puts the module's own in place of
+        // the rest. The icon is kept apart (keepIcon()) and only taken away
+        // here when asked.
+        if (is_array($values['design'] ?? null)) {
+            $kept = self::design(Configuration::get(self::DESIGN));
+            $typed = $values['design'];
+            $typed['questions'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) ($typed['questions'] ?? '')) ?: [])));
+            $typed['icon'] = !empty($typed['remove_icon']) ? '' : $kept['icon'];
+            foreach (['label' => self::LABEL_MAX, 'welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
+                if (Tools::strlen(trim((string) ($typed[$field] ?? ''))) > $max) {
+                    $refused[] = 'design';
+                }
+            }
+            if (!in_array($typed['model'] ?? '', self::MODELS, true) || preg_match('/^#[0-9a-fA-F]{6}$/D', (string) ($typed['colour'] ?? '')) !== 1
+                || count($typed['questions']) > self::QUESTIONS_MAX) {
+                $refused[] = 'design';
+            }
+            Configuration::updateValue(self::DESIGN, (string) json_encode(self::design((string) json_encode($typed))));
         }
 
         // Stored as HTML-allowed so the merchant's punctuation survives, and
@@ -281,7 +400,7 @@ class SomcpChatbot
             }
         }
 
-        return $refused;
+        return array_values(array_unique($refused));
     }
 
     /**
@@ -1544,7 +1663,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

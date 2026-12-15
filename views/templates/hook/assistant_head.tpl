@@ -19,4 +19,7 @@
    script tag as an escaped attribute, which the script parses: the Addons
    validator refuses nofilter, and an attribute needs no inline script. *}
 <link rel="stylesheet" href="{$somcp_assistant_css|escape:'html':'UTF-8'}">
+{* Escaping and Markdown, shared with the chat bubble of the storefront:
+   loaded first, both deferred, so the chat finds it when it starts. *}
+<script src="{$somcp_chat_text_js|escape:'html':'UTF-8'}" defer></script>
 <script id="somcp-assistant-js" src="{$somcp_assistant_js|escape:'html':'UTF-8'}" data-config="{$somcp_assistant_config|escape:'html':'UTF-8'}" defer></script>

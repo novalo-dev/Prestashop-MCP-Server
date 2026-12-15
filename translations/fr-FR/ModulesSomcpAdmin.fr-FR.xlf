@@ -152,6 +152,141 @@
       <source>Send a marketing e-mail to a customer</source>
       <target>Envoyer un e-mail marketing à un client</target>
     </trans-unit>
+    <!-- Hello! How can I help you? -->
+    <trans-unit id="22b40e204a570bca5f36e02dbff28a0a" resname="Hello! How can I help you?">
+      <source>Hello! How can I help you?</source>
+      <target>Bonjour ! Comment puis-je vous aider ?</target>
+    </trans-unit>
+    <!-- Ask me about our products, the delivery or your order. -->
+    <trans-unit id="9175558ac287f1755432dfe62cf912a0" resname="Ask me about our products, the delivery or your order.">
+      <source>Ask me about our products, the delivery or your order.</source>
+      <target>Posez-moi vos questions sur nos produits, la livraison ou votre commande.</target>
+    </trans-unit>
+    <!-- Where is my order? -->
+    <trans-unit id="1a66c22b399c3d604c71033ab8d7f7a4" resname="Where is my order?">
+      <source>Where is my order?</source>
+      <target>Où est ma commande ?</target>
+    </trans-unit>
+    <!-- What are the delivery times? -->
+    <trans-unit id="2c83290555183ad1f0fbf3b336806169" resname="What are the delivery times?">
+      <source>What are the delivery times?</source>
+      <target>Quels sont les délais de livraison ?</target>
+    </trans-unit>
+    <!-- How do I return a product? -->
+    <trans-unit id="58198e821521191f44a0ccd573ff048e" resname="How do I return a product?">
+      <source>How do I return a product?</source>
+      <target>Comment retourner un produit ?</target>
+    </trans-unit>
+    <!-- %name% is writing... -->
+    <trans-unit id="11e308a63977b57160564204ce2a2d71" resname="%name% is writing...">
+      <source>%name% is writing...</source>
+      <target>%name% écrit...</target>
+    </trans-unit>
+    <!-- Answers are written by an automatic assistant. -->
+    <trans-unit id="45a1eeaed0994b526ded79fb9d95eb96" resname="Answers are written by an automatic assistant.">
+      <source>Answers are written by an automatic assistant.</source>
+      <target>Les réponses sont rédigées par un assistant automatique.</target>
+    </trans-unit>
+    <!-- This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had. -->
+    <trans-unit id="d3c1ba2c4d6de3b10c419494cd09fce3" resname="This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.">
+      <source>This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.</source>
+      <target>Cette icône ne peut pas être utilisée : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus. Le chatbot garde celle qu'il avait.</target>
+    </trans-unit>
+    <!-- A value of the look of the chat could not be used and was put right. -->
+    <trans-unit id="ccac01dba780af5856654aca0d82be1b" resname="A value of the look of the chat could not be used and was put right.">
+      <source>A value of the look of the chat could not be used and was put right.</source>
+      <target>Une valeur de l'apparence du chat n'a pas pu être utilisée et a été corrigée.</target>
+    </trans-unit>
+    <!-- Window - a card above a round button -->
+    <trans-unit id="00fde88be5107c6f38e3ea02cd8cdc5e" resname="Window - a card above a round button">
+      <source>Window - a card above a round button</source>
+      <target>Fenêtre - une carte au-dessus d'un bouton rond</target>
+    </trans-unit>
+    <!-- Tab - a tab on the edge of the screen that unfolds -->
+    <trans-unit id="aad9347ab1252b203629f2c5e6803d18" resname="Tab - a tab on the edge of the screen that unfolds">
+      <source>Tab - a tab on the edge of the screen that unfolds</source>
+      <target>Onglet - un onglet au bord de l'écran qui se déplie</target>
+    </trans-unit>
+    <!-- Pill - a light card under a button with words -->
+    <trans-unit id="16edf851a65091a0aac3ee7adccf52c7" resname="Pill - a light card under a button with words">
+      <source>Pill - a light card under a button with words</source>
+      <target>Pastille - une carte claire sous un bouton avec du texte</target>
+    </trans-unit>
+    <!-- How the chat looks on the shop. The three behave the same. -->
+    <trans-unit id="f55629122785d83881b2edd78f17cff2" resname="How the chat looks on the shop. The three behave the same.">
+      <source>How the chat looks on the shop. The three behave the same.</source>
+      <target>L'apparence du chat sur la boutique. Les trois se comportent de la même façon.</target>
+    </trans-unit>
+    <!-- Colour -->
+    <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
+      <source>Colour</source>
+      <target>Couleur</target>
+    </trans-unit>
+    <!-- The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves. -->
+    <trans-unit id="f373bcce0a3dffedcf2d14e3ea2086f8" resname="The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.">
+      <source>The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.</source>
+      <target>La couleur du bouton, des messages du client et des liens. Le texte posé dessus passe en blanc ou en foncé tout seul.</target>
+    </trans-unit>
+    <!-- Side of the screen -->
+    <trans-unit id="18a095b8389d821222030de372ec0626" resname="Side of the screen">
+      <source>Side of the screen</source>
+      <target>Côté de l'écran</target>
+    </trans-unit>
+    <!-- Right -->
+    <trans-unit id="92b09c7c48c520c3c55e497875da437c" resname="Right">
+      <source>Right</source>
+      <target>À droite</target>
+    </trans-unit>
+    <!-- Left -->
+    <trans-unit id="945d5e233cf7d6240f6b783b36a374ff" resname="Left">
+      <source>Left</source>
+      <target>À gauche</target>
+    </trans-unit>
+    <!-- Icon -->
+    <trans-unit id="817434295a673aed431435658b65d9a7" resname="Icon">
+      <source>Icon</source>
+      <target>Icône</target>
+    </trans-unit>
+    <!-- Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own. -->
+    <trans-unit id="49dcfcff91add61b2ef8e7a66e565d34" resname="Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.">
+      <source>Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.</source>
+      <target>Votre propre image sur le bouton et à côté de chaque réponse : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. Sans image, le chat dessine la sienne.</target>
+    </trans-unit>
+    <!-- Remove this icon -->
+    <trans-unit id="aa794767691b32a35d6a9cd88b4a9ec2" resname="Remove this icon">
+      <source>Remove this icon</source>
+      <target>Retirer cette icône</target>
+    </trans-unit>
+    <!-- Words of the button -->
+    <trans-unit id="56fb789763dce038749a78df59abb499" resname="Words of the button">
+      <source>Words of the button</source>
+      <target>Texte du bouton</target>
+    </trans-unit>
+    <!-- Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor. -->
+    <trans-unit id="b23f63904d1e374d9593d4e1f0347e46" resname="Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.">
+      <source>Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.</source>
+      <target>Affiché sur le bouton des modèles Onglet et Pastille. Vide : le texte du module, dans la langue du visiteur.</target>
+    </trans-unit>
+    <!-- Welcome -->
+    <trans-unit id="83218ac34c1834c26781fe4bde918ee4" resname="Welcome">
+      <source>Welcome</source>
+      <target>Accueil</target>
+    </trans-unit>
+    <!-- What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language. -->
+    <trans-unit id="f52ea11bae46b6a16f508d4cc5fd363a" resname="What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.">
+      <source>What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.</source>
+      <target>Ce que lit un client à l'ouverture du chat, avant le premier message : un titre, puis une phrase. Vide : le texte du module, dans la langue du visiteur. Ce que vous saisissez ici est affiché dans toutes les langues.</target>
+    </trans-unit>
+    <!-- Questions to start from -->
+    <trans-unit id="adbf13fbe87968a5f0ffd6cf6b1da88e" resname="Questions to start from">
+      <source>Questions to start from</source>
+      <target>Questions pour commencer</target>
+    </trans-unit>
+    <!-- The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor. -->
+    <trans-unit id="8ccec651abc55e97f01b4df31ae568e6" resname="The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.">
+      <source>The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.</source>
+      <target>Les questions qu'un client peut choisir à l'ouverture du chat, une par ligne, quatre au plus. Vide : les questions du module, dans la langue du visiteur.</target>
+    </trans-unit>
     <!-- Unsubscribe -->
     <trans-unit id="4182c8f19d40c7ca236a5f4f83faeb6b" resname="Unsubscribe">
       <source>Unsubscribe</source>

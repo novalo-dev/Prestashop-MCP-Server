@@ -9751,7 +9751,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
@@ -9786,7 +9786,9 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $read = SomcpChatbot::settings($idShopChatbot);
         $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
-        if ($refused !== [] || $read !== $wanted) {
+        $look = $read;
+        unset($look['design']);
+        if ($refused !== [] || $look !== $wanted) {
             $mismatch[] = 'saved ' . json_encode($wanted) . ', read ' . json_encode($read) . ', refused ' . json_encode($refused);
         }
         // A negative limit keeps the one stored, and the others are saved.
@@ -9828,6 +9830,68 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if ($refused !== [] || $read['id_assistant'] !== 0) {
             $mismatch[] = 'None is not saved: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
         }
+        // How the chat looks: never saved, the first model in the module's
+        // colour and no word of the merchant's; saved, read back as typed;
+        // what is no model, no colour, too long or too many is put right and
+        // said; markup never reaches the page of the shop.
+        Configuration::deleteByName(SomcpChatbot::DESIGN);
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if ($look !== ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'welcome_title' => '', 'welcome_text' => '', 'questions' => [], 'icon' => '']) {
+            $mismatch[] = 'the look never saved reads ' . json_encode($look);
+        }
+        $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
+        foreach (SomcpChatbot::MODELS as $model) {
+            $refused = SomcpChatbot::saveSettings($base + ['design' => ['model' => $model, 'colour' => '#DB3484', 'side' => 'left', 'label' => 'A question?',
+                'welcome_title' => 'Hello', 'welcome_text' => 'Ask us anything.', 'questions' => "Where is my order?\r\n\r\n  Returns  \nDelivery"]]);
+            $look = SomcpChatbot::settings($idShopChatbot)['design'];
+            if ($refused !== [] || $look['model'] !== $model || $look['colour'] !== '#db3484' || $look['side'] !== 'left' || $look['label'] !== 'A question?'
+                || $look['welcome_title'] !== 'Hello' || $look['welcome_text'] !== 'Ask us anything.' || $look['questions'] !== ['Where is my order?', 'Returns', 'Delivery']) {
+                $mismatch[] = 'the look saved with the model ' . $model . ' reads ' . json_encode($look) . ', refused ' . json_encode($refused);
+            }
+        }
+        $refused = SomcpChatbot::saveSettings($base + ['design' => ['model' => 'bubble', 'colour' => 'red; background:url(x)', 'side' => 'top',
+            'label' => str_repeat('a', SomcpChatbot::LABEL_MAX + 1), 'welcome_title' => '<script>alert(1)</script>Hi', 'welcome_text' => '',
+            'questions' => "1\n2\n3\n4\n5"]]);
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if ($refused !== ['design', 'design'] && $refused !== ['design'] || $look['model'] !== 'window' || $look['colour'] !== SomcpChatbot::COLOUR || $look['side'] !== 'right'
+            || Tools::strlen($look['label']) !== SomcpChatbot::LABEL_MAX || strpos($look['welcome_title'], '<') !== false || count($look['questions']) !== SomcpChatbot::QUESTIONS_MAX) {
+            $mismatch[] = 'a look that cannot be used reads ' . json_encode($look) . ', refused ' . json_encode($refused);
+        }
+        // An address of an icon that is not one the module kept is never shown.
+        Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['icon' => 'https://elsewhere.example/img/cms/somcp-chatbot-x.png" onerror="alert(1)']));
+        if (SomcpChatbot::settings($idShopChatbot)['design']['icon'] !== '') {
+            $mismatch[] = 'an icon of another making is shown';
+        }
+        // An icon: a picture kept under a name of the module's making, a
+        // file that is none and one too large refused, and taken away when asked.
+        $canvas = imagecreatetruecolor(64, 64);
+        imagefill($canvas, 0, 0, (int) imagecolorallocate($canvas, random_int(0, 255), random_int(0, 255), random_int(0, 255)));
+        $iconFile = (string) tempnam(_PS_TMP_IMG_DIR_, 'somcp');
+        imagepng($canvas, $iconFile);
+        $kept = SomcpChatbot::keepIcon($iconFile, (int) filesize($iconFile));
+        $iconUrl = SomcpChatbot::settings($idShopChatbot)['design']['icon'];
+        $iconName = basename((string) parse_url($iconUrl, PHP_URL_PATH));
+        if ($kept !== '' || preg_match('/^somcp-chatbot-[a-f0-9]{32}\.png$/D', $iconName) !== 1 || !is_file(_PS_IMG_DIR_ . 'cms/' . $iconName)) {
+            $mismatch[] = 'an icon is not kept: ' . json_encode([$kept, $iconUrl]);
+        }
+        file_put_contents($iconFile, '<?php echo 1;');
+        if (SomcpChatbot::keepIcon($iconFile, 13) === '' || SomcpChatbot::keepIcon($iconFile, SomcpChatbot::ICON_MAX_BYTES + 1) !== 'too large'
+            || SomcpChatbot::settings($idShopChatbot)['design']['icon'] !== $iconUrl) {
+            $mismatch[] = 'a file that is no picture, or one too large, replaces the icon';
+        }
+        @unlink($iconFile);
+        SomcpChatbot::saveSettings($base + ['design' => ['model' => 'pill', 'colour' => '#112233', 'side' => 'right', 'questions' => '']]);
+        if (SomcpChatbot::settings($idShopChatbot)['design']['icon'] !== $iconUrl) {
+            $mismatch[] = 'saving the look loses the icon';
+        }
+        SomcpChatbot::saveSettings($base + ['design' => ['model' => 'pill', 'colour' => '#112233', 'side' => 'right', 'questions' => '', 'remove_icon' => true]]);
+        if (SomcpChatbot::settings($idShopChatbot)['design']['icon'] !== '') {
+            $mismatch[] = 'the icon is not taken away when asked';
+        }
+        if (preg_match('/^somcp-chatbot-[a-f0-9]{32}\.png$/D', $iconName) === 1) {
+            @unlink(_PS_IMG_DIR_ . 'cms/' . $iconName);
+        }
+
         // The list reads the provider and the model (#671): the model chosen
         // by hand, otherwise the one last resolved for the level.
         // Saved with a model, then emptied in the row: saved empty, the

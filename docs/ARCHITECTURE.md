@@ -704,7 +704,28 @@ loads and its texts, nothing about the customer. The script asks for the
 conversation only when the bubble is opened: an `open` without the robot
 check finds an existing one, and a new one is opened once the widget of
 `views/js/altcha/`, loaded at that moment, has solved the check without a
-click. Every text goes on the page with `textContent`, never as HTML.
+click. What a customer or the merchant wrote goes on the page with
+`textContent`, never as HTML. An answer of the chatbot is written by
+`views/js/chat-text.js` (`window.somcpChatText`), the Markdown writer the
+chat of the back office uses too (`views/js/assistant.js` calls the same
+one): it escapes the text first, then turns bold, lists, links and tables
+into the few tags it knows.
+
+The look is the merchant's, not the theme's: the chat has its own font and
+colours, and `SomcpChatbot::DESIGN` keeps what he chose on the page Chatbot,
+checked by `SomcpChatbot::design()` when saved and when read. A model out of
+three (`SomcpChatbot::MODELS`: `window`, a card above a round button; `tab`,
+a tab on the edge of the screen the chat unfolds beside; `pill`, a light
+card under a button with words), one colour, from which the script works out
+the ink that reads on it, the side of the screen, the words of the button,
+the welcome and up to four questions to start from, and an icon. The icon is
+a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
+`SomcpMailing::keepPicture()`: only an address of that shape is ever given
+to the page. The three models share one script and one behaviour: the
+message shown at once and marked when it could not be sent, the line that
+says an answer is being written, a field that grows, Enter to send, Escape
+to close, and the chat found open again on the next page of the visit
+(`sessionStorage`).
 
 The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
 the settings through the same `SomcpAssistantChat::providerOf()` as the

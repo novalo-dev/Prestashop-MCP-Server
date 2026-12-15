@@ -15,11 +15,18 @@
  */
 
 /*
- * The chat bubble of the storefront. Plain JavaScript and no library, so it
- * reads the same on Classic and Hummingbird. It talks to the address of
+ * The chat of the storefront. Plain JavaScript and no library, so it reads
+ * the same on Classic and Hummingbird. It talks to the address of
  * controllers/front/chatbot.php only, and asks for nothing before the
  * customer opens it: the conversation, and the cookie of a visitor, start
  * with that first opening.
+ *
+ * It behaves as the built-in assistant of the back office does: a welcome
+ * with questions to start from, the message shown the moment it is sent, a
+ * sign that an answer is being written, answers read as Markdown by the same
+ * file (chat-text.js), a field that grows with what is typed, and the chat
+ * found open again on the next page. How it looks is the merchant's: one of
+ * three models, his colour, his side of the screen, his icon.
  */
 (function () {
   'use strict';
@@ -29,11 +36,15 @@
     return;
   }
   var text = config.text || {};
+  var design = config.design || {};
+  var welcome = config.welcome || {};
   // The robot check widget the module already ships for its sign-in page,
   // loaded only when a new conversation needs it.
   var altchaUrl = typeof config.widget === 'string' ? config.widget : '';
   // How often the panel asks for new messages while it is open.
   var POLL_MS = 10000;
+  var MODELS = ['window', 'tab', 'pill'];
+  var model = MODELS.indexOf(design.model) === -1 ? 'window' : design.model;
 
   var opened = false;
   var started = false;
@@ -47,37 +58,136 @@
       node.className = className;
     }
     if (content) {
-      // Never as HTML: what a customer or the model wrote is only text.
+      // Never as HTML: what a customer or the merchant wrote is only text.
       node.textContent = content;
     }
     return node;
   }
 
-  var root = make('div', 'somcp-chatbot');
+  // The few drawings of the chat, as paths: no file to load, no font.
+  var PATHS = {
+    chat: ['M21 11.5a8.4 8.4 0 0 1-8.5 8.3 8.9 8.9 0 0 1-3.7-.8L3 21l1.7-4.6A8.1 8.1 0 0 1 3.5 11.5 8.4 8.4 0 0 1 12 3.2a8.4 8.4 0 0 1 9 8.3z'],
+    spark: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'],
+    send: ['M12 19V5', 'M5.5 11.5L12 5l6.5 6.5'],
+    close: ['M6 6l12 12', 'M18 6L6 18'],
+    arrow: ['M9 6l6 6-6 6']
+  };
+
+  function icon(name, size) {
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', String(size || 20));
+    svg.setAttribute('height', String(size || 20));
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.9');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'somcp-chatbot-svg');
+    (PATHS[name] || []).forEach(function (d) {
+      var path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', d);
+      svg.appendChild(path);
+    });
+    return svg;
+  }
+
+  // The face of the chat: the picture the merchant gave, or the drawing.
+  function face(className, size, drawing) {
+    var holder = make('span', className);
+    if (typeof design.icon === 'string' && /^https?:\/\//.test(design.icon)) {
+      var picture = make('img', 'somcp-chatbot-picture');
+      picture.src = design.icon;
+      picture.alt = '';
+      // A picture that no longer loads gives its place back to the drawing.
+      picture.addEventListener('error', function () {
+        holder.textContent = '';
+        holder.classList.remove('has-picture');
+        holder.appendChild(icon(drawing, size));
+      });
+      holder.classList.add('has-picture');
+      holder.appendChild(picture);
+    } else {
+      holder.appendChild(icon(drawing, size));
+    }
+    return holder;
+  }
+
+  // White or dark words on the merchant's colour, whichever reads.
+  function inkOn(colour) {
+    var hex = /^#([0-9a-f]{6})$/i.exec(colour || '');
+    if (!hex) {
+      return '#ffffff';
+    }
+    var value = parseInt(hex[1], 16);
+    var channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map(function (channel) {
+      var part = channel / 255;
+      return part <= 0.03928 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+    });
+    var luminance = 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+    return luminance > 0.45 ? '#111827' : '#ffffff';
+  }
+
+  function remember(key, value) {
+    try {
+      window.sessionStorage.setItem('somcp.chatbot.' + key, value);
+    } catch (e) {
+      // A browser that keeps nothing only forgets the chat was open.
+    }
+  }
+
+  function remembered(key) {
+    try {
+      return window.sessionStorage.getItem('somcp.chatbot.' + key) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var root = make('div', 'somcp-chatbot is-' + model + (design.side === 'left' ? ' is-left' : ''));
+  if (/^#[0-9a-f]{6}$/i.test(design.colour || '')) {
+    root.style.setProperty('--somcp-chatbot-accent', design.colour);
+    root.style.setProperty('--somcp-chatbot-on-accent', inkOn(design.colour));
+  }
+
   var toggle = make('button', 'somcp-chatbot-toggle');
   toggle.type = 'button';
   toggle.setAttribute('aria-label', text.open || '');
   toggle.setAttribute('aria-expanded', 'false');
-  toggle.appendChild(make('span', 'somcp-chatbot-icon'));
+  toggle.appendChild(face('somcp-chatbot-icon', 26, 'chat'));
+  // Open, the same button closes: it says so.
+  var shut = make('span', 'somcp-chatbot-shut');
+  shut.appendChild(icon('close', 22));
+  toggle.appendChild(shut);
+  var label = typeof design.label === 'string' ? design.label : '';
+  if ((model === 'pill' || model === 'tab') && label !== '') {
+    toggle.appendChild(make('span', 'somcp-chatbot-label', label));
+  }
+  if (model === 'tab') {
+    // The tab stays where it is when the chat unfolds beside it: an arrow
+    // says which way it goes, where the other models show a cross.
+    var fold = make('span', 'somcp-chatbot-fold');
+    fold.appendChild(icon('arrow', 20));
+    toggle.appendChild(fold);
+  }
 
   var panel = make('div', 'somcp-chatbot-panel');
   panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', text.open || '');
   panel.hidden = true;
 
   var head = make('div', 'somcp-chatbot-head');
+  head.appendChild(face('somcp-chatbot-avatar', 20, 'spark'));
   var titles = make('div', 'somcp-chatbot-titles');
-  var name = make('div', 'somcp-chatbot-name');
+  var name = make('div', 'somcp-chatbot-name', typeof config.name === 'string' ? config.name : '');
   var subtitle = make('div', 'somcp-chatbot-subtitle', text.subtitle || '');
-  var privacy = make('a', 'somcp-chatbot-privacy', text.privacy || '');
-  privacy.hidden = true;
-  privacy.target = '_blank';
-  privacy.rel = 'noopener';
   titles.appendChild(name);
   titles.appendChild(subtitle);
-  titles.appendChild(privacy);
-  var close = make('button', 'somcp-chatbot-close', '×');
+  var close = make('button', 'somcp-chatbot-close');
   close.type = 'button';
   close.setAttribute('aria-label', text.close || '');
+  close.appendChild(icon('close', 18));
   head.appendChild(titles);
   head.appendChild(close);
 
@@ -88,29 +198,104 @@
 
   var form = make('form', 'somcp-chatbot-form');
   var field = make('textarea', 'somcp-chatbot-field');
-  field.rows = 2;
+  field.rows = 1;
   field.maxLength = 2000;
   field.placeholder = text.placeholder || '';
   field.setAttribute('aria-label', text.placeholder || '');
-  var send = make('button', 'somcp-chatbot-send', text.send || '');
+  var send = make('button', 'somcp-chatbot-send');
   send.type = 'submit';
+  send.disabled = true;
+  send.setAttribute('aria-label', text.send || '');
+  send.appendChild(icon('send', 18));
   form.appendChild(field);
   form.appendChild(send);
+
+  var foot = make('div', 'somcp-chatbot-foot');
+  foot.appendChild(make('span', '', text.notice || ''));
+  var privacy = make('a', 'somcp-chatbot-privacy', text.privacy || '');
+  privacy.hidden = true;
+  privacy.target = '_blank';
+  privacy.rel = 'noopener';
+  foot.appendChild(privacy);
 
   panel.appendChild(head);
   panel.appendChild(list);
   panel.appendChild(problem);
   panel.appendChild(form);
+  panel.appendChild(foot);
   root.appendChild(panel);
   root.appendChild(toggle);
   document.body.appendChild(root);
+
+  // The start of an empty conversation: who answers, what to ask.
+  var intro = make('div', 'somcp-chatbot-welcome');
+  intro.appendChild(face('somcp-chatbot-mark', 26, 'spark'));
+  intro.appendChild(make('div', 'somcp-chatbot-hello', welcome.title || ''));
+  if (welcome.text) {
+    intro.appendChild(make('p', 'somcp-chatbot-intro', welcome.text));
+  }
+  var picks = make('div', 'somcp-chatbot-picks');
+  (Array.isArray(welcome.suggestions) ? welcome.suggestions : []).slice(0, 4).forEach(function (question) {
+    if (typeof question !== 'string' || question.trim() === '') {
+      return;
+    }
+    var pick = make('button', 'somcp-chatbot-pick');
+    pick.type = 'button';
+    pick.appendChild(make('span', '', question));
+    pick.appendChild(icon('arrow', 16));
+    pick.addEventListener('click', function () {
+      say(question);
+    });
+    picks.appendChild(pick);
+  });
+  intro.appendChild(picks);
+  list.appendChild(intro);
+
+  var typing = make('div', 'somcp-chatbot-typing');
+  typing.appendChild(make('span', 'somcp-chatbot-dots'));
+  typing.appendChild(make('span', 'somcp-chatbot-verb', text.typing || ''));
+
+  // Kept at the last message unless the customer scrolled up to read.
+  function atBottom() {
+    return list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+  }
+
+  function toBottom() {
+    list.scrollTop = list.scrollHeight;
+  }
+
+  function working(on) {
+    busy = on;
+    root.classList.toggle('is-busy', on);
+    if (on) {
+      list.appendChild(typing);
+      toBottom();
+    } else if (typing.parentNode) {
+      typing.parentNode.removeChild(typing);
+    }
+    refresh();
+  }
+
+  // The button sends only what can be sent: something typed, a conversation
+  // open, no answer being written.
+  function refresh() {
+    send.disabled = busy || !started || field.value.trim() === '';
+    Array.prototype.forEach.call(picks.children, function (pick) {
+      pick.disabled = busy || !started;
+    });
+  }
+
+  // As the field of the built-in assistant: it grows with the text, to a point.
+  function grow() {
+    field.style.height = 'auto';
+    field.style.height = Math.min(field.scrollHeight, 140) + 'px';
+  }
 
   // The one answer the customer sees to anything that went wrong.
   function fail() {
     problem.textContent = text.error || '';
     problem.hidden = false;
-    busy = false;
-    send.disabled = false;
+    working(false);
   }
 
   // A monthly cap of the shop reached: nothing failed, the chat only stops
@@ -143,38 +328,67 @@
     });
   }
 
+  // One message of the conversation. What the customer wrote is text and
+  // nothing else; an answer is read as Markdown by the file the built-in
+  // assistant reads its own with, on text escaped first.
+  function bubble(message) {
+    var mine = message.role === 'customer';
+    var team = message.role === 'merchant';
+    var row = make('div', 'somcp-chatbot-row ' + (mine ? 'is-customer' : 'is-other'));
+    if (!mine) {
+      row.appendChild(face('somcp-chatbot-who', 14, 'spark'));
+    }
+    var node = make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-merchant' : ''));
+    if (team) {
+      // Said above the text, so the customer tells the team from the chatbot.
+      node.appendChild(make('div', 'somcp-chatbot-team', text.team || ''));
+    }
+    var said = make('div', 'somcp-chatbot-said');
+    if (!mine && window.somcpChatText && typeof window.somcpChatText.markdown === 'function') {
+      said.innerHTML = window.somcpChatText.markdown(message.content);
+    } else {
+      said.textContent = message.content;
+    }
+    node.appendChild(said);
+    row.appendChild(node);
+    return row;
+  }
+
   function show(message) {
     if (!message || typeof message.content !== 'string') {
-      return;
+      return null;
     }
     var id = parseInt(message.id_message, 10) || 0;
     if (id > 0 && id <= lastId) {
-      return;
+      return null;
     }
     if (id > lastId) {
       lastId = id;
     }
-    var mine = message.role === 'customer';
-    var team = message.role === 'merchant';
-    var bubble = make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-merchant' : ''), team ? '' : message.content);
-    if (team) {
-      // Said above the text, so the customer tells the team from the chatbot.
-      bubble.appendChild(make('div', 'somcp-chatbot-team', text.team || ''));
-      bubble.appendChild(document.createTextNode(message.content));
+    var stay = atBottom();
+    var row = bubble(message);
+    // Before the sign that an answer is being written, when it shows.
+    list.insertBefore(row, typing.parentNode === list ? typing : null);
+    intro.hidden = true;
+    if (stay || message.role === 'customer') {
+      toBottom();
     }
-    list.appendChild(bubble);
-    list.scrollTop = list.scrollHeight;
+    return row;
   }
 
   function opening(data) {
     started = true;
     problem.hidden = true;
-    name.textContent = typeof data.name === 'string' ? data.name : '';
+    if (typeof data.name === 'string' && data.name !== '') {
+      name.textContent = data.name;
+    }
     if (typeof data.privacy_url === 'string' && /^https?:\/\//.test(data.privacy_url)) {
       privacy.href = data.privacy_url;
       privacy.hidden = false;
     }
     (data.messages || []).forEach(show);
+    remember('started', '1');
+    refresh();
     schedule();
   }
 
@@ -222,7 +436,7 @@
   // a visitor, opens without a check; a new one is refused until it is solved.
   function start() {
     busy = true;
-    call('POST', { action: 'open' }).then(function (answer) {
+    return call('POST', { action: 'open' }).then(function (answer) {
       if (answer.status === 403) {
         return solve().then(function (payload) {
           return call('POST', { action: 'open', altcha: payload });
@@ -264,11 +478,58 @@
     }
   }
 
+  // Sends what was typed, or the question picked on the welcome. The message
+  // shows at once, as in the built-in assistant, with the sign that an
+  // answer is being written; the shop's own copy replaces it when it answers.
+  function say(message) {
+    message = String(message || '').trim();
+    if (message === '' || !started || busy) {
+      return;
+    }
+    problem.hidden = true;
+    intro.hidden = true;
+    var mine = bubble({ role: 'customer', content: message });
+    mine.classList.add('is-sending');
+    list.appendChild(mine);
+    field.value = '';
+    grow();
+    working(true);
+    call('POST', { action: 'send', text: message }).then(function (answer) {
+      working(false);
+      // The message is kept even when no answer comes: it is shown either way.
+      if (answer.status !== 200 || !answer.data.message) {
+        mine.classList.remove('is-sending');
+        mine.classList.add('is-unsent');
+        field.value = message;
+        grow();
+        refresh();
+        fail();
+        return;
+      }
+      list.removeChild(mine);
+      show(answer.data.message);
+      if (answer.data.answer) {
+        show(answer.data.answer);
+      } else if (answer.data.error === 'limit') {
+        limited();
+      } else {
+        fail();
+      }
+      toBottom();
+    }).catch(function () {
+      mine.classList.remove('is-sending');
+      mine.classList.add('is-unsent');
+      fail();
+    });
+  }
+
   function setOpen(open) {
     opened = open;
     panel.hidden = !open;
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    toggle.setAttribute('aria-label', (open ? text.close : text.open) || '');
     root.classList.toggle('is-open', open);
+    remember('open', open ? '1' : '');
     if (!open) {
       if (pollTimer !== null) {
         window.clearTimeout(pollTimer);
@@ -277,6 +538,7 @@
       return;
     }
     field.focus();
+    toBottom();
     if (!started) {
       if (!busy) {
         start();
@@ -293,43 +555,31 @@
     setOpen(false);
     toggle.focus();
   });
+  root.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && opened) {
+      setOpen(false);
+      toggle.focus();
+    }
+  });
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    var message = field.value.trim();
-    if (message === '' || !started || busy) {
-      return;
-    }
-    busy = true;
-    send.disabled = true;
-    call('POST', { action: 'send', text: message }).then(function (answer) {
-      busy = false;
-      send.disabled = false;
-      // The message is kept even when no answer comes: it is shown either way.
-      if (answer.status !== 200 || !answer.data.message) {
-        fail();
-        return;
-      }
-      problem.hidden = true;
-      field.value = '';
-      show(answer.data.message);
-      if (answer.data.answer) {
-        show(answer.data.answer);
-      } else if (answer.data.error === 'limit') {
-        limited();
-      } else {
-        fail();
-      }
-    }).catch(fail);
+    say(field.value);
+  });
+  field.addEventListener('input', function () {
+    grow();
+    refresh();
   });
   field.addEventListener('keydown', function (event) {
     // Enter sends, Shift+Enter starts a new line, as in most chats.
-    if (event.key === 'Enter' && !event.shiftKey) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
       event.preventDefault();
-      if (typeof form.requestSubmit === 'function') {
-        form.requestSubmit();
-      } else {
-        send.click();
-      }
+      say(field.value);
     }
   });
+
+  // Found open again on the next page, as the built-in assistant is: only
+  // for a conversation already started in this tab, which needs no check.
+  if (remembered('open') === '1' && remembered('started') === '1') {
+    setOpen(true);
+  }
 })();

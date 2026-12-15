@@ -907,10 +907,11 @@ class SomcpMailing
      * @param int $idShop
      * @param string $reason set when it could not be kept
      * @param bool $held set to true when the shop already held this very picture, and nothing was written
+     * @param string $kind what the picture is for, part of its name: mail, or chatbot for the icon of the chat
      *
      * @return string|null
      */
-    public static function keepPicture(string $file, int $idShop, string &$reason, bool &$held = false): ?string
+    public static function keepPicture(string $file, int $idShop, string &$reason, bool &$held = false, string $kind = 'mail'): ?string
     {
         $info = @getimagesize($file);
         $extensions = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_GIF => 'gif', IMAGETYPE_WEBP => 'webp'];
@@ -921,7 +922,7 @@ class SomcpMailing
 
             return null;
         }
-        $name = 'somcp-mail-' . substr($hash, 0, 32) . '.' . $extension;
+        $name = 'somcp-' . ($kind === 'chatbot' ? 'chatbot' : 'mail') . '-' . substr($hash, 0, 32) . '.' . $extension;
         $folder = _PS_IMG_DIR_ . 'cms/';
         $held = is_file($folder . $name);
         if ((!is_dir($folder) && !@mkdir($folder, 0755, true)) || (!$held && !@copy($file, $folder . $name))) {

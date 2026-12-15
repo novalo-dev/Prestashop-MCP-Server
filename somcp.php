@@ -861,6 +861,7 @@ class Somcp extends Module
             'somcp_assistant_config' => (string) json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
             'somcp_assistant_css' => $this->viewUrl('css/assistant.css'),
             'somcp_assistant_js' => $this->viewUrl('js/assistant.js'),
+            'somcp_chat_text_js' => $this->viewUrl('js/chat-text.js'),
         ]);
 
         return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
@@ -890,13 +891,22 @@ class Somcp extends Module
             return;
         }
         $page = (string) $controller->php_self;
-        if (!SomcpChatbot::settings(self::currentShopId())['on'] || !SomcpChatbot::shownOn($page)) {
+        $settings = SomcpChatbot::settings(self::currentShopId());
+        if (!$settings['on'] || !SomcpChatbot::shownOn($page)) {
             return;
         }
+        $design = $settings['design'];
 
         $controller->registerStylesheet('modules-somcp-chatbot', 'modules/' . $this->name . '/views/css/chatbot.css', [
             'media' => 'all',
             'priority' => 200,
+            'server' => 'local',
+        ]);
+        // How an answer is read, shared with the built-in assistant of the
+        // back office: before the chat, which calls it.
+        $controller->registerJavascript('modules-somcp-chat-text', 'modules/' . $this->name . '/views/js/chat-text.js', [
+            'position' => 'bottom',
+            'priority' => 199,
             'server' => 'local',
         ]);
         $controller->registerJavascript('modules-somcp-chatbot', 'modules/' . $this->name . '/views/js/chatbot.js', [
@@ -905,6 +915,27 @@ class Somcp extends Module
             'server' => 'local',
         ]);
         Media::addJsDef(['somcpChatbot' => [
+            // Who answers and how the chat looks, known before the first
+            // call so the button and the welcome draw with the page.
+            'name' => $settings['name'],
+            'design' => [
+                'model' => $design['model'],
+                'colour' => $design['colour'],
+                'side' => $design['side'],
+                'label' => $design['label'] !== '' ? $design['label'] : $this->l10n('Need help?'),
+                'icon' => $design['icon'],
+            ],
+            // What the merchant typed, else the module's own words in the
+            // language of the page.
+            'welcome' => [
+                'title' => $design['welcome_title'] !== '' ? $design['welcome_title'] : $this->l10n('Hello! How can I help you?'),
+                'text' => $design['welcome_text'] !== '' ? $design['welcome_text'] : $this->l10n('Ask me about our products, the delivery or your order.'),
+                'suggestions' => $design['questions'] !== [] ? $design['questions'] : [
+                    $this->l10n('Where is my order?'),
+                    $this->l10n('What are the delivery times?'),
+                    $this->l10n('How do I return a product?'),
+                ],
+            ],
             'endpoint' => $this->context->link->getModuleLink($this->name, 'chatbot'),
             // The robot check widget, loaded by the script when a new
             // conversation needs it: its own address, as combining the
@@ -920,6 +951,8 @@ class Somcp extends Module
                 'privacy' => $this->l10n('Privacy policy'),
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
+                'typing' => $this->l10n('%name% is writing...', ['%name%' => $settings['name']]),
+                'notice' => $this->l10n('Answers are written by an automatic assistant.'),
                 'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
                 'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
                 'contact' => $this->l10n('Contact page'),
@@ -1270,6 +1303,16 @@ class Somcp extends Module
                 'on' => Tools::getValue(SomcpChatbot::ON) === '1',
                 'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
                 'name' => (string) Tools::getValue(SomcpChatbot::NAME),
+                'design' => [
+                    'model' => (string) Tools::getValue('SOMCP_CHATBOT_MODEL'),
+                    'colour' => (string) Tools::getValue('SOMCP_CHATBOT_COLOUR'),
+                    'side' => (string) Tools::getValue('SOMCP_CHATBOT_SIDE'),
+                    'label' => (string) Tools::getValue('SOMCP_CHATBOT_LABEL'),
+                    'welcome_title' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
+                    'welcome_text' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
+                    'questions' => (string) Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
+                    'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
+                ],
                 'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
                 'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
                     return $on === '1';
@@ -1281,6 +1324,25 @@ class Somcp extends Module
                 'tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP),
             ]);
             $errors = [];
+            // The icon, when one was chosen: moved to a path of the module's
+            // own making before anything reads it, then checked as a picture.
+            $icon = $_FILES['SOMCP_CHATBOT_ICON'] ?? null;
+            if (is_array($icon) && (int) ($icon['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $moved = tempnam(_PS_TMP_IMG_DIR_, 'somcp');
+                $kept = 'not received';
+                if ($moved !== false && (int) $icon['error'] === UPLOAD_ERR_OK && move_uploaded_file((string) $icon['tmp_name'], $moved)) {
+                    $kept = SomcpChatbot::keepIcon($moved, (int) ($icon['size'] ?? 0));
+                }
+                if ($moved !== false) {
+                    @unlink($moved);
+                }
+                if ($kept !== '') {
+                    $errors[] = $this->trans('This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+                }
+            }
+            if (in_array('design', $refused, true)) {
+                $errors[] = $this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin');
+            }
             if (in_array('id_assistant', $refused, true)) {
                 $errors[] = $this->trans('This assistant does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
             }
@@ -1658,6 +1720,15 @@ class Somcp extends Module
             // typed twice. None while that page is switched off.
             'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
             'name_max' => SomcpChatbot::NAME_MAX,
+            'models' => [
+                'window' => $this->trans('Window - a card above a round button', [], 'Modules.Somcp.Admin'),
+                'tab' => $this->trans('Tab - a tab on the edge of the screen that unfolds', [], 'Modules.Somcp.Admin'),
+                'pill' => $this->trans('Pill - a light card under a button with words', [], 'Modules.Somcp.Admin'),
+            ],
+            'label_max' => SomcpChatbot::LABEL_MAX,
+            'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
+            'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,
+            'questions_max' => SomcpChatbot::QUESTIONS_MAX,
             'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
             // What the chatbot of the shop spent over the last 24 hours, shown
             // under each limit so the merchant sets them from what he sees.

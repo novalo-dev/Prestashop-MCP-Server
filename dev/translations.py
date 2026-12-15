@@ -129,6 +129,114 @@ T = {
  "Envoyer un e-mail marketing à un client",
  "Enviar un correo de marketing a un cliente",
  "Eine Marketing-E-Mail an einen Kunden senden"),
+"Hello! How can I help you?": (
+ "Bonjour ! Comment puis-je vous aider ?",
+ "¡Hola! ¿En qué puedo ayudarle?",
+ "Hallo! Wie kann ich Ihnen helfen?"),
+"Ask me about our products, the delivery or your order.": (
+ "Posez-moi vos questions sur nos produits, la livraison ou votre commande.",
+ "Pregúnteme sobre nuestros productos, la entrega o su pedido.",
+ "Fragen Sie mich zu unseren Produkten, zur Lieferung oder zu Ihrer Bestellung."),
+"Where is my order?": (
+ "Où est ma commande ?",
+ "¿Dónde está mi pedido?",
+ "Wo ist meine Bestellung?"),
+"What are the delivery times?": (
+ "Quels sont les délais de livraison ?",
+ "¿Cuáles son los plazos de entrega?",
+ "Wie lange dauert die Lieferung?"),
+"How do I return a product?": (
+ "Comment retourner un produit ?",
+ "¿Cómo devuelvo un producto?",
+ "Wie sende ich ein Produkt zurück?"),
+"%name% is writing...": (
+ "%name% écrit...",
+ "%name% está escribiendo...",
+ "%name% schreibt..."),
+"Answers are written by an automatic assistant.": (
+ "Les réponses sont rédigées par un assistant automatique.",
+ "Las respuestas las redacta un asistente automático.",
+ "Die Antworten werden von einem automatischen Assistenten verfasst."),
+"This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.": (
+ "Cette icône ne peut pas être utilisée : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus. Le chatbot garde celle qu'il avait.",
+ "Este icono no se puede usar: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo. El chatbot conserva el que tenía.",
+ "Dieses Symbol kann nicht verwendet werden: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB. Der Chatbot behält das bisherige."),
+"A value of the look of the chat could not be used and was put right.": (
+ "Une valeur de l'apparence du chat n'a pas pu être utilisée et a été corrigée.",
+ "Un valor de la apariencia del chat no se pudo usar y se ha corregido.",
+ "Ein Wert des Aussehens des Chats konnte nicht verwendet werden und wurde korrigiert."),
+"Window - a card above a round button": (
+ "Fenêtre - une carte au-dessus d'un bouton rond",
+ "Ventana - una tarjeta sobre un botón redondo",
+ "Fenster - eine Karte über einem runden Button"),
+"Tab - a tab on the edge of the screen that unfolds": (
+ "Onglet - un onglet au bord de l'écran qui se déplie",
+ "Pestaña - una pestaña en el borde de la pantalla que se despliega",
+ "Reiter - ein Reiter am Bildschirmrand, der sich aufklappt"),
+"Pill - a light card under a button with words": (
+ "Pastille - une carte claire sous un bouton avec du texte",
+ "Pastilla - una tarjeta clara bajo un botón con texto",
+ "Pille - eine helle Karte unter einem Button mit Text"),
+"How the chat looks on the shop. The three behave the same.": (
+ "L'apparence du chat sur la boutique. Les trois se comportent de la même façon.",
+ "El aspecto del chat en la tienda. Los tres se comportan igual.",
+ "Wie der Chat im Shop aussieht. Alle drei verhalten sich gleich."),
+"Colour": (
+ "Couleur",
+ "Color",
+ "Farbe"),
+"The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.": (
+ "La couleur du bouton, des messages du client et des liens. Le texte posé dessus passe en blanc ou en foncé tout seul.",
+ "El color del botón, de los mensajes del cliente y de los enlaces. El texto sobre él pasa a blanco u oscuro por sí solo.",
+ "Die Farbe des Buttons, der Nachrichten des Kunden und der Links. Der Text darauf wird von selbst weiß oder dunkel."),
+"Side of the screen": (
+ "Côté de l'écran",
+ "Lado de la pantalla",
+ "Seite des Bildschirms"),
+"Right": (
+ "À droite",
+ "A la derecha",
+ "Rechts"),
+"Left": (
+ "À gauche",
+ "A la izquierda",
+ "Links"),
+"Icon": (
+ "Icône",
+ "Icono",
+ "Symbol"),
+"Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.": (
+ "Votre propre image sur le bouton et à côté de chaque réponse : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. Sans image, le chat dessine la sienne.",
+ "Su propia imagen en el botón y junto a cada respuesta: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. Sin imagen, el chat dibuja la suya.",
+ "Ihr eigenes Bild auf dem Button und neben jeder Antwort: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ohne Bild zeichnet der Chat sein eigenes."),
+"Remove this icon": (
+ "Retirer cette icône",
+ "Quitar este icono",
+ "Dieses Symbol entfernen"),
+"Words of the button": (
+ "Texte du bouton",
+ "Texto del botón",
+ "Text des Buttons"),
+"Shown on the button of the Tab and Pill models. Empty: the words of the module, in the language of the visitor.": (
+ "Affiché sur le bouton des modèles Onglet et Pastille. Vide : le texte du module, dans la langue du visiteur.",
+ "Se muestra en el botón de los modelos Pestaña y Pastilla. Vacío: el texto del módulo, en el idioma del visitante.",
+ "Wird auf dem Button der Modelle Reiter und Pille angezeigt. Leer: der Text des Moduls in der Sprache des Besuchers."),
+"Welcome": (
+ "Accueil",
+ "Bienvenida",
+ "Begrüßung"),
+"What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.": (
+ "Ce que lit un client à l'ouverture du chat, avant le premier message : un titre, puis une phrase. Vide : le texte du module, dans la langue du visiteur. Ce que vous saisissez ici est affiché dans toutes les langues.",
+ "Lo que lee un cliente al abrir el chat, antes del primer mensaje: un título y una frase. Vacío: el texto del módulo, en el idioma del visitante. Lo que escriba aquí se muestra en todos los idiomas.",
+ "Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in jeder Sprache angezeigt."),
+"Questions to start from": (
+ "Questions pour commencer",
+ "Preguntas para empezar",
+ "Fragen zum Einstieg"),
+"The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.": (
+ "Les questions qu'un client peut choisir à l'ouverture du chat, une par ligne, quatre au plus. Vide : les questions du module, dans la langue du visiteur.",
+ "Las preguntas que un cliente puede elegir al abrir el chat, una por línea, cuatro como máximo. Vacío: las preguntas del módulo, en el idioma del visitante.",
+ "Die Fragen, die ein Kunde beim Öffnen des Chats wählen kann, eine pro Zeile, höchstens vier. Leer: die Fragen des Moduls in der Sprache des Besuchers."),
 "Unsubscribe": (
  "Se désabonner",
  "Darse de baja",

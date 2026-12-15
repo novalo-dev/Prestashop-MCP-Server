@@ -239,10 +239,11 @@
   // The start of an empty conversation: who answers, what to ask.
   var intro = make('div', 'somcp-chatbot-welcome');
   intro.appendChild(face('somcp-chatbot-mark', 26, 'spark'));
-  intro.appendChild(make('div', 'somcp-chatbot-hello', welcome.title || ''));
-  if (welcome.text) {
-    intro.appendChild(make('p', 'somcp-chatbot-intro', welcome.text));
-  }
+  var hello = make('div', 'somcp-chatbot-hello', welcome.title || '');
+  var helloText = make('p', 'somcp-chatbot-intro', welcome.text || '');
+  helloText.hidden = !welcome.text;
+  intro.appendChild(hello);
+  intro.appendChild(helloText);
   var picks = make('div', 'somcp-chatbot-picks');
   (Array.isArray(welcome.suggestions) ? welcome.suggestions : []).slice(0, 4).forEach(function (question) {
     if (typeof question !== 'string' || question.trim() === '') {
@@ -394,6 +395,16 @@
     if (typeof data.privacy_url === 'string' && /^https?:\/\//.test(data.privacy_url)) {
       privacy.href = data.privacy_url;
       privacy.hidden = false;
+    }
+    // A signed-in customer is welcomed by his first name, and on his
+    // birthday by the message of that day: known from this answer, never
+    // from the page, which a cache may hand to somebody else.
+    if (data.hello && typeof data.hello.title === 'string' && data.hello.title !== '') {
+      hello.textContent = data.hello.title;
+      if (typeof data.hello.text === 'string' && data.hello.text !== '') {
+        helloText.textContent = data.hello.text;
+        helloText.hidden = false;
+      }
     }
     (data.messages || []).forEach(show);
     remember('started', '1');

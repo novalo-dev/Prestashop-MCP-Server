@@ -269,6 +269,26 @@ T = {
  "Vide : la limite du bloc Limites. 0 : aucune limite pour ce groupe.",
  "Vacío: el límite del bloque Límites. 0: sin límite para este grupo.",
  "Leer: das Limit des Blocks Limits. 0: kein Limit für diese Gruppe."),
+"Hello %firstname%! How can I help you?": (
+ "Bonjour %firstname% ! Comment puis-je vous aider ?",
+ "¡Hola %firstname%! ¿En qué puedo ayudarle?",
+ "Hallo %firstname%! Wie kann ich Ihnen helfen?"),
+"Title for a signed-in customer": (
+ "Titre pour un client connecté",
+ "Título para un cliente conectado",
+ "Titel für einen angemeldeten Kunden"),
+"What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.": (
+ "Ce qu'un client connecté lit comme titre à l'ouverture du chat. Écrivez %marker% à l'endroit de son prénom. Vide : le texte du module, avec son prénom, dans sa langue.",
+ "Lo que un cliente conectado lee como título al abrir el chat. Escriba %marker% donde va su nombre. Vacío: el texto del módulo, con su nombre, en su idioma.",
+ "Was ein angemeldeter Kunde beim Öffnen des Chats als Titel liest. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: der Text des Moduls mit seinem Vornamen in seiner Sprache."),
+"Birthday message": (
+ "Message d'anniversaire",
+ "Mensaje de cumpleaños",
+ "Geburtstagsnachricht"),
+"Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.": (
+ "Affiché sous le titre le jour de son anniversaire, à un client connecté qui a donné sa date de naissance. Écrivez %marker% à l'endroit de son prénom. Vide : aucun message ce jour-là.",
+ "Se muestra bajo el título el día de su cumpleaños, a un cliente conectado que indicó su fecha de nacimiento. Escriba %marker% donde va su nombre. Vacío: ningún mensaje ese día.",
+ "Wird am Tag seines Geburtstags unter dem Titel angezeigt, für einen angemeldeten Kunden, der sein Geburtsdatum angegeben hat. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: keine Nachricht an diesem Tag."),
 "Colour": (
  "Couleur",
  "Color",

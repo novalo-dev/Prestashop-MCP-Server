@@ -9838,7 +9838,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
         $plain = ['colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => ''];
         if ($look !== ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
-            'welcome_title' => '', 'welcome_text' => '', 'questions' => [], 'icon' => '']) {
+            'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'questions' => [], 'icon' => '']) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
         $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
@@ -9910,6 +9910,41 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::saveGroup(0, true, '') || SomcpChatbot::saveGroup(999999, true, '') || SomcpChatbot::saveGroup($visitors, true, '-1')
             || SomcpChatbot::saveGroup($visitors, true, '1.5') || SomcpChatbot::offeredTo($idShopChatbot, 0)) {
             $mismatch[] = 'a group or a limit that cannot be used was saved';
+        }
+        // A signed-in customer is welcomed by his first name, in the words
+        // of the module or in the merchant's own, and on his birthday by the
+        // message of that day; a visitor gets none of it.
+        Configuration::deleteByName(SomcpChatbot::DESIGN);
+        $known = Db::getInstance()->getRow('SELECT `id_customer`, `firstname`, `birthday` FROM `' . _DB_PREFIX_ . 'customer` WHERE `firstname` <> \'\' AND `deleted` = 0 ORDER BY `id_customer`');
+        if (SomcpChatbot::hello($idShopChatbot, 0) !== null || SomcpChatbot::hello($idShopChatbot, 99999999) !== null) {
+            $mismatch[] = 'a visitor is welcomed by a name';
+        }
+        if (is_array($known)) {
+            $idKnown = (int) $known['id_customer'];
+            $bornOn = static function (string $date) use ($idKnown): void {
+                Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer` SET `birthday` = ' . ($date === '' ? 'NULL' : '\'' . pSQL($date) . '\'') . ' WHERE `id_customer` = ' . $idKnown);
+                // PrestaShop keeps an object it read for the rest of the
+                // request: a page of the shop reads it once, this test again.
+                Cache::clean('objectmodel_Customer_' . $idKnown . '_*');
+            };
+            $bornOn('1990-' . date('m-d'));
+            $welcome = SomcpChatbot::hello($idShopChatbot, $idKnown);
+            if ($welcome !== ['firstname' => (string) $known['firstname'], 'title' => '', 'text' => '']) {
+                $mismatch[] = 'a customer never written for is welcomed by ' . json_encode($welcome);
+            }
+            SomcpChatbot::saveDesign(['welcome_customer' => 'Back again, ' . SomcpChatbot::FIRSTNAME . '?', 'birthday_text' => 'Happy birthday ' . SomcpChatbot::FIRSTNAME . '!']);
+            $welcome = SomcpChatbot::hello($idShopChatbot, $idKnown);
+            if ($welcome !== ['firstname' => (string) $known['firstname'], 'title' => 'Back again, ' . $known['firstname'] . '?', 'text' => 'Happy birthday ' . $known['firstname'] . '!']) {
+                $mismatch[] = 'a customer on his birthday is welcomed by ' . json_encode($welcome);
+            }
+            $bornOn('1990-' . date('m-d', time() + 3 * 86400));
+            $other = SomcpChatbot::hello($idShopChatbot, $idKnown);
+            $bornOn('');
+            $none = SomcpChatbot::hello($idShopChatbot, $idKnown);
+            if (($other['text'] ?? null) !== '' || ($none['text'] ?? null) !== '') {
+                $mismatch[] = 'the birthday message is shown another day: ' . json_encode([$other, $none]);
+            }
+            $bornOn((string) $known['birthday'] === '0000-00-00' ? '' : (string) $known['birthday']);
         }
         // An address of an icon that is not one the module kept is never shown.
         Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['icon' => 'https://elsewhere.example/img/cms/somcp-chatbot-x.png" onerror="alert(1)']));

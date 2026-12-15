@@ -327,6 +327,31 @@
       <source>Empty: the limit of the block Limits. 0: no limit for this group.</source>
       <target>Empty: the limit of the block Limits. 0: no limit for this group.</target>
     </trans-unit>
+    <!-- Hello %firstname%! How can I help you? -->
+    <trans-unit id="48e5b8a0d1f15c1eaa0477b60f152066" resname="Hello %firstname%! How can I help you?">
+      <source>Hello %firstname%! How can I help you?</source>
+      <target>Hello %firstname%! How can I help you?</target>
+    </trans-unit>
+    <!-- Title for a signed-in customer -->
+    <trans-unit id="a8e99c856e90baf5dd0906d75e19ff27" resname="Title for a signed-in customer">
+      <source>Title for a signed-in customer</source>
+      <target>Title for a signed-in customer</target>
+    </trans-unit>
+    <!-- What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language. -->
+    <trans-unit id="1d49c3cf75f58bf24425f4cb2800a48c" resname="What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.">
+      <source>What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.</source>
+      <target>What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.</target>
+    </trans-unit>
+    <!-- Birthday message -->
+    <trans-unit id="e4b083f157eb322adfc110bfebee80ce" resname="Birthday message">
+      <source>Birthday message</source>
+      <target>Birthday message</target>
+    </trans-unit>
+    <!-- Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day. -->
+    <trans-unit id="80a25b7df177409401b40334feff5a53" resname="Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.">
+      <source>Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.</source>
+      <target>Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

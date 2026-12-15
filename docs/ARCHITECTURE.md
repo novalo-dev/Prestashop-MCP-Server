@@ -742,6 +742,14 @@ holds someone to: the limit of his group when it has one, otherwise the one
 of the page. A page of the shop therefore differs by group, as its prices
 already do.
 
+Nothing about a customer is ever in the page: a cache that keeps it would
+hand it to the next visitor. A signed-in customer's own welcome - a title
+with his first name and, on his birthday, the message of that day
+(`SomcpChatbot::hello()`) - comes in the answer of `open`, which is never
+cached, and the script puts it over the welcome of everybody. The module's
+own title is said by the controller, in the language of the request: the
+module itself may have been built before the request knew its language.
+
 The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
 the settings through the same `SomcpAssistantChat::providerOf()` as the
 built-in assistant, and records its tokens with `accountOf()`, so the monthly

@@ -138,11 +138,19 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
 
         $this->copyTeamAnswers($idConversation);
 
+        // His own welcome, for a signed-in customer: in the merchant's words
+        // or, without any, in the module's and the language of the request.
+        $hello = SomcpChatbot::hello($idShop, $idCustomer);
+        if ($hello !== null && $hello['title'] === '') {
+            $hello['title'] = $this->trans('Hello %firstname%! How can I help you?', ['%firstname%' => $hello['firstname']], 'Modules.Somcp.Admin');
+        }
+
         $settings = SomcpChatbot::settings($idShop);
         $this->answer([
             'id_conversation' => $idConversation,
             'name' => $settings['name'],
             'privacy_url' => SomcpChatbot::privacyUrl($idShop, (int) $this->context->language->id),
+            'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text']],
             'messages' => SomcpChatbot::messages($idConversation, 0),
         ]);
     }

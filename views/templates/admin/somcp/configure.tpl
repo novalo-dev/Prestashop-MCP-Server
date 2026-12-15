@@ -1357,6 +1357,18 @@
 {/foreach}</textarea>
                         </div>
                     </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-chatbot-welcome-customer">{l s='Title for a signed-in customer' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.customer_tip|escape:'html':'UTF-8'}</span></span></label>
+                        <div class="col-lg-6">
+                            <input type="text" name="SOMCP_CHATBOT_WELCOME_CUSTOMER" id="somcp-chatbot-welcome-customer" class="form-control" maxlength="{$somcp_chatbot.welcome_title_max|intval}" value="{$somcp_chatbot.settings.design.welcome_customer|escape:'html':'UTF-8'}">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-chatbot-birthday">{l s='Birthday message' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.birthday_tip|escape:'html':'UTF-8'}</span></span></label>
+                        <div class="col-lg-6">
+                            <textarea name="SOMCP_CHATBOT_BIRTHDAY_TEXT" id="somcp-chatbot-birthday" class="form-control" rows="2" maxlength="{$somcp_chatbot.welcome_text_max|intval}">{$somcp_chatbot.settings.design.birthday_text|escape:'html':'UTF-8'}</textarea>
+                        </div>
+                    </div>
                     <div class="panel-footer">
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>

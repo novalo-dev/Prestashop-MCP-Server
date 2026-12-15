@@ -254,7 +254,7 @@ class SomcpChatbot
      *
      * @param mixed $stored the JSON of DESIGN, false when never saved
      *
-     * @return array{model: string, colour: string, side: string, label: string, looks: array<string, array{colour: string, side: string, label: string}>, welcome_title: string, welcome_text: string, questions: array<int, string>, icon: string}
+     * @return array{model: string, colour: string, side: string, label: string, looks: array<string, array{colour: string, side: string, label: string}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, icon: string}
      */
     public static function design($stored): array
     {
@@ -297,6 +297,9 @@ class SomcpChatbot
             'looks' => $looks,
             'welcome_title' => $words('welcome_title', self::WELCOME_TITLE_MAX),
             'welcome_text' => $words('welcome_text', self::WELCOME_TEXT_MAX),
+            // What a signed-in customer reads instead: see hello().
+            'welcome_customer' => $words('welcome_customer', self::WELCOME_TITLE_MAX),
+            'birthday_text' => $words('birthday_text', self::WELCOME_TEXT_MAX),
             'questions' => $questions,
             // Only a picture the module kept itself, by the name it gave it.
             'icon' => preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '',
@@ -312,7 +315,7 @@ class SomcpChatbot
      * the answer says so.
      *
      * @param array<string, mixed> $typed model, look_of (the model whose look is sent, the one in use
-     *                                    when absent), colour, side, label, welcome_title, welcome_text,
+     *                                    when absent), colour, side, label, welcome_title, welcome_text, welcome_customer, birthday_text,
      *                                    questions (one per line), remove_icon
      *
      * @return bool false when a value was put right
@@ -342,7 +345,7 @@ class SomcpChatbot
             $design['looks'][$of]['label'] = (string) $typed['label'];
             $right = $right && Tools::strlen(trim((string) $typed['label'])) <= self::LABEL_MAX;
         }
-        foreach (['welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
+        foreach (['welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX, 'welcome_customer' => self::WELCOME_TITLE_MAX, 'birthday_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
             if (array_key_exists($field, $typed)) {
                 $design[$field] = (string) $typed[$field];
                 $right = $right && Tools::strlen(trim((string) $typed[$field])) <= $max;
@@ -833,6 +836,43 @@ class SomcpChatbot
         }
 
         return $settings['tokens_shop'] > 0 && self::tokensSince($conversation['id_shop']) >= $settings['tokens_shop'];
+    }
+
+    /** Where the first name of the customer goes in what the merchant typed for him. */
+    public const FIRSTNAME = '{firstname}';
+
+    /**
+     * What a signed-in customer reads when the chat opens, in place of the
+     * welcome of everybody: a title with his first name and, on his
+     * birthday, the message the merchant wrote for that day.
+     *
+     * Given by the address the bubble calls, never written in the page of
+     * the shop: a page kept by a cache would show one customer's name to the
+     * next visitor.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     *
+     * @return array{firstname: string, title: string, text: string}|null null for a visitor; an empty title is for the
+     *                                                                    caller to say in the language of the request,
+     *                                                                    an empty text keeps the one of the page
+     */
+    public static function hello(int $idShop, int $idCustomer): ?array
+    {
+        $customer = $idCustomer > 0 ? new Customer($idCustomer) : null;
+        $firstname = $customer !== null && Validate::isLoadedObject($customer) ? trim((string) $customer->firstname) : '';
+        if ($customer === null || $firstname === '') {
+            return null;
+        }
+        $design = self::settings($idShop)['design'];
+        // The module's own words are left to the caller: the module may have
+        // been built before the request knew its language.
+        $title = str_replace(self::FIRSTNAME, $firstname, $design['welcome_customer']);
+        // The day and the month of his date of birth, when he gave one.
+        $today = $design['birthday_text'] !== '' && preg_match('/^\d{4}-(\d{2}-\d{2})$/', (string) $customer->birthday, $day) === 1
+            && $day[1] !== '00-00' && $day[1] === date('m-d');
+
+        return ['firstname' => $firstname, 'title' => $title, 'text' => $today ? str_replace(self::FIRSTNAME, $firstname, $design['birthday_text']) : ''];
     }
 
     /**

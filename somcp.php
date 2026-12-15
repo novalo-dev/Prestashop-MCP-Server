@@ -1314,6 +1314,8 @@ class Somcp extends Module
                 'design' => [
                     'welcome_title' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
                     'welcome_text' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
+                    'welcome_customer' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
+                    'birthday_text' => (string) Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
                     'questions' => (string) Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
                     'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
                 ],
@@ -1760,6 +1762,10 @@ class Somcp extends Module
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
             'groups' => SomcpChatbot::groups($idShop, (int) $this->context->language->id),
+            // Said here, not in the template: the marker is in braces, which
+            // a template reads as a tag.
+            'customer_tip' => $this->trans('What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
+            'birthday_tip' => $this->trans('Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
             // The face the chat wears while the merchant gave no icon.
             'face' => $this->viewUrl('img/chatbot.svg'),
             'label_max' => SomcpChatbot::LABEL_MAX,

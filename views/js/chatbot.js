@@ -107,6 +107,9 @@
       picture.addEventListener('error', function () {
         holder.textContent = '';
         holder.classList.remove('has-picture');
+        if (holder.parentNode) {
+          holder.parentNode.classList.remove('has-face');
+        }
         holder.appendChild(icon(drawing, size));
       });
       holder.classList.add('has-picture');
@@ -158,7 +161,10 @@
   toggle.type = 'button';
   toggle.setAttribute('aria-label', text.open || '');
   toggle.setAttribute('aria-expanded', 'false');
-  toggle.appendChild(face('somcp-chatbot-icon', 26, 'chat'));
+  var front = face('somcp-chatbot-icon', 26, 'chat');
+  toggle.appendChild(front);
+  // A picture is the button by itself: no disc of colour behind it.
+  toggle.classList.toggle('has-face', front.classList.contains('has-picture'));
   // Open, the same button closes: it says so.
   var shut = make('span', 'somcp-chatbot-shut');
   shut.appendChild(icon('close', 22));

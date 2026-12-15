@@ -120,6 +120,15 @@
     height: 58px;
 }
 
+.somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face {
+    background: transparent;
+    box-shadow: none;
+}
+
+.somcp-chatbot.is-window .somcp-chatbot-toggle.has-face .somcp-chatbot-picture {
+    filter: drop-shadow(0 6px 12px rgba(16, 24, 40, 0.28));
+}
+
 /* Open, the button closes: its drawing says so, whatever the model. */
 .somcp-chatbot .somcp-chatbot-shut {
     display: none;
@@ -877,6 +886,15 @@
 .somcp-chatbot.is-pill .somcp-chatbot-message.is-other {
     border: 1px solid var(--somcp-chatbot-line);
     background: var(--somcp-chatbot-paper);
+}
+
+/* A picture stands on nothing: no tile, no disc of colour behind it, so a
+   drawing with a clear ground shows the page through and a photograph is
+   only cut round. */
+.somcp-chatbot .somcp-chatbot-avatar.has-picture,
+.somcp-chatbot .somcp-chatbot-mark.has-picture,
+.somcp-chatbot .somcp-chatbot-who.has-picture {
+    background: transparent;
 }
 
 /* On a phone the chat takes the screen, whatever the model. */

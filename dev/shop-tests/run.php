@@ -6772,6 +6772,74 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
             }
         }
+        // What the child sets when it is enabled (#680): just made, the
+        // blocks of its parent and nothing else; then its theme.yml written
+        // by hand without one required image type, with a hook created, a
+        // module taken off a hook and a block of the wrong shape: each read
+        // and named; then theme.yml put back. The configuration the core
+        // keeps in JSON goes each time, or it would be read instead.
+        $getThemeConfig = $registry->get('somcp_get_theme_config');
+        if ($getThemeConfig !== null) {
+            $calls += 2;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $forget = static function (): void {
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    @unlink($json);
+                }
+            };
+            try {
+                $forget();
+                $parentYaml = Symfony\Component\Yaml\Yaml::parseFile(_PS_ALL_THEMES_DIR_ . 'classic/config/theme.yml');
+                [$result, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                $hooked = [];
+                foreach ($read['hooks'] ?? [] as $entry) {
+                    $hooked[$entry['hook']] = array_column($entry['modules'], 'module');
+                }
+                $types = [];
+                foreach ($read['image_types'] ?? [] as $type) {
+                    $types[$type['name']] = ['width' => $type['width'], 'height' => $type['height'], 'scope' => $type['scope']];
+                }
+                if (!empty($result['isError']) || ($read['differs_from_parent'] ?? null) !== [] || ($read['missing_required'] ?? null) !== []
+                    || ($read['malformed'] ?? null) !== [] || ($read['in_use'] ?? null) !== false || ($read['parent_found'] ?? null) !== true
+                    || $hooked === [] || $hooked !== $parentYaml['global_settings']['hooks']['modules_to_hook']
+                    || $types != $parentYaml['global_settings']['image_types']
+                    || ($read['configuration'] ?? null) !== $parentYaml['global_settings']['configuration']) {
+                    $failures[] = 'somcp_get_theme_config (the child just made): expected the blocks of its parent - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_theme_config (the child just made sets what its parent does)');
+                }
+
+                $changed = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                unset($changed['global_settings']['image_types']['cart_default']);
+                $changed['global_settings']['hooks']['custom_hooks'] = [['name' => 'displaySomcpTest', 'title' => 'Test', 'description' => 'A test hook']];
+                $changed['global_settings']['hooks']['modules_to_unhook'] = ['displayHome' => ['ps_banner']];
+                $changed['global_settings']['hooks']['modules_to_hook']['displayTop'] = [null, ['ps_mainmenu' => ['except_pages' => ['category']]]];
+                $changed['global_settings']['modules']['to_reset'] = 'ps_banner';
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($changed, 8, 2));
+                $forget();
+                [$result, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                $top = null;
+                foreach ($read['hooks'] ?? [] as $entry) {
+                    $top = $entry['hook'] === 'displayTop' ? $entry : $top;
+                }
+                if (!empty($result['isError']) || ($read['missing_required'] ?? null) !== ['global_settings.image_types.cart_default']
+                    || ($read['differs_from_parent'] ?? null) !== ['hooks', 'modules_unhooked', 'custom_hooks', 'image_types']
+                    || ($read['modules_unhooked'] ?? null) !== [['hook' => 'displayHome', 'modules' => ['ps_banner']]]
+                    || ($read['custom_hooks'][0]['name'] ?? null) !== 'displaySomcpTest'
+                    || $top !== ['hook' => 'displayTop', 'modules' => [['module' => 'ps_mainmenu', 'exceptions' => ['category']]], 'keeps_other_modules' => true]
+                    || ($read['malformed'] ?? null) !== ['modules_to_reset'] || ($read['modules_to_reset'] ?? null) !== []) {
+                    $failures[] = 'somcp_get_theme_config (the child changed by hand): expected each change read and named - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_get_theme_config (what differs, what is missing and what is malformed)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_get_theme_config: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                $forget();
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other

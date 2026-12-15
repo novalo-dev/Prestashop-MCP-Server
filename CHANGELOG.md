@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Read what a child theme sets when it is enabled - the modules it hooks and where, its image sizes, its settings - and what differs from its parent, from the conversation.** The new tool somcp_get_theme_config reads the configuration of a child theme and names what would keep it from being enabled.
 - **Remove an image or a font of a child theme from the conversation; it is kept to put it back, and you are told which stylesheets still use it.** The new tool somcp_delete_theme_file removes one file of a child theme.
 - **Add or replace an image or a font of a child theme from the conversation, from a link or a file sent in the chat, for its stylesheets and templates to use; the file replaced is kept to put it back.** The new tool somcp_update_theme_file writes one image or one font of a child theme.
 - **See the images and fonts of a child theme from the conversation, with what its stylesheets and templates write to use each one.** The new tool somcp_list_theme_files lists the child's own images and fonts, each with its size and a preview.

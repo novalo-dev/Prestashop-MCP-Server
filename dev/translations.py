@@ -2538,6 +2538,10 @@ T = {
  "Supprimer un thème enfant",
  "Eliminar un tema hijo",
  "Ein Child-Theme löschen"),
+"Read the configuration of a child theme": (
+ "Lire la configuration d'un thème enfant",
+ "Leer la configuración de un tema hijo",
+ "Die Konfiguration eines Child-Themes lesen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

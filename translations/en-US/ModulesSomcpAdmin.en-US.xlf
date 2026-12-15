@@ -3182,6 +3182,11 @@
       <source>Delete a child theme</source>
       <target>Delete a child theme</target>
     </trans-unit>
+    <!-- Read the configuration of a child theme -->
+    <trans-unit id="03a41523b9f1290232e2477bb7a840c3" resname="Read the configuration of a child theme">
+      <source>Read the configuration of a child theme</source>
+      <target>Read the configuration of a child theme</target>
+    </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
       <source>Read the stylesheet of a child theme</source>

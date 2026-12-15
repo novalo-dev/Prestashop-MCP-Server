@@ -58,6 +58,7 @@ any time.
 - `somcp_create_child_theme`
 - `somcp_use_theme`
 - `somcp_get_theme_css`
+- `somcp_get_theme_config`
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
@@ -557,6 +558,11 @@ its own stylesheet is loaded over the parent's.
   a child of Classic or Hummingbird is read: for any other theme, say so.
   `stylesheets` lists every stylesheet of the child with the pages it is
   loaded on; read another one with `stylesheet` set to its `file`.
+- `somcp_get_theme_config` reads what a child sets when `somcp_use_theme`
+  enables it: the modules it hooks and in which order, its image sizes, its
+  settings. It is not what the shop has now: for that, read
+  `somcp_list_module_positions`. `differs_from_parent` names what was changed
+  in the child; a key in `missing_required` keeps it from being enabled.
 - `somcp_list_theme_files` lists the images and fonts of a child, its own
   only. To use one, write its `in_stylesheet` in a stylesheet of the child or
   its `in_template` in a template of the child, as given; `download_ref`

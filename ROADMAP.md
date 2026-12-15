@@ -52,8 +52,10 @@ merchant does it:
   pages it is loaded on and one other than `custom.css` removed, its text
   kept, and the images and fonts of its own `assets/` are listed with what
   its stylesheets and templates write to use them, an image or a font added
-  or replaced with the one before kept, and removed and put back, never the
-  parent theme or its templates.
+  or replaced with the one before kept, and removed and put back, and what it
+  sets when it is enabled - the modules it hooks, its image sizes, its
+  settings - is read with what differs from its parent, never the parent theme
+  or its templates; next, changing what it sets.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

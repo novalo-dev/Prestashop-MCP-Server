@@ -12122,6 +12122,46 @@ The pages - `all`, or the name the core gives each page (`$php_self`, read by `T
 
 **Differences between 8.0.1 and 9.0.0** - none: the same asset lookup on both. Neither Classic (8.0.1) nor Hummingbird (9.0.0) ships a `custom.css`, and neither declares a stylesheet in its `theme.yml` (only commented examples); only Classic is installed on 8.0.1.
 
+#### `somcp_get_theme_config`
+**State**: written · [issue #680](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/680)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads what a **child theme of Classic or Hummingbird** sets when it is enabled, block by block, and names the blocks that differ from its parent. The back office has no screen for it: an integrator reads `config/theme.yml` by hand. The theme is read through `ThemeRepository` as every theme tool reads it (`config/themes/<theme>/shop<id>.json` when the shop kept one, otherwise the child's `config/theme.yml`), and `Theme::__construct()` puts the child's first-level keys over the parent's with `array_merge()`: a child without `global_settings` has its parent's whole, one with them has nothing of its parent's.
+
+**Do not use for** - the modules hooked on the shop now (→ `somcp_list_module_positions`); the image types of **Design > Image Settings** as the shop holds them; the layouts (→ `somcp_get_theme`); the stylesheets (→ `somcp_get_theme_css`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme made by the module, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
+
+Any other key through `SomcpTool::unknownFields()`.
+
+**Returns** - `theme` (`SomcpToolGetTheme::describe()`), `in_use` and `shops` as `somcp_get_theme_css`, `parent_found` (the parent's `config/theme.yml` could be read), then:
+
+| Key | Value |
+|---|---|
+| `compatibility` | `{from, to, framework}`, `null` for a key absent |
+| `modules_to_enable`, `modules_to_disable`, `modules_to_reset` | the lists of `global_settings.modules`; the modules named in `hooks` are enabled too |
+| `modules_disabled_on_leave` | `dependencies.modules`, disabled when the shop leaves the theme |
+| `hooks` | `global_settings.hooks.modules_to_hook` in the order of the file: `{hook, modules: [{module, exceptions}], keeps_other_modules}`; `exceptions` the pages of `except_pages`, under the name `somcp_hook_module` takes; `keeps_other_modules` true when the list holds `null`, which keeps the modules already on the hook |
+| `modules_unhooked` | `global_settings.hooks.modules_to_unhook`: `{hook, modules}`, the modules taken off a hook; read by PrestaShop 9.2.1, ignored by 8.0.1 and 9.0.0 |
+| `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates |
+| `image_types` | `[{name, width, height, scope}]` in the order of the file |
+| `configuration` | `global_settings.configuration`, `{KEY: value}` |
+| `other_settings` | every other key of `global_settings` and `theme_settings` but the layouts (`new_password_policy_feature`, `rtl_generation`...) |
+| `missing_required` | the keys of `ThemeValidator::getRequiredProperties()` the theme lacks, without which it is not enabled |
+| `malformed` | the blocks whose value, or one entry, has not the shape the core reads: that value is left out, the rest is read |
+| `differs_from_parent` | the names of the blocks above (`compatibility` to `other_settings`) whose value is not the parent's, both read the same way; empty for a child just made, `null` when `parent_found` is false |
+| `applies` | `when the theme is enabled with somcp_use_theme`: none of these blocks takes effect when the file changes |
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`.
+
+**Notes** - read only, replayable. The blocks are read by `SomcpToolGetThemeConfig::config()`, public for the tools that write one.
+
+**Differences between 8.0.1 and 9.0.0** - in the values only: Classic 2.0.6 and 3.0.2 declare the same modules, hooks and image types. Hummingbird, which needs 8.1.0, has nine more image types and its own hooks.
+
 #### `somcp_update_theme_css`
 **State**: written · [issue #501](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/501), [#665](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/665)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`

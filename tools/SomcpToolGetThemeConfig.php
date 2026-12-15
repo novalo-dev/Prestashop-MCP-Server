@@ -1,0 +1,394 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+
+declare(strict_types=1);
+
+/*
+ * somcp_get_theme_config - what the configuration of a child theme of Classic
+ * or Hummingbird sets when the theme is enabled: the modules it enables,
+ * disables, resets and hooks, the hooks it creates, its image types and its
+ * settings, with the blocks that differ from its parent.
+ *
+ * The back office has no screen for it: an integrator reads config/theme.yml
+ * by hand. The theme is read through the core's repository, as the shop reads
+ * it. The layouts and the stylesheets have their own tools.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+// Loaded here rather than left to the order the registry reads tools/ in: the
+// theme card, the reading of a parent's file and the rule of the themes an
+// assistant may work on are theirs.
+require_once __DIR__ . '/SomcpToolGetTheme.php';
+require_once __DIR__ . '/SomcpToolCreateChildTheme.php';
+require_once __DIR__ . '/SomcpToolGetThemeCss.php';
+
+class SomcpToolGetThemeConfig
+{
+    /** When the blocks answered take effect: none does when the file changes. */
+    public const APPLIES = 'when the theme is enabled with somcp_use_theme';
+
+    /** The keys of global_settings a block of the answer holds. */
+    private const GLOBAL_KEYS = ['configuration', 'modules', 'hooks', 'image_types'];
+
+    /** The keys of theme_settings that are layouts, read by somcp_get_theme. */
+    private const LAYOUT_KEYS = ['default_layout', 'layouts'];
+
+    /**
+     * @return SomcpTool
+     */
+    public static function define(): SomcpTool
+    {
+        return new SomcpTool(
+            'somcp_get_theme_config',
+            Somcp::t('Read the configuration of a child theme'),
+            'Reads what a child theme of Classic or Hummingbird sets when it is enabled (its config/theme.yml): modules '
+                . 'enabled, disabled, reset and hooked (hooks, in order, with the pages in exceptions), hooks created, '
+                . 'image_types, configuration values and other_settings. differs_from_parent names the blocks that are not '
+                . 'the parent\'s, missing_required the keys without which it cannot be enabled, malformed the blocks written '
+                . 'wrong. Read only; nothing here says what the shop has now: the modules hooked now are in '
+                . 'somcp_list_module_positions. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
+            [
+                'type' => 'object',
+                'properties' => [
+                    'theme' => [
+                        'type' => 'string',
+                        'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
+                            . 'field of somcp_get_theme. The theme of this shop when left out.',
+                    ],
+                ],
+                'additionalProperties' => false,
+            ],
+            [SomcpScope::APPEARANCE_READ],
+            [self::class, 'handle'],
+            // Theme & Logo opens with the view right on the themes page, as
+            // somcp_get_theme_css.
+            SomcpTool::acts(SomcpPermission::VIEW, 'AdminThemes')
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public static function handle(array $arguments, array $context): array
+    {
+        $errors = SomcpTool::unknownFields($arguments, ['theme']);
+        $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+        if ($errors !== [] || $theme === null) {
+            return SomcpTool::refused('read', $errors);
+        }
+
+        $name = (string) $theme->getName();
+        $config = self::config($theme);
+        $blocks = $config['blocks'];
+        // The folder is the bare name the theme's own file gives, one of the
+        // two parents theme() lets through.
+        $parent = SomcpToolCreateChildTheme::readConfig(
+            SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'config/theme.yml'
+        );
+        $differs = null;
+        if ($parent !== null) {
+            $differs = [];
+            foreach (self::blocks($parent)['blocks'] as $block => $value) {
+                // Compared as written out: the child may come from the JSON
+                // the core keeps and the parent from its YAML, where a whole
+                // number is not always of the same type.
+                if (json_encode($value) !== json_encode($blocks[$block])) {
+                    $differs[] = $block;
+                }
+            }
+        }
+        // Maps, even when empty: an empty list would say another shape.
+        $blocks['configuration'] = (object) $blocks['configuration'];
+        $blocks['other_settings'] = (object) $blocks['other_settings'];
+
+        return SomcpTool::json([
+            'theme' => SomcpToolGetTheme::describe($theme),
+            'in_use' => $name === (string) Somcp::currentShop()->theme_name,
+            'shops' => SomcpToolGetThemeCss::shops($name),
+            'parent_found' => $parent !== null,
+        ] + $blocks + [
+            'missing_required' => self::missing($theme),
+            'malformed' => $config['malformed'],
+            'differs_from_parent' => $differs,
+            'applies' => self::APPLIES,
+        ]);
+    }
+
+    /**
+     * The blocks of a theme's configuration as the shop applies them. Public:
+     * the tools that write one block read it here.
+     *
+     * The core reads a child's theme.yml over its parent's, key by key at the
+     * first level only: a child without global_settings has its parent's
+     * whole, one with them has nothing of its parent's.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return array{blocks: array<string, mixed>, malformed: array<int, string>}
+     */
+    public static function config(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        $attributes = [];
+        foreach (['meta', 'global_settings', 'theme_settings', 'dependencies'] as $key) {
+            $attributes[$key] = $theme->get($key);
+        }
+
+        return self::blocks($attributes);
+    }
+
+    /**
+     * The blocks of a configuration, whichever file it was read from. A block
+     * of the wrong shape is empty and named in malformed, and so is an entry
+     * the core could not apply, so the rest can still be read.
+     *
+     * @param array<string, mixed> $attributes
+     *
+     * @return array{blocks: array<string, mixed>, malformed: array<int, string>}
+     */
+    private static function blocks(array $attributes): array
+    {
+        $malformed = [];
+        // The array under a key, empty when the key is absent or null, as ~
+        // is written in a theme.yml.
+        $under = static function ($from, string $key, array $blocks) use (&$malformed): array {
+            $value = is_array($from) ? ($from[$key] ?? []) : [];
+            if (!is_array($value)) {
+                $malformed = array_merge($malformed, $blocks);
+
+                return [];
+            }
+
+            return $value;
+        };
+        $moduleBlocks = ['modules_to_enable', 'modules_to_disable', 'modules_to_reset'];
+        $hookBlocks = ['hooks', 'modules_unhooked', 'custom_hooks'];
+
+        $compatibility = $under($under($attributes, 'meta', ['compatibility']), 'compatibility', ['compatibility']);
+        $global = $under($attributes, 'global_settings', array_merge($moduleBlocks, $hookBlocks, ['image_types', 'configuration', 'other_settings']));
+        $settings = $under($attributes, 'theme_settings', ['other_settings']);
+        $modules = $under($global, 'modules', $moduleBlocks);
+        $hooks = $under($global, 'hooks', $hookBlocks);
+
+        $blocks = [
+            'compatibility' => [
+                'from' => $compatibility['from'] ?? null,
+                'to' => $compatibility['to'] ?? null,
+                'framework' => $compatibility['framework'] ?? null,
+            ],
+            'modules_to_enable' => self::names($under($modules, 'to_enable', ['modules_to_enable']), 'modules_to_enable', $malformed),
+            'modules_to_disable' => self::names($under($modules, 'to_disable', ['modules_to_disable']), 'modules_to_disable', $malformed),
+            'modules_to_reset' => self::names($under($modules, 'to_reset', ['modules_to_reset']), 'modules_to_reset', $malformed),
+            'modules_disabled_on_leave' => self::names(
+                $under($under($attributes, 'dependencies', ['modules_disabled_on_leave']), 'modules', ['modules_disabled_on_leave']),
+                'modules_disabled_on_leave',
+                $malformed
+            ),
+            'hooks' => self::hooks($under($hooks, 'modules_to_hook', ['hooks']), $malformed),
+            'modules_unhooked' => self::unhooked($under($hooks, 'modules_to_unhook', ['modules_unhooked']), $malformed),
+            'custom_hooks' => self::customHooks($under($hooks, 'custom_hooks', ['custom_hooks']), $malformed),
+            'image_types' => self::imageTypes($under($global, 'image_types', ['image_types']), $malformed),
+            'configuration' => self::map($under($global, 'configuration', ['configuration']), 'configuration', $malformed),
+            'other_settings' => array_diff_key(self::map($global, 'other_settings', $malformed), array_flip(self::GLOBAL_KEYS))
+                + array_diff_key(self::map($settings, 'other_settings', $malformed), array_flip(self::LAYOUT_KEYS)),
+        ];
+
+        return ['blocks' => $blocks, 'malformed' => array_values(array_unique($malformed))];
+    }
+
+    /**
+     * A list of module names.
+     *
+     * @param array<int|string, mixed> $list
+     * @param string $block
+     * @param array<int, string> $malformed
+     *
+     * @return array<int, string>
+     */
+    private static function names(array $list, string $block, array &$malformed): array
+    {
+        $names = [];
+        foreach ($list as $key => $name) {
+            if (is_int($key) && is_string($name) && $name !== '') {
+                $names[] = $name;
+            } else {
+                $malformed[] = $block;
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * A map of keys to values: a list where the file should hold one is
+     * malformed.
+     *
+     * @param array<int|string, mixed> $map
+     * @param string $block
+     * @param array<int, string> $malformed
+     *
+     * @return array<string, mixed>
+     */
+    private static function map(array $map, string $block, array &$malformed): array
+    {
+        $read = [];
+        foreach ($map as $key => $value) {
+            if (is_int($key)) {
+                $malformed[] = $block;
+            } else {
+                $read[$key] = $value;
+            }
+        }
+
+        return $read;
+    }
+
+    /**
+     * The modules by hook, in the order of the file. An entry is a module
+     * name, {module: {except_pages: [...]}}, or null, which keeps at that
+     * place the modules already on the hook the theme does not name
+     * (HookConfigurator::getThemeHooksConfiguration()).
+     *
+     * @param array<int|string, mixed> $hooks
+     * @param array<int, string> $malformed
+     *
+     * @return array<int, array{hook: string, modules: array<int, array{module: string, exceptions: array<int, string>}>, keeps_other_modules: bool}>
+     */
+    private static function hooks(array $hooks, array &$malformed): array
+    {
+        $read = [];
+        foreach (self::map($hooks, 'hooks', $malformed) as $hook => $entries) {
+            // The core leaves out a hook whose value is not a list.
+            if (!is_array($entries)) {
+                $malformed[] = 'hooks';
+                continue;
+            }
+            $modules = [];
+            $keeps = false;
+            foreach ($entries as $key => $entry) {
+                if ($entry === null) {
+                    $keeps = true;
+                    continue;
+                }
+                $module = is_array($entry) ? key($entry) : $entry;
+                $options = is_array($entry) ? current($entry) : [];
+                $pages = is_array($options) ? ($options['except_pages'] ?? []) : [];
+                if (!is_int($key) || !is_string($module) || $module === '' || !is_array($pages)) {
+                    $malformed[] = 'hooks';
+                    continue;
+                }
+                $modules[] = ['module' => $module, 'exceptions' => self::names(array_values($pages), 'hooks', $malformed)];
+            }
+            $read[] = ['hook' => $hook, 'modules' => $modules, 'keeps_other_modules' => $keeps];
+        }
+
+        return $read;
+    }
+
+    /**
+     * The modules the theme takes off a hook, read by PrestaShop 9.2.
+     *
+     * @param array<int|string, mixed> $hooks
+     * @param array<int, string> $malformed
+     *
+     * @return array<int, array{hook: string, modules: array<int, string>}>
+     */
+    private static function unhooked(array $hooks, array &$malformed): array
+    {
+        $read = [];
+        foreach (self::map($hooks, 'modules_unhooked', $malformed) as $hook => $modules) {
+            if (!is_array($modules)) {
+                $malformed[] = 'modules_unhooked';
+                continue;
+            }
+            $read[] = ['hook' => $hook, 'modules' => self::names($modules, 'modules_unhooked', $malformed)];
+        }
+
+        return $read;
+    }
+
+    /**
+     * @param array<int|string, mixed> $hooks
+     * @param array<int, string> $malformed
+     *
+     * @return array<int, array{name: string, title: mixed, description: mixed}>
+     */
+    private static function customHooks(array $hooks, array &$malformed): array
+    {
+        $read = [];
+        foreach ($hooks as $hook) {
+            if (!is_array($hook) || !is_string($hook['name'] ?? null)) {
+                $malformed[] = 'custom_hooks';
+                continue;
+            }
+            $read[] = ['name' => $hook['name'], 'title' => $hook['title'] ?? null, 'description' => $hook['description'] ?? null];
+        }
+
+        return $read;
+    }
+
+    /**
+     * @param array<int|string, mixed> $types
+     * @param array<int, string> $malformed
+     *
+     * @return array<int, array{name: string, width: mixed, height: mixed, scope: array<int, string>}>
+     */
+    private static function imageTypes(array $types, array &$malformed): array
+    {
+        $read = [];
+        foreach (self::map($types, 'image_types', $malformed) as $name => $type) {
+            $scope = is_array($type) ? ($type['scope'] ?? []) : null;
+            if (!is_array($type) || !is_array($scope)) {
+                $malformed[] = 'image_types';
+                continue;
+            }
+            $read[] = [
+                'name' => $name,
+                'width' => $type['width'] ?? null,
+                'height' => $type['height'] ?? null,
+                'scope' => self::names($scope, 'image_types', $malformed),
+            ];
+        }
+
+        return $read;
+    }
+
+    /**
+     * The keys the core requires to enable a theme that this one lacks, by
+     * the core's own list and its own test.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return array<int, string>
+     */
+    private static function missing(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        $validator = new PrestaShop\PrestaShop\Core\Addon\Theme\ThemeValidator(
+            Somcp::legacyContext()->getTranslator(),
+            new PrestaShop\PrestaShop\Adapter\Configuration()
+        );
+
+        return array_values(array_filter($validator->getRequiredProperties(), static function (string $key) use ($theme): bool {
+            return !$theme->has($key);
+        }));
+    }
+}

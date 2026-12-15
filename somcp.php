@@ -1496,12 +1496,6 @@ class Somcp extends Module
     }
 
     /**
-     * The assistant open in the form: an existing one when the merchant clicked
-     * Edit, a blank one when they clicked Add, null when the form is closed.
-     *
-     * @return array<string, mixed>|null
-     */
-    /**
      * What the page Chatbot shows: its settings and the lists its fields
      * pick from, all for the shop being edited.
      *
@@ -1527,6 +1521,12 @@ class Somcp extends Module
         ];
     }
 
+    /**
+     * The assistant open in the form: an existing one when the merchant clicked
+     * Edit, a blank one when they clicked Add, null when the form is closed.
+     *
+     * @return array<string, mixed>|null
+     */
     private function assistantBeingEdited(): ?array
     {
         if (Tools::getValue('somcp_assistant_add') === '1') {

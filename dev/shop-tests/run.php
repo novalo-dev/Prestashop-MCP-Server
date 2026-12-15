@@ -7979,7 +7979,8 @@ if (class_exists('SomcpChatbot')) {
 }
 
 // The settings of the page Chatbot (#651): each value saved is read back, an
-// image assistant or an unknown id leaves the one saved before, and a contact
+// image assistant or an unknown id leaves the one saved before while None is
+// saved, the list names each model, and a contact
 // or a privacy page of 0 stays 0 while contact() answers the smallest contact
 // of the shop, 1 on a demonstration shop. The page itself is opened by the
 // browser of the UI tests.
@@ -8053,6 +8054,29 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         }
         if (SomcpChatbot::contact($idShopChatbot) !== 1) {
             $mismatch[] = 'contact() answers ' . SomcpChatbot::contact($idShopChatbot) . ' for a contact of 0, not 1';
+        }
+        // None (#671): 0 is a choice of its own, saved without a message.
+        $refused = SomcpChatbot::saveSettings([
+            'on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot',
+            'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0,
+        ]);
+        $read = SomcpChatbot::settings($idShopChatbot);
+        if ($refused !== [] || $read['id_assistant'] !== 0) {
+            $mismatch[] = 'None is not saved: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
+        }
+        // The list reads the provider and the model (#671): the model chosen
+        // by hand, otherwise the one last resolved for the level.
+        // Saved with a model, then emptied in the row: saved empty, the
+        // assistant would ask the provider for its models.
+        $idResolved = SomcpAssistant::save(0, [
+            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+            'model' => 'claude-shop-later', 'role' => '', 'active' => true,
+        ]);
+        Db::getInstance()->update('somcp_assistant', ['model' => '', 'resolved_model' => 'claude-shop-resolved'], '`id_assistant` = ' . (int) $idResolved);
+        $listedModels = array_column(SomcpChatbot::assistants($idShopChatbot), 'model', 'id_assistant');
+        SomcpAssistant::delete($idResolved);
+        if (($listedModels[$idWriter] ?? null) !== 'claude-shop-test' || ($listedModels[$idResolved] ?? null) !== 'claude-shop-resolved') {
+            $mismatch[] = 'the list of assistants reads the models ' . json_encode($listedModels);
         }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage();

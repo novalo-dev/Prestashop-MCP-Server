@@ -191,7 +191,8 @@ class SomcpChatbot
      * @param array<string, mixed> $values on, id_assistant, name, instructions, services (names on), id_contact, id_cms,
      *                                     and the limits of LIMITS as typed
      *
-     * @return array<int, string> the keys of the values refused: id_assistant, name, and those of LIMITS
+     * @return array<int, string> the keys of the values refused: id_assistant (an id above 0 the
+     *                            list does not hold; 0, None, is never refused), name, and those of LIMITS
      */
     public static function saveSettings(array $values): array
     {
@@ -200,8 +201,11 @@ class SomcpChatbot
 
         Configuration::updateValue(self::ON, !empty($values['on']) ? '1' : '0');
 
-        $idAssistant = (int) ($values['id_assistant'] ?? 0);
-        if (in_array($idAssistant, array_column(self::assistants($idShop), 'id_assistant'), true)) {
+        // 0 is None, a choice of its own: the settings are prepared before an
+        // assistant exists, and an assistant is taken away without deleting
+        // it. Another id the list does not hold keeps the stored one.
+        $idAssistant = max(0, (int) ($values['id_assistant'] ?? 0));
+        if ($idAssistant === 0 || in_array($idAssistant, array_column(self::assistants($idShop), 'id_assistant'), true)) {
             Configuration::updateValue(self::ASSISTANT, (string) $idAssistant);
         } else {
             $refused[] = 'id_assistant';
@@ -1137,7 +1141,11 @@ class SomcpChatbot
             $listed[] = [
                 'id_assistant' => (int) $assistant['id_assistant'],
                 'label' => SomcpAssistant::providers()[$assistant['provider']]['label'] ?? (string) $assistant['provider'],
-                'model' => (string) $assistant['label'],
+                // The model chosen by hand, otherwise the one the page
+                // Built-in assistant last resolved for its level: never
+                // SomcpAssistant::model(), which may ask the provider, and a
+                // settings page must not wait on one.
+                'model' => $assistant['model'] !== '' ? (string) $assistant['model'] : (string) $assistant['resolved_model'],
             ];
         }
 

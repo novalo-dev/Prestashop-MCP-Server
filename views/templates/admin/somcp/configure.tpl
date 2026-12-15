@@ -1227,7 +1227,7 @@
                             <select name="SOMCP_CHATBOT_ASSISTANT" id="somcp-chatbot-assistant" class="form-control">
                                 <option value="0"{if !$somcp_chatbot.settings.id_assistant} selected{/if}>{l s='None' d='Modules.Somcp.Admin'}</option>
                                 {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'} - {$chatbot_assistant.model|escape:'html':'UTF-8'}</option>
+                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if $chatbot_assistant.model} - {$chatbot_assistant.model|escape:'html':'UTF-8'}{/if}</option>
                                 {/foreach}
                             </select>
                             <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>

@@ -487,6 +487,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_conversation` (
     `session_hash`       CHAR(64)         NOT NULL DEFAULT '' COMMENT 'SHA-256 of the chat_session cookie of a visitor',
     `email`              VARCHAR(255)     NOT NULL DEFAULT '' COMMENT 'given by a visitor for a handover only',
     `id_customer_thread` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the thread of Customer Service once handed over',
+    `id_handover_message` INT(11)         NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service the last handover wrote',
     `tokens`             INT(11) UNSIGNED NOT NULL DEFAULT 0,
     `date_add`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `date_upd`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

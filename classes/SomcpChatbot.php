@@ -981,17 +981,19 @@ class SomcpChatbot
         }
 
         $db = Db::getInstance();
-        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
-            . (int) $conversation['id_conversation']);
+        $row = $db->getRow('SELECT `id_customer_thread`, `id_handover_message` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . (int) $conversation['id_conversation'], false);
+        $idThread = is_array($row) ? (int) $row['id_customer_thread'] : 0;
         $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
         $since = '';
+        $created = false;
         if ($thread !== null && Validate::isLoadedObject($thread)) {
-            // The last message of the thread no employee wrote is the last
-            // handover: only what was said after it is new to the team.
-            $since = (string) $db->getValue('SELECT MAX(`date_add`) FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = '
-                . (int) $thread->id . ' AND `id_employee` = 0');
-            $thread->status = 'open';
-            $thread->update();
+            // Only what was said after the last handover is new to the team.
+            // It is known by its own message: the contact form of the shop
+            // writes the customer's messages in the same thread, and their
+            // date would leave out what was said in the chat before them.
+            $since = (string) $db->getValue('SELECT `date_add` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_message` = '
+                . (int) ($row['id_handover_message'] ?? 0) . ' AND `id_customer_thread` = ' . (int) $thread->id, false);
         } else {
             // A thread the merchant deleted since makes a new one.
             $thread = new CustomerThread();
@@ -1003,7 +1005,10 @@ class SomcpChatbot
             $thread->email = $email;
             $thread->status = 'open';
             $thread->token = Tools::passwdGen(12);
-            $thread->add();
+            if (!self::saved($thread)) {
+                return self::notHandedOver($conversation);
+            }
+            $created = true;
         }
 
         $message = new CustomerMessage();
@@ -1013,16 +1018,63 @@ class SomcpChatbot
         $message->ip_address = (string) ip2long(Tools::getRemoteAddr());
         $message->user_agent = Tools::substr(isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '', 0, self::USER_AGENT_MAX);
         $message->private = false;
-        $message->add();
+        if (!self::saved($message)) {
+            // An empty thread would say nothing to the team.
+            if ($created) {
+                $thread->delete();
+            }
+
+            return self::notHandedOver($conversation);
+        }
+        if (!$created) {
+            $thread->status = 'open';
+            $thread->update();
+        }
 
         $db->update('somcp_chatbot_conversation', [
             'id_customer_thread' => (int) $thread->id,
+            'id_handover_message' => (int) $message->id,
             'email' => $conversation['id_customer'] > 0 ? '' : pSQL($email),
         ], '`id_conversation` = ' . (int) $conversation['id_conversation']);
 
         self::tellTheTeam($idContact, $conversation, $email, $firstname, $lastname, (string) $message->message, (int) $thread->id);
 
         return ['handed_over' => true, 'id_customer_thread' => (int) $thread->id];
+    }
+
+    /**
+     * Whether PrestaShop saved a new object: it answers false for a write
+     * that failed and throws for a value it refuses, and neither is a
+     * handover.
+     *
+     * @param ObjectModel $object
+     *
+     * @return bool
+     */
+    private static function saved(ObjectModel $object): bool
+    {
+        try {
+            return (bool) $object->add();
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * The answer to the model when Customer Service could not be written, so
+     * the customer is not told that the team has his conversation.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     *
+     * @return array{error: string}
+     */
+    private static function notHandedOver(array $conversation): array
+    {
+        // The id only: what was said is not for the employees who read the
+        // journal.
+        SomcpLogger::log('chatbot_handover_failed', SomcpLogger::OUTCOME_FAILURE, 'conversation ' . (int) $conversation['id_conversation']);
+
+        return ['error' => 'Customer Service could not be reached. Give the customer the link of the contact page.'];
     }
 
     /**

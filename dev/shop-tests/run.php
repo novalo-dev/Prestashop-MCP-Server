@@ -8922,8 +8922,9 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // the contact of the page Chatbot, open, in the conversation's language and
 // address, with one message holding the summary and every message; a logged
 // customer is answered at the address of his account, whatever the model
-// passes; a second handover adds the messages since to the same thread and
-// opens it again. What the team answers in that thread comes back in the
+// passes; a second handover adds the messages since to the same thread,
+// whatever the contact form wrote there in between (#683), and opens it again;
+// a handover the shop cannot save is an error. What the team answers in that thread comes back in the
 // conversation once, private notes left out (#673), and the model reads it
 // marked. What the test writes goes whatever happens.
 if (method_exists('SomcpChatbot', 'transcript')) {
@@ -8933,10 +8934,8 @@ if (method_exists('SomcpChatbot', 'transcript')) {
     $idLangHand = (int) $context->language->id;
     $handKeys = [SomcpChatbot::CONTACT, SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
-    $handWas = [];
-    foreach ($handKeys as $key) {
-        $handWas[$key] = Configuration::get($key, null, null, $idShopHand);
-    }
+    $handRows = 'SELECT `id_configuration`, `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` IN (\'' . implode('\', \'', array_map('pSQL', $handKeys)) . '\')';
+    $handWas = array_column(Db::getInstance()->executeS($handRows, true, false) ?: [], 'value', 'id_configuration');
     $idHandAssistant = 0;
     $handChats = [];
     $handThreads = [];
@@ -8986,11 +8985,20 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message` SET `date_add` = DATE_SUB(`date_add`, INTERVAL 1 MINUTE) WHERE `id_customer_thread` = ' . $idThread);
         Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_message` SET `date_add` = DATE_SUB(`date_add`, INTERVAL 2 MINUTE) WHERE `id_conversation` = ' . $idVisitor);
         SomcpChatbot::addMessage($idVisitor, 'customer', 'Any news?');
+        // The customer also writes through the contact form, which adds to
+        // the same thread, after what he said in the chat.
+        $form = new CustomerMessage();
+        $form->id_customer_thread = $idThread;
+        $form->id_employee = 0;
+        $form->message = 'Written in the contact form.';
+        $form->private = false;
+        $form->add();
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message` SET `date_add` = DATE_ADD(`date_add`, INTERVAL 1 SECOND) WHERE `id_customer_message` = ' . (int) $form->id);
         $again = $hand($visitor, ['summary' => 'Asks again.', 'email' => 'visitor@example.com']);
         $written = Db::getInstance()->executeS('SELECT `message` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread . ' ORDER BY `id_customer_message`');
-        $last = (string) ($written[1]['message'] ?? '');
+        $last = (string) ($written[2]['message'] ?? '');
         $thread = new CustomerThread($idThread);
-        if (($again['id_customer_thread'] ?? 0) !== $idThread || !is_array($written) || count($written) !== 2 || $thread->status !== 'open'
+        if (($again['id_customer_thread'] ?? 0) !== $idThread || !is_array($written) || count($written) !== 3 || $thread->status !== 'open'
             || strpos($last, "Asks again.\n\n") !== 0 || strpos($last, 'Any news?') === false || strpos($last, 'My parcel never came.') !== false) {
             $mismatch[] = 'a second handover answers ' . json_encode($again) . ' and writes ' . json_encode($written);
         }
@@ -9056,6 +9064,28 @@ if (method_exists('SomcpChatbot', 'transcript')) {
             }, $sent)]);
         }
 
+        // The handover asked by the model itself, in a turn of the chatbot:
+        // the third one, dated after the second by moving that one back.
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message` SET `date_add` = DATE_SUB(`date_add`, INTERVAL 1 MINUTE) WHERE `id_customer_thread` = ' . $idThread);
+        $handModel = new NeuronAI\Testing\FakeAIProvider(
+            new NeuronAI\Chat\Messages\ToolCallMessage(null, [new NeuronAI\Tools\ToolCall(
+                SomcpChatbot::HANDOVER_TOOL,
+                'call_turn',
+                ['summary' => 'Wants a call.', 'email' => 'visitor@example.com'],
+                null,
+                true
+            )]),
+            new NeuronAI\Chat\Messages\AssistantMessage('The team has your message.')
+        );
+        SomcpAssistantChat::overrideProvider($handModel);
+        SomcpChatbot::addMessage($idVisitor, 'customer', 'Please call me back.');
+        $answered = SomcpChatbot::answer($visitor);
+        $turn = (string) Db::getInstance()->getValue('SELECT `message` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread . ' ORDER BY `id_customer_message` DESC', false);
+        if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || strpos($turn, "Wants a call.\n\n") !== 0
+            || strpos($turn, 'Please call me back.') === false) {
+            $mismatch[] = 'a model handing over answers ' . json_encode($answered) . ' and writes ' . json_encode($turn);
+        }
+
         // Of another shop, or never handed over: nothing is copied.
         $idAlone = SomcpChatbot::startConversation($idShopHand, 0, str_repeat('8d', 32), $idLangHand);
         $handChats[] = $idAlone;
@@ -9066,6 +9096,18 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         Db::getInstance()->update('somcp_chatbot_conversation', ['id_customer_thread' => $idThread], '`id_conversation` = ' . $idAlone);
         if ($alone !== null && SomcpChatbot::merchantAnswers(['id_shop' => $idShopHand + 1000] + $alone) !== 0) {
             $mismatch[] = 'a conversation gets the answer of a thread of another shop';
+        }
+
+        // A thread PrestaShop refuses to save, here for its language: the
+        // model is told, and nothing is written.
+        $idLost = SomcpChatbot::startConversation($idShopHand, 0, str_repeat('9e', 32), $idLangHand);
+        $handChats[] = $idLost;
+        $lost = SomcpChatbot::conversation($idLost);
+        $before = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`', false);
+        $got = $lost !== null ? $hand(['id_lang' => -1] + $lost, ['summary' => 'Needs help.', 'email' => 'visitor@example.com']) : [];
+        if ($got !== ['error' => 'Customer Service could not be reached. Give the customer the link of the contact page.'] || $threadOf($idLost) !== 0
+            || (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`', false) !== $before) {
+            $mismatch[] = 'a handover that cannot be saved answers ' . json_encode($got);
         }
 
         // A logged customer gets his own address, not the one the model gives.
@@ -9102,12 +9144,17 @@ if (method_exists('SomcpChatbot', 'transcript')) {
             Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idHandAssistant);
             SomcpAssistant::delete($idHandAssistant);
         }
-        foreach ($handWas as $key => $value) {
-            Configuration::deleteByName($key);
-            if ($value !== false && $value !== null) {
-                Configuration::updateValue($key, $value, false, null, $idShopHand);
+        // The rows as they were, whichever shop each belongs to: those the
+        // test added go, the others get their value back.
+        foreach (Db::getInstance()->executeS($handRows, true, false) ?: [] as $row) {
+            $idRow = (int) $row['id_configuration'];
+            if (!array_key_exists($idRow, $handWas)) {
+                Db::getInstance()->delete('configuration', '`id_configuration` = ' . $idRow);
+            } elseif ($handWas[$idRow] !== $row['value']) {
+                Db::getInstance()->update('configuration', ['value' => pSQL((string) $handWas[$idRow], true)], '`id_configuration` = ' . $idRow);
             }
         }
+        Configuration::resetStaticCache();
     }
     if ($mismatch !== []) {
         $failures[] = 'SomcpChatbot (the handover to Customer Service): ' . implode('; ', $mismatch);

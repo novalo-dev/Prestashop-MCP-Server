@@ -1498,14 +1498,15 @@
             {* The look of each model, in a window of its own. *}
             {foreach from=$somcp_chatbot.models key=chatbot_model item=chatbot_model_words}
                 {assign var=chatbot_look value=$somcp_chatbot.settings.design.looks[$chatbot_model]}
-                <dialog class="somcp-dialog" id="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}" aria-labelledby="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}-title">
+                <dialog class="somcp-dialog somcp-dialog-wide" id="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}" aria-labelledby="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}-title">
                     <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="modal-content form-horizontal">
                         <input type="hidden" name="SOMCP_CHATBOT_LOOK_OF" value="{$chatbot_model|escape:'html':'UTF-8'}">
                         <div class="modal-header">
                             <button type="button" class="close" data-somcp-dialog-close aria-label="{l s='Close' d='Modules.Somcp.Admin'}">&times;</button>
                             <h4 class="modal-title" id="somcp-chatbot-look-{$chatbot_model|escape:'html':'UTF-8'}-title">{l s='Look of the model %model%' sprintf=['%model%' => $chatbot_model_words.name] d='Modules.Somcp.Admin'}</h4>
                         </div>
-                        <div class="modal-body">
+                        <div class="modal-body nv-preview">
+                            <div class="nv-preview-fields">
                             <div class="form-group">
                                 <label class="control-label col-lg-4" for="somcp-chatbot-colour-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Colour' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.' d='Modules.Somcp.Admin'}</span></span></label>
                                 <div class="col-lg-7">
@@ -1529,6 +1530,11 @@
                                     </div>
                                 </div>
                             {/if}
+                            </div>
+                            {* The chat as the shop draws it, with what is typed beside it:
+                               the same files, in a frame that can run a script and
+                               nothing else, calling nothing. *}
+                            <iframe class="nv-preview-frame" sandbox="allow-scripts" title="{l s='Preview' d='Modules.Somcp.Admin'}" data-nv-chat-preview="{$somcp_chatbot.preview|json_encode|escape:'html':'UTF-8'}" data-nv-chat-model="{$chatbot_model|escape:'html':'UTF-8'}"></iframe>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-default" data-somcp-dialog-close>{l s='Cancel' d='Modules.Somcp.Admin'}</button>

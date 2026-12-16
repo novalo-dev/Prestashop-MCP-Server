@@ -722,7 +722,13 @@ of the screen, the words of the button), then the welcome, up to four
 questions to start from, and an icon. `SomcpChatbot::saveDesign()` saves
 what a form sent and leaves the rest: the page sends the welcome, **Apply**
 on the card of a model its name alone, the window **Edit** opens the look
-of that model, in use or not. The icon is
+of that model, in use or not. That window shows the chat beside its fields:
+`Somcp::chatbotConfig()` builds what the script of the chat is given, once,
+for the page of the shop and for this preview, which adds `preview` to it.
+The script of the page Chatbot writes it into a frame that may run a script
+and nothing else (`sandbox="allow-scripts"`), with the three files of the
+shop; in a preview `chatbot.js` calls nothing, keeps nothing and answers
+with the example it was handed. The icon is
 a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
 `SomcpMailing::keepPicture()`: only an address of that shape is ever given
 to the page; without one the chat wears `views/img/chatbot.svg`, and

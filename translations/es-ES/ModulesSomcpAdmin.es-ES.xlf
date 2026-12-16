@@ -357,6 +357,11 @@
       <source>Search the catalogue and show products</source>
       <target>Buscar en el catálogo y mostrar productos</target>
     </trans-unit>
+    <!-- This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue. -->
+    <trans-unit id="c1d93f563896da33f5aad12072fbfc6a" resname="This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.">
+      <source>This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.</source>
+      <target>Este es un ejemplo de respuesta, para mostrar el aspecto de su chat. En su tienda, el chatbot responde a partir de sus páginas y de su catálogo.</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

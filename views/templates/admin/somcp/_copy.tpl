@@ -482,6 +482,56 @@
             });
         });
 
+        // The preview of a model: the chat of the shop, drawn in its frame from
+        // the files of the shop and from what the window holds at that moment.
+        document.querySelectorAll('iframe[data-nv-chat-preview]').forEach(function (frame) {
+            var base;
+            try {
+                base = JSON.parse(frame.getAttribute('data-nv-chat-preview'));
+            } catch (e) {
+                return;
+            }
+            var form = frame.closest('form');
+            var dialog = frame.closest('dialog');
+            if (!base || !base.files || !form) {
+                return;
+            }
+            var absolute = function (address) {
+                return new URL(address, window.location.href).href;
+            };
+            var value = function (name) {
+                var input = form.querySelector('[name="' + name + '"]');
+                return input ? input.value : '';
+            };
+            var timer = null;
+            var draw = function () {
+                var config = JSON.parse(JSON.stringify(base));
+                var label = value('SOMCP_CHATBOT_LABEL').trim();
+                config.design.model = frame.getAttribute('data-nv-chat-model');
+                config.design.colour = value('SOMCP_CHATBOT_COLOUR');
+                config.design.side = value('SOMCP_CHATBOT_SIDE');
+                config.design.label = label !== '' ? label : base.label_default;
+                config.design.face = absolute(base.design.face);
+                // Written into a script: a closing tag in a word cannot end it.
+                var json = JSON.stringify(config).replace(/</g, '\\u003c');
+                frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="' + absolute(base.files.css) + '"></head>'
+                    + '<body><script>window.somcpChatbot = ' + json + ';</scr' + 'ipt>'
+                    + '<script src="' + absolute(base.files.text) + '"></scr' + 'ipt><script src="' + absolute(base.files.chat) + '"></scr' + 'ipt></body></html>';
+            };
+            form.addEventListener('input', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(draw, 180);
+            });
+            // Drawn when its window opens, not for three windows nobody looks at.
+            if (dialog) {
+                new MutationObserver(function () {
+                    if (dialog.open && !frame.srcdoc) {
+                        draw();
+                    }
+                }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            }
+        });
+
         // The sketch of a model wears the colour the merchant gave it.
         document.querySelectorAll('[data-nv-colour]').forEach(function (sketch) {
             var colour = sketch.getAttribute('data-nv-colour');

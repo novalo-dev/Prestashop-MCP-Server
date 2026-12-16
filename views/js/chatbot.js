@@ -32,7 +32,10 @@
   'use strict';
 
   var config = window.somcpChatbot;
-  if (!config || !config.endpoint || !document.body) {
+  // The preview of the page Chatbot draws this same chat with no shop behind
+  // it: nothing is called, a made-up answer comes back, nothing is kept.
+  var preview = !!config && config.preview === true;
+  if (!config || (!config.endpoint && !preview) || !document.body) {
     return;
   }
   var text = config.text || {};
@@ -350,7 +353,28 @@
     problem.hidden = false;
   }
 
+  // What the shop would answer, in the preview: an empty conversation, then
+  // the example the page gave to every question.
+  function pretend(params) {
+    var demo = config.demo || { };
+    var data = { messages: [] };
+    if (params.action === 'send') {
+      data = {
+        message: { id_message: lastId + 1, role: 'customer', content: params.text },
+        answer: { id_message: lastId + 2, role: 'chatbot', content: typeof demo.answer === 'string' ? demo.answer : '', products: demo.products }
+      };
+    }
+    return new Promise(function (resolve) {
+      window.setTimeout(function () {
+        resolve({ status: 200, data: data });
+      }, params.action === 'send' ? 900 : 0);
+    });
+  }
+
   function call(method, params) {
+    if (preview) {
+      return pretend(params);
+    }
     var body = new URLSearchParams(params).toString();
     var url = config.endpoint + (method === 'GET' ? (config.endpoint.indexOf('?') === -1 ? '?' : '&') + body : '');
     var init = { method: method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
@@ -632,7 +656,7 @@
 
   function poll() {
     pollTimer = null;
-    if (!started || document.hidden) {
+    if (!started || document.hidden || preview) {
       schedule();
       return;
     }
@@ -729,7 +753,10 @@
     count(0);
     teaser.hidden = true;
     remember('teased', '1');
-    field.focus();
+    // The preview sits beside the fields the merchant is typing in.
+    if (!preview) {
+      field.focus();
+    }
     toBottom();
     if (!started) {
       if (!busy) {
@@ -776,7 +803,7 @@
     teaser.hidden = true;
     remember('teased', '1');
   });
-  if ((welcome.title || '') !== '' && model !== 'tab' && remembered('teased') !== '1' && remembered('open') !== '1') {
+  if (!preview && (welcome.title || '') !== '' && model !== 'tab' && remembered('teased') !== '1' && remembered('open') !== '1') {
     window.setTimeout(function () {
       if (!opened && remembered('teased') !== '1') {
         teaser.hidden = false;
@@ -786,7 +813,9 @@
 
   // Found open again on the next page, as the built-in assistant is: only
   // for a conversation already started in this tab, which needs no check.
-  if (remembered('open') === '1' && remembered('started') === '1') {
+  if (preview) {
+    setOpen(true);
+  } else if (remembered('open') === '1' && remembered('started') === '1') {
     setOpen(true);
   } else if (remembered('started') === '1') {
     // Closed, a conversation of this visit is still followed, so an answer

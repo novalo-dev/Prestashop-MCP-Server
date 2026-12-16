@@ -900,8 +900,6 @@ class Somcp extends Module
         if (!SomcpChatbot::offeredTo(self::currentShopId(), $customer instanceof Customer && $customer->isLogged() ? (int) $customer->id : 0)) {
             return;
         }
-        $design = $settings['design'];
-
         $controller->registerStylesheet('modules-somcp-chatbot', 'modules/' . $this->name . '/views/css/chatbot.css', [
             'media' => 'all',
             'priority' => 200,
@@ -919,7 +917,23 @@ class Somcp extends Module
             'priority' => 200,
             'server' => 'local',
         ]);
-        Media::addJsDef(['somcpChatbot' => [
+        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings)]);
+    }
+
+    /**
+     * What the script of the chat is given to draw it: who answers, how the
+     * chat looks, its words. One place, for the page of the shop and for the
+     * preview of the page Chatbot, so the preview shows the chat as it is.
+     *
+     * @param array<string, mixed> $settings SomcpChatbot::settings()
+     *
+     * @return array<string, mixed>
+     */
+    private function chatbotConfig(array $settings): array
+    {
+        $design = $settings['design'];
+
+        return [
             // Who answers and how the chat looks, known before the first
             // call so the button and the welcome draw with the page.
             'name' => $settings['name'],
@@ -965,7 +979,7 @@ class Somcp extends Module
                 'contact' => $this->l10n('Contact page'),
                 'team' => $this->l10n('Answer of the team'),
             ],
-        ]]);
+        ];
     }
 
     /**
@@ -1761,6 +1775,19 @@ class Somcp extends Module
             'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
+            // What the preview of a model draws the chat from: the very
+            // config of the shop, marked as a preview, with an example of
+            // answer and the addresses of the files of the chat.
+            'preview' => $this->chatbotConfig($settings) + [
+                'preview' => true,
+                'label_default' => $this->l10n('Need help?'),
+                'demo' => ['answer' => $this->trans('This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.', [], 'Modules.Somcp.Admin')],
+                'files' => [
+                    'css' => $this->viewUrl('css/chatbot.css'),
+                    'text' => $this->viewUrl('js/chat-text.js'),
+                    'chat' => $this->viewUrl('js/chatbot.js'),
+                ],
+            ],
             'groups' => SomcpChatbot::groups($idShop, (int) $this->context->language->id),
             // Said here, not in the template: the marker is in braces, which
             // a template reads as a tag.

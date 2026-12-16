@@ -485,9 +485,10 @@ try {
     $sent = $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  Is the \"blue\" mug & its lid in stock?\n "]));
     $expect('a message of the visitor', $sent, 200);
     $keptMessage = is_array($sent['json']['message'] ?? null) ? $sent['json']['message'] : [];
-    if (array_keys($keptMessage) !== ['id_message', 'role', 'content', 'date_add'] || $keptMessage['role'] !== 'customer'
-        || $keptMessage['content'] !== 'Is the "blue" mug & its lid in stock?' || !is_string($keptMessage['date_add'])) {
-        $failures[] = 'a message of the visitor: expected id_message, role customer, the text trimmed and date_add, read ' . substr($sent['body'], 0, 300);
+    // A message of a customer never has a product card: only an answer does.
+    if (array_keys($keptMessage) !== ['id_message', 'role', 'content', 'products', 'date_add'] || $keptMessage['role'] !== 'customer'
+        || $keptMessage['content'] !== 'Is the "blue" mug & its lid in stock?' || $keptMessage['products'] !== [] || !is_string($keptMessage['date_add'])) {
+        $failures[] = 'a message of the visitor: expected id_message, role customer, the text trimmed, no product and date_add, read ' . substr($sent['body'], 0, 300);
     }
     // No assistant is chosen on this shop: the message is kept and the
     // bubble learns that no answer comes, without any model called.

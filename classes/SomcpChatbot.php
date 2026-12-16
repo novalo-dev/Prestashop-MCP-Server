@@ -522,8 +522,8 @@ class SomcpChatbot
 
     /**
      * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}>
-     *                                                                                                     the products the searches of the answer being written found, by their link: those
-     *                                                                                                     the answer names are shown as cards (see cardsOf())
+     *                                                                                                                                                          the products the searches of the answer being written found, by their link: those
+     *                                                                                                                                                          the answer names are shown as cards (see cardsOf())
      */
     private static $found = [];
 
@@ -1172,7 +1172,7 @@ class SomcpChatbot
         }
 
         // The page then asks its theme to read the cart again.
-        return ['answer' => $answer] + (self::$cartChanged ? ['cart' => true] : []);
+        return ['answer' => $answer] + (self::cartChanged() ? ['cart' => true] : []);
     }
 
     /**
@@ -1862,6 +1862,18 @@ class SomcpChatbot
         });
 
         return array_slice(array_column($placed, 1), 0, self::CARDS_MAX);
+    }
+
+    /**
+     * Whether a tool changed the cart since the answer being written began.
+     * Asked rather than read: the tools run inside the calls to the model,
+     * between the moment the mark is lowered and the moment it is looked at.
+     *
+     * @return bool
+     */
+    private static function cartChanged(): bool
+    {
+        return self::$cartChanged;
     }
 
     /**

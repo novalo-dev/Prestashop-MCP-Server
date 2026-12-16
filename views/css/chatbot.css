@@ -569,33 +569,19 @@
     color: #881337;
 }
 
-/* The next step an answer points to, as a button under it. */
+/* The next step an answer points to, under it: drawn as the questions of
+   the welcome are (somcp-chatbot-picks), whatever the model. */
 .somcp-chatbot-actions {
     grid-column: -2 / -1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
     margin-top: 8px;
+}
+
+.somcp-chatbot a.somcp-chatbot-pick {
+    text-decoration: none;
 }
 
 .somcp-chatbot-row.is-writing .somcp-chatbot-actions {
     display: none;
-}
-
-.somcp-chatbot .somcp-chatbot-action {
-    padding: 9px 16px;
-    border-radius: 20px;
-    background: var(--somcp-chatbot-accent);
-    color: var(--somcp-chatbot-on-accent);
-    font-size: 14px;
-    font-weight: 650;
-    text-decoration: none;
-    transition: transform 0.15s ease, filter 0.15s ease;
-}
-
-.somcp-chatbot .somcp-chatbot-action:hover {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
 }
 
 /* The products an answer names: a row of cards that scrolls sideways, each

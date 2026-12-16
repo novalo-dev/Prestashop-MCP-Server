@@ -454,13 +454,17 @@
     var bare = function (address) {
       return String(address).replace(/&amp;/g, '&').replace(/\/+$/, '');
     };
-    var line = make('div', 'somcp-chatbot-actions');
+    // Drawn as the questions of the welcome are: one look for what can be
+    // touched in the chat.
+    var line = make('div', 'somcp-chatbot-actions somcp-chatbot-picks');
     known.forEach(function (action) {
       if (!Array.isArray(action) || typeof action[0] !== 'string' || !/^https?:\/\//.test(action[0]) || content.indexOf(bare(action[0])) === -1) {
         return;
       }
-      var button = make('a', 'somcp-chatbot-action', typeof action[1] === 'string' ? action[1] : '');
+      var button = make('a', 'somcp-chatbot-pick');
       button.href = action[0];
+      button.appendChild(make('span', '', typeof action[1] === 'string' ? action[1] : ''));
+      button.appendChild(icon('arrow', 16));
       line.appendChild(button);
     });
     return line.children.length > 0 ? line : null;

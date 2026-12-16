@@ -10658,15 +10658,15 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         // else: a link that is none drops the card, a picture that is none
         // only the picture, and never more than CARDS_MAX.
         if ($idPagesChat > 0) {
-            $card = ['id_product' => 7, 'name' => 'A mug', 'price' => '12,00 EUR', 'url' => 'https://shop.example/7-a-mug.html', 'image' => 'https://shop.example/7-home_default/a-mug.jpg'];
+            $card = ['id_product' => 7, 'id_product_attribute' => 3, 'name' => 'A mug', 'price' => '12,00 EUR', 'url' => 'https://shop.example/7-a-mug.html', 'image' => 'https://shop.example/7-home_default/a-mug.jpg', 'buy' => true, 'quantity' => 2];
             $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'See the mug.', 0, 0, '', array_merge(
-                [$card, ['id_product' => 8, 'name' => 'No link', 'price' => '', 'url' => 'javascript:alert(1)', 'image' => ''], ['url' => 'https://shop.example/9.html', 'image' => 'data:x', 'extra' => 'dropped']],
+                [$card, ['id_product' => 8, 'name' => 'No link', 'price' => '', 'url' => 'javascript:alert(1)', 'image' => ''], ['url' => 'https://shop.example/9.html', 'image' => 'data:x', 'extra' => 'dropped', 'buy' => true, 'quantity' => -4, 'id_product_attribute' => -1]],
                 array_fill(0, 5, $card)
             ));
             $read = SomcpChatbot::messages($idPagesChat, (int) ($kept['id_message'] ?? 0) - 1);
             $cards = (array) (end($read)['products'] ?? []);
             if (count($cards) !== SomcpChatbot::CARDS_MAX || $cards[0] !== $card
-                || $cards[1] !== ['id_product' => 0, 'name' => '', 'price' => '', 'url' => 'https://shop.example/9.html', 'image' => ''] || ($kept['products'] ?? null) !== $cards) {
+                || $cards[1] !== ['id_product' => 0, 'id_product_attribute' => 0, 'name' => '', 'price' => '', 'url' => 'https://shop.example/9.html', 'image' => '', 'buy' => false, 'quantity' => 1] || ($kept['products'] ?? null) !== $cards) {
                 $mismatch[] = 'the cards of an answer read ' . json_encode($cards);
             }
             $plain = SomcpChatbot::addMessage($idPagesChat, 'customer', 'Thanks.');

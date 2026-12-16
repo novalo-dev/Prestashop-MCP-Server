@@ -509,7 +509,7 @@ class SomcpChatbot
     public const CARDS_MAX = 4;
 
     /**
-     * @var array<string, array{id_product: int, name: string, price: string, url: string, image: string}>
+     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}>
      *                                                                                                     the products the searches of the answer being written found, by their link: those
      *                                                                                                     the answer names are shown as cards (see cardsOf())
      */
@@ -621,7 +621,7 @@ class SomcpChatbot
      * @param int $tokens what the model call of an answer cost, added to the conversation
      * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
      * @param string $date when it was written, now when left out
-     * @param array<int, array{id_product: int, name: string, price: string, url: string, image: string}> $products the product cards shown under an answer
+     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}> $products the product cards shown under an answer
      *
      * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
      */
@@ -1759,7 +1759,7 @@ class SomcpChatbot
      *
      * @param string $stored the JSON of the column
      *
-     * @return array<int, array{id_product: int, name: string, price: string, url: string, image: string}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}>
      */
     private static function cards(string $stored): array
     {
@@ -1769,7 +1769,17 @@ class SomcpChatbot
                 continue;
             }
             $image = is_string($card['image'] ?? null) && preg_match('#^https?://#', $card['image']) === 1 ? $card['image'] : '';
-            $cards[] = ['id_product' => (int) ($card['id_product'] ?? 0), 'name' => (string) ($card['name'] ?? ''), 'price' => (string) ($card['price'] ?? ''), 'url' => $card['url'], 'image' => $image];
+            $cards[] = [
+                'id_product' => (int) ($card['id_product'] ?? 0),
+                'id_product_attribute' => max(0, (int) ($card['id_product_attribute'] ?? 0)),
+                'name' => (string) ($card['name'] ?? ''),
+                'price' => (string) ($card['price'] ?? ''),
+                'url' => $card['url'],
+                'image' => $image,
+                // Whether the card offers to put it in the cart, and how many at least.
+                'buy' => ($card['buy'] ?? false) === true && (int) ($card['id_product'] ?? 0) > 0,
+                'quantity' => max(1, (int) ($card['quantity'] ?? 1)),
+            ];
         }
 
         return $cards;
@@ -1782,7 +1792,7 @@ class SomcpChatbot
      *
      * @param string $text the answer of the model
      *
-     * @return array<int, array{id_product: int, name: string, price: string, url: string, image: string}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}>
      */
     private static function cardsOf(string $text): array
     {
@@ -1960,14 +1970,28 @@ class SomcpChatbot
                 $image = (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idCover, self::cardImageType($idCover));
             }
             $name = (string) ($row['name'] ?? '');
-            self::$found[$url] = ['id_product' => $idProduct, 'name' => $name, 'price' => $price, 'url' => $url, 'image' => $image];
+            $canBeOrdered = !empty($row['available_for_order'])
+                && (StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct)));
+            self::$found[$url] = [
+                'id_product' => $idProduct,
+                // The combination the product page opens on, 0 for a product without any.
+                'id_product_attribute' => (int) Product::getDefaultAttribute($idProduct),
+                'name' => $name,
+                'price' => $price,
+                'url' => $url,
+                'image' => $image,
+                // Bought from the card only where the shop sells and shows its
+                // prices; a product that asks for a text or a file is bought on
+                // its page, where the customer gives it.
+                'buy' => $canBeOrdered && $prices && empty($row['customizable']),
+                'quantity' => max(1, (int) ($row['minimal_quantity'] ?? 1)),
+            ];
             $products[] = [
                 'id_product' => $idProduct,
                 'name' => $name,
                 'price' => $price,
                 'url' => $url,
-                'can_be_ordered' => !empty($row['available_for_order'])
-                    && (StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct))),
+                'can_be_ordered' => $canBeOrdered,
                 'summary' => Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240),
             ];
         }

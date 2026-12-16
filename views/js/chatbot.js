@@ -470,8 +470,51 @@
     return line.children.length > 0 ? line : null;
   }
 
-  // The products an answer names, each as a card that opens its page: the
-  // picture, the name and the price the shop gave with the answer.
+  // Puts a product in the cart as the theme's own button does: the cart
+  // controller of the shop, with the token the page already holds, then the
+  // event the theme listens to so its cart follows. Answers whether it went.
+  function toCart(product) {
+    var shop = window.prestashop || { };
+    var token = typeof shop.static_token === 'string' ? shop.static_token : '';
+    if (preview || token === '' || typeof config.cart !== 'string' || !/^https?:\/\//.test(config.cart)) {
+      return Promise.resolve(preview);
+    }
+    var body = new URLSearchParams({
+      ajax: '1',
+      action: 'update',
+      add: '1',
+      id_product: String(product.id_product),
+      id_product_attribute: String(product.id_product_attribute || 0),
+      qty: String(product.quantity || 1),
+      token: token
+    }).toString();
+    return fetch(config.cart, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: body
+    }).then(function (response) {
+      return response.json();
+    }).then(function (data) {
+      if (!data || data.hasError || (Array.isArray(data.errors) && data.errors.length > 0)) {
+        return false;
+      }
+      if (typeof shop.emit === 'function') {
+        shop.emit('updateCart', {
+          reason: { idProduct: product.id_product, idProductAttribute: product.id_product_attribute || 0, linkAction: 'add-to-cart', cart: data.cart },
+          resp: data
+        });
+      }
+      return true;
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  // The products an answer names, each as a card: the picture, the name and
+  // the price the shop gave with the answer, which open the product, and,
+  // where it can be bought as it is, a button to put it in the cart and one
+  // to order it, which goes from the card to the checkout.
   function shelf(products) {
     if (!Array.isArray(products) || products.length === 0) {
       return null;
@@ -481,8 +524,9 @@
       if (!product || typeof product.url !== 'string' || !/^https?:\/\//.test(product.url)) {
         return;
       }
-      var card = make('a', 'somcp-chatbot-card');
-      card.href = product.url;
+      var card = make('div', 'somcp-chatbot-card');
+      var open = make('a', 'somcp-chatbot-card-open');
+      open.href = product.url;
       var shot = make('span', 'somcp-chatbot-card-shot');
       if (typeof product.image === 'string' && /^https?:\/\//.test(product.image)) {
         var picture = make('img');
@@ -494,10 +538,48 @@
         });
         shot.appendChild(picture);
       }
-      card.appendChild(shot);
-      card.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
+      open.appendChild(shot);
+      open.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
       if (typeof product.price === 'string' && product.price !== '') {
-        card.appendChild(make('span', 'somcp-chatbot-card-price', product.price));
+        open.appendChild(make('span', 'somcp-chatbot-card-price', product.price));
+      }
+      card.appendChild(open);
+      // Without the token of the page nothing can be put in a cart: the
+      // card then only opens the product.
+      if (product.buy === true && (preview || (window.prestashop && typeof window.prestashop.static_token === 'string'))) {
+        var add = make('button', 'somcp-chatbot-card-add', text.add || '');
+        add.type = 'button';
+        var order = make('button', 'somcp-chatbot-card-order', text.order || '');
+        order.type = 'button';
+        var buy = function (then) {
+          add.disabled = true;
+          order.disabled = true;
+          toCart(product).then(function (went) {
+            add.disabled = false;
+            order.disabled = false;
+            if (!went) {
+              // What the cart refused is settled on the page of the product.
+              window.location.href = product.url;
+              return;
+            }
+            then();
+          });
+        };
+        add.addEventListener('click', function () {
+          buy(function () {
+            add.textContent = text.added || '';
+            add.classList.add('is-done');
+          });
+        });
+        order.addEventListener('click', function () {
+          buy(function () {
+            if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
+              window.location.href = config.checkout;
+            }
+          });
+        });
+        card.appendChild(order);
+        card.appendChild(add);
       }
       cards.appendChild(card);
     });

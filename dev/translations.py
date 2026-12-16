@@ -325,6 +325,14 @@ T = {
  "Un client connecté peut demander où en est sa commande : le chatbot lit ses propres commandes, jamais celles de quelqu'un d'autre, et n'en modifie aucune. Leur état, leurs produits et leur colis sont alors envoyés au fournisseur de votre assistant, comme ce qu'il écrit. Un visiteur est renvoyé vers la page de connexion.",
  "Un cliente conectado puede preguntar dónde está su pedido: el chatbot lee sus propios pedidos, nunca los de otra persona, y no modifica ninguno. Su estado, sus productos y su paquete se envían entonces al proveedor de su asistente, igual que lo que él escribe. A un visitante se le envía a la página de inicio de sesión.",
  "Ein angemeldeter Kunde kann fragen, wo seine Bestellung ist: Der Chatbot liest seine eigenen Bestellungen, nie die einer anderen Person, und ändert keine. Ihr Status, ihre Produkte und ihr Paket werden dann an den Anbieter Ihres Assistenten gesendet, wie das, was er schreibt. Ein Besucher wird zur Anmeldeseite geschickt."),
+"Add to cart": (
+ "Ajouter au panier",
+ "Añadir al carrito",
+ "In den Warenkorb"),
+"Order": (
+ "Commander",
+ "Pedir",
+ "Bestellen"),
 "Colour": (
  "Couleur",
  "Color",

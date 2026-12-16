@@ -397,6 +397,16 @@
       <source>A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.</source>
       <target>Un cliente conectado puede preguntar dónde está su pedido: el chatbot lee sus propios pedidos, nunca los de otra persona, y no modifica ninguno. Su estado, sus productos y su paquete se envían entonces al proveedor de su asistente, igual que lo que él escribe. A un visitante se le envía a la página de inicio de sesión.</target>
     </trans-unit>
+    <!-- Add to cart -->
+    <trans-unit id="2d0f6b8300be19cf35e89e66f0677f95" resname="Add to cart">
+      <source>Add to cart</source>
+      <target>Añadir al carrito</target>
+    </trans-unit>
+    <!-- Order -->
+    <trans-unit id="a240fa27925a635b08dc28c9e4f9216d" resname="Order">
+      <source>Order</source>
+      <target>Pedir</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

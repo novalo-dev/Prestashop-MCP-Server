@@ -606,21 +606,68 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    width: 148px;
+    width: 168px;
     overflow: hidden;
     border: 1px solid var(--somcp-chatbot-line);
     border-radius: 14px;
     background: var(--somcp-chatbot-paper);
-    color: var(--somcp-chatbot-ink);
-    text-decoration: none;
     scroll-snap-align: start;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-card:hover {
     border-color: var(--somcp-chatbot-accent);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
-    transform: translateY(-2px);
+}
+
+.somcp-chatbot .somcp-chatbot-card-open {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    color: var(--somcp-chatbot-ink);
+    text-decoration: none;
+}
+
+/* Order first, in the colour of the chat; the cart under it, quieter. */
+.somcp-chatbot .somcp-chatbot-card-order,
+.somcp-chatbot .somcp-chatbot-card-add {
+    margin: 0 10px 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--somcp-chatbot-accent);
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 650;
+    text-align: center;
+    transition: filter 0.15s ease, background-color 0.15s ease;
+}
+
+.somcp-chatbot .somcp-chatbot-card-order {
+    background: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-on-accent);
+}
+
+.somcp-chatbot .somcp-chatbot-card-add {
+    margin-bottom: 10px;
+    background: var(--somcp-chatbot-paper);
+    color: var(--somcp-chatbot-accent);
+}
+
+.somcp-chatbot .somcp-chatbot-card-order:hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
+.somcp-chatbot .somcp-chatbot-card-add:hover:not(:disabled) {
+    background: var(--somcp-chatbot-tint);
+}
+
+.somcp-chatbot .somcp-chatbot-card-add.is-done {
+    border-color: #16a34a;
+    color: #15803d;
+}
+
+.somcp-chatbot .somcp-chatbot-card-order:disabled,
+.somcp-chatbot .somcp-chatbot-card-add:disabled {
+    opacity: 0.6;
 }
 
 .somcp-chatbot-card-shot {

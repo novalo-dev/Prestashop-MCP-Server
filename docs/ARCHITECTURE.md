@@ -762,7 +762,13 @@ an answer is written, and `cardsOf()` keeps the products whose link the
 answer gives: a product found and left out has no card, and the model
 cannot show one it never found. The cards are stored with the answer
 (`products` of `somcp_chatbot_message`) and read back through `cards()`,
-which hands only the fields of a card, each of its kind.
+which hands only the fields of a card, each of its kind. A card of a
+product that can be bought as it is (`buy`) has two buttons. Both put it in
+the cart as the theme's own button does: a POST to the cart controller of
+the shop with the token the page holds (`prestashop.static_token`, never
+kept with a card, which outlives a visit), then the `updateCart` event the
+theme listens to. **Order** then goes to the checkout. What the cart
+refuses is settled on the page of the product, where the card sends.
 
 `orders` is the third service, off until the merchant turns it on because
 it sends personal data to the provider of the model. `my_orders` exists

@@ -965,6 +965,10 @@ class Somcp extends Module
                 $this->l10n('Follow my order'),
                 $this->l10n('See my cart'),
             ]),
+            // Where a product card puts a product in the cart, and where its
+            // Order button goes once it is in: straight to the checkout.
+            'cart' => $this->context->link->getPageLink('cart'),
+            'checkout' => $this->context->link->getPageLink('order'),
             'endpoint' => $this->context->link->getModuleLink($this->name, 'chatbot'),
             // The robot check widget, loaded by the script when a new
             // conversation needs it: its own address, as combining the
@@ -990,6 +994,10 @@ class Somcp extends Module
                 'unsent' => $this->l10n('Not sent.'),
                 'unanswered' => $this->l10n('No answer.'),
                 'retry' => $this->l10n('Retry'),
+                // On a product card.
+                'add' => $this->l10n('Add to cart'),
+                'added' => $this->l10n('Added'),
+                'order' => $this->l10n('Order'),
             ],
         ];
     }

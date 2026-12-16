@@ -437,8 +437,31 @@
 }
 
 .somcp-chatbot-row.is-customer {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 28px;
     justify-items: end;
+}
+
+/* The face of the customer, beside what he wrote. */
+.somcp-chatbot-me {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--somcp-chatbot-accent) 16%, #ffffff);
+    color: var(--somcp-chatbot-accent);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.somcp-chatbot-row.has-next .somcp-chatbot-me {
+    visibility: hidden;
+}
+
+.somcp-chatbot-row.is-customer .somcp-chatbot-time {
+    grid-column: 1;
 }
 
 .somcp-chatbot-row.has-before {
@@ -471,7 +494,7 @@
 
 .somcp-chatbot-row.is-customer .somcp-chatbot-message {
     justify-self: end;
-    max-width: 86%;
+    max-width: 92%;
     border-radius: 18px 18px 6px 18px;
     background: var(--somcp-chatbot-accent);
     color: var(--somcp-chatbot-on-accent);

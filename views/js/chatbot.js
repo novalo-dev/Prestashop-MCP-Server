@@ -59,6 +59,8 @@
   var pollTimer = null;
   var busy = false;
   var unread = 0;
+  // The first letter of the first name of a signed-in customer, once known.
+  var initial = '';
   var restoring = false;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -80,7 +82,8 @@
     spark: ['M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', 'M18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z'],
     send: ['M12 19V5', 'M5.5 11.5L12 5l6.5 6.5'],
     close: ['M6 6l12 12', 'M18 6L6 18'],
-    arrow: ['M9 6l6 6-6 6']
+    arrow: ['M9 6l6 6-6 6'],
+    user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0']
   };
 
   function icon(name, size) {
@@ -414,6 +417,11 @@
     }
     node.appendChild(said);
     row.appendChild(node);
+    if (mine) {
+      // The customer has a face too: his initial once he is known, a
+      // figure otherwise.
+      row.appendChild(me());
+    }
     var cards = shelf(message.products);
     if (cards) {
       row.appendChild(cards);
@@ -421,6 +429,16 @@
     row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
     row.somcpSaid = said;
     return row;
+  }
+
+  function me() {
+    var holder = make('span', 'somcp-chatbot-me');
+    if (initial !== '') {
+      holder.textContent = initial;
+    } else {
+      holder.appendChild(icon('user', 16));
+    }
+    return holder;
   }
 
   // The products an answer names, each as a card that opens its page: the
@@ -563,6 +581,9 @@
     // A signed-in customer is welcomed by his first name, and on his
     // birthday by the message of that day: known from this answer, never
     // from the page, which a cache may hand to somebody else.
+    if (data.hello && typeof data.hello.initial === 'string' && data.hello.initial !== '') {
+      initial = data.hello.initial.slice(0, 2);
+    }
     if (data.hello && typeof data.hello.title === 'string' && data.hello.title !== '') {
       hello.textContent = data.hello.title;
       if (typeof data.hello.text === 'string' && data.hello.text !== '') {

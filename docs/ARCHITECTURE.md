@@ -744,7 +744,11 @@ visitor reads the welcome and writes, and whoever needs the conversation
 waits on that one answer. A message sent before it is done leaves the field
 at once, shows with the sign that an answer is being written, and goes when
 the conversation is open; nothing in the chat waits for the check with a
-field or a button switched off.
+field or a button switched off. A message that did not go through, or that
+the shop kept without an answer coming, stays in the conversation with a
+word and **Retry** under it: the first is sent again, the second asks the
+action `again` of the address, which answers the last message of the
+customer the conversation already keeps and writes none.
 
 What the chatbot may look up is a list of services (`SomcpChatbot::SERVICES`),
 each a switch of the page: `pages`, the pages of the shop and its contact

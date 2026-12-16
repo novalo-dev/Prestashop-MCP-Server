@@ -978,6 +978,10 @@ class Somcp extends Module
                 'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
                 'contact' => $this->l10n('Contact page'),
                 'team' => $this->l10n('Answer of the team'),
+                // Under a message that did not go through, or got no answer.
+                'unsent' => $this->l10n('Not sent.'),
+                'unanswered' => $this->l10n('No answer.'),
+                'retry' => $this->l10n('Retry'),
             ],
         ];
     }

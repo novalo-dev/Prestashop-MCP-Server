@@ -362,6 +362,16 @@
       <source>This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.</source>
       <target>Este es un ejemplo de respuesta, para mostrar el aspecto de su chat. En su tienda, el chatbot responde a partir de sus páginas y de su catálogo.</target>
     </trans-unit>
+    <!-- Not sent. -->
+    <trans-unit id="f2643bd4f28048670cf715cd4945be4a" resname="Not sent.">
+      <source>Not sent.</source>
+      <target>No enviado.</target>
+    </trans-unit>
+    <!-- No answer. -->
+    <trans-unit id="8836794aa3d56785734ac30e8837cb42" resname="No answer.">
+      <source>No answer.</source>
+      <target>Sin respuesta.</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

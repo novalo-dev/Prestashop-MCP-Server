@@ -715,9 +715,97 @@
     }
   }
 
+  // A message that did not go through, or got no answer, stays where it is
+  // with a word under it and a way to try again: it never goes back into
+  // the field.
+  function stuck(row, why, again) {
+    working(false);
+    row.classList.remove('is-sending');
+    row.classList.add('is-stuck');
+    var line = make('div', 'somcp-chatbot-retry');
+    line.appendChild(make('span', '', why || ''));
+    var button = make('button', 'somcp-chatbot-again', text.retry || '');
+    button.type = 'button';
+    button.addEventListener('click', function () {
+      if (busy) {
+        return;
+      }
+      line.remove();
+      row.classList.remove('is-stuck');
+      problem.hidden = true;
+      again();
+    });
+    line.appendChild(button);
+    row.appendChild(line);
+    toBottom();
+  }
+
+  // What came back for a message the shop kept: its answer, written out, or
+  // the reason there is none.
+  function answered(data, row) {
+    if (data.answer) {
+      var reply = show(data.answer);
+      if (reply && opened) {
+        write(reply, data.answer.content);
+      }
+    } else if (data.error === 'limit') {
+      limited();
+    } else {
+      stuck(row, text.unanswered, function () {
+        ask(row);
+      });
+    }
+    toBottom();
+  }
+
+  // Asks again for the answer to a message the shop already keeps: the
+  // message is not sent twice.
+  function ask(row) {
+    working(true);
+    call('POST', { action: 'again' }).then(function (answer) {
+      working(false);
+      if (answer.status !== 200) {
+        throw new Error('again');
+      }
+      answered(answer.data, row);
+    }).catch(function () {
+      stuck(row, text.unanswered, function () {
+        ask(row);
+      });
+    });
+  }
+
+  // Sends a message already shown. Shown and gone from the field at once;
+  // sent as soon as the conversation is open, which it usually already is.
+  function deliver(mine, message) {
+    mine.classList.add('is-sending');
+    pending = mine;
+    working(true);
+    begin(false).then(function (ok) {
+      if (!ok) {
+        throw new Error('closed');
+      }
+      return call('POST', { action: 'send', text: message });
+    }).then(function (answer) {
+      if (answer.status !== 200 || !answer.data.message) {
+        throw new Error('unsent');
+      }
+      working(false);
+      pending = null;
+      // The shop's own copy takes the place of the one shown meanwhile.
+      list.removeChild(mine);
+      answered(answer.data, show(answer.data.message) || mine);
+    }).catch(function () {
+      pending = null;
+      stuck(mine, text.unsent, function () {
+        deliver(mine, message);
+      });
+    });
+  }
+
   // Sends what was typed, or the question picked on the welcome. The message
   // shows at once, as in the built-in assistant, with the sign that an
-  // answer is being written; the shop's own copy replaces it when it answers.
+  // answer is being written.
   function say(message) {
     message = String(message || '').trim();
     if (message === '' || busy) {
@@ -726,54 +814,11 @@
     problem.hidden = true;
     intro.hidden = true;
     var mine = bubble({ role: 'customer', content: message });
-    mine.classList.add('is-sending');
     list.appendChild(mine);
     join(mine);
-    pending = mine;
     field.value = '';
     grow();
-    working(true);
-    // Shown and gone from the field at once; sent as soon as the
-    // conversation is open, which it usually already is.
-    begin(false).then(function (ok) {
-      if (!ok) {
-        throw new Error('closed');
-      }
-      return call('POST', { action: 'send', text: message });
-    }).then(function (answer) {
-      working(false);
-      pending = null;
-      // The message is kept even when no answer comes: it is shown either way.
-      if (answer.status !== 200 || !answer.data.message) {
-        mine.classList.remove('is-sending');
-        mine.classList.add('is-unsent');
-        field.value = message;
-        grow();
-        refresh();
-        fail();
-        return;
-      }
-      list.removeChild(mine);
-      show(answer.data.message);
-      if (answer.data.answer) {
-        var row = show(answer.data.answer);
-        if (row && opened) {
-          write(row, answer.data.answer.content);
-        }
-      } else if (answer.data.error === 'limit') {
-        limited();
-      } else {
-        fail();
-      }
-      toBottom();
-    }).catch(function () {
-      pending = null;
-      mine.classList.remove('is-sending');
-      mine.classList.add('is-unsent');
-      field.value = message;
-      grow();
-      fail();
-    });
+    deliver(mine, message);
   }
 
   function setOpen(open) {

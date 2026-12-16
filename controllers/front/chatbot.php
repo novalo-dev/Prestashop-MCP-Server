@@ -93,6 +93,8 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
                 $this->open();
             } elseif ($action === 'send') {
                 $this->send();
+            } elseif ($action === 'again') {
+                $this->again();
             } elseif ($action === 'poll') {
                 $this->poll();
             }
@@ -153,6 +155,26 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text']],
             'messages' => SomcpChatbot::messages($idConversation, 0),
         ]);
+    }
+
+    /**
+     * Asks again for the answer to the last message of the customer, which
+     * the conversation already keeps: tried again from the bubble after an
+     * answer that did not come, the message is not written twice. With an
+     * answer already given, SomcpChatbot::answer() finds no message of the
+     * customer to answer and says failed.
+     */
+    private function again(): void
+    {
+        if (!SomcpGuard::allow('chatbot_send')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        $conversation = SomcpChatbot::conversation($this->conversation());
+        if ($conversation === null) {
+            $this->answer(['error' => 'failed'], 400);
+        }
+
+        $this->answer(SomcpChatbot::answer($conversation));
     }
 
     /**

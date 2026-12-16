@@ -538,9 +538,35 @@
     opacity: 0.7;
 }
 
-.somcp-chatbot-row.is-unsent .somcp-chatbot-message {
-    background: #fde8ec;
-    color: #9f1239;
+/* A message that did not go through, or got no answer: it stays, with a
+   word under it and a way to try again. */
+.somcp-chatbot-row.is-stuck .somcp-chatbot-message {
+    opacity: 0.72;
+}
+
+.somcp-chatbot-row.is-stuck .somcp-chatbot-time {
+    display: none;
+}
+
+.somcp-chatbot-retry {
+    grid-column: 1;
+    display: flex;
+    gap: 6px;
+    margin-top: 4px;
+    color: #be123c;
+    font-size: 12.5px;
+}
+
+.somcp-chatbot .somcp-chatbot-again {
+    color: #be123c;
+    font-size: 12.5px;
+    font-weight: 650;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.somcp-chatbot .somcp-chatbot-again:hover {
+    color: #881337;
 }
 
 /* The products an answer names: a row of cards that scrolls sideways, each

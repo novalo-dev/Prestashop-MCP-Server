@@ -297,6 +297,14 @@ T = {
  "Ceci est un exemple de réponse, pour montrer l'aspect de votre chat. Sur votre boutique, le chatbot répond à partir de vos pages et de votre catalogue.",
  "Este es un ejemplo de respuesta, para mostrar el aspecto de su chat. En su tienda, el chatbot responde a partir de sus páginas y de su catálogo.",
  "Dies ist eine Beispielantwort, die zeigt, wie Ihr Chat aussieht. In Ihrem Shop antwortet der Chatbot anhand Ihrer Seiten und Ihres Katalogs."),
+"Not sent.": (
+ "Non envoyé.",
+ "No enviado.",
+ "Nicht gesendet."),
+"No answer.": (
+ "Pas de réponse.",
+ "Sin respuesta.",
+ "Keine Antwort."),
 "Colour": (
  "Couleur",
  "Color",

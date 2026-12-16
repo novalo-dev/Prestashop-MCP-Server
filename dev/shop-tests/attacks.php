@@ -506,6 +506,16 @@ try {
     }
     $expect('an empty message', $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  \n "])), 400);
     $expect('a message without a conversation', $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'send', 'text' => 'Hello'])), 400);
+    // Asking again for an answer that did not come writes no message: the
+    // conversation holds what it held, and without one there is nothing to ask.
+    $before = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    $asked = $http('POST', $endpoint('chatbot'), $visitor, 'action=again');
+    $expect('asking again for an answer', $asked, 200);
+    $after = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    if (isset($asked['json']['message']) || count((array) ($after['json']['messages'] ?? [])) !== count((array) ($before['json']['messages'] ?? [null]))) {
+        $failures[] = 'asking again for an answer wrote a message: ' . substr($asked['body'], 0, 200) . ' then ' . substr($after['body'], 0, 200);
+    }
+    $expect('asking again without a conversation', $http('POST', $endpoint('chatbot'), $form, 'action=again'), 400);
 } finally {
     foreach ($chatbotMade as $idMade) {
         $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);

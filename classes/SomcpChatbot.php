@@ -150,7 +150,7 @@ class SomcpChatbot
      *                         so the page and the checks follow without a
      *                         second list.
      */
-    public const SERVICES = ['pages', 'products'];
+    public const SERVICES = ['pages', 'products', 'orders'];
 
     /** @var array<int, string> The services on when the merchant never chose. */
     private const SERVICES_DEFAULT = ['pages', 'products'];
@@ -492,6 +492,12 @@ class SomcpChatbot
 
     /** @var string The tool reading one page of the shop. */
     public const PAGE_TOOL = 'shop_page';
+
+    /** @var string The tool reading the orders of the signed-in customer. */
+    public const ORDERS_TOOL = 'my_orders';
+
+    /** @var int Most orders the tool hands the model. */
+    public const ORDERS_MAX = 5;
 
     /** @var string The tool searching the catalogue of the shop. */
     public const PRODUCTS_TOOL = 'shop_products';
@@ -1108,8 +1114,8 @@ class SomcpChatbot
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
                 ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
-                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang']))
-                ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang']));
+                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer']))
+                ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer']));
             $state = $agent->chat(new UserMessage($question));
             // Every segment of the run hands only its own steps: they are
             // counted one by one, so a round of tools is billed once.
@@ -1166,7 +1172,7 @@ class SomcpChatbot
      *
      * @return string
      */
-    public static function instructions(int $idShop, int $idLang): string
+    public static function instructions(int $idShop, int $idLang, int $idCustomer = 0): string
     {
         $settings = self::settings($idShop);
         $shop = (string) Configuration::get('PS_SHOP_NAME', null, null, $idShop);
@@ -1175,7 +1181,7 @@ class SomcpChatbot
             'Answer in the language the customer writes in.',
             'Only speak of this shop and of what it sells; politely decline anything else.',
             'Never say or imply that you are a person.',
-            'Never promise a refund, a discount, a delivery date or anything about an order: you cannot read orders.',
+            'Never promise a refund, a discount or a delivery date, and never ask for a password, a card number or a postal address in the chat.',
             'When you cannot help, or the customer asks for a person, pass the conversation to the team of the shop with '
                 . self::HANDOVER_TOOL . ', then tell the customer the team answers by e-mail and in this chat.',
             'In the earlier answers, a part starting with ' . trim(self::TEAM_MARK) . ' was written by the team of the shop and is true: '
@@ -1191,6 +1197,21 @@ class SomcpChatbot
                 . 'exactly as given. The customer sees a card with the picture and the price of every product whose link is in your answer, so say in a few words '
                 . 'why each fits rather than list prices. Never invent a product, a price or a stock: say so when the search finds nothing.';
         }
+        $links = self::actionLinks($idLang);
+        if (($settings['services']['orders'] ?? false) && $idCustomer > 0) {
+            $lines[] = 'The customer is signed in. Read his own orders with ' . self::ORDERS_TOOL . ' - their state, their parcel and what they hold - and answer from them, '
+                . 'with the link of the order. You only ever see his orders, and you cannot change one: for a change, a return or a refund, pass the conversation to the team.';
+        } else {
+            $lines[] = 'You cannot read orders' . ($idCustomer > 0 ? '.' : ': the customer is not signed in. For a question about an order, tell him to sign in ('
+                . $links['sign_in'] . ') and come back to this chat, or to follow it without an account (' . $links['guest_tracking'] . ').');
+        }
+        if ($idCustomer === 0) {
+            // What turns a visitor into a customer is done by the shop's own
+            // pages, where he ticks what he agrees to: the chat only sends there.
+            $lines[] = 'When an account would help him - to follow an order, to find his cart again, to order faster - say so in one sentence and give the link to create one ('
+                . $links['create_account'] . '). Never create an account for him and never take his details in the chat. Once, not at every answer.';
+        }
+        $lines[] = 'When he is ready to buy, give the link of his cart (' . $links['cart'] . ').';
         $typed = trim($settings['instructions']);
         if ($typed !== '') {
             $lines[] = '';
@@ -1212,7 +1233,7 @@ class SomcpChatbot
      *
      * @return array<int, FrontendTool>
      */
-    public static function tools(int $idShop, int $idLang): array
+    public static function tools(int $idShop, int $idLang, int $idCustomer = 0): array
     {
         $handOver = new FrontendTool(
             self::HANDOVER_TOOL,
@@ -1241,6 +1262,21 @@ class SomcpChatbot
                         'query' => ['type' => 'string', 'description' => 'What to look for, in the language of the shop: a kind of product, a name, a brand, a reference.'],
                     ],
                     'required' => ['query'],
+                ]
+            );
+        }
+        // The orders are those of the signed-in customer: a visitor has no
+        // such tool, so nothing he says can make the model look for one.
+        if (($services['orders'] ?? false) && $idCustomer > 0) {
+            $tools[] = new FrontendTool(
+                self::ORDERS_TOOL,
+                'The last orders of the customer you are talking to, newest first, up to ' . self::ORDERS_MAX . ': reference, date, state, total, what they hold, '
+                    . 'the parcel with its carrier and tracking number when sent, and the link of the order in his account. Give a reference to read that order alone.',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'reference' => ['type' => 'string', 'description' => 'The reference of one order of his, as he gave it. Left out: his last orders.'],
+                    ],
                 ]
             );
         }
@@ -1289,7 +1325,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : []));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : [])));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -1307,6 +1343,9 @@ class SomcpChatbot
                 $answer = $page;
             } elseif ($name === self::PRODUCTS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
                 $answer = ['products' => self::shopProducts((string) ($arguments['query'] ?? ''), $idLang)];
+            } elseif ($name === self::ORDERS_TOOL && $conversation['id_customer'] > 0 && (self::settings($idShop)['services']['orders'] ?? false)) {
+                // The customer is the one of the conversation, never one the model names.
+                $answer = ['orders' => self::customerOrders($conversation['id_customer'], $idShop, $idLang, (string) ($arguments['reference'] ?? ''))];
             } elseif ($name === self::CONTACT_TOOL) {
                 $answer = self::shopContact($idShop, $idLang);
             } elseif ($name === self::HANDOVER_TOOL) {
@@ -1759,6 +1798,89 @@ class SomcpChatbot
         });
 
         return array_slice(array_column($placed, 1), 0, self::CARDS_MAX);
+    }
+
+    /**
+     * The pages of the shop the chat sends a customer to, in a language: to
+     * sign in, to create an account, to follow an order without one, to his
+     * cart. One list, for what the model is told and for the buttons the
+     * bubble draws under an answer that gives one of them.
+     *
+     * @param int $idLang
+     *
+     * @return array{sign_in: string, create_account: string, guest_tracking: string, cart: string}
+     */
+    public static function actionLinks(int $idLang): array
+    {
+        $link = Somcp::legacyContext()->link;
+
+        return [
+            'sign_in' => (string) $link->getPageLink('authentication', null, $idLang),
+            'create_account' => (string) $link->getPageLink('registration', null, $idLang),
+            'guest_tracking' => (string) $link->getPageLink('guest-tracking', null, $idLang),
+            'cart' => (string) $link->getPageLink('cart', null, $idLang, ['action' => 'show']),
+        ];
+    }
+
+    /**
+     * The last orders of a customer in a shop, as his account shows them:
+     * what he ordered, where it is. No address, no name, no payment detail:
+     * the model needs none to say where a parcel is.
+     *
+     * @param int $idCustomer
+     * @param int $idShop
+     * @param int $idLang
+     * @param string $reference one order alone, by its reference; empty for the last ones
+     *
+     * @return array<int, array{reference: string, date: string, state: string, total: string, products: array<int, string>, carrier: string, tracking_number: string, tracking_url: string, url: string}>
+     */
+    private static function customerOrders(int $idCustomer, int $idShop, int $idLang, string $reference = ''): array
+    {
+        $context = Somcp::legacyContext();
+        $reference = Tools::strtoupper(trim($reference));
+        $rows = Db::getInstance()->executeS(
+            'SELECT o.`id_order`, o.`reference`, o.`date_add`, o.`total_paid_tax_incl`, o.`id_currency`, osl.`name` AS `state`
+             FROM `' . _DB_PREFIX_ . 'orders` o
+             LEFT JOIN `' . _DB_PREFIX_ . 'order_state_lang` osl ON osl.`id_order_state` = o.`current_state` AND osl.`id_lang` = ' . (int) $idLang . '
+             WHERE o.`id_customer` = ' . (int) $idCustomer . ' AND o.`id_shop` = ' . (int) $idShop
+             . ($reference !== '' ? ' AND o.`reference` = \'' . pSQL($reference) . '\'' : '') . '
+             ORDER BY o.`date_add` DESC, o.`id_order` DESC
+             LIMIT ' . self::ORDERS_MAX
+        );
+        $orders = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $idOrder = (int) $row['id_order'];
+            $lines = Db::getInstance()->executeS(
+                'SELECT `product_name`, `product_quantity` FROM `' . _DB_PREFIX_ . 'order_detail` WHERE `id_order` = ' . $idOrder . ' ORDER BY `id_order_detail`'
+            );
+            $products = [];
+            foreach (is_array($lines) ? $lines : [] as $line) {
+                $products[] = (int) $line['product_quantity'] . ' x ' . (string) $line['product_name'];
+            }
+            // The parcel: its carrier, its number and where to follow it,
+            // when the shop sent one.
+            $parcel = Db::getInstance()->getRow(
+                'SELECT oc.`tracking_number`, c.`name`, c.`url` FROM `' . _DB_PREFIX_ . 'order_carrier` oc
+                 LEFT JOIN `' . _DB_PREFIX_ . 'carrier` c ON c.`id_carrier` = oc.`id_carrier`
+                 WHERE oc.`id_order` = ' . $idOrder . ' ORDER BY oc.`id_order_carrier` DESC'
+            );
+            $number = is_array($parcel) ? trim((string) $parcel['tracking_number']) : '';
+            $follow = is_array($parcel) ? (string) $parcel['url'] : '';
+            $currency = new Currency((int) $row['id_currency']);
+            $orders[] = [
+                'reference' => (string) $row['reference'],
+                'date' => (string) SomcpTool::isoDate((string) $row['date_add']),
+                'state' => (string) $row['state'],
+                'total' => Validate::isLoadedObject($currency) ? (string) Tools::getContextLocale($context)->formatPrice((float) $row['total_paid_tax_incl'], $currency->iso_code) : '',
+                'products' => $products,
+                'carrier' => is_array($parcel) ? (string) $parcel['name'] : '',
+                'tracking_number' => $number,
+                'tracking_url' => $number !== '' && strpos($follow, '@') !== false ? str_replace('@', rawurlencode($number), $follow) : '',
+                'url' => (string) $context->link->getPageLink('order-detail', null, $idLang, ['id_order' => $idOrder]),
+            ];
+        }
+
+        return $orders;
     }
 
     /**

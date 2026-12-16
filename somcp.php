@@ -957,6 +957,14 @@ class Somcp extends Module
                     $this->l10n('How do I return a product?'),
                 ],
             ],
+            // The pages the chatbot sends a customer to: an answer that gives
+            // the link of one gets a button under it, in these words.
+            'actions' => array_map(null, array_values(SomcpChatbot::actionLinks((int) $this->context->language->id)), [
+                $this->l10n('Sign in'),
+                $this->l10n('Create my account'),
+                $this->l10n('Follow my order'),
+                $this->l10n('See my cart'),
+            ]),
             'endpoint' => $this->context->link->getModuleLink($this->name, 'chatbot'),
             // The robot check widget, loaded by the script when a new
             // conversation needs it: its own address, as combining the

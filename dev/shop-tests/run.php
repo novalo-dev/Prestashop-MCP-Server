@@ -9784,7 +9784,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false], 'id_contact' => 2, 'id_cms' => 3,
+        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         $look = $read;
         unset($look['design']);
@@ -9814,7 +9814,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             if ($refused !== ['id_assistant'] || $read['id_assistant'] !== $idWriter) {
                 $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
             }
-            if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
+            if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false, 'orders' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
                 $mismatch[] = 'the other settings are not saved beside ' . $what . ': ' . json_encode($read);
             }
         }
@@ -10598,6 +10598,62 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         if (($got = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])) !== ['error' => 'Unknown tool.']) {
             $mismatch[] = 'shop_products with its service off answers ' . json_encode($got);
         }
+        // The orders: a tool of the signed-in customer alone. A visitor is
+        // offered none and gets none by asking; a customer reads his own
+        // orders, newest first, never more than ORDERS_MAX, without an
+        // address or a name; a reference that is somebody else's finds
+        // nothing; and the model is told where to send a visitor.
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['orders']), false, null, $idShopPages);
+        $asCustomer = static function (int $idCustomer, array $inputs) use ($toolCall, $idShopPages, $idLangPages): array {
+            $done = SomcpChatbot::execute($toolCall(SomcpChatbot::ORDERS_TOOL, 'call_orders', $inputs),
+                ['id_conversation' => 0, 'id_shop' => $idShopPages, 'id_lang' => $idLangPages, 'id_customer' => $idCustomer, 'session_hash' => '']);
+
+            return isset($done['result']) ? (array) json_decode($done['result'], true) : $done;
+        };
+        $toolNames = static function (int $idCustomer) use ($idShopPages, $idLangPages): array {
+            return array_map(static function ($tool): string {
+                return $tool->getName();
+            }, SomcpChatbot::tools($idShopPages, $idLangPages, $idCustomer));
+        };
+        $buyers = Db::getInstance()->executeS('SELECT `id_customer`, COUNT(*) AS `orders`, MAX(`reference`) AS `reference` FROM `' . _DB_PREFIX_ . 'orders`
+            WHERE `id_shop` = ' . (int) $idShopPages . ' AND `id_customer` > 0 GROUP BY `id_customer` ORDER BY `id_customer`');
+        $buyer = (array) ($buyers[0] ?? []);
+        $visitorTold = SomcpChatbot::instructions($idShopPages, $idLangPages, 0);
+        $links = SomcpChatbot::actionLinks($idLangPages);
+        if ($toolNames(0) !== [SomcpChatbot::HANDOVER_TOOL] || $asCustomer(0, []) !== ['error' => 'Unknown tool.']
+            || strpos($visitorTold, SomcpChatbot::ORDERS_TOOL) !== false || strpos($visitorTold, $links['sign_in']) === false || strpos($visitorTold, $links['create_account']) === false) {
+            $mismatch[] = 'a visitor is offered ' . json_encode($toolNames(0)) . ' and my_orders answers him ' . json_encode($asCustomer(0, []));
+        }
+        if ($buyer !== []) {
+            $idBuyer = (int) $buyer['id_customer'];
+            $his = $asCustomer($idBuyer, []);
+            $one = (array) ($his['orders'][0] ?? []);
+            $told = SomcpChatbot::instructions($idShopPages, $idLangPages, $idBuyer);
+            if ($toolNames($idBuyer) !== [SomcpChatbot::ORDERS_TOOL, SomcpChatbot::HANDOVER_TOOL] || strpos($told, SomcpChatbot::ORDERS_TOOL) === false
+                || strpos($told, $links['create_account']) !== false
+                || count((array) ($his['orders'] ?? [])) !== min(SomcpChatbot::ORDERS_MAX, (int) $buyer['orders'])
+                || array_keys($one) !== ['reference', 'date', 'state', 'total', 'products', 'carrier', 'tracking_number', 'tracking_url', 'url']
+                || !is_array($one['products']) || strpos((string) $one['url'], 'http') !== 0) {
+                $mismatch[] = 'my_orders of customer ' . $idBuyer . ' answers ' . json_encode($his);
+            }
+            $alone = $asCustomer($idBuyer, ['reference' => ' ' . Tools::strtolower((string) $buyer['reference']) . ' ']);
+            if (count((array) ($alone['orders'] ?? [])) < 1 || $alone['orders'][0]['reference'] !== $buyer['reference']) {
+                $mismatch[] = 'my_orders by reference answers ' . json_encode($alone);
+            }
+            // The reference of the order of another customer: not his, so not found.
+            $other = (array) ($buyers[1] ?? []);
+            if ($other !== [] && $asCustomer($idBuyer, ['reference' => (string) $other['reference']]) !== ['orders' => []]) {
+                $mismatch[] = 'my_orders reads the order of another customer by its reference';
+            }
+            if (($got = $asCustomer($idBuyer, ['id_customer' => 1])) !== ['error' => 'Unknown argument.']) {
+                $mismatch[] = 'my_orders with a customer of its own making answers ' . json_encode($got);
+            }
+            Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
+            if (($got = $asCustomer($idBuyer, [])) !== ['error' => 'Unknown tool.'] || in_array(SomcpChatbot::ORDERS_TOOL, $toolNames($idBuyer), true)) {
+                $mismatch[] = 'my_orders with its service off answers ' . json_encode($got);
+            }
+        }
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
         // The cards kept with an answer come back as cards and nothing
         // else: a link that is none drops the card, a picture that is none
         // only the picture, and never more than CARDS_MAX.

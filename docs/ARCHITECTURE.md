@@ -764,6 +764,22 @@ cannot show one it never found. The cards are stored with the answer
 (`products` of `somcp_chatbot_message`) and read back through `cards()`,
 which hands only the fields of a card, each of its kind.
 
+`orders` is the third service, off until the merchant turns it on because
+it sends personal data to the provider of the model. `my_orders` exists
+only for a conversation of a signed-in customer: `tools()` does not offer it
+to a visitor and `execute()` refuses it for one, and it reads the orders of
+`$conversation['id_customer']`, never of a customer the model names, so
+nothing written in the chat reaches the orders of somebody else. It hands
+the reference, the state, the lines and the parcel, and no address, name or
+payment detail.
+
+The chatbot creates no account and takes no personal detail: what turns a
+visitor into a customer is done by the pages of the shop, where he ticks
+what he agrees to. `SomcpChatbot::actionLinks()` lists the pages the chat
+sends to - sign in, create an account, follow an order without one, the
+cart - for the instructions of the model and for the page, and the bubble
+draws a button under an answer that gives one of those links.
+
 Who gets the chat is decided by customer group (`SomcpChatbot::GROUPS`, the
 block Customers of the page): `groupOf()` is the default group of a customer
 and PrestaShop's group of visitors for whoever is not signed in,

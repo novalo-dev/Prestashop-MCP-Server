@@ -372,6 +372,31 @@
       <source>No answer.</source>
       <target>No answer.</target>
     </trans-unit>
+    <!-- Create my account -->
+    <trans-unit id="5590cfd487df6596ea544073c2f14255" resname="Create my account">
+      <source>Create my account</source>
+      <target>Create my account</target>
+    </trans-unit>
+    <!-- Follow my order -->
+    <trans-unit id="4082ea29b4f196c4f60533500139725a" resname="Follow my order">
+      <source>Follow my order</source>
+      <target>Follow my order</target>
+    </trans-unit>
+    <!-- See my cart -->
+    <trans-unit id="b2b02b42bc9dcb79e373119094d9f5e4" resname="See my cart">
+      <source>See my cart</source>
+      <target>See my cart</target>
+    </trans-unit>
+    <!-- Read the orders of a signed-in customer -->
+    <trans-unit id="36c9a1bc2f8208fa8cb051043641eb98" resname="Read the orders of a signed-in customer">
+      <source>Read the orders of a signed-in customer</source>
+      <target>Read the orders of a signed-in customer</target>
+    </trans-unit>
+    <!-- A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page. -->
+    <trans-unit id="0d95f7c205231a8f81aeb1df7c189c8b" resname="A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.">
+      <source>A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.</source>
+      <target>A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

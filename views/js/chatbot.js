@@ -428,6 +428,12 @@
       figure.appendChild(icon('user', 16));
       row.appendChild(figure);
     }
+    if (!mine) {
+      var steps = actions(message.content);
+      if (steps) {
+        row.appendChild(steps);
+      }
+    }
     var cards = shelf(message.products);
     if (cards) {
       row.appendChild(cards);
@@ -435,6 +441,29 @@
     row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
     row.somcpSaid = said;
     return row;
+  }
+
+  // An answer that gives the link of a page the shop sends a customer to -
+  // to sign in, to create an account, to follow an order, to his cart - gets
+  // a button under it: the next step is one touch away.
+  function actions(content) {
+    var known = Array.isArray(config.actions) ? config.actions : [];
+    if (known.length === 0 || typeof content !== 'string') {
+      return null;
+    }
+    var bare = function (address) {
+      return String(address).replace(/&amp;/g, '&').replace(/\/+$/, '');
+    };
+    var line = make('div', 'somcp-chatbot-actions');
+    known.forEach(function (action) {
+      if (!Array.isArray(action) || typeof action[0] !== 'string' || !/^https?:\/\//.test(action[0]) || content.indexOf(bare(action[0])) === -1) {
+        return;
+      }
+      var button = make('a', 'somcp-chatbot-action', typeof action[1] === 'string' ? action[1] : '');
+      button.href = action[0];
+      line.appendChild(button);
+    });
+    return line.children.length > 0 ? line : null;
   }
 
   // The products an answer names, each as a card that opens its page: the

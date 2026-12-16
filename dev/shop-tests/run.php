@@ -9784,7 +9784,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false], 'id_contact' => 2, 'id_cms' => 3,
+        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         $look = $read;
         unset($look['design']);
@@ -9814,7 +9814,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             if ($refused !== ['id_assistant'] || $read['id_assistant'] !== $idWriter) {
                 $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
             }
-            if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false, 'orders' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
+            if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false, 'orders' => false, 'cart' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
                 $mismatch[] = 'the other settings are not saved beside ' . $what . ': ' . json_encode($read);
             }
         }
@@ -10651,6 +10651,70 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
             if (($got = $asCustomer($idBuyer, [])) !== ['error' => 'Unknown tool.'] || in_array(SomcpChatbot::ORDERS_TOOL, $toolNames($idBuyer), true)) {
                 $mismatch[] = 'my_orders with its service off answers ' . json_encode($got);
+            }
+        }
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
+        // The cart: read and changed by two tools of their own service. A
+        // quantity is the one the cart must hold after: it puts a product
+        // in, changes how many, takes it out with 0, and the answer is the
+        // cart. What is no product, no whole number or too many is refused
+        // and changes nothing; with the service off the tools do not exist.
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['cart']), false, null, $idShopPages);
+        $cartWas = $context->cart;
+        $cartOfTest = new Cart();
+        $cartOfTest->id_lang = $idLangPages;
+        $cartOfTest->id_currency = (int) $context->currency->id;
+        $cartOfTest->id_shop = $idShopPages;
+        $cartOfTest->id_shop_group = (int) $context->shop->id_shop_group;
+        $context->cart = $cartOfTest;
+        try {
+            $offered = array_map(static function ($tool): string {
+                return $tool->getName();
+            }, SomcpChatbot::tools($idShopPages, $idLangPages));
+            if ($offered !== [SomcpChatbot::CART_TOOL, SomcpChatbot::CART_CHANGE_TOOL, SomcpChatbot::HANDOVER_TOOL]) {
+                $mismatch[] = 'with the cart alone, the tools offered are ' . json_encode($offered);
+            }
+            // A simple product in stock: no combination, nothing to type.
+            $idSold = (int) Db::getInstance()->getValue('SELECT ps.`id_product` FROM `' . _DB_PREFIX_ . 'product_shop` ps
+                INNER JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = ps.`id_product`
+                INNER JOIN `' . _DB_PREFIX_ . 'stock_available` sa ON sa.`id_product` = ps.`id_product` AND sa.`id_product_attribute` = 0
+                WHERE ps.`id_shop` = ' . (int) $idShopPages . ' AND ps.`active` = 1 AND ps.`available_for_order` = 1 AND ps.`customizable` = 0 AND ps.`minimal_quantity` <= 1
+                  AND ps.`cache_default_attribute` = 0 AND p.`cache_is_pack` = 0 AND p.`is_virtual` = 0 AND sa.`quantity` >= 3
+                ORDER BY ps.`id_product`');
+            if (($got = $run(SomcpChatbot::CART_TOOL, [])) !== ['products' => [], 'total_without_shipping' => $got['total_without_shipping'] ?? null] || !is_string($got['total_without_shipping'] ?? null)) {
+                $mismatch[] = 'my_cart of an empty cart answers ' . json_encode($got);
+            }
+            if ($idSold > 0) {
+                $put = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 2]);
+                $line = (array) ($put['products'][0] ?? []);
+                if (count((array) ($put['products'] ?? [])) !== 1 || array_keys($line) !== ['id_product', 'id_product_attribute', 'name', 'quantity', 'total']
+                    || $line['id_product'] !== $idSold || $line['quantity'] !== 2 || !$cartOfTest->id) {
+                    $mismatch[] = 'cart_change putting 2 of product ' . $idSold . ' answers ' . json_encode($put);
+                }
+                $less = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 1]);
+                if ((int) ($less['products'][0]['quantity'] ?? 0) !== 1 || $run(SomcpChatbot::CART_TOOL, []) !== $less) {
+                    $mismatch[] = 'cart_change down to 1 answers ' . json_encode($less);
+                }
+                foreach ([['id_product' => $idSold, 'quantity' => -1], ['id_product' => $idSold, 'quantity' => 'two'], ['id_product' => $idSold, 'quantity' => SomcpChatbot::CART_QUANTITY_MAX + 1],
+                    ['id_product' => 99999999, 'quantity' => 1], ['id_product' => $idSold, 'quantity' => 1, 'id_cart' => 1]] as $bad) {
+                    $refused = $run(SomcpChatbot::CART_CHANGE_TOOL, $bad);
+                    if (!isset($refused['error']) || $run(SomcpChatbot::CART_TOOL, []) !== $less) {
+                        $mismatch[] = 'cart_change with ' . json_encode($bad) . ' answers ' . json_encode($refused);
+                    }
+                }
+                $out = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 0]);
+                if (($out['products'] ?? null) !== []) {
+                    $mismatch[] = 'cart_change to 0 answers ' . json_encode($out);
+                }
+            }
+            Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
+            if ($run(SomcpChatbot::CART_TOOL, []) !== ['error' => 'Unknown tool.'] || $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 1]) !== ['error' => 'Unknown tool.']) {
+                $mismatch[] = 'the tools of the cart answer with their service off';
+            }
+        } finally {
+            $context->cart = $cartWas;
+            if ($cartOfTest->id) {
+                $cartOfTest->delete();
             }
         }
         Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);

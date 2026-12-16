@@ -470,6 +470,20 @@
     return line.children.length > 0 ? line : null;
   }
 
+  // Tells the theme its cart changed, so the cart of the page follows. Not as
+  // an add-to-cart of its own button: the theme would open its window over
+  // the page, behind a chat that already says what was done.
+  function cartMoved(product, data) {
+    var shop = window.prestashop;
+    if (!shop || typeof shop.emit !== 'function') {
+      return;
+    }
+    shop.emit('updateCart', {
+      reason: { idProduct: product ? product.id_product : 0, idProductAttribute: product ? product.id_product_attribute || 0 : 0, linkAction: 'somcp-chat', cart: data ? data.cart : undefined },
+      resp: data || { }
+    });
+  }
+
   // Puts a product in the cart as the theme's own button does: the cart
   // controller of the shop, with the token the page already holds, then the
   // event the theme listens to so its cart follows. Answers whether it went.
@@ -499,12 +513,7 @@
       if (!data || data.hasError || (Array.isArray(data.errors) && data.errors.length > 0)) {
         return false;
       }
-      if (typeof shop.emit === 'function') {
-        shop.emit('updateCart', {
-          reason: { idProduct: product.id_product, idProductAttribute: product.id_product_attribute || 0, linkAction: 'add-to-cart', cart: data.cart },
-          resp: data
-        });
-      }
+      cartMoved(product, data);
       return true;
     }).catch(function () {
       return false;
@@ -858,6 +867,11 @@
   // What came back for a message the shop kept: its answer, written out, or
   // the reason there is none.
   function answered(data, row) {
+    // The chatbot put something in the cart or took it out: the page reads
+    // its cart again.
+    if (data.cart === true) {
+      cartMoved(null, null);
+    }
     if (data.answer) {
       var reply = show(data.answer);
       if (reply && opened) {

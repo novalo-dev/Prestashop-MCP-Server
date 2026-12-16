@@ -407,6 +407,11 @@
       <source>Order</source>
       <target>Bestellen</target>
     </trans-unit>
+    <!-- Read the cart and change it when the customer asks -->
+    <trans-unit id="7bc5fcb80b314380d3d3af3d876b3065" resname="Read the cart and change it when the customer asks">
+      <source>Read the cart and change it when the customer asks</source>
+      <target>Den Warenkorb lesen und ändern, wenn der Kunde darum bittet</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

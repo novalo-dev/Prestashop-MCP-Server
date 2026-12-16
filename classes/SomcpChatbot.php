@@ -150,10 +150,10 @@ class SomcpChatbot
      *                         so the page and the checks follow without a
      *                         second list.
      */
-    public const SERVICES = ['pages', 'products', 'orders'];
+    public const SERVICES = ['pages', 'products', 'orders', 'cart'];
 
     /** @var array<int, string> The services on when the merchant never chose. */
-    private const SERVICES_DEFAULT = ['pages', 'products'];
+    private const SERVICES_DEFAULT = ['pages', 'products', 'cart'];
 
     /**
      * @var array<int, string> the pages of the shop the bubble stays off, by
@@ -492,6 +492,18 @@ class SomcpChatbot
 
     /** @var string The tool reading one page of the shop. */
     public const PAGE_TOOL = 'shop_page';
+
+    /** @var string The tool reading the cart of the customer. */
+    public const CART_TOOL = 'my_cart';
+
+    /** @var string The tool putting a product in the cart, changing its quantity or taking it out. */
+    public const CART_CHANGE_TOOL = 'cart_change';
+
+    /** @var int Most of one product the chatbot puts in a cart at the customer's word. */
+    public const CART_QUANTITY_MAX = 99;
+
+    /** @var bool Whether the answer being written changed the cart, so the page refreshes its own. */
+    private static $cartChanged = false;
 
     /** @var string The tool reading the orders of the signed-in customer. */
     public const ORDERS_TOOL = 'my_orders';
@@ -1108,6 +1120,7 @@ class SomcpChatbot
         }
 
         self::$found = [];
+        self::$cartChanged = false;
         try {
             SomcpAssistantChat::allowTime();
             $agent = Agent::make()
@@ -1158,7 +1171,8 @@ class SomcpChatbot
             throw new RuntimeException('The answer could not be written.');
         }
 
-        return ['answer' => $answer];
+        // The page then asks its theme to read the cart again.
+        return ['answer' => $answer] + (self::$cartChanged ? ['cart' => true] : []);
     }
 
     /**
@@ -1211,6 +1225,11 @@ class SomcpChatbot
             $lines[] = 'When an account would help him - to follow an order, to find his cart again, to order faster - say so in one sentence and give the link to create one ('
                 . $links['create_account'] . '). Never create an account for him and never take his details in the chat. Once, not at every answer.';
         }
+        if ($settings['services']['cart'] ?? false) {
+            $lines[] = 'You can read his cart with ' . self::CART_TOOL . ' and, when he asks for it, put a product in it, change a quantity or take a product out with '
+                . self::CART_CHANGE_TOOL . ', with the id_product ' . self::PRODUCTS_TOOL . ' gave. Only at his word, never on your own, and say what you did. '
+                . 'You cannot pay or order for him.';
+        }
         $lines[] = 'When he is ready to buy, give the link of his cart (' . $links['cart'] . ').';
         $typed = trim($settings['instructions']);
         if ($typed !== '') {
@@ -1262,6 +1281,27 @@ class SomcpChatbot
                         'query' => ['type' => 'string', 'description' => 'What to look for, in the language of the shop: a kind of product, a name, a brand, a reference.'],
                     ],
                     'required' => ['query'],
+                ]
+            );
+        }
+        if ($services['cart'] ?? false) {
+            $tools[] = new FrontendTool(
+                self::CART_TOOL,
+                'The cart of the customer you are talking to: each product with its id_product, id_product_attribute, quantity and price, and the total without shipping.',
+                ['type' => 'object']
+            );
+            $tools[] = new FrontendTool(
+                self::CART_CHANGE_TOOL,
+                'Set how many of a product his cart holds: puts it in, changes its quantity, or takes it out with 0. Only when he asks. Answers the cart after the change, '
+                    . 'or why the shop refused (out of stock, minimal quantity, a product that must be configured on its page).',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'id_product' => ['type' => 'integer', 'description' => 'The id_product, from ' . self::PRODUCTS_TOOL . ' or ' . self::CART_TOOL . '.'],
+                        'quantity' => ['type' => 'integer', 'description' => 'How many the cart must hold after the change, 0 to take the product out, ' . self::CART_QUANTITY_MAX . ' at most.'],
+                        'id_product_attribute' => ['type' => 'integer', 'description' => 'The combination, from ' . self::CART_TOOL . '. Left out: the one the product page opens on.'],
+                    ],
+                    'required' => ['id_product', 'quantity'],
                 ]
             );
         }
@@ -1325,7 +1365,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : [])));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -1343,6 +1383,20 @@ class SomcpChatbot
                 $answer = $page;
             } elseif ($name === self::PRODUCTS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
                 $answer = ['products' => self::shopProducts((string) ($arguments['query'] ?? ''), $idLang)];
+            } elseif (in_array($name, [self::CART_TOOL, self::CART_CHANGE_TOOL], true) && (self::settings($idShop)['services']['cart'] ?? false)) {
+                // The cart is the one of the request, so of the customer who
+                // writes: there is none to read or change anywhere else.
+                $cart = Somcp::legacyContext()->cart;
+                if (!$cart instanceof Cart) {
+                    return ['error' => 'There is no cart here.'];
+                }
+                if ($name === self::CART_CHANGE_TOOL) {
+                    $refused = self::cartChange($cart, (int) ($arguments['id_product'] ?? 0), $arguments['quantity'] ?? null, (int) ($arguments['id_product_attribute'] ?? 0), $idShop);
+                    if ($refused !== '') {
+                        return ['error' => $refused];
+                    }
+                }
+                $answer = self::cartLines($cart);
             } elseif ($name === self::ORDERS_TOOL && $conversation['id_customer'] > 0 && (self::settings($idShop)['services']['orders'] ?? false)) {
                 // The customer is the one of the conversation, never one the model names.
                 $answer = ['orders' => self::customerOrders($conversation['id_customer'], $idShop, $idLang, (string) ($arguments['reference'] ?? ''))];
@@ -1808,6 +1862,102 @@ class SomcpChatbot
         });
 
         return array_slice(array_column($placed, 1), 0, self::CARDS_MAX);
+    }
+
+    /**
+     * What a cart holds, for the model: the lines and their total, without
+     * shipping, which depends on an address the chat never asks for.
+     *
+     * @param Cart $cart
+     *
+     * @return array{products: array<int, array{id_product: int, id_product_attribute: int, name: string, quantity: int, total: string}>, total_without_shipping: string}
+     */
+    private static function cartLines(Cart $cart): array
+    {
+        $context = Somcp::legacyContext();
+        $iso = $context->currency instanceof Currency ? $context->currency->iso_code : '';
+        $price = static function (float $amount) use ($context, $iso): string {
+            return $iso !== '' ? (string) Tools::getContextLocale($context)->formatPrice($amount, $iso) : '';
+        };
+        $products = [];
+        foreach ($cart->id ? $cart->getProducts(true) : [] as $line) {
+            $products[] = [
+                'id_product' => (int) $line['id_product'],
+                'id_product_attribute' => (int) $line['id_product_attribute'],
+                'name' => trim((string) $line['name'] . (!empty($line['attributes_small']) ? ' - ' . $line['attributes_small'] : '')),
+                'quantity' => (int) $line['cart_quantity'],
+                'total' => $price((float) $line['total_wt']),
+            ];
+        }
+
+        return [
+            'products' => $products,
+            'total_without_shipping' => $products === [] ? $price(0.0) : $price((float) $cart->getOrderTotal(true, Cart::BOTH_WITHOUT_SHIPPING)),
+        ];
+    }
+
+    /**
+     * Sets how many of a product a cart holds, as the cart page of the shop
+     * would: the shop's own rules decide (stock, minimal quantity), and a
+     * product that is not sold, or that asks for a text or a file, is
+     * refused. A cart not kept yet is kept first, as PrestaShop does at the
+     * first product.
+     *
+     * @param Cart $cart the cart of the request
+     * @param int $idProduct
+     * @param mixed $quantity how many the cart must hold after, 0 to take the product out
+     * @param int $idProductAttribute 0 for the combination the product page opens on
+     * @param int $idShop
+     *
+     * @return string why it was refused, in English for the model; empty when done
+     */
+    private static function cartChange(Cart $cart, int $idProduct, $quantity, int $idProductAttribute, int $idShop): string
+    {
+        if (!is_int($quantity) && !(is_string($quantity) && ctype_digit($quantity))) {
+            return 'quantity must be a whole number, 0 to take the product out.';
+        }
+        $wanted = (int) $quantity;
+        if ($wanted < 0 || $wanted > self::CART_QUANTITY_MAX) {
+            return 'quantity must be between 0 and ' . self::CART_QUANTITY_MAX . '.';
+        }
+        $context = Somcp::legacyContext();
+        $product = new Product($idProduct, false, (int) $context->language->id, $idShop);
+        if ($idProduct <= 0 || !Validate::isLoadedObject($product) || !$product->active) {
+            return 'This product does not exist.';
+        }
+        if ($idProductAttribute <= 0) {
+            $idProductAttribute = (int) Product::getDefaultAttribute($idProduct);
+        }
+        $held = $cart->id ? (int) ($cart->getProductQuantity($idProduct, $idProductAttribute)['quantity'] ?? 0) : 0;
+        if ($wanted === $held) {
+            return '';
+        }
+        if ($wanted === 0) {
+            $cart->deleteProduct($idProduct, $idProductAttribute);
+            self::$cartChanged = true;
+
+            return '';
+        }
+        if (Configuration::isCatalogMode() || !$product->available_for_order) {
+            return 'This product cannot be ordered on the shop.';
+        }
+        if ($product->customizable) {
+            return 'This product must be configured on its page before it goes in the cart: give its link.';
+        }
+        if (!$cart->id) {
+            $cart->add();
+            if (!$cart->id) {
+                return 'The cart could not be created.';
+            }
+            $context->cookie->__set('id_cart', (int) $cart->id);
+        }
+        $done = $cart->updateQty(abs($wanted - $held), $idProduct, $idProductAttribute, false, $wanted > $held ? 'up' : 'down');
+        if ($done !== true) {
+            return $done === -1 ? 'The shop sells this product from a minimal quantity: ' . max(1, (int) $product->minimal_quantity) . '.' : 'The shop has not enough of this product in stock.';
+        }
+        self::$cartChanged = true;
+
+        return '';
     }
 
     /**

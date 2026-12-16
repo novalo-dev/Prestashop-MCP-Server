@@ -770,6 +770,17 @@ kept with a card, which outlives a visit), then the `updateCart` event the
 theme listens to. **Order** then goes to the checkout. What the cart
 refuses is settled on the page of the product, where the card sends.
 
+`cart` gives the model `my_cart` and `cart_change`, which sets how many of
+a product the cart holds. The cart is the one of the request
+(`Somcp::legacyContext()->cart`), so of the customer who writes: there is
+none to name. `cartChange()` goes through `Cart::updateQty()`, so the stock
+and the minimal quantity of the shop decide, keeps a cart not saved yet as
+PrestaShop does at the first product, and refuses a product that is not
+sold or asks for a text. An answer that changed the cart says so (`cart`),
+and the bubble emits `updateCart` for the theme with a reason of its own,
+as its cards do: with `add-to-cart` the cart module of PrestaShop answers
+with its window, which would open behind the chat.
+
 `orders` is the third service, off until the merchant turns it on because
 it sends personal data to the provider of the model. `my_orders` exists
 only for a conversation of a signed-in customer: `tools()` does not offer it

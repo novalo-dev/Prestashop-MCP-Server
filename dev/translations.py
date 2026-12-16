@@ -333,6 +333,10 @@ T = {
  "Commander",
  "Pedir",
  "Bestellen"),
+"Read the cart and change it when the customer asks": (
+ "Lire le panier et le modifier quand le client le demande",
+ "Leer el carrito y modificarlo cuando el cliente lo pida",
+ "Den Warenkorb lesen und ändern, wenn der Kunde darum bittet"),
 "Colour": (
  "Couleur",
  "Color",

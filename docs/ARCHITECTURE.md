@@ -738,6 +738,14 @@ says an answer is being written, a field that grows, Enter to send, Escape
 to close, and the chat found open again on the next page of the visit
 (`sessionStorage`).
 
+The robot check of a new conversation is never felt. `begin()` asks for the
+conversation the moment the chat opens, so the check is solved while the
+visitor reads the welcome and writes, and whoever needs the conversation
+waits on that one answer. A message sent before it is done leaves the field
+at once, shows with the sign that an answer is being written, and goes when
+the conversation is open; nothing in the chat waits for the check with a
+field or a button switched off.
+
 What the chatbot may look up is a list of services (`SomcpChatbot::SERVICES`),
 each a switch of the page: `pages`, the pages of the shop and its contact
 details, and `products`, the catalogue. `shop_products` searches as the

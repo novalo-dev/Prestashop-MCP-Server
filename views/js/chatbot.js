@@ -59,8 +59,11 @@
   var pollTimer = null;
   var busy = false;
   var unread = 0;
-  // The first letter of the first name of a signed-in customer, once known.
-  var initial = '';
+  // The conversation open or being opened, asked once and waited for by
+  // whoever needs it, and the message shown before it left.
+  var ready = null;
+  var readyQuiet = false;
+  var pending = null;
   var restoring = false;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -321,12 +324,14 @@
     refresh();
   }
 
-  // The button sends only what can be sent: something typed, a conversation
-  // open, no answer being written.
+  // The button sends what can be sent: something typed, no answer being
+  // written. It never waits for the conversation to be open: a message
+  // written while the robot check is still being solved leaves the field at
+  // once and is sent when the check is done (see say()).
   function refresh() {
-    send.disabled = busy || !started || field.value.trim() === '';
+    send.disabled = busy || field.value.trim() === '';
     Array.prototype.forEach.call(picks.children, function (pick) {
-      pick.disabled = busy || !started;
+      pick.disabled = busy;
     });
   }
 
@@ -418,9 +423,10 @@
     node.appendChild(said);
     row.appendChild(node);
     if (mine) {
-      // The customer has a face too: his initial once he is known, a
-      // figure otherwise.
-      row.appendChild(me());
+      // The customer has a face too: the same figure for everybody.
+      var figure = make('span', 'somcp-chatbot-me');
+      figure.appendChild(icon('user', 16));
+      row.appendChild(figure);
     }
     var cards = shelf(message.products);
     if (cards) {
@@ -429,16 +435,6 @@
     row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
     row.somcpSaid = said;
     return row;
-  }
-
-  function me() {
-    var holder = make('span', 'somcp-chatbot-me');
-    if (initial !== '') {
-      holder.textContent = initial;
-    } else {
-      holder.appendChild(icon('user', 16));
-    }
-    return holder;
   }
 
   // The products an answer names, each as a card that opens its page: the
@@ -553,8 +549,9 @@
     }
     var stay = atBottom();
     var row = bubble(message);
-    // Before the sign that an answer is being written, when it shows.
-    list.insertBefore(row, typing.parentNode === list ? typing : null);
+    // Before the message that has not left yet, when a conversation is read
+    // back behind it, else before the sign that an answer is being written.
+    list.insertBefore(row, pending && pending.parentNode === list ? pending : (typing.parentNode === list ? typing : null));
     join(row);
     intro.hidden = true;
     // Counted on the button when it comes while the chat is closed, not
@@ -581,9 +578,6 @@
     // A signed-in customer is welcomed by his first name, and on his
     // birthday by the message of that day: known from this answer, never
     // from the page, which a cache may hand to somebody else.
-    if (data.hello && typeof data.hello.initial === 'string' && data.hello.initial !== '') {
-      initial = data.hello.initial.slice(0, 2);
-    }
     if (data.hello && typeof data.hello.title === 'string' && data.hello.title !== '') {
       hello.textContent = data.hello.title;
       if (typeof data.hello.text === 'string' && data.hello.text !== '') {
@@ -642,12 +636,10 @@
   // An existing conversation, of the signed-in customer or of the cookie of
   // a visitor, opens without a check; a new one is refused until it is solved.
   function start(quiet) {
-    busy = true;
     return call('POST', { action: 'open' }).then(function (answer) {
       // Asked while the chat is closed, only an existing conversation is
       // read: nothing is solved, nothing is shown, behind the visitor's back.
       if (quiet && (answer.status !== 200 || answer.data.error)) {
-        busy = false;
         return null;
       }
       if (answer.status === 403) {
@@ -657,22 +649,39 @@
       }
       return answer;
     }).then(function (answer) {
-      busy = false;
-      if (answer === null) {
-        return;
-      }
-      if (answer.status !== 200 || answer.data.error) {
-        fail();
-        return;
+      if (answer === null || answer.status !== 200 || answer.data.error) {
+        return false;
       }
       opening(answer.data);
+      return true;
     }).catch(function () {
-      if (quiet) {
-        busy = false;
-      } else {
-        fail();
-      }
+      return false;
     });
+  }
+
+  // The conversation, open or being opened. The robot check of a new one is
+  // solved from the moment the chat opens, while the visitor reads the
+  // welcome and writes; whoever needs the conversation waits on the same
+  // answer, so the check is never felt and never solved twice. A try that
+  // failed is forgotten, so the next message tries again.
+  function begin(quiet) {
+    if (started) {
+      return Promise.resolve(true);
+    }
+    if (ready === null || (readyQuiet && !quiet)) {
+      var before = ready || Promise.resolve(false);
+      readyQuiet = !!quiet;
+      var asked = before.then(function (ok) {
+        return ok || started ? true : start(quiet);
+      }).then(function (ok) {
+        if (!ok && ready === asked) {
+          ready = null;
+        }
+        return ok;
+      });
+      ready = asked;
+    }
+    return ready;
   }
 
   function poll() {
@@ -711,7 +720,7 @@
   // answer is being written; the shop's own copy replaces it when it answers.
   function say(message) {
     message = String(message || '').trim();
-    if (message === '' || !started || busy) {
+    if (message === '' || busy) {
       return;
     }
     problem.hidden = true;
@@ -720,11 +729,20 @@
     mine.classList.add('is-sending');
     list.appendChild(mine);
     join(mine);
+    pending = mine;
     field.value = '';
     grow();
     working(true);
-    call('POST', { action: 'send', text: message }).then(function (answer) {
+    // Shown and gone from the field at once; sent as soon as the
+    // conversation is open, which it usually already is.
+    begin(false).then(function (ok) {
+      if (!ok) {
+        throw new Error('closed');
+      }
+      return call('POST', { action: 'send', text: message });
+    }).then(function (answer) {
       working(false);
+      pending = null;
       // The message is kept even when no answer comes: it is shown either way.
       if (answer.status !== 200 || !answer.data.message) {
         mine.classList.remove('is-sending');
@@ -749,8 +767,11 @@
       }
       toBottom();
     }).catch(function () {
+      pending = null;
       mine.classList.remove('is-sending');
       mine.classList.add('is-unsent');
+      field.value = message;
+      grow();
       fail();
     });
   }
@@ -780,9 +801,12 @@
     }
     toBottom();
     if (!started) {
-      if (!busy) {
-        start();
-      }
+      begin(false).then(function (ok) {
+        // With a message on its way, say() tells what went wrong.
+        if (!ok && opened && !busy) {
+          fail();
+        }
+      });
     } else {
       poll();
     }
@@ -841,6 +865,6 @@
   } else if (remembered('started') === '1') {
     // Closed, a conversation of this visit is still followed, so an answer
     // of the team shows on the button.
-    start(true);
+    begin(true);
   }
 })();

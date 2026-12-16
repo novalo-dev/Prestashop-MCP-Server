@@ -150,8 +150,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             'id_conversation' => $idConversation,
             'name' => $settings['name'],
             'privacy_url' => SomcpChatbot::privacyUrl($idShop, (int) $this->context->language->id),
-            // With the first letter of his first name, the face of his messages.
-            'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text'], 'initial' => Tools::strtoupper(Tools::substr($hello['firstname'], 0, 1))],
+            'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text']],
             'messages' => SomcpChatbot::messages($idConversation, 0),
         ]);
     }

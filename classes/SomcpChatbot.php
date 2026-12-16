@@ -1945,8 +1945,7 @@ class SomcpChatbot
             return 'This product must be configured on its page before it goes in the cart: give its link.';
         }
         if (!$cart->id) {
-            $cart->add();
-            if (!$cart->id) {
+            if (!$cart->add()) {
                 return 'The cart could not be created.';
             }
             $context->cookie->__set('id_cart', (int) $cart->id);

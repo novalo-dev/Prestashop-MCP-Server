@@ -1092,24 +1092,6 @@
     background: var(--somcp-chatbot-mist);
 }
 
-.somcp-chatbot.is-pill .somcp-chatbot-picks {
-    flex-direction: row;
-    flex-wrap: wrap;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-pick {
-    padding: 9px 14px;
-    border-radius: 20px;
-    background: var(--somcp-chatbot-tint);
-    border-color: transparent;
-    color: var(--somcp-chatbot-accent);
-    font-size: 14px;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-pick .somcp-chatbot-svg {
-    display: none;
-}
-
 /* A picture stands on nothing: no tile, no disc of colour behind it, so a
    drawing with a clear ground shows what is under it and a photograph is
    only cut round. After every model, so none of their grounds comes back. */

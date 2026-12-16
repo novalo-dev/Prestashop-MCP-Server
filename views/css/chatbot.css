@@ -19,37 +19,41 @@
    elements (buttons, fields, links, paragraphs) are given here, so the chat
    looks the same on Classic and on Hummingbird.
 
-   Three models, one class each on the root: is-window (a card above its
-   button), is-tab (a tab on the edge of the screen), is-pill (a light
-   card under a button that says what it is for). The merchant's colour is
-   --somcp-chatbot-accent, set by the script with the ink that reads on it. */
+   The look is the merchant's, not the theme's: the chat has its own type and
+   its own colours, and the script sets the two that are his
+   (--somcp-chatbot-accent and the ink that reads on it). Three models share
+   everything inside the chat and differ by where it stands: is-window (a
+   card above a round button), is-tab (a tab on the edge of the screen),
+   is-pill (a card above a button with words). */
 .somcp-chatbot {
     --somcp-chatbot-accent: #2563eb;
     --somcp-chatbot-on-accent: #ffffff;
-    --somcp-chatbot-ink: #16191f;
-    --somcp-chatbot-muted: #646b78;
-    --somcp-chatbot-soft: #f3f4f7;
-    --somcp-chatbot-line: #e4e6eb;
-    --somcp-chatbot-paper: #ffffff;
+    --somcp-chatbot-deep: color-mix(in srgb, var(--somcp-chatbot-accent) 72%, #0b1020);
     --somcp-chatbot-tint: color-mix(in srgb, var(--somcp-chatbot-accent) 9%, #ffffff);
-    --somcp-chatbot-radius: 20px;
+    --somcp-chatbot-ink: #0f172a;
+    --somcp-chatbot-soft: #5b6475;
+    --somcp-chatbot-paper: #ffffff;
+    --somcp-chatbot-mist: #f2f4f8;
+    --somcp-chatbot-line: #e4e7ee;
     position: fixed;
-    right: 20px;
-    bottom: 20px;
+    right: 24px;
+    bottom: 24px;
     z-index: 2147483000;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
     gap: 14px;
-    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     color: var(--somcp-chatbot-ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
     text-align: left;
     -webkit-font-smoothing: antialiased;
 }
 
 .somcp-chatbot.is-left {
     right: auto;
-    left: 20px;
+    left: 24px;
     align-items: flex-start;
 }
 
@@ -60,114 +64,190 @@
 }
 
 .somcp-chatbot [hidden] {
-    display: none !important;
+    display: none;
 }
 
-.somcp-chatbot .somcp-chatbot-svg {
+.somcp-chatbot button {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+    cursor: pointer;
+    box-shadow: none;
+}
+
+.somcp-chatbot button:disabled {
+    cursor: default;
+}
+
+.somcp-chatbot button:focus-visible,
+.somcp-chatbot a:focus-visible {
+    outline: 2px solid var(--somcp-chatbot-accent);
+    outline-offset: 2px;
+}
+
+.somcp-chatbot p {
+    margin: 0;
+    color: inherit;
+    font-size: inherit;
+}
+
+.somcp-chatbot a {
+    color: var(--somcp-chatbot-accent);
+    text-decoration: underline;
+}
+
+.somcp-chatbot-svg {
     display: block;
     flex: none;
 }
 
-/* The picture the merchant gave, wherever the face of the chat shows. */
-.somcp-chatbot .somcp-chatbot-picture {
+.somcp-chatbot-picture {
     display: block;
     width: 100%;
     height: 100%;
-    margin: 0;
-    border: 0;
     border-radius: inherit;
     object-fit: cover;
 }
 
 /* The button that opens the chat. */
-.somcp-chatbot .somcp-chatbot-toggle {
+.somcp-chatbot-toggle {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    width: 58px;
-    height: 58px;
-    min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
-    background: var(--somcp-chatbot-accent);
+    background: linear-gradient(145deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
     color: var(--somcp-chatbot-on-accent);
-    font: inherit;
-    font-weight: 600;
-    line-height: 1;
-    box-shadow: 0 10px 28px color-mix(in srgb, var(--somcp-chatbot-accent) 38%, transparent), 0 2px 6px rgba(0, 0, 0, 0.14);
-    cursor: pointer;
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--somcp-chatbot-accent) 38%, transparent), 0 2px 6px rgba(15, 23, 42, 0.16);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
-.somcp-chatbot .somcp-chatbot-toggle:hover {
-    transform: translateY(-2px);
+.somcp-chatbot .somcp-chatbot-toggle {
+    background: linear-gradient(145deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
+    color: var(--somcp-chatbot-on-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-icon {
+.somcp-chatbot .somcp-chatbot-toggle:hover {
+    transform: translateY(-2px) scale(1.04);
+}
+
+.somcp-chatbot .somcp-chatbot-toggle:active {
+    transform: scale(0.96);
+}
+
+.somcp-chatbot-icon,
+.somcp-chatbot-shut {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
+}
+
+.somcp-chatbot-icon.has-picture {
+    width: 60px;
+    height: 60px;
     border-radius: 50%;
 }
 
-.somcp-chatbot .somcp-chatbot-icon.has-picture {
-    width: 58px;
-    height: 58px;
-}
-
-.somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face {
-    background: transparent;
-    box-shadow: none;
-}
-
-.somcp-chatbot.is-window .somcp-chatbot-toggle.has-face .somcp-chatbot-picture {
-    filter: drop-shadow(0 6px 12px rgba(16, 24, 40, 0.28));
-}
-
-/* Open, the button closes: its drawing says so, whatever the model. */
-.somcp-chatbot .somcp-chatbot-shut {
+.somcp-chatbot-shut {
     display: none;
 }
 
-.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-icon,
-.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-label {
-    display: none;
+.somcp-chatbot-label {
+    font-weight: 600;
+    white-space: nowrap;
 }
 
-.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-shut {
+/* What came while the chat was closed. */
+.somcp-chatbot .somcp-chatbot-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border: 2px solid #ffffff;
+    border-radius: 10px;
+    background: #e11d48;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+}
+
+/* A word beside the button, for a visitor who has not opened the chat. */
+.somcp-chatbot-teaser {
+    position: relative;
     display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    max-width: 260px;
+    padding: 12px 10px 12px 16px;
+    border-radius: 16px 16px 4px 16px;
+    background: var(--somcp-chatbot-paper);
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.05);
+    animation: somcp-chatbot-rise 0.28s ease both;
 }
 
-.somcp-chatbot :focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--somcp-chatbot-accent) 45%, #ffffff);
-    outline-offset: 2px;
+.somcp-chatbot.is-left .somcp-chatbot-teaser {
+    border-radius: 16px 16px 16px 4px;
+}
+
+.somcp-chatbot .somcp-chatbot-teaser-text {
+    color: var(--somcp-chatbot-ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.somcp-chatbot .somcp-chatbot-teaser-close {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: var(--somcp-chatbot-soft);
+}
+
+.somcp-chatbot .somcp-chatbot-teaser-close:hover {
+    background: var(--somcp-chatbot-mist);
 }
 
 /* The chat itself. */
-.somcp-chatbot .somcp-chatbot-panel {
+.somcp-chatbot-panel {
     display: flex;
     flex-direction: column;
     width: 392px;
-    max-width: calc(100vw - 40px);
-    height: 620px;
-    max-height: calc(100vh - 120px);
-    max-height: calc(100dvh - 120px);
+    max-width: calc(100vw - 32px);
+    height: 640px;
+    max-height: calc(100vh - 124px);
+    max-height: calc(100dvh - 124px);
     overflow: hidden;
-    border-radius: var(--somcp-chatbot-radius);
+    border-radius: 22px;
     background: var(--somcp-chatbot-paper);
-    box-shadow: 0 24px 60px rgba(16, 24, 40, 0.2), 0 2px 8px rgba(16, 24, 40, 0.08);
-    animation: somcp-chatbot-in 0.22s ease-out;
+    box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22), 0 2px 8px rgba(15, 23, 42, 0.08);
+    transform-origin: bottom right;
+    animation: somcp-chatbot-open 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
 }
 
-@keyframes somcp-chatbot-in {
+.somcp-chatbot.is-left .somcp-chatbot-panel {
+    transform-origin: bottom left;
+}
+
+@keyframes somcp-chatbot-open {
     from {
         opacity: 0;
-        transform: translateY(12px) scale(0.98);
+        transform: translateY(14px) scale(0.96);
     }
 
     to {
@@ -176,57 +256,68 @@
     }
 }
 
-.somcp-chatbot .somcp-chatbot-head {
+@keyframes somcp-chatbot-rise {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.somcp-chatbot-head {
     display: flex;
     flex: none;
     align-items: center;
     gap: 12px;
-    padding: 16px 16px 16px 18px;
-    background: var(--somcp-chatbot-accent);
+    padding: 18px 16px 18px 20px;
+    background: linear-gradient(135deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
     color: var(--somcp-chatbot-on-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-avatar {
+.somcp-chatbot-avatar {
+    position: relative;
     display: flex;
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
     background: color-mix(in srgb, var(--somcp-chatbot-on-accent) 18%, transparent);
 }
 
-.somcp-chatbot .somcp-chatbot-titles {
+.somcp-chatbot-status {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--somcp-chatbot-accent);
+    border-radius: 50%;
+    background: #22c55e;
+}
+
+.somcp-chatbot-titles {
     flex: 1;
     min-width: 0;
 }
 
-.somcp-chatbot .somcp-chatbot-name {
+.somcp-chatbot-name {
     overflow: hidden;
     font-size: 16px;
     font-weight: 700;
-    line-height: 1.25;
+    letter-spacing: -0.01em;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
-.somcp-chatbot .somcp-chatbot-subtitle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    line-height: 1.3;
+.somcp-chatbot-subtitle {
+    font-size: 13px;
     opacity: 0.86;
-}
-
-/* The chat answers at any hour: said by a dot, not by a word more. */
-.somcp-chatbot .somcp-chatbot-subtitle::before {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: #34d399;
-    content: "";
 }
 
 .somcp-chatbot .somcp-chatbot-close {
@@ -234,73 +325,71 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 10px;
-    background: transparent;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
     color: inherit;
-    cursor: pointer;
+    opacity: 0.9;
+    transition: background-color 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-close:hover {
-    background: color-mix(in srgb, currentColor 14%, transparent);
+    background: color-mix(in srgb, var(--somcp-chatbot-on-accent) 18%, transparent);
+    opacity: 1;
 }
 
-.somcp-chatbot .somcp-chatbot-messages {
+.somcp-chatbot-messages {
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
     min-height: 0;
     padding: 20px 18px 12px;
     overflow-y: auto;
     overscroll-behavior: contain;
     scrollbar-width: thin;
+    scrollbar-color: var(--somcp-chatbot-line) transparent;
 }
 
-/* The start of an empty conversation. */
-.somcp-chatbot .somcp-chatbot-welcome {
+/* The start of an empty conversation: who answers, what to ask. */
+.somcp-chatbot-welcome {
     display: flex;
     flex-direction: column;
     gap: 6px;
     margin: auto 0 4px;
+    animation: somcp-chatbot-rise 0.3s ease both;
 }
 
-.somcp-chatbot .somcp-chatbot-mark {
+.somcp-chatbot-mark {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
-    margin: 0 0 10px;
-    border-radius: 16px;
+    width: 64px;
+    height: 64px;
+    margin-bottom: 10px;
+    border-radius: 20px;
     background: var(--somcp-chatbot-tint);
     color: var(--somcp-chatbot-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-hello {
-    font-size: 21px;
-    font-weight: 700;
-    line-height: 1.25;
-    letter-spacing: -0.01em;
+.somcp-chatbot-hello {
+    font-size: 24px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
 }
 
 .somcp-chatbot .somcp-chatbot-intro {
-    margin: 0;
-    padding: 0;
-    color: var(--somcp-chatbot-muted);
+    color: var(--somcp-chatbot-soft);
     font-size: 15px;
-    line-height: 1.5;
 }
 
-.somcp-chatbot .somcp-chatbot-picks {
+.somcp-chatbot-picks {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin: 14px 0 0;
+    margin-top: 16px;
 }
 
 .somcp-chatbot .somcp-chatbot-pick {
@@ -308,24 +397,20 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    width: 100%;
-    min-height: 46px;
-    margin: 0;
-    padding: 10px 12px 10px 14px;
+    padding: 13px 14px 13px 16px;
     border: 1px solid var(--somcp-chatbot-line);
     border-radius: 14px;
     background: var(--somcp-chatbot-paper);
     color: var(--somcp-chatbot-ink);
-    font: inherit;
     font-size: 14.5px;
-    line-height: 1.35;
+    font-weight: 550;
     text-align: left;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-pick .somcp-chatbot-svg {
-    color: var(--somcp-chatbot-muted);
+    color: var(--somcp-chatbot-accent);
+    transition: transform 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-pick:hover:not(:disabled) {
@@ -333,264 +418,273 @@
     background: var(--somcp-chatbot-tint);
 }
 
+.somcp-chatbot .somcp-chatbot-pick:hover:not(:disabled) .somcp-chatbot-svg {
+    transform: translateX(3px);
+}
+
 .somcp-chatbot .somcp-chatbot-pick:disabled {
-    cursor: default;
     opacity: 0.6;
 }
 
-/* A message and who wrote it. */
-.somcp-chatbot .somcp-chatbot-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 8px;
-    max-width: 100%;
+/* One message. Those of one side in a row read as one: the script marks
+   them, and only the last keeps its hour and, for the shop, its face. */
+.somcp-chatbot-row {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    column-gap: 8px;
+    align-items: end;
+    animation: somcp-chatbot-rise 0.22s ease both;
 }
 
-.somcp-chatbot .somcp-chatbot-row.is-customer {
-    justify-content: flex-end;
+.somcp-chatbot-row.is-customer {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: end;
 }
 
-.somcp-chatbot .somcp-chatbot-who {
+.somcp-chatbot-row.has-before {
+    margin-top: -9px;
+}
+
+.somcp-chatbot-who {
     display: flex;
-    flex: none;
     align-items: center;
     justify-content: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 9px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
     background: var(--somcp-chatbot-tint);
     color: var(--somcp-chatbot-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-message {
-    max-width: 82%;
-    min-width: 0;
-    padding: 10px 14px;
-    border-radius: 18px;
+.somcp-chatbot-row.has-next .somcp-chatbot-who {
+    visibility: hidden;
+}
+
+.somcp-chatbot-message {
+    justify-self: start;
+    max-width: 100%;
+    padding: 11px 14px;
+    border-radius: 18px 18px 18px 6px;
+    background: var(--somcp-chatbot-mist);
     overflow-wrap: anywhere;
 }
 
-.somcp-chatbot .somcp-chatbot-message.is-other {
-    border-bottom-left-radius: 6px;
-    background: var(--somcp-chatbot-soft);
-}
-
-.somcp-chatbot .somcp-chatbot-message.is-customer {
-    border-bottom-right-radius: 6px;
+.somcp-chatbot-row.is-customer .somcp-chatbot-message {
+    justify-self: end;
+    max-width: 86%;
+    border-radius: 18px 18px 6px 18px;
     background: var(--somcp-chatbot-accent);
     color: var(--somcp-chatbot-on-accent);
     white-space: pre-wrap;
 }
 
-.somcp-chatbot .somcp-chatbot-row.is-sending {
-    opacity: 0.6;
+.somcp-chatbot-row.has-next .somcp-chatbot-message {
+    border-radius: 18px 18px 18px 6px;
 }
 
-.somcp-chatbot .somcp-chatbot-row.is-unsent .somcp-chatbot-message {
-    opacity: 0.55;
+.somcp-chatbot-row.has-before:not(.is-customer) .somcp-chatbot-message {
+    border-top-left-radius: 6px;
 }
 
-.somcp-chatbot .somcp-chatbot-message.is-merchant {
-    border: 1px solid var(--somcp-chatbot-line);
-    background: var(--somcp-chatbot-paper);
+.somcp-chatbot-row.has-before.is-customer .somcp-chatbot-message {
+    border-top-right-radius: 6px;
 }
 
-.somcp-chatbot .somcp-chatbot-team {
-    margin: 0 0 2px;
+.somcp-chatbot-message.is-merchant {
+    border: 1px solid color-mix(in srgb, var(--somcp-chatbot-accent) 30%, transparent);
+    background: var(--somcp-chatbot-tint);
+}
+
+.somcp-chatbot-team {
+    margin-bottom: 2px;
     color: var(--somcp-chatbot-accent);
     font-size: 12px;
     font-weight: 700;
 }
 
-/* What an answer may hold, as chat-text.js writes it. */
-.somcp-chatbot .somcp-chatbot-said > :first-child {
-    margin-top: 0;
+.somcp-chatbot-time {
+    grid-column: -2 / -1;
+    margin-top: 4px;
+    color: var(--somcp-chatbot-soft);
+    font-size: 11.5px;
 }
 
-.somcp-chatbot .somcp-chatbot-said > :last-child {
-    margin-bottom: 0;
+.somcp-chatbot-row.has-next .somcp-chatbot-time,
+.somcp-chatbot-row.is-sending .somcp-chatbot-time {
+    display: none;
 }
 
-.somcp-chatbot .somcp-chatbot-said p,
-.somcp-chatbot .somcp-chatbot-said ul,
-.somcp-chatbot .somcp-chatbot-said ol,
-.somcp-chatbot .somcp-chatbot-said blockquote,
-.somcp-chatbot .somcp-chatbot-said pre {
-    margin: 0 0 8px;
-    padding: 0;
-    color: inherit;
-    font-size: inherit;
-    line-height: inherit;
+.somcp-chatbot-row.is-sending .somcp-chatbot-message {
+    opacity: 0.7;
 }
 
-.somcp-chatbot .somcp-chatbot-said ul,
-.somcp-chatbot .somcp-chatbot-said ol {
+.somcp-chatbot-row.is-unsent .somcp-chatbot-message {
+    background: #fde8ec;
+    color: #9f1239;
+}
+
+/* An answer being written out ends on a caret. */
+.somcp-chatbot-row.is-writing .somcp-chatbot-said > :last-child::after {
+    content: "";
+    display: inline-block;
+    width: 2px;
+    height: 1em;
+    margin-left: 2px;
+    background: currentColor;
+    vertical-align: -0.15em;
+    animation: somcp-chatbot-blink 0.9s steps(2) infinite;
+}
+
+@keyframes somcp-chatbot-blink {
+    to {
+        opacity: 0;
+    }
+}
+
+/* What an answer holds once read as Markdown. */
+.somcp-chatbot-said > * {
+    margin: 0;
+}
+
+.somcp-chatbot-said > * + * {
+    margin-top: 8px;
+}
+
+.somcp-chatbot-said ul,
+.somcp-chatbot-said ol {
     padding-left: 20px;
     list-style-position: outside;
 }
 
-.somcp-chatbot .somcp-chatbot-said ul {
+.somcp-chatbot-said ul {
     list-style-type: disc;
 }
 
-.somcp-chatbot .somcp-chatbot-said ol {
+.somcp-chatbot-said ol {
     list-style-type: decimal;
 }
 
-.somcp-chatbot .somcp-chatbot-said li {
-    margin: 0 0 3px;
-    padding: 0;
+.somcp-chatbot-said li + li {
+    margin-top: 3px;
 }
 
-.somcp-chatbot .somcp-chatbot-said h3,
-.somcp-chatbot .somcp-chatbot-said h4 {
-    margin: 10px 0 4px;
-    padding: 0;
-    color: inherit;
+.somcp-chatbot-said h1,
+.somcp-chatbot-said h2,
+.somcp-chatbot-said h3,
+.somcp-chatbot-said h4 {
     font-size: 15px;
     font-weight: 700;
-    line-height: 1.35;
-    text-transform: none;
+    line-height: 1.3;
+    color: inherit;
 }
 
-.somcp-chatbot .somcp-chatbot-said a {
-    color: var(--somcp-chatbot-accent);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.somcp-chatbot .somcp-chatbot-said code {
+.somcp-chatbot-said code {
     padding: 1px 5px;
     border-radius: 5px;
-    background: rgba(16, 24, 40, 0.07);
+    background: rgba(15, 23, 42, 0.07);
     color: inherit;
+    font-size: 0.92em;
+}
+
+.somcp-chatbot-said pre {
+    padding: 10px 12px;
+    overflow-x: auto;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.07);
     font-size: 13px;
 }
 
-.somcp-chatbot .somcp-chatbot-said pre {
-    padding: 10px;
+.somcp-chatbot-said table {
+    display: block;
+    width: 100%;
     overflow-x: auto;
-    border-radius: 10px;
-    background: rgba(16, 24, 40, 0.07);
-}
-
-.somcp-chatbot .somcp-chatbot-said pre code {
-    padding: 0;
-    background: none;
-}
-
-.somcp-chatbot .somcp-chatbot-said blockquote {
-    padding-left: 10px;
-    border-left: 3px solid var(--somcp-chatbot-line);
-    color: var(--somcp-chatbot-muted);
-}
-
-.somcp-chatbot .somcp-chatbot-said hr {
-    margin: 10px 0;
-    border: 0;
-    border-top: 1px solid var(--somcp-chatbot-line);
-}
-
-.somcp-chatbot .somcp-chatbot-said .somcp-table {
-    margin: 0 0 8px;
-    overflow-x: auto;
-}
-
-.somcp-chatbot .somcp-chatbot-said table {
-    width: auto;
-    margin: 0;
     border-collapse: collapse;
     font-size: 13.5px;
 }
 
-.somcp-chatbot .somcp-chatbot-said th,
-.somcp-chatbot .somcp-chatbot-said td {
-    padding: 5px 9px;
+.somcp-chatbot-said th,
+.somcp-chatbot-said td {
+    padding: 5px 8px;
     border: 1px solid var(--somcp-chatbot-line);
-    background: var(--somcp-chatbot-paper);
     text-align: left;
 }
 
-/* An answer is being written. */
-.somcp-chatbot .somcp-chatbot-typing {
+.somcp-chatbot-said th {
+    background: rgba(15, 23, 42, 0.04);
+    font-weight: 650;
+}
+
+.somcp-chatbot-said a {
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+/* The sign that an answer is being written. */
+.somcp-chatbot-typing {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 2px 0 2px 34px;
-    color: var(--somcp-chatbot-muted);
+    padding-left: 36px;
+    color: var(--somcp-chatbot-soft);
     font-size: 13px;
+    animation: somcp-chatbot-rise 0.2s ease both;
 }
 
-.somcp-chatbot .somcp-chatbot-dots {
-    width: 30px;
-    height: 8px;
-    background:
-        radial-gradient(circle, currentColor 3px, transparent 3.5px) 0 50% / 10px 8px no-repeat,
-        radial-gradient(circle, currentColor 3px, transparent 3.5px) 10px 50% / 10px 8px no-repeat,
-        radial-gradient(circle, currentColor 3px, transparent 3.5px) 20px 50% / 10px 8px no-repeat;
-    animation: somcp-chatbot-dots 1.1s ease-in-out infinite;
+.somcp-chatbot-dots {
+    display: flex;
+    align-items: center;
+    width: 52px;
+    height: 34px;
+    border-radius: 17px;
+    background: var(--somcp-chatbot-mist) radial-gradient(circle, var(--somcp-chatbot-soft) 3px, transparent 3.6px) 14px 50% / 12px 100% repeat-x;
+    background-size: 12px 100%;
+    background-origin: content-box;
+    animation: somcp-chatbot-pulse 1.1s ease-in-out infinite;
 }
 
-@keyframes somcp-chatbot-dots {
-    0%,
-    100% {
-        background-position: 0 50%, 10px 50%, 20px 50%;
-    }
-
-    25% {
-        background-position: 0 0, 10px 50%, 20px 50%;
-    }
-
+@keyframes somcp-chatbot-pulse {
     50% {
-        background-position: 0 50%, 10px 0, 20px 50%;
-    }
-
-    75% {
-        background-position: 0 50%, 10px 50%, 20px 0;
+        opacity: 0.45;
     }
 }
 
-.somcp-chatbot .somcp-chatbot-problem {
+.somcp-chatbot-problem {
     flex: none;
     margin: 0 18px 8px;
     padding: 9px 12px;
     border-radius: 12px;
-    background: #fdecec;
-    color: #9b1c1c;
+    background: #fde8ec;
+    color: #9f1239;
     font-size: 13.5px;
 }
 
 .somcp-chatbot .somcp-chatbot-problem a {
     color: inherit;
     font-weight: 700;
-    text-decoration: underline;
 }
 
-/* Where the customer writes. */
-.somcp-chatbot .somcp-chatbot-form {
+/* The field: one rounded line that grows, its button inside. */
+.somcp-chatbot-form {
     display: flex;
     flex: none;
     align-items: flex-end;
     gap: 8px;
     margin: 4px 14px 0;
-    padding: 6px 6px 6px 14px;
-    border: 1px solid var(--somcp-chatbot-line);
+    padding: 6px 6px 6px 16px;
+    border: 1.5px solid var(--somcp-chatbot-line);
     border-radius: 24px;
     background: var(--somcp-chatbot-paper);
     transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
-.somcp-chatbot .somcp-chatbot-form:focus-within {
+.somcp-chatbot-form:focus-within {
     border-color: var(--somcp-chatbot-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--somcp-chatbot-accent) 16%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--somcp-chatbot-accent) 14%, transparent);
 }
 
 .somcp-chatbot .somcp-chatbot-field {
     flex: 1;
-    width: auto;
     min-width: 0;
-    height: auto;
     min-height: 36px;
     max-height: 140px;
     margin: 0;
@@ -602,19 +696,13 @@
     box-shadow: none;
     color: var(--somcp-chatbot-ink);
     font: inherit;
+    font-size: 15px;
     line-height: 1.45;
     resize: none;
 }
 
-.somcp-chatbot .somcp-chatbot-field:focus {
-    border: 0;
-    outline: 0;
-    box-shadow: none;
-}
-
 .somcp-chatbot .somcp-chatbot-field::placeholder {
-    color: var(--somcp-chatbot-muted);
-    opacity: 1;
+    color: #94a0b4;
 }
 
 .somcp-chatbot .somcp-chatbot-send {
@@ -624,51 +712,72 @@
     justify-content: center;
     width: 36px;
     height: 36px;
-    margin: 0;
-    padding: 0;
-    border: 0;
     border-radius: 50%;
     background: var(--somcp-chatbot-accent);
     color: var(--somcp-chatbot-on-accent);
-    cursor: pointer;
-    transition: opacity 0.15s ease, transform 0.15s ease;
+    transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-send:disabled {
-    background: var(--somcp-chatbot-soft);
-    color: var(--somcp-chatbot-muted);
-    cursor: default;
+    background: var(--somcp-chatbot-mist);
+    color: #a3adbf;
 }
 
 .somcp-chatbot .somcp-chatbot-send:hover:not(:disabled) {
-    transform: scale(1.06);
+    transform: scale(1.07);
 }
 
-.somcp-chatbot .somcp-chatbot-foot {
+.somcp-chatbot-foot {
     display: flex;
     flex: none;
     flex-wrap: wrap;
     justify-content: center;
-    gap: 4px 10px;
-    padding: 8px 16px 12px;
-    color: var(--somcp-chatbot-muted);
+    gap: 2px 8px;
+    padding: 9px 16px 12px;
+    color: #8a94a6;
     font-size: 11.5px;
-    line-height: 1.4;
+    text-align: center;
 }
 
-.somcp-chatbot .somcp-chatbot-privacy,
-.somcp-chatbot .somcp-chatbot-privacy:hover {
+.somcp-chatbot .somcp-chatbot-foot a {
     color: inherit;
-    text-decoration: underline;
 }
 
-/* The robot check works without being seen: the widget solves it alone. */
-.somcp-chatbot .somcp-chatbot-check {
+/* The robot check works without being seen. */
+.somcp-chatbot-check {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip-path: inset(50%);
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Open, the round button closes: its drawing says so. */
+.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-icon,
+.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-label {
+    display: none;
+}
+
+.somcp-chatbot.is-open .somcp-chatbot-toggle .somcp-chatbot-shut {
+    display: flex;
+}
+
+/* A picture is the round button by itself: no disc of colour behind it. */
+.somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face {
+    width: 68px;
+    height: 68px;
+    background: transparent;
+    box-shadow: none;
+}
+
+.somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face .somcp-chatbot-icon {
+    width: 68px;
+    height: 68px;
+}
+
+.somcp-chatbot.is-window .somcp-chatbot-toggle.has-face .somcp-chatbot-picture {
+    filter: drop-shadow(0 8px 14px rgba(15, 23, 42, 0.26));
 }
 
 /* Model 2 - a tab on the edge of the screen, half way up, that carries the
@@ -692,7 +801,7 @@
 }
 
 .somcp-chatbot.is-tab.is-open {
-    filter: drop-shadow(0 18px 40px rgba(16, 24, 40, 0.22));
+    filter: drop-shadow(0 20px 44px rgba(15, 23, 42, 0.24));
 }
 
 .somcp-chatbot.is-tab .somcp-chatbot-toggle {
@@ -700,17 +809,17 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 14px;
-    width: 46px;
+    width: 48px;
     height: auto;
-    min-height: 0;
     max-height: calc(100vh - 40px);
-    padding: 14px 0 12px;
-    border-radius: 14px 0 0 14px;
-    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.18);
+    padding: 12px 0 12px;
+    border-radius: 16px 0 0 16px;
+    background: linear-gradient(180deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
 }
 
 .somcp-chatbot.is-tab.is-left .somcp-chatbot-toggle {
-    border-radius: 0 14px 14px 0;
+    border-radius: 0 16px 16px 0;
 }
 
 .somcp-chatbot.is-tab.is-open .somcp-chatbot-toggle {
@@ -718,11 +827,10 @@
 }
 
 .somcp-chatbot.is-tab .somcp-chatbot-toggle:hover {
-    background: color-mix(in srgb, var(--somcp-chatbot-accent) 88%, var(--somcp-chatbot-on-accent));
     transform: none;
+    filter: brightness(1.08);
 }
 
-/* Open, the tab keeps its face and its words: only the arrow turns. */
 .somcp-chatbot.is-tab.is-open .somcp-chatbot-toggle .somcp-chatbot-icon,
 .somcp-chatbot.is-tab.is-open .somcp-chatbot-toggle .somcp-chatbot-label {
     display: flex;
@@ -733,8 +841,8 @@
 }
 
 .somcp-chatbot.is-tab .somcp-chatbot-toggle .somcp-chatbot-icon.has-picture {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
 }
 
 .somcp-chatbot.is-tab .somcp-chatbot-label {
@@ -745,8 +853,6 @@
     margin-top: auto;
     overflow: hidden;
     font-size: 14.5px;
-    letter-spacing: 0.01em;
-    white-space: nowrap;
     writing-mode: vertical-rl;
     transform: rotate(180deg);
 }
@@ -766,10 +872,16 @@
     transform: rotate(180deg);
 }
 
+.somcp-chatbot.is-tab .somcp-chatbot-badge {
+    top: -6px;
+    right: auto;
+    left: -6px;
+}
+
 .somcp-chatbot.is-tab .somcp-chatbot-panel {
-    width: 380px;
-    max-width: calc(100vw - 46px);
-    height: 560px;
+    width: 392px;
+    max-width: calc(100vw - 48px);
+    height: 600px;
     max-height: calc(100vh - 40px);
     max-height: calc(100dvh - 40px);
     border-radius: 0;
@@ -793,112 +905,113 @@
     }
 }
 
-/* Model 3 - a light card under a button that says what it is for. No bar of
-   colour: the colour is kept for what the customer does, his own messages
-   and the button that sends. The questions are chips, not rows. */
+/* Model 3 - a light card: the head is paper, not colour, and the button
+   says what it is for. */
 .somcp-chatbot.is-pill .somcp-chatbot-toggle {
+    gap: 10px;
     width: auto;
-    height: 48px;
-    padding: 0 18px 0 14px;
-    border: 1px solid var(--somcp-chatbot-line);
-    border-radius: 24px;
+    height: 52px;
+    padding: 0 20px 0 8px;
+    border-radius: 26px;
     background: var(--somcp-chatbot-paper);
     color: var(--somcp-chatbot-ink);
-    box-shadow: 0 8px 24px rgba(16, 24, 40, 0.14);
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-toggle .somcp-chatbot-icon {
-    color: var(--somcp-chatbot-accent);
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-on-accent);
 }
 
 .somcp-chatbot.is-pill.is-open .somcp-chatbot-toggle {
-    width: 48px;
+    width: 52px;
     padding: 0;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-toggle .somcp-chatbot-icon.has-picture {
-    width: 28px;
-    height: 28px;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-label {
-    font-size: 15px;
-    white-space: nowrap;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-panel {
-    border: 1px solid var(--somcp-chatbot-line);
-    border-radius: 24px;
-    box-shadow: 0 20px 50px rgba(16, 24, 40, 0.16);
+    justify-content: center;
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-head {
-    padding: 14px 12px 10px 16px;
-    background: transparent;
+    border-bottom: 1px solid var(--somcp-chatbot-line);
+    background: var(--somcp-chatbot-paper);
     color: var(--somcp-chatbot-ink);
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
     background: var(--somcp-chatbot-tint);
     color: var(--somcp-chatbot-accent);
 }
 
-.somcp-chatbot.is-pill .somcp-chatbot-name {
-    font-size: 15px;
+.somcp-chatbot.is-pill .somcp-chatbot-status {
+    border-color: var(--somcp-chatbot-paper);
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-subtitle {
-    color: var(--somcp-chatbot-muted);
+    color: var(--somcp-chatbot-soft);
     opacity: 1;
 }
 
-.somcp-chatbot.is-pill .somcp-chatbot-welcome {
-    margin: auto 0;
-    align-items: center;
-    text-align: center;
-}
-
-.somcp-chatbot.is-pill .somcp-chatbot-mark {
-    border-radius: 50%;
+.somcp-chatbot.is-pill .somcp-chatbot-close:hover {
+    background: var(--somcp-chatbot-mist);
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-picks {
-    flex-flow: row wrap;
-    justify-content: center;
+    flex-direction: row;
+    flex-wrap: wrap;
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-pick {
-    width: auto;
-    min-height: 38px;
-    padding: 7px 14px;
-    border-color: transparent;
+    padding: 9px 14px;
     border-radius: 20px;
     background: var(--somcp-chatbot-tint);
+    border-color: transparent;
+    color: var(--somcp-chatbot-accent);
+    font-size: 14px;
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-pick .somcp-chatbot-svg {
     display: none;
 }
 
-.somcp-chatbot.is-pill .somcp-chatbot-message.is-other {
-    border: 1px solid var(--somcp-chatbot-line);
-    background: var(--somcp-chatbot-paper);
-}
-
 /* A picture stands on nothing: no tile, no disc of colour behind it, so a
-   drawing with a clear ground shows the page through and a photograph is
-   only cut round. */
+   drawing with a clear ground shows what is under it and a photograph is
+   only cut round. After every model, so none of their grounds comes back. */
 .somcp-chatbot .somcp-chatbot-avatar.has-picture,
 .somcp-chatbot .somcp-chatbot-mark.has-picture,
-.somcp-chatbot .somcp-chatbot-who.has-picture {
+.somcp-chatbot .somcp-chatbot-who.has-picture,
+.somcp-chatbot.is-pill .somcp-chatbot-toggle .somcp-chatbot-icon.has-picture {
     background: transparent;
 }
 
-/* On a phone the chat takes the screen, whatever the model. */
+/* On a phone the chat takes the screen, whatever the model, and its own
+   head closes it. */
 @media (max-width: 520px) {
+    .somcp-chatbot,
+    .somcp-chatbot.is-left {
+        right: 16px;
+        bottom: 16px;
+        left: auto;
+    }
+
+    .somcp-chatbot.is-left {
+        right: auto;
+        left: 16px;
+    }
+
+    .somcp-chatbot.is-tab,
+    .somcp-chatbot.is-tab.is-left {
+        bottom: auto;
+    }
+
+    .somcp-chatbot.is-tab {
+        right: 0;
+    }
+
+    .somcp-chatbot.is-tab.is-left {
+        left: 0;
+    }
+
     .somcp-chatbot.is-open,
     .somcp-chatbot.is-tab.is-open {
         top: 0;
@@ -914,30 +1027,27 @@
         display: none;
     }
 
-    .somcp-chatbot.is-open .somcp-chatbot-panel {
-        width: 100vw;
-        max-width: 100vw;
-        height: 100vh;
-        height: 100dvh;
+    .somcp-chatbot.is-open .somcp-chatbot-panel,
+    .somcp-chatbot.is-tab.is-open .somcp-chatbot-panel {
+        width: 100%;
+        max-width: none;
+        height: 100%;
         max-height: none;
-        border: 0;
         border-radius: 0;
+        box-shadow: none;
     }
 
-    /* 16px keeps a phone from zooming in on the field. */
     .somcp-chatbot .somcp-chatbot-field {
+        /* Under 16px a phone zooms the page when the field is touched. */
         font-size: 16px;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .somcp-chatbot .somcp-chatbot-panel,
-    .somcp-chatbot .somcp-chatbot-dots {
+    .somcp-chatbot *,
+    .somcp-chatbot *::before,
+    .somcp-chatbot *::after {
         animation: none;
-    }
-
-    .somcp-chatbot .somcp-chatbot-toggle,
-    .somcp-chatbot .somcp-chatbot-send {
         transition: none;
     }
 }

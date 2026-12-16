@@ -43,6 +43,10 @@
   var altchaUrl = typeof config.widget === 'string' ? config.widget : '';
   // How often the panel asks for new messages while it is open.
   var POLL_MS = 10000;
+  // Closed, it still looks for an answer of the team, far less often.
+  var POLL_CLOSED_MS = 45000;
+  // How long a visitor is left alone before the button says a word.
+  var TEASER_MS = 6000;
   var MODELS = ['window', 'tab', 'pill'];
   var model = MODELS.indexOf(design.model) === -1 ? 'window' : design.model;
 
@@ -51,6 +55,9 @@
   var lastId = 0;
   var pollTimer = null;
   var busy = false;
+  var unread = 0;
+  var restoring = false;
+  var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function make(tag, className, content) {
     var node = document.createElement(tag);
@@ -181,13 +188,34 @@
     toggle.appendChild(fold);
   }
 
+  // What came while the chat was closed, counted on the button.
+  var badge = make('span', 'somcp-chatbot-badge');
+  badge.hidden = true;
+  toggle.appendChild(badge);
+
+  // A word beside the button for a visitor who has not opened the chat:
+  // once a visit, and gone for good when he closes it.
+  var teaser = make('div', 'somcp-chatbot-teaser');
+  teaser.hidden = true;
+  var teaserOpen = make('button', 'somcp-chatbot-teaser-text', welcome.title || '');
+  teaserOpen.type = 'button';
+  var teaserClose = make('button', 'somcp-chatbot-teaser-close');
+  teaserClose.type = 'button';
+  teaserClose.setAttribute('aria-label', text.close || '');
+  teaserClose.appendChild(icon('close', 12));
+  teaser.appendChild(teaserOpen);
+  teaser.appendChild(teaserClose);
+
   var panel = make('div', 'somcp-chatbot-panel');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', text.open || '');
   panel.hidden = true;
 
   var head = make('div', 'somcp-chatbot-head');
-  head.appendChild(face('somcp-chatbot-avatar', 20, 'spark'));
+  var avatar = face('somcp-chatbot-avatar', 20, 'spark');
+  // Always there to answer: said by a dot, as chats do.
+  avatar.appendChild(make('span', 'somcp-chatbot-status'));
+  head.appendChild(avatar);
   var titles = make('div', 'somcp-chatbot-titles');
   var name = make('div', 'somcp-chatbot-name', typeof config.name === 'string' ? config.name : '');
   var subtitle = make('div', 'somcp-chatbot-subtitle', text.subtitle || '');
@@ -233,6 +261,7 @@
   panel.appendChild(form);
   panel.appendChild(foot);
   root.appendChild(panel);
+  root.appendChild(teaser);
   root.appendChild(toggle);
   document.body.appendChild(root);
 
@@ -361,7 +390,70 @@
     }
     node.appendChild(said);
     row.appendChild(node);
+    row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
+    row.somcpSaid = said;
     return row;
+  }
+
+  // The hour of a message, as the visitor's own clock writes it.
+  function clock(date) {
+    var when = date ? new Date(date) : new Date();
+    if (isNaN(when.getTime())) {
+      when = new Date();
+    }
+    try {
+      return when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    } catch (e) {
+      return '';
+    }
+  }
+
+  // Messages of one side in a row read as one: only the last keeps its hour
+  // and, for the shop, its face.
+  function join(row) {
+    var before = row.previousElementSibling;
+    while (before && !before.classList.contains('somcp-chatbot-row')) {
+      before = before.previousElementSibling;
+    }
+    if (before && before.classList.contains('is-customer') === row.classList.contains('is-customer')) {
+      before.classList.add('has-next');
+      row.classList.add('has-before');
+    }
+  }
+
+  // An answer just received is written out as it would be typed, a few words
+  // at a time, each step read as Markdown again so a list stays a list.
+  function write(row, content) {
+    var said = row.somcpSaid;
+    var reader = window.somcpChatText;
+    if (calm || !said || !reader || typeof reader.markdown !== 'function') {
+      return;
+    }
+    var parts = content.split(/(\s+)/);
+    // Long or short, it takes about two seconds.
+    var step = Math.max(2, Math.ceil(parts.length / 80));
+    var shown = 0;
+    said.innerHTML = '';
+    row.classList.add('is-writing');
+    (function next() {
+      shown = Math.min(parts.length, shown + step);
+      var stay = atBottom();
+      said.innerHTML = reader.markdown(parts.slice(0, shown).join(''));
+      if (stay) {
+        toBottom();
+      }
+      if (shown < parts.length) {
+        window.setTimeout(next, 24);
+      } else {
+        row.classList.remove('is-writing');
+      }
+    })();
+  }
+
+  function count(more) {
+    unread = more;
+    badge.textContent = unread > 9 ? '9+' : String(unread);
+    badge.hidden = unread === 0;
   }
 
   function show(message) {
@@ -379,7 +471,13 @@
     var row = bubble(message);
     // Before the sign that an answer is being written, when it shows.
     list.insertBefore(row, typing.parentNode === list ? typing : null);
+    join(row);
     intro.hidden = true;
+    // Counted on the button when it comes while the chat is closed, not
+    // when a conversation is only read back.
+    if (!opened && !restoring && message.role !== 'customer') {
+      count(unread + 1);
+    }
     if (stay || message.role === 'customer') {
       toBottom();
     }
@@ -406,7 +504,9 @@
         helloText.hidden = false;
       }
     }
+    restoring = true;
     (data.messages || []).forEach(show);
+    restoring = false;
     remember('started', '1');
     refresh();
     schedule();
@@ -454,9 +554,15 @@
 
   // An existing conversation, of the signed-in customer or of the cookie of
   // a visitor, opens without a check; a new one is refused until it is solved.
-  function start() {
+  function start(quiet) {
     busy = true;
     return call('POST', { action: 'open' }).then(function (answer) {
+      // Asked while the chat is closed, only an existing conversation is
+      // read: nothing is solved, nothing is shown, behind the visitor's back.
+      if (quiet && (answer.status !== 200 || answer.data.error)) {
+        busy = false;
+        return null;
+      }
       if (answer.status === 403) {
         return solve().then(function (payload) {
           return call('POST', { action: 'open', altcha: payload });
@@ -465,36 +571,51 @@
       return answer;
     }).then(function (answer) {
       busy = false;
+      if (answer === null) {
+        return;
+      }
       if (answer.status !== 200 || answer.data.error) {
         fail();
         return;
       }
       opening(answer.data);
-    }).catch(fail);
+    }).catch(function () {
+      if (quiet) {
+        busy = false;
+      } else {
+        fail();
+      }
+    });
   }
 
   function poll() {
     pollTimer = null;
-    if (!opened || !started) {
+    if (!started || document.hidden) {
+      schedule();
       return;
     }
     call('POST', { action: 'poll', after: String(lastId) }).then(function (answer) {
       if (answer.status !== 200 || answer.data.error) {
-        fail();
+        // Closed, a call that failed is nobody's business: it is tried again.
+        if (opened) {
+          fail();
+        }
       } else {
         problem.hidden = true;
         (answer.data.messages || []).forEach(show);
       }
       schedule();
     }).catch(function () {
-      fail();
+      if (opened) {
+        fail();
+      }
       schedule();
     });
   }
 
   function schedule() {
-    if (opened && started && pollTimer === null) {
-      pollTimer = window.setTimeout(poll, POLL_MS);
+    if (started && pollTimer === null) {
+      pollTimer = window.setTimeout(poll, opened ? POLL_MS : POLL_CLOSED_MS);
     }
   }
 
@@ -511,6 +632,7 @@
     var mine = bubble({ role: 'customer', content: message });
     mine.classList.add('is-sending');
     list.appendChild(mine);
+    join(mine);
     field.value = '';
     grow();
     working(true);
@@ -529,7 +651,10 @@
       list.removeChild(mine);
       show(answer.data.message);
       if (answer.data.answer) {
-        show(answer.data.answer);
+        var row = show(answer.data.answer);
+        if (row && opened) {
+          write(row, answer.data.answer.content);
+        }
       } else if (answer.data.error === 'limit') {
         limited();
       } else {
@@ -550,13 +675,18 @@
     toggle.setAttribute('aria-label', (open ? text.close : text.open) || '');
     root.classList.toggle('is-open', open);
     remember('open', open ? '1' : '');
+    // The rhythm of the calls follows the chat: asked again at once.
+    if (pollTimer !== null) {
+      window.clearTimeout(pollTimer);
+      pollTimer = null;
+    }
     if (!open) {
-      if (pollTimer !== null) {
-        window.clearTimeout(pollTimer);
-        pollTimer = null;
-      }
+      schedule();
       return;
     }
+    count(0);
+    teaser.hidden = true;
+    remember('teased', '1');
     field.focus();
     toBottom();
     if (!started) {
@@ -597,9 +727,28 @@
     }
   });
 
+  teaserOpen.addEventListener('click', function () {
+    setOpen(true);
+  });
+  teaserClose.addEventListener('click', function () {
+    teaser.hidden = true;
+    remember('teased', '1');
+  });
+  if ((welcome.title || '') !== '' && model !== 'tab' && remembered('teased') !== '1' && remembered('open') !== '1') {
+    window.setTimeout(function () {
+      if (!opened && remembered('teased') !== '1') {
+        teaser.hidden = false;
+      }
+    }, TEASER_MS);
+  }
+
   // Found open again on the next page, as the built-in assistant is: only
   // for a conversation already started in this tab, which needs no check.
   if (remembered('open') === '1' && remembered('started') === '1') {
     setOpen(true);
+  } else if (remembered('started') === '1') {
+    // Closed, a conversation of this visit is still followed, so an answer
+    // of the team shows on the button.
+    start(true);
   }
 })();

@@ -732,6 +732,20 @@ says an answer is being written, a field that grows, Enter to send, Escape
 to close, and the chat found open again on the next page of the visit
 (`sessionStorage`).
 
+What the chatbot may look up is a list of services (`SomcpChatbot::SERVICES`),
+each a switch of the page: `pages`, the pages of the shop and its contact
+details, and `products`, the catalogue. `shop_products` searches as the
+search of the shop does (`Search::find()`), in the context of the request,
+so for the groups and the prices of the customer who asks; the link, the
+price and the picture of each product are worked out here, the same way on
+PrestaShop 8, whose search hands them, and 9, whose search hands bare rows.
+The model reads no picture. What a card needs is kept aside by link while
+an answer is written, and `cardsOf()` keeps the products whose link the
+answer gives: a product found and left out has no card, and the model
+cannot show one it never found. The cards are stored with the answer
+(`products` of `somcp_chatbot_message`) and read back through `cards()`,
+which hands only the fields of a card, each of its kind.
+
 Who gets the chat is decided by customer group (`SomcpChatbot::GROUPS`, the
 block Customers of the page): `groupOf()` is the default group of a customer
 and PrestaShop's group of visitors for whoever is not signed in,

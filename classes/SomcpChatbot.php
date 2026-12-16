@@ -150,10 +150,10 @@ class SomcpChatbot
      *                         so the page and the checks follow without a
      *                         second list.
      */
-    public const SERVICES = ['pages'];
+    public const SERVICES = ['pages', 'products'];
 
     /** @var array<int, string> The services on when the merchant never chose. */
-    private const SERVICES_DEFAULT = ['pages'];
+    private const SERVICES_DEFAULT = ['pages', 'products'];
 
     /**
      * @var array<int, string> the pages of the shop the bubble stays off, by
@@ -493,6 +493,22 @@ class SomcpChatbot
     /** @var string The tool reading one page of the shop. */
     public const PAGE_TOOL = 'shop_page';
 
+    /** @var string The tool searching the catalogue of the shop. */
+    public const PRODUCTS_TOOL = 'shop_products';
+
+    /** @var int Most products one search hands the model. */
+    public const PRODUCTS_MAX = 6;
+
+    /** @var int Most product cards shown under one answer. */
+    public const CARDS_MAX = 4;
+
+    /**
+     * @var array<string, array{id_product: int, name: string, price: string, url: string, image: string}>
+     *                                                                                                     the products the searches of the answer being written found, by their link: those
+     *                                                                                                     the answer names are shown as cards (see cardsOf())
+     */
+    private static $found = [];
+
     /** @var string The tool giving the contact details of the shop. */
     public const CONTACT_TOOL = 'shop_contact';
 
@@ -599,10 +615,11 @@ class SomcpChatbot
      * @param int $tokens what the model call of an answer cost, added to the conversation
      * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
      * @param string $date when it was written, now when left out
+     * @param array<int, array{id_product: int, name: string, price: string, url: string, image: string}> $products the product cards shown under an answer
      *
      * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
      */
-    public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0, int $idCustomerMessage = 0, string $date = ''): ?array
+    public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0, int $idCustomerMessage = 0, string $date = '', array $products = []): ?array
     {
         $db = Db::getInstance();
         $now = $date !== '' ? $date : date('Y-m-d H:i:s');
@@ -613,6 +630,7 @@ class SomcpChatbot
             'content' => pSQL($content, true),
             'tokens' => $tokens,
             'id_customer_message' => max(0, $idCustomerMessage),
+            'products' => $products === [] ? '' : pSQL((string) json_encode($products, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), true),
             'date_add' => pSQL($now),
         ])) {
             return null;
@@ -623,7 +641,7 @@ class SomcpChatbot
         $db->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_upd` = GREATEST(`date_upd`, \'' . pSQL($now) . '\'), `tokens` = `tokens` + ' . $tokens
             . ' WHERE `id_conversation` = ' . (int) $idConversation);
 
-        return self::messageOut(['id_message' => $idMessage, 'role' => $role, 'content' => $content, 'date_add' => $now]);
+        return self::messageOut(['id_message' => $idMessage, 'role' => $role, 'content' => $content, 'products' => $products === [] ? '' : (string) json_encode($products), 'date_add' => $now]);
     }
 
     /**
@@ -700,7 +718,7 @@ class SomcpChatbot
     public static function messages(int $idConversation, int $after, int $limit = self::POLL_MAX): array
     {
         $rows = Db::getInstance()->executeS(
-            'SELECT `id_message`, `role`, `content`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
+            'SELECT `id_message`, `role`, `content`, `products`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
              WHERE `id_conversation` = ' . (int) $idConversation . ' AND `id_message` > ' . max(0, (int) $after) . '
              ORDER BY `id_message` ASC
              LIMIT ' . max(1, (int) $limit)
@@ -1083,6 +1101,7 @@ class SomcpChatbot
             $store->append($threadId, $side === 'user' ? new UserMessage($content) : new AssistantMessage($content));
         }
 
+        self::$found = [];
         try {
             SomcpAssistantChat::allowTime();
             $agent = Agent::make()
@@ -1128,7 +1147,7 @@ class SomcpChatbot
             return ['error' => 'failed'];
         }
 
-        $answer = self::addMessage($conversation['id_conversation'], 'chatbot', $text, $tokens);
+        $answer = self::addMessage($conversation['id_conversation'], 'chatbot', $text, $tokens, 0, '', self::cardsOf($text));
         if ($answer === null) {
             throw new RuntimeException('The answer could not be written.');
         }
@@ -1167,6 +1186,11 @@ class SomcpChatbot
                 . self::PAGES_TOOL . ', ' . self::PAGE_TOOL . ' and ' . self::CONTACT_TOOL . ', give the link of the page you read, '
                 . 'and say so when the pages of the shop do not hold the answer rather than guess.';
         }
+        if ($settings['services']['products'] ?? false) {
+            $lines[] = 'When the customer looks for a product, search the catalogue with ' . self::PRODUCTS_TOOL . ' and name the products that fit, each with its link '
+                . 'exactly as given. The customer sees a card with the picture and the price of every product whose link is in your answer, so say in a few words '
+                . 'why each fits rather than list prices. Never invent a product, a price or a stock: say so when the search finds nothing.';
+        }
         $typed = trim($settings['instructions']);
         if ($typed !== '') {
             $lines[] = '';
@@ -1204,11 +1228,27 @@ class SomcpChatbot
                 'required' => ['summary'],
             ]
         );
-        if (!(self::settings($idShop)['services']['pages'] ?? false)) {
-            return [$handOver];
+        $services = self::settings($idShop)['services'];
+        $tools = [];
+        if ($services['products'] ?? false) {
+            $tools[] = new FrontendTool(
+                self::PRODUCTS_TOOL,
+                'Search the products the shop sells, as its own search does: up to ' . self::PRODUCTS_MAX . ' products with their name, price as the customer sees it, '
+                    . 'link, whether they can be ordered now, and a short description. Search with the words of a product, not a whole sentence.',
+                [
+                    'type' => 'object',
+                    'properties' => [
+                        'query' => ['type' => 'string', 'description' => 'What to look for, in the language of the shop: a kind of product, a name, a brand, a reference.'],
+                    ],
+                    'required' => ['query'],
+                ]
+            );
+        }
+        if (!($services['pages'] ?? false)) {
+            return array_merge($tools, [$handOver]);
         }
 
-        return [
+        return array_merge($tools, [
             new FrontendTool(
                 self::PAGES_TOOL,
                 'List the pages the shop publishes (delivery, payment, returns, legal notice, about the shop...): their id_cms and title. Read one with ' . self::PAGE_TOOL . '.',
@@ -1231,7 +1271,7 @@ class SomcpChatbot
                 ['type' => 'object']
             ),
             $handOver,
-        ];
+        ]);
     }
 
     /**
@@ -1249,7 +1289,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : []);
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : []));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -1265,6 +1305,8 @@ class SomcpChatbot
                     return ['error' => 'This page does not exist.'];
                 }
                 $answer = $page;
+            } elseif ($name === self::PRODUCTS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
+                $answer = ['products' => self::shopProducts((string) ($arguments['query'] ?? ''), $idLang)];
             } elseif ($name === self::CONTACT_TOOL) {
                 $answer = self::shopContact($idShop, $idLang);
             } elseif ($name === self::HANDOVER_TOOL) {
@@ -1667,8 +1709,148 @@ class SomcpChatbot
             'id_message' => (int) $row['id_message'],
             'role' => (string) $row['role'],
             'content' => (string) $row['content'],
+            'products' => self::cards((string) ($row['products'] ?? '')),
             'date_add' => SomcpTool::isoDate($row['date_add']),
         ];
+    }
+
+    /**
+     * The product cards kept with an answer, read back: only the fields a
+     * card has, each of the kind it must be, whatever the row holds.
+     *
+     * @param string $stored the JSON of the column
+     *
+     * @return array<int, array{id_product: int, name: string, price: string, url: string, image: string}>
+     */
+    private static function cards(string $stored): array
+    {
+        $cards = [];
+        foreach ((array) json_decode($stored, true) as $card) {
+            if (!is_array($card) || !is_string($card['url'] ?? null) || preg_match('#^https?://#', $card['url']) !== 1 || count($cards) >= self::CARDS_MAX) {
+                continue;
+            }
+            $image = is_string($card['image'] ?? null) && preg_match('#^https?://#', $card['image']) === 1 ? $card['image'] : '';
+            $cards[] = ['id_product' => (int) ($card['id_product'] ?? 0), 'name' => (string) ($card['name'] ?? ''), 'price' => (string) ($card['price'] ?? ''), 'url' => $card['url'], 'image' => $image];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * The cards of an answer: the products its searches found whose link the
+     * answer gives, in the order it names them. A product the model found
+     * and left out has no card, and it cannot show one it never found.
+     *
+     * @param string $text the answer of the model
+     *
+     * @return array<int, array{id_product: int, name: string, price: string, url: string, image: string}>
+     */
+    private static function cardsOf(string $text): array
+    {
+        $placed = [];
+        foreach (self::$found as $url => $card) {
+            $at = strpos($text, $url);
+            if ($at !== false) {
+                $placed[$at . '-' . $card['id_product']] = [$at, $card];
+            }
+        }
+        usort($placed, static function (array $a, array $b): int {
+            return $a[0] <=> $b[0];
+        });
+
+        return array_slice(array_column($placed, 1), 0, self::CARDS_MAX);
+    }
+
+    /**
+     * The size of picture a card shows: the first of the sizes a theme uses
+     * for a product in a list whose file exists for this picture. Classic
+     * names it home_default, Hummingbird default_md, and a size a theme
+     * declares is not always generated.
+     *
+     * @param int $idImage
+     *
+     * @return string
+     */
+    private static function cardImageType(int $idImage): string
+    {
+        $folder = _PS_PRODUCT_IMG_DIR_ . Image::getImgFolderStatic($idImage) . $idImage . '-';
+        $wanted = [ImageType::getFormattedName('home'), 'default_md', ImageType::getFormattedName('medium'), 'default_lg', ImageType::getFormattedName('large')];
+        foreach ($wanted as $type) {
+            foreach (['jpg', 'webp', 'avif', 'png'] as $extension) {
+                if (is_file($folder . $type . '.' . $extension)) {
+                    return $type;
+                }
+            }
+        }
+
+        return $wanted[0];
+    }
+
+    /**
+     * Searches the catalogue as the search of the shop does, for the
+     * customer of the request: his groups, his prices, the products he may
+     * see. What the model reads has no picture; what a card needs is kept
+     * aside by link (self::$found).
+     *
+     * @param string $query
+     * @param int $idLang
+     *
+     * @return array<int, array{id_product: int, name: string, price: string, url: string, can_be_ordered: bool, summary: string}>
+     */
+    private static function shopProducts(string $query, int $idLang): array
+    {
+        $query = trim($query);
+        if (Tools::strlen($query) < 2) {
+            return [];
+        }
+        $context = Somcp::legacyContext();
+        $search = Search::find($idLang, $query, 1, self::PRODUCTS_MAX, 'position', 'desc', false, true, $context);
+        $rows = is_array($search) && is_array($search['result'] ?? null) ? $search['result'] : [];
+        // PrestaShop 8 hands rows with their link and their price worked out,
+        // PrestaShop 9 the bare rows of the product: each is worked out here,
+        // the same way on both.
+        $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
+        $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
+        $products = [];
+        foreach ($rows as $row) {
+            $idProduct = is_array($row) ? (int) ($row['id_product'] ?? 0) : 0;
+            if ($idProduct <= 0) {
+                continue;
+            }
+            $rewrite = (string) ($row['link_rewrite'] ?? '');
+            $url = (string) $context->link->getProductLink($idProduct, $rewrite !== '' ? $rewrite : null, null, null, $idLang);
+            if ($url === '') {
+                continue;
+            }
+            // No price where the shop shows none: catalogue mode, a group of
+            // customers that does not see prices, a product that hides its own.
+            $price = '';
+            if ($prices && !empty($row['show_price'])) {
+                $price = (string) Tools::getContextLocale($context)->formatPrice((float) Product::getPriceStatic($idProduct, $withTax), $context->currency->iso_code);
+            }
+            $image = '';
+            // The cover of the product in this shop, 0 for a product without a picture.
+            $idCover = (int) Db::getInstance()->getValue(
+                'SELECT `id_image` FROM `' . _DB_PREFIX_ . 'image_shop`
+                 WHERE `id_product` = ' . $idProduct . ' AND `cover` = 1 AND `id_shop` = ' . (int) $context->shop->id
+            );
+            if ($idCover > 0 && $rewrite !== '') {
+                $image = (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idCover, self::cardImageType($idCover));
+            }
+            $name = (string) ($row['name'] ?? '');
+            self::$found[$url] = ['id_product' => $idProduct, 'name' => $name, 'price' => $price, 'url' => $url, 'image' => $image];
+            $products[] = [
+                'id_product' => $idProduct,
+                'name' => $name,
+                'price' => $price,
+                'url' => $url,
+                'can_be_ordered' => !empty($row['available_for_order'])
+                    && (StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct))),
+                'summary' => Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240),
+            ];
+        }
+
+        return $products;
     }
 
     /**

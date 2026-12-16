@@ -523,6 +523,81 @@
     color: #9f1239;
 }
 
+/* The products an answer names: a row of cards that scrolls sideways, each
+   the picture, the name and the price, and a link to the product. */
+.somcp-chatbot-cards {
+    grid-column: -2 / -1;
+    display: flex;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 2px 2px 8px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+    scrollbar-color: var(--somcp-chatbot-line) transparent;
+}
+
+.somcp-chatbot-row.is-writing .somcp-chatbot-cards {
+    display: none;
+}
+
+.somcp-chatbot .somcp-chatbot-card {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 148px;
+    overflow: hidden;
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 14px;
+    background: var(--somcp-chatbot-paper);
+    color: var(--somcp-chatbot-ink);
+    text-decoration: none;
+    scroll-snap-align: start;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.somcp-chatbot .somcp-chatbot-card:hover {
+    border-color: var(--somcp-chatbot-accent);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+    transform: translateY(-2px);
+}
+
+.somcp-chatbot-card-shot {
+    display: block;
+    aspect-ratio: 1;
+    background: var(--somcp-chatbot-mist);
+}
+
+.somcp-chatbot-card-shot img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.somcp-chatbot-card-name {
+    display: -webkit-box;
+    margin: 10px 12px 0;
+    overflow: hidden;
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+}
+
+.somcp-chatbot-card-price {
+    margin: 4px 12px 12px;
+    color: var(--somcp-chatbot-accent);
+    font-size: 14.5px;
+    font-weight: 750;
+}
+
+.somcp-chatbot-card-name:last-child {
+    margin-bottom: 12px;
+}
+
 /* An answer being written out ends on a caret. */
 .somcp-chatbot-row.is-writing .somcp-chatbot-said > :last-child::after {
     content: "";

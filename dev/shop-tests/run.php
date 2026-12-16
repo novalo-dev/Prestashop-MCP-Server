@@ -9784,7 +9784,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true], 'id_contact' => 2, 'id_cms' => 3,
+        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         $look = $read;
         unset($look['design']);
@@ -9814,7 +9814,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             if ($refused !== ['id_assistant'] || $read['id_assistant'] !== $idWriter) {
                 $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
             }
-            if ($read['on'] || $read['services'] !== ['pages' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
+            if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
                 $mismatch[] = 'the other settings are not saved beside ' . $what . ': ' . json_encode($read);
             }
         }
@@ -10563,6 +10563,60 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         if ($left !== [SomcpChatbot::HANDOVER_TOOL]
             || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), SomcpChatbot::PAGE_TOOL) !== false) {
             $mismatch[] = 'with Shop pages and contact details off, the tools offered are ' . json_encode($left);
+        }
+
+        // The catalogue: its tool is offered with its service alone, finds
+        // products as the search of the shop does, each with what the model
+        // needs and nothing else, and answers nothing for a word too short
+        // or an argument it does not have. Off, the tool does not exist.
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['products']), false, null, $idShopPages);
+        $offered = array_map(static function ($tool): string {
+            return $tool->getName();
+        }, SomcpChatbot::tools($idShopPages, $idLangPages));
+        if ($offered !== [SomcpChatbot::PRODUCTS_TOOL, SomcpChatbot::HANDOVER_TOOL]
+            || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), SomcpChatbot::PRODUCTS_TOOL) === false) {
+            $mismatch[] = 'with the catalogue alone, the tools offered are ' . json_encode($offered);
+        }
+        $anyName = (string) Db::getInstance()->getValue('SELECT pl.`name` FROM `' . _DB_PREFIX_ . 'product_lang` pl
+            INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = pl.`id_product` AND ps.`id_shop` = pl.`id_shop`
+            WHERE pl.`id_shop` = ' . (int) $idShopPages . ' AND pl.`id_lang` = ' . (int) $idLangPages . ' AND ps.`active` = 1 AND ps.`visibility` IN (\'both\', \'search\')
+            ORDER BY pl.`id_product`');
+        $word = (string) (preg_split('/\s+/', trim($anyName))[0] ?? '');
+        $foundProducts = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word]);
+        $first = (array) ($foundProducts['products'][0] ?? []);
+        if ($word !== '' && (count((array) ($foundProducts['products'] ?? [])) < 1 || count($foundProducts['products']) > SomcpChatbot::PRODUCTS_MAX
+            || array_keys($first) !== ['id_product', 'name', 'price', 'url', 'can_be_ordered', 'summary'] || strpos((string) $first['url'], 'http') !== 0)) {
+            $mismatch[] = 'shop_products of "' . $word . '" answers ' . json_encode($foundProducts);
+        }
+        if (($got = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'a'])) !== ['products' => []]) {
+            $mismatch[] = 'shop_products of one letter answers ' . json_encode($got);
+        }
+        if (($got = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word, 'id_shop' => 1])) !== ['error' => 'Unknown argument.']) {
+            $mismatch[] = 'shop_products with an argument of its own making answers ' . json_encode($got);
+        }
+        Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
+        if (($got = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])) !== ['error' => 'Unknown tool.']) {
+            $mismatch[] = 'shop_products with its service off answers ' . json_encode($got);
+        }
+        // The cards kept with an answer come back as cards and nothing
+        // else: a link that is none drops the card, a picture that is none
+        // only the picture, and never more than CARDS_MAX.
+        if ($idPagesChat > 0) {
+            $card = ['id_product' => 7, 'name' => 'A mug', 'price' => '12,00 EUR', 'url' => 'https://shop.example/7-a-mug.html', 'image' => 'https://shop.example/7-home_default/a-mug.jpg'];
+            $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'See the mug.', 0, 0, '', array_merge(
+                [$card, ['id_product' => 8, 'name' => 'No link', 'price' => '', 'url' => 'javascript:alert(1)', 'image' => ''], ['url' => 'https://shop.example/9.html', 'image' => 'data:x', 'extra' => 'dropped']],
+                array_fill(0, 5, $card)
+            ));
+            $read = SomcpChatbot::messages($idPagesChat, (int) ($kept['id_message'] ?? 0) - 1);
+            $cards = (array) (end($read)['products'] ?? []);
+            if (count($cards) !== SomcpChatbot::CARDS_MAX || $cards[0] !== $card
+                || $cards[1] !== ['id_product' => 0, 'name' => '', 'price' => '', 'url' => 'https://shop.example/9.html', 'image' => ''] || ($kept['products'] ?? null) !== $cards) {
+                $mismatch[] = 'the cards of an answer read ' . json_encode($cards);
+            }
+            $plain = SomcpChatbot::addMessage($idPagesChat, 'customer', 'Thanks.');
+            if (($plain['products'] ?? null) !== []) {
+                $mismatch[] = 'a message without a card reads ' . json_encode($plain);
+            }
         }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();

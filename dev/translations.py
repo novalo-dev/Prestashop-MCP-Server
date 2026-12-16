@@ -289,6 +289,10 @@ T = {
  "Affiché sous le titre le jour de son anniversaire, à un client connecté qui a donné sa date de naissance. Écrivez %marker% à l'endroit de son prénom. Vide : aucun message ce jour-là.",
  "Se muestra bajo el título el día de su cumpleaños, a un cliente conectado que indicó su fecha de nacimiento. Escriba %marker% donde va su nombre. Vacío: ningún mensaje ese día.",
  "Wird am Tag seines Geburtstags unter dem Titel angezeigt, für einen angemeldeten Kunden, der sein Geburtsdatum angegeben hat. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: keine Nachricht an diesem Tag."),
+"Search the catalogue and show products": (
+ "Chercher dans le catalogue et montrer des produits",
+ "Buscar en el catálogo y mostrar productos",
+ "Im Katalog suchen und Produkte zeigen"),
 "Colour": (
  "Couleur",
  "Color",

@@ -352,6 +352,11 @@
       <source>Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.</source>
       <target>Wird am Tag seines Geburtstags unter dem Titel angezeigt, für einen angemeldeten Kunden, der sein Geburtsdatum angegeben hat. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: keine Nachricht an diesem Tag.</target>
     </trans-unit>
+    <!-- Search the catalogue and show products -->
+    <trans-unit id="73cf1f6c9c2e568f193ecd951a40bdb8" resname="Search the catalogue and show products">
+      <source>Search the catalogue and show products</source>
+      <target>Im Katalog suchen und Produkte zeigen</target>
+    </trans-unit>
     <!-- Colour -->
     <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
       <source>Colour</source>

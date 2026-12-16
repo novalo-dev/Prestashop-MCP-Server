@@ -1311,7 +1311,7 @@
                                         <label for="somcp_chatbot_{$service|escape:'html':'UTF-8'}_off">{l s='No' d='Modules.Somcp.Admin'}</label>
                                         <a class="slide-button btn"></a>
                                     </span>
-                                    {if $service === 'pages'}{l s='Shop pages and contact details' d='Modules.Somcp.Admin'}{/if}
+                                    {if $service === 'pages'}{l s='Shop pages and contact details' d='Modules.Somcp.Admin'}{elseif $service === 'products'}{l s='Search the catalogue and show products' d='Modules.Somcp.Admin'}{/if}
                                 </div>
                             {/foreach}
                         </div>

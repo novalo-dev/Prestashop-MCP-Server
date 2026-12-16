@@ -390,9 +390,47 @@
     }
     node.appendChild(said);
     row.appendChild(node);
+    var cards = shelf(message.products);
+    if (cards) {
+      row.appendChild(cards);
+    }
     row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
     row.somcpSaid = said;
     return row;
+  }
+
+  // The products an answer names, each as a card that opens its page: the
+  // picture, the name and the price the shop gave with the answer.
+  function shelf(products) {
+    if (!Array.isArray(products) || products.length === 0) {
+      return null;
+    }
+    var cards = make('div', 'somcp-chatbot-cards');
+    products.slice(0, 4).forEach(function (product) {
+      if (!product || typeof product.url !== 'string' || !/^https?:\/\//.test(product.url)) {
+        return;
+      }
+      var card = make('a', 'somcp-chatbot-card');
+      card.href = product.url;
+      var shot = make('span', 'somcp-chatbot-card-shot');
+      if (typeof product.image === 'string' && /^https?:\/\//.test(product.image)) {
+        var picture = make('img');
+        picture.src = product.image;
+        picture.alt = '';
+        picture.loading = 'lazy';
+        picture.addEventListener('error', function () {
+          picture.remove();
+        });
+        shot.appendChild(picture);
+      }
+      card.appendChild(shot);
+      card.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
+      if (typeof product.price === 'string' && product.price !== '') {
+        card.appendChild(make('span', 'somcp-chatbot-card-price', product.price));
+      }
+      cards.appendChild(card);
+    });
+    return cards.children.length > 0 ? cards : null;
   }
 
   // The hour of a message, as the visitor's own clock writes it.
@@ -446,6 +484,10 @@
         window.setTimeout(next, 24);
       } else {
         row.classList.remove('is-writing');
+        // The cards of the answer show now: they are kept in sight.
+        if (stay) {
+          toBottom();
+        }
       }
     })();
   }

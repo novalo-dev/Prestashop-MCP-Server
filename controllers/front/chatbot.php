@@ -115,15 +115,19 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
      */
     private function open(): void
     {
-        if (!SomcpGuard::allow('chatbot_open')) {
-            $this->answer(['error' => 'busy'], 429);
-        }
         SomcpChatbot::purgeIfDue();
 
         $idShop = Somcp::currentShopId();
         $idCustomer = $this->customerId();
         $idConversation = $this->conversation();
         if ($idConversation === 0) {
+            // Counted for a conversation about to be made only. The bubble
+            // reads the one it has on every page of the shop, and a customer
+            // goes from one of his requests to another: counted too, a
+            // visit of twenty pages ended on an error.
+            if (!SomcpGuard::allow('chatbot_open')) {
+                $this->answer(['error' => 'busy'], 429);
+            }
             if (!SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
                 $this->answer(['error' => 'failed'], 403);
             }

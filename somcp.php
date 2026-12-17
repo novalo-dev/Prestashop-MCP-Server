@@ -990,6 +990,8 @@ class Somcp extends Module
                 'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
                 'contact' => $this->l10n('Contact page'),
                 'team' => $this->l10n('Answer of the team'),
+                // Under a message the team received while it has the conversation.
+                'relay' => $this->l10n('Our team has your message and answers you here.'),
                 // Under a message that did not go through, or got no answer.
                 'unsent' => $this->l10n('Not sent.'),
                 'unanswered' => $this->l10n('No answer.'),
@@ -1355,6 +1357,7 @@ class Somcp extends Module
                     return $on === '1';
                 })),
                 'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
+                'relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY),
                 'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
                 'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
                 'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
@@ -1785,6 +1788,7 @@ class Somcp extends Module
             'settings' => $settings,
             'assistants' => SomcpChatbot::assistants($idShop),
             'contacts' => SomcpChatbot::contacts($idShop),
+            'relay_hours' => SomcpChatbot::RELAY_HOURS,
             'cms' => SomcpChatbot::cmsPages($idShop),
             // The creation form of the built-in assistant, so a key is never
             // typed twice.

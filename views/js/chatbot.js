@@ -344,13 +344,23 @@
   // The one answer the customer sees to anything that went wrong.
   function fail() {
     problem.textContent = text.error || '';
+    problem.classList.remove('is-note');
     problem.hidden = false;
     working(false);
   }
 
   // A monthly cap of the shop reached: nothing failed, the chat only stops
   // answering for now and sends to the contact page.
+  // The team of the shop has the conversation: the message reached it, and
+  // no answer of the chatbot is coming. Said as a note, not as a problem.
+  function relayed() {
+    problem.textContent = text.relay || '';
+    problem.classList.add('is-note');
+    problem.hidden = false;
+  }
+
   function limited() {
+    problem.classList.remove('is-note');
     problem.textContent = text.limit || '';
     if (typeof config.contact === 'string' && /^https?:\/\//.test(config.contact)) {
       problem.appendChild(document.createTextNode(' '));
@@ -405,15 +415,17 @@
   function bubble(message) {
     var mine = message.role === 'customer';
     var team = message.role === 'merchant';
-    var row = make('div', 'somcp-chatbot-row ' + (mine ? 'is-customer' : 'is-other'));
-    if (!mine) {
+    var row = make('div', 'somcp-chatbot-row ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-team' : ''));
+    if (team) {
+      // A person answered: the figure of a person, never the face of the
+      // chatbot, which would sign the answer of the team with its name.
+      var person = make('span', 'somcp-chatbot-who');
+      person.appendChild(icon('user', 16));
+      row.appendChild(person);
+    } else if (!mine) {
       row.appendChild(face('somcp-chatbot-who', 14, 'spark'));
     }
     var node = make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-merchant' : ''));
-    if (team) {
-      // Said above the text, so the customer tells the team from the chatbot.
-      node.appendChild(make('div', 'somcp-chatbot-team', text.team || ''));
-    }
     var said = make('div', 'somcp-chatbot-said');
     if (!mine && window.somcpChatText && typeof window.somcpChatText.markdown === 'function') {
       said.innerHTML = window.somcpChatText.markdown(message.content);
@@ -438,7 +450,9 @@
     if (cards) {
       row.appendChild(cards);
     }
-    row.appendChild(make('div', 'somcp-chatbot-time', clock(message.date_add)));
+    // Who answered is said under the message, in the words of the hour: in
+    // the colour of the chat it could not be read on a light one.
+    row.appendChild(make('div', 'somcp-chatbot-time', (team && text.team ? text.team + ', ' : '') + clock(message.date_add)));
     row.somcpSaid = said;
     return row;
   }
@@ -609,13 +623,14 @@
   }
 
   // Messages of one side in a row read as one: only the last keeps its hour
-  // and, for the shop, its face.
+  // and, for the shop, its face. The team and the chatbot are two voices.
   function join(row) {
     var before = row.previousElementSibling;
     while (before && !before.classList.contains('somcp-chatbot-row')) {
       before = before.previousElementSibling;
     }
-    if (before && before.classList.contains('is-customer') === row.classList.contains('is-customer')) {
+    if (before && before.classList.contains('is-customer') === row.classList.contains('is-customer')
+      && before.classList.contains('is-team') === row.classList.contains('is-team')) {
       before.classList.add('has-next');
       row.classList.add('has-before');
     }
@@ -877,6 +892,8 @@
       if (reply && opened) {
         write(reply, data.answer.content);
       }
+    } else if (data.team === true) {
+      relayed();
     } else if (data.error === 'limit') {
       limited();
     } else {

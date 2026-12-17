@@ -5817,6 +5817,31 @@
       <source>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</source>
       <target>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</target>
     </trans-unit>
+    <!-- The chatbot answers again after -->
+    <trans-unit id="4a38e1c38dab86bd5ac8331b327d27d2" resname="The chatbot answers again after">
+      <source>The chatbot answers again after</source>
+      <target>The chatbot answers again after</target>
+    </trans-unit>
+    <!-- Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long. -->
+    <trans-unit id="495ad4936d6c169e4a0de0162943b185" resname="Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.">
+      <source>Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.</source>
+      <target>Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.</target>
+    </trans-unit>
+    <!-- 1 hour -->
+    <trans-unit id="72ab9d0304d3e84c6aa2dd15eda282f2" resname="1 hour">
+      <source>1 hour</source>
+      <target>1 hour</target>
+    </trans-unit>
+    <!-- %hours% hours -->
+    <trans-unit id="feaf58d0ebbba867a35fd368a4d94cf5" resname="%hours% hours">
+      <source>%hours% hours</source>
+      <target>%hours% hours</target>
+    </trans-unit>
+    <!-- Our team has your message and answers you here. -->
+    <trans-unit id="c040e769f7503e210775228f3a86844e" resname="Our team has your message and answers you here.">
+      <source>Our team has your message and answers you here.</source>
+      <target>Our team has your message and answers you here.</target>
+    </trans-unit>
     <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
     <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>

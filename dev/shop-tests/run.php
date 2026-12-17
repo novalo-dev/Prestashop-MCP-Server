@@ -9751,7 +9751,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::PRIVACY_CMS,
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
@@ -9780,26 +9780,27 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $refused = SomcpChatbot::saveSettings([
             'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
-            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
+            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 8,
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false], 'id_contact' => 2, 'id_cms' => 3,
+        $wanted = ['on' => true, 'relay_hours' => 8, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         $look = $read;
         unset($look['design']);
         if ($refused !== [] || $look !== $wanted) {
             $mismatch[] = 'saved ' . json_encode($wanted) . ', read ' . json_encode($read) . ', refused ' . json_encode($refused);
         }
-        // A negative limit keeps the one stored, and the others are saved.
+        // A negative limit keeps the one stored, and the others are saved;
+        // so does a number of hours the page does not offer.
         $refused = SomcpChatbot::saveSettings([
             'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
-            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
+            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 5,
             'tokens_conversation' => '-5', 'tokens_customer' => '700', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        if ($refused !== ['tokens_conversation'] || $read['tokens_conversation'] !== 1000 || $read['tokens_customer'] !== 700) {
+        if ($refused !== ['tokens_conversation'] || $read['tokens_conversation'] !== 1000 || $read['tokens_customer'] !== 700 || $read['relay_hours'] !== 8) {
             $mismatch[] = 'a negative limit: refused ' . json_encode($refused) . ', read ' . json_encode($read);
         }
         if (SomcpChatbot::contact($idShopChatbot) !== 2) {
@@ -10757,7 +10758,10 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // whatever the contact form wrote there in between (#683), and opens it again;
 // a handover the shop cannot save is an error. What the team answers in that thread comes back in the
 // conversation once, private notes left out (#673), and the model reads it
-// marked. What the test writes goes whatever happens.
+// marked. For the hours the merchant chose, the team holds the conversation:
+// told, it gets each message from the shop and the handover is not offered
+// again; once it answered, the chatbot stays silent. What the test writes
+// goes whatever happens.
 if (method_exists('SomcpChatbot', 'transcript')) {
     ++$calls;
     $mismatch = [];
@@ -10896,7 +10900,13 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         }
 
         // The handover asked by the model itself, in a turn of the chatbot:
-        // the third one, dated after the second by moving that one back.
+        // the third one, dated after the second by moving that one back. The
+        // hours the team keeps a conversation are over, or the tool would not
+        // be offered.
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_handover` = NULL WHERE `id_conversation` = ' . $idVisitor);
+        if (SomcpChatbot::relay($visitor) !== '') {
+            $mismatch[] = 'a conversation told to the team long ago is still held as ' . json_encode(SomcpChatbot::relay($visitor));
+        }
         Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'customer_message` SET `date_add` = DATE_SUB(`date_add`, INTERVAL 1 MINUTE) WHERE `id_customer_thread` = ' . $idThread);
         $handModel = new NeuronAI\Testing\FakeAIProvider(
             new NeuronAI\Chat\Messages\ToolCallMessage(null, [new NeuronAI\Tools\ToolCall(
@@ -10915,6 +10925,57 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || strpos($turn, "Wants a call.\n\n") !== 0
             || strpos($turn, 'Please call me back.') === false) {
             $mismatch[] = 'a model handing over answers ' . json_encode($answered) . ' and writes ' . json_encode($turn);
+        }
+
+        // Who holds the conversation. Just told, the team gets each message
+        // from the shop itself and the chatbot still answers, without the
+        // tool it would promise to use again.
+        $names = static function (array $tools): array {
+            return array_map(static function ($tool): string {
+                return $tool->getName();
+            }, $tools);
+        };
+        if (SomcpChatbot::relay($visitor) !== SomcpChatbot::RELAY_TOLD
+            || in_array(SomcpChatbot::HANDOVER_TOOL, $names(SomcpChatbot::tools($idShopHand, $idLangHand, 0, true)), true)
+            || !in_array(SomcpChatbot::HANDOVER_TOOL, $names(SomcpChatbot::tools($idShopHand, $idLangHand)), true)
+            || strpos(SomcpChatbot::instructions($idShopHand, $idLangHand, 0, true), SomcpChatbot::HANDOVER_TOOL) !== false) {
+            $mismatch[] = 'a conversation just handed over is held as ' . json_encode(SomcpChatbot::relay($visitor)) . ', or still offers the handover';
+        }
+        $passed = SomcpChatbot::forward($visitor, 'Any news <b>?');
+        $last = Db::getInstance()->getRow('SELECT `id_customer_message`, `message`, `id_employee` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = '
+            . $idThread . ' ORDER BY `id_customer_message` DESC', false);
+        $reopened = new CustomerThread($idThread);
+        if (!$passed || !is_array($last) || strpos((string) $last['message'], 'Any news') !== 0 || (int) $last['id_employee'] !== 0 || $reopened->status !== 'open'
+            || (int) Db::getInstance()->getValue('SELECT `id_handover_message` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idVisitor, false) !== (int) ($last['id_customer_message'] ?? 0)) {
+            $mismatch[] = 'a message of the customer reaches the thread as ' . json_encode([$passed, $last, $reopened->status]);
+        }
+        // The team answers: the chatbot stays silent, unless the message
+        // could not be written in the thread.
+        $now = new CustomerMessage();
+        $now->id_customer_thread = $idThread;
+        $now->id_employee = 1;
+        $now->message = 'We call you today.';
+        $now->private = false;
+        $now->add();
+        SomcpChatbot::merchantAnswers($visitor);
+        SomcpChatbot::addMessage($idVisitor, 'customer', 'Thank you, at what time?');
+        $handModel = new NeuronAI\Testing\FakeAIProvider(new NeuronAI\Chat\Messages\AssistantMessage('Around noon.'));
+        SomcpAssistantChat::overrideProvider($handModel);
+        $silent = SomcpChatbot::answer($visitor);
+        if (SomcpChatbot::relay($visitor) !== SomcpChatbot::RELAY_TEAM || $silent !== ['team' => true] || $handModel->getRecorded() !== []) {
+            $mismatch[] = 'with an answer of the team the chatbot answers ' . json_encode([SomcpChatbot::relay($visitor), $silent]);
+        }
+        $alone = SomcpChatbot::answer($visitor, true);
+        if (($alone['answer']['content'] ?? '') !== 'Around noon.') {
+            $mismatch[] = 'left alone with the customer the chatbot answers ' . json_encode($alone);
+        }
+        // The hours are over: the chatbot has the conversation again.
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_message` SET `date_add` = DATE_SUB(`date_add`, INTERVAL '
+            . (SomcpChatbot::RELAY_DEFAULT + 1) . ' HOUR) WHERE `role` = \'merchant\' AND `id_conversation` = ' . $idVisitor);
+        Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` SET `date_handover` = DATE_SUB(`date_handover`, INTERVAL '
+            . (SomcpChatbot::RELAY_DEFAULT + 1) . ' HOUR) WHERE `id_conversation` = ' . $idVisitor);
+        if (SomcpChatbot::relay($visitor) !== '') {
+            $mismatch[] = 'once the hours are over the conversation is still held as ' . json_encode(SomcpChatbot::relay($visitor));
         }
 
         // Of another shop, or never handed over: nothing is copied.

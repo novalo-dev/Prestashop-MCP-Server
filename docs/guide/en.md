@@ -331,6 +331,7 @@ built-in assistants.
 | What it may do | **Chatbot > What it may do > Shop pages and contact details** | **Yes**: it answers from your own pages and contact details |
 | Limits | **Chatbot > Limits** | Tokens per conversation, per customer over 24 hours and per day for the shop, 0 = no limit |
 | Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
+| When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
 
 The bubble shows at the bottom right of your pages, never on the cart, the

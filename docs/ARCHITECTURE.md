@@ -864,10 +864,24 @@ the conversation only.
 What the team answers in that thread comes back to the bubble: `open` and
 `poll` first call `SomcpChatbot::merchantAnswers()`, which copies each message
 of an employee that is not private, once (`id_customer_message`), with the
-role `merchant`, its own date and as plain text. The bubble shows it under
-**Answer of the team**; the model reads it among the earlier answers, marked
+role `merchant`, its own date and as plain text. The bubble shows it with the
+figure of a person, never the face of the chatbot, and writes **Answer of the
+team** beside its hour; the model reads it among the earlier answers, marked
 `[Team]`. A failure is logged as `chatbot_merchant_failed`, with the id of the
 thread only, and the call goes on with the messages it has.
+
+For the hours of **The chatbot answers again after** (`SOMCP_CHATBOT_RELAY`,
+one of `RELAY_HOURS`, 24 by default) the team holds the conversation, which
+`SomcpChatbot::relay()` reads at each message rather than keeps as a state:
+`told` after a handover (`date_handover`), `team` after the last answer of the
+team. The status of the thread is not read: PrestaShop closes a thread each
+time an employee answers it. While the team holds it, `send` writes the
+message of the customer in the thread itself (`SomcpChatbot::forward()`, with
+the e-mail of the contact form), so nothing is left for the model to promise:
+told, the chatbot still answers, without `hand_over` and told the team has the
+messages; once the team answered, `SomcpChatbot::answer()` gives `team` and no
+answer, and the bubble says the team has the message. A message that could not
+be written in the thread is answered by the chatbot as if the team had nothing.
 
 The page Chatbot lists the hundred most recent conversations of the shop being
 edited (`SomcpChatbot::recentConversations()`) under its settings, and opens

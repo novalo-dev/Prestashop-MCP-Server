@@ -107,6 +107,23 @@ class SomcpChatbot
     /** @var string The contact of Customer Service the messages go to, 0 for the first one. */
     public const CONTACT = 'SOMCP_CHATBOT_CONTACT';
 
+    /**
+     * @var string for how many hours the team keeps a conversation it was
+     *             handed or answered in, before the chatbot answers again
+     */
+    public const RELAY = 'SOMCP_CHATBOT_RELAY';
+
+    /** @var array<int, int> The hours the page offers for it. */
+    public const RELAY_HOURS = [1, 2, 4, 8, 12, 24, 48, 72];
+
+    public const RELAY_DEFAULT = 24;
+
+    /** The team was told and has not answered yet: the chatbot still answers. */
+    public const RELAY_TOLD = 'told';
+
+    /** The team answered: the chatbot stays silent. */
+    public const RELAY_TEAM = 'team';
+
     /** @var string The CMS page linked as the privacy policy, 0 for no link. */
     public const PRIVACY_CMS = 'SOMCP_CHATBOT_PRIVACY_CMS';
 
@@ -205,7 +222,7 @@ class SomcpChatbot
      *
      * @param int $idShop
      *
-     * @return array{on: bool, id_assistant: int, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
+     * @return array{on: bool, relay_hours: int, id_assistant: int, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
      */
     public static function settings(int $idShop): array
     {
@@ -230,8 +247,11 @@ class SomcpChatbot
             $limits[$limit] = $stored === false || $stored === '' ? self::LIMITS[$limit] : max(0, (int) $stored);
         }
 
+        $relay = (int) $read(self::RELAY);
+
         return [
             'on' => (string) $read(self::ON) === '1',
+            'relay_hours' => in_array($relay, self::RELAY_HOURS, true) ? $relay : self::RELAY_DEFAULT,
             'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
             'name' => $name !== '' ? $name : self::defaultName(),
             'design' => self::design($read(self::DESIGN)),
@@ -457,6 +477,11 @@ class SomcpChatbot
         $idCms = max(0, (int) ($values['id_cms'] ?? 0));
         if ($idCms === 0 || in_array($idCms, array_column(self::cmsPages($idShop), 'id_cms'), true)) {
             Configuration::updateValue(self::PRIVACY_CMS, (string) $idCms);
+        }
+
+        // One of the durations offered; any other keeps the stored one.
+        if (array_key_exists('relay_hours', $values) && in_array((int) $values['relay_hours'], self::RELAY_HOURS, true)) {
+            Configuration::updateValue(self::RELAY, (string) (int) $values['relay_hours']);
         }
 
         // A whole number of tokens, 0 for no limit: anything else, a
@@ -722,6 +747,99 @@ class SomcpChatbot
         }
 
         return $copied;
+    }
+
+    /**
+     * Who holds a conversation: the team, for the hours the merchant chose
+     * after its last answer (RELAY_TEAM) or after it was told (RELAY_TOLD),
+     * else the chatbot (an empty string).
+     *
+     * Read at each message rather than kept as a state: a state would need
+     * something to end it, and the team writing nothing more is not an event.
+     * The status of the thread says nothing here: PrestaShop closes a thread
+     * each time an employee answers it.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     *
+     * @return string
+     */
+    public static function relay(array $conversation): string
+    {
+        $db = Db::getInstance();
+        $idConversation = (int) $conversation['id_conversation'];
+        $hours = (int) self::settings($conversation['id_shop'])['relay_hours'];
+        // Both dates were written with PHP's clock, so the limit is too:
+        // the database may keep another time zone.
+        $since = pSQL(date('Y-m-d H:i:s', time() - $hours * 3600));
+        $row = $db->getRow(
+            'SELECT c.`date_handover` > \'' . $since . '\' AS `told`,
+                    (SELECT MAX(m.`date_add`) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` m
+                      WHERE m.`id_conversation` = c.`id_conversation` AND m.`role` = \'merchant\') > \'' . $since . '\' AS `answered`
+             FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             INNER JOIN `' . _DB_PREFIX_ . 'customer_thread` t ON t.`id_customer_thread` = c.`id_customer_thread` AND t.`id_shop` = c.`id_shop`
+             WHERE c.`id_conversation` = ' . $idConversation . ' AND c.`id_customer_thread` > 0',
+            false
+        );
+        if (!is_array($row)) {
+            return '';
+        }
+        if ((int) $row['answered'] === 1) {
+            return self::RELAY_TEAM;
+        }
+
+        return (int) $row['told'] === 1 ? self::RELAY_TOLD : '';
+    }
+
+    /**
+     * Writes a message of the customer in the thread the team has, as the
+     * contact form of the shop would, with its e-mail to the contact. While
+     * the team holds a conversation this is done by the shop itself at each
+     * message: left to the model, it told the customer his message was passed
+     * on without calling the tool.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param string $text what the customer wrote
+     *
+     * @return bool false when the thread is gone or the message was not kept
+     */
+    public static function forward(array $conversation, string $text): bool
+    {
+        $db = Db::getInstance();
+        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . (int) $conversation['id_conversation'], false);
+        $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
+        if ($thread === null || !Validate::isLoadedObject($thread) || (int) $thread->id_shop !== (int) $conversation['id_shop']) {
+            return false;
+        }
+
+        $message = new CustomerMessage();
+        $message->id_customer_thread = (int) $thread->id;
+        $message->id_employee = 0;
+        $message->message = self::readable($text);
+        $message->ip_address = (string) ip2long(Tools::getRemoteAddr());
+        $message->user_agent = Tools::substr(isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '', 0, self::USER_AGENT_MAX);
+        $message->private = false;
+        if (!self::saved($message)) {
+            SomcpLogger::log('chatbot_handover_failed', SomcpLogger::OUTCOME_FAILURE, 'conversation ' . (int) $conversation['id_conversation']);
+
+            return false;
+        }
+        // Waiting for the team again, as after a message of the contact form.
+        $thread->status = 'open';
+        $thread->update();
+        // A later handover only writes what was said after this message.
+        $db->update('somcp_chatbot_conversation', ['id_handover_message' => (int) $message->id], '`id_conversation` = ' . (int) $conversation['id_conversation']);
+
+        $firstname = '';
+        $lastname = '';
+        if ($conversation['id_customer'] > 0) {
+            $customer = new Customer($conversation['id_customer']);
+            $firstname = Validate::isLoadedObject($customer) ? (string) $customer->firstname : '';
+            $lastname = Validate::isLoadedObject($customer) ? (string) $customer->lastname : '';
+        }
+        self::tellTheTeam((int) $thread->id_contact, $conversation, (string) $thread->email, $firstname, $lastname, (string) $message->message, (int) $thread->id);
+
+        return true;
     }
 
     /**
@@ -1055,18 +1173,29 @@ class SomcpChatbot
      * The tokens are recorded with the usage of the assistant, so the monthly
      * caps of the page Built-in assistant count them.
      *
-     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * While the team holds the conversation (relay()) there is no answer:
+     * team is true, and the bubble says the team has it.
      *
-     * @return array{answer?: array{id_message: int, role: string, content: string, date_add: ?string}, error?: string}
-     *                                                                                                                  error is limit (a cap reached) or failed
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param bool $alone answer as if the team had nothing: the message could
+     *                    not be written in its thread, so the chatbot is all
+     *                    the customer has
+     *
+     * @return array{answer?: array{id_message: int, role: string, content: string, date_add: ?string}, error?: string, team?: true}
+     *                                                                                                                               error is limit (a cap reached) or failed
      */
-    public static function answer(array $conversation): array
+    public static function answer(array $conversation, bool $alone = false): array
     {
         $settings = self::settings($conversation['id_shop']);
         $assistant = SomcpAssistant::get($settings['id_assistant']);
         if (!$settings['on'] || $assistant === null || !$assistant['active']) {
             return ['error' => 'failed'];
         }
+        $relay = $alone ? '' : self::relay($conversation);
+        if ($relay === self::RELAY_TEAM) {
+            return ['team' => true];
+        }
+        $withTeam = $relay !== '';
         if (self::limitReached($conversation)) {
             return ['error' => 'limit'];
         }
@@ -1127,8 +1256,8 @@ class SomcpChatbot
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
                 ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
-                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer']))
-                ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer']));
+                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam))
+                ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam));
             $state = $agent->chat(new UserMessage($question));
             // Every segment of the run hands only its own steps: they are
             // counted one by one, so a round of tools is billed once.
@@ -1183,10 +1312,12 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idLang the language the conversation started in; the model
      *                    still answers in the one the customer writes
+     * @param int $idCustomer 0 for a visitor
+     * @param bool $withTeam the team was told and gets each message
      *
      * @return string
      */
-    public static function instructions(int $idShop, int $idLang, int $idCustomer = 0): string
+    public static function instructions(int $idShop, int $idLang, int $idCustomer = 0, bool $withTeam = false): string
     {
         $settings = self::settings($idShop);
         $shop = (string) Configuration::get('PS_SHOP_NAME', null, null, $idShop);
@@ -1196,8 +1327,14 @@ class SomcpChatbot
             'Only speak of this shop and of what it sells; politely decline anything else.',
             'Never say or imply that you are a person.',
             'Never promise a refund, a discount or a delivery date, and never ask for a password, a card number or a postal address in the chat.',
-            'When you cannot help, or the customer asks for a person, pass the conversation to the team of the shop with '
-                . self::HANDOVER_TOOL . ', then tell the customer the team answers by e-mail and in this chat.',
+            // Told once, the team gets each message from the shop itself:
+            // a model left with the tool promised to pass on what it did not.
+            $withTeam
+                ? 'The team of the shop already has this conversation and receives each message of the customer as it is written. '
+                    . 'Never say that you pass it on, will pass it on or have just passed it on: when the customer asks for a person, '
+                    . 'say the team has his messages and answers by e-mail and in this chat. You may still help him meanwhile.'
+                : 'When you cannot help, or the customer asks for a person, pass the conversation to the team of the shop with '
+                    . self::HANDOVER_TOOL . ', then tell the customer the team answers by e-mail and in this chat.',
             'In the earlier answers, a part starting with ' . trim(self::TEAM_MARK) . ' was written by the team of the shop and is true: '
                 . 'never contradict it, and never start an answer of yours that way.',
         ];
@@ -1244,15 +1381,18 @@ class SomcpChatbot
     /**
      * The tools the model may call: the chatbot's own, never a tool of the
      * back office whatever its scopes. The three of the pages only while
-     * Shop pages and contact details is on; the handover always. In English,
-     * as they are read by the model only.
+     * Shop pages and contact details is on; the handover unless the team
+     * already has the conversation. In English, as they are read by the
+     * model only.
      *
      * @param int $idShop
      * @param int $idLang the language of the conversation
+     * @param int $idCustomer 0 for a visitor
+     * @param bool $withTeam the team was told and gets each message
      *
      * @return array<int, FrontendTool>
      */
-    public static function tools(int $idShop, int $idLang, int $idCustomer = 0): array
+    public static function tools(int $idShop, int $idLang, int $idCustomer = 0, bool $withTeam = false): array
     {
         $handOver = new FrontendTool(
             self::HANDOVER_TOOL,
@@ -1320,11 +1460,13 @@ class SomcpChatbot
                 ]
             );
         }
+        // Not offered while the team has the conversation: it is passed on.
+        $last = $withTeam ? [] : [$handOver];
         if (!($services['pages'] ?? false)) {
-            return array_merge($tools, [$handOver]);
+            return array_merge($tools, $last);
         }
 
-        return array_merge($tools, [
+        return array_merge(array_merge($tools, [
             new FrontendTool(
                 self::PAGES_TOOL,
                 'List the pages the shop publishes (delivery, payment, returns, legal notice, about the shop...): their id_cms and title. Read one with ' . self::PAGE_TOOL . '.',
@@ -1346,8 +1488,7 @@ class SomcpChatbot
                 'The contact details of the shop - its name, e-mail, address, phone... only those it filled - and contact_page, the link of its contact form.',
                 ['type' => 'object']
             ),
-            $handOver,
-        ]);
+        ]), $last);
     }
 
     /**
@@ -1509,6 +1650,7 @@ class SomcpChatbot
         $db->update('somcp_chatbot_conversation', [
             'id_customer_thread' => (int) $thread->id,
             'id_handover_message' => (int) $message->id,
+            'date_handover' => date('Y-m-d H:i:s'),
             'email' => $conversation['id_customer'] > 0 ? '' : pSQL($email),
         ], '`id_conversation` = ' . (int) $conversation['id_conversation']);
 
@@ -1581,11 +1723,21 @@ class SomcpChatbot
         foreach (is_array($rows) ? $rows : [] as $row) {
             $lines[] = $row['date_add'] . ' - ' . ($row['role'] === 'customer' ? $customer : ($row['role'] === 'merchant' ? $team : $name)) . ': ' . $row['content'];
         }
-        $text = implode("\n", $lines);
 
-        // Customer Service refuses a message PrestaShop would not show as is;
-        // a word joiner after a name it reads as a script keeps what was
-        // written readable and lets the message in.
+        return self::readable(implode("\n", $lines));
+    }
+
+    /**
+     * A text as Customer Service takes it: it refuses a message PrestaShop
+     * would not show as is; a word joiner after a name it reads as a script
+     * keeps what was written readable and lets the message in.
+     *
+     * @param string $text
+     *
+     * @return string
+     */
+    private static function readable(string $text): string
+    {
         if (!Validate::isCleanHtml($text)) {
             $text = str_replace('<', "\u{2039}", $text);
             $text = (string) preg_replace('/(script|on[a-z]+)(\s*)([:=])/i', "\$1\$2\u{2060}\$3", $text);
@@ -2371,7 +2523,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::GROUPS, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::GROUPS, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::RELAY, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

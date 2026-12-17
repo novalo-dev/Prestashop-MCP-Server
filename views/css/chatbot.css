@@ -515,13 +515,6 @@
     background: var(--somcp-chatbot-tint);
 }
 
-.somcp-chatbot-team {
-    margin-bottom: 2px;
-    color: var(--somcp-chatbot-accent);
-    font-size: 12px;
-    font-weight: 700;
-}
-
 .somcp-chatbot-time {
     grid-column: -2 / -1;
     margin-top: 4px;
@@ -839,6 +832,12 @@
     background: #fde8ec;
     color: #9f1239;
     font-size: 13.5px;
+}
+
+/* Not a problem: the team has the conversation. */
+.somcp-chatbot-problem.is-note {
+    background: var(--somcp-chatbot-mist);
+    color: var(--somcp-chatbot-soft);
 }
 
 .somcp-chatbot .somcp-chatbot-problem a {

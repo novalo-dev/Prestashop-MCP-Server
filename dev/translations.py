@@ -4548,6 +4548,26 @@ T = {
  "La bulle de discussion qui répond à vos clients sur la boutique. Cette fonction est encore en construction et peut changer.",
  "La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.",
  "Die Chat-Blase, die Ihren Kunden im Shop antwortet. Diese Funktion ist noch im Aufbau und kann sich ändern."),
+"The chatbot answers again after": (
+ "Le chatbot répond de nouveau après",
+ "El chatbot vuelve a responder después de",
+ "Der Chatbot antwortet wieder nach"),
+"Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.": (
+ "Dès que votre équipe a répondu à un client dans le Service client, le chatbot se tait dans cette conversation et chaque message du client part vers votre équipe. Il répond de nouveau quand votre équipe n'a rien écrit pendant cette durée.",
+ "En cuanto su equipo responde a un cliente en el Servicio al cliente, el chatbot guarda silencio en esa conversación y cada mensaje del cliente llega a su equipo. Vuelve a responder cuando su equipo no ha escrito nada durante este tiempo.",
+ "Sobald Ihr Team einem Kunden im Kundenservice geantwortet hat, schweigt der Chatbot in dieser Unterhaltung, und jede Nachricht des Kunden geht an Ihr Team. Er antwortet wieder, wenn Ihr Team so lange nichts geschrieben hat."),
+"1 hour": (
+ "1 heure",
+ "1 hora",
+ "1 Stunde"),
+"%hours% hours": (
+ "%hours% heures",
+ "%hours% horas",
+ "%hours% Stunden"),
+"Our team has your message and answers you here.": (
+ "Notre équipe a bien reçu votre message et vous répond ici.",
+ "Nuestro equipo ha recibido su mensaje y le responde aquí.",
+ "Unser Team hat Ihre Nachricht erhalten und antwortet Ihnen hier."),
 "%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",

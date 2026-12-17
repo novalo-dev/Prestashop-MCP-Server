@@ -180,7 +180,8 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     /**
      * Keeps what the customer wrote in his conversation, then the answer of
      * the chatbot. When none comes, the message stays kept and the bubble
-     * learns why: limit (a monthly cap reached) or failed.
+     * learns why: limit (a monthly cap reached), failed, or team - the team
+     * of the shop has the conversation and received the message.
      */
     private function send(): void
     {
@@ -201,7 +202,11 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             throw new RuntimeException('The conversation could not be read.');
         }
 
-        $this->answer(['message' => $message] + SomcpChatbot::answer($conversation));
+        // What the team answered since the last call decides who answers now.
+        SomcpChatbot::merchantAnswers($conversation);
+        $passed = SomcpChatbot::relay($conversation) !== '' && SomcpChatbot::forward($conversation, $text);
+
+        $this->answer(['message' => $message] + SomcpChatbot::answer($conversation, !$passed));
     }
 
     /**

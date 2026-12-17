@@ -1421,6 +1421,16 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-chatbot-relay">{l s='The chatbot answers again after' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            <select name="SOMCP_CHATBOT_RELAY" id="somcp-chatbot-relay" class="form-control fixed-width-xl">
+                                {foreach from=$somcp_chatbot.relay_hours item=chatbot_hours}
+                                    <option value="{$chatbot_hours|intval}"{if $chatbot_hours == $somcp_chatbot.settings.relay_hours} selected{/if}>{if $chatbot_hours == 1}{l s='1 hour' d='Modules.Somcp.Admin'}{else}{l s='%hours% hours' sprintf=['%hours%' => ($chatbot_hours|intval)] d='Modules.Somcp.Admin'}{/if}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-privacy">{l s='Privacy policy' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The page the bubble links to so your customers know what is kept of their messages.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             <select name="SOMCP_CHATBOT_PRIVACY_CMS" id="somcp-chatbot-privacy" class="form-control">

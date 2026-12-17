@@ -118,6 +118,9 @@ class SomcpChatbot
 
     public const RELAY_DEFAULT = 24;
 
+    /** @var int the most pixels the button of the chat is moved up or away from the edge */
+    public const OFFSET_MAX = 300;
+
     /** The team was told and has not answered yet: the chatbot still answers. */
     public const RELAY_TOLD = 'told';
 
@@ -274,7 +277,7 @@ class SomcpChatbot
      *
      * @param mixed $stored the JSON of DESIGN, false when never saved
      *
-     * @return array{model: string, colour: string, side: string, label: string, looks: array<string, array{colour: string, side: string, label: string}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, icon: string}
+     * @return array{model: string, colour: string, side: string, label: string, lift: int, inset: int, looks: array<string, array{colour: string, side: string, label: string, lift: int, inset: int}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, icon: string}
      */
     public static function design($stored): array
     {
@@ -305,6 +308,10 @@ class SomcpChatbot
                 'colour' => is_string($look['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $look['colour']) === 1 ? Tools::strtolower($look['colour']) : self::COLOUR,
                 'side' => ($look['side'] ?? '') === 'left' ? 'left' : 'right',
                 'label' => Tools::strlen($label) <= self::LABEL_MAX ? $label : (string) Tools::substr($label, 0, self::LABEL_MAX),
+                // Pixels added to where the model sits, for a shop whose
+                // corner is already taken by something of its theme.
+                'lift' => min(self::OFFSET_MAX, max(0, (int) ($look['lift'] ?? 0))),
+                'inset' => min(self::OFFSET_MAX, max(0, (int) ($look['inset'] ?? 0))),
             ];
         }
 
@@ -314,6 +321,8 @@ class SomcpChatbot
             'colour' => $looks[$model]['colour'],
             'side' => $looks[$model]['side'],
             'label' => $looks[$model]['label'],
+            'lift' => $looks[$model]['lift'],
+            'inset' => $looks[$model]['inset'],
             'looks' => $looks,
             'welcome_title' => $words('welcome_title', self::WELCOME_TITLE_MAX),
             'welcome_text' => $words('welcome_text', self::WELCOME_TEXT_MAX),
@@ -335,7 +344,7 @@ class SomcpChatbot
      * the answer says so.
      *
      * @param array<string, mixed> $typed model, look_of (the model whose look is sent, the one in use
-     *                                    when absent), colour, side, label, welcome_title, welcome_text, welcome_customer, birthday_text,
+     *                                    when absent), colour, side, label, lift and inset (pixels), welcome_title, welcome_text, welcome_customer, birthday_text,
      *                                    questions (one per line), remove_icon
      *
      * @return bool false when a value was put right
@@ -365,6 +374,14 @@ class SomcpChatbot
             $design['looks'][$of]['label'] = (string) $typed['label'];
             $right = $right && Tools::strlen(trim((string) $typed['label'])) <= self::LABEL_MAX;
         }
+        foreach (['lift', 'inset'] as $offset) {
+            if (array_key_exists($offset, $typed)) {
+                $pixels = trim((string) $typed[$offset]);
+                $valid = preg_match('/^\d{1,3}$/D', $pixels) === 1 && (int) $pixels <= self::OFFSET_MAX;
+                $design['looks'][$of][$offset] = $valid ? (int) $pixels : 0;
+                $right = $right && $valid;
+            }
+        }
         foreach (['welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX, 'welcome_customer' => self::WELCOME_TITLE_MAX, 'birthday_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
             if (array_key_exists($field, $typed)) {
                 $design[$field] = (string) $typed[$field];
@@ -379,7 +396,7 @@ class SomcpChatbot
             $design['icon'] = '';
         }
         // Read back through design(), which cuts what is too long.
-        unset($design['colour'], $design['side'], $design['label']);
+        unset($design['colour'], $design['side'], $design['label'], $design['lift'], $design['inset']);
         Configuration::updateValue(self::DESIGN, (string) json_encode(self::design((string) json_encode($design))));
 
         return $right;
@@ -409,7 +426,7 @@ class SomcpChatbot
         $design = self::design(Configuration::get(self::DESIGN));
         $design['icon'] = $url;
         // The look of each model is in looks: the three above only repeat one.
-        unset($design['colour'], $design['side'], $design['label']);
+        unset($design['colour'], $design['side'], $design['label'], $design['lift'], $design['inset']);
         Configuration::updateValue(self::DESIGN, (string) json_encode($design));
 
         return '';

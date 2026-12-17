@@ -702,6 +702,17 @@ the shop's "page not found", while its settings and conversations stay. Until
 the switch is saved it follows **Chatbot on the shop**, so a shop already using
 the chatbot keeps it at an update. The MCP endpoint does not read it.
 
+The closed chat shares the screen with what the shop already draws there.
+`avoid()` asks the page what is under the button (`elementsFromPoint`) and,
+for anything that stays on the screen while the page scrolls and is no veil
+over it, moves the chat above it (`--somcp-chatbot-clear`), again when the
+page is resized or clicked, since a cookie band goes with a click: nothing is
+known of the module that drew it, so it is a guess, and each model has pixels
+the merchant adds by hand (`lift`, `inset` of its look, `OFFSET_MAX` at most).
+Up to 520px wide the closed button is smaller, the tab has no words, and
+`away()` takes the chat off the screen while the visitor scrolls down and
+brings it back when he scrolls up or an answer waits.
+
 The bubble itself is `views/js/chatbot.js` and `views/css/chatbot.css`, plain
 JavaScript and a style sheet scoped under the class `somcp-chatbot`, so the
 theme is left alone. `Somcp::hookActionFrontControllerSetMedia()` registers

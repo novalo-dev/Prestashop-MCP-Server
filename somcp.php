@@ -942,6 +942,8 @@ class Somcp extends Module
                 'colour' => $design['colour'],
                 'side' => $design['side'],
                 'label' => $design['label'] !== '' ? $design['label'] : $this->l10n('Need help?'),
+                'lift' => $design['lift'],
+                'inset' => $design['inset'],
                 'icon' => $design['icon'],
                 // The face of the chat while he gave none.
                 'face' => $this->viewUrl('img/chatbot.svg'),
@@ -1424,6 +1426,11 @@ class Somcp extends Module
             if (Tools::getIsset('SOMCP_CHATBOT_LABEL')) {
                 $look['label'] = (string) Tools::getValue('SOMCP_CHATBOT_LABEL');
             }
+            foreach (['lift' => 'SOMCP_CHATBOT_LIFT', 'inset' => 'SOMCP_CHATBOT_INSET'] as $offset => $field) {
+                if (Tools::getIsset($field)) {
+                    $look[$offset] = (string) Tools::getValue($field);
+                }
+            }
             if (SomcpChatbot::saveDesign($look)) {
                 $this->flash($this->trans('The look of the model is saved.', [], 'Modules.Somcp.Admin'));
             } else {
@@ -1796,6 +1803,7 @@ class Somcp extends Module
             'assistants' => SomcpChatbot::assistants($idShop),
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
+            'offset_max' => SomcpChatbot::OFFSET_MAX,
             'cms' => SomcpChatbot::cmsPages($idShop),
             // The creation form of the built-in assistant, so a key is never
             // typed twice.

@@ -5872,6 +5872,21 @@
       <source>Our team answered</source>
       <target>Our team answered</target>
     </trans-unit>
+    <!-- Move up by -->
+    <trans-unit id="8489eacbc4d3d0f525c6187720a0a7a5" resname="Move up by">
+      <source>Move up by</source>
+      <target>Move up by</target>
+    </trans-unit>
+    <!-- The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it. -->
+    <trans-unit id="7f875bccd0b54d0b66403be43c00949c" resname="The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.">
+      <source>The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.</source>
+      <target>The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.</target>
+    </trans-unit>
+    <!-- Move away from the edge by -->
+    <trans-unit id="d7495e658d446332430e07cfa733ae7d" resname="Move away from the edge by">
+      <source>Move away from the edge by</source>
+      <target>Move away from the edge by</target>
+    </trans-unit>
     <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
     <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>

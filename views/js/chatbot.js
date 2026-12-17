@@ -179,6 +179,13 @@
     root.style.setProperty('--somcp-chatbot-accent', design.colour);
     root.style.setProperty('--somcp-chatbot-on-accent', inkOn(design.colour));
   }
+  // The pixels the merchant adds to where the model sits.
+  ['lift', 'inset'].forEach(function (offset) {
+    var pixels = parseInt(design[offset], 10) || 0;
+    if (pixels > 0 && pixels <= 300) {
+      root.style.setProperty('--somcp-chatbot-' + offset, pixels + 'px');
+    }
+  });
 
   var toggle = make('button', 'somcp-chatbot-toggle');
   toggle.type = 'button';
@@ -701,6 +708,9 @@
 
   function count(more) {
     unread = more;
+    if (more > 0) {
+      root.classList.remove('is-away');
+    }
     badge.textContent = unread > 9 ? '9+' : String(unread);
     badge.hidden = unread === 0;
   }
@@ -1114,6 +1124,100 @@
     openRequest({ action: 'new' });
   });
 
+  // Another button of the shop in the same corner - a cookie icon, a back
+  // to top arrow, another chat, a band along the bottom: the chat stands
+  // above it rather than on it. What is under the button is asked to the
+  // page itself, so nothing has to be known of the module that drew it. A
+  // guess all the same: what it misses, the merchant moves by hand.
+  function blocker(box) {
+    var points = [
+      [box.left + box.width / 2, box.top + box.height / 2],
+      [box.left + 4, box.top + 4],
+      [box.right - 4, box.top + 4],
+      [box.left + 4, box.bottom - 4],
+      [box.right - 4, box.bottom - 4]
+    ];
+    for (var i = 0; i < points.length; i += 1) {
+      var under = document.elementsFromPoint ? document.elementsFromPoint(points[i][0], points[i][1]) : [];
+      for (var j = 0; j < under.length; j += 1) {
+        var node = under[j];
+        if (root.contains(node)) {
+          continue;
+        }
+        // Only what stays on the screen while the page scrolls is in the way.
+        while (node && node !== document.body && node !== document.documentElement) {
+          var style = window.getComputedStyle(node);
+          if (style.position === 'fixed' || style.position === 'sticky') {
+            var rect = node.getBoundingClientRect();
+            // Not a veil over the page, which hides the chat on purpose.
+            if (rect.width > 0 && rect.height > 0 && rect.height < window.innerHeight * 0.6 && style.visibility !== 'hidden' && parseFloat(style.opacity) > 0.05) {
+              return rect;
+            }
+            break;
+          }
+          node = node.parentElement;
+        }
+      }
+    }
+    return null;
+  }
+
+  function avoid() {
+    if (preview || opened || model === 'tab') {
+      return;
+    }
+    // Where the button would be with nothing to stand above: read from
+    // where it is, less what was added before, so it is not moved to look.
+    var was = parseFloat(root.style.getPropertyValue('--somcp-chatbot-clear')) || 0;
+    var box = toggle.getBoundingClientRect();
+    var clear = 0;
+    if (box.width > 0) {
+      for (var tries = 0; tries < 4; tries += 1) {
+        var top = box.top + was - clear;
+        var other = blocker({ left: box.left, right: box.right, top: top, bottom: top + box.height, width: box.width, height: box.height });
+        if (!other) {
+          break;
+        }
+        clear += Math.max(0, top + box.height - other.top) + 12;
+      }
+    }
+    // Never off the screen: beyond half of it, the corner is left as it is.
+    if (clear > window.innerHeight / 2) {
+      clear = 0;
+    }
+    if (Math.round(clear) !== Math.round(was)) {
+      root.style.setProperty('--somcp-chatbot-clear', Math.round(clear) + 'px');
+    }
+  }
+
+  var avoidTimer = null;
+  function avoidSoon(wait) {
+    if (avoidTimer !== null) {
+      window.clearTimeout(avoidTimer);
+    }
+    avoidTimer = window.setTimeout(function () {
+      avoidTimer = null;
+      avoid();
+    }, wait);
+  }
+
+  // On a phone the closed chat leaves the screen while the visitor reads
+  // down the page and comes back as soon as he scrolls up: it hid what he
+  // was reading. An answer waiting keeps it in sight.
+  var lastScroll = window.pageYOffset || 0;
+  function away() {
+    var now = window.pageYOffset || 0;
+    var small = window.matchMedia && window.matchMedia('(max-width: 520px)').matches;
+    if (!small || opened || unread > 0 || now < 80) {
+      root.classList.remove('is-away');
+    } else if (now > lastScroll + 6) {
+      root.classList.add('is-away');
+    } else if (now < lastScroll - 6) {
+      root.classList.remove('is-away');
+    }
+    lastScroll = now;
+  }
+
   function setOpen(open) {
     opened = open;
     panel.hidden = !open;
@@ -1128,6 +1232,7 @@
     }
     if (!open) {
       schedule();
+      avoidSoon(300);
       return;
     }
     count(0);
@@ -1186,6 +1291,22 @@
     teaser.hidden = true;
     remember('teased', '1');
   });
+  if (!preview) {
+    // The others draw their buttons when they please: looked for now, a
+    // little later, and whenever the page is resized or touched, since a
+    // band of cookies goes with a click.
+    [300, 1500, 4000].forEach(function (wait) {
+      window.setTimeout(avoid, wait);
+    });
+    window.addEventListener('resize', function () {
+      avoidSoon(200);
+    });
+    document.addEventListener('click', function () {
+      avoidSoon(450);
+    }, true);
+    window.addEventListener('scroll', away, { passive: true });
+  }
+
   // The request he was reading on the page before, asked for again.
   request = parseInt(remembered('request'), 10) || 0;
 

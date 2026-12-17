@@ -36,9 +36,12 @@
     --somcp-chatbot-mist: #f2f4f8;
     --somcp-chatbot-line: #e4e7ee;
     position: fixed;
-    right: 24px;
-    bottom: 24px;
+    /* lift and inset: the pixels the merchant adds; clear: what the script
+       adds to stand above another button of the shop in the same corner. */
+    right: calc(24px + var(--somcp-chatbot-inset, 0px));
+    bottom: calc(24px + var(--somcp-chatbot-lift, 0px) + var(--somcp-chatbot-clear, 0px));
     z-index: 2147483000;
+    transition: bottom 0.25s ease, transform 0.25s ease, opacity 0.25s ease;
     display: flex;
     flex-direction: column;
     align-items: flex-end;
@@ -53,7 +56,7 @@
 
 .somcp-chatbot.is-left {
     right: auto;
-    left: 24px;
+    left: calc(24px + var(--somcp-chatbot-inset, 0px));
     align-items: flex-start;
 }
 
@@ -1060,7 +1063,7 @@
    and the edge: the tab stays in sight and folds it back, so on a screen
    wide enough the chat needs no head of its own. */
 .somcp-chatbot.is-tab {
-    top: 50%;
+    top: calc(50% - var(--somcp-chatbot-lift, 0px));
     right: 0;
     bottom: auto;
     flex-direction: row-reverse;
@@ -1246,14 +1249,62 @@
 @media (max-width: 520px) {
     .somcp-chatbot,
     .somcp-chatbot.is-left {
-        right: 16px;
-        bottom: 16px;
+        right: calc(16px + var(--somcp-chatbot-inset, 0px));
+        bottom: calc(16px + var(--somcp-chatbot-lift, 0px) + var(--somcp-chatbot-clear, 0px));
         left: auto;
     }
 
     .somcp-chatbot.is-left {
         right: auto;
-        left: 16px;
+        left: calc(16px + var(--somcp-chatbot-inset, 0px));
+    }
+
+    /* Closed, the chat takes as little of a small screen as it can: a
+       smaller button, no words on the tab, and out of the way while the
+       visitor reads down the page (is-away, set by the script). */
+    .somcp-chatbot:not(.is-open) .somcp-chatbot-toggle {
+        width: 50px;
+        height: 50px;
+    }
+
+    .somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face,
+    .somcp-chatbot.is-window:not(.is-open) .somcp-chatbot-toggle.has-face .somcp-chatbot-icon {
+        width: 54px;
+        height: 54px;
+    }
+
+    .somcp-chatbot.is-tab:not(.is-open) .somcp-chatbot-toggle {
+        width: 40px;
+        height: auto;
+        padding: 10px 0;
+    }
+
+    .somcp-chatbot.is-tab:not(.is-open) .somcp-chatbot-label,
+    .somcp-chatbot.is-tab:not(.is-open) .somcp-chatbot-fold {
+        display: none;
+    }
+
+    .somcp-chatbot.is-pill:not(.is-open) .somcp-chatbot-label {
+        display: none;
+    }
+
+    .somcp-chatbot.is-pill:not(.is-open) .somcp-chatbot-toggle {
+        padding: 0;
+        border-radius: 50%;
+    }
+
+    .somcp-chatbot.is-away:not(.is-open) {
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(40px);
+    }
+
+    .somcp-chatbot.is-tab.is-away:not(.is-open) {
+        transform: translate(100%, -50%);
+    }
+
+    .somcp-chatbot.is-tab.is-left.is-away:not(.is-open) {
+        transform: translate(-100%, -50%);
     }
 
     .somcp-chatbot.is-tab,

@@ -1525,6 +1525,26 @@
                                     </div>
                                 </div>
                             {/if}
+                            <div class="form-group">
+                                <label class="control-label col-lg-4" for="somcp-chatbot-lift-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Move up by' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <div class="col-lg-7">
+                                    <div class="input-group fixed-width-md">
+                                        <input type="number" name="SOMCP_CHATBOT_LIFT" id="somcp-chatbot-lift-{$chatbot_model|escape:'html':'UTF-8'}" class="form-control" min="0" max="{$somcp_chatbot.offset_max|intval}" step="1" value="{$chatbot_look.lift|intval}">
+                                        <span class="input-group-addon">px</span>
+                                    </div>
+                                </div>
+                            </div>
+                            {if $chatbot_model !== 'tab'}
+                                <div class="form-group">
+                                    <label class="control-label col-lg-4" for="somcp-chatbot-inset-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Move away from the edge by' d='Modules.Somcp.Admin'}</label>
+                                    <div class="col-lg-7">
+                                        <div class="input-group fixed-width-md">
+                                            <input type="number" name="SOMCP_CHATBOT_INSET" id="somcp-chatbot-inset-{$chatbot_model|escape:'html':'UTF-8'}" class="form-control" min="0" max="{$somcp_chatbot.offset_max|intval}" step="1" value="{$chatbot_look.inset|intval}">
+                                            <span class="input-group-addon">px</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            {/if}
                             </div>
                             {* The chat as the shop draws it, with what is typed beside it:
                                the same files, in a frame that can run a script and

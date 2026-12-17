@@ -4592,6 +4592,18 @@ T = {
  "Notre équipe a répondu",
  "Nuestro equipo ha respondido",
  "Unser Team hat geantwortet"),
+"Move up by": (
+ "Remonter de",
+ "Subir",
+ "Nach oben verschieben um"),
+"The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.": (
+ "Le chat se place déjà au-dessus d'un autre bouton de votre boutique qui occupe son coin, comme une icône de cookies ou une flèche de retour en haut. Ajoutez des pixels ici quand l'un d'eux reste dessous.",
+ "El chat ya se coloca encima de otro botón de su tienda que ocupa su esquina, como un icono de cookies o una flecha para volver arriba. Añada píxeles aquí cuando alguno siga quedando debajo.",
+ "Der Chat rückt bereits über eine andere Schaltfläche Ihres Shops, die seine Ecke belegt, etwa ein Cookie-Symbol oder einen Pfeil nach oben. Fügen Sie hier Pixel hinzu, wenn eine noch darunter liegt."),
+"Move away from the edge by": (
+ "Écarter du bord de",
+ "Separar del borde",
+ "Vom Rand abrücken um"),
 "%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",

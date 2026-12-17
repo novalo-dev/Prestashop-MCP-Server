@@ -10655,7 +10655,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $his = $asCustomer($idBuyer, []);
             $one = (array) ($his['orders'][0] ?? []);
             $told = SomcpChatbot::instructions($idShopPages, $idLangPages, $idBuyer);
-            if ($toolNames($idBuyer) !== [SomcpChatbot::ORDERS_TOOL, SomcpChatbot::HANDOVER_TOOL] || strpos($told, SomcpChatbot::ORDERS_TOOL) === false
+            if ($toolNames($idBuyer) !== [SomcpChatbot::ORDERS_TOOL, SomcpChatbot::REQUESTS_TOOL, SomcpChatbot::HANDOVER_TOOL] || strpos($told, SomcpChatbot::ORDERS_TOOL) === false
                 || strpos($told, $links['create_account']) !== false
                 || count((array) ($his['orders'] ?? [])) !== min(SomcpChatbot::ORDERS_MAX, (int) $buyer['orders'])
                 || array_keys($one) !== ['reference', 'date', 'state', 'total', 'products', 'carrier', 'tracking_number', 'tracking_url', 'url']

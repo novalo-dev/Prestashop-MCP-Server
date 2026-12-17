@@ -177,7 +177,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
 
         // His own welcome, for a signed-in customer: in the merchant's words
         // or, without any, in the module's and the language of the request.
-        $hello = SomcpChatbot::hello($idShop, $idCustomer);
+        $hello = SomcpChatbot::hello($idShop, $idCustomer, (int) $this->context->language->id);
         if ($hello !== null && $hello['title'] === '') {
             $hello['title'] = $this->trans('Hello %firstname%! How can I help you?', ['%firstname%' => $hello['firstname']], 'Modules.Somcp.Admin');
         }

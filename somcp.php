@@ -891,7 +891,8 @@ class Somcp extends Module
             return;
         }
         $page = (string) $controller->php_self;
-        $settings = SomcpChatbot::settings(self::currentShopId());
+        // Its texts in the language of the page.
+        $settings = SomcpChatbot::settings(self::currentShopId(), (int) $this->context->language->id);
         if (!$settings['on'] || !SomcpChatbot::shownOn($page)) {
             return;
         }
@@ -918,6 +919,51 @@ class Somcp extends Module
             'server' => 'local',
         ]);
         Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings)]);
+    }
+
+    /**
+     * What the fields of the texts of the chat hold, language by language:
+     * what the merchant wrote or, where he wrote nothing yet, the module's
+     * own words in that language, so the chat is ready in every language of
+     * the shop before he types a word, and he changes what he reads.
+     *
+     * The birthday message has no words of the module: none is shown until
+     * he writes one.
+     *
+     * @param array<string, mixed> $design SomcpChatbot::settings()['design']
+     * @param int $idShop
+     *
+     * @return array{texts: array<string, array<int, string>>, questions: array<int, string>, labels: array<string, array<int, string>>}
+     */
+    private function chatbotWords(array $design, int $idShop): array
+    {
+        $translator = self::legacyContext()->getTranslator();
+        // The same sources as chatbotConfig() and the address of the chat
+        // say to a visitor, each read in the catalogue of the language.
+        $own = [
+            'welcome_title' => 'Hello! How can I help you?',
+            'welcome_text' => 'Ask me about our products, the delivery or your order.',
+            'welcome_customer' => 'Hello %firstname%! How can I help you?',
+        ];
+        $questions = ['Where is my order?', 'What are the delivery times?', 'How do I return a product?'];
+        $form = ['texts' => array_fill_keys(array_keys($design['texts']), []), 'questions' => [], 'labels' => []];
+        foreach (Language::getLanguages(false, $idShop) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $locale = (string) $language['locale'];
+            $say = static function (string $source, array $with = []) use ($translator, $locale): string {
+                return $translator->trans($source, $with, 'Modules.Somcp.Admin', $locale);
+            };
+            foreach (array_keys($design['texts']) as $field) {
+                $form['texts'][$field][$idLang] = $design['texts'][$field][$idLang]
+                    ?? (isset($own[$field]) ? $say($own[$field], ['%firstname%' => SomcpChatbot::FIRSTNAME]) : '');
+            }
+            $form['questions'][$idLang] = implode("\n", $design['questions_in'][$idLang] ?? array_map($say, $questions));
+            foreach ($design['looks'] as $model => $look) {
+                $form['labels'][$model][$idLang] = $look['labels'][$idLang] ?? $say('Need help?');
+            }
+        }
+
+        return $form;
     }
 
     /**
@@ -1354,11 +1400,12 @@ class Somcp extends Module
                 'name' => (string) Tools::getValue(SomcpChatbot::NAME),
                 // The model and its look have their own forms, below.
                 'design' => [
-                    'welcome_title' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
-                    'welcome_text' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
-                    'welcome_customer' => (string) Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
-                    'birthday_text' => (string) Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
-                    'questions' => (string) Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
+                    // One text per language, by id_lang.
+                    'welcome_title' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
+                    'welcome_text' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
+                    'welcome_customer' => Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
+                    'birthday_text' => Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
+                    'questions' => Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
                     'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
                 ],
                 'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
@@ -1424,7 +1471,7 @@ class Somcp extends Module
         if (Tools::isSubmit('submitSomcpChatbotLook')) {
             $look = ['look_of' => (string) Tools::getValue('SOMCP_CHATBOT_LOOK_OF'), 'colour' => (string) Tools::getValue('SOMCP_CHATBOT_COLOUR'), 'side' => (string) Tools::getValue('SOMCP_CHATBOT_SIDE')];
             if (Tools::getIsset('SOMCP_CHATBOT_LABEL')) {
-                $look['label'] = (string) Tools::getValue('SOMCP_CHATBOT_LABEL');
+                $look['label'] = Tools::getValue('SOMCP_CHATBOT_LABEL');
             }
             foreach (['lift' => 'SOMCP_CHATBOT_LIFT', 'inset' => 'SOMCP_CHATBOT_INSET'] as $offset => $field) {
                 if (Tools::getIsset($field)) {
@@ -1804,6 +1851,14 @@ class Somcp extends Module
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
             'offset_max' => SomcpChatbot::OFFSET_MAX,
+            // The texts of the chat are written once per language: the
+            // languages of the shop, the default one shown first, as in
+            // PrestaShop's own forms.
+            'languages' => array_map(static function (array $language): array {
+                return ['id_lang' => (int) $language['id_lang'], 'iso_code' => (string) $language['iso_code'], 'name' => (string) $language['name']];
+            }, Language::getLanguages(false, $idShop)),
+            'language_default' => (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop),
+            'form' => $this->chatbotWords($settings['design'], $idShop),
             'cms' => SomcpChatbot::cmsPages($idShop),
             // The creation form of the built-in assistant, so a key is never
             // typed twice.

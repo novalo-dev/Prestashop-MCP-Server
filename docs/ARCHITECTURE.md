@@ -702,6 +702,19 @@ the shop's "page not found", while its settings and conversations stay. Until
 the switch is saved it follows **Chatbot on the shop**, so a shop already using
 the chatbot keeps it at an update. The MCP endpoint does not read it.
 
+The texts of the look - the welcome, the questions, the words of the button of
+each model - are kept once per language, by `id_lang`, in the JSON of
+`SOMCP_CHATBOT_DESIGN` (`SomcpChatbot::kept()`). `design()` reads them in one
+language: the text of that language, else nothing, which the page turns into
+the module's own words in the language of the visitor. The form shows those
+same words in each language until the merchant changes them
+(`Somcp::chatbotWords()`), so the chat is ready in every language of the shop
+and the form never says anything else than the shop. A text kept before the
+languages had theirs is a plain string and is read as the default language's. The form posts each field
+as `name[id_lang]` from `_lang.tpl`, PrestaShop's way of showing one language
+at a time with its list beside the field, and only the languages posted are
+written.
+
 The closed chat shares the screen with what the shop already draws there.
 `avoid()` asks the page what is under the button (`elementsFromPoint`) and,
 for anything that stays on the screen while the page scrolls and is no veil

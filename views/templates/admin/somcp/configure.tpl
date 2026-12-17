@@ -1329,29 +1329,29 @@
                 <div class="panel">
                     <div class="panel-heading"><i class="icon-comments"></i> {l s='Welcome' d='Modules.Somcp.Admin'}</div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-welcome-title">{l s='Title and sentence' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <label class="control-label col-lg-3" for="somcp-chatbot-welcome-title">{l s='Title and sentence' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
-                            <input type="text" name="SOMCP_CHATBOT_WELCOME_TITLE" id="somcp-chatbot-welcome-title" class="form-control" maxlength="{$somcp_chatbot.welcome_title_max|intval}" value="{$somcp_chatbot.settings.design.welcome_title|escape:'html':'UTF-8'}">
-                            <textarea name="SOMCP_CHATBOT_WELCOME_TEXT" class="form-control" rows="2" maxlength="{$somcp_chatbot.welcome_text_max|intval}" aria-label="{l s='Welcome' d='Modules.Somcp.Admin'}">{$somcp_chatbot.settings.design.welcome_text|escape:'html':'UTF-8'}</textarea>
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_TITLE' lang_id='somcp-chatbot-welcome-title' lang_values=$somcp_chatbot.form.texts.welcome_title lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
+                            {capture assign=chatbot_welcome_label}{l s='Welcome' d='Modules.Somcp.Admin'}{/capture}
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_WELCOME_TEXT' lang_id='' lang_values=$somcp_chatbot.form.texts.welcome_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=$chatbot_welcome_label}
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-questions">{l s='Questions to start from' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
-                            <textarea name="SOMCP_CHATBOT_QUESTIONS" id="somcp-chatbot-questions" class="form-control" rows="{$somcp_chatbot.questions_max|intval}">{foreach from=$somcp_chatbot.settings.design.questions item=chatbot_question}{$chatbot_question|escape:'html':'UTF-8'}
-{/foreach}</textarea>
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_QUESTIONS' lang_id='somcp-chatbot-questions' lang_values=$somcp_chatbot.form.questions lang_max=0 lang_rows=$somcp_chatbot.questions_max lang_label=''}
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-welcome-customer">{l s='Title for a signed-in customer' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.customer_tip|escape:'html':'UTF-8'}</span></span></label>
                         <div class="col-lg-6">
-                            <input type="text" name="SOMCP_CHATBOT_WELCOME_CUSTOMER" id="somcp-chatbot-welcome-customer" class="form-control" maxlength="{$somcp_chatbot.welcome_title_max|intval}" value="{$somcp_chatbot.settings.design.welcome_customer|escape:'html':'UTF-8'}">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_CUSTOMER' lang_id='somcp-chatbot-welcome-customer' lang_values=$somcp_chatbot.form.texts.welcome_customer lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
                         </div>
                     </div>
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-birthday">{l s='Birthday message' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.birthday_tip|escape:'html':'UTF-8'}</span></span></label>
                         <div class="col-lg-6">
-                            <textarea name="SOMCP_CHATBOT_BIRTHDAY_TEXT" id="somcp-chatbot-birthday" class="form-control" rows="2" maxlength="{$somcp_chatbot.welcome_text_max|intval}">{$somcp_chatbot.settings.design.birthday_text|escape:'html':'UTF-8'}</textarea>
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_BIRTHDAY_TEXT' lang_id='somcp-chatbot-birthday' lang_values=$somcp_chatbot.form.texts.birthday_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=''}
                         </div>
                     </div>
                     <div class="panel-footer">
@@ -1519,9 +1519,10 @@
                             </div>
                             {if $chatbot_model !== 'window'}
                                 <div class="form-group">
-                                    <label class="control-label col-lg-4" for="somcp-chatbot-label-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Words of the button' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.' d='Modules.Somcp.Admin'}</span></span></label>
+                                    <label class="control-label col-lg-4" for="somcp-chatbot-label-{$chatbot_model|escape:'html':'UTF-8'}">{l s='Words of the button' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Written once per language, each already holding the words of the module. Empty: those words again.' d='Modules.Somcp.Admin'}</span></span></label>
                                     <div class="col-lg-7">
-                                        <input type="text" name="SOMCP_CHATBOT_LABEL" id="somcp-chatbot-label-{$chatbot_model|escape:'html':'UTF-8'}" class="form-control" maxlength="{$somcp_chatbot.label_max|intval}" value="{$chatbot_look.label|escape:'html':'UTF-8'}">
+                                        {capture assign=chatbot_label_id}somcp-chatbot-label-{$chatbot_model|escape:'html':'UTF-8'}{/capture}
+                                        {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_LABEL' lang_id=$chatbot_label_id lang_values=$somcp_chatbot.form.labels[$chatbot_model] lang_max=$somcp_chatbot.label_max lang_rows=0 lang_label=''}
                                     </div>
                                 </div>
                             {/if}

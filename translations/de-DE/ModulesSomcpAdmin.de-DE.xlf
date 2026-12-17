@@ -252,10 +252,10 @@
       <source>Look of the model %model%</source>
       <target>Aussehen des Modells %model%</target>
     </trans-unit>
-    <!-- Empty: the words of the module, in the language of the visitor. What you type here is shown in every language. -->
-    <trans-unit id="b47dee654be8cb3e5351bc793463f80a" resname="Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.">
-      <source>Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.</source>
-      <target>Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in allen Sprachen angezeigt.</target>
+    <!-- Written once per language, each already holding the words of the module. Empty: those words again. -->
+    <trans-unit id="d14bd3dea9c2fb2e4c5000823e5603b4" resname="Written once per language, each already holding the words of the module. Empty: those words again.">
+      <source>Written once per language, each already holding the words of the module. Empty: those words again.</source>
+      <target>Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text.</target>
     </trans-unit>
     <!-- Title and sentence -->
     <trans-unit id="09501510f13fc749f7bce86069c758e5" resname="Title and sentence">
@@ -462,10 +462,10 @@
       <source>Welcome</source>
       <target>Begrüßung</target>
     </trans-unit>
-    <!-- What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language. -->
-    <trans-unit id="f52ea11bae46b6a16f508d4cc5fd363a" resname="What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.">
-      <source>What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.</source>
-      <target>Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in jeder Sprache angezeigt.</target>
+    <!-- What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again. -->
+    <trans-unit id="a51f0a8d4d73e3f96e99b5494b1cb3a0" resname="What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.">
+      <source>What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.</source>
+      <target>Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text.</target>
     </trans-unit>
     <!-- Questions to start from -->
     <trans-unit id="adbf13fbe87968a5f0ffd6cf6b1da88e" resname="Questions to start from">

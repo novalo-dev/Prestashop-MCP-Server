@@ -9758,6 +9758,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $keptChatbot[$key] = Configuration::get($key);
     }
     $idShopChatbot = (int) $context->shop->id;
+    $idLangChatbot = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShopChatbot);
     $idWriter = 0;
     $idDrawer = 0;
     try {
@@ -9837,9 +9838,10 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         // said; markup never reaches the page of the shop.
         Configuration::deleteByName(SomcpChatbot::DESIGN);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
-        $plain = ['colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'lift' => 0, 'inset' => 0];
-        if ($look !== ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'lift' => 0, 'inset' => 0, 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
-            'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'questions' => [], 'icon' => '']) {
+        $plain = ['label' => '', 'labels' => [], 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'lift' => 0, 'inset' => 0];
+        if ($look != ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'lift' => 0, 'inset' => 0, 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
+            'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'questions' => [],
+            'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => []], 'questions_in' => [], 'icon' => '']) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
         $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
@@ -9867,27 +9869,61 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $right = SomcpChatbot::saveDesign(['look_of' => 'tab', 'colour' => '#0F766E', 'side' => 'left', 'label' => 'Ask us', 'lift' => '80', 'inset' => '12']);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
         if (!$right || $look['model'] !== 'window' || $look['colour'] !== SomcpChatbot::COLOUR || $look['lift'] !== 0
-            || $look['looks']['tab'] !== ['colour' => '#0f766e', 'side' => 'left', 'label' => 'Ask us', 'lift' => 80, 'inset' => 12]
-            || $look['looks']['pill'] !== $plain) {
+            || $look['looks']['tab'] != ['label' => 'Ask us', 'labels' => [$idLangChatbot => 'Ask us'], 'colour' => '#0f766e', 'side' => 'left', 'lift' => 80, 'inset' => 12]
+            || $look['looks']['pill'] != $plain) {
             $mismatch[] = 'the look of a model not in use reads ' . json_encode($look);
         }
         // Pixels that are no whole number up to the most allowed are put
         // right, to none, and said.
         $right = SomcpChatbot::saveDesign(['look_of' => 'pill', 'lift' => (string) (SomcpChatbot::OFFSET_MAX + 1), 'inset' => '-4']);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
-        if ($right || $look['looks']['pill'] !== $plain || $look['looks']['tab']['lift'] !== 80) {
+        if ($right || $look['looks']['pill'] != $plain || $look['looks']['tab']['lift'] !== 80) {
             $mismatch[] = 'pixels that cannot be used read ' . json_encode($look['looks']);
         }
         $right = SomcpChatbot::saveDesign(['model' => 'tab']);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
         if (!$right || $look['model'] !== 'tab' || $look['colour'] !== '#0f766e' || $look['side'] !== 'left' || $look['label'] !== 'Ask us' || $look['lift'] !== 80 || $look['inset'] !== 12
-            || $look['looks']['window'] !== $plain) {
+            || $look['looks']['window'] != $plain) {
             $mismatch[] = 'a model put in use reads ' . json_encode($look);
         }
         SomcpChatbot::saveDesign(['welcome_title' => 'Welcome', 'questions' => 'One']);
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
         if ($look['model'] !== 'tab' || $look['colour'] !== '#0f766e' || $look['welcome_title'] !== 'Welcome' || $look['questions'] !== ['One']) {
             $mismatch[] = 'the welcome saved alone reads ' . json_encode($look);
+        }
+        // A text is written once per language and read in the language
+        // asked; where that language has none it is empty, for the module's
+        // own words, and a language the shop does not have is not kept. One sent alone, as above, is
+        // the text of the default language, and so is a look kept before the
+        // languages had theirs.
+        $idOther = (int) Db::getInstance()->getValue('SELECT MIN(`id_lang`) FROM `' . _DB_PREFIX_ . 'lang` WHERE `id_lang` <> ' . $idLangChatbot, false);
+        if ($idOther > 0) {
+            $right = SomcpChatbot::saveDesign([
+                'welcome_title' => [$idLangChatbot => 'Welcome', $idOther => 'Bienvenue', 999999 => 'Nowhere'],
+                'questions' => [$idOther => "Livraison\nRetours"],
+                'look_of' => 'tab', 'label' => [$idOther => 'Une question ?'],
+            ]);
+            $other = SomcpChatbot::settings($idShopChatbot, $idOther)['design'];
+            $own = SomcpChatbot::settings($idShopChatbot, $idLangChatbot)['design'];
+            if (!$right || $other['welcome_title'] !== 'Bienvenue' || $other['questions'] !== ['Livraison', 'Retours'] || $other['label'] !== 'Une question ?'
+                || $own['welcome_title'] !== 'Welcome' || $own['questions'] !== ['One'] || $own['label'] !== 'Ask us'
+                || $own['texts']['welcome_title'] != [$idLangChatbot => 'Welcome', $idOther => 'Bienvenue'] || $own['looks']['tab']['labels'] != [$idLangChatbot => 'Ask us', $idOther => 'Une question ?']) {
+                $mismatch[] = 'a text per language reads ' . json_encode([$other, $own]);
+            }
+            // Emptied in a language, it is the module's own there again, and
+            // the other languages keep theirs.
+            SomcpChatbot::saveDesign(['welcome_title' => [$idOther => ' ']]);
+            $other = SomcpChatbot::settings($idShopChatbot, $idOther)['design'];
+            if ($other['welcome_title'] !== '' || $other['welcome_text'] !== '' || isset($other['texts']['welcome_title'][$idOther])
+                || SomcpChatbot::settings($idShopChatbot, $idLangChatbot)['design']['welcome_title'] !== 'Welcome') {
+                $mismatch[] = 'a text emptied in a language reads ' . json_encode($other['texts']['welcome_title']);
+            }
+        }
+        Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['model' => 'pill', 'colour' => '#112233', 'label' => 'Old words', 'welcome_title' => 'Old title', 'questions' => ['Old one', 'Old two']]));
+        $look = SomcpChatbot::settings($idShopChatbot)['design'];
+        if ($look['label'] !== 'Old words' || $look['welcome_title'] !== 'Old title' || $look['questions'] !== ['Old one', 'Old two']
+            || $look['texts']['welcome_title'] != [$idLangChatbot => 'Old title']) {
+            $mismatch[] = 'a look kept before the languages had their texts reads ' . json_encode($look);
         }
         if (SomcpChatbot::saveDesign(['model' => 'drawer']) || SomcpChatbot::saveDesign(['look_of' => 'drawer', 'colour' => '#000000'])
             || SomcpChatbot::saveDesign(['look_of' => 'pill', 'colour' => 'blue'])) {

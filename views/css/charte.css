@@ -927,6 +927,29 @@
 
 /* One file picker: the browser's own control is hidden behind a field that
    shows the name chosen and a Browse button. */
+/* A field written once per language: the field, and beside it the list of
+   the languages, which shows one at a time. */
+.nv .nv-lang.has-languages {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.nv .nv-lang-fields {
+    flex: 1;
+    min-width: 0;
+}
+
+.nv .nv-lang + .nv-lang {
+    margin-top: 8px;
+}
+
+.nv select.nv-lang-pick {
+    flex: none;
+    width: auto;
+    min-width: 68px;
+}
+
 .nv .nv-file-pick {
     max-width: 420px;
 }

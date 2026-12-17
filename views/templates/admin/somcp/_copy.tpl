@@ -482,6 +482,21 @@
             });
         });
 
+        // A field written once per language: its list shows one language, and
+        // every such list of the page follows, as in PrestaShop's own forms.
+        document.addEventListener('change', function (event) {
+            var pick = event.target;
+            if (!pick || !pick.classList || !pick.classList.contains('nv-lang-pick')) {
+                return;
+            }
+            document.querySelectorAll('.nv-lang-field').forEach(function (field) {
+                field.hidden = field.getAttribute('data-nv-lang') !== pick.value;
+            });
+            document.querySelectorAll('.nv-lang-pick').forEach(function (other) {
+                other.value = pick.value;
+            });
+        });
+
         // The preview of a model: the chat of the shop, drawn in its frame from
         // the files of the shop and from what the window holds at that moment.
         document.querySelectorAll('iframe[data-nv-chat-preview]').forEach(function (frame) {
@@ -500,7 +515,8 @@
                 return new URL(address, window.location.href).href;
             };
             var value = function (name) {
-                var input = form.querySelector('[name="' + name + '"]');
+                // A text written once per language: the one of the language shown.
+                var input = form.querySelector('.nv-lang-field:not([hidden]) [name^="' + name + '["]') || form.querySelector('[name="' + name + '"]');
                 return input ? input.value : '';
             };
             var timer = null;

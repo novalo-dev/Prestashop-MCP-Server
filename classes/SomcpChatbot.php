@@ -224,10 +224,11 @@ class SomcpChatbot
      * The settings of the page Chatbot, as one shop reads them.
      *
      * @param int $idShop
+     * @param int $idLang the language its texts are read in, 0 for the default one of the shop
      *
      * @return array{on: bool, relay_hours: int, id_assistant: int, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
      */
-    public static function settings(int $idShop): array
+    public static function settings(int $idShop, int $idLang = 0): array
     {
         $read = static function (string $key) use ($idShop) {
             return Configuration::get($key, null, null, $idShop);
@@ -257,7 +258,7 @@ class SomcpChatbot
             'relay_hours' => in_array($relay, self::RELAY_HOURS, true) ? $relay : self::RELAY_DEFAULT,
             'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
             'name' => $name !== '' ? $name : self::defaultName(),
-            'design' => self::design($read(self::DESIGN)),
+            'design' => self::design($read(self::DESIGN), $idLang, (int) $read('PS_LANG_DEFAULT')),
             'instructions' => SomcpAssistant::typedText($read(self::INSTRUCTIONS)),
             'services' => $services,
             'id_contact' => max(0, (int) $read(self::CONTACT)),
@@ -268,54 +269,114 @@ class SomcpChatbot
         ];
     }
 
+    /** @var array<string, int> The texts of the welcome, written once per language, with their longest length. */
+    private const TEXTS = [
+        'welcome_title' => self::WELCOME_TITLE_MAX,
+        'welcome_text' => self::WELCOME_TEXT_MAX,
+        'welcome_customer' => self::WELCOME_TITLE_MAX,
+        'birthday_text' => self::WELCOME_TEXT_MAX,
+    ];
+
     /**
-     * How the chat looks, from what is stored: every value checked again, so
-     * a row written by hand never reaches the page of a shop as it is.
+     * What is kept of the look of the chat, every value checked again, so a
+     * row written by hand never reaches the page of a shop as it is.
      *
-     * An empty text is the module's own, in the language of whoever reads:
-     * what the merchant typed is in his language, and shown to everyone.
+     * A text is kept once per language, by id_lang. One kept before the
+     * languages had theirs is a plain string, or a plain list for the
+     * questions: it is read as the text of the default language.
      *
      * @param mixed $stored the JSON of DESIGN, false when never saved
+     * @param int $idDefault the default language of the shop
      *
-     * @return array{model: string, colour: string, side: string, label: string, lift: int, inset: int, looks: array<string, array{colour: string, side: string, label: string, lift: int, inset: int}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, icon: string}
+     * @return array{model: string, looks: array<string, array{colour: string, side: string, label: array<int, string>, lift: int, inset: int}>, welcome_title: array<int, string>, welcome_text: array<int, string>, welcome_customer: array<int, string>, birthday_text: array<int, string>, questions: array<int, array<int, string>>, icon: string}
      */
-    public static function design($stored): array
+    private static function kept($stored, int $idDefault): array
     {
         $given = is_string($stored) ? json_decode($stored, true) : null;
         $given = is_array($given) ? $given : [];
-        $words = static function (string $key, int $max) use ($given): string {
-            $value = is_string($given[$key] ?? null) ? trim(strip_tags($given[$key])) : '';
+        $perLanguage = static function ($value, int $max) use ($idDefault): array {
+            $texts = [];
+            foreach (is_array($value) ? $value : [$idDefault => $value] as $idLang => $text) {
+                $text = is_string($text) ? trim(strip_tags($text)) : '';
+                if ((int) $idLang > 0 && $text !== '') {
+                    $texts[(int) $idLang] = Tools::strlen($text) <= $max ? $text : (string) Tools::substr($text, 0, $max);
+                }
+            }
 
-            return Tools::strlen($value) <= $max ? $value : (string) Tools::substr($value, 0, $max);
+            return $texts;
         };
         $questions = [];
-        foreach (is_array($given['questions'] ?? null) ? $given['questions'] : [] as $question) {
-            $question = is_string($question) ? trim(strip_tags($question)) : '';
-            if ($question !== '' && Tools::strlen($question) <= self::QUESTION_MAX && count($questions) < self::QUESTIONS_MAX) {
-                $questions[] = $question;
+        $lists = is_array($given['questions'] ?? null) ? $given['questions'] : [];
+        foreach ($lists !== [] && !is_array(reset($lists)) ? [$idDefault => $lists] : $lists as $idLang => $list) {
+            $kept = [];
+            foreach (is_array($list) ? $list : [] as $question) {
+                $question = is_string($question) ? trim(strip_tags($question)) : '';
+                if ($question !== '' && Tools::strlen($question) <= self::QUESTION_MAX && count($kept) < self::QUESTIONS_MAX) {
+                    $kept[] = $question;
+                }
+            }
+            if ((int) $idLang > 0 && $kept !== []) {
+                $questions[(int) $idLang] = $kept;
             }
         }
         $icon = is_string($given['icon'] ?? null) ? $given['icon'] : '';
-        $model = in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0];
         // Each model keeps its own colour, side and words, so trying another
         // one loses nothing. A row from before the models had theirs holds
         // one look for all: it is read as the look of each.
         $looks = [];
         foreach (self::MODELS as $one) {
             $look = is_array($given['looks'][$one] ?? null) ? $given['looks'][$one] : $given;
-            $label = is_string($look['label'] ?? null) ? trim(strip_tags($look['label'])) : '';
             $looks[$one] = [
                 'colour' => is_string($look['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $look['colour']) === 1 ? Tools::strtolower($look['colour']) : self::COLOUR,
                 'side' => ($look['side'] ?? '') === 'left' ? 'left' : 'right',
-                'label' => Tools::strlen($label) <= self::LABEL_MAX ? $label : (string) Tools::substr($label, 0, self::LABEL_MAX),
+                'label' => $perLanguage($look['label'] ?? '', self::LABEL_MAX),
                 // Pixels added to where the model sits, for a shop whose
                 // corner is already taken by something of its theme.
                 'lift' => min(self::OFFSET_MAX, max(0, (int) ($look['lift'] ?? 0))),
                 'inset' => min(self::OFFSET_MAX, max(0, (int) ($look['inset'] ?? 0))),
             ];
         }
+        $kept = [
+            'model' => in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0],
+            'looks' => $looks,
+        ];
+        foreach (self::TEXTS as $field => $max) {
+            $kept[$field] = $perLanguage($given[$field] ?? '', $max);
+        }
+        $kept['questions'] = $questions;
+        // Only a picture the module kept itself, by the name it gave it.
+        $kept['icon'] = preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '';
 
-        return [
+        return $kept;
+    }
+
+    /**
+     * How the chat looks in a language, from what is stored.
+     *
+     * A text the merchant did not write in that language is empty, which is
+     * the module's own words in the language of whoever reads: the form of
+     * the page shows him those words in each language until he changes
+     * them, so the shop and the form say the same. What he wrote in each
+     * language is given beside, for that form.
+     *
+     * @param mixed $stored the JSON of DESIGN, false when never saved
+     * @param int $idLang the language read, 0 for the default one
+     * @param int $idDefault the default language of the shop
+     *
+     * @return array{model: string, colour: string, side: string, label: string, lift: int, inset: int, looks: array<string, array{colour: string, side: string, label: string, lift: int, inset: int, labels: array<int, string>}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, texts: array<string, array<int, string>>, questions_in: array<int, array<int, string>>, icon: string}
+     */
+    public static function design($stored, int $idLang = 0, int $idDefault = 0): array
+    {
+        $kept = self::kept($stored, $idDefault);
+        $in = static function (array $texts) use ($idLang, $idDefault) {
+            return $texts[$idLang > 0 ? $idLang : $idDefault] ?? null;
+        };
+        $model = $kept['model'];
+        $looks = [];
+        foreach ($kept['looks'] as $one => $look) {
+            $looks[$one] = ['label' => (string) $in($look['label']), 'labels' => $look['label']] + $look;
+        }
+        $design = [
             'model' => $model,
             // The look of the model in use, for whoever draws the chat.
             'colour' => $looks[$model]['colour'],
@@ -324,15 +385,20 @@ class SomcpChatbot
             'lift' => $looks[$model]['lift'],
             'inset' => $looks[$model]['inset'],
             'looks' => $looks,
-            'welcome_title' => $words('welcome_title', self::WELCOME_TITLE_MAX),
-            'welcome_text' => $words('welcome_text', self::WELCOME_TEXT_MAX),
-            // What a signed-in customer reads instead: see hello().
-            'welcome_customer' => $words('welcome_customer', self::WELCOME_TITLE_MAX),
-            'birthday_text' => $words('birthday_text', self::WELCOME_TEXT_MAX),
-            'questions' => $questions,
-            // Only a picture the module kept itself, by the name it gave it.
-            'icon' => preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '',
         ];
+        $texts = [];
+        // welcome_customer and birthday_text are what a signed-in customer
+        // reads instead: see hello().
+        foreach (array_keys(self::TEXTS) as $field) {
+            $design[$field] = (string) $in($kept[$field]);
+            $texts[$field] = $kept[$field];
+        }
+        $design['questions'] = (array) $in($kept['questions']);
+        $design['texts'] = $texts;
+        $design['questions_in'] = $kept['questions'];
+        $design['icon'] = $kept['icon'];
+
+        return $design;
     }
 
     /**
@@ -340,6 +406,8 @@ class SomcpChatbot
      * it is kept: the page Chatbot sends the welcome, a card of a model its
      * name alone (Apply), the window of a model its colour, side and words.
      *
+     * A text comes once per language, by id_lang, and only the languages
+     * sent are written; one sent alone is the text of the default language.
      * A value that cannot be used is put right, with the module's own, and
      * the answer says so.
      *
@@ -351,7 +419,19 @@ class SomcpChatbot
      */
     public static function saveDesign(array $typed): bool
     {
-        $design = self::design(Configuration::get(self::DESIGN));
+        $idDefault = (int) Configuration::get('PS_LANG_DEFAULT', null, null, Somcp::currentShopId());
+        $design = self::kept(Configuration::get(self::DESIGN), $idDefault);
+        $languages = array_map('intval', Language::getIDs(false));
+        $perLanguage = static function ($value) use ($idDefault, $languages): array {
+            $texts = [];
+            foreach (is_array($value) ? $value : [$idDefault => $value] as $idLang => $text) {
+                if (in_array((int) $idLang, $languages, true) && is_scalar($text)) {
+                    $texts[(int) $idLang] = trim((string) $text);
+                }
+            }
+
+            return $texts;
+        };
         $right = true;
         if (array_key_exists('model', $typed)) {
             $right = in_array($typed['model'], self::MODELS, true);
@@ -371,8 +451,10 @@ class SomcpChatbot
             $design['looks'][$of]['side'] = $typed['side'] === 'left' ? 'left' : 'right';
         }
         if (array_key_exists('label', $typed)) {
-            $design['looks'][$of]['label'] = (string) $typed['label'];
-            $right = $right && Tools::strlen(trim((string) $typed['label'])) <= self::LABEL_MAX;
+            foreach ($perLanguage($typed['label']) as $idLang => $text) {
+                $design['looks'][$of]['label'][$idLang] = $text;
+                $right = $right && Tools::strlen($text) <= self::LABEL_MAX;
+            }
         }
         foreach (['lift', 'inset'] as $offset) {
             if (array_key_exists($offset, $typed)) {
@@ -382,22 +464,26 @@ class SomcpChatbot
                 $right = $right && $valid;
             }
         }
-        foreach (['welcome_title' => self::WELCOME_TITLE_MAX, 'welcome_text' => self::WELCOME_TEXT_MAX, 'welcome_customer' => self::WELCOME_TITLE_MAX, 'birthday_text' => self::WELCOME_TEXT_MAX] as $field => $max) {
+        foreach (self::TEXTS as $field => $max) {
             if (array_key_exists($field, $typed)) {
-                $design[$field] = (string) $typed[$field];
-                $right = $right && Tools::strlen(trim((string) $typed[$field])) <= $max;
+                foreach ($perLanguage($typed[$field]) as $idLang => $text) {
+                    $design[$field][$idLang] = $text;
+                    $right = $right && Tools::strlen($text) <= $max;
+                }
             }
         }
         if (array_key_exists('questions', $typed)) {
-            $design['questions'] = array_values(array_filter(array_map('trim', preg_split('/\R/', (string) $typed['questions']) ?: [])));
-            $right = $right && count($design['questions']) <= self::QUESTIONS_MAX;
+            foreach ($perLanguage($typed['questions']) as $idLang => $lines) {
+                $design['questions'][$idLang] = array_values(array_filter(array_map('trim', preg_split('/\R/', $lines) ?: [])));
+                $right = $right && count($design['questions'][$idLang]) <= self::QUESTIONS_MAX;
+            }
         }
         if (!empty($typed['remove_icon'])) {
             $design['icon'] = '';
         }
-        // Read back through design(), which cuts what is too long.
-        unset($design['colour'], $design['side'], $design['label'], $design['lift'], $design['inset']);
-        Configuration::updateValue(self::DESIGN, (string) json_encode(self::design((string) json_encode($design))));
+        // Read back through kept(), which cuts what is too long and leaves
+        // out a text emptied in a language.
+        Configuration::updateValue(self::DESIGN, (string) json_encode(self::kept((string) json_encode($design), $idDefault)));
 
         return $right;
     }
@@ -423,10 +509,8 @@ class SomcpChatbot
         if ($url === null) {
             return $reason !== '' ? $reason : 'not kept';
         }
-        $design = self::design(Configuration::get(self::DESIGN));
+        $design = self::kept(Configuration::get(self::DESIGN), (int) Configuration::get('PS_LANG_DEFAULT', null, null, Somcp::currentShopId()));
         $design['icon'] = $url;
-        // The look of each model is in looks: the three above only repeat one.
-        unset($design['colour'], $design['side'], $design['label'], $design['lift'], $design['inset']);
         Configuration::updateValue(self::DESIGN, (string) json_encode($design));
 
         return '';
@@ -1109,19 +1193,20 @@ class SomcpChatbot
      *
      * @param int $idShop
      * @param int $idCustomer 0 for a visitor
+     * @param int $idLang the language of the page, 0 for the default one of the shop
      *
      * @return array{firstname: string, title: string, text: string}|null null for a visitor; an empty title is for the
      *                                                                    caller to say in the language of the request,
      *                                                                    an empty text keeps the one of the page
      */
-    public static function hello(int $idShop, int $idCustomer): ?array
+    public static function hello(int $idShop, int $idCustomer, int $idLang = 0): ?array
     {
         $customer = $idCustomer > 0 ? new Customer($idCustomer) : null;
         $firstname = $customer !== null && Validate::isLoadedObject($customer) ? trim((string) $customer->firstname) : '';
         if ($customer === null || $firstname === '') {
             return null;
         }
-        $design = self::settings($idShop)['design'];
+        $design = self::settings($idShop, $idLang)['design'];
         // The module's own words are left to the caller: the module may have
         // been built before the request knew its language.
         $title = str_replace(self::FIRSTNAME, $firstname, $design['welcome_customer']);

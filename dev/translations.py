@@ -209,10 +209,10 @@ T = {
  "Aspect du modèle %model%",
  "Aspecto del modelo %model%",
  "Aussehen des Modells %model%"),
-"Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.": (
- "Vide : le texte du module, dans la langue du visiteur. Ce que vous saisissez ici est affiché dans toutes les langues.",
- "Vacío: el texto del módulo, en el idioma del visitante. Lo que escriba aquí se muestra en todos los idiomas.",
- "Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in allen Sprachen angezeigt."),
+"Written once per language, each already holding the words of the module. Empty: those words again.": (
+ "À écrire une fois par langue, chacune contenant déjà le texte du module. Vide : ce texte de nouveau.",
+ "Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.",
+ "Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text."),
 "Title and sentence": (
  "Titre et phrase",
  "Título y frase",
@@ -377,10 +377,10 @@ T = {
  "Accueil",
  "Bienvenida",
  "Begrüßung"),
-"What a customer reads when the chat opens, before the first message: a title, then a sentence. Empty: the words of the module, in the language of the visitor. What you type here is shown in every language.": (
- "Ce que lit un client à l'ouverture du chat, avant le premier message : un titre, puis une phrase. Vide : le texte du module, dans la langue du visiteur. Ce que vous saisissez ici est affiché dans toutes les langues.",
- "Lo que lee un cliente al abrir el chat, antes del primer mensaje: un título y una frase. Vacío: el texto del módulo, en el idioma del visitante. Lo que escriba aquí se muestra en todos los idiomas.",
- "Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Leer: der Text des Moduls in der Sprache des Besuchers. Was Sie hier eingeben, wird in jeder Sprache angezeigt."),
+"What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.": (
+ "Ce que lit un client à l'ouverture du chat, avant le premier message : un titre, puis une phrase. À écrire une fois par langue, chacune contenant déjà le texte du module. Vide : ce texte de nouveau.",
+ "Lo que lee un cliente al abrir el chat, antes del primer mensaje: un título y una frase. Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.",
+ "Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text."),
 "Questions to start from": (
  "Questions pour commencer",
  "Preguntas para empezar",

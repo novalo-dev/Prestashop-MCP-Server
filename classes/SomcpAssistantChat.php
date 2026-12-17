@@ -305,8 +305,7 @@ class SomcpAssistantChat
     /**
      * The shops this employee may chat about from the page open: those of the
      * back office context - one shop, a group or all shops - that the employee
-     * may work on, where the built-in assistant is switched on and that have
-     * an assistant to answer.
+     * may work on and that have an assistant to answer.
      *
      * @param Employee $employee
      *
@@ -317,7 +316,7 @@ class SomcpAssistantChat
         $shops = [];
         foreach (Shop::getContextListShopID() as $idShop) {
             $idShop = (int) $idShop;
-            if ($employee->hasAuthOnShop($idShop) && SomcpAssistant::enabled($idShop) && SomcpAssistant::leaderFor($idShop) !== null) {
+            if ($employee->hasAuthOnShop($idShop) && SomcpAssistant::leaderFor($idShop) !== null) {
                 $shops[] = $idShop;
             }
         }

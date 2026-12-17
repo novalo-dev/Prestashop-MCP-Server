@@ -10021,21 +10021,19 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
     }
 }
 
-// The two switches of Experimental features (#676): the chatbot follows
-// Chatbot on the shop until its switch is saved, then the switch alone; the
-// built-in assistant is on until switched off, and off no shop is left for
-// its chat. The pages of the shop are read by attacks.php.
-if (method_exists('SomcpChatbot', 'enabled') && method_exists('SomcpAssistant', 'enabled')) {
+// The switch of Experimental features (#676): the chatbot follows Chatbot on
+// the shop until its switch is saved, then the switch alone. The pages of
+// the shop are read by attacks.php.
+if (method_exists('SomcpChatbot', 'enabled')) {
     ++$calls;
     $mismatch = [];
     $idShopSwitch = (int) $context->shop->id;
-    $switchKeys = [SomcpChatbot::EXPERIMENTAL, SomcpChatbot::ON, SomcpAssistant::EXPERIMENTAL];
+    $switchKeys = [SomcpChatbot::EXPERIMENTAL, SomcpChatbot::ON];
     $keptSwitches = [];
     foreach ($switchKeys as $key) {
         $keptSwitches[$key] = Configuration::get($key);
         Configuration::deleteByName($key);
     }
-    $idSwitchAssistant = 0;
     try {
         $steps = [
             'nothing saved' => [null, null, false],
@@ -10054,27 +10052,9 @@ if (method_exists('SomcpChatbot', 'enabled') && method_exists('SomcpAssistant', 
                 $mismatch[] = 'the chatbot, ' . $what . ': expected ' . ($expected ? 'on' : 'off');
             }
         }
-        $idSwitchAssistant = SomcpAssistant::save(0, [
-            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-        ]);
-        if (!SomcpAssistant::enabled($idShopSwitch) || !in_array($idShopSwitch, SomcpAssistantChat::shopsFor($employee), true)) {
-            $mismatch[] = 'the built-in assistant never switched: expected on, with this shop in its chat';
-        }
-        Configuration::updateValue(SomcpAssistant::EXPERIMENTAL, '0');
-        if (SomcpAssistant::enabled($idShopSwitch) || SomcpAssistantChat::shopsFor($employee) !== []) {
-            $mismatch[] = 'the built-in assistant switched off: expected no shop left for its chat';
-        }
-        Configuration::updateValue(SomcpAssistant::EXPERIMENTAL, '1');
-        if (!in_array($idShopSwitch, SomcpAssistantChat::shopsFor($employee), true)) {
-            $mismatch[] = 'the built-in assistant switched on again: expected this shop back in its chat';
-        }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
     } finally {
-        if ($idSwitchAssistant > 0) {
-            SomcpAssistant::delete($idSwitchAssistant);
-        }
         foreach ($keptSwitches as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
@@ -10083,9 +10063,9 @@ if (method_exists('SomcpChatbot', 'enabled') && method_exists('SomcpAssistant', 
         }
     }
     if ($mismatch !== []) {
-        $failures[] = 'Experimental features (the two switches): ' . implode('; ', $mismatch);
+        $failures[] = 'Experimental features (the switch of the chatbot): ' . implode('; ', $mismatch);
     } else {
-        printf("  %-6s %s\n", 'ok', 'Experimental features (the chatbot and the built-in assistant switched on and off)');
+        printf("  %-6s %s\n", 'ok', 'Experimental features (the chatbot switched on and off)');
     }
 }
 

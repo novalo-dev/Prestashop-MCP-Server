@@ -66,13 +66,6 @@ class SomcpAssistant
     public const PROFILE = 'SOMCP_ASSISTANT_PROFILE';
 
     /**
-     * @var string Whether the assistant inside the back office is offered at
-     *             all: the switch Built-in assistant of Configuration >
-     *             Experimental features. Read through enabled(), never alone.
-     */
-    public const EXPERIMENTAL = 'SOMCP_EXPERIMENTAL_ASSISTANT';
-
-    /**
      * @var string the provider that searches the web for the assistants that
      *             cannot: anthropic, gemini, or empty for none
      */
@@ -1181,22 +1174,6 @@ class SomcpAssistant
     }
 
     /**
-     * Whether the assistant inside the back office is offered on a shop: its
-     * card and page in the settings, its chat and its scheduled tasks. On
-     * until the merchant switches it off, so nothing disappears at an update.
-     * The assistants connected over MCP and the one the chatbot answers with
-     * do not ask it.
-     *
-     * @param int|null $idShop null for the level the back office edits
-     */
-    public static function enabled(?int $idShop = null): bool
-    {
-        $stored = Configuration::get(self::EXPERIMENTAL, null, null, $idShop);
-
-        return $stored === false || (string) $stored !== '0';
-    }
-
-    /**
      * Whether an employee profile may use the built-in assistant.
      *
      * A rule of its own, beside the one for connecting an assistant over MCP:
@@ -1315,7 +1292,6 @@ class SomcpAssistant
         Configuration::deleteByName(self::INSTRUCTIONS);
         Configuration::deleteByName(self::LINK_KEY);
         Configuration::deleteByName(self::PROFILE);
-        Configuration::deleteByName(self::EXPERIMENTAL);
         Configuration::deleteByName(self::SEARCH);
         SomcpRelay::purge();
     }

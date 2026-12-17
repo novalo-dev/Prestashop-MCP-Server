@@ -5817,11 +5817,6 @@
       <source>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</source>
       <target>La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.</target>
     </trans-unit>
-    <!-- The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned. -->
-    <trans-unit id="2c9fd2ad0b3626fb92a29c6ea481eb6c" resname="The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.">
-      <source>The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.</source>
-      <target>El asistente dentro de su back office, con su chat y sus tareas programadas, que no se ejecutan mientras está desactivado. Los asistentes conectados no se ven afectados.</target>
-    </trans-unit>
     <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
     <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>

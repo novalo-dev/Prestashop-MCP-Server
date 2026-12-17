@@ -185,20 +185,6 @@ if (signedIn) {
         }
     });
 
-    await check('the built-in assistant switched off, then on again', async () => {
-        await openPane(PAGES.assistant);
-        const address = page.url();
-        await switchFeature('SOMCP_EXPERIMENTAL_ASSISTANT', PAGES.assistant, false);
-        if ((await page.locator('#somcp-chat-button').count()) !== 0) {
-            throw new Error('the button of the chat still shows');
-        }
-        // Its page, reached by the address it had, leads to the switch.
-        await page.goto(address);
-        await noPhpMessage();
-        await page.locator('#somcp-experimental').waitFor({ state: 'visible', timeout: 15000 });
-        await switchFeature('SOMCP_EXPERIMENTAL_ASSISTANT', PAGES.assistant, true);
-    });
-
     await check('the settings open on one card per page', async () => {
         await follow(`a[href*="controller=${ITEM}"]`);
         // The cards of the pages only: other cards may share the page.

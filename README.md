@@ -386,7 +386,7 @@ signed in, and asks for your approval before any change.
   what it may answer from and how many tokens it may spend. The same page
   lists the conversations and opens each one to read it. It is an
   experimental feature, switched on in **Configuration > Experimental
-  features**, where this assistant can be switched off as a whole too.
+  features**.
 
 ### Switches of each conversation
 

@@ -1112,7 +1112,7 @@ class Somcp extends Module
 
     /**
      * The settings pages shown at the level the back office edits: all of
-     * them but those of a feature switched off in Configuration >
+     * them but the one of a feature switched off in Configuration >
      * Experimental features.
      *
      * @return array<string, array{0: string, 1: string}>
@@ -1120,9 +1120,6 @@ class Somcp extends Module
     private static function offeredPages(): array
     {
         $pages = self::settingsPages();
-        if (!SomcpAssistant::enabled()) {
-            unset($pages['assistant']);
-        }
         if (!SomcpChatbot::enabled()) {
             unset($pages['chatbot']);
         }
@@ -1613,7 +1610,6 @@ class Somcp extends Module
             'somcp_settings' => $this->currentSettings(),
             'somcp_experimental' => [
                 'chatbot' => SomcpChatbot::enabled(),
-                'assistant' => SomcpAssistant::enabled(),
             ],
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
@@ -1791,8 +1787,8 @@ class Somcp extends Module
             'contacts' => SomcpChatbot::contacts($idShop),
             'cms' => SomcpChatbot::cmsPages($idShop),
             // The creation form of the built-in assistant, so a key is never
-            // typed twice. None while that page is switched off.
-            'add_url' => SomcpAssistant::enabled() ? $this->paneUrl('assistant', ['somcp_assistant_add' => '1']) : '',
+            // typed twice.
+            'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
             // What the preview of a model draws the chat from: the very
@@ -1970,11 +1966,11 @@ class Somcp extends Module
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
-        // The settings of the Built-in assistant tab and the two switches of
+        // The settings of the Built-in assistant tab and the switch of
         // Experimental features follow the same levels.
         // The memory's switch stands for its provider and key too.
         foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON,
-            SomcpChatbot::EXPERIMENTAL, SomcpAssistant::EXPERIMENTAL] as $key) {
+            SomcpChatbot::EXPERIMENTAL] as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
 
@@ -2101,10 +2097,10 @@ class Somcp extends Module
     }
 
     /**
-     * Saves the two switches of Experimental features.
+     * Saves the switch of Experimental features.
      *
-     * The form posts them whatever page was saved, so a switch nobody moved
-     * is left as it was: writing it would end, at that save, the rule that a
+     * The form posts it whatever page was saved, so a switch nobody moved is
+     * left as it was: writing it would end, at that save, the rule that a
      * switch never saved keeps what a shop already uses, and from all shops
      * would switch the chatbot of one of them off.
      *
@@ -2112,20 +2108,15 @@ class Somcp extends Module
      */
     private function saveExperimental(bool $inheritable): void
     {
-        $shown = [
-            SomcpChatbot::EXPERIMENTAL => SomcpChatbot::enabled(),
-            SomcpAssistant::EXPERIMENTAL => SomcpAssistant::enabled(),
-        ];
-        foreach ($shown as $key => $on) {
-            $posted = Tools::getValue($key);
-            if ($posted === false) {
-                continue;
-            }
-            if ($inheritable && Tools::getValue('somcp_own_' . $key) !== '1') {
-                SomcpConfig::inherit($key);
-            } elseif (($posted === '1') !== $on || ($inheritable && !SomcpConfig::level($key)['own'])) {
-                SomcpConfig::set($key, $posted === '1' ? '1' : '0');
-            }
+        $key = SomcpChatbot::EXPERIMENTAL;
+        $posted = Tools::getValue($key);
+        if ($posted === false) {
+            return;
+        }
+        if ($inheritable && Tools::getValue('somcp_own_' . $key) !== '1') {
+            SomcpConfig::inherit($key);
+        } elseif (($posted === '1') !== SomcpChatbot::enabled() || ($inheritable && !SomcpConfig::level($key)['own'])) {
+            SomcpConfig::set($key, $posted === '1' ? '1' : '0');
         }
     }
 

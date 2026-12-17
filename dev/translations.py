@@ -4548,10 +4548,6 @@ T = {
  "La bulle de discussion qui répond à vos clients sur la boutique. Cette fonction est encore en construction et peut changer.",
  "La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.",
  "Die Chat-Blase, die Ihren Kunden im Shop antwortet. Diese Funktion ist noch im Aufbau und kann sich ändern."),
-"The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.": (
- "L'assistant dans votre back-office, avec sa discussion et ses tâches planifiées, qui ne s'exécutent pas tant qu'il est désactivé. Les assistants connectés ne sont pas concernés.",
- "El asistente dentro de su back office, con su chat y sus tareas programadas, que no se ejecutan mientras está desactivado. Los asistentes conectados no se ven afectados.",
- "Der Assistent in Ihrem Backoffice, mit seinem Chat und seinen geplanten Aufgaben, die nicht laufen, solange er ausgeschaltet ist. Die verbundenen Assistenten sind nicht betroffen."),
 "%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",

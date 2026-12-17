@@ -193,19 +193,6 @@
                         </span>
                     </div>
                 </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Built-in assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The assistant inside your back office, with its chat and its scheduled tasks, which do not run while it is off. The connected assistants are not concerned.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_EXPERIMENTAL_ASSISTANT' form='somcp-settings'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_EXPERIMENTAL_ASSISTANT" id="SOMCP_EXPERIMENTAL_ASSISTANT_on" value="1"{if $somcp_experimental.assistant} checked{/if}>
-                            <label for="SOMCP_EXPERIMENTAL_ASSISTANT_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_EXPERIMENTAL_ASSISTANT" id="SOMCP_EXPERIMENTAL_ASSISTANT_off" value="0"{if !$somcp_experimental.assistant} checked{/if}>
-                            <label for="SOMCP_EXPERIMENTAL_ASSISTANT_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
@@ -1264,9 +1251,7 @@
                                     <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if $chatbot_assistant.model} - {$chatbot_assistant.model|escape:'html':'UTF-8'}{/if}</option>
                                 {/foreach}
                             </select>
-                            {if $somcp_chatbot.add_url}
-                                <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>
-                            {/if}
+                            <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>
                         </div>
                     </div>
                     <div class="form-group">

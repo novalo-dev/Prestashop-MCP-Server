@@ -533,6 +533,15 @@ class SomcpChatbot
     /** @var string The tool reading the orders of the signed-in customer. */
     public const ORDERS_TOOL = 'my_orders';
 
+    /** The requests a signed-in customer already passed to the team. */
+    public const REQUESTS_TOOL = 'my_requests';
+
+    /** @var int the requests the bubble lists and the model reads, newest first */
+    public const REQUESTS_MAX = 20;
+
+    /** @var int the characters of a request's subject */
+    public const SUBJECT_MAX = 120;
+
     /** @var int Most orders the tool hands the model. */
     public const ORDERS_MAX = 5;
 
@@ -599,13 +608,17 @@ class SomcpChatbot
      * a visitor by the hash of his cookie alone, so a cookie copied to
      * another shop of the installation opens nothing there.
      *
+     * A customer has one conversation per request: the one he asks for when
+     * it is his, else the one he last wrote in. A visitor has one.
+     *
      * @param int $idShop
      * @param int $idCustomer 0 for a visitor
      * @param string $sessionHash SomcpRandom::hash() of the cookie, for a visitor
+     * @param int $asked the request a customer opened, 0 for his last one
      *
      * @return int 0 when there is none yet
      */
-    public static function conversationOf(int $idShop, int $idCustomer, string $sessionHash): int
+    public static function conversationOf(int $idShop, int $idCustomer, string $sessionHash, int $asked = 0): int
     {
         if ($idCustomer > 0) {
             $where = '`id_customer` = ' . (int) $idCustomer;
@@ -618,8 +631,76 @@ class SomcpChatbot
         return (int) Db::getInstance()->getValue(
             'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
              WHERE `id_shop` = ' . (int) $idShop . ' AND ' . $where . '
-             ORDER BY `date_upd` DESC, `id_conversation` DESC'
+             ORDER BY ' . ($idCustomer > 0 && $asked > 0 ? '(`id_conversation` = ' . (int) $asked . ') DESC, ' : '') . '`date_upd` DESC, `id_conversation` DESC'
         );
+    }
+
+    /**
+     * The requests of a signed-in customer on a shop, the one he last wrote
+     * in first: each conversation that holds a message of his, named by what
+     * the team was told or, never passed on, by his first words.
+     *
+     * @param int $idShop
+     * @param int $idCustomer
+     *
+     * @return array<int, array{id_conversation: int, subject: string, date_upd: string, state: string}> state is chat, sent
+     *                                                                                                   (passed to the team) or answered (by the team)
+     */
+    public static function requests(int $idShop, int $idCustomer): array
+    {
+        if ($idCustomer <= 0) {
+            return [];
+        }
+        $messages = '`' . _DB_PREFIX_ . 'somcp_chatbot_message` m WHERE m.`id_conversation` = c.`id_conversation`';
+        $rows = Db::getInstance()->executeS(
+            'SELECT c.`id_conversation`, c.`subject`, c.`date_upd`, c.`id_customer_thread`,
+                    (SELECT m.`content` FROM ' . $messages . ' AND m.`role` = \'customer\' ORDER BY m.`id_message` ASC LIMIT 1) AS `first`,
+                    (SELECT COUNT(*) FROM ' . $messages . ' AND m.`role` = \'merchant\') AS `answers`
+             FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             WHERE c.`id_shop` = ' . (int) $idShop . ' AND c.`id_customer` = ' . (int) $idCustomer . '
+             HAVING `first` IS NOT NULL
+             ORDER BY c.`date_upd` DESC, c.`id_conversation` DESC
+             LIMIT ' . (int) self::REQUESTS_MAX,
+            true,
+            false
+        );
+        $requests = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $subject = trim((string) $row['subject']) !== '' ? (string) $row['subject'] : (string) $row['first'];
+            $subject = trim((string) preg_replace('/\s+/u', ' ', $subject));
+            $requests[] = [
+                'id_conversation' => (int) $row['id_conversation'],
+                'subject' => Tools::strlen($subject) > self::SUBJECT_MAX ? Tools::substr($subject, 0, self::SUBJECT_MAX - 1) . "\u{2026}" : $subject,
+                'date_upd' => (string) $row['date_upd'],
+                'state' => (int) $row['id_customer_thread'] > 0 ? ((int) $row['answers'] > 0 ? 'answered' : 'sent') : 'chat',
+            ];
+        }
+
+        return $requests;
+    }
+
+    /**
+     * A new request of a signed-in customer: a conversation of its own. The
+     * last one is given back while he wrote nothing in it, so asking twice
+     * leaves no empty conversation behind.
+     *
+     * @param int $idShop
+     * @param int $idCustomer
+     * @param int $idLang
+     *
+     * @return int the id_conversation, 0 when it could not be written or for a visitor
+     */
+    public static function newRequest(int $idShop, int $idCustomer, int $idLang): int
+    {
+        if ($idCustomer <= 0) {
+            return 0;
+        }
+        $idLast = self::conversationOf($idShop, $idCustomer, '');
+        if ($idLast > 0 && (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = ' . $idLast, false) === 0) {
+            return $idLast;
+        }
+
+        return self::startConversation($idShop, $idCustomer, '', $idLang);
     }
 
     /**
@@ -701,11 +782,16 @@ class SomcpChatbot
     {
         $db = Db::getInstance();
         $idConversation = (int) $conversation['id_conversation'];
-        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
-            . $idConversation);
+        $linked = $db->getRow('SELECT `id_customer_thread`, `id_thread_from` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . $idConversation, false);
+        $idThread = is_array($linked) ? (int) $linked['id_customer_thread'] : 0;
         if ($idThread <= 0) {
             return 0;
         }
+        // A request added to the thread of an earlier one only reads what
+        // the team wrote from then on: the answers before it belong to the
+        // conversation they were given in.
+        $from = (int) $linked['id_thread_from'];
 
         $copied = 0;
         // Two pages open on the same conversation ask at the same time: the
@@ -717,8 +803,8 @@ class SomcpChatbot
                 return 0;
             }
             try {
-                $last = (int) $db->getValue('SELECT MAX(`id_customer_message`) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = '
-                    . $idConversation, false);
+                $last = max($from, (int) $db->getValue('SELECT MAX(`id_customer_message`) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = '
+                    . $idConversation, false));
                 $rows = $db->executeS(
                     'SELECT m.`id_customer_message`, m.`message`, m.`date_add` FROM `' . _DB_PREFIX_ . 'customer_message` m
                      INNER JOIN `' . _DB_PREFIX_ . 'customer_thread` t ON t.`id_customer_thread` = m.`id_customer_thread`
@@ -1348,6 +1434,11 @@ class SomcpChatbot
                 . 'exactly as given. The customer sees a card with the picture and the price of every product whose link is in your answer, so say in a few words '
                 . 'why each fits rather than list prices. Never invent a product, a price or a stock: say so when the search finds nothing.';
         }
+        if ($idCustomer > 0 && !$withTeam) {
+            $lines[] = 'Before you pass the conversation of this signed-in customer to the team, read ' . self::REQUESTS_TOOL . '. When one of his requests is about the '
+                . 'same thing - the same order, the same product, the same problem - however old it is, pass its number as request to ' . self::HANDOVER_TOOL
+                . ' so the team gets one thread and not two, and tell the customer it was added to his earlier request. For anything else, pass no number.';
+        }
         $links = self::actionLinks($idLang);
         if (($settings['services']['orders'] ?? false) && $idCustomer > 0) {
             $lines[] = 'The customer is signed in. Read his own orders with ' . self::ORDERS_TOOL . ' - their state, their parcel and what they hold - and answer from them, '
@@ -1404,6 +1495,8 @@ class SomcpChatbot
                 'properties' => [
                     'summary' => ['type' => 'string', 'description' => 'What the customer needs, for the team, in the language of the conversation, ' . self::SUMMARY_MAX . ' characters at most.'],
                     'email' => ['type' => 'string', 'description' => 'The e-mail address a visitor gave in the chat. Never read for a logged customer.'],
+                    'request' => ['type' => 'integer', 'description' => 'For a signed-in customer only: the request number from ' . self::REQUESTS_TOOL
+                        . ' when this is about the same thing as that earlier request. The team then gets it in the same thread. Left out for anything new.'],
                 ],
                 'required' => ['summary'],
             ]
@@ -1462,6 +1555,14 @@ class SomcpChatbot
         }
         // Not offered while the team has the conversation: it is passed on.
         $last = $withTeam ? [] : [$handOver];
+        if (!$withTeam && $idCustomer > 0) {
+            array_unshift($last, new FrontendTool(
+                self::REQUESTS_TOOL,
+                'The requests this signed-in customer already passed to the team, the latest first: request (its number), subject, last_message (a date) '
+                    . 'and state (sent: the team has not answered yet; answered). Read it before every ' . self::HANDOVER_TOOL . '.',
+                ['type' => 'object']
+            ));
+        }
         if (!($services['pages'] ?? false)) {
             return array_merge($tools, $last);
         }
@@ -1506,7 +1607,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -1541,6 +1642,13 @@ class SomcpChatbot
             } elseif ($name === self::ORDERS_TOOL && $conversation['id_customer'] > 0 && (self::settings($idShop)['services']['orders'] ?? false)) {
                 // The customer is the one of the conversation, never one the model names.
                 $answer = ['orders' => self::customerOrders($conversation['id_customer'], $idShop, $idLang, (string) ($arguments['reference'] ?? ''))];
+            } elseif ($name === self::REQUESTS_TOOL && $conversation['id_customer'] > 0) {
+                // His own, of this shop, never the one he is writing in.
+                $answer = ['requests' => array_values(array_map(static function (array $request): array {
+                    return ['request' => $request['id_conversation'], 'subject' => $request['subject'], 'last_message' => $request['date_upd'], 'state' => $request['state']];
+                }, array_filter(self::requests($idShop, $conversation['id_customer']), static function (array $request) use ($conversation): bool {
+                    return $request['state'] !== 'chat' && $request['id_conversation'] !== (int) $conversation['id_conversation'];
+                })))];
             } elseif ($name === self::CONTACT_TOOL) {
                 $answer = self::shopContact($idShop, $idLang);
             } elseif ($name === self::HANDOVER_TOOL) {
@@ -1566,9 +1674,10 @@ class SomcpChatbot
      * gets the messages since, and is open again.
      *
      * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
-     * @param array<string, mixed> $arguments summary, and email for a visitor
+     * @param array<string, mixed> $arguments summary, email for a visitor, and request for a signed-in
+     *                                        customer whose earlier request is about the same thing
      *
-     * @return array{handed_over: true, id_customer_thread: int}|array{error: string}
+     * @return array{handed_over: true, id_customer_thread: int, added_to_request?: int}|array{error: string}
      */
     private static function handOver(array $conversation, array $arguments): array
     {
@@ -1600,6 +1709,16 @@ class SomcpChatbot
         $row = $db->getRow('SELECT `id_customer_thread`, `id_handover_message` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
             . (int) $conversation['id_conversation'], false);
         $idThread = is_array($row) ? (int) $row['id_customer_thread'] : 0;
+        // The same thing as an earlier request of his: this conversation goes
+        // to the thread of that one, so the team reads one thread and not
+        // two. His own request on this shop only, whatever number is passed.
+        $idEarlier = max(0, (int) ($arguments['request'] ?? 0));
+        $joined = false;
+        if ($idThread <= 0 && $idEarlier > 0 && $conversation['id_customer'] > 0) {
+            $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idEarlier
+                . ' AND `id_shop` = ' . (int) $conversation['id_shop'] . ' AND `id_customer` = ' . (int) $conversation['id_customer'], false);
+            $joined = $idThread > 0;
+        }
         $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
         $since = '';
         $created = false;
@@ -1647,16 +1766,21 @@ class SomcpChatbot
             $thread->update();
         }
 
+        $joined = $joined && !$created;
         $db->update('somcp_chatbot_conversation', [
             'id_customer_thread' => (int) $thread->id,
             'id_handover_message' => (int) $message->id,
             'date_handover' => date('Y-m-d H:i:s'),
             'email' => $conversation['id_customer'] > 0 ? '' : pSQL($email),
-        ], '`id_conversation` = ' . (int) $conversation['id_conversation']);
+        ] + ($joined ? ['id_thread_from' => (int) $message->id] : []), '`id_conversation` = ' . (int) $conversation['id_conversation']);
+        // What the request is about, in the list the customer reads: the
+        // first summary, which later ones do not rename.
+        $db->update('somcp_chatbot_conversation', ['subject' => pSQL(Tools::substr($summary, 0, self::SUBJECT_MAX))], '`id_conversation` = '
+            . (int) $conversation['id_conversation'] . ' AND `subject` = \'\'');
 
         self::tellTheTeam($idContact, $conversation, $email, $firstname, $lastname, (string) $message->message, (int) $thread->id);
 
-        return ['handed_over' => true, 'id_customer_thread' => (int) $thread->id];
+        return ['handed_over' => true, 'id_customer_thread' => (int) $thread->id] + ($joined ? ['added_to_request' => $idEarlier] : []);
     }
 
     /**

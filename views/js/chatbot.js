@@ -65,6 +65,11 @@
   var readyQuiet = false;
   var pending = null;
   var restoring = false;
+  // The request of a signed-in customer the bubble shows, sent with every
+  // call so the shop answers for that one, and what tells an answer asked
+  // for the request before from one of this request.
+  var request = 0;
+  var turn = 0;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function make(tag, className, content) {
@@ -86,7 +91,9 @@
     send: ['M12 19V5', 'M5.5 11.5L12 5l6.5 6.5'],
     close: ['M6 6l12 12', 'M18 6L6 18'],
     arrow: ['M9 6l6 6-6 6'],
-    user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0']
+    user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0'],
+    list: ['M8.5 6.5h11', 'M8.5 12h11', 'M8.5 17.5h11', 'M4.5 6.5h.01', 'M4.5 12h.01', 'M4.5 17.5h.01'],
+    plus: ['M12 5.5v13', 'M5.5 12h13']
   };
 
   function icon(name, size) {
@@ -242,6 +249,24 @@
   var problem = make('div', 'somcp-chatbot-problem', text.error || '');
   problem.hidden = true;
 
+  // For a signed-in customer only: his requests, and a new one. A line of
+  // its own, as one of the models has no head on a wide screen.
+  var bar = make('div', 'somcp-chatbot-bar');
+  bar.hidden = true;
+  var mineButton = make('button', 'somcp-chatbot-bar-button');
+  mineButton.type = 'button';
+  mineButton.appendChild(icon('list', 16));
+  var mineLabel = make('span', '', text.requests || '');
+  mineButton.appendChild(mineLabel);
+  var newButton = make('button', 'somcp-chatbot-bar-button');
+  newButton.type = 'button';
+  newButton.appendChild(icon('plus', 16));
+  newButton.appendChild(make('span', '', text.new_request || ''));
+  bar.appendChild(mineButton);
+  bar.appendChild(newButton);
+  var desk = make('div', 'somcp-chatbot-desk');
+  desk.hidden = true;
+
   var form = make('form', 'somcp-chatbot-form');
   var field = make('textarea', 'somcp-chatbot-field');
   field.rows = 1;
@@ -265,7 +290,9 @@
   foot.appendChild(privacy);
 
   panel.appendChild(head);
+  panel.appendChild(bar);
   panel.appendChild(list);
+  panel.appendChild(desk);
   panel.appendChild(problem);
   panel.appendChild(form);
   panel.appendChild(foot);
@@ -392,6 +419,9 @@
   function call(method, params) {
     if (preview) {
       return pretend(params);
+    }
+    if (request > 0 && params.request === undefined) {
+      params.request = String(request);
     }
     var body = new URLSearchParams(params).toString();
     var url = config.endpoint + (method === 'GET' ? (config.endpoint.indexOf('?') === -1 ? '?' : '&') + body : '');
@@ -687,6 +717,9 @@
       lastId = id;
     }
     var stay = atBottom();
+    if (message.role === 'merchant' && problem.classList.contains('is-note')) {
+      problem.hidden = true;
+    }
     var row = bubble(message);
     // Before the message that has not left yet, when a conversation is read
     // back behind it, else before the sign that an answer is being written.
@@ -707,6 +740,9 @@
   function opening(data) {
     started = true;
     problem.hidden = true;
+    request = parseInt(data.id_conversation, 10) || 0;
+    remember('request', request > 0 ? String(request) : '');
+    bar.hidden = data.requests !== true;
     if (typeof data.name === 'string' && data.name !== '') {
       name.textContent = data.name;
     }
@@ -829,14 +865,20 @@
       schedule();
       return;
     }
+    var asked = turn;
     call('POST', { action: 'poll', after: String(lastId) }).then(function (answer) {
-      if (answer.status !== 200 || answer.data.error) {
+      if (asked !== turn) {
+        // He opened another request meanwhile: these are not its messages.
+      } else if (answer.status !== 200 || answer.data.error) {
         // Closed, a call that failed is nobody's business: it is tried again.
         if (opened) {
           fail();
         }
       } else {
-        problem.hidden = true;
+        // The word that the team has his message stays until it answers.
+        if (!problem.classList.contains('is-note')) {
+          problem.hidden = true;
+        }
         (answer.data.messages || []).forEach(show);
       }
       schedule();
@@ -967,6 +1009,111 @@
     deliver(mine, message);
   }
 
+  // The list of his requests takes the place of the conversation, which
+  // comes back with the same button.
+  function showDesk(on) {
+    desk.hidden = !on;
+    list.hidden = on;
+    form.hidden = on;
+    if (on) {
+      problem.hidden = true;
+    }
+    mineLabel.textContent = (on ? text.back : text.requests) || '';
+    if (!on) {
+      toBottom();
+    }
+  }
+
+  // An empty conversation again, for the request about to be read.
+  function reset() {
+    turn += 1;
+    Array.prototype.slice.call(list.children).forEach(function (node) {
+      if (node !== intro) {
+        list.removeChild(node);
+      }
+    });
+    lastId = 0;
+    pending = null;
+    intro.hidden = false;
+    problem.hidden = true;
+    count(0);
+  }
+
+  // Opens one of his requests, or a new one: the shop answers as it does
+  // when the chat opens, for the conversation asked.
+  function openRequest(params) {
+    if (busy) {
+      return;
+    }
+    call('POST', params).then(function (answer) {
+      if (answer.status !== 200 || answer.data.error) {
+        throw new Error('request');
+      }
+      reset();
+      showDesk(false);
+      opening(answer.data);
+      toBottom();
+      if (!preview) {
+        field.focus();
+      }
+    }).catch(fail);
+  }
+
+  function drawRequests(requests) {
+    desk.textContent = '';
+    if (!requests.length) {
+      desk.appendChild(make('p', 'somcp-chatbot-desk-empty', text.no_request || ''));
+      return;
+    }
+    requests.forEach(function (one) {
+      var id = parseInt(one.id_conversation, 10) || 0;
+      var row = make('button', 'somcp-chatbot-request' + (id === request ? ' is-current' : ''));
+      row.type = 'button';
+      row.appendChild(make('span', 'somcp-chatbot-request-subject', typeof one.subject === 'string' ? one.subject : ''));
+      var when = new Date(String(one.date_upd || '').replace(' ', 'T'));
+      var day = '';
+      try {
+        day = isNaN(when.getTime()) ? '' : when.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+      } catch (e) {
+        day = '';
+      }
+      var state = one.state === 'answered' ? text.request_answered : (one.state === 'sent' ? text.request_sent : '');
+      var meta = make('span', 'somcp-chatbot-request-meta', day);
+      if (state) {
+        meta.appendChild(make('span', 'somcp-chatbot-request-state is-' + one.state, state));
+      }
+      row.appendChild(meta);
+      row.addEventListener('click', function () {
+        if (id === request) {
+          showDesk(false);
+        } else {
+          openRequest({ action: 'open', request: String(id) });
+        }
+      });
+      desk.appendChild(row);
+    });
+  }
+
+  mineButton.addEventListener('click', function () {
+    if (!desk.hidden) {
+      showDesk(false);
+      return;
+    }
+    if (busy) {
+      return;
+    }
+    call('POST', { action: 'requests' }).then(function (answer) {
+      if (answer.status !== 200 || !Array.isArray(answer.data.requests)) {
+        throw new Error('requests');
+      }
+      drawRequests(answer.data.requests);
+      showDesk(true);
+    }).catch(fail);
+  });
+  newButton.addEventListener('click', function () {
+    openRequest({ action: 'new' });
+  });
+
   function setOpen(open) {
     opened = open;
     panel.hidden = !open;
@@ -1039,6 +1186,9 @@
     teaser.hidden = true;
     remember('teased', '1');
   });
+  // The request he was reading on the page before, asked for again.
+  request = parseInt(remembered('request'), 10) || 0;
+
   if (!preview && (welcome.title || '') !== '' && model !== 'tab' && remembered('teased') !== '1' && remembered('open') !== '1') {
     window.setTimeout(function () {
       if (!opened && remembered('teased') !== '1') {

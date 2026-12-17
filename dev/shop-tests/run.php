@@ -10760,8 +10760,10 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // conversation once, private notes left out (#673), and the model reads it
 // marked. For the hours the merchant chose, the team holds the conversation:
 // told, it gets each message from the shop and the handover is not offered
-// again; once it answered, the chatbot stays silent. What the test writes
-// goes whatever happens.
+// again; once it answered, the chatbot stays silent. A signed-in customer has
+// one conversation per request, and one about the same thing as an earlier
+// request goes to the thread of that one. What the test writes goes whatever
+// happens.
 if (method_exists('SomcpChatbot', 'transcript')) {
     ++$calls;
     $mismatch = [];
@@ -11019,6 +11021,73 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         }
         if (($got = $hand($logged ?? $visitor, ['summary' => ''])) !== ['error' => 'Write a summary of 1 to ' . SomcpChatbot::SUMMARY_MAX . ' characters.']) {
             $mismatch[] = 'an empty summary answers ' . json_encode($got);
+        }
+
+        // His requests: one conversation each, found by its number when it
+        // is his, and a new one only once he wrote in the last.
+        $mine = array_column(SomcpChatbot::requests($idShopHand, $idCustomerHand), null, 'id_conversation');
+        if (($mine[$idLogged]['subject'] ?? '') !== 'Wants a person.' || ($mine[$idLogged]['state'] ?? '') !== 'sent' || SomcpChatbot::requests($idShopHand, 0) !== []) {
+            $mismatch[] = 'the requests of a customer are listed as ' . json_encode($mine[$idLogged] ?? null);
+        }
+        $idSecond = SomcpChatbot::newRequest($idShopHand, $idCustomerHand, $idLangHand);
+        $handChats[] = $idSecond;
+        if ($idSecond <= 0 || $idSecond === $idLogged || SomcpChatbot::newRequest($idShopHand, $idCustomerHand, $idLangHand) !== $idSecond
+            || SomcpChatbot::newRequest($idShopHand, 0, $idLangHand) !== 0) {
+            $mismatch[] = 'a new request is the conversation ' . $idSecond . ' beside ' . $idLogged;
+        }
+        if (SomcpChatbot::conversationOf($idShopHand, $idCustomerHand, '', $idLogged) !== $idLogged
+            || SomcpChatbot::conversationOf($idShopHand, $idCustomerHand, '', $idVisitor) === $idVisitor
+            || SomcpChatbot::conversationOf($idShopHand, 0, str_repeat('7c', 32), $idLogged) === $idLogged) {
+            $mismatch[] = 'a request is opened by a number that is not the customer\'s';
+        }
+
+        // The same thing as an earlier request: it goes to that thread, and
+        // only what the team writes from then on comes back in it.
+        $earlier = new CustomerMessage();
+        $earlier->id_customer_thread = (int) $loggedThread->id;
+        $earlier->id_employee = 1;
+        $earlier->message = 'We look into it.';
+        $earlier->private = false;
+        $earlier->add();
+        SomcpChatbot::addMessage($idSecond, 'customer', 'Still nothing about my parcel.');
+        $second = SomcpChatbot::conversation($idSecond);
+        $threads = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`', false);
+        $asked = new NeuronAI\Tools\ToolCall(SomcpChatbot::REQUESTS_TOOL, 'call_requests', [], null, true);
+        $known = $second !== null ? SomcpChatbot::execute($asked, $second) : [];
+        $known = array_column((array) (json_decode((string) ($known['result'] ?? ''), true)['requests'] ?? []), 'subject', 'request');
+        if (($known[$idLogged] ?? '') !== 'Wants a person.' || isset($known[$idSecond])
+            || !in_array(SomcpChatbot::REQUESTS_TOOL, $names(SomcpChatbot::tools($idShopHand, $idLangHand, $idCustomerHand)), true)
+            || in_array(SomcpChatbot::REQUESTS_TOOL, $names(SomcpChatbot::tools($idShopHand, $idLangHand)), true)) {
+            $mismatch[] = 'the model reads the earlier requests as ' . json_encode($known);
+        }
+        $got = $second !== null ? $hand($second, ['summary' => 'Same parcel.', 'request' => $idLogged]) : [];
+        if ((int) ($got['id_customer_thread'] ?? 0) !== (int) $loggedThread->id || (int) ($got['added_to_request'] ?? 0) !== $idLogged
+            || (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`', false) !== $threads) {
+            $mismatch[] = 'a request about the same thing is handed over as ' . json_encode($got);
+        }
+        $after = new CustomerMessage();
+        $after->id_customer_thread = (int) $loggedThread->id;
+        $after->id_employee = 1;
+        $after->message = 'It left this morning.';
+        $after->private = false;
+        $after->add();
+        $copied = $second !== null ? SomcpChatbot::merchantAnswers($second) : -1;
+        $read = SomcpChatbot::messages($idSecond, 0);
+        $read = end($read);
+        if ($copied !== 1 || ($read['content'] ?? '') !== 'It left this morning.') {
+            $mismatch[] = 'a request added to an earlier thread reads ' . $copied . ' answer(s) of the team, the last ' . json_encode($read);
+        }
+        // A number that is not his makes a thread of its own.
+        $idThird = SomcpChatbot::newRequest($idShopHand, $idCustomerHand, $idLangHand);
+        $handChats[] = $idThird;
+        SomcpChatbot::addMessage($idThird, 'customer', 'Another question.');
+        $third = SomcpChatbot::conversation($idThird);
+        $got = $third !== null ? $hand($third, ['summary' => 'Something else.', 'request' => $idVisitor]) : [];
+        if ((int) ($got['id_customer_thread'] ?? 0) > 0) {
+            $handThreads[] = (int) $got['id_customer_thread'];
+        }
+        if ((int) ($got['id_customer_thread'] ?? 0) <= 0 || (int) ($got['id_customer_thread'] ?? 0) === $idThread || isset($got['added_to_request'])) {
+            $mismatch[] = 'a request joined to the number of somebody else is handed over as ' . json_encode($got);
         }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();

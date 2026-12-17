@@ -992,6 +992,13 @@ class Somcp extends Module
                 'team' => $this->l10n('Answer of the team'),
                 // Under a message the team received while it has the conversation.
                 'relay' => $this->l10n('Our team has your message and answers you here.'),
+                // The requests of a signed-in customer.
+                'requests' => $this->l10n('My requests'),
+                'new_request' => $this->l10n('New request'),
+                'back' => $this->l10n('Back to the chat'),
+                'no_request' => $this->l10n('You have no request yet.'),
+                'request_sent' => $this->l10n('With our team'),
+                'request_answered' => $this->l10n('Our team answered'),
                 // Under a message that did not go through, or got no answer.
                 'unsent' => $this->l10n('Not sent.'),
                 'unanswered' => $this->l10n('No answer.'),

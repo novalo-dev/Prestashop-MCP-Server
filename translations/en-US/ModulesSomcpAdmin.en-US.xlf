@@ -5842,6 +5842,36 @@
       <source>Our team has your message and answers you here.</source>
       <target>Our team has your message and answers you here.</target>
     </trans-unit>
+    <!-- My requests -->
+    <trans-unit id="5f77292b751352f57a53533c9d96e07b" resname="My requests">
+      <source>My requests</source>
+      <target>My requests</target>
+    </trans-unit>
+    <!-- New request -->
+    <trans-unit id="194a7ef3d0cb25aa5de864b9ed6804de" resname="New request">
+      <source>New request</source>
+      <target>New request</target>
+    </trans-unit>
+    <!-- Back to the chat -->
+    <trans-unit id="a37a71bb8e43609873b0130f9c40f897" resname="Back to the chat">
+      <source>Back to the chat</source>
+      <target>Back to the chat</target>
+    </trans-unit>
+    <!-- You have no request yet. -->
+    <trans-unit id="8f893c9e307b3bbb1109ef59b59f0228" resname="You have no request yet.">
+      <source>You have no request yet.</source>
+      <target>You have no request yet.</target>
+    </trans-unit>
+    <!-- With our team -->
+    <trans-unit id="d705df514fbf118ae202bed513ec046f" resname="With our team">
+      <source>With our team</source>
+      <target>With our team</target>
+    </trans-unit>
+    <!-- Our team answered -->
+    <trans-unit id="60104e84484f8dc83d97b135aee9fd8a" resname="Our team answered">
+      <source>Our team answered</source>
+      <target>Our team answered</target>
+    </trans-unit>
     <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
     <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>

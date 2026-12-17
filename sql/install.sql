@@ -489,6 +489,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_conversation` (
     `id_customer_thread` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the thread of Customer Service once handed over',
     `id_handover_message` INT(11)         NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service the last handover wrote',
     `date_handover`      DATETIME         NULL COMMENT 'when the chatbot last passed the conversation to the team',
+    `id_thread_from`     INT(11)          NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service a request added to an earlier thread reads the answers from',
+    `subject`            VARCHAR(255)     NOT NULL DEFAULT '' COMMENT 'what the team was first told the request is about',
     `tokens`             INT(11) UNSIGNED NOT NULL DEFAULT 0,
     `date_add`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `date_upd`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

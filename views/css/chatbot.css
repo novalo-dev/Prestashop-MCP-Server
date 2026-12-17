@@ -338,6 +338,99 @@
     opacity: 1;
 }
 
+/* For a signed-in customer: his requests, and a new one. */
+.somcp-chatbot-bar {
+    display: flex;
+    flex: none;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--somcp-chatbot-line);
+}
+
+.somcp-chatbot .somcp-chatbot-bar-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    color: var(--somcp-chatbot-soft);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.somcp-chatbot .somcp-chatbot-bar-button:hover {
+    background: var(--somcp-chatbot-mist);
+    color: var(--somcp-chatbot-ink);
+}
+
+.somcp-chatbot-desk {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+    padding: 16px 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.somcp-chatbot .somcp-chatbot-request {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 14px;
+    background: #ffffff;
+    color: var(--somcp-chatbot-ink);
+    text-align: left;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.somcp-chatbot .somcp-chatbot-request:hover,
+.somcp-chatbot .somcp-chatbot-request.is-current {
+    border-color: var(--somcp-chatbot-ink);
+    background: var(--somcp-chatbot-mist);
+}
+
+.somcp-chatbot-request-subject {
+    font-size: 14.5px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.somcp-chatbot-request-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--somcp-chatbot-soft);
+    font-size: 12px;
+}
+
+.somcp-chatbot-request-state {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--somcp-chatbot-mist);
+    color: var(--somcp-chatbot-ink);
+    font-weight: 600;
+}
+
+.somcp-chatbot-request-state.is-answered {
+    background: #dcfce7;
+    color: #14532d;
+}
+
+.somcp-chatbot-desk-empty {
+    margin: 24px 0;
+    color: var(--somcp-chatbot-soft);
+    font-size: 14px;
+    text-align: center;
+}
+
 .somcp-chatbot-messages {
     display: flex;
     flex: 1;

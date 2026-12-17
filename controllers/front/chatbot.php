@@ -34,9 +34,6 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     /** @var int Bytes of randomness of that cookie. */
     private const COOKIE_BYTES = 32;
 
-    /** @var int The months a visitor's cookie lasts, as long as his conversation is kept. */
-    private const COOKIE_MONTHS = 12;
-
     /** @var Somcp the module instance, narrowed from the generic Module the parent declares */
     public $module;
 
@@ -97,6 +94,10 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
                 $this->again();
             } elseif ($action === 'poll') {
                 $this->poll();
+            } elseif ($action === 'requests') {
+                $this->answer(['requests' => SomcpChatbot::requests(Somcp::currentShopId(), $this->customerId())]);
+            } elseif ($action === 'new') {
+                $this->startRequest();
             }
             $this->answer(['error' => 'failed'], 400);
         } catch (Throwable $e) {
@@ -138,6 +139,36 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             }
         }
 
+        $this->opened($idConversation);
+    }
+
+    /**
+     * A new request of a signed-in customer: a conversation of its own, read
+     * as an opened one is. A visitor has one conversation, and none is made
+     * for him here.
+     */
+    private function startRequest(): void
+    {
+        if (!SomcpGuard::allow('chatbot_open')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        $idConversation = SomcpChatbot::newRequest(Somcp::currentShopId(), $this->customerId(), (int) $this->context->language->id);
+        if ($idConversation === 0) {
+            $this->answer(['error' => 'failed'], 400);
+        }
+
+        $this->opened($idConversation);
+    }
+
+    /**
+     * What the bubble reads of a conversation it opens.
+     *
+     * @return never
+     */
+    private function opened(int $idConversation): void
+    {
+        $idShop = Somcp::currentShopId();
+        $idCustomer = $this->customerId();
         $this->copyTeamAnswers($idConversation);
 
         // His own welcome, for a signed-in customer: in the merchant's words
@@ -154,6 +185,9 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             'privacy_url' => SomcpChatbot::privacyUrl($idShop, (int) $this->context->language->id),
             'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text']],
             'messages' => SomcpChatbot::messages($idConversation, 0),
+            // Only a signed-in customer has requests to come back to: the
+            // bubble draws their list for him alone.
+            'requests' => $idCustomer > 0,
         ]);
     }
 
@@ -248,7 +282,8 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         $cookie = (string) ($_COOKIE[self::COOKIE] ?? '');
         $sessionHash = $idCustomer === 0 && preg_match('/^[A-Za-z0-9_-]{43}$/', $cookie) ? SomcpRandom::hash($cookie) : '';
 
-        return SomcpChatbot::conversationOf(Somcp::currentShopId(), $idCustomer, $sessionHash);
+        // The request a customer opened in the bubble, when it is his.
+        return SomcpChatbot::conversationOf(Somcp::currentShopId(), $idCustomer, $sessionHash, (int) Tools::getValue('request', 0));
     }
 
     /**
@@ -273,7 +308,10 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     private function rememberVisitor(string $cookie): void
     {
         setcookie(self::COOKIE, $cookie, [
-            'expires' => strtotime('+' . self::COOKIE_MONTHS . ' months'),
+            // For the visit: a visitor is nobody the shop knows, and the next
+            // person at the same screen must not read what he wrote. What
+            // the team answers reaches him by e-mail.
+            'expires' => 0,
             'path' => $this->context->shop->getBaseURI(),
             'secure' => Tools::usingSecureMode(),
             'httponly' => true,

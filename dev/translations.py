@@ -4568,6 +4568,30 @@ T = {
  "Notre équipe a bien reçu votre message et vous répond ici.",
  "Nuestro equipo ha recibido su mensaje y le responde aquí.",
  "Unser Team hat Ihre Nachricht erhalten und antwortet Ihnen hier."),
+"My requests": (
+ "Mes demandes",
+ "Mis solicitudes",
+ "Meine Anfragen"),
+"New request": (
+ "Nouvelle demande",
+ "Nueva solicitud",
+ "Neue Anfrage"),
+"Back to the chat": (
+ "Retour au chat",
+ "Volver al chat",
+ "Zurück zum Chat"),
+"You have no request yet.": (
+ "Vous n'avez pas encore de demande.",
+ "Todavía no tiene ninguna solicitud.",
+ "Sie haben noch keine Anfrage."),
+"With our team": (
+ "Chez notre équipe",
+ "Con nuestro equipo",
+ "Bei unserem Team"),
+"Our team answered": (
+ "Notre équipe a répondu",
+ "Nuestro equipo ha respondido",
+ "Unser Team hat geantwortet"),
 "%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",

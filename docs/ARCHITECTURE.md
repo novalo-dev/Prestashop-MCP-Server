@@ -26,7 +26,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`) and `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 | `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -673,7 +673,20 @@ never said sent; a later call tries it again.
 A visitor is known by the SHA-256 of his `chat_session` cookie, never by the cookie itself, and a customer by the shop's own session,
 never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone
-(`SomcpChatbot::conversationOf()`). Its settings are those of the page
+(`SomcpChatbot::conversationOf()`). The cookie of a visitor lasts the visit:
+nobody the shop knows wrote, the next person at the same screen must not read
+it, and what the team answers reaches him by e-mail. A signed-in customer has
+one conversation per request: the bubble lists them (`requests`,
+`SomcpChatbot::requests()`, each named by the first summary the team was given
+or by his first words), opens one by its number (`request`, only ever his: any
+other number gives the one he last wrote in) and starts another (`new`,
+`SomcpChatbot::newRequest()`, which gives back the last one while it is
+empty). Before a handover the model reads those already with the team
+(`my_requests`) and passes the number of one about the same thing as `request`
+to `hand_over`: the conversation then goes to the thread of that one, and only
+reads what the team writes there from then on (`id_thread_from`). Whether two
+requests are about the same thing is the model's judgment; that one
+conversation never has two threads is the shop's. Its settings are those of the page
 Chatbot (`SomcpChatbot::settings()` and `saveSettings()`, keys
 `SOMCP_CHATBOT_*`, written at the level the back office edits): the built-in
 assistant that answers, never an image model, the name, the instructions, the

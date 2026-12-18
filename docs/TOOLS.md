@@ -13877,6 +13877,8 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `priority` | integer | no | the rules of exactly this **Priority**, 1 at least |
 | `quantity_min` / `quantity_max` | integer | no | **Quantity**, the uses left, both included, 0 at least, as `somcp_search_products` names its quantity range; `quantity_max: 0` lists the rules with no use left; a rule without a limit matches `quantity_min`, never `quantity_max` |
 | `expiration_date_from` / `expiration_date_to` | string | no | **Expiration date** (`date_to`), `YYYY-MM-DD` in the shop's time zone, both days included, as `somcp_search_orders` takes its period; named after the screen, since `date_to` is a field of each rule answered; a rule without an end matches neither |
+| `for_one_customer` | boolean | no | true: only the rules with **Limit to a single customer** filled; false: only those for everyone |
+| `id_customer` | integer | no | only the rules limited to this customer, from `somcp_search_customers`, not those for everyone he can use too; a customer no rule has gives an empty list; refused with `for_one_customer: false` |
 | `sort` | string | no | `id_desc` (default), `id_asc`, `name_asc`, `name_desc`, `priority_asc`, `priority_desc`, `code_asc`, `code_desc`, `quantity_asc`, `quantity_desc`, `expiration_date_asc`, `expiration_date_desc`: the sortable columns of the list (**Status** is not); ties newest first, so pages never overlap; no end and no limit sort above every date and every number |
 | `language` | string | no | ISO code of one of the shop's active languages for `name` (#149); shop default when left out; unknown code refused |
 | `limit` / `offset` | integer | no | as `somcp_list_best_sellers`: 20 by default, 100 at most |
@@ -13894,6 +13896,8 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `date_from` / `date_to` | **Valid** **From**/**To** (**Expiration date** in the list), ISO 8601 with the shop's offset, `null` when not set; a `date_to` of `null` is no end |
 | `active` | **Status** |
 | `id_customer` | **Limit to a single customer**: the identifier `somcp_get_customer` takes, `null` when the rule is for everyone |
+| `customer_name` | the first and last name of that customer, as `somcp_list_abandoned_carts`; `null` when the rule is for everyone or the account was deleted. Never his e-mail, phone or address |
+| `customer_language` | the ISO code of the language to write to him in (`SomcpMailing::languageOf()`), the one `somcp_send_marketing_email` asks for; `null` as `customer_name` |
 | `free_shipping` | **Free shipping** |
 | `reduction` | **Apply a discount**: `{"type":"percent","value":10}`, or `{"type":"amount","value":5,"currency":"EUR","tax_included":true}`, plus `id_product` when it is a specific product; `null` for **None** |
 | `reduction_applies_to` | **Apply a discount to**: `order`, `specific_product`, `cheapest_product` or `selected_products` (`reduction_product` 0, above 0, -1, -2); `null` when `reduction` is `null` |
@@ -13903,10 +13907,11 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `times_used` | orders that used the rule (`order_cart_rule`, not deleted), the use the screen does not show |
 | `returned`, `total_count`, `offset`, `language` | as `somcp_list_abandoned_carts` |
 
-**Errors** - in the shape of #169, all in one answer: unknown arguments; an empty `code`; a `priority` that is not a whole number of 1 at least, a quantity that is not a whole number of 0 at least, a `quantity_max` below `quantity_min`; an expiration date that is not `YYYY-MM-DD`, an `expiration_date_to` before `expiration_date_from`; a `sort` outside the list (the values named); `limit` outside 1 to 100; a negative `offset`; an unknown language (#149). An empty list is `cart_rules: []`, `total_count: 0`.
+**Errors** - in the shape of #169, all in one answer: unknown arguments; an empty `code`; a `priority` that is not a whole number of 1 at least, a quantity that is not a whole number of 0 at least, a `quantity_max` below `quantity_min`; an expiration date that is not `YYYY-MM-DD`, an `expiration_date_to` before `expiration_date_from`; an `id_customer` that is not a whole number above 0, or given with `for_one_customer: false`; a `sort` outside the list (the values named); `limit` outside 1 to 100; a negative `offset`; an unknown language (#149). An empty list is `cart_rules: []`, `total_count: 0`.
 
 **Notes**
 - The filters combine with AND, `current` among them.
+- The vouchers to remind: `for_one_customer`, `has_code`, `active` and `current` true, an expiration period and `sort: expiration_date_asc`; then one `somcp_send_marketing_email` per rule, `event_key` `voucher_expiring:<id_cart_rule>`. A rule whose `times_used` has reached `quantity_per_user` is spent for its customer.
 - The back office list shows every shop's rules; the token's shop keeps the rules it can use (`shop_restriction = 0`, or a `cart_rule_shop` row for it).
 - `reduction`, `reduction_applies_to`, `gift` and `summary` are built by one shared method (`SomcpToolListCartRules::describe()`) that `somcp_get_cart_rule` (#106) calls, so a rule reads the same whichever tool reads it.
 - No minimum amount, restriction list or product selection here: they belong to `somcp_get_cart_rule`. Read only.

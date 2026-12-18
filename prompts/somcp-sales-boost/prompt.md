@@ -115,7 +115,9 @@ dates you used.
    `expiration_date_from` / `expiration_date_to` filter as the list does, and
    `sort` orders it as its columns do. A `date_to` of `null` is a rule without
    an end, a `quantity` or `quantity_per_user` of `null` one without a limit:
-   never spent.
+   never spent. `for_one_customer` splits the rules given to one person from
+   those for everyone, and `id_customer` keeps the vouchers of one customer:
+   each then names him in `customer_name`.
 2. **Read what each one gives from `summary`**, the one line built from
    `reduction`, `free_shipping` and `gift`. `reduction` is `null`, a percent,
    or an amount with its `currency` and whether tax is in it; `reduction_applies_to`
@@ -271,6 +273,18 @@ ask the merchant before writing about an order with `has_return`. Another
 message about the same orders takes another `kind`. Those served leave the
 list: read it again from the start after each batch, and stop as for a
 campaign.
+
+To remind customers of a voucher about to expire, only when the merchant asks
+for it, the list is `somcp_list_cart_rules` with `for_one_customer`,
+`has_code`, `active` and `current` true, `expiration_date_from` today,
+`expiration_date_to` the last day he wants (7 days away for a week) and `sort`
+`expiration_date_asc`. Leave out a rule whose `times_used` has reached
+`quantity_per_user`: that customer has spent it. One preview approved by the
+merchant, then one send per rule, to its `id_customer`, in its
+`customer_language`, with its `code` and its `date_to` in the text and the
+`event_key` `voucher_expiring:<id_cart_rule>`. `already_sent` and
+`not_allowed` are normal answers, as for a campaign. This list does not empty
+as messages leave: page it with `offset`.
 
 What became of a message is read with `somcp_list_marketing_sends`: sent,
 refused, unsubscribed, and the orders of the 7 days that followed. Say that

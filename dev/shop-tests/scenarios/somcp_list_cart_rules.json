@@ -18,6 +18,11 @@
     {"why": "an expiration date that is not YYYY-MM-DD is refused", "arguments": {"expiration_date_from": "31/12/2026", "expiration_date_to": "2026-02-30"}, "expect": "error", "contains": ["expiration_date_from: a date, YYYY-MM-DD", "expiration_date_to: a date, YYYY-MM-DD"]},
     {"why": "an expiration period that ends before it starts is refused", "arguments": {"expiration_date_from": "2026-12-31", "expiration_date_to": "2026-01-01"}, "expect": "error", "contains": ["expiration_date_to: a date not before expiration_date_from"]},
     {"why": "an order outside the list is refused and the list is named, Status among none of them", "arguments": {"sort": "status_asc"}, "expect": "error", "contains": ["sort: one of id_desc, id_asc, name_asc, name_desc, priority_asc, priority_desc, code_asc, code_desc, quantity_asc, quantity_desc, expiration_date_asc, expiration_date_desc"]},
+    {"why": "for_one_customer is true or false", "arguments": {"for_one_customer": "yes"}, "expect": "error", "contains": ["for_one_customer: true or false"]},
+    {"why": "0 is not a customer", "arguments": {"id_customer": 0}, "expect": "error", "contains": ["id_customer: a whole number above 0"]},
+    {"why": "the rules for everyone have no customer: the two filters contradict each other", "arguments": {"id_customer": 2, "for_one_customer": false}, "expect": "error", "contains": ["id_customer: a rule for everyone has no customer - leave for_one_customer out"]},
+    {"why": "the rules limited to a single customer, whatever the shop holds", "arguments": {"for_one_customer": true}, "expect": "ok", "contains": ["\"cart_rules\""]},
+    {"why": "a customer no rule is limited to: an empty list, not an error", "arguments": {"id_customer": 999999}, "expect": "ok", "contains": ["\"total_count\": 0"]},
     {"why": "every mistake comes back in one answer, an unknown argument among them", "arguments": {"foo": 1, "offset": -1}, "expect": "error", "contains": ["foo: not a field of this tool", "offset: a whole number, 0 at least"]}
   ]
 }

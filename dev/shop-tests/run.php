@@ -4473,6 +4473,7 @@ if ($listRules !== null) {
         'arguments' => [],
     ];
     $listed = [];
+    $idLimited = 0;
     try {
         foreach ([
             'A' => [3, 0, '2031-03-15 23:59:59'],
@@ -4599,6 +4600,61 @@ if ($listRules !== null) {
                 printf("  %-6s %s\n", 'ok', 'somcp_set_cart_rule_active (without a limit, not said to be spent)');
             }
         }
+
+        // A rule limited to one customer (#707), made last so the counts above
+        // are those of the rules for everyone.
+        $calls += 3;
+        $listShop = (int) $context->shop->id;
+        $holder = new Customer();
+        $holder->firstname = 'Voucher';
+        $holder->lastname = 'Holder';
+        $holder->email = 'somcp-voucher-holder@example.com';
+        $holder->passwd = Tools::hash(Tools::passwdGen(16));
+        $holder->id_shop = $listShop;
+        $holder->id_shop_group = (int) Shop::getGroupFromShop($listShop);
+        if (!$holder->add()) {
+            throw new RuntimeException('the customer of rule D could not be created');
+        }
+        $idLimited = (int) $holder->id;
+        $rule = new CartRule();
+        foreach (Language::getIDs(false) as $idLanguage) {
+            $rule->name[(int) $idLanguage] = 'Somcp list filter D';
+        }
+        $rule->id_customer = $idLimited;
+        $rule->code = 'SOMCPHOLDER';
+        $rule->priority = 6;
+        $rule->quantity = 1;
+        $rule->quantity_per_user = 1;
+        $rule->date_from = '2026-01-01 00:00:00';
+        $rule->date_to = '2033-06-01 00:00:00';
+        $rule->free_shipping = true;
+        $rule->active = true;
+        if (!$rule->add()) {
+            throw new RuntimeException('rule D could not be created');
+        }
+        $everyone = array_values(array_reverse($listed));
+        $listed['D'] = (int) $rule->id;
+        $reads = SomcpTool::activeLanguages($listShop)[SomcpMailing::languageOf((int) $holder->id_lang, $listShop)] ?? '';
+        foreach ([
+            'for_one_customer true' => [['for_one_customer' => true, 'has_code' => true, 'active' => true, 'current' => true], [$listed['D']], 'Voucher Holder', $reads],
+            'for_one_customer false' => [['for_one_customer' => false], $everyone, null, null],
+            'id_customer' => [['id_customer' => $idLimited], [$listed['D']], 'Voucher Holder', $reads],
+        ] as $label => [$filters, $expected, $name, $iso]) {
+            $result = SomcpToolRegistry::run($listRules, ['name' => 'Somcp list filter'] + $filters, $listContext);
+            $answer = (array) json_decode((string) ($result['content'][0]['text'] ?? ''), true);
+            $rules = $answer['cart_rules'] ?? [];
+            $named = $iso !== '';
+            foreach ($rules as $line) {
+                $named = $named && array_key_exists('customer_name', $line) && $line['customer_name'] === $name
+                    && array_key_exists('customer_language', $line) && $line['customer_language'] === $iso;
+            }
+            if (!empty($result['isError']) || array_column($rules, 'id_cart_rule') !== $expected || !$named) {
+                $failures[] = 'somcp_list_cart_rules (' . $label . '): expected the rules ' . implode(', ', $expected)
+                    . ' with ' . json_encode([$name, $iso]) . ' - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_cart_rules (' . $label . ')');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_list_cart_rules (filters): ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {
@@ -4607,6 +4663,10 @@ if ($listRules !== null) {
             if (Validate::isLoadedObject($left)) {
                 $left->delete();
             }
+        }
+        $left = new Customer($idLimited);
+        if (Validate::isLoadedObject($left)) {
+            $left->delete();
         }
     }
 }

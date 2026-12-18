@@ -1022,23 +1022,16 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
 
         return $times[(int) (count($times) / 2)];
     };
-    // Several measures of each, the median kept: on a shared runner a single
-    // request or a single hash can be slowed by a neighbour, and one such
-    // sample read as a difference between two refusals failed a run where
-    // nothing had changed.
-    $hashTimes = [];
     $cost = (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10);
-    for ($round = 0; $round < 5; ++$round) {
+    $nobody = 'nobody-' . bin2hex(random_bytes(4)) . '@example.com';
+    $hashTimes = $known = $unknown = $off = [];
+    // One of each in turn, the comparison measured among them: a server that
+    // warms up or slows down between two series would otherwise read as a
+    // difference between them.
+    for ($round = 0; $round < 9; ++$round) {
         $hashStart = microtime(true);
         password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => $cost]);
         $hashTimes[] = microtime(true) - $hashStart;
-    }
-    $hashTime = $median($hashTimes);
-    $nobody = 'nobody-' . bin2hex(random_bytes(4)) . '@example.com';
-    $known = $unknown = $off = [];
-    // One of each in turn: a server that warms up or slows down between two
-    // series would otherwise read as a difference between them.
-    for ($round = 0; $round < 9; ++$round) {
         $known[] = $timed((string) $signinEmployee->email);
         $unknown[] = $timed($nobody);
         $signinEmployee->active = false;
@@ -1050,13 +1043,26 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
     $knownTime = $median($known);
     $unknownTime = $median($unknown);
     $offTime = $median($off);
+    $hashTime = $median($hashTimes);
+    // Compared round by round, the median of the differences kept, never the
+    // difference of the medians: a shared runner is slow for seconds at a
+    // time, and the median of one series then falls in a slow round and that
+    // of another in a fast one, which failed runs where nothing had changed.
+    // A refusal that skips the comparison differs by it in every round.
+    $gap = static function (array $one, array $other) use ($median): float {
+        return abs($median(array_map(static function (float $a, float $b): float {
+            return $a - $b;
+        }, $one, $other)));
+    };
     ++$checks;
-    if (abs($knownTime - $unknownTime) > $hashTime / 2 || abs($knownTime - $offTime) > $hashTime / 2) {
+    if ($gap($known, $unknown) > $hashTime / 2 || $gap($known, $off) > $hashTime / 2) {
         $failures[] = sprintf(
-            'a refused sign-in does not take the same time whatever the e-mail: %d ms for an active employee, %d ms for an unknown e-mail, %d ms for an account switched off (a comparison costs %d ms)',
+            'a refused sign-in does not take the same time whatever the e-mail: %d ms for an active employee, %d ms for an unknown e-mail (%d ms apart in a round), %d ms for an account switched off (%d ms apart; a comparison costs %d ms)',
             $knownTime * 1000,
             $unknownTime * 1000,
+            $gap($known, $unknown) * 1000,
             $offTime * 1000,
+            $gap($known, $off) * 1000,
             $hashTime * 1000
         );
         echo "  FAIL  same time for a wrong password, an unknown email and an account switched off\n";

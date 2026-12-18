@@ -237,7 +237,12 @@ class SomcpToolUpdateThemeUnhookedModules
      */
     private static function isRead(): bool
     {
-        return method_exists('PrestaShop\PrestaShop\Core\Module\HookConfigurator', 'unhookModules');
+        $class = 'PrestaShop\PrestaShop\Core\Module\HookConfigurator';
+
+        // Reflection rather than method_exists(), whose answer is settled on
+        // any one version of PrestaShop: PHPStan reads one at a time and
+        // reports the check the other versions need as useless.
+        return class_exists($class) && (new ReflectionClass($class))->hasMethod('unhookModules');
     }
 
     /**

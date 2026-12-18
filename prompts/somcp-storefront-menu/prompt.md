@@ -64,6 +64,7 @@ any time.
 - `somcp_update_theme_unhooked_modules`
 - `somcp_update_theme_image_type`
 - `somcp_list_image_types`
+- `somcp_create_image_type`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -614,6 +615,12 @@ its own stylesheet is loaded over the parent's.
   for. `in_theme` true means the templates of the theme draw it: never advise
   renaming or deleting that one. Tell the merchant when `missing_from_shop`
   names a size: the theme draws it and the shop does not make it.
+- `somcp_create_image_type` adds a size to the shop. Read
+  `somcp_list_image_types` first, take the name the theme asks for, never an
+  invented one, and show the merchant the name, the width, the height and the
+  pictures before calling. Tell him each sentence of `warning`: the pictures
+  he already has get the size once he clicks Regenerate thumbnails on
+  Design > Image Settings.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and

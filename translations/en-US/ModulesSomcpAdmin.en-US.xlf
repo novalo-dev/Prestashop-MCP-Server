@@ -3587,6 +3587,11 @@
       <source>Set an image size of a child theme</source>
       <target>Set an image size of a child theme</target>
     </trans-unit>
+    <!-- Create an image size -->
+    <trans-unit id="0304414cad03ff44c3dc504c3de812f3" resname="Create an image size">
+      <source>Create an image size</source>
+      <target>Create an image size</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

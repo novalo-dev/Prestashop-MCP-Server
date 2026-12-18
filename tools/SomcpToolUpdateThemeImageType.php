@@ -52,12 +52,18 @@ class SomcpToolUpdateThemeImageType
      */
     public const SCOPES = ['products', 'categories', 'manufacturers', 'suppliers', 'stores'];
 
-    /** @var array<int, string> how a picture fits its size, read by PrestaShop 9.2 and later */
-    private const FITMENTS = ['fit', 'crop', 'bound'];
+    /** @var array<int, string> how a picture fits its size, read by PrestaShop 9.2 and later. Public, as the kinds. */
+    public const FITMENTS = ['fit', 'crop', 'bound'];
 
     /** The bounds of a width or a height, those of the form of Design > Image Settings. */
     private const MIN_PX = 1;
     private const MAX_PX = 9999;
+
+    /** What a width or a height is refused with, public as pixels() is. */
+    public const PIXELS = 'a whole number from ' . self::MIN_PX . ' to ' . self::MAX_PX;
+
+    /** What a name is refused with, public as validName() is. */
+    public const NAMED = 'letters, digits, spaces, - and _ only';
 
     /**
      * @return SomcpTool
@@ -162,8 +168,8 @@ class SomcpToolUpdateThemeImageType
         $given = $arguments['name'] ?? null;
         if ($given === null) {
             $errors[] = 'name: required - the name of the size, as somcp_get_theme_config answers image_types[].name';
-        } elseif (!is_string($given) || $given === '' || strlen($given) > 64 || !Validate::isImageTypeName($given)) {
-            $errors[] = 'name: letters, digits, spaces, - and _ only';
+        } elseif (!self::validName($given)) {
+            $errors[] = 'name: ' . self::NAMED;
         } else {
             $size = $given;
         }
@@ -200,12 +206,12 @@ class SomcpToolUpdateThemeImageType
                 if ($has($side)) {
                     $pixels = self::pixels($arguments[$side]);
                     if ($pixels === null) {
-                        $errors[] = $side . ': a whole number from ' . self::MIN_PX . ' to ' . self::MAX_PX;
+                        $errors[] = $side . ': ' . self::PIXELS;
                     } else {
                         $entry[$side] = $pixels;
                     }
                 } elseif ($current === null) {
-                    $errors[] = $side . ': required for a new size - a whole number from ' . self::MIN_PX . ' to ' . self::MAX_PX;
+                    $errors[] = $side . ': required for a new size - ' . self::PIXELS;
                 }
             }
             if ($has('scope')) {
@@ -287,6 +293,19 @@ class SomcpToolUpdateThemeImageType
     }
 
     /**
+     * Whether a value can name a size, by the rule of the core and the size
+     * of the column. Public: a size of the shop is named by the same rule.
+     *
+     * @param mixed $given
+     *
+     * @return bool
+     */
+    public static function validName($given): bool
+    {
+        return is_string($given) && $given !== '' && strlen($given) <= 64 && Validate::isImageTypeName($given);
+    }
+
+    /**
      * A width or a height, null when it is not a whole number of the form's
      * bounds. A number written as text is taken: a file edited by hand may
      * hold one, and the read gives it back as it is. Public: a size of the
@@ -307,14 +326,14 @@ class SomcpToolUpdateThemeImageType
 
     /**
      * The kinds of pictures given, each once, or null with the reason in
-     * $errors.
+     * $errors. Public: a size of the shop is made for the same kinds.
      *
      * @param mixed $given
      * @param array<int, string> $errors
      *
      * @return array<int, string>|null
      */
-    private static function scope($given, array &$errors): ?array
+    public static function scope($given, array &$errors): ?array
     {
         if (!is_array($given) || !array_is_list($given)) {
             $errors[] = 'scope: a list among ' . implode(', ', self::SCOPES);

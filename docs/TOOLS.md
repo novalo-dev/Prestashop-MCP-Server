@@ -12262,14 +12262,14 @@ None of the three: `modules: required - the list of modules, keeps_other_modules
 
 **Does** - sets one entry of `global_settings.image_types` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the name of an image size, its width and height in pixels and the kinds of pictures it is made for, applied when the theme is enabled. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The sizes the shop uses now are those of **Design > Image Settings**, which this tool does not change.
 
-**Do not use for** - the sizes the shop uses now (→ `somcp_list_image_types` to read them); the modules hooked by the theme (→ `somcp_update_theme_hooks`); the layouts (→ `somcp_update_theme_setting`).
+**Do not use for** - the sizes the shop uses now (→ `somcp_list_image_types`, `somcp_create_image_type`); the modules hooked by the theme (→ `somcp_update_theme_hooks`); the layouts (→ `somcp_update_theme_setting`).
 
 **Parameters**
 
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string or object | yes | through `SomcpToolGetThemeCss::givenBack()`: the name, or the `theme` object of the read given back (the same refusals as `somcp_get_theme_css`: a parent, another theme, an unknown name); left out: `theme: required - find it with somcp_get_theme`; a `config/theme.yml` that cannot be read: `theme: the configuration of <name> (config/theme.yml) cannot be read` |
-| `name` | string | yes | the size as `somcp_get_theme_config` answers it in `image_types[].name`, or a new one; `Validate::isImageTypeName()` and 64 characters at most, otherwise `name: letters, digits, spaces, - and _ only`; left out: `name: required - the name of the size, as somcp_get_theme_config answers image_types[].name` |
+| `name` | string | yes | the size as `somcp_get_theme_config` answers it in `image_types[].name`, or a new one; `Validate::isImageTypeName()` and 64 characters at most, otherwise `name: letters, digits, spaces, - and _ only` (`validName()`, which `somcp_create_image_type` calls too); left out: `name: required - the name of the size, as somcp_get_theme_config answers image_types[].name` |
 | `width`, `height` | integer | for a new size | 1 to 9999 (`MIN_PX_SIZE`, `MAX_PX_SIZE` of the form **Design > Image Settings**), otherwise `<field>: a whole number from 1 to 9999`; kept when left out for an existing size; left out for a new one: `<field>: required for a new size - a whole number from 1 to 9999` |
 | `scope` | array | for a new size | among `products`, `categories`, `manufacturers`, `suppliers`, `stores` (the names `image_types[].scope` answers), each once, otherwise `scope[<i>]: one of products, categories, manufacturers, suppliers, stores, each once`; not a list: `scope: a list among ...`; kept when left out; left out for a new size: `scope: required for a new size - among ...` |
 | `image_fitment` | string | no | `fit`, `crop` or `bound`, otherwise `image_fitment: one of fit, crop, bound`; written only when given or already in the file, and read by PrestaShop 9.2 and later (**Image fitment**); `null`, which the read answers for a size without it, is a value left out |
@@ -12317,6 +12317,33 @@ Then `returned`, `themed` (whether the shop keeps its sizes by theme: the column
 **Notes** - the table has no shop: the sizes are the same for every shop. Where they are kept by theme, those of every theme are listed, as the page does. A theme that cannot be read declares nothing: the sizes are listed all the same.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - **Theme** on 9.0 only, **Image fitment** on 9.2: both `null` elsewhere.
+
+#### `somcp_create_image_type`
+**State**: written · [issue #716](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/716)
+**Nature**: `acts(ADD, 'AdminImages')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds one image size, as **Design > Image Settings > Add new image type** then **Save** do: a theme that draws a picture in a size of its own needs the shop to make it.
+
+**Do not use for** - the sizes a child theme brings when it is enabled (→ `somcp_update_theme_image_type`); a size the shop already has (**Design > Image Settings**).
+
+**Parameters**
+
+| Name | On screen | Type | Required | Role |
+|---|---|---|---|---|
+| `name` | **Name for the image type** | string | yes | the rule of `somcp_update_theme_image_type` (`SomcpToolUpdateThemeImageType::validName()`): `name: letters, digits, spaces, - and _ only`, 64 at most. One the table already has, for any theme and whatever the case: `name: the shop already has the size <name> (id_image_type <id>) - read it with somcp_list_image_types` |
+| `width`, `height` | **Width**, **Height** | integer | yes | `pixels()` of the same tool: `width: a whole number from 1 to 9999` |
+| `scope` | **Products**, **Categories**, **Brands**, **Suppliers**, **Stores** | array | yes | `scope()` of the same tool: `products`, `categories`, `manufacturers`, `suppliers`, `stores`, each once; an empty list is a size made for nothing, as the form takes it |
+| `image_fitment` | **Image fitment** | string | no | `fit`, `crop` or `bound`; `fit` when left out. Where `ImageType` has no such property: `SomcpTool::notOnThisVersion()` |
+
+A field left out reads `<field>: required - ...`, and `null` is a value left out. `id_image_type`, `theme` and `in_theme` of a row of `somcp_list_image_types` are refused as worked out by the shop, any other key as unknown, through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was created. Correct these and call again:`.
+
+**Writing** - `ImageType` filled and `add()`, the columns of `scope` on and the others off. A refusal of the core: `The image size could not be created: <reason>. Read somcp_list_image_types before calling again.`, logged `image_type_create_failed`. Otherwise logged `image_type_created`.
+
+**Returns** - `created: true`, `id_image_type`, `image_type` (the row of `somcp_list_image_types`, read back) and `warning`: the pictures already on the shop do not have the size until **Regenerate thumbnails**; where enabling a theme replaces every size of the shop (`replacesShopSizes()`) and the theme of the shop does not declare this one, that it has to be added to a child theme to be kept; with more than one shop, that the sizes are shared by all.
+
+**Notes** - read `somcp_list_image_types` first; the name is the one the theme asks for, never invented. Not replayable: a second call is refused, the name being taken.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - **Image fitment** on 9.2 only; on 9.0 the size is for every theme, as the form creates it.
 
 #### `somcp_update_theme_configuration`
 **State**: written · [issue #688](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/688)
@@ -14718,7 +14745,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

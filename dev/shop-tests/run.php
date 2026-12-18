@@ -7623,6 +7623,62 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_list_image_types (the rows of the table, those of the theme told apart, one kind alone)');
             }
         }
+        // A size created as the form does (#716): the table, the answer and
+        // the list say the same; its name is then taken; Image fitment is
+        // stored where PrestaShop has it and refused elsewhere.
+        $createImageType = $registry->get('somcp_create_image_type');
+        if ($createImageType !== null && $listImageTypes !== null) {
+            $calls += 4;
+            $mismatch = [];
+            $fits = property_exists('ImageType', 'image_fitment');
+            $size = ['name' => 'somcp_test_size', 'width' => 300, 'height' => 200, 'scope' => ['products', 'stores']];
+            $rowOf = static function (string $name): array {
+                return Db::getInstance()->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'image_type` WHERE `name` = \'' . pSQL($name) . '\'') ?: [];
+            };
+            try {
+                [$result, , $created] = $childCall($createImageType, $size);
+                $id = (int) ($created['id_image_type'] ?? 0);
+                $row = $rowOf('somcp_test_size');
+                if (!empty($result['isError']) || ($created['created'] ?? null) !== true || $id === 0 || (int) ($row['id_image_type'] ?? 0) !== $id
+                    || [(int) $row['width'], (int) $row['height'], (int) $row['products'], (int) $row['categories'], (int) $row['manufacturers'], (int) $row['suppliers'], (int) $row['stores']] !== [300, 200, 1, 0, 0, 0, 1]
+                    || ($row['theme_name'] ?? null) !== null || ($row['image_fitment'] ?? 'fit') !== 'fit') {
+                    $mismatch[] = 'a new size: expected its row as the form writes it - ' . json_encode($row) . ' ' . excerpt($result);
+                }
+                [, , $read] = $childCall($listImageTypes, []);
+                $listed = array_column($read['image_types'] ?? [], null, 'id_image_type')[$id] ?? null;
+                if ($listed === null || ($created['image_type'] ?? null) !== $listed) {
+                    $mismatch[] = 'the answer is not the row of the list - ' . json_encode($listed) . ' ' . excerpt($result);
+                }
+                $kept = strpos((string) ($created['warning'] ?? ''), 'Enabling a theme takes out a size it does not declare') !== false;
+                if ($kept !== !Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'')) {
+                    $mismatch[] = 'the warning of a size lost when a theme is enabled - ' . excerpt($result);
+                }
+                [$result, $text] = $childCall($createImageType, $size);
+                if (empty($result['isError']) || strpos($text, 'name: the shop already has the size somcp_test_size (id_image_type ' . $id . ')') === false) {
+                    $mismatch[] = 'the same again: expected refused with its identifier - ' . excerpt($result);
+                }
+                [$result, $text] = $childCall($createImageType, ['name' => 'somcp_test_crop', 'image_fitment' => 'crop'] + $size);
+                $row = $rowOf('somcp_test_crop');
+                if ($fits ? !empty($result['isError']) || ($row['image_fitment'] ?? null) !== 'crop'
+                    : empty($result['isError']) || strpos($text, 'image_fitment: not on PrestaShop ') === false || $row !== []) {
+                    $mismatch[] = 'image_fitment crop: expected ' . ($fits ? 'stored' : 'refused') . ' - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                foreach (['somcp_test_size', 'somcp_test_crop'] as $name) {
+                    $left = new ImageType((int) ($rowOf($name)['id_image_type'] ?? 0));
+                    if (Validate::isLoadedObject($left)) {
+                        $left->delete();
+                    }
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_create_image_type (a size of the shop): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_create_image_type (a size as the form writes it, read back, its name taken, its fitment by version)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

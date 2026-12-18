@@ -113,6 +113,7 @@ class Somcp extends Module
         'SomcpStats',
         'SomcpCatalog',
         'SomcpModules',
+        'SomcpThemeTemplate',
         'SomcpRows',
         'SomcpWatchedDb',
         'SomcpWatchedDoctrine',

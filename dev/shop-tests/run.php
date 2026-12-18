@@ -7987,6 +7987,86 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($templatesDir);
             }
         }
+        // The check a template passes before it is kept (#712): the templates
+        // of each parent the shop has pass it, but the few that use what is
+        // left out of it, then one text per rule, and nothing on the disk.
+        $calls += 3;
+        $smartyFiles = static function (): array {
+            $files = [];
+            foreach ([_PS_CACHE_DIR_ . 'smarty', getcwd() . '/templates_c'] as $dir) {
+                foreach (is_dir($dir) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) : [] as $file) {
+                    $files[] = $file->getPathname();
+                }
+            }
+            sort($files, SORT_STRING);
+
+            return $files;
+        };
+        $smartyBefore = $smartyFiles();
+        // search.tpl reads the address in the first releases of Hummingbird.
+        $leftOut = [
+            'catalog/_partials/product-customization.tpl', 'catalog/_partials/product-customization-modal.tpl',
+            'catalog/listing/search.tpl', 'components/progress-circle.tpl', '_partials/preload.tpl',
+        ];
+        $wrong = [];
+        $checked = 0;
+        foreach (['classic', 'hummingbird'] as $parentName) {
+            $parentTemplates = _PS_ALL_THEMES_DIR_ . $parentName . '/templates/';
+            foreach (is_dir($parentTemplates) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($parentTemplates, FilesystemIterator::SKIP_DOTS)) : [] as $file) {
+                $path = str_replace('\\', '/', substr($file->getPathname(), strlen($parentTemplates)));
+                if ($file->getExtension() !== 'tpl' || SomcpToolListThemeTemplates::parentOnly($path) || in_array($path, $leftOut, true)) {
+                    continue;
+                }
+                ++$checked;
+                foreach (SomcpThemeTemplate::problems((string) file_get_contents($file->getPathname()), $path, $childDir . 'templates/', $parentTemplates) as $problem) {
+                    $wrong[] = $parentName . ' ' . $path . ' ' . $problem;
+                }
+            }
+        }
+        if ($wrong !== [] || $checked === 0) {
+            $failures[] = 'SomcpThemeTemplate (the templates of the parents): expected none refused of ' . $checked . ' - ' . implode(' | ', array_slice($wrong, 0, 10));
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (the ' . $checked . ' templates of the parents)');
+        }
+        // A tag another Smarty of the request compiled stays in its compiler,
+        // and must be refused here all the same.
+        $other = (new Smarty())->createTemplate('string:{for $i=1 to 3}{/for}');
+        $other->loadCompiler();
+        $other->compiler->compileTemplate($other);
+        $wrong = [];
+        foreach ([
+            "\n{if \$a}x" => 'tpl: line 2 - unclosed {if} tag',
+            "\n{\$a|capitalize}" => "tpl: line 2 - modifier 'capitalize' not allowed",
+            "\n{for \$i=1 to 3}{/for}" => "tpl: line 2 - tag 'for' not allowed",
+            "\n{\$a->b()}" => 'tpl: line 2 - a call on an object',
+            "\n{\$a nofilter}" => 'tpl: line 2 - nofilter',
+            "\n{include file=\$a}" => 'tpl: line 2 - {include}: the name of a template between quotes',
+            "\n{include file='none.tpl'}" => 'tpl: line 2 - no template none.tpl in the theme nor its parent',
+            "\n{extends file='index.tpl'}" => 'tpl: line 2 - index.tpl cannot extend itself',
+            "\n<img src=\"https://example.com/a.png\">" => 'tpl: line 2 - src: only an address of this shop',
+            "\n<script>x()</script>" => 'tpl: line 2 - a script element',
+            "\n<a {if \$a}on{/if}click=\"x\">" => 'tpl: line 2 - onclick=',
+            "\xE9" => 'tpl: not a text in UTF-8',
+            "\n<?php" => 'tpl: line 2 - no <? in a template',
+            "{extends file='parent:index.tpl'}{block name='page_content'}<p>{\$shop.name}</p>{\$smarty.block.parent}{/block}" => '',
+            '<a href="https://example.com/">x</a>' => '',
+            '<img src="{$urls.img_url}a.png" alt="{$shop.name}">' => '',
+        ] as $tpl => $expected) {
+            $problems = SomcpThemeTemplate::problems((string) $tpl, 'index.tpl', $childDir . 'templates/', _PS_ALL_THEMES_DIR_ . 'classic/templates/');
+            if ($expected === '' ? $problems !== [] : (count($problems) !== 1 || strpos($problems[0], $expected) !== 0)) {
+                $wrong[] = json_encode((string) $tpl, JSON_PARTIAL_OUTPUT_ON_ERROR) . ' expected ' . ($expected === '' ? 'none' : $expected) . ', got ' . json_encode($problems);
+            }
+        }
+        if ($wrong !== []) {
+            $failures[] = 'SomcpThemeTemplate (one text per rule): ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (one text per rule)');
+        }
+        if ($smartyFiles() !== $smartyBefore) {
+            $failures[] = 'SomcpThemeTemplate (nothing written): the files of Smarty changed';
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (nothing written)');
+        }
         // An image of the child written (#669): pin.png created from a
         // deposit of a 2x2 PNG and listed, replaced by a 3x3 one with the
         // first kept, put back by restore_previous, its download_ref given

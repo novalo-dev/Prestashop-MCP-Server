@@ -547,6 +547,35 @@ page or redirect names it.
 
 ---
 
+## The templates of a child theme
+
+The tools write in a child theme of Classic or Hummingbird, never in its
+parent, whose files every update of PrestaShop replaces. A template is the most
+fragile of them: one that does not compile empties every page that draws it.
+`SomcpThemeTemplate::problems()` is the one check for every tool that keeps
+one, and answers every problem at once, with its line:
+
+- **It compiles**, in memory, by a Smarty of its own whose policy
+  (`Smarty_Security`) holds the tags, modifiers and functions the templates of
+  the two themes use: no function of PHP beyond a few, no constant, nothing of
+  the request but the page number. Nothing is written nor drawn. The compiler
+  keeps the tags it met for the whole request and asks the policy about each
+  once, so that memory is set aside for the check and put back after.
+- **What goes past escaping is the parent's**: a call on an object, `nofilter`
+  and a file whose name is worked out are taken when a template of the parent
+  holds the very same tag; a script, a frame, a handler (`onclick`) or a
+  `javascript:` address when its template of the same path does.
+- **Each template it names is there**, in the child or in its parent.
+- **Nothing is loaded from another site**: an image, a style or a form has an
+  address of the shop. The address of a link is content, and free.
+
+A comment is read like the rest, since what looks like one to a pattern may not
+be one to Smarty, and a text too intricate to be read to its end is refused.
+Which templates stay the parent's, those of the checkout and of the account, is
+`SomcpToolListThemeTemplates::parentOnly()`.
+
+---
+
 ## Data
 
 Twenty-three tables, created by `sql/install.sql` and dropped by

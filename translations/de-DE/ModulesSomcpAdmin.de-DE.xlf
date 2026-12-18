@@ -3562,6 +3562,11 @@
       <source>Set the modules a child theme hooks</source>
       <target>Die Module festlegen, die ein Child-Theme einhängt</target>
     </trans-unit>
+    <!-- Set the modules a child theme takes off a hook -->
+    <trans-unit id="79f6270cef74d1d79c0274ab55fbb687" resname="Set the modules a child theme takes off a hook">
+      <source>Set the modules a child theme takes off a hook</source>
+      <target>Die Module festlegen, die ein Child-Theme von einem Hook entfernt</target>
+    </trans-unit>
     <!-- Set a hook a child theme creates -->
     <trans-unit id="949bc7285b1cbafe93b825b9f87d69c9" resname="Set a hook a child theme creates">
       <source>Set a hook a child theme creates</source>

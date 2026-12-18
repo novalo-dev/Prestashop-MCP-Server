@@ -253,16 +253,17 @@ class SomcpToolUpdateThemeHooks
      * The hook a call names: one the shop has, under the exact name the
      * positions answer, or one the theme already sets or creates, which the
      * core creates when the theme is enabled. A place of the storefront only,
-     * as somcp_hook_module.
+     * as somcp_hook_module. Public: the tool of the modules a theme takes off a
+     * hook names one by the same rule.
      *
      * @param array<string, mixed> $arguments
-     * @param array<int|string, mixed> $list modules_to_hook of the theme
+     * @param array<int|string, mixed> $list the block of the theme written, keyed by hook
      * @param array<int, string> $created the hooks the theme creates
      * @param array<int, string> $errors
      *
      * @return string|null
      */
-    private static function hookOf(array $arguments, array $list, array $created, array &$errors): ?string
+    public static function hookOf(array $arguments, array $list, array $created, array &$errors): ?string
     {
         if (!array_key_exists('hook', $arguments) || $arguments['hook'] === null) {
             $errors[] = 'hook: required - the name somcp_list_module_positions answers';
@@ -291,7 +292,7 @@ class SomcpToolUpdateThemeHooks
     }
 
     /**
-     * A boolean argument, null when left out.
+     * A boolean argument, null when left out. Public, as hookOf().
      *
      * @param array<string, mixed> $arguments
      * @param string $field
@@ -299,7 +300,7 @@ class SomcpToolUpdateThemeHooks
      *
      * @return bool|null
      */
-    private static function flag(array $arguments, string $field, array &$errors): ?bool
+    public static function flag(array $arguments, string $field, array &$errors): ?bool
     {
         if (!array_key_exists($field, $arguments) || $arguments[$field] === null) {
             return null;
@@ -393,7 +394,8 @@ class SomcpToolUpdateThemeHooks
     /**
      * The entry of one hook as somcp_get_theme_config answers it, null when
      * the theme does not set the hook. Public: the tool of the hooks a theme
-     * creates answers what the theme puts there.
+     * creates and that of the modules it takes off one read what the theme puts
+     * there.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      * @param string $hook

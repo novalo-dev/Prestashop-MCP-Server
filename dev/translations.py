@@ -2842,6 +2842,10 @@ T = {
  "Définir les modules qu'un thème enfant greffe",
  "Definir los módulos que un tema hijo engancha",
  "Die Module festlegen, die ein Child-Theme einhängt"),
+"Set the modules a child theme takes off a hook": (
+ "Définir les modules qu'un thème enfant retire d'un hook",
+ "Definir los módulos que un tema hijo quita de un hook",
+ "Die Module festlegen, die ein Child-Theme von einem Hook entfernt"),
 "Set a hook a child theme creates": (
  "Définir un hook créé par un thème enfant",
  "Definir un hook que crea un tema hijo",

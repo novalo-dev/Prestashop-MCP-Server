@@ -61,6 +61,7 @@ any time.
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
 - `somcp_update_theme_custom_hook`
+- `somcp_update_theme_unhooked_modules`
 - `somcp_update_theme_image_type`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
@@ -585,6 +586,16 @@ its own stylesheet is loaded over the parent's.
   of the child draw it with the line of `in_template`, which no tool writes:
   without it nothing shows. `remove: true` takes it out of the theme, not out
   of a shop that already has it; `previous` given back undoes a change.
+- `somcp_update_theme_unhooked_modules` sets the modules a child takes off one
+  hook when it is enabled, from PrestaShop 9.1. It is for a block of the shop
+  the theme does not place: one the theme puts there itself is first taken out
+  of the list of that hook with `somcp_update_theme_hooks`. `on_hook_now` names
+  the blocks of the shop that would leave: show them to the merchant and have
+  him confirm, above all for `all_modules: true`, which takes his own blocks
+  too. Leaving the theme does not put them back. `previous` given back undoes
+  the change of the theme, `remove: true` when it was `null`. On an older
+  PrestaShop the tool refuses: once the theme is in place, use
+  `somcp_unhook_module`.
 - `somcp_update_theme_image_type` sets one image size a child brings when it
   is enabled: `width`, `height` and `scope`, the pictures it is made for.
   Read `image_types` of `somcp_get_theme_config` first. The sizes of the shop

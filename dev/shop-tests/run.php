@@ -7134,6 +7134,127 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
             }
         }
+        // The modules a child takes off a hook (#705). From PrestaShop 9.1,
+        // which reads the block: one the child still puts there refused, then
+        // taken out of that hook and named; the same again no change; every
+        // module, the names kept; previous given back; the entry taken out.
+        // Before: refused, the files untouched, and an entry written by hand
+        // taken out. The theme is never enabled, theme.yml put back.
+        $updateThemeUnhooked = $registry->get('somcp_update_theme_unhooked_modules');
+        if ($updateThemeUnhooked !== null && $updateThemeHooks !== null && $getThemeConfig !== null) {
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            // The block as theme.yml and each copy hold it.
+            $storedUnhooked = static function () use ($ymlFile): array {
+                $held = [Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['hooks']['modules_to_unhook'] ?? 'none'];
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    $held[] = json_decode((string) file_get_contents($json), true)['global_settings']['hooks']['modules_to_unhook'] ?? 'none';
+                }
+
+                return array_values(array_unique($held, SORT_REGULAR));
+            };
+            $footer = ['theme' => 'somcp-test-child', 'hook' => 'displayFooter'];
+            try {
+                // A module the child puts on the hook, and the others of its
+                // list, read rather than supposed: Classic changed its footer.
+                [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                $footerList = null;
+                foreach ($read['hooks'] ?? [] as $hooked) {
+                    $footerList = $hooked['hook'] === 'displayFooter' ? $hooked : $footerList;
+                }
+                $taken = null;
+                foreach ($footerList['modules'] ?? [] as $hooked) {
+                    $taken = $taken ?? (Module::getInstanceByName($hooked['module']) instanceof Module ? $hooked['module'] : null);
+                }
+                ++$calls;
+                if ($taken === null) {
+                    $failures[] = 'somcp_update_theme_unhooked_modules: the child puts no module of this shop on displayFooter - ' . json_encode($footerList);
+                } elseif (!method_exists('PrestaShop\PrestaShop\Core\Module\HookConfigurator', 'unhookModules')) {
+                    $calls += 3;
+                    [$result, $text] = $childCall($updateThemeUnhooked, ['hook' => 'displayHome', 'all_modules' => true] + $footer);
+                    if (empty($result['isError']) || strpos($text, 'theme: PrestaShop ' . _PS_VERSION_ . ' does not read the modules a theme takes off a hook, 9.1.0 and later do - use somcp_unhook_module') === false
+                        || file_get_contents($ymlFile) !== $ymlKept) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (a PrestaShop that ignores the block): expected refused, theme.yml untouched - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (refused where PrestaShop does not read the block)');
+                    }
+                    $byHand = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                    $byHand['global_settings']['hooks']['modules_to_unhook'] = ['displayFooter' => [$taken, null]];
+                    file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($byHand, 6, 2));
+                    array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+                    [$result, , $removed] = $childCall($updateThemeUnhooked, $footer + ['remove' => true]);
+                    [$again, $text] = $childCall($updateThemeUnhooked, $footer + ['remove' => true]);
+                    if (!empty($result['isError']) || ($removed['previous'] ?? null) !== ['hook' => 'displayFooter', 'modules' => [$taken], 'all_modules' => true]
+                        || $storedUnhooked() !== ['none'] || empty($again['isError']) || strpos($text, 'remove: the theme takes nothing off displayFooter') === false) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (an entry written by hand): expected taken out, then refused - ' . json_encode($storedUnhooked()) . ' ' . excerpt($result) . ' ' . excerpt($again);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (an entry written by hand taken out, a second call refused)');
+                    }
+                } else {
+                    $calls += 9;
+                    [$result, $text] = $childCall($updateThemeUnhooked, $footer + ['modules' => [$taken]]);
+                    if (empty($result['isError']) || strpos($text, 'modules[0]: the theme puts ' . $taken . ' on displayFooter, and it would stay there') === false
+                        || file_get_contents($ymlFile) !== $ymlKept) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (a module the theme puts there): expected refused - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (a module the theme puts there is refused)');
+                    }
+                    // Only those this shop has: the hooks tool refuses the others.
+                    $others = array_values(array_filter($footerList['modules'], static function (array $hooked) use ($taken): bool {
+                        $module = Module::getInstanceByName($hooked['module']);
+
+                        return $hooked['module'] !== $taken && $module instanceof Module && $module->isHookableOn('displayFooter');
+                    }));
+                    [$hooked] = $childCall($updateThemeHooks, $footer + ['modules' => $others, 'keeps_other_modules' => true]);
+                    [$result, , $set] = $childCall($updateThemeUnhooked, $footer + ['modules' => [$taken]]);
+                    [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                    $entry = ['hook' => 'displayFooter', 'modules' => [$taken], 'all_modules' => false];
+                    $onHook = (bool) Db::getInstance()->getValue('SELECT 1 FROM `' . _DB_PREFIX_ . 'hook_module` hm'
+                        . ' INNER JOIN `' . _DB_PREFIX_ . 'hook` h ON h.`id_hook` = hm.`id_hook` AND h.`name` = \'displayFooter\''
+                        . ' INNER JOIN `' . _DB_PREFIX_ . 'module` m ON m.`id_module` = hm.`id_module` AND m.`name` = \'' . pSQL($taken) . '\''
+                        . ' WHERE hm.`id_shop` = ' . (int) $context->shop->id);
+                    if (!empty($hooked['isError']) || !empty($result['isError']) || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
+                        || ($set['entry'] ?? null) !== $entry || ($read['modules_unhooked'] ?? null) !== [$entry]
+                        || $storedUnhooked() !== [['displayFooter' => [$taken]]] || ($set['on_hook_now'] ?? null) !== ($onHook ? [$taken] : [])) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (a module named): expected it read back, in theme.yml and in each copy - ' . json_encode($storedUnhooked()) . ' ' . excerpt($hooked) . ' ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (a module written, read back, in theme.yml and in the copies the core keeps)');
+                    }
+                    [$result, , $same] = $childCall($updateThemeUnhooked, ['theme' => 'somcp-test-child'] + $entry);
+                    if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $entry) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (the entry of the read given back): expected no change - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (the entry of the read given back is no change)');
+                    }
+                    [$result, , $every] = $childCall($updateThemeUnhooked, $footer + ['all_modules' => true]);
+                    if (!empty($result['isError']) || $storedUnhooked() !== [['displayFooter' => [$taken, null]]] || ($every['previous'] ?? null) !== $entry
+                        || strpos((string) ($every['warning'] ?? ''), 'keeps_other_modules keeps nothing on displayFooter: every module is taken off it first.') === false) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (every module): expected the names kept and ~ last - ' . json_encode($storedUnhooked()) . ' ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (every module of the hook, the names kept)');
+                    }
+                    [$result] = $childCall($updateThemeUnhooked, ['theme' => 'somcp-test-child'] + (array) ($every['previous'] ?? []));
+                    if (!empty($result['isError']) || $storedUnhooked() !== [['displayFooter' => [$taken]]]) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (previous given back): expected the entry as it was - ' . json_encode($storedUnhooked()) . ' ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (previous given back undoes the change)');
+                    }
+                    [$result, , $removed] = $childCall($updateThemeUnhooked, $footer + ['remove' => true]);
+                    [$again, $text] = $childCall($updateThemeUnhooked, $footer + ['remove' => true]);
+                    if (!empty($result['isError']) || ($removed['previous'] ?? null) !== $entry || !array_key_exists('entry', $removed) || $removed['entry'] !== null
+                        || $storedUnhooked() !== ['none'] || empty($again['isError']) || strpos($text, 'remove: the theme takes nothing off displayFooter') === false) {
+                        $failures[] = 'somcp_update_theme_unhooked_modules (remove): expected the entry and its block out, then refused - ' . json_encode($storedUnhooked()) . ' ' . excerpt($result) . ' ' . excerpt($again);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (the entry taken out, a second call refused)');
+                    }
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_unhooked_modules: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+            }
+        }
         // An image size of the child (#687): a new one written and read
         // back, in theme.yml and in the copies the core keeps; the same again
         // no change; one side of an existing size changed, the rest kept;

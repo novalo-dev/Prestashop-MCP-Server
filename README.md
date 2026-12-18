@@ -849,6 +849,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_theme_config` | ● Read the configuration of a child theme | Theme & Logo › view |
 | `somcp_update_theme_hooks` | ✎ Set the modules a child theme hooks | Theme & Logo › edit |
 | `somcp_update_theme_custom_hook` | ✎ Set a hook a child theme creates | Theme & Logo › edit |
+| `somcp_update_theme_unhooked_modules` | ✎ Set the modules a child theme takes off a hook | Theme & Logo › edit |
 | `somcp_update_theme_image_type` | ✎ Set an image size of a child theme | Theme & Logo › edit |
 | `somcp_update_theme_configuration` | ✎ Set the display settings of a child theme | Theme & Logo › edit |
 | `somcp_update_theme_modules` | ✎ Set the modules a child theme enables | Theme & Logo › edit |

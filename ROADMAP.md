@@ -55,9 +55,10 @@ merchant does it:
   or replaced with the one before kept, and removed and put back, and what it
   sets when it is enabled - the modules it hooks, its image sizes, its
   settings - is read with what differs from its parent, and the modules it
-  puts on a hook, the hooks it creates, its image sizes, its display settings
-  and the modules it enables, disables and resets are chosen, never the parent
-  theme or its templates; next, the modules it takes off a hook.
+  puts on a hook and, from PrestaShop 9.1, those it takes off one, the hooks
+  it creates, its image sizes, its display settings and the modules it enables,
+  disables and resets are chosen, never the parent theme or its templates;
+  next, the templates of the child.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

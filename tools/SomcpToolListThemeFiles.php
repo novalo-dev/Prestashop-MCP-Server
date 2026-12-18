@@ -205,7 +205,7 @@ class SomcpToolListThemeFiles
             'bytes' => (int) filesize($path),
             'width' => is_array($size) ? (int) $size[0] : null,
             'height' => is_array($size) ? (int) $size[1] : null,
-            'updated_at' => $time !== false ? date('Y-m-d H:i:s', $time) : null,
+            'updated_at' => $time !== false ? SomcpTool::isoDate(date('Y-m-d H:i:s', $time)) : null,
             // A stylesheet of the child sits in assets/css/; a template
             // reaches the child's own folder, never the parent's, through
             // these two variables of FrontController.

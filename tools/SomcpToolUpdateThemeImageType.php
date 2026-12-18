@@ -247,7 +247,7 @@ class SomcpToolUpdateThemeImageType
         // Compared as the read answers them, so an entry of the read given
         // back as it was writes nothing.
         if (!$remove && $previous !== null && self::read($size, $entry) == $previous) {
-            return SomcpTool::json(['updated' => false] + $base + [
+            return SomcpTool::json(['changed' => false] + $base + [
                 'entry' => $previous,
                 'reason' => 'The theme already declares this size.',
             ]);
@@ -259,7 +259,7 @@ class SomcpToolUpdateThemeImageType
         SomcpLogger::log('theme_image_type_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $size . ' '
             . ($remove ? 'removed' : 'set'), '', $idEmployee);
 
-        $answer = ['updated' => true] + $base + [
+        $answer = ['changed' => true] + $base + [
             'previous' => $previous,
             'entry' => $remove ? null : self::read($size, $entry),
             'applies' => self::APPLIES,

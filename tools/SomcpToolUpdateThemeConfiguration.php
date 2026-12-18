@@ -194,7 +194,7 @@ class SomcpToolUpdateThemeConfiguration
 
         $base = ['theme' => SomcpToolUpdateThemeCss::card($theme)];
         if ($changes === []) {
-            return SomcpTool::json(['updated' => false] + $base + [
+            return SomcpTool::json(['changed' => false] + $base + [
                 'settings' => (object) $before,
                 'reason' => 'The theme already sets these values.',
             ]);
@@ -213,7 +213,7 @@ class SomcpToolUpdateThemeConfiguration
             . implode(', ', array_column($changes, 'field')), '', $idEmployee);
 
         $settings = SomcpToolGetThemeConfig::settings($map);
-        $answer = ['updated' => true] + $base + [
+        $answer = ['changed' => true] + $base + [
             'changes' => $changes,
             'settings' => (object) $settings,
             'previous' => (object) $previous,

@@ -289,6 +289,15 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A write says whether it wrote in changed, the word of the shared refusals
+// too ("Nothing was changed."): an assistant that reads changed to know finds
+// nothing in an answer that says updated.
+foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
+    if (preg_match("/'updated'\\s*=>/", (string) file_get_contents($file)) === 1) {
+        $errors[] = 'tools/' . basename($file) . ": answers 'updated'; a write answers 'changed', true or false, see Shared conventions in docs/TOOLS.md";
+    }
+}
+
 // A tool that takes a file through SomcpUpload takes it by url too: given an
 // address, the shop fetches it from another site. The assistant is told so by
 // openWorldHint, which SomcpTool::reachesOutside() sets; acts() alone says the

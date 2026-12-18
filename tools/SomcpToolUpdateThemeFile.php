@@ -243,7 +243,7 @@ class SomcpToolUpdateThemeFile
 
         if ($same) {
             return SomcpTool::json([
-                'updated' => false,
+                'changed' => false,
                 'theme' => SomcpToolUpdateThemeCss::card($theme),
                 'file' => SomcpToolListThemeFiles::entry($child, $folder, $file, $idShop),
                 'reason' => 'The child theme already holds this ' . $field . '.',
@@ -307,7 +307,7 @@ class SomcpToolUpdateThemeFile
             . (int) filesize($path) . ' bytes' . ($restore ? ' restored' : ''), '', $idEmployee);
 
         $answer = [
-            'updated' => true,
+            'changed' => true,
             'created' => !$existed,
             'theme' => SomcpToolUpdateThemeCss::card($theme),
             'file' => SomcpToolListThemeFiles::entry($child, $folder, $file, $idShop),

@@ -204,7 +204,7 @@ class SomcpToolUpdateThemeCustomHook
             $same = $same && $previous[$field] === $text;
         }
         if ($same) {
-            return SomcpTool::json(['updated' => false] + $base + [
+            return SomcpTool::json(['changed' => false] + $base + [
                 'entry' => $previous,
                 'reason' => 'The theme already creates this hook with these texts.',
             ]);
@@ -230,7 +230,7 @@ class SomcpToolUpdateThemeCustomHook
             . ($remove ? 'removed' : 'set'), '', $idEmployee);
 
         $modules = SomcpToolUpdateThemeHooks::entryOf($declared, $hook);
-        $answer = ['updated' => true] + $base + [
+        $answer = ['changed' => true] + $base + [
             'previous' => $previous,
             'entry' => $entry !== null ? self::read($hook, $entry) : null,
             'exists_on_shop' => self::onShop($hook),

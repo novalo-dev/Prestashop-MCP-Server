@@ -216,7 +216,7 @@ class SomcpToolUpdateThemeHooks
         // Compared as the read answers them, so an entry of the read given
         // back as it was writes nothing, wherever the file has its ~.
         if (!$remove && $previous !== null && self::read($hook, $entry) === $previous) {
-            return SomcpTool::json(['updated' => false] + $base + [
+            return SomcpTool::json(['changed' => false] + $base + [
                 'entry' => $previous,
                 'reason' => 'The theme already sets these modules on ' . $hook . '.',
             ]);
@@ -235,7 +235,7 @@ class SomcpToolUpdateThemeHooks
         if (!$remove) {
             $list[$hook] = $entry;
         }
-        $answer = ['updated' => true] + $base + [
+        $answer = ['changed' => true] + $base + [
             'previous' => $previous,
             'entry' => $remove ? null : self::read($hook, $entry),
             'unhooked_elsewhere' => self::unhookedElsewhere($remove ? [] : $entry, $list, $idShop),

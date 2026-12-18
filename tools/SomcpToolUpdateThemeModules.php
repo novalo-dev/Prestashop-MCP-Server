@@ -177,7 +177,7 @@ class SomcpToolUpdateThemeModules
         }
         $base = ['theme' => SomcpToolUpdateThemeCss::card($theme)];
         if ($changes === []) {
-            return SomcpTool::json(['updated' => false] + $base + $lists + [
+            return SomcpTool::json(['changed' => false] + $base + $lists + [
                 'reason' => 'The theme already holds these lists.',
             ]);
         }
@@ -198,7 +198,7 @@ class SomcpToolUpdateThemeModules
             . implode(', ', array_column($changes, 'field')), '', $idEmployee);
 
         $onShop = self::onThisShop($lists, $ends, $idShop);
-        $answer = ['updated' => true] + $base + ['changes' => $changes] + $lists + [
+        $answer = ['changed' => true] + $base + ['changes' => $changes] + $lists + [
             'previous' => $previous,
             'on_this_shop' => $onShop,
             'applies' => SomcpToolGetThemeConfig::APPLIES,

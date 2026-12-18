@@ -7153,7 +7153,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $keeps = (bool) ($before['keeps_other_modules'] ?? false);
                 [$result, , $set] = $childCall($updateThemeHooks, $home + ['modules' => [['module' => 'ps_banner'], ['module' => 'ps_customtext']]]);
                 $wanted = ['hook' => 'displayHome', 'modules' => $two, 'keeps_other_modules' => $keeps];
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || ($set['previous'] ?? null) !== $before || ($set['entry'] ?? null) !== $wanted
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true || ($set['previous'] ?? null) !== $before || ($set['entry'] ?? null) !== $wanted
                     || $homeOf() !== $wanted || $stored() !== [$keeps ? ['ps_banner', 'ps_customtext', null] : ['ps_banner', 'ps_customtext']]
                     || ($set['applies'] ?? null) !== 'when the theme is enabled with somcp_use_theme' || !is_array($set['unhooked_elsewhere'] ?? null)) {
                     $failures[] = 'somcp_update_theme_hooks (displayHome set to two modules): expected them read back, in theme.yml and in each copy - ' . json_encode($stored()) . ' ' . excerpt($result);
@@ -7168,7 +7168,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The entry of the read given back as it was.
                 [$result, , $same] = $childCall($updateThemeHooks, ['theme' => 'somcp-test-child'] + $wanted);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
                     $failures[] = 'somcp_update_theme_hooks (the entry of the read given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (the entry of the read given back is no change)');
@@ -7276,7 +7276,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             try {
                 [$result, , $set] = $childCall($updateThemeCustomHook, $place + ['title' => 'Test place']);
                 [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
                     || ($set['entry'] ?? null) !== $first || $storedHooks() !== [[$first]] || ($read['custom_hooks'] ?? null) !== [$first]
                     || ($set['exists_on_shop'] ?? null) !== false || !array_key_exists('modules', $set) || $set['modules'] !== null
                     || ($set['in_template'] ?? null) !== '{hook h=\'displaySomcpTest\'}') {
@@ -7286,7 +7286,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The entry of the read given back as it was.
                 [$result, , $same] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child'] + $first);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $first) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['entry'] ?? null) !== $first) {
                     $failures[] = 'somcp_update_theme_custom_hook (the entry of the read given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (the entry of the read given back is no change)');
@@ -7424,7 +7424,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                         printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (a module written, read back, in theme.yml and in the copies the core keeps)');
                     }
                     [$result, , $same] = $childCall($updateThemeUnhooked, ['theme' => 'somcp-test-child'] + $entry);
-                    if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $entry) {
+                    if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['entry'] ?? null) !== $entry) {
                         $failures[] = 'somcp_update_theme_unhooked_modules (the entry of the read given back): expected no change - ' . excerpt($result);
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_update_theme_unhooked_modules (the entry of the read given back is no change)');
@@ -7493,7 +7493,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             $replaces = !Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'');
             try {
                 [$result, , $set] = $childCall($updateThemeImageType, $new);
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
                     || ($set['entry'] ?? null) !== $wanted || $typeOf('somcp_test') !== $wanted
                     || $storedType('somcp_test') !== [['width' => 300, 'height' => 200, 'scope' => ['products', 'categories']]]
                     || ($set['replaces_shop_sizes'] ?? null) !== $replaces) {
@@ -7503,7 +7503,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The entry of the read given back as it was.
                 [$result, , $same] = $childCall($updateThemeImageType, ['theme' => 'somcp-test-child'] + $wanted);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false || ($same['entry'] ?? null) !== $wanted) {
                     $failures[] = 'somcp_update_theme_image_type (the entry of the read given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (the entry of the read given back is no change)');
@@ -7780,7 +7780,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $map = $mapOf();
                 $shopPerPage = (int) Configuration::get('PS_PRODUCTS_PER_PAGE');
                 $named = array_column($set['differs_from_shop'] ?? [], 'field');
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true
                     || ($map['PS_PRODUCTS_PER_PAGE'] ?? null) !== 24 || ($map['PS_PRODUCTS_ORDER_WAY'] ?? null) !== 1
                     || ($map['PS_IMAGE_QUALITY'] ?? null) !== 'png' || ($map['PS_SOMCP_TEST'] ?? null) !== 1
                     || (array) ($after['settings'] ?? []) != $two + $settingsBefore || ($set['settings'] ?? null) != ($after['settings'] ?? false)
@@ -7793,7 +7793,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The settings of the read given back as they are.
                 [$result, , $same] = $childCall($updateThemeConfiguration, ['theme' => 'somcp-test-child', 'settings' => (array) ($after['settings'] ?? $two)]);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_configuration (the settings of the read given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_configuration (the settings of the read given back are no change)');
@@ -7862,7 +7862,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 [, , $after] = $childCall($getThemeConfig, $child);
                 $yaml = Symfony\Component\Yaml\Yaml::parseFile($ymlFile);
                 $installed = (bool) Module::getModuleIdByName('ps_banner');
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true
                     || ($yaml['global_settings']['modules']['to_reset'] ?? null) !== ['ps_banner'] || ($yaml['dependencies']['modules'] ?? null) !== ['ps_banner']
                     || ($after['modules_to_reset'] ?? null) !== ['ps_banner'] || ($after['modules_disabled_on_leave'] ?? null) !== ['ps_banner']
                     || ($after['modules_to_enable'] ?? null) !== ($read['modules_to_enable'] ?? false)
@@ -7875,7 +7875,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The lists of the read given back as they are.
                 [$result, , $same] = $childCall($updateThemeModules, $child + array_intersect_key((array) $after, array_flip(['modules_to_enable', 'modules_to_disable', 'modules_to_reset', 'modules_disabled_on_leave'])));
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_modules (the lists of the read given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (the lists of the read given back are no change)');
@@ -7982,7 +7982,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     printf("  %-6s %s\n", 'ok', 'SomcpToolUpdateThemeFile::moves (a rename of the configuration refused leaves the files)');
                 }
                 [$result, , $set] = $childCall($updateThemeModules, $child + ['modules_to_reset' => ['ps_banner']]);
-                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || $beside() !== []) {
+                if (!empty($result['isError']) || ($set['changed'] ?? null) !== true || $beside() !== []) {
                     $failures[] = 'somcp_update_theme_modules (a write that works): expected nothing left beside the files - ' . json_encode($beside()) . ' ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (a write that works leaves nothing beside the files)');
@@ -7993,14 +7993,14 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     return $hook['hook'] === 'displayHome';
                 }))[0] ?? [];
                 [$result, , $same] = $childCall($updateThemeHooks, ['theme' => $read['theme'] ?? null] + $entry);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_hooks (the theme object of the read): expected taken, no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (the theme object of the read taken)');
                 }
                 $entry = $read['image_types'][0] ?? [];
                 [$result, , $same] = $childCall($updateThemeImageType, ['theme' => $read['theme'] ?? null] + $entry);
-                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_image_type (the theme object of the read): expected taken, no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (the theme object of the read taken)');
@@ -8050,6 +8050,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 if (!empty($result['isError']) || array_column($listed['files'] ?? [], 'file') !== ['brand.woff2', 'pin.png']
                     || ($image['width'] ?? null) !== 2 || ($image['previous_kept'] ?? null) !== true
+                    || preg_match('/[+-]\d\d:\d\d$/', (string) ($image['updated_at'] ?? '')) !== 1
                     || ($image['in_stylesheet'] ?? null) !== 'url("../img/pin.png")' || ($image['in_template'] ?? null) !== '{$urls.child_img_url}pin.png'
                     || !array_key_exists('width', $listed['files'][0] ?? []) || $listed['files'][0]['width'] !== null || ($listed['files'][0]['in_template'] ?? null) !== '{$urls.child_theme_assets}fonts/brand.woff2'
                     || ($listed['other_files'] ?? null) !== [['folder' => 'img', 'file' => 'Bad Name.PNG']] || $bytes !== $pin) {
@@ -8605,7 +8606,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 $ref = $written['file']['download_ref'] ?? null;
                 [$result, , $written] = $childCall($updateThemeFile, ['theme' => 'somcp-test-child', 'file' => 'pin.png', 'image' => [SomcpDownload::ARG_REF => $ref]]);
-                if (!is_string($ref) || !empty($result['isError']) || ($written['updated'] ?? null) !== false) {
+                if (!is_string($ref) || !empty($result['isError']) || ($written['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_file (its download_ref given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (its download_ref given back, no change)');
@@ -8722,7 +8723,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 $ref = $written['file']['download_ref'] ?? null;
                 [$result, , $written] = $childCall($updateThemeFile, $brand + ['font' => [SomcpDownload::ARG_REF => $ref]]);
-                if (!is_string($ref) || !empty($result['isError']) || ($written['updated'] ?? null) !== false) {
+                if (!is_string($ref) || !empty($result['isError']) || ($written['changed'] ?? null) !== false) {
                     $failures[] = 'somcp_update_theme_file (the download_ref of a font given back): expected no change - ' . excerpt($result);
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_update_theme_file (the download_ref of a font given back, no change)');

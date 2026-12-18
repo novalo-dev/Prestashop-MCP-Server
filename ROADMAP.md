@@ -98,7 +98,8 @@ merchant does it:
   found by what they bought, what they spent, when they last ordered, their
   group, country or language, and what became of each message is read: sent,
   refused, the customers who unsubscribed after it and the orders of the
-  seven days that followed.
+  seven days that followed; the orders delivered some days ago are listed with
+  what their customer has not reviewed yet, to ask for a review.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).

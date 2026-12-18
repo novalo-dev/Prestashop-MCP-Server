@@ -14230,6 +14230,39 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the same tables and columns.
 
+#### `somcp_list_orders_to_follow_up`
+**State**: written · [issue #706](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/706)
+**Nature**: `acts(VIEW, 'AdminOrders')` · **Scope**: `mcp.sales.read`
+
+**Does** - lists the orders to come back to some days after they were delivered, to ask for a review or to propose what goes with what was bought: one line per customer to write to, with the `event_key` of the message ready to give to `somcp_send_marketing_email`. No screen of PrestaShop gives it: **Orders > Orders** has no column for the day of the delivery.
+
+**Do not use for** - the orders of the shop (→ `somcp_search_orders`); customers picked by what they bought or spent (→ `somcp_list_marketing_recipients`); carts left behind (→ `somcp_list_abandoned_carts`); the e-mails about an order, which PrestaShop sends with its statuses.
+
+**Parameters** - all optional; without any, the orders delivered 7 to 30 days ago. `null` is a value left out.
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `kind` | string | no | what the message is for, the part of `event_key` before `:`; `review_request` by default; lower-case letters, digits, `_` and `-`, 64 characters at most. Another message about the same orders takes another one (`cross_sell`) |
+| `status_id` | integer | no | the status the order reached, from `somcp_list_order_statuses`; the one of `PS_OS_DELIVERED` by default |
+| `days_min`, `days_max` | integer | no | how many whole days ago it reached it, 7 and 30 by default, 0 to 365. Days rather than dates: a task that runs every day gives the same arguments each time |
+| `to_review` | boolean | no | `true`: only the orders with a product the shop still shows and the customer has not reviewed |
+| `language` | string | no | ISO code: the customers who read this language, as `somcp_list_marketing_recipients` |
+| `limit`, `offset` | integer | no | `SomcpTool::page()`, 30 by default (what one `somcp_run_write_batch` takes) and 100 at most |
+
+**Returns** - `orders`, the oldest day first, each: `id_order`, `reference`, `event_key` (`<kind>:<id_order>`), `id_customer`, `customer_name`, `language` (the ISO code to write in), `status_date` (the day it reached the status, ISO 8601 with the shop's offset), `total_paid_tax_incl`, `currency`, `has_return` (`true` when the order has a merchandise return), `products`, one per product whatever its combinations, each `id_product`, `name` (as the order has it), `url` (the page of the product in the customer's language, `null` when the product is gone or not active in this shop) and `reviewed` (`null` without the module `productcomments`). Then `returned`, `total_count`, `offset`, `by_language` (the number of customers by ISO code over all the matches), `status_id`, `days_min`, `days_max` (those used) and `left_this_hour`. Never an e-mail, a phone nor an address.
+
+**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; `kind: lower-case letters, digits, _ and - only, 64 characters at most`; a `status_id` that is not an identifier or that the shop does not have; `status_id: required - this shop has no status for a delivered order`; `days_min: a whole number, 0 at least`; `days_max: 365 at most`; `days_max: a whole number not below days_min`, the default of the one left out counting; `to_review: the module productcomments, which keeps the reviews, is not active on this shop`.
+
+**Notes**
+- The day is the first row of `order_history` for the status. `orders.delivery_date` is the date of the delivery slip and is not read.
+- The order of a customer is his latest valid one to have reached the status, chosen before the period and the messages already sent: three deliveries in a month make one message, and once it is sent he does not come back with an older order. An order canceled or refunded since is not valid any more.
+- A message the mail server refused keeps the line (`SomcpMailing::notSentAboutSql()`).
+- A review counts whatever became of it, waiting for the merchant or taken down: the customer wrote one and is not asked again.
+- An order whose status is never set to delivered is never here: `status_id` is for a shop that stops at shipped.
+- Read only, replayable, for the shop of the token.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none in the tables of the core; `productcomments` is another version on each, with the same table.
+
 #### `somcp_send_marketing_email`
 **State**: written · [issue #694](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/694)
 **Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.sales.write`
@@ -14524,6 +14557,6 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `period` (optional: the number of days to look back, 30 by default).
 
-**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_send_marketing_email`, `somcp_list_marketing_sends`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_list_orders_to_follow_up`, `somcp_send_marketing_email`, `somcp_list_marketing_sends`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never write to a customer unless the merchant asks for that message and approves its preview, and tell him first how many customers it goes to.

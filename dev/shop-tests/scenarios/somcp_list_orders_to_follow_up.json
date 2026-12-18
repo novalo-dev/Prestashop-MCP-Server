@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {"why": "the orders delivered 7 to 30 days ago, the defaults said in the answer", "arguments": {}, "expect": "ok", "contains": ["\"orders\"", "\"by_language\"", "\"days_min\": 7", "\"days_max\": 30", "\"total_count\"", "\"offset\": 0", "\"left_this_hour\""]},
+    {"why": "every value together, on a status of the shop", "arguments": {"kind": "cross_sell", "status_id": 4, "days_min": 0, "days_max": 365, "to_review": false, "language": "en", "limit": 5, "offset": 0}, "expect": "ok", "contains": ["\"status_id\": 4", "\"days_min\": 0", "\"days_max\": 365"]},
+    {"why": "a value left null is left out", "arguments": {"kind": null, "days_min": null}, "expect": "ok", "contains": ["\"days_min\": 7"]},
+    {"why": "a status the shop does not have and a kind of another shape are both named", "arguments": {"status_id": 999999, "kind": "X"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "status_id: no order status of this shop has the identifier 999999 - find it with somcp_list_order_statuses", "kind: lower-case letters, digits, _ and - only, 64 characters at most"]},
+    {"why": "a period that ends before it starts", "arguments": {"days_min": 10, "days_max": 5}, "expect": "error", "contains": ["days_max: a whole number not below days_min"]},
+    {"why": "a first day after the default last one", "arguments": {"days_min": 40}, "expect": "error", "contains": ["days_max: a whole number not below days_min"]},
+    {"why": "more than a year", "arguments": {"days_max": 400}, "expect": "error", "contains": ["days_max: 365 at most"]},
+    {"why": "values of another type, too long a page", "arguments": {"status_id": 0, "days_min": -1, "to_review": "yes", "language": "zz", "limit": 101}, "expect": "error", "contains": ["status_id: a whole number above 0", "days_min: a whole number, 0 at least", "to_review: true or false", "language: not one of the shop's languages", "limit: a whole number from 1 to 100"]},
+    {"why": "a misspelt field is refused, not ignored", "arguments": {"x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]}
+  ]
+}

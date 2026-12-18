@@ -370,6 +370,7 @@ fails CI. It writes the table below, and the line of `llms.txt`.
 | `gsitemap` | The XML sitemaps | `somcp_audit_sitemap` | 5.0.0 |
 | `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |
 | `statsdata` | The pages visitors opened | `somcp_get_ai_referrals`, `somcp_list_viewed_not_sold` | 2.1.2 |
+| `productcomments` | The reviews customers write on products | read on the way by tools of the core | 7.0.0 |
 <!-- native-modules:end -->
 
 ---
@@ -597,6 +598,9 @@ once to a customer of a shop (`alreadySent()`), a shop sends
 read). `audience()` is the same rule as a condition of a query, for
 `somcp_list_marketing_recipients`, as `languageSql()` is that of `languageOf()`,
 the language a customer is written to in: each pair changes together.
+`notSentSql()` is `alreadySent()` for a query, and `notSentAboutSql()` the same
+for a key that ends with a number the query reads, as the order of
+`somcp_list_orders_to_follow_up`.
 `ordersAfterSql()` says which orders followed a message, for
 `somcp_list_marketing_sends`: the valid ones of the same customer within
 `ORDER_DAYS` days, each given to the last message sent to him before it, so no

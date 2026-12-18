@@ -10020,6 +10020,180 @@ if ($listRecipients !== null && class_exists('SomcpMailing')) {
     }
 }
 
+// The orders to come back to after their delivery (#706), on two customers and
+// orders of the test: one line per customer, his latest delivered order, until
+// the message is sent. All removed after.
+$listFollowUps = $registry->get('somcp_list_orders_to_follow_up');
+if ($listFollowUps !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $db = Db::getInstance();
+    $followShop = (int) $context->shop->id;
+    $followContext = [
+        'id_shop' => $followShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $listFollowUps->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    // The line of each customer, by his identifier, over every page.
+    $followed = static function (array $arguments) use ($listFollowUps, $followContext, &$calls, &$mismatch): array {
+        $found = [];
+        do {
+            ++$calls;
+            $result = SomcpToolRegistry::run($listFollowUps, $arguments + ['limit' => 100, 'offset' => count($found)], $followContext);
+            $data = json_decode((string) ($result['content'][0]['text'] ?? ''), true);
+            if (!empty($result['isError']) || !is_array($data)) {
+                $mismatch[] = json_encode($arguments) . ' answers ' . excerpt($result);
+
+                return [];
+            }
+            foreach ($data['orders'] as $line) {
+                if (isset($found[(int) $line['id_customer']])) {
+                    $mismatch[] = json_encode($arguments) . ' gives customer ' . $line['id_customer'] . ' twice';
+                }
+                $found[(int) $line['id_customer']] = $line;
+            }
+            if (array_sum($data['by_language']) !== $data['total_count']) {
+                $mismatch[] = json_encode($arguments) . ': by_language ' . json_encode($data['by_language']) . ' for ' . $data['total_count'];
+            }
+        } while ($data['returned'] > 0 && count($found) < $data['total_count']);
+
+        return $found;
+    };
+    $made = [];
+    $copied = [];
+    $followComments = [];
+    try {
+        foreach (['ticked' => true, 'unticked' => false] as $which => $newsletter) {
+            $customer = new Customer();
+            $customer->firstname = 'Camille';
+            $customer->lastname = 'Test';
+            $customer->email = 'somcp-follow-' . $which . '@example.com';
+            $customer->passwd = Tools::hash(Tools::passwdGen(16));
+            $customer->newsletter = $newsletter;
+            $customer->id_lang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $followShop);
+            $customer->add();
+            $made[$which] = (int) $customer->id;
+        }
+        $reader = $made['ticked'];
+        $delivered = (int) Configuration::get('PS_OS_DELIVERED', null, null, $followShop);
+        $line = $db->getRow('SELECT od.* FROM `' . _DB_PREFIX_ . 'order_detail` od INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = od.`product_id` AND ps.`id_shop` = ' . $followShop . ' AND ps.`active` = 1 ORDER BY od.`id_order_detail` ASC');
+        $order = is_array($line) ? $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $line['id_order']) : false;
+        if (!is_array($line) || !is_array($order) || $delivered <= 0) {
+            $mismatch[] = 'no demo order to copy, or no delivered status';
+        } else {
+            $idBought = (int) $line['product_id'];
+            // An order of a customer, set to delivered some days ago, then
+            // again since: only the first time counts.
+            $deliver = static function (int $idCustomer, int $days) use ($db, $copyRow, $order, $line, $delivered, $followShop, &$copied): int {
+                $idOrder = $copyRow('orders', $order, 'id_order', ['id_customer' => $idCustomer, 'id_shop' => $followShop, 'valid' => 1, 'total_paid_tax_incl' => 60]);
+                $copied[] = $idOrder;
+                // Two lines of one product, as two combinations of it.
+                $copyRow('order_detail', $line, 'id_order_detail', ['id_order' => $idOrder]);
+                $copyRow('order_detail', $line, 'id_order_detail', ['id_order' => $idOrder]);
+                foreach ([$days, 0] as $ago) {
+                    $db->insert('order_history', ['id_employee' => 0, 'id_order' => $idOrder, 'id_order_state' => $delivered, 'date_add' => date('Y-m-d H:i:s', (int) strtotime('-' . $ago . ' days -1 hour'))]);
+                }
+
+                return $idOrder;
+            };
+            $redate = static function (int $idOrder, int $days) use ($db): void {
+                $first = (int) $db->getValue('SELECT MIN(`id_order_history`) FROM `' . _DB_PREFIX_ . 'order_history` WHERE `id_order` = ' . $idOrder);
+                $db->update('order_history', ['date_add' => date('Y-m-d H:i:s', (int) strtotime('-' . $days . ' days -1 hour'))], '`id_order_history` = ' . $first);
+            };
+            $idFirst = $deliver($reader, 10);
+            $deliver($made['unticked'], 10);
+            $all = $followed([]);
+            $read = $all[$reader] ?? [];
+            if (($read['id_order'] ?? 0) !== $idFirst || $read['event_key'] !== 'review_request:' . $idFirst || $read['customer_name'] !== 'Camille Test'
+                || strpos((string) $read['status_date'], date('Y-m-d', (int) strtotime('-10 days -1 hour'))) !== 0
+                || (float) $read['total_paid_tax_incl'] !== 60.0 || $read['currency'] === '' || $read['has_return'] !== false
+                || array_column($read['products'], 'id_product') !== [$idBought] || strpos((string) $read['products'][0]['url'], 'http') !== 0
+                || $read['products'][0]['name'] !== (string) $line['product_name']) {
+                $mismatch[] = 'the order delivered 10 days ago reads ' . json_encode($read);
+            }
+            if (isset($all[$made['unticked']])) {
+                $mismatch[] = 'a customer without Newsletter is listed';
+            }
+            foreach ([3 => false, 7 => true, 30 => true, 31 => false, 40 => false] as $days => $expected) {
+                $redate($idFirst, $days);
+                if (isset($followed([])[$reader]) !== $expected) {
+                    $mismatch[] = 'an order delivered ' . $days . ' days ago is ' . ($expected ? 'left out' : 'listed');
+                }
+            }
+            $redate($idFirst, 10);
+            $db->update('orders', ['valid' => 0], '`id_order` = ' . $idFirst);
+            if (isset($followed([])[$reader])) {
+                $mismatch[] = 'an order that is not valid is listed';
+            }
+            $db->update('orders', ['valid' => 1], '`id_order` = ' . $idFirst);
+
+            // The latest delivery is the one written about, and it alone.
+            $idSecond = $deliver($reader, 8);
+            if (($followed([])[$reader]['id_order'] ?? 0) !== $idSecond) {
+                $mismatch[] = 'two deliveries: not the second one';
+            }
+            SomcpMailing::record($reader, $followShop, 'review_request:' . $idSecond, 'Your opinion', 1, false);
+            if (($followed([])[$reader]['id_order'] ?? 0) !== $idSecond) {
+                $mismatch[] = 'a message the server refused takes the order off the list';
+            }
+            SomcpMailing::record($reader, $followShop, 'review_request:' . $idSecond, 'Your opinion', 1, true);
+            if (isset($followed([])[$reader])) {
+                $mismatch[] = 'once the message is sent the customer is still listed: ' . json_encode($followed([])[$reader]);
+            }
+            if (($followed(['kind' => 'cross_sell'])[$reader]['event_key'] ?? '') !== 'cross_sell:' . $idSecond) {
+                $mismatch[] = 'another kind does not list the order again';
+            }
+
+            // The reviews, where the shop keeps them.
+            $other = ['kind' => 'cross_sell'];
+            if (SomcpNativeModules::usable(SomcpNativeModules::PRODUCTCOMMENTS) && Module::isEnabled(SomcpNativeModules::PRODUCTCOMMENTS)) {
+                if (($followed($other + ['to_review' => true])[$reader]['products'][0]['reviewed'] ?? null) !== false) {
+                    $mismatch[] = 'a product not reviewed is not said so, or to_review leaves it out';
+                }
+                $db->insert('product_comment', [
+                    'id_product' => $idBought, 'id_customer' => $reader, 'id_guest' => 0, 'title' => 'Test', 'content' => 'Test',
+                    'customer_name' => 'Camille Test', 'grade' => 5, 'validate' => 0, 'deleted' => 0, 'date_add' => date('Y-m-d H:i:s'),
+                ]);
+                $followComments[] = (int) $db->Insert_ID();
+                if (($followed($other)[$reader]['products'][0]['reviewed'] ?? null) !== true || isset($followed($other + ['to_review' => true])[$reader])) {
+                    $mismatch[] = 'a review waiting for the merchant is not counted as one';
+                }
+            } elseif (!array_key_exists('reviewed', $followed($other)[$reader]['products'][0] ?? []) || $followed($other)[$reader]['products'][0]['reviewed'] !== null) {
+                $mismatch[] = 'reviewed is not null without the module of the reviews';
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($followComments as $id) {
+            $db->delete('product_comment', '`id_product_comment` = ' . $id);
+        }
+        foreach ($copied as $id) {
+            foreach (['order_history', 'order_detail', 'orders'] as $table) {
+                $db->delete($table, '`id_order` = ' . $id);
+            }
+        }
+        foreach ($made as $id) {
+            $db->delete('somcp_mailing_send', '`id_customer` = ' . $id);
+            $left = new Customer($id);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_list_orders_to_follow_up (the orders to come back to): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_list_orders_to_follow_up (the orders to come back to)');
+    }
+}
+
 // What became of the marketing e-mails (#703), on two customers, messages and
 // orders of the test, dated in 2020 so nothing of the shop is among them: an
 // order counts once, for the last message before it and for 7 days, and the

@@ -249,9 +249,36 @@ class SomcpMailing
      */
     public static function notSentSql(int $idShop, string $eventKey): string
     {
+        return self::notSentKeySql($idShop, '\'' . pSQL($eventKey) . '\'');
+    }
+
+    /**
+     * notSentSql() for a message about one thing of each customer, an order
+     * or a voucher: the key is <kind>:<its number>, the number read by the
+     * query itself.
+     *
+     * @param int $idShop
+     * @param string $kind the part of the key before the colon
+     * @param string $number the column of the number, written by the module and never by a caller
+     *
+     * @return string
+     */
+    public static function notSentAboutSql(int $idShop, string $kind, string $number): string
+    {
+        return self::notSentKeySql($idShop, 'CONCAT(\'' . pSQL($kind) . ':\', ' . $number . ')');
+    }
+
+    /**
+     * @param int $idShop
+     * @param string $key the event key, as SQL
+     *
+     * @return string
+     */
+    private static function notSentKeySql(int $idShop, string $key): string
+    {
         return 'NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` ms'
             . ' WHERE ms.`id_shop` = ' . (int) $idShop . ' AND ms.`id_customer` = c.`id_customer`'
-            . ' AND ms.`event_key` = \'' . pSQL($eventKey) . '\' AND ms.`status` = \'sent\')';
+            . ' AND ms.`event_key` = ' . $key . ' AND ms.`status` = \'sent\')';
     }
 
     /**

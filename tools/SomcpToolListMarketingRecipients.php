@@ -357,14 +357,14 @@ class SomcpToolListMarketingRecipients
 
     /**
      * The ISO code of a language a customer reads: one the shop serves, or
-     * its default.
+     * its default. Public: the other lists of people to write to name it so.
      *
      * @param int $idLang
      * @param array<int, string> $languages the active ones of the shop
      *
      * @return string
      */
-    private static function iso(int $idLang, array $languages): string
+    public static function iso(int $idLang, array $languages): string
     {
         return $languages[$idLang] ?? (string) Language::getIsoById($idLang);
     }

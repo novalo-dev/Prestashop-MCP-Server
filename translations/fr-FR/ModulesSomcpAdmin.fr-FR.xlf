@@ -152,6 +152,11 @@
       <source>List the customers a marketing e-mail can go to</source>
       <target>Lister les clients à qui un e-mail marketing peut être envoyé</target>
     </trans-unit>
+    <!-- List the orders to follow up after delivery -->
+    <trans-unit id="32c847d47c460bfd90a26501878e66b5" resname="List the orders to follow up after delivery">
+      <source>List the orders to follow up after delivery</source>
+      <target>Lister les commandes à relancer après la livraison</target>
+    </trans-unit>
     <!-- Read the results of the marketing e-mails -->
     <trans-unit id="15f201e52627c7b115eb658575650c3c" resname="Read the results of the marketing e-mails">
       <source>Read the results of the marketing e-mails</source>

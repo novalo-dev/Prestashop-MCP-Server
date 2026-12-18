@@ -71,6 +71,7 @@ class SomcpNativeModules
     public const GSITEMAP = 'gsitemap';
     public const STATSSEARCH = 'statssearch';
     public const STATSDATA = 'statsdata';
+    public const PRODUCTCOMMENTS = 'productcomments';
 
     /**
      * Each module, by its technical name:
@@ -227,6 +228,15 @@ class SomcpNativeModules
             'tested' => '2.1.2',
             'source' => 'PrestaShop/statsdata',
             'tables' => [],
+            'files' => [],
+        ],
+        self::PRODUCTCOMMENTS => [
+            'what' => 'the reviews customers write on products',
+            'tested' => '7.0.0',
+            'source' => 'PrestaShop/productcomments',
+            'tables' => [
+                'product_comment' => ['id_product', 'id_customer'],
+            ],
             'files' => [],
         ],
     ];

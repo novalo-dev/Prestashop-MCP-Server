@@ -56,8 +56,8 @@ class SomcpToolSendMarketingEmail
                 'properties' => [
                     'id_customer' => [
                         'type' => 'integer',
-                        'description' => 'The customer, the id_customer of somcp_search_customers. His address is read '
-                            . 'from his account.',
+                        'description' => 'The customer, the id_customer of somcp_list_marketing_recipients or '
+                            . 'somcp_search_customers. His address is read from his account.',
                     ],
                     'event_key' => [
                         'type' => 'string',
@@ -159,13 +159,8 @@ class SomcpToolSendMarketingEmail
             $eventKey = null;
         }
 
-        // The language of his account, or the shop's default when the shop
-        // no longer serves that one.
         $languages = SomcpTool::activeLanguages($idShop);
-        $idLang = 0;
-        if ($customer !== null) {
-            $idLang = isset($languages[(int) $customer->id_lang]) ? (int) $customer->id_lang : (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
-        }
+        $idLang = $customer !== null ? SomcpMailing::languageOf((int) $customer->id_lang, $idShop) : 0;
         $reads = $languages[$idLang] ?? null;
         $language = $arguments['language'] ?? null;
         if ($language === null || $language === '') {

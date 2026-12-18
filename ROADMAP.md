@@ -93,8 +93,9 @@ merchant does it:
   the shop's e-mails come next.
 - **E-mailing**: a marketing message is sent from the shop's own mail, in the
   look of its e-mails, to one customer who ticked Newsletter, once, with a
-  link to unsubscribe in one click; next, finding the customers a message is
-  for and reading what became of it.
+  link to unsubscribe in one click, and the customers a message is for are
+  found by what they bought, what they spent, when they last ordered, their
+  group, country or language; next, reading what became of it.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).

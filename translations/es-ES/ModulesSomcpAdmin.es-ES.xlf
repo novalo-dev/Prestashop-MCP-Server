@@ -147,6 +147,11 @@
       <source>Put a picture on the shop for the marketing e-mails</source>
       <target>Poner una imagen en la tienda para los correos de marketing</target>
     </trans-unit>
+    <!-- List the customers a marketing e-mail can go to -->
+    <trans-unit id="91ed085b2a169470811dfae550b39df0" resname="List the customers a marketing e-mail can go to">
+      <source>List the customers a marketing e-mail can go to</source>
+      <target>Listar los clientes a los que puede enviarse un correo de marketing</target>
+    </trans-unit>
     <!-- Send a marketing e-mail to a customer -->
     <trans-unit id="6a8e7156efcebe512539e438ec79d8b6" resname="Send a marketing e-mail to a customer">
       <source>Send a marketing e-mail to a customer</source>

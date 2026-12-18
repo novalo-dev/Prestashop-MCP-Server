@@ -119,7 +119,8 @@ class SomcpMailing
      *
      * Newsletter is the one consent read: the switch of the customer form and
      * the box the customer ticks in his account. Partner offers (optin) is
-     * about third parties and is never read.
+     * about third parties and is never read. audience() is this rule for a
+     * query: one never changes without the other.
      *
      * @param int $idCustomer
      * @param int $idShop
@@ -155,6 +156,54 @@ class SomcpMailing
     }
 
     /**
+     * The customers mayReceive() answers null for, as a condition on the alias
+     * c of customer: what lists them all in one query. The two go together, one
+     * never changes without the other.
+     *
+     * @param int $idShop
+     *
+     * @return string
+     */
+    public static function audience(int $idShop): string
+    {
+        $shops = array_map('intval', Shop::getSharedShops($idShop, Shop::SHARE_CUSTOMER) ?: [$idShop]);
+
+        return 'c.`id_shop` IN (' . implode(', ', $shops) . ') AND c.`deleted` = 0 AND c.`active` = 1 AND c.`newsletter` = 1';
+    }
+
+    /**
+     * The language a customer is written to in: the one of his account, or the
+     * shop's default when the shop no longer serves that one. languageSql() is
+     * this rule for a query.
+     *
+     * @param int $idLang the language of his account
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function languageOf(int $idLang, int $idShop): int
+    {
+        return isset(SomcpTool::activeLanguages($idShop)[$idLang]) ? $idLang : (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+    }
+
+    /**
+     * languageOf() as an expression on the alias c of customer, so a list can
+     * be filtered and counted by the language the send asks for.
+     *
+     * @param int $idShop
+     *
+     * @return string
+     */
+    public static function languageSql(int $idShop): string
+    {
+        $default = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+        // Never an empty list, which is not SQL.
+        $active = array_map('intval', array_keys(SomcpTool::activeLanguages($idShop))) ?: [$default];
+
+        return 'IF(c.`id_lang` IN (' . implode(', ', $active) . '), c.`id_lang`, ' . $default . ')';
+    }
+
+    /**
      * Whether a text is an event key: <kind>:<id or name>, such as
      * abandoned_cart:42 or campaign:spring-sale.
      *
@@ -184,6 +233,22 @@ class SomcpMailing
             . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `id_customer` = ' . (int) $idCustomer
             . ' AND `event_key` = \'' . pSQL($eventKey) . '\' AND `status` = \'sent\''
         );
+    }
+
+    /**
+     * The customers alreadySent() answers false for, as a condition on the
+     * alias c of customer.
+     *
+     * @param int $idShop
+     * @param string $eventKey
+     *
+     * @return string
+     */
+    public static function notSentSql(int $idShop, string $eventKey): string
+    {
+        return 'NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` ms'
+            . ' WHERE ms.`id_shop` = ' . (int) $idShop . ' AND ms.`id_customer` = c.`id_customer`'
+            . ' AND ms.`event_key` = \'' . pSQL($eventKey) . '\' AND ms.`status` = \'sent\')';
     }
 
     /**

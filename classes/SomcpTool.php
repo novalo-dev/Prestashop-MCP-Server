@@ -887,13 +887,14 @@ class SomcpTool
 
     /**
      * A whole number of 0 or more, given as an integer or a string of digits,
-     * or null for anything else.
+     * or null for anything else. Public: a tool that takes a count reads it as
+     * a page is read.
      *
      * @param mixed $value
      *
      * @return int|null
      */
-    private static function wholeNumber($value): ?int
+    public static function wholeNumber($value): ?int
     {
         if (is_int($value)) {
             return $value >= 0 ? $value : null;

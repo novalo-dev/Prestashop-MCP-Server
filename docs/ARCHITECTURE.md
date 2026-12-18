@@ -594,7 +594,9 @@ address: the address is read from the account at each send. One event is sent
 once to a customer of a shop (`alreadySent()`), a shop sends
 `SomcpMailing::hourlyCap()` messages an hour at most, and only an account with
 **Newsletter** ticked receives one (`mayReceive()`; **Partner offers** is never
-read). `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
+read). `audience()` is the same rule as a condition of a query, for
+`somcp_list_marketing_recipients`, as `languageSql()` is that of `languageOf()`,
+the language a customer is written to in: each pair changes together. `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
 deleted and when the GDPR module erases him. Its export of a customer
 (`Somcp::hookActionExportGDPRData()`) holds them after his messages with the
 chatbot (`SomcpMailing::exportOf()`): the subject, the date, the event, sent or

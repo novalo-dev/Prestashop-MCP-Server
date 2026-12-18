@@ -9733,6 +9733,169 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
     }
 }
 
+// Who a marketing e-mail can go to (#702), on customers of the test: the list
+// and the rule of the send agree on each, the message already sent leaves a
+// customer out and the refused one does not, and the filters on the orders
+// follow a valid order copied from a demo one. All removed after.
+$listRecipients = $registry->get('somcp_list_marketing_recipients');
+if ($listRecipients !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $db = Db::getInstance();
+    $listShop = (int) $context->shop->id;
+    $listContext = [
+        'id_shop' => $listShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $listRecipients->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    // Every page, so a shop with more customers than one page is read whole.
+    $listed = static function (array $arguments) use ($listRecipients, $listContext, &$calls, &$mismatch): array {
+        $found = [];
+        do {
+            ++$calls;
+            $result = SomcpToolRegistry::run($listRecipients, $arguments + ['limit' => 100, 'offset' => count($found)], $listContext);
+            $data = json_decode((string) ($result['content'][0]['text'] ?? ''), true);
+            if (!empty($result['isError']) || !is_array($data)) {
+                $mismatch[] = json_encode($arguments) . ' answers ' . excerpt($result);
+
+                return [];
+            }
+            foreach ($data['recipients'] as $recipient) {
+                $found[(int) $recipient['id_customer']] = $recipient;
+            }
+            if (array_sum($data['by_language']) !== $data['total_count']) {
+                $mismatch[] = json_encode($arguments) . ': by_language ' . json_encode($data['by_language']) . ' for ' . $data['total_count'];
+            }
+        } while ($data['returned'] > 0 && count($found) < $data['total_count']);
+
+        return $found;
+    };
+    $made = [];
+    $idCopied = 0;
+    try {
+        foreach (['ticked' => [], 'unticked' => ['newsletter' => 0], 'disabled' => ['active' => 0], 'deleted' => ['deleted' => 1]] as $which => $state) {
+            $customer = new Customer();
+            $customer->firstname = 'Camille';
+            $customer->lastname = 'Test';
+            $customer->email = 'somcp-recipient-' . $which . '@example.com';
+            $customer->passwd = Tools::hash(Tools::passwdGen(16));
+            $customer->newsletter = true;
+            $customer->id_lang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $listShop);
+            $customer->add();
+            $made[$which] = (int) $customer->id;
+            if ($state !== []) {
+                $db->update('customer', $state, '`id_customer` = ' . (int) $customer->id);
+            }
+        }
+        $reader = $made['ticked'];
+        $all = $listed([]);
+        foreach ($made as $which => $id) {
+            if (isset($all[$id]) !== (SomcpMailing::mayReceive($id, $listShop) === null) || isset($all[$id]) !== ($which === 'ticked')) {
+                $mismatch[] = 'the customer ' . $which . ' is ' . (isset($all[$id]) ? 'listed' : 'left out') . ', the send says ' . json_encode(SomcpMailing::mayReceive($id, $listShop));
+            }
+        }
+        foreach (array_keys($all) as $id) {
+            if (SomcpMailing::mayReceive($id, $listShop) !== null) {
+                $mismatch[] = 'customer ' . $id . ' is listed and may not receive';
+            }
+        }
+        $iso = (string) ($all[$reader]['language'] ?? '');
+        if (($all[$reader] ?? null) !== ['id_customer' => $reader, 'customer_name' => 'Camille Test', 'language' => $iso, 'orders_count' => 0, 'sales_tax_incl' => 0, 'last_order' => null]
+            || $iso !== (SomcpTool::activeLanguages($listShop)[SomcpMailing::languageOf((int) Configuration::get('PS_LANG_DEFAULT', null, null, $listShop), $listShop)] ?? '')) {
+            $mismatch[] = 'the customer without an order reads ' . json_encode($all[$reader] ?? null);
+        }
+        // A language the shop does not serve: written to in its default.
+        $db->update('customer', ['id_lang' => 999], '`id_customer` = ' . $reader);
+        if (!isset($listed(['language' => $iso])[$reader])) {
+            $mismatch[] = 'a customer whose language is gone is not listed in the default one';
+        }
+        if (!isset($listed(['orders_max' => 0])[$reader]) || isset($listed(['orders_min' => 1])[$reader])) {
+            $mismatch[] = 'orders_max 0 and orders_min 1 on a customer without an order';
+        }
+
+        SomcpMailing::record($reader, $listShop, 'campaign:shop-test-list', 'Sale', 1, false);
+        if (!isset($listed(['event_key' => 'campaign:shop-test-list'])[$reader])) {
+            $mismatch[] = 'a message the server refused leaves the customer out';
+        }
+        SomcpMailing::record($reader, $listShop, 'campaign:shop-test-list', 'Sale', 1, true);
+        if (isset($listed(['event_key' => 'campaign:shop-test-list'])[$reader]) || !isset($listed(['event_key' => 'campaign:shop-test-other'])[$reader])) {
+            $mismatch[] = 'a message sent: the customer is still listed for it, or no more for another';
+        }
+
+        // A demo order given to the customer, valid, paid 60 on a day of its own.
+        $copy = static function (string $table, array $row, string $key, array $changes) use ($db): int {
+            unset($row[$key]);
+            // Null columns left out: written as null, an empty text would be too.
+            $db->insert($table, array_map(static function ($value): string {
+                return pSQL((string) $value, true);
+            }, array_filter($changes + $row, static function ($value): bool {
+                return $value !== null;
+            })));
+
+            return (int) $db->Insert_ID();
+        };
+        $line = $db->getRow('SELECT od.* FROM `' . _DB_PREFIX_ . 'order_detail` od INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = od.`product_id` AND ps.`id_shop` = ' . $listShop . ' ORDER BY od.`id_order_detail` ASC');
+        $order = is_array($line) ? $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $line['id_order']) : false;
+        if (!is_array($line) || !is_array($order)) {
+            $mismatch[] = 'no demo order to copy';
+        } else {
+            $idCopied = $copy('orders', $order, 'id_order', [
+                'id_customer' => $reader, 'id_shop' => $listShop, 'valid' => 1, 'total_paid_tax_incl' => 60, 'conversion_rate' => 1, 'date_add' => '2026-03-10 12:00:00',
+            ]);
+            $copy('order_detail', $line, 'id_order_detail', ['id_order' => $idCopied]);
+            $idBought = (int) $line['product_id'];
+            $idCategory = (int) $db->getValue('SELECT cp.`id_category` FROM `' . _DB_PREFIX_ . 'category_product` cp INNER JOIN `' . _DB_PREFIX_ . 'category_shop` cs ON cs.`id_category` = cp.`id_category` AND cs.`id_shop` = ' . $listShop . ' WHERE cp.`id_product` = ' . $idBought);
+            $idOther = (int) $db->getValue('SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . $listShop . ' AND `id_product` <> ' . $idBought);
+            foreach ([
+                [['id_product' => $idBought], true], [['id_product' => $idOther], false], [['id_category' => $idCategory], true],
+                [['orders_min' => 1, 'orders_max' => 1], true], [['orders_max' => 0], false],
+                [['sales_min' => 60, 'sales_max' => 60], true], [['sales_min' => 60.01], false],
+                [['last_order_from' => '2026-03-10'], true], [['last_order_to' => '2026-03-10'], true],
+                [['last_order_to' => '2026-03-09'], false], [['last_order_from' => '2026-03-11'], false],
+                [['id_product' => $idBought, 'sales_min' => 1, 'last_order_from' => '2026-03-01', 'orders_max' => 1], true],
+            ] as [$filters, $expected]) {
+                if (isset($listed($filters)[$reader]) !== $expected) {
+                    $mismatch[] = json_encode($filters) . ($expected ? ' misses' : ' lists') . ' the customer of the order';
+                }
+            }
+            $bought = $listed(['id_product' => $idBought])[$reader] ?? [];
+            if (($bought['orders_count'] ?? null) !== 1 || (float) ($bought['sales_tax_incl'] ?? 0) !== 60.0 || strpos((string) ($bought['last_order'] ?? ''), '2026-03-10T12:00:00') !== 0) {
+                $mismatch[] = 'the customer of the order reads ' . json_encode($bought);
+            }
+            // An order that is not valid counts for nothing.
+            $db->update('orders', ['valid' => 0], '`id_order` = ' . $idCopied);
+            if (isset($listed(['id_product' => $idBought])[$reader]) || !isset($listed(['orders_max' => 0])[$reader])) {
+                $mismatch[] = 'an order that is not valid counts';
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        if ($idCopied > 0) {
+            $db->delete('order_detail', '`id_order` = ' . $idCopied);
+            $db->delete('orders', '`id_order` = ' . $idCopied);
+        }
+        foreach ($made as $id) {
+            $db->delete('somcp_mailing_send', '`id_customer` = ' . $id);
+            $left = new Customer($id);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_list_marketing_recipients (who a marketing e-mail can go to): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_list_marketing_recipients (who a marketing e-mail can go to)');
+    }
+}
+
 // A picture put on the shop for the marketing e-mails (#694): deposited as an
 // assistant deposits it, kept under img/cms under a name of the module's own
 // making, the same file for the same picture, and taken by an image block.

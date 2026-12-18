@@ -355,13 +355,14 @@ class SomcpToolSearchCustomers
      * PrestaShop 8.0 sums the amount paid on its Sales column and 9.0 the tax
      * included total; one figure is returned on both so the answer does not
      * depend on the version, at the cost of differing from the 8.0 screen for
-     * an order not fully paid.
+     * an order not fully paid. Public: the list of the customers a marketing
+     * e-mail can go to gives and filters on the same figure.
      *
      * @param int $idShop
      *
      * @return string
      */
-    private static function salesExpression(int $idShop): string
+    public static function salesExpression(int $idShop): string
     {
         return 'IFNULL((SELECT SUM(o.`total_paid_tax_incl` / o.`conversion_rate`) FROM `' . _DB_PREFIX_ . 'orders` o'
             . ' WHERE o.`id_customer` = c.`id_customer` AND o.`valid` = 1 AND o.`id_shop` = ' . $idShop . '), 0)';

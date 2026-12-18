@@ -14165,6 +14165,41 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 **Differences between 8.0.1 and 9.0.0**
 - None in what the tool writes: the same class, tables and save. `name` is checked for 255 characters by the tool on both, since only 9.0.0 declares the `size`. The multistore field is **Shop** on 8.0.1 and **Store** on 9.0.0.
 
+#### `somcp_list_marketing_recipients`
+**State**: written · [issue #702](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/702)
+**Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.sales.read`
+
+**Does** - lists the customers a marketing message can be sent to, picked by what they bought, what they spent, when they last ordered, their group, country and language: the list here, one `somcp_send_marketing_email` per customer there. No screen of PrestaShop gives it: **Customers > Customers** has no column for the orders, the country nor the language.
+
+**Do not use for** - finding one customer (→ `somcp_search_customers`); the addresses of the newsletter block (→ `somcp_list_newsletter_registrations`); the carts left behind (→ `somcp_list_abandoned_carts`).
+
+**Parameters** - all optional and combined with "and"; without any, every customer who may receive a message. `null` is a filter left out.
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `event_key` | string | no | leaves out the customers who already got this message (`sent`; one the mail server refused stays listed): the key of `somcp_send_marketing_email`, refused in the same words |
+| `language` | string | no | ISO code: the customers who read this language, as the send asks it; unknown: `SomcpTool::languageProblem()` |
+| `id_group` | integer | no | members of a group, any default group, as `somcp_search_customers` |
+| `id_country` | integer | no | with an address not deleted in this country, as `somcp_export_newsletter_addresses` |
+| `date_from`, `date_to` | string | no | registered between these days, included, `YYYY-MM-DD` |
+| `id_product` | integer | no | bought this product in a valid order |
+| `id_category` | integer | no | bought a product of this category in a valid order |
+| `orders_min`, `orders_max` | integer | no | number of valid orders, 0 or more; `orders_max: 0` gives those who never ordered |
+| `sales_min`, `sales_max` | number | no | what they spent, the figure of `sales_tax_incl` below |
+| `last_order_from`, `last_order_to` | string | no | the day of their last valid order, `YYYY-MM-DD`; `last_order_to` alone gives those who have not ordered since, never those without an order |
+| `limit`, `offset` | integer | no | `SomcpTool::page()`, 30 by default (what one `somcp_run_write_batch` takes) and 100 at most |
+
+**Returns** - `recipients`, by `id_customer`, each: `id_customer`, `customer_name`, `language` (the ISO code to write in, given as it is to the send), `orders_count`, `sales_tax_incl` (`SomcpToolSearchCustomers::salesExpression()`: valid orders of this shop, tax included, in the default currency), `last_order` (ISO 8601 with the shop's offset, `null` without one); then `returned`, `total_count`, `offset`, `by_language` (the number of customers by ISO code over all the matches), `sales_currency` and `left_this_hour` (what the shop may still send in the hour). Never an e-mail, a phone nor an address.
+
+**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; an identifier that is not one (`SomcpTool::notAnIdentifier()`) or that the shop does not have (`SomcpTool::notFound()`, naming the tool that lists them); `<field>: a date, YYYY-MM-DD`; `date_to: a date not before date_from`, and the same for the last order; `orders_min: a whole number, 0 at least`; `sales_min: a number, 0 at least`; `orders_max: not below orders_min`, and the same for the sales.
+
+**Notes**
+- Who may receive is one rule written twice, `SomcpMailing::mayReceive()` for one customer and `SomcpMailing::audience()` for a query, and so is the language he reads (`languageOf()`, `languageSql()`): the shop tests compare them.
+- With `event_key` once sends have started, those served leave the list: read again from the start rather than with `offset`.
+- Read only, replayable. The shop is the one of the token; its customers include those of the shops it shares them with, their orders are its own.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the same tables and columns.
+
 #### `somcp_send_marketing_email`
 **State**: written · [issue #694](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/694)
 **Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.sales.write`
@@ -14177,7 +14212,7 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 | Name | Type | Required | Role |
 |---|---|---|---|
-| `id_customer` | integer | yes | the `id_customer` of `somcp_search_customers`; his address is read from his account, never given nor answered |
+| `id_customer` | integer | yes | the `id_customer` of `somcp_list_marketing_recipients` or `somcp_search_customers`; his address is read from his account, never given nor answered |
 | `event_key` | string | yes | what this message is, the same for everyone who gets it: `<kind>:<name or id>`, as `campaign:spring-sale` or `abandoned_cart:42`; lower-case letters, digits, `_`, `-` and `.` only, 128 characters at most |
 | `language` | string | yes | ISO code of the language the texts are written in. It must be the customer's, the one of his account or the shop's default when that one is no longer active: `language: this customer reads <iso> - write the message in that language` |
 | `subject` | string | yes | plain text on one line, 120 characters at most, without `<`, `>`, `{` nor `}` |
@@ -14421,6 +14456,6 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `period` (optional: the number of days to look back, 30 by default).
 
-**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_send_marketing_email`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_send_marketing_email`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
-**The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never email or contact a customer: report the carts, the merchant decides.
+**The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never write to a customer unless the merchant asks for that message and approves its preview, and tell him first how many customers it goes to.

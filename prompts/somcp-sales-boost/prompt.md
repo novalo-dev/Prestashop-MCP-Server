@@ -19,6 +19,7 @@ identifier, so the merchant can find it in the back office.
 - `somcp_delete_cart_rule`
 - `somcp_list_catalog_price_rules`
 - `somcp_create_catalog_price_rule`
+- `somcp_list_marketing_recipients`
 - `somcp_send_marketing_email`
 - `somcp_upload_marketing_image`
 
@@ -223,27 +224,38 @@ the shop's own mail, in the look of its e-mails. It leaves for good, so:
 
 1. **Only when the merchant asks for it.** A list of abandoned carts is a
    report, not a reason to write to anyone.
-2. **The merchant decides what the message says.** Write it with him, in the
+2. **Find who it is for first**, with `somcp_list_marketing_recipients`: the
+   customers who ticked Newsletter, by what they bought or spent, their last
+   order, group, country or language. Give the merchant `total_count` and
+   `by_language` before writing: one text per language of `by_language`.
+3. **The merchant decides what the message says.** Write it with him, in the
    language of the customer (`language`; a refusal names it): a subject, then
    `blocks` top to bottom - `heading`, `text`, `image`, `button`, `divider` -
    as many as he wants, in the order he wants. Never choose a button, a
    picture or a link he did not ask for. Words and addresses only: never HTML.
    `{firstname}` and `{lastname}` are filled in a heading and a text.
-3. **A picture is one of the shop.** The image of a product is given by its
+4. **A picture is one of the shop.** The image of a product is given by its
    address. A banner or a photo of the merchant's is put on the shop once with
    `somcp_upload_marketing_image`, and the `url` it answers goes in the image
    block of every customer's message. Every image needs its `alt`: mail
    software hides pictures until the reader asks for them.
-4. **Show one `preview`** - the subject, the text and every link, those that
+5. **Show one `preview`** - the subject, the text and every link, those that
    leave the shop marked `external` - and wait for the merchant's approval of
    that message before the first send. A change of a block is a new preview.
-5. **One `event_key` per message**, the same for every customer who gets it
+6. **One `event_key` per message**, the same for every customer who gets it
    (`campaign:spring-sale`, `abandoned_cart:42`). Never a new key to send a
    message again: the key is what keeps a customer from getting it twice.
-6. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
+7. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
    did not tick Newsletter, unsubscribed, or his account is disabled) and
    `hourly_cap` are normal answers. Count them and tell the merchant; after
    `hourly_cap`, stop and say when to go on (`retry_after`, in minutes).
+
+A campaign goes by batches of 30 (`somcp_run_write_batch`), each customer in
+the `language` the list gives for him. Give the list the `event_key` of the
+message: those served leave it, so read it again from the start after each
+batch, without `offset`, until it is empty. Stop before that at `hourly_cap`,
+or when a batch sends nothing: the mail server refuses, and those customers
+would come back in the list for ever.
 
 A customer who unsubscribed is never written to, whatever the merchant asks.
 The e-mails about an order are PrestaShop's: this tool does not replace them.

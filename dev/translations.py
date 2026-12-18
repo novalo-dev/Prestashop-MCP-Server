@@ -125,6 +125,10 @@ T = {
  "Mettre une image sur la boutique pour les e-mails marketing",
  "Poner una imagen en la tienda para los correos de marketing",
  "Ein Bild für die Marketing-E-Mails im Shop ablegen"),
+"List the customers a marketing e-mail can go to": (
+ "Lister les clients à qui un e-mail marketing peut être envoyé",
+ "Listar los clientes a los que puede enviarse un correo de marketing",
+ "Kunden auflisten, an die eine Marketing-E-Mail gehen kann"),
 "Send a marketing e-mail to a customer": (
  "Envoyer un e-mail marketing à un client",
  "Enviar un correo de marketing a un cliente",

@@ -61,8 +61,9 @@ merchant does it:
   and the templates are listed, the parent's and the child's own, with those
   that differ, the text of one is read, with its blocks, and one is taken
   over from the parent, changed, added, put back or given back to the parent,
-  those of the checkout and the customer account left to the parent; next, the
-  templates of the modules. The image sizes of the shop are listed, and a
+  those of the checkout and the customer account left to the parent; the
+  templates of the storefront modules are listed and read; next, they are
+  changed. The image sizes of the shop are listed, and a
   size is added and changed; next, one deleted.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the

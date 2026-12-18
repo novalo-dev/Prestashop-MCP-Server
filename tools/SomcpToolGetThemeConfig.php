@@ -458,6 +458,20 @@ class SomcpToolGetThemeConfig
     }
 
     /**
+     * The modules a configuration puts on each hook, from the content of a
+     * theme.yml. Public: the tools that read the parent of a child, which no
+     * Theme object stands for, read its hooks here.
+     *
+     * @param array<string, mixed> $attributes the file, as SomcpToolCreateChildTheme::readConfig() reads it
+     *
+     * @return array<int, array{hook: string, modules: array<int, array{module: string, exceptions: array<int, string>}>, keeps_other_modules: bool}>
+     */
+    public static function hooksOf(array $attributes): array
+    {
+        return self::blocks($attributes)['blocks']['hooks'];
+    }
+
+    /**
      * The display settings a configuration block sets, in the words of
      * somcp_update_product_settings: what somcp_update_theme_configuration
      * takes back. A key the list does not hold, or a stored value outside the

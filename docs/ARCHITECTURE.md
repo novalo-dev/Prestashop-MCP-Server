@@ -575,6 +575,13 @@ be one to Smarty, and a text too intricate to be read to its end is refused.
 Which templates stay the parent's, those of the checkout and of the account, is
 `SomcpToolListThemeTemplates::parentOnly()`.
 
+The templates of the storefront modules are listed and read, not written. They
+are named as Smarty names them, `module:<module>/<path>`, and looked for where
+the core looks: `modules/` of the child, of its parent, then the module itself.
+`SomcpToolListThemeTemplates::place()` says where the files of a template are,
+for `templates/` and for a module; the tools that write go through `entry()` and
+`directories()`, which know `templates/` alone.
+
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is
 written whole beside the template, then put in place by the renames an image of

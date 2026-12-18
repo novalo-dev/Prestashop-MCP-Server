@@ -2,6 +2,8 @@
   "calls": [
     {"why": "Classic itself is not a child: its templates are never listed on their own", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird"]},
     {"why": "in_child is true or false", "arguments": {"in_child": "yes"}, "expect": "error", "contains": ["in_child: true or false"]},
-    {"why": "a misspelt field is named", "arguments": {"path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]}
+    {"why": "a misspelt field is named", "arguments": {"path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]},
+    {"why": "Classic itself, one of its modules asked for", "arguments": {"theme": "classic", "module": "ps_banner"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a folder of templates/ and a module are two lists", "arguments": {"module": "x", "folder": "catalog"}, "expect": "error", "contains": ["folder: the folders are those of templates/ - give folder or module, not both"]}
   ]
 }

@@ -67,8 +67,8 @@ class SomcpToolGetThemeTemplate
                 . 'own or its parent\'s, with its blocks, what it extends and its state. version parent reads the '
                 . 'parent\'s: compare it with a changed one; previous, the one kept before a change. Read only, the '
                 . 'parent is never written. Changing one block with {extends file=\'parent:...\'} is better than '
-                . 'copying the whole template. Templates: somcp_list_theme_templates; a stylesheet: '
-                . 'somcp_get_theme_css. Not for the templates of the modules.',
+                . 'copying it whole. Templates: somcp_list_theme_templates; a stylesheet: somcp_get_theme_css. A text, '
+                . 'picture or link of a module is changed with its own tools.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -80,13 +80,13 @@ class SomcpToolGetThemeTemplate
                     'template' => [
                         'type' => 'string',
                         'description' => 'The template, as templates[].template of somcp_list_theme_templates '
-                            . 'gives it: catalog/product.tpl.',
+                            . 'gives it: catalog/product.tpl, module:ps_banner/ps_banner.tpl.',
                     ],
                     'version' => [
                         'type' => 'string',
                         'enum' => self::VERSIONS,
-                        'description' => 'used (default): the file the shop uses; parent: the one of the parent '
-                            . 'theme; previous: the version the child keeps, of a template taken out too.',
+                        'description' => 'used (default): the file the shop uses; parent: the one drawn '
+                            . 'without the child; previous: the version the child keeps, of a template taken out too.',
                     ],
                 ],
                 'required' => ['template'],
@@ -117,7 +117,9 @@ class SomcpToolGetThemeTemplate
         if ($wanted === null || $wanted === '') {
             $errors[] = 'template: required - find it with somcp_list_theme_templates (templates[].template)';
         } elseif ($theme !== null) {
-            $entry = is_string($wanted) ? SomcpToolListThemeTemplates::entry($theme, $wanted) : null;
+            $entry = is_string($wanted)
+                ? SomcpToolListThemeTemplates::entry($theme, $wanted) ?? SomcpToolListThemeTemplates::moduleEntry($theme, $wanted)
+                : null;
             // Only its kept version is left: there is nothing else to read.
             if ($entry === null || ($entry['state'] === null && $known && $version !== 'previous')) {
                 $entry = null;
@@ -127,7 +129,8 @@ class SomcpToolGetThemeTemplate
         if (!$known) {
             $errors[] = SomcpTool::oneOf('version', self::VERSIONS);
         } elseif ($entry !== null && $version === 'parent' && $entry['state'] === 'new') {
-            $errors[] = 'version: the parent has no template ' . $entry['template'];
+            $errors[] = 'version: ' . (array_key_exists('base', $entry) ? 'neither the parent nor the module has a' : 'the parent has no')
+                . ' template ' . $entry['template'];
         } elseif ($entry !== null && $version === 'previous' && !$entry['previous_kept']) {
             $errors[] = 'version: no earlier version is kept for this template';
         }
@@ -143,18 +146,18 @@ class SomcpToolGetThemeTemplate
      * compares with it what it is given back.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
-     * @param array<string, mixed> $entry one of SomcpToolListThemeTemplates::entry()
+     * @param array<string, mixed> $entry one of SomcpToolListThemeTemplates::entry() or moduleEntry()
      * @param string $version one of VERSIONS the template has
      *
      * @return array<string, mixed>
      */
     public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
     {
-        ['child' => $childDir, 'parent' => $parentDir] = SomcpToolListThemeTemplates::directories($theme);
+        ['child' => $childDir, 'base' => $baseDir, 'path' => $path] = SomcpToolListThemeTemplates::place($theme, $entry);
         if ($version === 'previous') {
-            $tpl = self::text($childDir, SomcpToolListThemeFiles::previousOf($entry['template']));
+            $tpl = self::text($childDir, SomcpToolListThemeFiles::previousOf($path));
         } else {
-            $tpl = self::text($version === 'parent' || $entry['state'] === 'parent' ? $parentDir : $childDir, $entry['template']);
+            $tpl = self::text($version === 'parent' || $entry['state'] === 'parent' ? $baseDir : $childDir, $path);
         }
         $name = (string) $theme->getName();
 
@@ -174,6 +177,11 @@ class SomcpToolGetThemeTemplate
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => SomcpToolGetThemeCss::shops($name),
         ];
+        // Of a template of a module alone: which file the shop draws without
+        // the child.
+        if (array_key_exists('base', $entry)) {
+            $answer['base'] = $entry['base'];
+        }
         // As the stylesheet read: a file left in another encoding would break
         // the JSON of the answer, so its size is told, not its text.
         if (!mb_check_encoding($tpl, 'UTF-8')) {
@@ -188,13 +196,13 @@ class SomcpToolGetThemeTemplate
     }
 
     /**
-     * The text of one file of a templates/ folder, empty when it is not there.
+     * The text of one file of a folder of templates, empty when it is not there.
      *
      * The path is resolved and read only inside that folder: the list follows
      * no symbolic link, and neither does the read if one was put there since.
      * Public: the tools that write a template read it the same way.
      *
-     * @param string $dir a folder of SomcpToolListThemeTemplates::directories()
+     * @param string $dir a folder of SomcpToolListThemeTemplates::directories() or place()
      * @param string $path the template of an entry, or its kept version
      *
      * @return string

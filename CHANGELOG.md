@@ -83,6 +83,7 @@ are:
 
 ### Changed
 
+- **The templates of your storefront modules are listed and read too: the banner, the menu, the slider, the footer links, the lists of products, with what your child theme changes in them.** somcp_list_theme_templates names the modules and lists the templates of the one you ask for, and somcp_get_theme_template reads one, yours or the one your shop shows without it.
 - **Creating an address, a store, a catalog price rule or a tax rule now answers its identifier first, as every other creation, so the next step uses it straight away.**
 - **Write a stylesheet for the pages that need it.** somcp_update_theme_css writes any stylesheet of a child theme and chooses the pages it is loaded on: a style meant for the product page now lives in its own file, loaded on that page only, instead of in custom.css, which every page loads. A new stylesheet is created with the pages it goes on, and an existing one keeps its pages unless new ones are given. The change shows on the storefront even after the child theme was put in place. Calls that write custom.css work as before.
 - **Every stylesheet of a child theme can be read.** somcp_get_theme_css lists every stylesheet of a child theme, for every page or for one page, and reads any of them: custom.css as before, and each stylesheet the child's theme.yml declares, with the pages it is loaded on. A declaration the module does not handle, such as a file outside the child's assets/css folder or a remote one, is listed apart and never read.

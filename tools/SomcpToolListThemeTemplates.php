@@ -27,6 +27,11 @@ declare(strict_types=1);
  * Both folders are read on the disk, never from a list kept here, since the
  * same theme changes from one PrestaShop to the next. Their paths are built
  * from the themes, never from a value given.
+ *
+ * A storefront module is drawn the same way, under the name Smarty gives its
+ * templates, module:<module>/<path>: the file of modules/ of the theme in use,
+ * then of its parent, then of the module itself. Those are listed for one
+ * module at a time, so the list does not double.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -36,9 +41,12 @@ if (!defined('_PS_VERSION_')) {
 // Loaded here rather than left to the order the registry reads tools/ in: the
 // lookup of the theme, its folder and the name of a kept version are those of
 // the other tools of a child theme.
+require_once __DIR__ . '/SomcpToolCreateChildTheme.php';
 require_once __DIR__ . '/SomcpToolGetTheme.php';
+require_once __DIR__ . '/SomcpToolGetThemeConfig.php';
 require_once __DIR__ . '/SomcpToolGetThemeCss.php';
 require_once __DIR__ . '/SomcpToolListThemeFiles.php';
+require_once __DIR__ . '/SomcpToolUpdateThemeModules.php';
 
 class SomcpToolListThemeTemplates
 {
@@ -73,6 +81,39 @@ class SomcpToolListThemeTemplates
         'components/account-menu.tpl',
     ];
 
+    /** @var string What the name of a template of a module starts with, as Smarty names its resource. */
+    private const MODULE_PREFIX = 'module:';
+
+    /** @var string The folder of a module whose templates the back office draws. */
+    private const MODULE_ADMIN = 'views/templates/admin/';
+
+    /**
+     * @var array<int, string> the templates of storefront modules the back office draws from elsewhere: a file
+     *                         of the theme replaces them too, so they are never listed, read nor written
+     */
+    private const BACK_OFFICE_TEMPLATES = [
+        'blockwishlist/views/templates/hook/displayAdminCustomers.tpl',
+        'ps_facetedsearch/views/templates/hook/attribute_form.tpl',
+        'ps_facetedsearch/views/templates/hook/attribute_group_form.tpl',
+        'ps_facetedsearch/views/templates/hook/feature_form.tpl',
+        'ps_facetedsearch/views/templates/hook/feature_value_form.tpl',
+        'ps_imageslider/views/templates/hook/list.tpl',
+    ];
+
+    /** @var array<int, string> the modules whose templates all stay as they are: the consent and the checkout */
+    private const PARENT_MODULES = ['psgdpr', 'ps_onepagecheckout'];
+
+    /**
+     * @var array<int, string> the pages and the links of the customer account other modules draw, in lower case:
+     *                         a folder, with its slash at the end, or a template
+     */
+    private const PARENT_MODULE_TEMPLATES = [
+        'ps_emailalerts/views/templates/front/',
+        'ps_emailalerts/views/templates/hook/my-account.tpl',
+        'blockwishlist/views/templates/pages/',
+        'blockwishlist/views/templates/hook/displaycustomeraccount.tpl',
+    ];
+
     /**
      * @return SomcpTool
      */
@@ -81,12 +122,12 @@ class SomcpToolListThemeTemplates
         return new SomcpTool(
             'somcp_list_theme_templates',
             Somcp::t('List the templates of a child theme'),
-            'Lists the templates a child theme of Classic or Hummingbird shows the shop with: its parent\'s, read and '
-                . 'never written, and its own. state: parent, same (a copy that misses the parent\'s updates: take it '
-                . 'out with somcp_delete_theme_template), changed or new. parent_only ones (checkout, account) stay '
-                . 'the parent\'s: restyle them with somcp_update_theme_css. Read only. A text, picture or link of a '
-                . 'storefront module: the tools of that module. Text of one: somcp_get_theme_template; to change one: '
-                . 'somcp_update_theme_template; images, fonts: somcp_list_theme_files; layouts: somcp_get_theme.',
+            'Lists the templates a child theme of Classic or Hummingbird shows the shop with, its parent\'s and its '
+                . 'own; with module, those of one storefront module. state: parent, same (a copy that misses the '
+                . 'updates: take it out with somcp_delete_theme_template), changed or new. parent_only ones (checkout, '
+                . 'account) stay as they are: use somcp_update_theme_css. Read only. A text, picture or link of a '
+                . 'module is changed with its own tools, its template only for how it is drawn. Text of one: '
+                . 'somcp_get_theme_template; change one of templates/: somcp_update_theme_template.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -100,10 +141,15 @@ class SomcpToolListThemeTemplates
                         'description' => 'Only one first-level folder of templates/, as folders[].folder of the '
                             . 'answer (catalog, layouts), or . for the root. All when left out.',
                     ],
+                    'module' => [
+                        'type' => 'string',
+                        'description' => 'Only the templates of one storefront module, as modules[].module of the '
+                            . 'answer (ps_banner). Not with folder.',
+                    ],
                     'in_child' => [
                         'type' => 'boolean',
-                        'description' => 'True for the templates the child has a file for, false for those it takes '
-                            . 'from its parent. Both when left out.',
+                        'description' => 'True for the templates the child has a file for, those of the modules too; '
+                            . 'false for those it does not change. Both when left out.',
                     ],
                 ],
                 'additionalProperties' => false,
@@ -124,7 +170,7 @@ class SomcpToolListThemeTemplates
      */
     public static function handle(array $arguments, array $context): array
     {
-        $errors = SomcpTool::unknownFields($arguments, ['theme', 'folder', 'in_child']);
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'folder', 'module', 'in_child']);
         $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
         $inChild = $arguments['in_child'] ?? null;
         if ($inChild !== null && !is_bool($inChild)) {
@@ -143,8 +189,32 @@ class SomcpToolListThemeTemplates
         if ($asked !== null && (!is_string($asked) || ($theme !== null && !in_array($asked, array_column($folders, 'folder'), true)))) {
             $errors[] = SomcpTool::notFound('folder', 'template folder', is_scalar($asked) ? (string) $asked : 'given', 'somcp_list_theme_templates', 'folders[].folder');
         }
+        $module = $arguments['module'] ?? null;
+        $modules = [];
+        if ($theme !== null) {
+            foreach (self::covered($theme) as $covered) {
+                $modules[$covered] = self::moduleTemplates($theme, $covered);
+            }
+        }
+        if ($module !== null && $asked !== null) {
+            $errors[] = 'folder: the folders are those of templates/ - give folder or module, not both';
+        } elseif ($module !== null && (!is_string($module) || ($theme !== null && !isset($modules[$module])))) {
+            $errors[] = SomcpTool::notFound('module', 'storefront module', is_scalar($module) ? (string) $module : 'given', 'somcp_list_theme_templates', 'modules[].module');
+        }
         if ($errors !== [] || $theme === null) {
             return SomcpTool::refused('read', $errors);
+        }
+
+        if ($module !== null) {
+            $found = $modules[$module];
+        } elseif ($inChild === true && $asked === null) {
+            // What the child changes is one call, its modules included.
+            foreach ($modules as $ofModule) {
+                foreach ($ofModule as $kind => $list) {
+                    $found[$kind] = array_merge($found[$kind], $list);
+                }
+            }
+            $found['other_files'] = array_merge($found['other_files'], self::outOfModules($theme, array_keys($modules)));
         }
 
         $kept = static function (string $path) use ($asked): bool {
@@ -159,6 +229,7 @@ class SomcpToolListThemeTemplates
             'theme' => SomcpToolGetTheme::describe($theme),
             'parent' => (string) $theme->get('parent', ''),
             'folders' => $folders,
+            'modules' => self::counts($modules),
             'templates' => $templates,
             'returned' => count($templates),
             'deleted_kept' => array_values(array_filter($found['deleted_kept'], $kept)),
@@ -178,17 +249,69 @@ class SomcpToolListThemeTemplates
      * The case is ignored: on a case-insensitive file system Checkout/ is the
      * same folder.
      *
-     * @param string $template its path under templates/, as catalog/product.tpl
+     * A template of a module stays as it is when it belongs to the payment,
+     * to the consent of the customer or to his account.
+     *
+     * @param string $template its path under templates/, as catalog/product.tpl, or module:<module>/<path>
      *
      * @return bool
      */
     public static function parentOnly(string $template): bool
     {
+        if (strpos($template, self::MODULE_PREFIX) === 0) {
+            return self::parentOnlyOfModule(substr($template, strlen(self::MODULE_PREFIX)));
+        }
         // TemplateFinder looks in a folder named after the locale first.
         $path = strtolower((string) preg_replace('#^[a-z]{2}-[a-z]{2}/#i', '', $template));
 
         return in_array($path, self::PARENT_TEMPLATES, true)
             || (strpos($path, '/') !== false && in_array(self::folderOf($path), self::PARENT_FOLDERS, true));
+    }
+
+    /**
+     * Whether a template of a module stays as it is, by parentOnly().
+     *
+     * @param string $path <module>/<path>
+     *
+     * @return bool
+     */
+    private static function parentOnlyOfModule(string $path): bool
+    {
+        $path = strtolower($path);
+        $module = self::folderOf($path);
+        if (in_array($module, self::PARENT_MODULES, true)) {
+            return true;
+        }
+        foreach (self::PARENT_MODULE_TEMPLATES as $kept) {
+            if ($path === $kept || (substr($kept, -1) === '/' && strpos($path, $kept) === 0)) {
+                return true;
+            }
+        }
+
+        // Told by its class, as somcp_update_theme_modules: no list of the
+        // payment modules could be whole.
+        return Validate::isModuleName($module) && Module::getInstanceByName($module) instanceof PaymentModule;
+    }
+
+    /**
+     * The module and the path of a template named module:<module>/<path>, each
+     * of its pattern, or null for any other name. One rule, for what a tool
+     * is given and for what a template names.
+     *
+     * @param string $template
+     *
+     * @return array{module: string, path: string}|null
+     */
+    public static function ofModule(string $template): ?array
+    {
+        $slash = strpos($template, '/');
+        if (strpos($template, self::MODULE_PREFIX) !== 0 || $slash === false) {
+            return null;
+        }
+        $module = substr($template, strlen(self::MODULE_PREFIX), $slash - strlen(self::MODULE_PREFIX));
+        $path = substr($template, $slash + 1);
+
+        return preg_match(self::FOLDER_PATTERN, $module) === 1 && self::wellNamed($path) ? ['module' => $module, 'path' => $path] : null;
     }
 
     /**
@@ -263,6 +386,9 @@ class SomcpToolListThemeTemplates
      * The path is compared with those found on the disk, never used to reach
      * a file: the template of the entry is the one to build a path from.
      *
+     * Of templates/ alone, where the tools that write build their paths: a
+     * template of a module is moduleEntry()'s.
+     *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param string $template its path under templates/, as catalog/product.tpl
      *
@@ -272,7 +398,48 @@ class SomcpToolListThemeTemplates
     {
         // A call of a batch may follow one that wrote a template.
         clearstatcache();
-        $found = self::templates($theme);
+
+        return self::entryOf(self::templates($theme), $template);
+    }
+
+    /**
+     * The entry of one template of a storefront module, as entry(), with its
+     * base: theme when the parent theme has one, module when the shop draws
+     * the module's own without the child, null when only the child has it.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $template module:<module>/<path>
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function moduleEntry(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?array
+    {
+        clearstatcache();
+        $named = self::ofModule($template);
+        if ($named === null) {
+            return null;
+        }
+        foreach (self::covered($theme) as $module) {
+            if ($module === $named['module']) {
+                $entry = self::entryOf(self::moduleTemplates($theme, $module), $template);
+
+                return $entry === null ? null : $entry + ['base' => null];
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The entry of one template among those found, or null.
+     *
+     * @param array{templates: array<int, array<string, mixed>>, deleted_kept: array<int, string>, other_files: array<int, string>} $found
+     * @param string $template
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function entryOf(array $found, string $template): ?array
+    {
         $gone = null;
         foreach ($found['deleted_kept'] as $path) {
             if ($path === $template) {
@@ -322,12 +489,31 @@ class SomcpToolListThemeTemplates
     {
         ['child' => $childDir, 'parent' => $parentDir] = self::directories($theme);
         $child = self::read($childDir);
-        $parent = self::read($parentDir);
 
-        $paths = array_unique(array_merge($child['templates'], $parent['templates']));
+        return [
+            'templates' => self::compared($childDir, $child, array_fill_keys(self::read($parentDir)['templates'], $parentDir)),
+            'deleted_kept' => array_values(array_diff($child['kept'], $child['templates'])),
+            'other_files' => $child['other'],
+        ];
+    }
+
+    /**
+     * The entries of the templates of a child and of those the shop draws
+     * without it, sorted by path. One comparison, for templates/ and for the
+     * modules.
+     *
+     * @param string $childDir
+     * @param array{templates: array<int, string>, kept: array<int, string>, other: array<int, string>} $child as read() finds them there
+     * @param array<string, string> $bases the folder each template of the parent or of the module is in, by path
+     * @param string $prefix what the name of each starts with, before its path
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function compared(string $childDir, array $child, array $bases, string $prefix = ''): array
+    {
+        $paths = array_unique(array_merge($child['templates'], array_keys($bases)));
         sort($paths, SORT_STRING);
         $ofChild = array_flip($child['templates']);
-        $ofParent = array_flip($parent['templates']);
         $kept = array_flip($child['kept']);
 
         $templates = [];
@@ -335,16 +521,16 @@ class SomcpToolListThemeTemplates
             $own = isset($ofChild[$path]);
             if (!$own) {
                 $state = 'parent';
-            } elseif (!isset($ofParent[$path])) {
+            } elseif (!isset($bases[$path])) {
                 $state = 'new';
             } else {
-                $state = self::sameFile($childDir . $path, $parentDir . $path) ? 'same' : 'changed';
+                $state = self::sameFile($childDir . $path, $bases[$path] . $path) ? 'same' : 'changed';
             }
             $entry = [
-                'template' => $path,
-                'bytes' => (int) filesize(($own ? $childDir : $parentDir) . $path),
+                'template' => $prefix . $path,
+                'bytes' => (int) filesize(($own ? $childDir : $bases[$path]) . $path),
                 'state' => $state,
-                'parent_only' => self::parentOnly($path),
+                'parent_only' => self::parentOnly($prefix . $path),
             ];
             // Only when true: the list is long, and it is false for nearly all.
             if ($own && isset($kept[$path])) {
@@ -353,11 +539,222 @@ class SomcpToolListThemeTemplates
             $templates[] = $entry;
         }
 
+        return $templates;
+    }
+
+    /**
+     * The storefront modules whose templates are listed, by name: installed
+     * and enabled on this shop, and shown by the parent theme, which has a
+     * folder for it or puts it on a hook. Read from the disk and from the
+     * theme, never from a list kept here.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     *
+     * @return array<int, string>
+     */
+    private static function covered(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        $parentDir = SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', '')));
+        $config = SomcpToolCreateChildTheme::readConfig($parentDir . 'config/theme.yml') ?? [];
+        $names = array_merge(
+            self::moduleFolders($parentDir . 'modules/'),
+            SomcpToolUpdateThemeModules::hooked(SomcpToolGetThemeConfig::hooksOf($config))
+        );
+        $states = SomcpModules::states((int) Somcp::currentShop()->id);
+        $covered = [];
+        foreach (array_unique($names) as $name) {
+            $state = $states[Tools::strtolower($name)] ?? null;
+            if ($state !== null && $state['enable_device'] !== null && preg_match(self::FOLDER_PATTERN, $name) === 1) {
+                $covered[] = $name;
+            }
+        }
+        sort($covered, SORT_STRING);
+
+        return $covered;
+    }
+
+    /**
+     * The folders of modules/ of a theme that can be one of a module.
+     *
+     * @param string $dir with its slash at the end
+     *
+     * @return array<int, string>
+     */
+    private static function moduleFolders(string $dir): array
+    {
+        $folders = [];
+        // At its deepest, read() enters no folder and names each with a slash.
+        foreach (self::read($dir, '', self::MAX_FOLDERS)['other'] as $name) {
+            $folder = rtrim($name, '/');
+            if ($folder !== $name && !is_link($dir . $folder) && preg_match(self::FOLDER_PATTERN, $folder) === 1) {
+                $folders[] = $folder;
+            }
+        }
+
+        return $folders;
+    }
+
+    /**
+     * The folders a template of a module is looked for in, in the order of
+     * the core: modules/ of the child, of its parent, then the module itself.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $module one of covered()
+     *
+     * @return array{child: string, theme: string, module: string}
+     */
+    private static function moduleDirectories(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $module): array
+    {
+        $folder = basename($module) . '/';
+
+        return [
+            'child' => SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'modules/' . $folder,
+            'theme' => SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'modules/' . $folder,
+            'module' => rtrim((string) _PS_MODULE_DIR_, '/') . '/' . $folder,
+        ];
+    }
+
+    /**
+     * Where the files of a template are: the folder of the child, the folder
+     * of what the shop draws without it, and the path in both. One answer for
+     * templates/ and for the modules.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<string, mixed> $entry one of entry() or moduleEntry()
+     *
+     * @return array{child: string, base: string, path: string}
+     */
+    public static function place(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry): array
+    {
+        $named = self::ofModule((string) $entry['template']);
+        if ($named === null) {
+            ['child' => $child, 'parent' => $parent] = self::directories($theme);
+
+            return ['child' => $child, 'base' => $parent, 'path' => (string) $entry['template']];
+        }
+        $dirs = self::moduleDirectories($theme, $named['module']);
+
+        return [
+            'child' => $dirs['child'],
+            'base' => ($entry['base'] ?? null) === 'module' ? $dirs['module'] : $dirs['theme'],
+            'path' => $named['path'],
+        ];
+    }
+
+    /**
+     * The templates of one storefront module, as templates() gives those of
+     * templates/, each named module:<module>/<path> and with its base.
+     *
+     * The module's own are those of its folder and of views/templates/. One
+     * whose file name the parent theme has, at another path too, is left out:
+     * the core finds the parent's first and never draws it.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $module one of covered()
+     *
+     * @return array{templates: array<int, array<string, mixed>>, deleted_kept: array<int, string>, other_files: array<int, string>}
+     */
+    private static function moduleTemplates(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $module): array
+    {
+        $dirs = self::moduleDirectories($theme, $module);
+        $prefix = self::MODULE_PREFIX . $module . '/';
+        $onStorefront = static function (string $path) use ($module): bool {
+            return strpos($path, self::MODULE_ADMIN) !== 0 && !in_array($module . '/' . $path, self::BACK_OFFICE_TEMPLATES, true);
+        };
+        $named = static function (array $paths) use ($prefix): array {
+            return array_map(static function (string $path) use ($prefix): string {
+                return $prefix . $path;
+            }, array_values($paths));
+        };
+
+        $ofTheme = array_filter(self::read($dirs['theme'])['templates'], $onStorefront);
+        // Its root alone, then views/templates/: the rest of a module holds
+        // its code and its libraries, which are not entered.
+        $own = array_merge(
+            self::read($dirs['module'], '', self::MAX_FOLDERS)['templates'],
+            self::read($dirs['module'], 'views/templates/', 2)['templates']
+        );
+        $drawn = array_map('basename', $ofTheme);
+        $own = array_filter($own, static function (string $path) use ($onStorefront, $drawn): bool {
+            return $onStorefront($path) && !in_array(basename($path), $drawn, true);
+        });
+
+        $child = self::read($dirs['child']);
+        $behind = array_filter($child['templates'], static function (string $path) use ($onStorefront): bool {
+            return !$onStorefront($path);
+        });
+        $child['templates'] = array_values(array_diff($child['templates'], $behind));
+
+        $bases = array_fill_keys($ofTheme, $dirs['theme']) + array_fill_keys($own, $dirs['module']);
+        $templates = [];
+        foreach (self::compared($dirs['child'], $child, $bases, $prefix) as $entry) {
+            $path = substr($entry['template'], strlen($prefix));
+            $templates[] = $entry + [
+                'base' => in_array($path, $ofTheme, true) ? 'theme' : (in_array($path, $own, true) ? 'module' : null),
+            ];
+        }
+
         return [
             'templates' => $templates,
-            'deleted_kept' => array_values(array_diff($child['kept'], $child['templates'])),
-            'other_files' => $child['other'],
+            'deleted_kept' => $named(array_filter(array_diff($child['kept'], $child['templates']), $onStorefront)),
+            'other_files' => $named(array_merge($child['other'], $behind)),
         ];
+    }
+
+    /**
+     * The files of modules/ of a child that are for no module covered: one
+     * the shop does not have, or the parent theme does not show.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<int, string> $covered
+     *
+     * @return array<int, string>
+     */
+    private static function outOfModules(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $covered): array
+    {
+        $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'modules/';
+        $folders = self::moduleFolders($dir);
+        $files = [];
+        $top = self::read($dir, '', self::MAX_FOLDERS);
+        foreach (array_merge($top['templates'], $top['other']) as $name) {
+            if (!in_array(rtrim($name, '/'), $folders, true)) {
+                $files[] = self::MODULE_PREFIX . $name;
+            }
+        }
+        foreach (array_diff($folders, $covered) as $folder) {
+            $found = self::read($dir . $folder . '/');
+            $kept = array_map([SomcpToolListThemeFiles::class, 'previousOf'], $found['kept']);
+            foreach (array_merge($found['templates'], $kept, $found['other']) as $path) {
+                $files[] = self::MODULE_PREFIX . $folder . '/' . $path;
+            }
+        }
+        sort($files, SORT_STRING);
+
+        return $files;
+    }
+
+    /**
+     * The modules covered, with how many templates each has and how many of
+     * them the child has a file for.
+     *
+     * @param array<string, array{templates: array<int, array<string, mixed>>}> $modules
+     *
+     * @return array<int, array{module: string, count: int, in_child: int}>
+     */
+    private static function counts(array $modules): array
+    {
+        $counts = [];
+        foreach ($modules as $module => $found) {
+            $counts[] = [
+                'module' => (string) $module,
+                'count' => count($found['templates']),
+                'in_child' => count(array_filter($found['templates'], static function (array $entry): bool {
+                    return $entry['state'] !== 'parent';
+                })),
+            ];
+        }
+
+        return $counts;
     }
 
     /**

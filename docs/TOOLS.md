@@ -12613,9 +12613,9 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 **State**: written · [issue #708](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/708)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
 
-**Does** - lists the templates a **child theme of Classic or Hummingbird** shows the shop with: those of its parent, and those it has of its own, with what differs. The back office has no screen for it: an integrator reads the folders of the two themes. Read only.
+**Does** - lists the templates a **child theme of Classic or Hummingbird** shows the shop with: those of its parent, and those it has of its own, with what differs; with `module`, those of one storefront module (a banner, the menu, a list of products), which a theme replaces in its folder `modules/`. The back office has no screen for it: an integrator reads the folders of the two themes. Read only.
 
-**Do not use for** - the text of one template (→ `somcp_get_theme_template`); changing one (→ `somcp_update_theme_template`); taking one out (→ `somcp_delete_theme_template`); the images and fonts of a child (→ `somcp_list_theme_files`); its stylesheets (→ `somcp_get_theme_css`); the layout of each page (→ `somcp_get_theme`); the templates of the modules (`modules/` of a theme), not read.
+**Do not use for** - the text of one template (→ `somcp_get_theme_template`); changing one (→ `somcp_update_theme_template`); taking one out (→ `somcp_delete_theme_template`); the images and fonts of a child (→ `somcp_list_theme_files`); its stylesheets (→ `somcp_get_theme_css`); the layout of each page (→ `somcp_get_theme`); a text, a picture or a link of a storefront module (→ the tools of that module): its template is only how it is drawn.
 
 **Parameters**
 
@@ -12623,11 +12623,14 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 |---|---|---|---|
 | `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
 | `folder` | string | no | one first-level folder of `templates/`, as `folders[].folder` gives it, or `.` for the templates at the root; anything else: `folder: no template folder of this shop has the folders[].folder <value> - find it with somcp_list_theme_templates` |
-| `in_child` | boolean | no | true: only the templates the child has a file for; false: only those it takes from its parent; otherwise `in_child: true or false` |
+| `module` | string | no | the technical name of one storefront module, as `modules[].module` gives it: the list is then the one of its templates alone. Not one of them: `SomcpTool::notFound('module', 'storefront module', <value>, 'somcp_list_theme_templates', 'modules[].module')`; with `folder`: `folder: the folders are those of templates/ - give folder or module, not both` |
+| `in_child` | boolean | no | true: only the templates the child has a file for, those of the modules too when neither `folder` nor `module` is given; false: only those it does not change; otherwise `in_child: true or false` |
 
 Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. No page: the whole list is about 150 short lines.
 
 **Reading** - Smarty looks in `templates/` of the theme in use, then in `templates/` of its parent (`config/smartyfront.config.inc.php`): a file of the child replaces the parent's at the same path, whole. Both folders are read under `SomcpToolGetThemeCss::directory()`, built by the module, never from a value given; symbolic links are not followed. A template is listed when each folder of its path matches `SomcpToolListThemeTemplates::FOLDER_PATTERN` (`^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,63}$`), four folders deep at most (`MAX_FOLDERS`), and its name `NAME_PATTERN` (`^[a-zA-Z0-9_][a-zA-Z0-9_-]{0,127}\.tpl$`). `<name>.previous.tpl` is the kept version of `<name>.tpl` (`SomcpToolListThemeFiles::previousOf()`), never listed on its own. The two copies are compared byte for byte.
+
+**The modules** - Smarty names their templates `module:<module>/<path>` (`module:ps_banner/ps_banner.tpl`) and looks in `modules/` of the theme in use, then of its parent, then in the folder of the module itself. A module is covered when it is installed and enabled on this shop and the parent theme shows it: a folder in its `modules/`, or a place in `global_settings.hooks.modules_to_hook` of its `theme.yml`. Its templates are those of the parent theme, those of the module itself (its own folder and `views/templates/`) whose file name the parent does not have for that module, and those only the child has. The ones the back office draws are left out (`BACK_OFFICE_TEMPLATES` and `views/templates/admin/`): a file of the child for one is in `other_files`.
 
 **Returns**
 
@@ -12635,15 +12638,17 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 |---|---|
 | `theme`, `parent` | `SomcpToolGetTheme::describe()`, and the name of the parent |
 | `folders` | `[{folder, count, in_child}]` over the whole theme, whatever the filters; `.` is the root |
-| `templates` | sorted by path, each: `template` (the path under `templates/`, as `catalog/product.tpl`), `bytes` (of the file the shop uses), `state`, `parent_only`, and `previous_kept`, only when true |
-| `templates[].state` | `parent` (only the parent has it), `same` (the child's copy says the same), `changed` (it differs), `new` (only the child has it) |
-| `templates[].parent_only` | the template stays the parent's, `SomcpToolListThemeTemplates::parentOnly()`: anything under `checkout/` and `customer/`, under a folder named after a language too (`fr-FR/`), and `_partials/form-fields.tpl`, `_partials/form-errors.tpl`, `_partials/password-policy-template.tpl`, `components/password-policy-template.tpl` and `components/account-menu.tpl`, drawn on those pages from elsewhere |
+| `modules` | `[{module, count, in_child}]`, always there, whatever the filters: the storefront modules covered, by name |
+| `templates` | sorted by path, each: `template` (the path under `templates/`, as `catalog/product.tpl`, or `module:<module>/<path>`), `bytes` (of the file the shop uses), `state`, `parent_only`, and `previous_kept`, only when true |
+| `templates[].base` | for a template of a module alone, what the shop draws without the child: `theme` (the file of the parent theme), `module` (the module's own), `null` for a `new` one |
+| `templates[].state` | `parent` (only the parent has it), `same` (the child's copy says the same), `changed` (it differs), `new` (only the child has it); for a template of a module, compared with its `base` |
+| `templates[].parent_only` | the template stays the parent's, `SomcpToolListThemeTemplates::parentOnly()`: anything under `checkout/` and `customer/`, under a folder named after a language too (`fr-FR/`), and `_partials/form-fields.tpl`, `_partials/form-errors.tpl`, `_partials/password-policy-template.tpl`, `components/password-policy-template.tpl` and `components/account-menu.tpl`, drawn on those pages from elsewhere. Of the modules: every template of a payment module, of `psgdpr` and of `ps_onepagecheckout`, and the pages and links of the account of `ps_emailalerts` and `blockwishlist` |
 | `returned` | how many templates are listed |
 | `deleted_kept` | the templates of the child that are gone and whose previous version is still there |
-| `other_files` | any other file of `templates/` of the child, named and never read, `index.php` left out; a folder that is not entered (a symbolic link, a name off the pattern, one too deep) is named with a slash at its end. Nothing is said of those of the parent |
+| `other_files` | any other file of `templates/` of the child, named and never read, `index.php` left out; a folder that is not entered (a symbolic link, a name off the pattern, one too deep) is named with a slash at its end. Nothing is said of those of the parent. With `in_child: true` alone, those of `modules/` of the child too, as `module:<module>/<path>`, a file for a module that is not covered among them |
 | `in_use`, `shops` | as `somcp_list_theme_files` |
 
-`deleted_kept` and `other_files` follow `folder`, not `in_child`.
+`deleted_kept` and `other_files` follow `folder` and `module`; `in_child: true` alone adds those of the modules.
 
 **Errors** - in the envelope `Nothing was read. Correct these and call again:`, every mistake at once.
 
@@ -12655,21 +12660,21 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 **State**: written · [issue #711](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/711)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
 
-**Does** - reads one template of a **child theme of Classic or Hummingbird**: the text the shop uses, the child's own or its parent's, with the blocks it holds. The back office has no screen for it. Read only.
+**Does** - reads one template of a **child theme of Classic or Hummingbird**: the text the shop uses, the child's own or its parent's, with the blocks it holds; of `templates/` or of a storefront module. The back office has no screen for it. Read only.
 
-**Do not use for** - the list (→ `somcp_list_theme_templates`); a stylesheet (→ `somcp_get_theme_css`); the templates of the modules (`modules/` of a theme), not read.
+**Do not use for** - the list (→ `somcp_list_theme_templates`); a stylesheet (→ `somcp_get_theme_css`); a text, a picture or a link of a storefront module (→ the tools of that module).
 
 **Parameters**
 
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
-| `template` | string | yes | as `templates[].template` of `somcp_list_theme_templates` gives it (`catalog/product.tpl`), or a path of its `deleted_kept` with `version: previous`; left out: `template: required - find it with somcp_list_theme_templates (templates[].template)`; anything else: `template: no template of this shop has the templates[].template <value> - find it with somcp_list_theme_templates` |
-| `version` | string | no | `used` (by default): the file the shop uses, the child's when it has one; `parent`: the parent's; `previous`: the version the child keeps; anything else: `version: one of used, parent, previous` |
+| `template` | string | yes | as `templates[].template` of `somcp_list_theme_templates` gives it (`catalog/product.tpl`, `module:ps_banner/ps_banner.tpl`), or a path of its `deleted_kept` with `version: previous`; left out: `template: required - find it with somcp_list_theme_templates (templates[].template)`; anything else: `template: no template of this shop has the templates[].template <value> - find it with somcp_list_theme_templates` |
+| `version` | string | no | `used` (by default): the file the shop uses, the child's when it has one; `parent`: the parent's, and for a template of a module the one drawn without the child, its `base`; `previous`: the version the child keeps; anything else: `version: one of used, parent, previous` |
 
 Any other key through `SomcpTool::unknownFields()`; `null` is a value left out.
 
-**Reading** - the value of `template` is compared with the paths found on the disk (`SomcpToolListThemeTemplates::entry()`) and the one found is the one read: no path is built from a value of the call. No page: the largest template of the themes of PrestaShop is under 15 KB.
+**Reading** - the value of `template` is compared with the paths found on the disk (`SomcpToolListThemeTemplates::entry()`, `moduleEntry()` for a module) and the one found is the one read, where `place()` says it is: no path is built from a value of the call. No page: the largest template of the themes of PrestaShop is under 15 KB.
 
 **Returns**
 
@@ -12680,12 +12685,13 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out.
 | `tpl` | the text; `null` with `warning: The template is not text the module can read.` when it is not UTF-8 |
 | `bytes`, `max_bytes` | the size of that text, and the largest one written (`MAX_BYTES`, 100000) |
 | `state`, `parent_only` | as `somcp_list_theme_templates`, of the template whatever the `version`; `state` is `null` when only its kept version is left |
+| `base` | for a template of a module alone, as `somcp_list_theme_templates` |
 | `previous_kept` | always given, true or false; true too for a template of `deleted_kept` |
 | `blocks` | the names of the `{block name=...}` of the text, each once, in the order written; those of a comment left out |
 | `extends` | what the text extends, as written without its quotes (`page.tpl`, `parent:page.tpl`, `$layout`), or `null` |
 | `in_use`, `shops` | as `somcp_list_theme_templates` |
 
-**Errors** - in the envelope `Nothing was read. Correct these and call again:`, every mistake at once; besides those above, `version: the parent has no template <template>` (`parent` on a template only the child has) and `version: no earlier version is kept for this template`.
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`, every mistake at once; besides those above, `version: the parent has no template <template>` (`parent` on a template only the child has; `version: neither the parent nor the module has a template <template>` for one of a module) and `version: no earlier version is kept for this template`.
 
 **Notes** - to see what a `changed` template changes, read it with `version: parent` too. A child can change one block and leave the rest to its parent, `{extends file='parent:catalog/product.tpl'}` then the `{block}` changed: better than a copy, which no longer follows the updates of the parent.
 

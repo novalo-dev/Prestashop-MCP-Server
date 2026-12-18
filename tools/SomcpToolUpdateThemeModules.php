@@ -270,13 +270,14 @@ class SomcpToolUpdateThemeModules
 
     /**
      * The modules the theme hooks, which enabling it installs and enables
-     * with those of modules_to_enable (Theme::getModulesToEnable()).
+     * with those of modules_to_enable (Theme::getModulesToEnable()). Public:
+     * the list of the templates finds there the modules a theme shows.
      *
      * @param array<int, array{hook: string, modules: array<int, array{module: string}>}> $hooks as config() answers them
      *
      * @return array<int, string>
      */
-    private static function hooked(array $hooks): array
+    public static function hooked(array $hooks): array
     {
         $names = [];
         foreach ($hooks as $hook) {

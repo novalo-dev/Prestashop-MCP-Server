@@ -667,8 +667,14 @@ its own stylesheet is loaded over the parent's.
   `in_child`: the whole list is long. A copy no longer follows the updates of the parent, so tell the merchant that a `same`
   one is better taken out, with `somcp_delete_theme_template`. One marked `parent_only`, of the checkout or the
   account, stays the parent's: restyle those pages with
-  `somcp_update_theme_css`. A text, a picture or a link of a storefront module
-  is changed with the tools of that module, not in a template.
+  `somcp_update_theme_css`. With `module`, one of `modules`, it lists the
+  templates of that storefront module instead, named `module:ps_banner/...`:
+  how a banner, a menu or a list of products is drawn. `base` says whose the
+  shop draws without the child, the theme's or the module's. `in_child: true`
+  alone gives all the child changes, its modules included. Those of the
+  modules are only listed and read. A text, a picture or a link of a
+  storefront module is changed with the tools of that module, not in a
+  template.
 - `somcp_get_theme_template` reads one `template` of that list: the text the
   shop uses, with the `blocks` it holds and what it `extends`. For a `changed`
   one, read it with `version: parent` too and tell the merchant what differs;

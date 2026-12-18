@@ -8192,6 +8192,85 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                         }
                     }
                 }
+                // The templates of the storefront modules (#720): the one of
+                // the parent theme, the module's own, what the child changes,
+                // a module the shop does not have, and the texts of each.
+                if ($getThemeTemplate !== null) {
+                    $calls += 10;
+                    $mismatch = [];
+                    $modulesDir = $childDir . 'modules/';
+                    $banner = 'module:ps_banner/ps_banner.tpl';
+                    $customText = 'module:ps_customtext/ps_customtext.tpl';
+                    $bannerText = (string) file_get_contents(_PS_ALL_THEMES_DIR_ . 'classic/modules/ps_banner/ps_banner.tpl');
+                    $customTextText = (string) file_get_contents(_PS_MODULE_DIR_ . 'ps_customtext/ps_customtext.tpl');
+                    $of = static function (?array $answer): array {
+                        $rows = [];
+                        foreach ($answer['templates'] ?? [] as $entry) {
+                            if (array_key_exists('base', $entry)) {
+                                $rows[$entry['template']] = [$entry['state'], $entry['base']];
+                            }
+                        }
+
+                        return $rows;
+                    };
+                    try {
+                        [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child']);
+                        $named = array_column($listed['modules'] ?? [], null, 'module');
+                        if ($of($listed) !== [] || ($named['ps_banner'] ?? null) !== ['module' => 'ps_banner', 'count' => 1, 'in_child' => 0] || isset($named['somcp'])) {
+                            $mismatch[] = 'without module: expected the modules beside the templates of the theme - ' . json_encode($listed['modules'] ?? null) . ' ' . excerpt($result);
+                        }
+                        foreach (['ps_banner' => [$banner => ['parent', 'theme']], 'ps_customtext' => [$customText => ['parent', 'module']]] as $module => $expected) {
+                            [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'module' => $module]);
+                            if ($of($listed) !== $expected) {
+                                $mismatch[] = $module . ' without a file in the child: expected ' . json_encode($expected) . ' - ' . excerpt($result);
+                            }
+                        }
+                        foreach (['ps_banner', 'ps_customtext', 'ps_rssfeed'] as $module) {
+                            @mkdir($modulesDir . $module, 0755, true);
+                            file_put_contents($modulesDir . $module . '/' . $module . '.tpl', '<p>' . $module . "</p>\n");
+                        }
+                        [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'in_child' => true]);
+                        if ($of($listed) !== [$banner => ['changed', 'theme'], $customText => ['changed', 'module']]
+                            || !in_array('module:ps_rssfeed/ps_rssfeed.tpl', $listed['other_files'] ?? [], true)) {
+                            $mismatch[] = 'what the child changes: expected both, ps_rssfeed in other_files - ' . excerpt($result);
+                        }
+                        foreach ([[$banner, $bannerText, 'ps_banner'], [$customText, $customTextText, 'ps_customtext']] as [$template, $base, $module]) {
+                            [$result, , $read] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child', 'template' => $template]);
+                            if (($read['tpl'] ?? null) !== '<p>' . $module . "</p>\n" || ($read['state'] ?? null) !== 'changed') {
+                                $mismatch[] = $template . ': expected the text of the child - ' . excerpt($result);
+                            }
+                            [$result, , $read] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child', 'template' => $template, 'version' => 'parent']);
+                            if ($base === '' || ($read['tpl'] ?? null) !== $base) {
+                                $mismatch[] = $template . ', version parent: expected the text drawn without the child - ' . excerpt($result);
+                            }
+                        }
+                        foreach ([
+                            'module:ps_checkpayment/views/templates/hook/payment_return.tpl' => true,
+                            'module:psgdpr/views/templates/hook/displayGDPRConsent.tpl' => true,
+                            'module:ps_emailalerts/views/templates/hook/my-account.tpl' => true,
+                            $banner => false,
+                        ] as $template => $expected) {
+                            if (SomcpToolListThemeTemplates::parentOnly($template) !== $expected) {
+                                $mismatch[] = $template . ': expected parent_only ' . json_encode($expected);
+                            }
+                        }
+                        [$result, $text] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'module' => 'somcp']);
+                        if (empty($result['isError']) || strpos($text, 'module: no storefront module of this shop has the modules[].module somcp') === false) {
+                            $mismatch[] = 'a module the theme does not show: expected refused - ' . excerpt($result);
+                        }
+                        [$result, $text] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child', 'template' => 'module:ps_banner/../../config/theme.yml']);
+                        if (empty($result['isError']) || strpos($text, 'template: no template of this shop has the templates[].template module:ps_banner/../../config/theme.yml') === false) {
+                            $mismatch[] = 'a path out of the folder of the module: expected refused - ' . excerpt($result);
+                        }
+                    } finally {
+                        Tools::deleteDirectory($modulesDir);
+                    }
+                    if ($mismatch !== []) {
+                        $failures[] = 'somcp_list_theme_templates and somcp_get_theme_template (the modules): ' . implode('; ', $mismatch);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates and somcp_get_theme_template (the templates of the modules, with what the child changes)');
+                    }
+                }
             } finally {
                 Tools::deleteDirectory($templatesDir);
             }

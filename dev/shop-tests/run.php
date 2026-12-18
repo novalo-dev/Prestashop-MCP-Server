@@ -10525,11 +10525,17 @@ if ($listDrops !== null && class_exists('SomcpMailing')) {
             $customer->id_lang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $dropShop);
             $customer->add();
             $wishing = (int) $customer->id;
-            // Two products nothing is on promotion for, so only the rows of
-            // the test count.
+            // Two products nothing is on promotion for today, so only the
+            // rows of the test count. A row that has not started or is over
+            // does not matter: the scenario of somcp_create_catalog_price_rule
+            // leaves rules of 2036 without a condition, one row for every
+            // product.
+            $today = pSQL(date('Y-m-d H:i:s'));
             $free = array_map('intval', array_column($db->executeS(
                 'SELECT ps.`id_product` FROM `' . _DB_PREFIX_ . 'product_shop` ps WHERE ps.`id_shop` = ' . $dropShop . ' AND ps.`active` = 1 AND ps.`price` > 1'
-                . ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'specific_price` sp WHERE sp.`id_product` IN (0, ps.`id_product`)) ORDER BY ps.`id_product` ASC LIMIT 2'
+                . ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'specific_price` sp WHERE sp.`id_product` IN (0, ps.`id_product`)'
+                . ' AND sp.`from` <= \'' . $today . '\' AND (sp.`to` = \'0000-00-00 00:00:00\' OR sp.`to` >= \'' . $today . '\'))'
+                . ' ORDER BY ps.`id_product` ASC LIMIT 2'
             ) ?: [], 'id_product'));
             if (count($free) < 2) {
                 $mismatch[] = 'no two demo products without a promotion';

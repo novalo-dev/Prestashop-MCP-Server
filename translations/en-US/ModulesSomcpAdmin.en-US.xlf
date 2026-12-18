@@ -5907,10 +5907,10 @@
       <source>The 100 most recent of %total% conversations.</source>
       <target>The 100 most recent of %total% conversations.</target>
     </trans-unit>
-    <!-- Chatbot: no conversation kept for this customer. -->
-    <trans-unit id="ae2c98348e7297e828274b1138ef054e" resname="Chatbot: no conversation kept for this customer.">
-      <source>Chatbot: no conversation kept for this customer.</source>
-      <target>Chatbot: no conversation kept for this customer.</target>
+    <!-- No conversation with the chatbot and no marketing e-mail kept for this customer. -->
+    <trans-unit id="3cb569cc7cf126c4bd4b6a7c4dc68993" resname="No conversation with the chatbot and no marketing e-mail kept for this customer.">
+      <source>No conversation with the chatbot and no marketing e-mail kept for this customer.</source>
+      <target>No conversation with the chatbot and no marketing e-mail kept for this customer.</target>
     </trans-unit>
     <!-- No conversation yet. -->
     <trans-unit id="73a4d31c0c8f43707b4e3fed7881bf58" resname="No conversation yet.">

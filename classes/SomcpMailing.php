@@ -304,6 +304,39 @@ class SomcpMailing
     }
 
     /**
+     * The messages sent to a customer, or tried, on every shop, oldest first:
+     * what the GDPR module gives him in his data export. The keys name the
+     * columns he reads, and no id of the table is among them.
+     *
+     * @param int $idCustomer
+     *
+     * @return array<int, array{marketing_email: string, date: string, event: string, status: string, unsubscribed: string}>
+     */
+    public static function exportOf(int $idCustomer): array
+    {
+        // 0 names no customer: nothing to give.
+        if ($idCustomer <= 0) {
+            return [];
+        }
+        $rows = Db::getInstance()->executeS(
+            'SELECT `subject`, `date_add`, `event_key`, `status`, `date_unsubscribed` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send`'
+            . ' WHERE `id_customer` = ' . (int) $idCustomer . ' ORDER BY `date_add` ASC, `id_send` ASC',
+            true,
+            false
+        );
+
+        return array_map(static function (array $row): array {
+            return [
+                'marketing_email' => (string) $row['subject'],
+                'date' => (string) $row['date_add'],
+                'event' => (string) $row['event_key'],
+                'status' => (string) $row['status'],
+                'unsubscribed' => (string) $row['date_unsubscribed'],
+            ];
+        }, is_array($rows) ? $rows : []);
+    }
+
+    /**
      * Checks what a message is made of and answers it ready for
      * templateVars(), or null with every problem named at once.
      *

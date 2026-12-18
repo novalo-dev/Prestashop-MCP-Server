@@ -9743,7 +9743,8 @@ if ($uploadMarketing !== null && class_exists('SomcpMailing')) {
 // called as psgdpr calls them, with the fields of a customer or an address
 // alone, on conversations made here. The export gives the messages of that
 // customer and nothing of another, the erase takes his and no other, and a
-// customer deleted anywhere takes his own with him.
+// customer deleted anywhere takes his own with him. The marketing e-mails sent
+// to him (#700) follow his messages in the export, and only his.
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
     ++$calls;
     $mismatch = [];
@@ -9787,6 +9788,26 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
             $mismatch[] = 'a customer without a conversation is exported as ' . json_encode($none);
         }
 
+        // Two marketing e-mails of his, one refused by the mail server, and
+        // one of another customer: his two alone, without a conversation.
+        SomcpMailing::record($idGdpr, 1, 'campaign:somcp-gdpr-1', 'Spring sale', $idLangGdpr, true);
+        SomcpMailing::record($idGdpr, 1, 'campaign:somcp-gdpr-2', 'Summer sale', $idLangGdpr, false);
+        SomcpMailing::record($idGdpr + 1000, 1, 'campaign:somcp-gdpr-1', 'Not yours', $idLangGdpr, true);
+        $mailed = static function ($exported): array {
+            return array_map(static function ($row): array {
+                return [array_keys($row), $row['marketing_email'] ?? null, $row['event'] ?? null, $row['status'] ?? null, $row['unsubscribed'] ?? null];
+            }, is_array($exported) ? $exported : []);
+        };
+        $mailKeys = ['marketing_email', 'date', 'event', 'status', 'unsubscribed'];
+        $wantedMails = [
+            [$mailKeys, 'Spring sale', 'campaign:somcp-gdpr-1', 'sent', ''],
+            [$mailKeys, 'Summer sale', 'campaign:somcp-gdpr-2', 'failed', ''],
+        ];
+        $mails = $gdprExport($fields);
+        if ($mailed($mails) !== $wantedMails) {
+            $mismatch[] = 'the marketing e-mails of a customer without a conversation are exported as ' . json_encode($mails);
+        }
+
         $mine = $gdprChat($idGdpr, '', 'Where is my order?');
         $sameAddress = $gdprChat(0, 'somcp-gdpr@example.com', 'It is me, signed out.');
         $other = $gdprChat($idGdpr + 1000, '', 'Not yours.');
@@ -9794,9 +9815,14 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
         $unknown = $gdprChat(0, '', 'Who am I?');
 
         $rows = $gdprExport($fields);
+        // His messages first, then his e-mails.
+        if (!is_array($rows) || $mailed(array_slice($rows, 4)) !== $wantedMails) {
+            $mismatch[] = 'the marketing e-mails do not follow the messages: ' . json_encode($rows);
+        }
+        $rows = is_array($rows) ? array_slice($rows, 0, 4) : [];
         $seen = array_map(static function ($row): array {
             return [$row['conversation'] ?? null, $row['from'] ?? null, $row['message'] ?? null];
-        }, is_array($rows) ? $rows : []);
+        }, $rows);
         $wanted = [
             [$mine, 'customer', 'Where is my order?'],
             [$mine, 'chatbot', 'Answer to Where is my order?'],
@@ -9826,6 +9852,9 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
         if ($gdprLeft() !== [$other, $unknown]) {
             $mismatch[] = 'erasing the customer left ' . json_encode($gdprLeft());
         }
+        if (SomcpMailing::exportOf($idGdpr) !== [] || count(SomcpMailing::exportOf($idGdpr + 1000)) !== 1) {
+            $mismatch[] = 'erasing the customer left his marketing e-mails, or took those of another';
+        }
 
         // Deleted without the GDPR module: the account alone is known.
         $again = $gdprChat($idGdpr, '', 'One more question.');
@@ -9841,6 +9870,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
             $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $id);
             $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $id);
         }
+        $db->delete('somcp_mailing_send', '`event_key` LIKE \'campaign:somcp-gdpr-%\'');
         if ($gdprCustomer instanceof Customer && (int) $gdprCustomer->id > 0) {
             $gdprCustomer->delete();
         }

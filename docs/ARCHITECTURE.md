@@ -595,7 +595,12 @@ once to a customer of a shop (`alreadySent()`), a shop sends
 `SomcpMailing::hourlyCap()` messages an hour at most, and only an account with
 **Newsletter** ticked receives one (`mayReceive()`; **Partner offers** is never
 read). `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
-deleted and when the GDPR module erases him.
+deleted and when the GDPR module erases him. Its export of a customer
+(`Somcp::hookActionExportGDPRData()`) holds them after his messages with the
+chatbot (`SomcpMailing::exportOf()`): the subject, the date, the event, sent or
+failed, and when he unsubscribed. An address without an account has none. An
+account deleted while its e-mail is kept from signing up again keeps its rows,
+as it keeps its conversations.
 
 Every one of these messages carries a way out. `SomcpMailing::unsubscribeUrl()`
 builds the address of a customer, signed with a key of its own kept for all

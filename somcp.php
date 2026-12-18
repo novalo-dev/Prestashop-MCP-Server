@@ -473,7 +473,9 @@ class Somcp extends Module
 
     /**
      * The GDPR module exports what the shop holds on a customer: his messages
-     * with the chatbot, or a sentence when there are none.
+     * with the chatbot, then the marketing e-mails sent to him, or a sentence
+     * when there are none. It writes each row under its own names, so the two
+     * kinds follow one another in one answer.
      *
      * @param array<string, mixed> $customer see hookActionDeleteGDPRCustomer()
      *
@@ -482,12 +484,17 @@ class Somcp extends Module
     public function hookActionExportGDPRData(array $customer): string
     {
         self::bootClasses();
-        $messages = SomcpChatbot::exportOf((int) ($customer['id'] ?? 0), (string) ($customer['email'] ?? ''));
+        // A marketing e-mail only ever goes to an account: an address alone
+        // has none.
+        $rows = array_merge(
+            SomcpChatbot::exportOf((int) ($customer['id'] ?? 0), (string) ($customer['email'] ?? '')),
+            SomcpMailing::exportOf((int) ($customer['id'] ?? 0))
+        );
 
         // A message cut in the middle of a character must not cost the
         // customer the rest of his export.
         return (string) json_encode(
-            $messages !== [] ? $messages : $this->l10n('Chatbot: no conversation kept for this customer.'),
+            $rows !== [] ? $rows : $this->l10n('No conversation with the chatbot and no marketing e-mail kept for this customer.'),
             JSON_INVALID_UTF8_SUBSTITUTE
         );
     }

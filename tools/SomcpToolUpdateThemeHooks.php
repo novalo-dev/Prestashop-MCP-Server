@@ -76,7 +76,8 @@ class SomcpToolUpdateThemeHooks
                     'hook' => [
                         'type' => 'string',
                         'description' => 'The hook, as somcp_list_module_positions answers name or as '
-                            . 'somcp_get_theme_config answers hooks[].hook. A place of the storefront only.',
+                            . 'somcp_get_theme_config answers hooks[].hook or custom_hooks[].name. A place of the '
+                            . 'storefront only.',
                     ],
                     'modules' => [
                         'type' => 'array',
@@ -157,7 +158,11 @@ class SomcpToolUpdateThemeHooks
         $list = $declared !== null ? $declared->get(implode('.', self::BLOCK), []) : [];
         $list = is_array($list) ? $list : [];
 
-        $hook = self::hookOf($arguments, $list, $errors);
+        // The hooks the theme creates: the shop has them once it is enabled,
+        // which is when this list is read.
+        $created = $declared !== null ? array_column(SomcpToolGetThemeConfig::config($declared)['blocks']['custom_hooks'], 'name') : [];
+
+        $hook = self::hookOf($arguments, $list, $created, $errors);
         // The entry of the file, as written, when the theme sets the hook.
         $current = $hook !== null && is_array($list[$hook] ?? null) ? $list[$hook] : null;
 
@@ -246,17 +251,18 @@ class SomcpToolUpdateThemeHooks
 
     /**
      * The hook a call names: one the shop has, under the exact name the
-     * positions answer, or one the theme already sets, which the core
-     * creates when the theme is enabled. A place of the storefront only, as
-     * somcp_hook_module.
+     * positions answer, or one the theme already sets or creates, which the
+     * core creates when the theme is enabled. A place of the storefront only,
+     * as somcp_hook_module.
      *
      * @param array<string, mixed> $arguments
      * @param array<int|string, mixed> $list modules_to_hook of the theme
+     * @param array<int, string> $created the hooks the theme creates
      * @param array<int, string> $errors
      *
      * @return string|null
      */
-    private static function hookOf(array $arguments, array $list, array &$errors): ?string
+    private static function hookOf(array $arguments, array $list, array $created, array &$errors): ?string
     {
         if (!array_key_exists('hook', $arguments) || $arguments['hook'] === null) {
             $errors[] = 'hook: required - the name somcp_list_module_positions answers';
@@ -268,7 +274,8 @@ class SomcpToolUpdateThemeHooks
         $stored = $id > 0 ? (string) Db::getInstance()->getValue(
             'SELECT `name` FROM `' . _DB_PREFIX_ . 'hook` WHERE `id_hook` = ' . (int) $id
         ) : '';
-        $set = $name !== '' && Validate::isHookName($name) && array_key_exists($name, $list);
+        $set = $name !== '' && Validate::isHookName($name)
+            && (array_key_exists($name, $list) || in_array($name, $created, true));
         if (!$set && ($stored === '' || $stored !== $name)) {
             $errors[] = SomcpTool::notFound('hook', 'hook', is_scalar($arguments['hook']) ? (string) $arguments['hook'] : '', 'somcp_list_module_positions', 'name');
 
@@ -385,14 +392,15 @@ class SomcpToolUpdateThemeHooks
 
     /**
      * The entry of one hook as somcp_get_theme_config answers it, null when
-     * the theme does not set the hook.
+     * the theme does not set the hook. Public: the tool of the hooks a theme
+     * creates answers what the theme puts there.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      * @param string $hook
      *
      * @return array<string, mixed>|null
      */
-    private static function entryOf(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $hook): ?array
+    public static function entryOf(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $hook): ?array
     {
         foreach (SomcpToolGetThemeConfig::config($theme)['blocks']['hooks'] as $entry) {
             if ($entry['hook'] === $hook) {

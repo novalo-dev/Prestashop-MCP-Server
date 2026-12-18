@@ -3552,6 +3552,11 @@
       <source>Set the modules a child theme hooks</source>
       <target>Die Module festlegen, die ein Child-Theme einhängt</target>
     </trans-unit>
+    <!-- Set a hook a child theme creates -->
+    <trans-unit id="949bc7285b1cbafe93b825b9f87d69c9" resname="Set a hook a child theme creates">
+      <source>Set a hook a child theme creates</source>
+      <target>Einen Hook festlegen, den ein Child-Theme erstellt</target>
+    </trans-unit>
     <!-- Set an image size of a child theme -->
     <trans-unit id="a4fe6250d9b61b4bff2a69265129047a" resname="Set an image size of a child theme">
       <source>Set an image size of a child theme</source>

@@ -2834,6 +2834,10 @@ T = {
  "Définir les modules qu'un thème enfant greffe",
  "Definir los módulos que un tema hijo engancha",
  "Die Module festlegen, die ein Child-Theme einhängt"),
+"Set a hook a child theme creates": (
+ "Définir un hook créé par un thème enfant",
+ "Definir un hook que crea un tema hijo",
+ "Einen Hook festlegen, den ein Child-Theme erstellt"),
 "Set an image size of a child theme": (
  "Définir une taille d'image d'un thème enfant",
  "Definir un tamaño de imagen de un tema hijo",

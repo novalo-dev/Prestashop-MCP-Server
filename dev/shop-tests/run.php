@@ -7048,6 +7048,92 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', $copies());
             }
         }
+        // A hook the child creates (#701): declared with its three keys, in
+        // theme.yml and in the copies the core keeps; the same again no
+        // change; modules put there before the shop has it; the title alone
+        // changed, the description and the place kept; one the shop already
+        // has; one taken out, the others kept, then put back. The theme is
+        // never enabled, theme.yml put back.
+        $updateThemeCustomHook = $registry->get('somcp_update_theme_custom_hook');
+        if ($updateThemeCustomHook !== null && $updateThemeHooks !== null && $getThemeConfig !== null && is_dir(_PS_MODULE_DIR_ . 'ps_linklist')) {
+            $calls += 12;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            // The list as theme.yml and each copy hold it.
+            $storedHooks = static function () use ($ymlFile): array {
+                $held = [Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['global_settings']['hooks']['custom_hooks'] ?? 'none'];
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    $held[] = json_decode((string) file_get_contents($json), true)['global_settings']['hooks']['custom_hooks'] ?? 'none';
+                }
+
+                return array_values(array_unique($held, SORT_REGULAR));
+            };
+            $place = ['theme' => 'somcp-test-child', 'name' => 'displaySomcpTest'];
+            $first = ['name' => 'displaySomcpTest', 'title' => 'Test place', 'description' => ''];
+            try {
+                [$result, , $set] = $childCall($updateThemeCustomHook, $place + ['title' => 'Test place']);
+                [, , $read] = $childCall($getThemeConfig, ['theme' => 'somcp-test-child']);
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || !is_array($set) || !array_key_exists('previous', $set) || $set['previous'] !== null
+                    || ($set['entry'] ?? null) !== $first || $storedHooks() !== [[$first]] || ($read['custom_hooks'] ?? null) !== [$first]
+                    || ($set['exists_on_shop'] ?? null) !== false || !array_key_exists('modules', $set) || $set['modules'] !== null
+                    || ($set['in_template'] ?? null) !== '{hook h=\'displaySomcpTest\'}') {
+                    $failures[] = 'somcp_update_theme_custom_hook (a new hook): expected its three keys read back, in theme.yml and in each copy - ' . json_encode($storedHooks()) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (a new hook written, read back, in theme.yml and in the copies the core keeps)');
+                }
+                // The entry of the read given back as it was.
+                [$result, , $same] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child'] + $first);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false || ($same['entry'] ?? null) !== $first) {
+                    $failures[] = 'somcp_update_theme_custom_hook (the entry of the read given back): expected no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (the entry of the read given back is no change)');
+                }
+                // The shop has the hook only once the theme is enabled:
+                // modules are put there before.
+                [$hooked] = $childCall($updateThemeHooks, ['theme' => 'somcp-test-child', 'hook' => 'displaySomcpTest', 'modules' => [['module' => 'ps_linklist']]]);
+                [$second] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child', 'name' => 'displaySomcpOther', 'title' => 'Other', 'description' => 'Kept']);
+                [$result, , $renamed] = $childCall($updateThemeCustomHook, $place + ['description' => 'Under the slider']);
+                [$titled, , $retitled] = $childCall($updateThemeCustomHook, $place + ['title' => 'New title']);
+                $now = ['name' => 'displaySomcpTest', 'title' => 'New title', 'description' => 'Under the slider'];
+                $other = ['name' => 'displaySomcpOther', 'title' => 'Other', 'description' => 'Kept'];
+                $modules = ['hook' => 'displaySomcpTest', 'modules' => [['module' => 'ps_linklist', 'exceptions' => []]], 'keeps_other_modules' => false];
+                if (!empty($hooked['isError']) || !empty($second['isError']) || !empty($result['isError']) || !empty($titled['isError'])
+                    || ($renamed['modules'] ?? null) !== $modules || ($retitled['previous'] ?? null) !== array_merge($now, ['title' => 'Test place'])
+                    || $storedHooks() !== [[$now, $other]]) {
+                    $failures[] = 'somcp_update_theme_custom_hook (the title alone, modules on the hook): expected the rest and the place kept - ' . json_encode($storedHooks()) . ' ' . excerpt($hooked) . ' ' . excerpt($titled);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (a text alone changed, the rest and the place kept, the modules put there named)');
+                }
+                [$result, , $home] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child', 'name' => 'displayHome', 'title' => 'Home']);
+                if (!empty($result['isError']) || ($home['exists_on_shop'] ?? null) !== true) {
+                    $failures[] = 'somcp_update_theme_custom_hook (displayHome): expected exists_on_shop true - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (a hook the shop already has said)');
+                }
+                [$dropped] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child', 'name' => 'displayHome', 'remove' => true]);
+                [$result, , $removed] = $childCall($updateThemeCustomHook, $place + ['remove' => true]);
+                $left = $storedHooks();
+                [$again, $text] = $childCall($updateThemeCustomHook, $place + ['remove' => true]);
+                if (!empty($dropped['isError']) || !empty($result['isError']) || ($removed['previous'] ?? null) !== $now || $left !== [[$other]]
+                    || strpos((string) ($removed['warning'] ?? ''), 'displaySomcpTest still has modules in the theme: take it out with somcp_update_theme_hooks') !== 0
+                    || empty($again['isError']) || strpos($text, 'remove: the theme does not create displaySomcpTest') === false) {
+                    $failures[] = 'somcp_update_theme_custom_hook (remove): expected the hook out, the other kept, the modules left there said, then refused - ' . json_encode($left) . ' ' . excerpt($result) . ' ' . excerpt($again);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (a hook taken out, the other kept, a second call refused)');
+                }
+                [$result] = $childCall($updateThemeCustomHook, ['theme' => 'somcp-test-child'] + (array) ($removed['previous'] ?? []));
+                if (!empty($result['isError']) || $storedHooks() !== [[$other, $now]]) {
+                    $failures[] = 'somcp_update_theme_custom_hook (previous given back): expected the hook again - ' . json_encode($storedHooks()) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_custom_hook (previous given back undoes the change)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'somcp_update_theme_custom_hook: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
+            }
+        }
         // An image size of the child (#687): a new one written and read
         // back, in theme.yml and in the copies the core keeps; the same again
         // no change; one side of an existing size changed, the rest kept;

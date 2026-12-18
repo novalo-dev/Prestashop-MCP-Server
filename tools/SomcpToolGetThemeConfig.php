@@ -90,11 +90,12 @@ class SomcpToolGetThemeConfig
             'somcp_get_theme_config',
             Somcp::t('Read the configuration of a child theme'),
             'Reads what a child theme of Classic or Hummingbird sets when it is enabled (config/theme.yml): modules '
-                . 'enabled, disabled and reset (somcp_update_theme_modules) and hooked (hooks: somcp_update_theme_hooks), '
-                . 'hooks created, image_types (somcp_update_theme_image_type), configuration (display settings in '
-                . 'settings: somcp_update_theme_configuration), other_settings. differs_from_parent names the blocks that '
-                . 'differ from the parent, missing_required the keys it needs to be enabled, malformed the blocks '
-                . 'written wrong. Not what the shop has now. Layouts: somcp_get_theme; stylesheets: somcp_get_theme_css.',
+                . 'enabled, disabled, reset (somcp_update_theme_modules), hooked (hooks: somcp_update_theme_hooks), '
+                . 'hooks created (somcp_update_theme_custom_hook), image_types (somcp_update_theme_image_type), '
+                . 'configuration (settings: somcp_update_theme_configuration), other_settings. differs_from_parent '
+                . 'names the blocks unlike the parent\'s, missing_required the keys it needs to be enabled, malformed '
+                . 'the blocks written wrong. Not what the shop has now. Layouts: somcp_get_theme; stylesheets: '
+                . 'somcp_get_theme_css.',
             [
                 'type' => 'object',
                 'properties' => [

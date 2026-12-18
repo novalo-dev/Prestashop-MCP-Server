@@ -60,6 +60,7 @@ any time.
 - `somcp_get_theme_css`
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
+- `somcp_update_theme_custom_hook`
 - `somcp_update_theme_image_type`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
@@ -577,6 +578,13 @@ its own stylesheet is loaded over the parent's.
   `somcp_use_theme`; to move a module on the shop now, use
   `somcp_hook_module` and `somcp_move_module_position`. Have the merchant
   confirm before emptying a hook; `previous` given back undoes the change.
+- `somcp_update_theme_custom_hook` gives a child a place of its own: a hook
+  it creates when it is enabled, with the `title` Design > Positions shows.
+  Three steps make it useful, so tell the merchant about each: declare it
+  here, put modules on it with `somcp_update_theme_hooks`, and have a template
+  of the child draw it with the line of `in_template`, which no tool writes:
+  without it nothing shows. `remove: true` takes it out of the theme, not out
+  of a shop that already has it; `previous` given back undoes a change.
 - `somcp_update_theme_image_type` sets one image size a child brings when it
   is enabled: `width`, `height` and `scope`, the pictures it is made for.
   Read `image_types` of `somcp_get_theme_config` first. The sizes of the shop

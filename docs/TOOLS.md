@@ -12152,7 +12152,7 @@ Any other key through `SomcpTool::unknownFields()`.
 | `modules_disabled_on_leave` | `dependencies.modules`, disabled when the shop leaves the theme |
 | `hooks` | `global_settings.hooks.modules_to_hook` in the order of the file: `{hook, modules: [{module, exceptions}], keeps_other_modules}`; `exceptions` the pages of `except_pages`, under the name `somcp_hook_module` takes; `keeps_other_modules` true when the list holds `null`, which keeps the modules already on the hook |
 | `modules_unhooked` | `global_settings.hooks.modules_to_unhook`: `{hook, modules, all_modules}`, the modules taken off a hook, `all_modules` true when the list holds `null` (`~`), which takes every module off it; read from PrestaShop 9.1.0, ignored before |
-| `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates |
+| `custom_hooks` | `[{name, title, description}]`, the hooks the theme creates, set with `somcp_update_theme_custom_hook` |
 | `image_types` | `[{name, width, height, scope, image_fitment}]` in the order of the file; `image_fitment` (`fit`, `crop`, `bound`) is read by PrestaShop 9.2 and later, `null` for a size that does not say |
 | `configuration` | `global_settings.configuration`, `{KEY: value}` |
 | `settings` | the display settings `configuration` sets, in the words `somcp_update_theme_configuration` takes: the twelve keys of its table the file holds (`SomcpToolGetThemeConfig::settings()`), `{}` when none; a stored value outside the words of its setting (`webp_all`, for example) is left out and stays readable in `configuration`. Given back as read, it changes nothing |
@@ -12174,14 +12174,14 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Does** - sets the modules a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme` puts on one hook when it is enabled: one entry of `global_settings.hooks.modules_to_hook` of its `config/theme.yml`, in its order. The back office has no screen for it: an integrator edits `theme.yml` by hand. Nothing changes on the shop until the theme is enabled with `somcp_use_theme`.
 
-**Do not use for** - the modules hooked on the shop now (→ `somcp_hook_module`, `somcp_unhook_module`, `somcp_move_module_position`, `somcp_update_module_exceptions`); the layouts (→ `somcp_update_theme_setting`); a hook the theme creates (`custom_hooks`).
+**Do not use for** - the modules hooked on the shop now (→ `somcp_hook_module`, `somcp_unhook_module`, `somcp_move_module_position`, `somcp_update_module_exceptions`); the layouts (→ `somcp_update_theme_setting`); a hook the theme creates (→ `somcp_update_theme_custom_hook`).
 
 **Parameters**
 
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string or object | yes | through `SomcpToolGetThemeCss::givenBack()`: the name, or the `theme` object of the read given back (the same refusals as `somcp_get_theme_css`: a parent, another theme, an unknown name); left out: `theme: required - find it with somcp_get_theme`; a `config/theme.yml` that cannot be read: `theme: the configuration of <name> (config/theme.yml) cannot be read` |
-| `hook` | string | yes | the exact name `somcp_list_module_positions` answers as `name`, or one the child's `hooks` already lists (the core creates a hook that does not exist when the theme is enabled); otherwise `SomcpTool::notFound('hook', 'hook', <value>, 'somcp_list_module_positions', 'name')`; not a display hook (`Hook::isDisplayHookName()`): `hook: <name> is not a place of the storefront - only the positionable hooks are changed here`; left out: `hook: required - the name somcp_list_module_positions answers` |
+| `hook` | string | yes | the exact name `somcp_list_module_positions` answers as `name`, or one the child's `hooks` already lists or its `custom_hooks` declare (the core creates a hook that does not exist when the theme is enabled); otherwise `SomcpTool::notFound('hook', 'hook', <value>, 'somcp_list_module_positions', 'name')`; not a display hook (`Hook::isDisplayHookName()`): `hook: <name> is not a place of the storefront - only the positionable hooks are changed here`; left out: `hook: required - the name somcp_list_module_positions answers` |
 | `modules` | array | one of the three | the list in its order, each `{module}`: the technical name `somcp_list_modules` answers as `name` (`Validate::isModuleName()` and `Module::getInstanceByName()`: present in `modules/`, installed or not), otherwise `SomcpTool::notFound('modules[<i>].module', 'module', <value>, 'somcp_list_modules', 'name')`; twice: `modules[<i>].module: <name> is already in the list`; a module that cannot be hooked there (`isHookableOn()`): `modules[<i>].module: This module cannot be transplanted to this hook.`; `exceptions`, which the read answers, accepted empty or as the child's entry holds it for that module, otherwise `modules[<i>].exceptions: set the pages with somcp_update_module_exceptions once the theme is enabled`; not a list: `modules: a list of {module}, in the order of the hook`; more than 50: `modules: 50 at most`. An empty list empties the hook when the theme is enabled |
 | `keeps_other_modules` | boolean | one of the three | `true` writes `~` as the last entry: the modules already on the hook that the theme does not name stay, after the theme's. Left out: kept as the entry has it, `false` for a hook the theme did not set. Alone, it changes only this, and needs a hook the theme sets (`modules: required - the theme does not set <hook>`) |
 | `remove` | boolean | one of the three | `true` takes the hook out of the list: the theme no longer touches it. With `modules`: `modules: give modules or remove, not both`; with `keeps_other_modules`: `keeps_other_modules: give keeps_other_modules or remove, not both`; a hook the list does not hold: `remove: the theme does not set <hook>` |
@@ -12197,6 +12197,34 @@ None of the three: `modules: required - the list of modules, keeps_other_modules
 **Notes** - when the theme is enabled the core (`HookConfigurator::getThemeHooksConfiguration()`) removes every module written as a plain name anywhere in `modules_to_hook` from every display hook it is on, then gives each listed hook its list, `~` putting back at its place the modules already there that the theme does not name; `persistHooksConfiguration()` skips a module that is not installed, and `Theme::getModulesToEnable()` installs and enables the modules of the list first. Read the list with `somcp_get_theme_config` and have the merchant confirm before emptying a hook. Replayable: the same list again answers `updated: false`.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.1** - the entries this tool writes are applied the same way on the three. The Classic shipped from 9.1.0 ends every hook with `~`, so a child made there has `keeps_other_modules` true on each, kept when left out.
+
+#### `somcp_update_theme_custom_hook`
+**State**: written · [issue #701](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/701)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds, changes or takes out one hook a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme` creates when it is enabled: one entry of the list `global_settings.hooks.custom_hooks` of its `config/theme.yml`. It gives the theme a place of its own, where its templates draw the modules put there. The back office has no screen for it: an integrator edits `theme.yml` by hand.
+
+**Do not use for** - a module on a hook of the shop now (→ `somcp_hook_module`); the modules of a hook of the theme (→ `somcp_update_theme_hooks`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | as `somcp_update_theme_hooks`, with the same refusals |
+| `name` | string | yes | the hook, as `somcp_get_theme_config` answers `custom_hooks[].name`, or a new name: `Validate::isHookName()`, 191 characters at most and a place of the storefront (`Hook::isDisplayHookName()`), otherwise `name: letters, digits, - and _ only, starting with display, 191 characters at most` |
+| `title` | string | for a new hook | what **Design > Positions** shows, kept when left out: plain text on one line, 255 characters at most, without `<` nor `>`. Left out for a hook without one: `title: required - the theme has none for <name>, and Design > Positions shows it` |
+| `description` | string | no | plain text, 1000 characters at most, without `<` nor `>`; left out: empty for a new hook, kept otherwise |
+| `remove` | boolean | no | `true` takes the entry out. With `title` or `description`: `remove: give the hook or remove, not both`; a hook the theme does not declare: `remove: the theme does not create <name>` |
+
+`null` is a value left out, as the read answers it for an entry without a title or a description. Nothing but `theme` and `name` for a hook already declared: `title: required - give title, description or remove`. Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written.
+
+**Writing** - the theme read as enabling reads it (`SomcpToolGetThemeConfig::declared()`). The entry of that name is replaced at its place, a new one goes last, a removed one leaves no gap; the other entries are written back as they were, and the key goes with the last entry. Every entry written holds `name`, `title` and `description`: `ThemeManager::doCreateCustomHooks()` reads the three without a check. The list then goes through `SomcpToolGetThemeConfig::writeBlock()`, all the files or none, as `somcp_update_theme_hooks`, with the same answer to a write that fails. Logged `theme_custom_hook_updated` with the theme and the name of the hook.
+
+**Returns** - `updated: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `name`, `previous` (the entry before, `null` when the theme did not declare it: its `title` and `description` given back undo the change, `null` is undone with `remove: true`), `entry` (the entry now, `null` after `remove`), `exists_on_shop` (the table `hook` already has the name: the core then keeps the title and the description it has), `modules` (what the child's `modules_to_hook` puts there, the entry of `hooks` as the read answers it, `null` when nothing), `in_template` (the line a template of the child writes to draw it: `{hook h='<name>'}`), `applies` (`when the theme is enabled with somcp_use_theme`) and `warning` through `SomcpToolUpdateThemeCss::warning()`, after `<name> still has modules in the theme: take it out with somcp_update_theme_hooks, or the core creates it without a title.` when a removed hook has some. A call that writes what is already there: `updated: false`, `theme`, `name`, `entry`, `reason`.
+
+**Notes** - the hook exists once the theme is enabled, and nothing shows there until a template of the child draws it. `HookRepository::createHook()` leaves a hook the shop already has as it is, its title and description too. Nothing removes a hook it created: leaving the theme, or taking the entry out, leaves it in the shop, without harm, since no template of another theme draws it. Replayable: the same call again answers `updated: false`.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the same function, the same list.
 
 #### `somcp_update_theme_image_type`
 **State**: written · [issue #687](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/687)

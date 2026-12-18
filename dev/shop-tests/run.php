@@ -7987,6 +7987,137 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($templatesDir);
             }
         }
+        // A template of the child written (#713): one block of the parent's
+        // changed, written again, put back twice, given back as read, copied
+        // whole, and a new one drawn by another. Then what is refused, with
+        // nothing left on the disk. The theme is not put in place.
+        $updateThemeTemplate = $registry->get('somcp_update_theme_template');
+        $readThemeTemplate = $registry->get('somcp_get_theme_template');
+        if ($updateThemeTemplate !== null && $readThemeTemplate !== null) {
+            $templatesDir = $childDir . 'templates/';
+            $child = ['theme' => 'somcp-test-child'];
+            $block = static function (string $text): string {
+                return "{extends file='parent:index.tpl'}\n{block name='page_content'}<p>" . $text . "</p>{\$smarty.block.parent}{/block}\n";
+            };
+            $onDisk = static function () use ($templatesDir): array {
+                clearstatcache();
+                $files = [];
+                foreach (is_dir($templatesDir) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($templatesDir, FilesystemIterator::SKIP_DOTS)) : [] as $file) {
+                    $files[str_replace('\\', '/', substr($file->getPathname(), strlen($templatesDir)))] = file_get_contents($file->getPathname());
+                }
+                ksort($files, SORT_STRING);
+
+                return $files;
+            };
+            $parentIndex = (string) file_get_contents(_PS_ALL_THEMES_DIR_ . 'classic/templates/index.tpl');
+            $copied = 'It no longer follows the updates of the parent: {extends file=\'parent:index.tpl\'} with the blocks changed would.';
+            $undrawn = 'No template draws it yet.';
+            try {
+                foreach ([
+                    'one block of the parent\'s' => [['template' => 'index.tpl', 'tpl' => $block('one')],
+                        ['changed' => true, 'created' => true, 'state' => 'changed', 'previous_bytes' => null, 'previous_kept' => false, 'blocks' => ['page_content']],
+                        ['index.tpl' => $block('one')], [], [$copied, $undrawn]],
+                    'the same again' => [['template' => 'index.tpl', 'tpl' => $block('one')], ['changed' => false], ['index.tpl' => $block('one')], [], []],
+                    'a second text' => [['template' => 'index.tpl', 'tpl' => $block('second')],
+                        ['changed' => true, 'created' => false, 'previous_bytes' => strlen($block('one')), 'previous_kept' => true, 'restored' => false],
+                        ['index.previous.tpl' => $block('one'), 'index.tpl' => $block('second')], [], []],
+                    'restore_previous' => [['template' => 'index.tpl', 'restore_previous' => true], ['changed' => true, 'restored' => true, 'bytes' => strlen($block('one'))],
+                        ['index.previous.tpl' => $block('second'), 'index.tpl' => $block('one')], [], []],
+                    'restore_previous again' => [['template' => 'index.tpl', 'restore_previous' => true], ['changed' => true, 'restored' => true],
+                        ['index.previous.tpl' => $block('one'), 'index.tpl' => $block('second')], [], []],
+                    'the parent\'s text whole' => [['template' => 'index.tpl', 'tpl' => $parentIndex], ['changed' => true, 'state' => 'same'],
+                        ['index.previous.tpl' => $block('second'), 'index.tpl' => $parentIndex],
+                        ['The template says the same as the parent\'s and no longer follows its updates.', $copied], []],
+                    'a new one' => [['template' => '_partials/somcp-test.tpl', 'tpl' => "<p>somcp</p>\n"], ['created' => true, 'state' => 'new'],
+                        ['_partials/somcp-test.tpl' => "<p>somcp</p>\n", 'index.previous.tpl' => $block('second'), 'index.tpl' => $parentIndex], [$undrawn], [$copied]],
+                    'one drawn for its name' => [['template' => 'cms/page-3.tpl', 'tpl' => "{extends file='cms/page.tpl'}\n"], ['created' => true, 'state' => 'new'], null, [], [$undrawn]],
+                    'the one that draws the new one' => [['template' => 'index.tpl', 'tpl' => $block("{include file='_partials/somcp-test.tpl'}")], ['changed' => true, 'state' => 'changed'], null, [], []],
+                    'the new one drawn' => [['template' => '_partials/somcp-test.tpl', 'tpl' => "<p>drawn</p>\n"], ['created' => false, 'state' => 'new'], null, [], [$undrawn]],
+                ] as $label => [$arguments, $expected, $files, $said, $unsaid]) {
+                    ++$calls;
+                    [$result, , $written] = $childCall($updateThemeTemplate, $child + $arguments);
+                    $warning = (string) ($written['warning'] ?? '');
+                    $wrong = array_udiff_assoc($expected, (array) $written, static function ($one, $other): int {
+                        return $one === $other ? 0 : 1;
+                    });
+                    foreach ($said as $sentence) {
+                        strpos($warning, $sentence) !== false || $wrong[] = 'not said: ' . $sentence;
+                    }
+                    foreach ($unsaid as $sentence) {
+                        strpos($warning, $sentence) === false || $wrong[] = 'said: ' . $sentence;
+                    }
+                    if ($files !== null && $onDisk() !== $files) {
+                        $wrong['files'] = array_keys($onDisk());
+                    }
+                    if (!empty($result['isError']) || $wrong !== []) {
+                        $failures[] = 'somcp_update_theme_template (' . $label . '): wrong on ' . json_encode($wrong) . ' - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (' . $label . ')');
+                    }
+                }
+                // The read given back: whole with tpl changed, and with a size
+                // that is not the shop's.
+                $calls += 3;
+                [, , $read] = $childCall($readThemeTemplate, $child + ['template' => 'index.tpl']);
+                [$result, $text] = $childCall($updateThemeTemplate, ['tpl' => $block('kept'), 'bytes' => 1] + (array) $read);
+                if (empty($result['isError']) || strpos($text, 'bytes: not changed by this tool') === false) {
+                    $failures[] = 'somcp_update_theme_template (a size given back changed): expected refused - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (a size given back changed, refused)');
+                }
+                [$result, , $written] = $childCall($updateThemeTemplate, ['tpl' => $block('kept')] + (array) $read);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($onDisk()['index.tpl'] ?? null) !== $block('kept')) {
+                    $failures[] = 'somcp_update_theme_template (the read given back with tpl changed): expected written - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (the read given back with tpl changed)');
+                }
+                // A kept version its parent no longer lets pass.
+                file_put_contents($templatesDir . 'contact.previous.tpl', '{if $a}x');
+                $before = $onDisk();
+                $broken = 'tpl: line 1 - unclosed {if} tag';
+                foreach ([
+                    'the checkout' => [['template' => 'checkout/cart.tpl', 'tpl' => 'x'], 'template: checkout/cart.tpl belongs to the checkout or the customer account'],
+                    'the account of a language' => [['template' => 'fr-FR/customer/page.tpl', 'tpl' => 'x'], 'template: fr-FR/customer/page.tpl belongs to the checkout or the customer account'],
+                    'a path out of the folder' => [['template' => '../index.tpl', 'tpl' => 'x'], 'template: ../index.tpl - a path of somcp_list_theme_templates'],
+                    'the name of a kept version' => [['template' => 'index.previous.tpl', 'tpl' => 'x'], 'template: index.previous.tpl - a path of somcp_list_theme_templates'],
+                    'one that does not compile' => [['template' => 'catalog/somcp-test.tpl', 'tpl' => '{if $a}x'], $broken],
+                    'a kept version that does not compile' => [['template' => 'contact.tpl', 'restore_previous' => true], 'restore_previous: the version kept no longer passes the check - line 1 - unclosed {if} tag'],
+                    'no kept version' => [['template' => 'page.tpl', 'restore_previous' => true], 'restore_previous: no earlier version is kept for this template'],
+                ] as $label => [$arguments, $refusal]) {
+                    ++$calls;
+                    [$result, $text] = $childCall($updateThemeTemplate, $child + $arguments);
+                    if (empty($result['isError']) || strpos($text, 'Nothing was changed.') !== 0 || strpos($text, $refusal) === false || $onDisk() !== $before) {
+                        $failures[] = 'somcp_update_theme_template (' . $label . '): expected refused, nothing on the disk - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (' . $label . ', refused)');
+                    }
+                }
+                // A folder where the template goes: the write stops, the
+                // folder made for it and the temporary file gone.
+                ++$calls;
+                @mkdir($templatesDir . 'somcp-taken.tpl', 0755);
+                [$result, $text] = $childCall($updateThemeTemplate, $child + ['template' => 'somcp-taken.tpl', 'tpl' => 'x']);
+                @rmdir($templatesDir . 'somcp-taken.tpl');
+                if (empty($result['isError']) || strpos($text, 'The template could not be changed') === false || $onDisk() !== $before) {
+                    $failures[] = 'somcp_update_theme_template (a write that cannot be done): expected an error, nothing left - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (a write that cannot be done leaves nothing)');
+                }
+                if (function_exists('symlink') && @symlink(_PS_ALL_THEMES_DIR_ . 'classic/templates/layouts', $templatesDir . 'layouts')) {
+                    ++$calls;
+                    [$result, $text] = $childCall($updateThemeTemplate, $child + ['template' => 'layouts/somcp-test.tpl', 'tpl' => 'x']);
+                    @unlink($templatesDir . 'layouts');
+                    if (empty($result['isError']) || strpos($text, 'template: templates/layouts is a symbolic link') === false
+                        || is_file(_PS_ALL_THEMES_DIR_ . 'classic/templates/layouts/somcp-test.tpl')) {
+                        $failures[] = 'somcp_update_theme_template (a symbolic link on the way): expected refused - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (a symbolic link on the way, refused)');
+                    }
+                }
+            } finally {
+                Tools::deleteDirectory($templatesDir);
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

@@ -4560,6 +4560,10 @@ T = {
  "Lire un modèle d'un thème enfant",
  "Leer una plantilla de un tema hijo",
  "Ein Template eines Child-Themes lesen"),
+"Change a template of a child theme": (
+ "Modifier un modèle d'un thème enfant",
+ "Modificar una plantilla de un tema hijo",
+ "Ein Template eines Child-Themes ändern"),
 "Write an image or a font of a child theme": (
  "Écrire une image ou une police d'un thème enfant",
  "Escribir una imagen o una fuente de un tema hijo",

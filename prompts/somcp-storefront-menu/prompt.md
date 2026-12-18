@@ -70,6 +70,7 @@ any time.
 - `somcp_delete_theme_file`
 - `somcp_list_theme_templates`
 - `somcp_get_theme_template`
+- `somcp_update_theme_template`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -585,8 +586,8 @@ its own stylesheet is loaded over the parent's.
   it creates when it is enabled, with the `title` Design > Positions shows.
   Three steps make it useful, so tell the merchant about each: declare it
   here, put modules on it with `somcp_update_theme_hooks`, and have a template
-  of the child draw it with the line of `in_template`, which no tool writes:
-  without it nothing shows. `remove: true` takes it out of the theme, not out
+  of the child draw it with the line of `in_template`, written with
+  `somcp_update_theme_template`: without it nothing shows. `remove: true` takes it out of the theme, not out
   of a shop that already has it; `previous` given back undoes a change.
 - `somcp_update_theme_unhooked_modules` sets the modules a child takes off one
   hook when it is enabled, from PrestaShop 9.1. It is for a block of the shop
@@ -641,8 +642,7 @@ its own stylesheet is loaded over the parent's.
 - `somcp_list_theme_templates` lists the templates a child shows the shop
   with: `state` says whether each is its `parent`'s, a copy that says the
   `same`, one that was `changed`, or a `new` one. Narrow it with `folder` and
-  `in_child`: the whole list is long. No tool writes a template. A copy no
-  longer follows the updates of the parent, so tell the merchant that a `same`
+  `in_child`: the whole list is long. A copy no longer follows the updates of the parent, so tell the merchant that a `same`
   one is better taken out. One marked `parent_only`, of the checkout or the
   account, stays the parent's: restyle those pages with
   `somcp_update_theme_css`. A text, a picture or a link of a storefront module
@@ -652,6 +652,17 @@ its own stylesheet is loaded over the parent's.
   one, read it with `version: parent` too and tell the merchant what differs;
   `version: previous` reads the one kept before a change, of a template in
   `deleted_kept` too. Read only.
+- `somcp_update_theme_template` writes one template of a child, the whole text
+  each time: read it first, show the merchant what changes and ask before
+  calling. Change one block and leave the rest to the parent,
+  `{extends file='parent:index.tpl'}` then the `{block}` changed, with
+  `{$smarty.block.parent}` where what the parent draws stays: the page keeps
+  following the updates of PrestaShop, where a whole copy does not. A new
+  template shows once another one includes it. The answer of the read can be
+  given back as it is, with `tpl` changed. A template that would break a page
+  is refused, each problem with its line: correct it, never look for another
+  way. Tell the merchant each sentence of `warning`. The version replaced is
+  kept: `restore_previous: true` puts it back, and a second time undoes that.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

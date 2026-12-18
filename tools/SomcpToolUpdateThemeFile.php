@@ -256,26 +256,16 @@ class SomcpToolUpdateThemeFile
         $path = $dir . $file;
         $existed = is_file($path);
         $replacedBytes = $existed ? (int) filesize($path) : null;
-        $previous = $dir . SomcpToolListThemeFiles::previousOf($file);
-        $base = (string) pathinfo($file, PATHINFO_FILENAME);
-        $tmp = $dir . '.' . $base . '-' . bin2hex(random_bytes(8)) . '.tmp';
+        $tmp = self::beside($path, 'tmp');
 
         if ($restore) {
-            // A swap through a temporary name: the file put back takes the
-            // place of the current one, which becomes the kept one. The
-            // temporary name holds the merchant's current file here, so it is
-            // never removed: moves() puts it back when a step fails.
-            $steps = $existed ? [[$path, $tmp], [$previous, $path], [$tmp, $previous]] : [[$previous, $path]];
-            if (!self::moves($steps)) {
+            if (!self::put($path, null)) {
                 return self::failed($idEmployee, 'The ' . $field);
             }
         } else {
             if ($source === null) {
                 return self::failed($idEmployee, 'The ' . $field);
             }
-            // The older kept version waits under a second temporary name
-            // until the new file is in place, so a failure can put it back.
-            $older = $dir . '.' . $base . '-' . bin2hex(random_bytes(8)) . '.old';
             try {
                 // Fetched as the account behind the token: a file it deposited
                 // is only found for the employee who deposited it.
@@ -299,23 +289,8 @@ class SomcpToolUpdateThemeFile
                 if ($refusal !== '') {
                     return SomcpTool::refused('changed', [$field . ': ' . $refusal]);
                 }
-                // The order matters: the older kept version steps aside, the
-                // file replaced takes its name, then the new one takes the
-                // file's. Renamed over directly, the older kept version would
-                // be gone before the new file is known to be in place.
-                $aside = $existed && is_file($previous);
-                $steps = [[$tmp, $path]];
-                if ($existed) {
-                    array_unshift($steps, [$path, $previous]);
-                }
-                if ($aside) {
-                    array_unshift($steps, [$previous, $older]);
-                }
-                if (!self::moves($steps)) {
+                if (!self::put($path, $tmp)) {
                     return self::failed($idEmployee, 'The ' . $field);
-                }
-                if ($aside) {
-                    @unlink($older);
                 }
             } finally {
                 // Here the temporary file only ever holds the bytes received.
@@ -345,6 +320,63 @@ class SomcpToolUpdateThemeFile
         }
 
         return SomcpTool::json($answer);
+    }
+
+    /**
+     * Puts a file of a child theme in its place and keeps the one it replaces
+     * as its previous version, or puts that version back, the current one
+     * kept in its place: all done, or every file left under its name. Public:
+     * the templates are put in place by the same steps.
+     *
+     * @param string $path the file, in a folder that exists
+     * @param string|null $tmp the new file, beside it and whole, or null to put the kept version back
+     *
+     * @return bool
+     */
+    public static function put(string $path, ?string $tmp): bool
+    {
+        $existed = is_file($path);
+        $previous = dirname($path) . '/' . SomcpToolListThemeFiles::previousOf(basename($path));
+        // Holds a file of the merchant for the time of the renames, so it is
+        // never removed before they are all done: moves() puts it back.
+        $aside = self::beside($path, 'old');
+        if ($tmp === null) {
+            return self::moves($existed ? [[$path, $aside], [$previous, $path], [$aside, $previous]] : [[$previous, $path]]);
+        }
+
+        // The order matters: the older kept version steps aside, the file
+        // replaced takes its name, then the new one takes the file's. Renamed
+        // over directly, the older kept version would be gone before the new
+        // file is known to be in place.
+        $older = $existed && is_file($previous);
+        $steps = [[$tmp, $path]];
+        if ($existed) {
+            array_unshift($steps, [$path, $previous]);
+        }
+        if ($older) {
+            array_unshift($steps, [$previous, $aside]);
+        }
+        if (!self::moves($steps)) {
+            return false;
+        }
+        if ($older) {
+            @unlink($aside);
+        }
+
+        return true;
+    }
+
+    /**
+     * A temporary name in the folder of a file, hidden and drawn at random.
+     *
+     * @param string $path
+     * @param string $extension
+     *
+     * @return string
+     */
+    public static function beside(string $path, string $extension): string
+    {
+        return dirname($path) . '/.' . pathinfo($path, PATHINFO_FILENAME) . '-' . bin2hex(random_bytes(8)) . '.' . $extension;
     }
 
     /**
@@ -439,22 +471,29 @@ class SomcpToolUpdateThemeFile
 
     /**
      * The answer when the file cannot be written, the folder left as it was.
-     * Public: somcp_delete_theme_file stops on the same answer.
+     * Public: somcp_delete_theme_file and the tools that write a template
+     * stop on the same answer.
      *
      * @param int $idEmployee
      * @param string $what what could not be changed, as the sentence opens
+     * @param string $list the tool that reads them again
+     * @param string $event the name of the line of the journal
      *
      * @return array<string, mixed>
      */
-    public static function failed(int $idEmployee, string $what = 'The image'): array
-    {
+    public static function failed(
+        int $idEmployee,
+        string $what = 'The image',
+        string $list = 'somcp_list_theme_files',
+        string $event = 'theme_file_update_failed',
+    ): array {
         return SomcpToolUpdateGeneralSettings::failed(
             [],
             'the file could not be written on the server, it was left as it was',
             $idEmployee,
             $what,
-            'somcp_list_theme_files',
-            'theme_file_update_failed'
+            $list,
+            $event
         );
     }
 }

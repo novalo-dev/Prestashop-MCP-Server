@@ -59,8 +59,10 @@ merchant does it:
   it creates, its image sizes, its display settings and the modules it enables,
   disables and resets are chosen, never the parent theme or its templates,
   and the templates are listed, the parent's and the child's own, with those
-  that differ, and the text of one is read, with its blocks; next, a template
-  of the child changed.
+  that differ, the text of one is read, with its blocks, and one is taken
+  over from the parent, changed, added or put back in the child, those of the
+  checkout and the customer account left to the parent; next, a template of
+  the child given back to its parent.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

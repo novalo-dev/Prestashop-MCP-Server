@@ -574,6 +574,12 @@ be one to Smarty, and a text too intricate to be read to its end is refused.
 Which templates stay the parent's, those of the checkout and of the account, is
 `SomcpToolListThemeTemplates::parentOnly()`.
 
+`somcp_update_theme_template` writes one, or puts back the version kept before,
+which passes the same check since the parent may have changed. The new text is
+written whole beside the template, then put in place by the renames an image of
+the child is (`SomcpToolUpdateThemeFile::put()`): all done, or every file left
+under its name. The compiled templates are emptied after.
+
 ---
 
 ## Data

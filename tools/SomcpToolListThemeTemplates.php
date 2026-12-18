@@ -85,7 +85,8 @@ class SomcpToolListThemeTemplates
                 . 'never written, and its own. state: parent, same (a copy to take out: it no longer follows the '
                 . 'parent\'s updates), changed or new. parent_only ones (checkout, account) stay the parent\'s: '
                 . 'restyle them with somcp_update_theme_css. Read only. A text, picture or link of a storefront '
-                . 'module is changed with the tools of that module. Text of one: somcp_get_theme_template; images and fonts: somcp_list_theme_files; '
+                . 'module is changed with the tools of that module. Text of one: somcp_get_theme_template; to change '
+                . 'one: somcp_update_theme_template; images and fonts: somcp_list_theme_files; '
                 . 'layout of each page: somcp_get_theme.',
             [
                 'type' => 'object',
@@ -189,6 +190,66 @@ class SomcpToolListThemeTemplates
 
         return in_array($path, self::PARENT_TEMPLATES, true)
             || (strpos($path, '/') !== false && in_array(self::folderOf($path), self::PARENT_FOLDERS, true));
+    }
+
+    /**
+     * Whether a path can be one of a template: its folders, MAX_FOLDERS at
+     * most, then its file, each of its pattern, so never out of templates/
+     * nor a kept version, whose name holds a second dot. One rule, for what a
+     * tool writes and for what a template names.
+     *
+     * @param string $template its path under templates/, as catalog/product.tpl
+     *
+     * @return bool
+     */
+    public static function wellNamed(string $template): bool
+    {
+        $folders = explode('/', $template);
+        $file = (string) array_pop($folders);
+        if (count($folders) > self::MAX_FOLDERS || preg_match(self::NAME_PATTERN, $file) !== 1) {
+            return false;
+        }
+        foreach ($folders as $folder) {
+            if (preg_match(self::FOLDER_PATTERN, $folder) !== 1) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether PrestaShop draws a template for its name alone, with no other
+     * template naming it, as TemplateFinder looks for it: the one of a
+     * product, a category, a brand, a supplier or a page (product-12.tpl), the
+     * one of a list, and any template under the folder of a language.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $template its path under templates/
+     *
+     * @return bool
+     */
+    public static function drawnByName(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): bool
+    {
+        $path = (string) preg_replace('#^[a-z]{2}-[a-z]{2}/#i', '', $template);
+        if (preg_match('#^(?:catalog/product-\d+|catalog/listing/(?:category|manufacturer|supplier)-\d+|cms/(?:page|category)-\d+'
+            . '|catalog/listing/(?:search|prices?-drop|best-sales?|new-products))\.tpl$#D', $path) === 1) {
+            return true;
+        }
+
+        return $path !== $template && (self::entry($theme, $path)['state'] ?? null) !== null;
+    }
+
+    /**
+     * The templates the child has a file for, by path.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     *
+     * @return array<int, string>
+     */
+    public static function ofChild(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        return self::read(self::directories($theme)['child'])['templates'];
     }
 
     /**

@@ -139,6 +139,43 @@ class SomcpThemeTemplate
     }
 
     /**
+     * The templates of the child that include or extend one of its templates.
+     *
+     * A name written parent: is the parent's, so not this one, and a name
+     * worked out cannot be told. A comment counts, as in problems().
+     *
+     * @param string $template its path under templates/
+     * @param string $childDir the templates/ folder of the child, with its slash at the end
+     * @param array<int, string> $templates the templates of the child, by path, the kept versions left out
+     *
+     * @return array<int, string>
+     */
+    public static function drawnBy(string $template, string $childDir, array $templates): array
+    {
+        $by = [];
+        foreach ($templates as $path) {
+            $text = $path !== $template && is_file($childDir . $path) ? (string) file_get_contents($childDir . $path) : '';
+            if (strpos($text, $template) === false) {
+                continue;
+            }
+            try {
+                foreach (self::tags($text) as $tag) {
+                    if (preg_match('/^\{(?:include|extends)\b/', $tag) === 1 && self::fileOf($tag) === $template) {
+                        $by[] = $path;
+                        break;
+                    }
+                }
+            } catch (RangeException $e) {
+                // Too intricate to be read, and the name is in it: better
+                // told than a page left drawing a template that is gone.
+                $by[] = $path;
+            }
+        }
+
+        return $by;
+    }
+
+    /**
      * Every match of a pattern that follows the nesting of a text.
      *
      * PCRE gives up on a text too deep for it and answers as if nothing was
@@ -481,15 +518,8 @@ class SomcpThemeTemplate
             $name = substr($name, strlen('parent:'));
             $dirs = [$parentDir];
         }
-        $folders = explode('/', $name);
-        $file = (string) array_pop($folders);
-        if (count($folders) > SomcpToolListThemeTemplates::MAX_FOLDERS || preg_match(SomcpToolListThemeTemplates::NAME_PATTERN, $file) !== 1) {
+        if (!SomcpToolListThemeTemplates::wellNamed($name)) {
             return false;
-        }
-        foreach ($folders as $folder) {
-            if (preg_match(SomcpToolListThemeTemplates::FOLDER_PATTERN, $folder) !== 1) {
-                return false;
-            }
         }
         foreach ($dirs as $dir) {
             if (is_file($dir . $name)) {

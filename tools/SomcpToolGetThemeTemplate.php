@@ -53,7 +53,7 @@ class SomcpToolGetThemeTemplate
     public const MAX_BYTES = 100000;
 
     /** @var array<int, string> What can be read of a template. */
-    private const VERSIONS = ['used', 'parent', 'previous'];
+    public const VERSIONS = ['used', 'parent', 'previous'];
 
     /**
      * @return SomcpTool
@@ -135,6 +135,21 @@ class SomcpToolGetThemeTemplate
             return SomcpTool::refused('read', $errors);
         }
 
+        return SomcpTool::json(self::answer($theme, $entry, $version));
+    }
+
+    /**
+     * What the read answers of a template. Public: somcp_update_theme_template
+     * compares with it what it is given back.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<string, mixed> $entry one of SomcpToolListThemeTemplates::entry()
+     * @param string $version one of VERSIONS the template has
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
+    {
         ['child' => $childDir, 'parent' => $parentDir] = SomcpToolListThemeTemplates::directories($theme);
         if ($version === 'previous') {
             $tpl = self::text($childDir, SomcpToolListThemeFiles::previousOf($entry['template']));
@@ -169,7 +184,7 @@ class SomcpToolGetThemeTemplate
             $answer['extends'] = self::extended($tpl);
         }
 
-        return SomcpTool::json($answer);
+        return $answer;
     }
 
     /**
@@ -177,13 +192,14 @@ class SomcpToolGetThemeTemplate
      *
      * The path is resolved and read only inside that folder: the list follows
      * no symbolic link, and neither does the read if one was put there since.
+     * Public: the tools that write a template read it the same way.
      *
      * @param string $dir a folder of SomcpToolListThemeTemplates::directories()
      * @param string $path the template of an entry, or its kept version
      *
      * @return string
      */
-    private static function text(string $dir, string $path): string
+    public static function text(string $dir, string $path): string
     {
         $root = realpath($dir);
         $file = realpath($dir . $path);

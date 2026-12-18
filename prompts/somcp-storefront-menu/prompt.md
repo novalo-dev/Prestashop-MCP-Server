@@ -69,6 +69,7 @@ any time.
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
 - `somcp_list_theme_templates`
+- `somcp_get_theme_template`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -646,6 +647,11 @@ its own stylesheet is loaded over the parent's.
   account, stays the parent's: restyle those pages with
   `somcp_update_theme_css`. A text, a picture or a link of a storefront module
   is changed with the tools of that module, not in a template.
+- `somcp_get_theme_template` reads one `template` of that list: the text the
+  shop uses, with the `blocks` it holds and what it `extends`. For a `changed`
+  one, read it with `version: parent` too and tell the merchant what differs;
+  `version: previous` reads the one kept before a change, of a template in
+  `deleted_kept` too. Read only.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

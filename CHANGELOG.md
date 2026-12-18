@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Read from the conversation any template your child theme shows the shop with, yours or its parent's.** The new tool somcp_get_theme_template gives its text and the names of its blocks, and the version kept before a change.
 - **Wish your customers a happy birthday from the conversation: those whose birthday is today or in the coming days are listed, once a year each.** somcp_list_marketing_recipients finds them, alone or with its other filters. Only customers who ticked Newsletter and gave their date of birth.
 - **Tell your customers that a product of their wishlist is on promotion, from the conversation: who to write to, with the product and its price.** The new tool somcp_list_wishlist_price_drops lists them. Only customers who ticked Newsletter, once in 30 days at most.
 - **See from the conversation which templates your child theme takes from its parent, which it has of its own and which of those differ.** The new tool somcp_list_theme_templates lists them, and says which stay the parent's: those of the checkout and of the customer account.

@@ -7924,6 +7924,65 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 } else {
                     printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates (a folder that is not one of templates/ refused)');
                 }
+                // The text of one (#711): the parent's, the child's, the kept
+                // one, of a template taken out too, and what it holds.
+                $getThemeTemplate = $registry->get('somcp_get_theme_template');
+                if ($getThemeTemplate !== null) {
+                    file_put_contents(
+                        $templatesDir . 'somcp-test.tpl',
+                        "{extends file='parent:page.tpl'}\n{* {block name='no'}{/block} *}\n{block 'a'}x{/block}\n{block name=\"b\"}y{/block}\n"
+                    );
+                    $marked = "{* shop test *}\n";
+                    $index = (string) file_get_contents($parentTemplates . 'index.tpl');
+                    $contact = (string) file_get_contents($parentTemplates . 'contact.tpl');
+                    $category = (string) file_get_contents($parentTemplates . 'catalog/listing/category.tpl');
+                    foreach ([
+                        'the parent\'s' => [['template' => 'catalog/listing/category.tpl'], $category, 'parent', false],
+                        'changed' => [['template' => 'contact.tpl'], $contact . $marked, 'changed', false],
+                        'changed, the parent\'s' => [['template' => 'contact.tpl', 'version' => 'parent'], $contact, 'changed', false],
+                        'a copy' => [['template' => 'index.tpl'], $index, 'same', true],
+                        'the kept version' => [['template' => 'index.tpl', 'version' => 'previous'], $marked, 'same', true],
+                        'the kept version of one taken out' => [['template' => 'cms/page.tpl', 'version' => 'previous'], $marked, 'parent', true],
+                        'one of its own' => [['template' => 'catalog/product-1.tpl'], $marked, 'new', false],
+                    ] as $label => [$arguments, $tpl, $state, $isKept]) {
+                        ++$calls;
+                        [$result, , $read] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child'] + $arguments);
+                        if (!empty($result['isError']) || ($read['tpl'] ?? null) !== $tpl || ($read['bytes'] ?? null) !== strlen($tpl)
+                            || ($read['state'] ?? null) !== $state || ($read['previous_kept'] ?? null) !== $isKept) {
+                            $failures[] = 'somcp_get_theme_template (' . $label . '): expected its ' . strlen($tpl) . ' bytes, state '
+                                . $state . ' - ' . excerpt($result);
+                        } else {
+                            printf("  %-6s %s\n", 'ok', 'somcp_get_theme_template (' . $label . ')');
+                        }
+                    }
+                    $calls += 5;
+                    [$result, , $read] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child', 'template' => 'somcp-test.tpl']);
+                    if (($read['extends'] ?? null) !== 'parent:page.tpl' || ($read['blocks'] ?? null) !== ['a', 'b']) {
+                        $failures[] = 'somcp_get_theme_template (its blocks): expected a and b, parent:page.tpl extended - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_get_theme_template (its blocks and what it extends)');
+                    }
+                    file_put_contents($templatesDir . 'somcp-test.tpl', "\xE9t\xE9");
+                    [$result, , $read] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child', 'template' => 'somcp-test.tpl']);
+                    if (!empty($result['isError']) || !array_key_exists('tpl', (array) $read) || $read['tpl'] !== null
+                        || ($read['bytes'] ?? null) !== 3 || ($read['warning'] ?? '') === '') {
+                        $failures[] = 'somcp_get_theme_template (not UTF-8): expected its size and a warning, no text - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_get_theme_template (not UTF-8)');
+                    }
+                    foreach ([
+                        'the parent has none' => [['template' => 'catalog/product-1.tpl', 'version' => 'parent'], 'version: the parent has no template catalog/product-1.tpl'],
+                        'no kept version' => [['template' => 'contact.tpl', 'version' => 'previous'], 'version: no earlier version is kept for this template'],
+                        'a path out of the folder' => [['template' => '../config/theme.yml'], 'template: no template of this shop has the templates[].template ../config/theme.yml'],
+                    ] as $label => [$arguments, $refusal]) {
+                        [$result, $text] = $childCall($getThemeTemplate, ['theme' => 'somcp-test-child'] + $arguments);
+                        if (empty($result['isError']) || strpos($text, $refusal) === false) {
+                            $failures[] = 'somcp_get_theme_template (' . $label . '): expected refused - ' . excerpt($result);
+                        } else {
+                            printf("  %-6s %s\n", 'ok', 'somcp_get_theme_template (' . $label . ', refused)');
+                        }
+                    }
+                }
             } finally {
                 Tools::deleteDirectory($templatesDir);
             }

@@ -5827,6 +5827,11 @@
       <source>List the templates of a child theme</source>
       <target>List the templates of a child theme</target>
     </trans-unit>
+    <!-- Read a template of a child theme -->
+    <trans-unit id="6a9fd686b24d156c9ab4b9197ec11f9f" resname="Read a template of a child theme">
+      <source>Read a template of a child theme</source>
+      <target>Read a template of a child theme</target>
+    </trans-unit>
     <!-- Write an image or a font of a child theme -->
     <trans-unit id="fcda14285f8c040e19121c35b7e8e2a3" resname="Write an image or a font of a child theme">
       <source>Write an image or a font of a child theme</source>

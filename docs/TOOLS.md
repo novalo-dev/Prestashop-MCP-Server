@@ -12523,7 +12523,7 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 
 **Does** - lists the templates a **child theme of Classic or Hummingbird** shows the shop with: those of its parent, and those it has of its own, with what differs. The back office has no screen for it: an integrator reads the folders of the two themes. Read only.
 
-**Do not use for** - the images and fonts of a child (→ `somcp_list_theme_files`); its stylesheets (→ `somcp_get_theme_css`); the layout of each page (→ `somcp_get_theme`); the templates of the modules (`modules/` of a theme), not read.
+**Do not use for** - the text of one template (→ `somcp_get_theme_template`); the images and fonts of a child (→ `somcp_list_theme_files`); its stylesheets (→ `somcp_get_theme_css`); the layout of each page (→ `somcp_get_theme`); the templates of the modules (`modules/` of a theme), not read.
 
 **Parameters**
 
@@ -12558,6 +12558,46 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 **Notes** - the parent's templates are read, never written. A copy in the child no longer follows the updates of the parent, so `same` is a copy to take out. The pages of a `parent_only` template are restyled with `somcp_update_theme_css`. A text, a picture or a link of a storefront module is changed with the tools of that module, not in a template.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none in where the core looks; the templates themselves differ, and are read from the folder.
+
+#### `somcp_get_theme_template`
+**State**: written · [issue #711](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/711)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads one template of a **child theme of Classic or Hummingbird**: the text the shop uses, the child's own or its parent's, with the blocks it holds. The back office has no screen for it. Read only.
+
+**Do not use for** - the list (→ `somcp_list_theme_templates`); a stylesheet (→ `somcp_get_theme_css`); the templates of the modules (`modules/` of a theme), not read.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
+| `template` | string | yes | as `templates[].template` of `somcp_list_theme_templates` gives it (`catalog/product.tpl`), or a path of its `deleted_kept` with `version: previous`; left out: `template: required - find it with somcp_list_theme_templates (templates[].template)`; anything else: `template: no template of this shop has the templates[].template <value> - find it with somcp_list_theme_templates` |
+| `version` | string | no | `used` (by default): the file the shop uses, the child's when it has one; `parent`: the parent's; `previous`: the version the child keeps; anything else: `version: one of used, parent, previous` |
+
+Any other key through `SomcpTool::unknownFields()`; `null` is a value left out.
+
+**Reading** - the value of `template` is compared with the paths found on the disk (`SomcpToolListThemeTemplates::entry()`) and the one found is the one read: no path is built from a value of the call. No page: the largest template of the themes of PrestaShop is under 15 KB.
+
+**Returns**
+
+| Field | Notes |
+|---|---|
+| `theme`, `parent` | `SomcpToolGetTheme::describe()`, and the name of the parent |
+| `template`, `version` | what was read |
+| `tpl` | the text; `null` with `warning: The template is not text the module can read.` when it is not UTF-8 |
+| `bytes`, `max_bytes` | the size of that text, and the largest one written (`MAX_BYTES`, 100000) |
+| `state`, `parent_only` | as `somcp_list_theme_templates`, of the template whatever the `version`; `state` is `null` when only its kept version is left |
+| `previous_kept` | always given, true or false; true too for a template of `deleted_kept` |
+| `blocks` | the names of the `{block name=...}` of the text, each once, in the order written; those of a comment left out |
+| `extends` | what the text extends, as written without its quotes (`page.tpl`, `parent:page.tpl`, `$layout`), or `null` |
+| `in_use`, `shops` | as `somcp_list_theme_templates` |
+
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`, every mistake at once; besides those above, `version: the parent has no template <template>` (`parent` on a template only the child has) and `version: no earlier version is kept for this template`.
+
+**Notes** - to see what a `changed` template changes, read it with `version: parent` too. A child can change one block and leave the rest to its parent, `{extends file='parent:catalog/product.tpl'}` then the `{block}` changed: better than a copy, which no longer follows the updates of the parent.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none in where the core looks; the templates differ and are read from the folder.
 
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
@@ -14581,7 +14621,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

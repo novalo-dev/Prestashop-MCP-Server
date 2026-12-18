@@ -85,7 +85,7 @@ class SomcpToolListThemeTemplates
                 . 'never written, and its own. state: parent, same (a copy to take out: it no longer follows the '
                 . 'parent\'s updates), changed or new. parent_only ones (checkout, account) stay the parent\'s: '
                 . 'restyle them with somcp_update_theme_css. Read only. A text, picture or link of a storefront '
-                . 'module is changed with the tools of that module. Images and fonts: somcp_list_theme_files; '
+                . 'module is changed with the tools of that module. Text of one: somcp_get_theme_template; images and fonts: somcp_list_theme_files; '
                 . 'layout of each page: somcp_get_theme.',
             [
                 'type' => 'object',
@@ -192,6 +192,65 @@ class SomcpToolListThemeTemplates
     }
 
     /**
+     * The entry of one template, as the list gives it, or null when neither
+     * theme has it nor a kept version of it. Shared with the read and, after
+     * it, every tool of one template, so they all say the same of it.
+     *
+     * previous_kept is always there, and true too for a template of the child
+     * that is gone and whose kept version is still there (deleted_kept in the
+     * list). state is null when that kept version is all that is left.
+     *
+     * The path is compared with those found on the disk, never used to reach
+     * a file: the template of the entry is the one to build a path from.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $template its path under templates/, as catalog/product.tpl
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function entry(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?array
+    {
+        // A call of a batch may follow one that wrote a template.
+        clearstatcache();
+        $found = self::templates($theme);
+        $gone = null;
+        foreach ($found['deleted_kept'] as $path) {
+            if ($path === $template) {
+                $gone = $path;
+            }
+        }
+        foreach ($found['templates'] as $entry) {
+            if ($entry['template'] === $template) {
+                return $entry + ['previous_kept' => $gone !== null];
+            }
+        }
+
+        return $gone === null ? null : [
+            'template' => $gone,
+            'bytes' => 0,
+            'state' => null,
+            'parent_only' => self::parentOnly($gone),
+            'previous_kept' => true,
+        ];
+    }
+
+    /**
+     * The templates/ folders of a child and of its parent, each with its
+     * slash at the end, built from the themes and never from a value given.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     *
+     * @return array{child: string, parent: string}
+     */
+    public static function directories(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        return [
+            'child' => SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'templates/',
+            'parent' => SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'templates/',
+        ];
+    }
+
+    /**
      * Every template of a child and of its parent, sorted by path, with the
      * child's kept versions whose template is gone and its other files.
      *
@@ -201,8 +260,7 @@ class SomcpToolListThemeTemplates
      */
     private static function templates(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
-        $childDir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'templates/';
-        $parentDir = SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'templates/';
+        ['child' => $childDir, 'parent' => $parentDir] = self::directories($theme);
         $child = self::read($childDir);
         $parent = self::read($parentDir);
 

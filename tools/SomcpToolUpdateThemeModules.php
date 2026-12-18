@@ -185,11 +185,13 @@ class SomcpToolUpdateThemeModules
         $name = (string) $theme->getName();
         // The folder is the bare name the repository gave, never a path.
         $dir = SomcpToolGetThemeCss::directory(basename($name));
-        foreach ($changes as $change) {
-            // An empty list removes the key.
-            if (!SomcpToolGetThemeConfig::writeBlock($dir, $name, self::LISTS[$change['field']], $change['new'] === [] ? null : $change['new'])) {
-                return SomcpToolUpdateThemeCss::failed($idEmployee);
-            }
+        // One write for every list: they all change or none does. An empty
+        // list removes the key.
+        $written = array_map(static function (array $change): array {
+            return [self::LISTS[$change['field']], $change['new'] === [] ? null : $change['new']];
+        }, $changes);
+        if (!SomcpToolGetThemeConfig::writeBlocks($dir, $name, $written)) {
+            return SomcpToolGetThemeConfig::failed($idEmployee);
         }
         // The theme and the names of the lists, never the modules.
         SomcpLogger::log('theme_modules_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' '

@@ -74,9 +74,9 @@ class SomcpToolUpdateThemeImageType
                 'type' => 'object',
                 'properties' => [
                     'theme' => [
-                        'type' => 'string',
+                        'type' => ['string', 'object'],
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
-                            . 'field of somcp_get_theme.',
+                            . 'field of somcp_get_theme, or the theme object somcp_get_theme_config returns.',
                     ],
                     'name' => [
                         'type' => 'string',
@@ -144,7 +144,8 @@ class SomcpToolUpdateThemeImageType
             // without being told.
             $errors[] = 'theme: required - find it with somcp_get_theme';
         } else {
-            $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+            // By name, or as the theme object the read answers.
+            $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
         // The file as enabling reads it, which is also the one written.
         $declared = $theme !== null ? SomcpToolGetThemeConfig::declared($theme) : null;
@@ -244,7 +245,7 @@ class SomcpToolUpdateThemeImageType
         }
 
         if (!SomcpToolGetThemeConfig::writeBlock($dir, $name, array_merge(self::BLOCK, [$size]), $remove ? null : $entry)) {
-            return SomcpToolUpdateThemeCss::failed($idEmployee);
+            return SomcpToolGetThemeConfig::failed($idEmployee);
         }
         SomcpLogger::log('theme_image_type_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $size . ' '
             . ($remove ? 'removed' : 'set'), '', $idEmployee);

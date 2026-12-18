@@ -7284,6 +7284,119 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
             }
         }
+        // A configuration that cannot be written (#699), for one list and for
+        // three: a folder where the new theme.yml should be, then one where a
+        // copy should step aside, which stops the renames after theme.yml was
+        // put in place. Refused in the words of the configuration, every file
+        // byte for byte as it was. Then each rename refused in turn, a write
+        // that works leaving nothing beside, and the theme object of the read
+        // taken by the hooks and the image sizes.
+        if ($updateThemeModules !== null && $updateThemeHooks !== null && $updateThemeImageType !== null && $getThemeConfig !== null
+            && is_dir(_PS_MODULE_DIR_ . 'ps_banner') && is_dir(_PS_MODULE_DIR_ . 'ps_customtext')) {
+            $calls += 5;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $child = ['theme' => 'somcp-test-child'];
+            $confDir = _PS_CONFIG_DIR_ . 'themes/somcp-test-child/';
+            $bytes = static function () use ($ymlFile, $confDir): array {
+                clearstatcache();
+                $held = [];
+                foreach (array_merge([$ymlFile], glob($confDir . '*.json') ?: []) as $path) {
+                    $held[$path] = (string) file_get_contents($path);
+                }
+
+                return $held;
+            };
+            $beside = static function () use ($childDir, $confDir): array {
+                clearstatcache();
+
+                return array_merge(glob($childDir . 'config/*.somcp-*') ?: [], glob($confDir . '*.somcp-*') ?: []);
+            };
+            $obstacle = '';
+            try {
+                // The read has the core make its copies.
+                [, , $read] = $childCall($getThemeConfig, $child);
+                $three = ['modules_to_enable' => ['ps_banner'], 'modules_to_reset' => ['ps_banner'], 'modules_disabled_on_leave' => ['ps_banner']];
+                $files = array_keys($bytes());
+                $left = [];
+                foreach ([$ymlFile . '.somcp-new', end($files) . '.somcp-old'] as $obstacle) {
+                    @mkdir($obstacle, 0755);
+                    foreach ([['modules_to_reset' => ['ps_banner']], $three] as $lists) {
+                        $was = $bytes();
+                        [$result, $text] = $childCall($updateThemeModules, $child + $lists);
+                        $left[basename($obstacle) . ' ' . count($lists)] = !empty($result['isError']) && $bytes() === $was && $beside() === [$obstacle]
+                            && strpos($text, 'The configuration of the theme could not be changed') !== false && strpos($text, 'somcp_get_theme_config') !== false;
+                    }
+                    @rmdir($obstacle);
+                }
+                if (in_array(false, $left, true)) {
+                    $failures[] = 'somcp_update_theme_modules (a configuration that cannot be written): expected refused, the files as they were - ' . json_encode($left) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (a configuration that cannot be written stays as it was, for one list and for three)');
+                }
+                // The steps of a write of theme.yml and one copy, with a
+                // rename that refuses each in turn.
+                $copy = $childDir . 'config/copy.json';
+                file_put_contents($copy, '{"kept":true}');
+                $left = [];
+                foreach ([1, 2, 3, 4] as $refused) {
+                    $steps = [];
+                    foreach ([$ymlFile, $copy] as $path) {
+                        file_put_contents($path . '.somcp-new', 'new');
+                        $steps[] = [$path, $path . '.somcp-old'];
+                        $steps[] = [$path . '.somcp-new', $path];
+                    }
+                    $step = 0;
+                    $done = SomcpToolUpdateThemeFile::moves($steps, static function (string $from, string $to) use (&$step, $refused): bool {
+                        return ++$step !== $refused && @rename($from, $to);
+                    });
+                    clearstatcache();
+                    $left[$refused] = $done === false && file_get_contents($ymlFile) === $ymlKept && file_get_contents($copy) === '{"kept":true}'
+                        && !is_file($ymlFile . '.somcp-old') && !is_file($copy . '.somcp-old');
+                    @unlink($ymlFile . '.somcp-new');
+                    @unlink($copy . '.somcp-new');
+                }
+                @unlink($copy);
+                if (in_array(false, $left, true)) {
+                    $failures[] = 'SomcpToolUpdateThemeFile::moves (a rename of the configuration refused): expected theme.yml and its copy as they were - ' . json_encode($left);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'SomcpToolUpdateThemeFile::moves (a rename of the configuration refused leaves the files)');
+                }
+                [$result, , $set] = $childCall($updateThemeModules, $child + ['modules_to_reset' => ['ps_banner']]);
+                if (!empty($result['isError']) || ($set['updated'] ?? null) !== true || $beside() !== []) {
+                    $failures[] = 'somcp_update_theme_modules (a write that works): expected nothing left beside the files - ' . json_encode($beside()) . ' ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_modules (a write that works leaves nothing beside the files)');
+                }
+                // An entry of the read given back with the theme object:
+                // displayHome, whose modules the demo shop has.
+                $entry = array_values(array_filter($read['hooks'] ?? [], static function (array $hook): bool {
+                    return $hook['hook'] === 'displayHome';
+                }))[0] ?? [];
+                [$result, , $same] = $childCall($updateThemeHooks, ['theme' => $read['theme'] ?? null] + $entry);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_hooks (the theme object of the read): expected taken, no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_hooks (the theme object of the read taken)');
+                }
+                $entry = $read['image_types'][0] ?? [];
+                [$result, , $same] = $childCall($updateThemeImageType, ['theme' => $read['theme'] ?? null] + $entry);
+                if (!empty($result['isError']) || ($same['updated'] ?? null) !== false) {
+                    $failures[] = 'somcp_update_theme_image_type (the theme object of the read): expected taken, no change - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_update_theme_image_type (the theme object of the read taken)');
+                }
+            } catch (Throwable $e) {
+                $failures[] = 'SomcpToolGetThemeConfig::writeBlocks: ' . get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if (is_dir($obstacle)) {
+                    @rmdir($obstacle);
+                }
+                @unlink($childDir . 'config/copy.json');
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', glob($confDir . '*.json') ?: []);
+            }
+        }
         // The files of the child (#668): none at first; then an image, its
         // kept version, a font and a name off the pattern: the image and
         // the font listed, the kept version only as previous_kept, the other
@@ -7440,8 +7553,6 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 // undone, so both files are back under their names. No real
                 // rename can be made to fail after another worked, hence the
                 // steps of the tool run here with a rename that refuses one.
-                $moves = new ReflectionMethod('SomcpToolUpdateThemeFile', 'moves');
-                $moves->setAccessible(true);
                 $imgDir = $childDir . 'assets/img/';
                 $left = [];
                 foreach (['restore' => [[$pinPath, $imgDir . '.t'], [$keptPath, $pinPath], [$imgDir . '.t', $keptPath]],
@@ -7449,7 +7560,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     foreach ([1, 2, 3] as $refused) {
                         file_put_contents($imgDir . '.n', 'new');
                         $step = 0;
-                        $done = $moves->invoke(null, $steps, static function (string $from, string $to) use (&$step, $refused): bool {
+                        $done = SomcpToolUpdateThemeFile::moves($steps, static function (string $from, string $to) use (&$step, $refused): bool {
                             return ++$step !== $refused && @rename($from, $to);
                         });
                         clearstatcache();

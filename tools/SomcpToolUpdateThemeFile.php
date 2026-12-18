@@ -350,14 +350,15 @@ class SomcpToolUpdateThemeFile
     /**
      * Renames in the order given, or none at all: when one fails, those that
      * worked are undone, last first, so every file is back under the name it
-     * had. That is what failed() then tells the assistant.
+     * had. That is what failed() then tells the assistant. Public: the
+     * configuration of a theme is put in place by the same renames.
      *
      * @param array<int, array{0: string, 1: string}> $steps from, to
      * @param callable|null $rename rename() unless given
      *
      * @return bool
      */
-    private static function moves(array $steps, ?callable $rename = null): bool
+    public static function moves(array $steps, ?callable $rename = null): bool
     {
         $rename = $rename ?? static function (string $from, string $to): bool {
             return @rename($from, $to);

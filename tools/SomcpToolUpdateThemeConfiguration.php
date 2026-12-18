@@ -206,7 +206,7 @@ class SomcpToolUpdateThemeConfiguration
         // map removes the block.
         $dir = SomcpToolGetThemeCss::directory(basename($name));
         if (!SomcpToolGetThemeConfig::writeBlock($dir, $name, self::BLOCK, $map === [] ? null : $map)) {
-            return SomcpToolUpdateThemeCss::failed($idEmployee);
+            return SomcpToolGetThemeConfig::failed($idEmployee);
         }
         // The theme and the names of the settings, never their values.
         SomcpLogger::log('theme_configuration_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' '

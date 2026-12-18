@@ -42,11 +42,18 @@ require_once __DIR__ . '/SomcpToolGetThemeCss.php';
 // The names and the words of the display settings are those of the tool that
 // changes them on the shop.
 require_once __DIR__ . '/SomcpToolUpdateProductSettings.php';
+// The renames of a write and the answer of a failed one are theirs.
+require_once __DIR__ . '/SomcpToolUpdateThemeFile.php';
+require_once __DIR__ . '/SomcpToolUpdateGeneralSettings.php';
 
 class SomcpToolGetThemeConfig
 {
     /** When the blocks answered take effect: none does when the file changes. */
     public const APPLIES = 'when the theme is enabled with somcp_use_theme';
+
+    /** What a file is called beside its place while the configuration is written: the new one, the one replaced. */
+    private const NEW_SUFFIX = '.somcp-new';
+    private const OLD_SUFFIX = '.somcp-old';
 
     /**
      * @var array<int, string> the display settings a theme may bring, under the names of
@@ -197,13 +204,35 @@ class SomcpToolGetThemeConfig
     }
 
     /**
-     * Replaces one value of a child theme's configuration, every other key
-     * kept: in its config/theme.yml and in the copies the core keeps of it
-     * (config/themes/<theme>/theme.json and shop<id>.json), which the shop
-     * reads instead of theme.yml while they exist. Public: every tool that
-     * writes a block of the configuration writes it through here.
+     * Replaces one value of a child theme's configuration: writeBlocks() with
+     * one entry. Public: every tool that writes a block of the configuration
+     * writes it through here or through writeBlocks().
      *
-     * A file without the first key of the path has its parent's whole value
+     * @param string $dir the child's folder, with its trailing slash
+     * @param string $name the theme's name, as the repository gave it
+     * @param array<int, string> $keys the path of the value, for example global_settings, image_types, <name>
+     * @param mixed $value null removes the key
+     *
+     * @return bool false when it could not be written, every file as it was
+     */
+    public static function writeBlock(string $dir, string $name, array $keys, $value): bool
+    {
+        return self::writeBlocks($dir, $name, [[$keys, $value]]);
+    }
+
+    /**
+     * Replaces values of a child theme's configuration, every other key kept:
+     * in its config/theme.yml and in the copies the core keeps of it
+     * (config/themes/<theme>/theme.json and shop<id>.json), which the shop
+     * reads instead of theme.yml while they exist.
+     *
+     * All the files or none: a theme.yml cut by a full disk could not be
+     * enabled any more, and copies that no longer say what it says would
+     * have the shop and the read disagree. Each text is first written whole
+     * beside its file, then the files are put in place by renames that are
+     * undone when one fails.
+     *
+     * A file without the first key of a path has its parent's whole value
      * for it (Theme::__construct() lays the child over the parent key by key
      * at the first level only), and would lose it the day it gets its own:
      * the parent's value is copied into the file first. Nothing is written
@@ -211,16 +240,15 @@ class SomcpToolGetThemeConfig
      *
      * @param string $dir the child's folder, with its trailing slash
      * @param string $name the theme's name, as the repository gave it
-     * @param array<int, string> $keys the path of the value, for example global_settings, image_types, <name>
-     * @param mixed $value null removes the key
+     * @param array<int, array{0: array<int, string>, 1: mixed}> $blocks the path of each value and the value, null removes the key
      *
-     * @return bool false when nothing could be written, or as soon as a write fails
+     * @return bool false when they could not all be written, every file as it was
      */
-    public static function writeBlock(string $dir, string $name, array $keys, $value): bool
+    public static function writeBlocks(string $dir, string $name, array $blocks): bool
     {
         $ymlFile = $dir . 'config/theme.yml';
         $config = SomcpToolCreateChildTheme::readConfig($ymlFile);
-        if ($config === null || $keys === []) {
+        if ($config === null || $blocks === [] || in_array([], array_column($blocks, 0), true)) {
             return false;
         }
         // The paths apart from what the files hold: the value written comes
@@ -239,47 +267,112 @@ class SomcpToolGetThemeConfig
             }
         }
 
-        $first = (string) $keys[0];
         $parent = null;
+        $texts = [];
         // Every file is worked out before the first is written, so a parent
         // that cannot be read leaves them all as they were.
         foreach ($contents as $i => $data) {
-            if (!array_key_exists($first, $data)) {
-                // The folder is the bare name the child's own file gives.
-                $parent = $parent ?? SomcpToolCreateChildTheme::readConfig(
-                    SomcpToolGetThemeCss::directory(basename((string) ($config['parent'] ?? ''))) . 'config/theme.yml'
-                );
-                if ($parent === null) {
-                    return false;
+            foreach ($blocks as [$keys, $value]) {
+                $first = (string) $keys[0];
+                if (!array_key_exists($first, $data)) {
+                    // The folder is the bare name the child's own file gives.
+                    $parent = $parent ?? SomcpToolCreateChildTheme::readConfig(
+                        SomcpToolGetThemeCss::directory(basename((string) ($config['parent'] ?? ''))) . 'config/theme.yml'
+                    );
+                    if ($parent === null) {
+                        return false;
+                    }
+                    $data[$first] = $parent[$first] ?? [];
                 }
-                $data[$first] = $parent[$first] ?? [];
-            }
-            $at = &$data;
-            foreach (array_slice($keys, 0, -1) as $key) {
-                if (!isset($at[$key]) || !is_array($at[$key])) {
-                    $at[$key] = [];
+                $at = &$data;
+                foreach (array_slice($keys, 0, -1) as $key) {
+                    if (!isset($at[$key]) || !is_array($at[$key])) {
+                        $at[$key] = [];
+                    }
+                    $at = &$at[$key];
                 }
-                $at = &$at[$key];
+                $last = $keys[count($keys) - 1];
+                if ($value === null) {
+                    unset($at[$last]);
+                } else {
+                    $at[$last] = $value;
+                }
+                unset($at);
             }
-            $last = $keys[count($keys) - 1];
-            if ($value === null) {
-                unset($at[$last]);
-            } else {
-                $at[$last] = $value;
-            }
-            unset($at);
-            $contents[$i] = $data;
-        }
-        foreach ($paths as $i => $path) {
             // The YAML as the other tools of the child write it, the JSON as
             // ThemeRepository does.
-            $text = $i === 0 ? Symfony\Component\Yaml\Yaml::dump($contents[$i], 6, 2) : json_encode($contents[$i]);
-            if (!is_string($text) || file_put_contents($path, $text) === false) {
+            $text = $i === 0 ? Symfony\Component\Yaml\Yaml::dump($data, 6, 2) : json_encode($data);
+            if (!is_string($text)) {
                 return false;
             }
+            $texts[$i] = $text;
         }
 
-        return true;
+        return self::putInPlace($paths, $texts);
+    }
+
+    /**
+     * Replaces files by new texts, all of them or none.
+     *
+     * @param array<int, string> $paths existing files
+     * @param array<int, string> $texts the text of each, under the same index
+     *
+     * @return bool false when one could not be written, every file as it was
+     */
+    private static function putInPlace(array $paths, array $texts): bool
+    {
+        $steps = [];
+        try {
+            foreach ($paths as $i => $path) {
+                // A full disk writes part of a text and answers its length.
+                if (@file_put_contents($path . self::NEW_SUFFIX, $texts[$i]) !== strlen($texts[$i])) {
+                    return false;
+                }
+                // The file keeps the rights it had, whatever the server
+                // gives a new one.
+                $rights = fileperms($path);
+                if ($rights !== false) {
+                    @chmod($path . self::NEW_SUFFIX, $rights & 0777);
+                }
+                $steps[] = [$path, $path . self::OLD_SUFFIX];
+                $steps[] = [$path . self::NEW_SUFFIX, $path];
+            }
+            if (!SomcpToolUpdateThemeFile::moves($steps)) {
+                return false;
+            }
+            foreach ($paths as $path) {
+                @unlink($path . self::OLD_SUFFIX);
+            }
+
+            return true;
+        } finally {
+            foreach ($paths as $path) {
+                if (is_file($path . self::NEW_SUFFIX)) {
+                    @unlink($path . self::NEW_SUFFIX);
+                }
+            }
+        }
+    }
+
+    /**
+     * The answer when the configuration could not be written, every file as
+     * it was. Public: the tools that write a block of it stop on the same
+     * answer, which names the tool that reads it.
+     *
+     * @param int $idEmployee
+     *
+     * @return array<string, mixed>
+     */
+    public static function failed(int $idEmployee): array
+    {
+        return SomcpToolUpdateGeneralSettings::failed(
+            [],
+            'the files could not be written on the server, they were left as they were',
+            $idEmployee,
+            'The configuration of the theme',
+            'somcp_get_theme_config',
+            'theme_config_update_failed'
+        );
     }
 
     /**

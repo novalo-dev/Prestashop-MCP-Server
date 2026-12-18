@@ -11891,7 +11891,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $plain = ['label' => '', 'labels' => [], 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'lift' => 0, 'inset' => 0];
         if ($look != ['model' => 'window', 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'lift' => 0, 'inset' => 0, 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
             'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'questions' => [],
-            'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => []], 'questions_in' => [], 'icon' => '']) {
+            'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => []], 'questions_in' => [], 'icon' => '', 'face' => SomcpChatbot::FACES[0]]) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
         $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];

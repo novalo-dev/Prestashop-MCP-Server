@@ -3,8 +3,9 @@
 How a request travels through somcp, and where each part lives. Read this before
 changing anything outside `tools/`.
 
-The module is one PrestaShop module, no external service and no dependency
-beyond PrestaShop itself. It is two servers in one: an **OAuth 2.1
+The module is one PrestaShop module with no service to run beside it. The few
+PHP libraries it uses are pinned in `composer.json` and shipped in its archive.
+It is two servers in one: an **OAuth 2.1
 authorization server** that issues tokens, and an **MCP server** that accepts
 them.
 
@@ -26,7 +27,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** or the chatbot of **Experimental features** is off. |
 | `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -587,13 +588,13 @@ parent does not have while another template of the child still names it
 
 ## Data
 
-Twenty-three tables, created by `sql/install.sql` and dropped by
+Twenty-four tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
 refresh tokens, consents, the security log, the journal of calls, the
 history of their changes and the files it keeps, deposits and deposited files, the
 built-in assistant's own (assistants, relays and their jobs, usage, threads,
 messages, runs, scheduled tasks), the conversations of the chatbot of the
-storefront and their messages, and the counters of the public addresses.
+storefront and their messages, the marketing e-mails sent, and the counters of the public addresses.
 
 The security log (`SomcpLogger`, table `somcp_log`) records connections,
 refusals, tool calls and configuration problems. It never contains a token, a
@@ -935,7 +936,7 @@ stored: only the question and the final answer are. With no answer, `send` says
 `limit` (a cap or a limit reached) or `failed` (logged as `chatbot_failed`, without the
 customer's text), and the message stays kept.
 
-A fourth tool, `hand_over` (`SomcpChatbot::HANDOVER_TOOL`), is offered
+One more tool, `hand_over` (`SomcpChatbot::HANDOVER_TOOL`), is offered
 whatever the services switched on: when the chatbot cannot help or the
 customer asks for a person, it passes the conversation to **Customer
 Service** as the contact form of the shop does. It writes a `CustomerThread`

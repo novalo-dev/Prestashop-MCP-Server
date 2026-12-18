@@ -861,6 +861,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_list_theme_templates` | ● List the templates of a child theme | Theme & Logo › view |
 | `somcp_get_theme_template` | ● Read a template of a child theme | Theme & Logo › view |
 | `somcp_update_theme_template` | ✎ Change a template of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_template` | ✎ Give a template back to the parent theme | Theme & Logo › delete |
 | `somcp_delete_theme` | ✎ Delete a child theme | Theme & Logo › delete |
 
 ### ⚙️ System

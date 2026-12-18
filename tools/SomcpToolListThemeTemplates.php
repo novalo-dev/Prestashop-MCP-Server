@@ -82,12 +82,11 @@ class SomcpToolListThemeTemplates
             'somcp_list_theme_templates',
             Somcp::t('List the templates of a child theme'),
             'Lists the templates a child theme of Classic or Hummingbird shows the shop with: its parent\'s, read and '
-                . 'never written, and its own. state: parent, same (a copy to take out: it no longer follows the '
-                . 'parent\'s updates), changed or new. parent_only ones (checkout, account) stay the parent\'s: '
-                . 'restyle them with somcp_update_theme_css. Read only. A text, picture or link of a storefront '
-                . 'module is changed with the tools of that module. Text of one: somcp_get_theme_template; to change '
-                . 'one: somcp_update_theme_template; images and fonts: somcp_list_theme_files; '
-                . 'layout of each page: somcp_get_theme.',
+                . 'never written, and its own. state: parent, same (a copy that misses the parent\'s updates: take it '
+                . 'out with somcp_delete_theme_template), changed or new. parent_only ones (checkout, account) stay '
+                . 'the parent\'s: restyle them with somcp_update_theme_css. Read only. A text, picture or link of a '
+                . 'storefront module: the tools of that module. Text of one: somcp_get_theme_template; to change one: '
+                . 'somcp_update_theme_template; images, fonts: somcp_list_theme_files; layouts: somcp_get_theme.',
             [
                 'type' => 'object',
                 'properties' => [

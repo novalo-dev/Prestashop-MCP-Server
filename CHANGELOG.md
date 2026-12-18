@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Give a template of your child theme back to its parent from the conversation: the page goes back to the theme of PrestaShop, and your version is kept.** The new tool somcp_delete_theme_template takes it out, and tells you when another template still needs it.
 - **Change how the pages of your shop are built from the conversation: the home page, the lists, the product page, the header and the footer, in your child theme.** The new tool somcp_update_theme_template writes one template: the theme of PrestaShop is never touched, a template that would break a page is refused, and the version before is kept to put it back. The checkout and the customer account stay those of the theme.
 - **Read from the conversation any template your child theme shows the shop with, yours or its parent's.** The new tool somcp_get_theme_template gives its text and the names of its blocks, and the version kept before a change.
 - **Wish your customers a happy birthday from the conversation: those whose birthday is today or in the coming days are listed, once a year each.** somcp_list_marketing_recipients finds them, alone or with its other filters. Only customers who ticked Newsletter and gave their date of birth.

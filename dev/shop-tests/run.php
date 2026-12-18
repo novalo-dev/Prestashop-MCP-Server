@@ -8118,6 +8118,70 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($templatesDir);
             }
         }
+        // A template given back to the parent (#714): its text answered, then
+        // put back; a new one refused while another draws it, then removed; a
+        // copy of the checkout put there by hand taken out; and one the child
+        // does not have refused.
+        $deleteThemeTemplate = $registry->get('somcp_delete_theme_template');
+        if ($deleteThemeTemplate !== null && $updateThemeTemplate !== null && $listThemeTemplates !== null) {
+            $templatesDir = $childDir . 'templates/';
+            $child = ['theme' => 'somcp-test-child'];
+            $drawing = "{extends file='parent:index.tpl'}{block name='page_content'}{include file='_partials/somcp-test.tpl'}{/block}\n";
+            $plain = "{extends file='parent:index.tpl'}{block name='page_content'}<p>somcp</p>{/block}\n";
+            $stateOf = static function (string $template) use ($childCall, $listThemeTemplates, $child): ?string {
+                [, , $listed] = $childCall($listThemeTemplates, $child);
+
+                return array_column($listed['templates'] ?? [], 'state', 'template')[$template] ?? null;
+            };
+            try {
+                $calls += 10;
+                @mkdir($templatesDir . '_partials', 0755, true);
+                @mkdir($templatesDir . 'checkout', 0755, true);
+                file_put_contents($templatesDir . 'index.tpl', $drawing);
+                file_put_contents($templatesDir . '_partials/somcp-test.tpl', "<p>new</p>\n");
+                copy(_PS_ALL_THEMES_DIR_ . 'classic/templates/checkout/cart.tpl', $templatesDir . 'checkout/cart.tpl');
+                [$result, $text] = $childCall($deleteThemeTemplate, $child + ['template' => '_partials/somcp-test.tpl']);
+                if (empty($result['isError']) || strpos($text, 'template: _partials/somcp-test.tpl is still drawn by index.tpl - change them first with somcp_update_theme_template') === false
+                    || !is_file($templatesDir . '_partials/somcp-test.tpl')) {
+                    $failures[] = 'somcp_delete_theme_template (a new one another draws): expected refused, index.tpl named - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (a new one another draws, refused)');
+                }
+                [$result, , $deleted] = $childCall($deleteThemeTemplate, $child + ['template' => 'index.tpl']);
+                $state = $stateOf('index.tpl');
+                [$restored] = $childCall($updateThemeTemplate, $child + ['template' => 'index.tpl', 'restore_previous' => true]);
+                if (!empty($result['isError']) || ($deleted['state'] ?? null) !== 'parent' || ($deleted['tpl'] ?? null) !== $drawing || $state !== 'parent'
+                    || !empty($restored['isError']) || $stateOf('index.tpl') !== 'changed' || @file_get_contents($templatesDir . 'index.tpl') !== $drawing) {
+                    $failures[] = 'somcp_delete_theme_template (given back, then put back): expected state parent, its text, then the same file - ' . excerpt($result) . ' ' . excerpt($restored);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (given back to the parent, then put back)');
+                }
+                $childCall($updateThemeTemplate, $child + ['template' => 'index.tpl', 'tpl' => $plain]);
+                [$result, , $deleted] = $childCall($deleteThemeTemplate, $child + ['template' => '_partials/somcp-test.tpl']);
+                if (!empty($result['isError']) || ($deleted['state'] ?? null) !== 'gone' || $stateOf('_partials/somcp-test.tpl') !== null
+                    || !is_file($templatesDir . '_partials/somcp-test.previous.tpl')) {
+                    $failures[] = 'somcp_delete_theme_template (a new one nothing draws): expected gone and kept - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (a new one nothing draws any more, removed and kept)');
+                }
+                [$result, , $deleted] = $childCall($deleteThemeTemplate, $child + ['template' => 'checkout/cart.tpl']);
+                if (!empty($result['isError']) || ($deleted['state'] ?? null) !== 'parent' || is_file($templatesDir . 'checkout/cart.tpl')) {
+                    $failures[] = 'somcp_delete_theme_template (a copy of the checkout): expected taken out - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (a copy of the checkout taken out)');
+                }
+                foreach (['contact.tpl', 'checkout/cart.tpl'] as $template) {
+                    [$result, $text] = $childCall($deleteThemeTemplate, $child + ['template' => $template]);
+                    if (empty($result['isError']) || strpos($text, 'template: the child has no file for ' . $template . ' - it already shows the parent\'s') === false) {
+                        $failures[] = 'somcp_delete_theme_template (' . $template . ', which the child does not have): expected refused - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (' . $template . ', which the child does not have, refused)');
+                    }
+                }
+            } finally {
+                Tools::deleteDirectory($templatesDir);
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

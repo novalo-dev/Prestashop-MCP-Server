@@ -4560,6 +4560,10 @@ T = {
  "Lire un modèle d'un thème enfant",
  "Leer una plantilla de un tema hijo",
  "Ein Template eines Child-Themes lesen"),
+"Give a template back to the parent theme": (
+ "Rendre un modèle au thème parent",
+ "Devolver una plantilla al tema padre",
+ "Ein Template an das Parent-Theme zurückgeben"),
 "Change a template of a child theme": (
  "Modifier un modèle d'un thème enfant",
  "Modificar una plantilla de un tema hijo",

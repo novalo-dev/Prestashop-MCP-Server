@@ -5832,6 +5832,11 @@
       <source>Read a template of a child theme</source>
       <target>Lire un modèle d'un thème enfant</target>
     </trans-unit>
+    <!-- Give a template back to the parent theme -->
+    <trans-unit id="5c704c3df7226172a62d3b766d361367" resname="Give a template back to the parent theme">
+      <source>Give a template back to the parent theme</source>
+      <target>Rendre un modèle au thème parent</target>
+    </trans-unit>
     <!-- Change a template of a child theme -->
     <trans-unit id="b42ed2a329d9db07f7490da81cf17847" resname="Change a template of a child theme">
       <source>Change a template of a child theme</source>

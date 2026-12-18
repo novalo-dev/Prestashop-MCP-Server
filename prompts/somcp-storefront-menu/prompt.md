@@ -71,6 +71,7 @@ any time.
 - `somcp_list_theme_templates`
 - `somcp_get_theme_template`
 - `somcp_update_theme_template`
+- `somcp_delete_theme_template`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -643,7 +644,7 @@ its own stylesheet is loaded over the parent's.
   with: `state` says whether each is its `parent`'s, a copy that says the
   `same`, one that was `changed`, or a `new` one. Narrow it with `folder` and
   `in_child`: the whole list is long. A copy no longer follows the updates of the parent, so tell the merchant that a `same`
-  one is better taken out. One marked `parent_only`, of the checkout or the
+  one is better taken out, with `somcp_delete_theme_template`. One marked `parent_only`, of the checkout or the
   account, stays the parent's: restyle those pages with
   `somcp_update_theme_css`. A text, a picture or a link of a storefront module
   is changed with the tools of that module, not in a template.
@@ -663,6 +664,12 @@ its own stylesheet is loaded over the parent's.
   is refused, each problem with its line: correct it, never look for another
   way. Tell the merchant each sentence of `warning`. The version replaced is
   kept: `restore_previous: true` puts it back, and a second time undoes that.
+- `somcp_delete_theme_template` gives a template of a child back to its
+  parent: the page follows the theme of PrestaShop again. Read it first, name
+  the template and what comes back, and ask before calling. One only the child
+  has is removed: change the templates named in the refusal first when others
+  still draw it. To put it back, `somcp_update_theme_template` with the same
+  `template` and `restore_previous: true`.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

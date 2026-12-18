@@ -7753,6 +7753,71 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_image_type (one field alone, the row given back, a kind out, a name taken, the theme kept)');
             }
         }
+        // A size deleted as its page does (#718): gone from the table and the
+        // list, its row answered and taken back by the creation. No size of
+        // the theme is deleted: the sentence on it is read from warnings().
+        $deleteImageType = $registry->get('somcp_delete_image_type');
+        if ($deleteImageType !== null && $createImageType !== null && $listImageTypes !== null) {
+            $calls += 7;
+            $mismatch = [];
+            $ids = [];
+            $there = static function (int $id): bool {
+                return (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'image_type` WHERE `id_image_type` = ' . $id) > 0;
+            };
+            try {
+                [, , $created] = $childCall($createImageType, ['name' => 'somcp_test_gone', 'width' => 300, 'height' => 200, 'scope' => ['products', 'stores']]);
+                $id = (int) ($created['id_image_type'] ?? 0);
+                $ids[] = $id;
+                $size = $created['image_type'] ?? null;
+                [$result, , $deleted] = $childCall($deleteImageType, ['id_image_type' => $id]);
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['id_image_type'] ?? null) !== $id
+                    || $size === null || ($deleted['image_type'] ?? null) !== $size || $there($id)) {
+                    $mismatch[] = 'a size of the test: expected gone, its row answered - ' . excerpt($result);
+                }
+                $warning = (string) ($deleted['warning'] ?? '');
+                if (strpos($warning, 'The pictures already made in this size stay on the server.') === false
+                    || strpos($warning, 'The theme of this shop draws') !== false || strpos($warning, 'it is for every theme') !== false) {
+                    $mismatch[] = 'the warning of a size no theme draws - ' . $warning;
+                }
+                [, , $read] = $childCall($listImageTypes, []);
+                if (in_array($id, array_column($read['image_types'] ?? [], 'id_image_type'), true)) {
+                    $mismatch[] = 'the size is still listed';
+                }
+                [$result, $text] = $childCall($deleteImageType, ['id_image_type' => $id]);
+                if (empty($result['isError']) || strpos($text, 'no image size of this shop has the identifier ' . $id) === false) {
+                    $mismatch[] = 'a second call: expected unknown - ' . excerpt($result);
+                }
+                $row = array_diff_key($deleted['image_type'] ?? [], array_flip(SomcpToolCreateImageType::COMPUTED));
+                [$result, , $again] = $childCall($createImageType, $row);
+                $new = (int) ($again['id_image_type'] ?? 0);
+                $ids[] = $new;
+                if (!empty($result['isError']) || $new === 0 || ($again['image_type'] ?? null) != ['id_image_type' => $new] + (array) $size) {
+                    $mismatch[] = 'made again from the row answered: expected the same size - ' . excerpt($result);
+                }
+                [$result] = $childCall($deleteImageType, ['id_image_type' => $new]);
+                if (!empty($result['isError']) || $there($new)) {
+                    $mismatch[] = 'the size made again: expected gone - ' . excerpt($result);
+                }
+                $drawn = SomcpToolDeleteImageType::warnings(['in_theme' => true, 'theme' => 'classic'] + (array) $size);
+                if (strpos($drawn[0] ?? '', 'The theme of this shop draws this size') !== 0 || ($drawn[1] ?? '') !== 'Made again, it is for every theme.') {
+                    $mismatch[] = 'the warning of a size the theme draws - ' . json_encode($drawn);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                foreach (array_filter($ids) as $left) {
+                    $type = new ImageType($left);
+                    if (Validate::isLoadedObject($type)) {
+                        $type->delete();
+                    }
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_delete_image_type (a size of the shop): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_image_type (gone, its row answered, made again from it, the theme told)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

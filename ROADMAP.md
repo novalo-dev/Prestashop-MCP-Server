@@ -63,8 +63,8 @@ merchant does it:
   over from the parent, changed, added, put back or given back to the parent,
   those of the checkout and the customer account left to the parent; the
   templates of the storefront modules are listed and read; next, they are
-  changed. The image sizes of the shop are listed, and a
-  size is added and changed; next, one deleted.
+  changed. The image sizes of the shop are listed, added, changed and
+  deleted.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

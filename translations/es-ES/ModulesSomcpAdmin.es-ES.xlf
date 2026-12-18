@@ -3622,6 +3622,11 @@
       <source>Change an image size</source>
       <target>Modificar un tamaño de imagen</target>
     </trans-unit>
+    <!-- Delete an image size -->
+    <trans-unit id="813641d7c44a95bfd66f6e1ec9861f89" resname="Delete an image size">
+      <source>Delete an image size</source>
+      <target>Eliminar un tamaño de imagen</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

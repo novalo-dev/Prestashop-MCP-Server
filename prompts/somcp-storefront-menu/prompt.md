@@ -66,6 +66,7 @@ any time.
 - `somcp_list_image_types`
 - `somcp_create_image_type`
 - `somcp_update_image_type`
+- `somcp_delete_image_type`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -629,6 +630,13 @@ its own stylesheet is loaded over the parent's.
   theme draws it by that name, and its pictures would be missing. Tell him
   each sentence of `warning`: the pictures he already has change once he
   clicks Regenerate thumbnails on Design > Image Settings.
+- `somcp_delete_image_type` deletes a size of the shop. Read
+  `somcp_list_image_types` first, name the size and wait for his yes. Never
+  one that is `in_theme`, unless he asks for it knowing its pictures go
+  missing on the storefront. The pictures already made stay on the server.
+  `image_type` of the answer is what `somcp_create_image_type` takes to make
+  it again, without `id_image_type`, `theme` and `in_theme`: the new one has
+  another identifier.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and

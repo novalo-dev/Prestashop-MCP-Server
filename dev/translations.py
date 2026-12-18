@@ -2890,6 +2890,10 @@ T = {
  "Modifier une taille d'image",
  "Modificar un tamaño de imagen",
  "Eine Bildgröße ändern"),
+"Delete an image size": (
+ "Supprimer une taille d'image",
+ "Eliminar un tamaño de imagen",
+ "Eine Bildgröße löschen"),
 "List the image sizes": (
  "Lister les tailles d'image",
  "Listar los tamaños de imagen",

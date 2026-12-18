@@ -4519,6 +4519,86 @@ if ($listRules !== null) {
                 printf("  %-6s %s\n", 'ok', 'somcp_list_cart_rules (' . $label . ')');
             }
         }
+
+        // A rule without an end nor a limit (#105), where the table can hold
+        // one: asked of the columns, since a version says nothing of a shop
+        // that was upgraded. Written in the table, as no form of the versions
+        // tested writes null there without the feature flag of 9.2.
+        $nullable = array_column(Db::getInstance()->executeS(
+            'SHOW COLUMNS FROM `' . _DB_PREFIX_ . "cart_rule` WHERE `Null` = 'YES'"
+        ) ?: [], 'Field');
+        $getRule = $registry->get('somcp_get_cart_rule');
+        $switchRule = $registry->get('somcp_set_cart_rule_active');
+        if ($getRule !== null && $switchRule !== null && array_diff(['date_to', 'quantity', 'quantity_per_user'], $nullable) === []) {
+            $calls += 7;
+            $rule = new CartRule();
+            foreach (Language::getIDs(false) as $idLanguage) {
+                $rule->name[(int) $idLanguage] = 'Somcp list filter C';
+            }
+            $rule->priority = 5;
+            $rule->quantity = 1;
+            $rule->quantity_per_user = 1;
+            $rule->date_from = '2026-01-01 00:00:00';
+            $rule->date_to = '2033-01-01 00:00:00';
+            $rule->free_shipping = true;
+            $rule->active = false;
+            if (!$rule->add()) {
+                throw new RuntimeException('rule C could not be created');
+            }
+            $listed['C'] = (int) $rule->id;
+            Db::getInstance()->execute(
+                'UPDATE `' . _DB_PREFIX_ . 'cart_rule` SET `date_to` = NULL, `quantity` = NULL, `quantity_per_user` = NULL
+                 WHERE `id_cart_rule` = ' . $listed['C']
+            );
+            $endless = static function (SomcpTool $tool, array $arguments) use ($listContext): array {
+                $result = SomcpToolRegistry::run($tool, $arguments, ['scopes' => implode(' ', $tool->getRequiredScopes())] + $listContext);
+
+                return [$result, (array) json_decode((string) ($result['content'][0]['text'] ?? ''), true)];
+            };
+            foreach ([
+                'without an end nor a limit, current' => [['current' => true], ['C', 'B']],
+                'without a limit, quantity_min' => [['quantity_min' => 5], ['C', 'B']],
+                'without a limit, quantity_max' => [['quantity_max' => 1000], ['B', 'A']],
+                'without an end, expiration_date_asc' => [['sort' => 'expiration_date_asc'], ['A', 'B', 'C']],
+                'without a limit, quantity_desc' => [['sort' => 'quantity_desc'], ['C', 'B', 'A']],
+            ] as $label => [$filters, $letters]) {
+                [$result, $answer] = $endless($listRules, ['name' => 'Somcp list filter'] + $filters);
+                $expected = array_map(static function (string $letter) use ($listed): int {
+                    return $listed[$letter];
+                }, $letters);
+                $nulls = true;
+                foreach ($answer['cart_rules'] ?? [] as $line) {
+                    foreach (['date_to', 'quantity', 'quantity_per_user'] as $field) {
+                        $nulls = $nulls && array_key_exists($field, $line)
+                            && ($line[$field] === null) === ($line['id_cart_rule'] === $listed['C']);
+                    }
+                }
+                if (!empty($result['isError']) || array_column($answer['cart_rules'] ?? [], 'id_cart_rule') !== $expected || !$nulls) {
+                    $failures[] = 'somcp_list_cart_rules (' . $label . '): expected the rules ' . implode(', ', $expected)
+                        . ', null on ' . $listed['C'] . ' alone - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_cart_rules (' . $label . ')');
+                }
+            }
+            [$result, $answer] = $endless($getRule, ['id_cart_rule' => $listed['C']]);
+            $read = (array) ($answer['cart_rule'] ?? []);
+            $nulls = true;
+            foreach (['date_to', 'quantity', 'quantity_per_user'] as $field) {
+                $nulls = $nulls && array_key_exists($field, $read) && $read[$field] === null;
+            }
+            if (!empty($result['isError']) || !$nulls) {
+                $failures[] = 'somcp_get_cart_rule (without an end nor a limit): expected null for both - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_cart_rule (without an end nor a limit)');
+            }
+            [$result, $answer] = $endless($switchRule, ['id_cart_rule' => $listed['C'], 'active' => true]);
+            if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true
+                || strpos(implode(' ', (array) ($answer['warnings'] ?? [])), 'Total available') !== false) {
+                $failures[] = 'somcp_set_cart_rule_active (without a limit): expected on, not said to be spent - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_set_cart_rule_active (without a limit, not said to be spent)');
+            }
+        }
     } catch (Throwable $e) {
         $failures[] = 'somcp_list_cart_rules (filters): ' . get_class($e) . ' - ' . $e->getMessage();
     } finally {

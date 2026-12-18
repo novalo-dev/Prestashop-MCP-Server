@@ -9695,7 +9695,7 @@ A misspelt field is named and nothing is read. A customer of another shop, or de
 - `carts`: `count` and `latest`, the 10 newest: `id_cart`, `date_add`, `carrier`, `total_tax_incl` (`null` when the cart cannot be priced any more), `currency`, `id_order` (`null` when not ordered).
 - `purchased_products`: the 10 newest order lines, every order valid or not: `date_add`, `id_order`, `valid`, `id_product`, `id_product_attribute`, `name` (with its combination), `quantity`.
 - `viewed_products`: the 10 product pages most recently visited: `id_product`, `name`.
-- `vouchers`: the cart rules reserved to this customer, each `id_cart_rule`, `name`, `code`, `quantity`, `date_to`, `active`.
+- `vouchers`: the cart rules reserved to this customer, each `id_cart_rule`, `name`, `code`, `quantity`, `date_to`, `active`; a `quantity` of `null` is no limit, a `date_to` of `null` no end, as `somcp_list_cart_rules`.
 - `messages_count`: the customer's messages (`CustomerThread::getCustomerMessages()`).
 - `last_emails`: the 10 newest, each `date_add`, `template`, `subject`, `language` (ISO code of the language the email was sent in).
 - `last_connections`: the 10 newest, each `date_add`, `pages_viewed`, `total_time`, `origin` (the referrer), `ip_address`.
@@ -13873,11 +13873,11 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `name` | string | no | part of the **Name**, without case, in `language` |
 | `code` | string | no | part of the **Code**, without case; an empty code is refused (use `has_code`) |
 | `has_code` | boolean | no | true: vouchers the customer types a code for; false: rules applied on their own, with no code |
-| `current` | boolean | no | only the rules valid now: **Valid** **From**/**To** holds the shop's current time and **Quantity** is above 0 |
+| `current` | boolean | no | only the rules valid now: **Valid** **From**/**To** holds the shop's current time and **Quantity** is above 0; a rule without an end or without a limit (`null`) is in |
 | `priority` | integer | no | the rules of exactly this **Priority**, 1 at least |
-| `quantity_min` / `quantity_max` | integer | no | **Quantity**, the uses left, both included, 0 at least, as `somcp_search_products` names its quantity range; `quantity_max: 0` lists the rules with no use left |
-| `expiration_date_from` / `expiration_date_to` | string | no | **Expiration date** (`date_to`), `YYYY-MM-DD` in the shop's time zone, both days included, as `somcp_search_orders` takes its period; named after the screen, since `date_to` is a field of each rule answered |
-| `sort` | string | no | `id_desc` (default), `id_asc`, `name_asc`, `name_desc`, `priority_asc`, `priority_desc`, `code_asc`, `code_desc`, `quantity_asc`, `quantity_desc`, `expiration_date_asc`, `expiration_date_desc`: the sortable columns of the list (**Status** is not); ties newest first, so pages never overlap |
+| `quantity_min` / `quantity_max` | integer | no | **Quantity**, the uses left, both included, 0 at least, as `somcp_search_products` names its quantity range; `quantity_max: 0` lists the rules with no use left; a rule without a limit matches `quantity_min`, never `quantity_max` |
+| `expiration_date_from` / `expiration_date_to` | string | no | **Expiration date** (`date_to`), `YYYY-MM-DD` in the shop's time zone, both days included, as `somcp_search_orders` takes its period; named after the screen, since `date_to` is a field of each rule answered; a rule without an end matches neither |
+| `sort` | string | no | `id_desc` (default), `id_asc`, `name_asc`, `name_desc`, `priority_asc`, `priority_desc`, `code_asc`, `code_desc`, `quantity_asc`, `quantity_desc`, `expiration_date_asc`, `expiration_date_desc`: the sortable columns of the list (**Status** is not); ties newest first, so pages never overlap; no end and no limit sort above every date and every number |
 | `language` | string | no | ISO code of one of the shop's active languages for `name` (#149); shop default when left out; unknown code refused |
 | `limit` / `offset` | integer | no | as `somcp_list_best_sellers`: 20 by default, 100 at most |
 
@@ -13889,9 +13889,9 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `name` | **Name**, in `language` |
 | `priority` | **Priority** |
 | `code` | **Code**, empty string when none |
-| `quantity` | **Total available**: uses left, lowered at each order |
-| `quantity_per_user` | **Total available for each user** |
-| `date_from` / `date_to` | **Valid** **From**/**To** (**Expiration date** in the list), ISO 8601 with the shop's offset, `null` when not set |
+| `quantity` | **Total available**: uses left, lowered at each order; `null` is no limit, 0 none left |
+| `quantity_per_user` | **Total available for each user**; `null` is no limit |
+| `date_from` / `date_to` | **Valid** **From**/**To** (**Expiration date** in the list), ISO 8601 with the shop's offset, `null` when not set; a `date_to` of `null` is no end |
 | `active` | **Status** |
 | `id_customer` | **Limit to a single customer**: the identifier `somcp_get_customer` takes, `null` when the rule is for everyone |
 | `free_shipping` | **Free shipping** |
@@ -13910,7 +13910,7 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 - The back office list shows every shop's rules; the token's shop keeps the rules it can use (`shop_restriction = 0`, or a `cart_rule_shop` row for it).
 - `reduction`, `reduction_applies_to`, `gift` and `summary` are built by one shared method (`SomcpToolListCartRules::describe()`) that `somcp_get_cart_rule` (#106) calls, so a rule reads the same whichever tool reads it.
 - No minimum amount, restriction list or product selection here: they belong to `somcp_get_cart_rule`. Read only.
-- No difference between 8.0.1 and 9.0.0: the same legacy controller, list and `cart_rule` table on both.
+- No difference between 8.0.1 and 9.0.0: the same legacy controller, list and `cart_rule` table on both. The new discount form of 9.2 (feature flag `discount`, off by default) stores `null` in `date_to` for **Period never expires**, and in the two limits for none.
 
 #### `somcp_get_cart_rule`
 **State**: written · [issue #106](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/106)
@@ -13939,9 +13939,9 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `priority` | **Priority** |
 | `active` | **Status** |
 | `id_customer` | **Conditions** > **Limit to a single customer**: `null` for everyone; with `customer` (`firstname`, `lastname`) beside it, the identifier `somcp_get_customer` takes |
-| `date_from` / `date_to` | **Valid** **From** / **To**, ISO 8601 with the shop's offset, `null` when not set, as `somcp_list_cart_rules` |
+| `date_from` / `date_to` | **Valid** **From** / **To**, ISO 8601 with the shop's offset, `null` when not set, as `somcp_list_cart_rules`: a `date_to` of `null` is no end |
 | `minimum_amount` | **Minimum amount**: `null` when 0, else `{"value": 50, "currency": "EUR", "tax_included": false, "shipping_included": false}` |
-| `quantity` / `quantity_per_user` | **Total available** / **Total available for each user** |
+| `quantity` / `quantity_per_user` | **Total available** / **Total available for each user**, `null` for no limit |
 | `restrictions.country` | **Country selection**: `null` when off, else `[{"id_country", "name"}]` |
 | `restrictions.carrier` | **Carrier selection**: `null` when off, else `[{"id_reference", "name"}]`, the `id_reference` of `somcp_list_carriers` (the core stores the reference, not `id_carrier`) |
 | `restrictions.group` | **Customer group selection**: `null` when off, else `[{"id_group", "name"}]` |
@@ -14064,7 +14064,7 @@ Sorted by `stock_value_tax_excl`, highest first, `null` last, then `quantity`, h
 | `id_cart_rule` | **ID** | integer | yes | from `somcp_list_cart_rules` |
 | `active` | **Status** | boolean | yes | `true` or `false`, nothing else (a string or a number is refused, never read as true) |
 
-**Returns** - `changed: true`, `id_cart_rule`, `active`, and `warnings` when the rule is switched on but cannot apply yet or any more: the end of **Valid** passed, its start still to come, **Total available** at 0, or no **Code** (it then applies on its own to every cart that meets its conditions - the **Caution!** of the form). A rule already in that state answers `changed: false` with a `reason`, and nothing is written.
+**Returns** - `changed: true`, `id_cart_rule`, `active`, and `warnings` when the rule is switched on but cannot apply yet or any more: the end of **Valid** passed, its start still to come, **Total available** at 0 (never for a rule without a limit, whose `quantity` is `null`), or no **Code** (it then applies on its own to every cart that meets its conditions - the **Caution!** of the form). A rule already in that state answers `changed: false` with a `reason`, and nothing is written.
 
 **Errors** - in the shape of #169 (`Nothing was changed. Correct these and call again:` then one line per problem): unknown arguments; `active: true or false`; an `id_cart_rule` that is not a whole number above 0; an unknown `id_cart_rule` (`id_cart_rule: no cart rule of this shop has the identifier <n> - find it with somcp_list_cart_rules`), given with the fields of the call the tool does not take, in one answer.
 

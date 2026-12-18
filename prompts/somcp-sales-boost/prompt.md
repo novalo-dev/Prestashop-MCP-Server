@@ -113,7 +113,9 @@ dates you used.
    now (their period holds and they have uses left); `active`, `name`,
    `code`, `priority`, `quantity_min` / `quantity_max` (the uses left) and
    `expiration_date_from` / `expiration_date_to` filter as the list does, and
-   `sort` orders it as its columns do.
+   `sort` orders it as its columns do. A `date_to` of `null` is a rule without
+   an end, a `quantity` or `quantity_per_user` of `null` one without a limit:
+   never spent.
 2. **Read what each one gives from `summary`**, the one line built from
    `reduction`, `free_shipping` and `gift`. `reduction` is `null`, a percent,
    or an amount with its `currency` and whether tax is in it; `reduction_applies_to`

@@ -590,7 +590,7 @@ class SomcpToolGetCustomer
                 'id_cart_rule' => (int) $row['id_cart_rule'],
                 'name' => (string) ($row['name'] ?? ''),
                 'code' => (string) ($row['code'] ?? ''),
-                'quantity' => (int) ($row['quantity'] ?? 0),
+                'quantity' => SomcpToolListCartRules::limitOf($row['quantity'] ?? null),
                 'date_to' => SomcpTool::isoDate($row['date_to'] ?? null),
                 'active' => (bool) ($row['active'] ?? false),
             ];

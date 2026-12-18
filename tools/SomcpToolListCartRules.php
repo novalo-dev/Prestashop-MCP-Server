@@ -52,7 +52,8 @@ class SomcpToolListCartRules
 
     /**
      * @var array<string, string> The sortable columns of the back office list (Status is not), each way,
-     *                            as somcp_search_products names its orders
+     *                            as somcp_search_products names its orders. A null quantity or date_to is
+     *                            no limit or no end, above any other, where MySQL sorts null first
      */
     private const SORTS = [
         'id_desc' => 'cr.`id_cart_rule` DESC',
@@ -63,10 +64,10 @@ class SomcpToolListCartRules
         'priority_desc' => 'cr.`priority` DESC',
         'code_asc' => 'cr.`code` ASC',
         'code_desc' => 'cr.`code` DESC',
-        'quantity_asc' => 'cr.`quantity` ASC',
-        'quantity_desc' => 'cr.`quantity` DESC',
-        'expiration_date_asc' => 'cr.`date_to` ASC',
-        'expiration_date_desc' => 'cr.`date_to` DESC',
+        'quantity_asc' => 'cr.`quantity` IS NULL ASC, cr.`quantity` ASC',
+        'quantity_desc' => 'cr.`quantity` IS NULL DESC, cr.`quantity` DESC',
+        'expiration_date_asc' => 'cr.`date_to` IS NULL ASC, cr.`date_to` ASC',
+        'expiration_date_desc' => 'cr.`date_to` IS NULL DESC, cr.`date_to` DESC',
     ];
 
     /** @var array<string, string> The restriction columns, in the order has_restrictions reports them. */
@@ -117,8 +118,8 @@ class SomcpToolListCartRules
                     ],
                     'current' => [
                         'type' => 'boolean',
-                        'description' => 'True keeps only the rules valid right now: their Valid From/To period holds '
-                            . 'the shop\'s current time and they have uses left (Quantity above 0).',
+                        'description' => 'True keeps only the rules valid right now: in their Valid From/To period, with uses '
+                            . 'left (Quantity above 0). A date_to or quantity of null is no end, or no limit.',
                     ],
                     'priority' => [
                         'type' => 'integer',
@@ -128,7 +129,7 @@ class SomcpToolListCartRules
                     'quantity_min' => [
                         'type' => 'integer',
                         'minimum' => 0,
-                        'description' => 'Lowest Quantity, the uses left, included.',
+                        'description' => 'Lowest Quantity, the uses left, included. A rule without a limit matches.',
                     ],
                     'quantity_max' => [
                         'type' => 'integer',
@@ -273,8 +274,8 @@ class SomcpToolListCartRules
                     'name' => (string) ($row['name'] ?? ''),
                     'priority' => (int) $row['priority'],
                     'code' => (string) $row['code'],
-                    'quantity' => (int) $row['quantity'],
-                    'quantity_per_user' => (int) $row['quantity_per_user'],
+                    'quantity' => self::limitOf($row['quantity']),
+                    'quantity_per_user' => self::limitOf($row['quantity_per_user']),
                     'date_from' => SomcpTool::isoDate($row['date_from']),
                     'date_to' => SomcpTool::isoDate($row['date_to']),
                     'active' => (bool) $row['active'],
@@ -328,14 +329,16 @@ class SomcpToolListCartRules
             // The same clock the rest of the module reads dates against.
             $now = date('Y-m-d H:i:s');
             $conditions[] = "cr.`date_from` <= '" . pSQL($now) . "'";
-            $conditions[] = "cr.`date_to` >= '" . pSQL($now) . "'";
-            $conditions[] = 'cr.`quantity` > 0';
+            // Null is no end, or no limit: every cart can use such a rule.
+            $conditions[] = "(cr.`date_to` IS NULL OR cr.`date_to` >= '" . pSQL($now) . "')";
+            $conditions[] = '(cr.`quantity` IS NULL OR cr.`quantity` > 0)';
         }
         if (isset($arguments['priority']) && is_int($arguments['priority'])) {
             $conditions[] = 'cr.`priority` = ' . (int) $arguments['priority'];
         }
         if (isset($arguments['quantity_min']) && is_int($arguments['quantity_min'])) {
-            $conditions[] = 'cr.`quantity` >= ' . (int) $arguments['quantity_min'];
+            // No limit is more than any number; quantity_max leaves it out.
+            $conditions[] = '(cr.`quantity` IS NULL OR cr.`quantity` >= ' . (int) $arguments['quantity_min'] . ')';
         }
         if (isset($arguments['quantity_max']) && is_int($arguments['quantity_max'])) {
             $conditions[] = 'cr.`quantity` <= ' . (int) $arguments['quantity_max'];
@@ -351,6 +354,20 @@ class SomcpToolListCartRules
         }
 
         return implode(' AND ', $conditions);
+    }
+
+    /**
+     * Total available, or Total available for each user, as the reads answer
+     * it: null when the column holds null, which PrestaShop 9.2 writes for no
+     * limit. Read as 0, the rule would look spent. Shared with the detail get.
+     *
+     * @param mixed $value the column of the cart_rule row
+     *
+     * @return int|null
+     */
+    public static function limitOf($value): ?int
+    {
+        return $value === null ? null : (int) $value;
     }
 
     /**

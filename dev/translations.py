@@ -133,6 +133,10 @@ T = {
  "Lister les commandes à relancer après la livraison",
  "Listar los pedidos que seguir tras la entrega",
  "Bestellungen auflisten, denen nach der Lieferung nachgegangen wird"),
+"List the wished products on promotion": (
+ "Lister les produits des listes d'envies en promotion",
+ "Listar los productos de las listas de deseos en promoción",
+ "Reduzierte Artikel der Wunschlisten auflisten"),
 "Read the results of the marketing e-mails": (
  "Lire les résultats des e-mails marketing",
  "Leer los resultados de los correos de marketing",

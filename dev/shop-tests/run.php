@@ -10403,6 +10403,230 @@ if ($listFollowUps !== null && class_exists('SomcpMailing')) {
     }
 }
 
+// Who to tell that a wished product is on promotion (#709), on a customer, a
+// wishlist and promotions of the test: one line until a message is sent, then
+// nothing for 30 days. Where the module of the wishlists is not active, the
+// refusal is what is tested. All removed after.
+$listDrops = $registry->get('somcp_list_wishlist_price_drops');
+if ($listDrops !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $db = Db::getInstance();
+    $dropShop = (int) $context->shop->id;
+    $dropContext = [
+        'id_shop' => $dropShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $listDrops->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    // The line of each customer, by his identifier, over every page. Without
+    // an employee in the context, as over MCP: the prices need none.
+    $dropped = static function (array $arguments = []) use ($listDrops, $dropContext, $asMcp, &$calls, &$mismatch): array {
+        SpecificPrice::flushCache();
+        $found = [];
+        do {
+            ++$calls;
+            $result = $asMcp(static function () use ($listDrops, $arguments, $dropContext, $found) {
+                return SomcpToolRegistry::run($listDrops, $arguments + ['limit' => 100, 'offset' => count($found)], $dropContext);
+            });
+            $data = json_decode((string) ($result['content'][0]['text'] ?? ''), true);
+            if (!empty($result['isError']) || !is_array($data)) {
+                $mismatch[] = json_encode($arguments) . ' answers ' . excerpt($result);
+
+                return [];
+            }
+            foreach ($data['customers'] as $line) {
+                if (isset($found[(int) $line['id_customer']])) {
+                    $mismatch[] = json_encode($arguments) . ' gives customer ' . $line['id_customer'] . ' twice';
+                }
+                $found[(int) $line['id_customer']] = $line;
+            }
+            if (array_sum($data['by_language']) !== $data['total_count']) {
+                $mismatch[] = json_encode($arguments) . ': by_language ' . json_encode($data['by_language']) . ' for ' . $data['total_count'];
+            }
+        } while ($data['returned'] > 0 && count($found) < $data['total_count']);
+
+        return $found;
+    };
+    $wishing = 0;
+    $wishlist = 0;
+    $idWishedOrder = 0;
+    $promotions = [];
+    try {
+        if (!SomcpNativeModules::usable(SomcpNativeModules::BLOCKWISHLIST) || !Module::isEnabled(SomcpNativeModules::BLOCKWISHLIST)) {
+            ++$calls;
+            $result = SomcpToolRegistry::run($listDrops, [], $dropContext);
+            if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'blockwishlist') === false) {
+                $mismatch[] = 'without the module of the wishlists, answers ' . excerpt($result);
+            }
+        } else {
+            $customer = new Customer();
+            $customer->firstname = 'Camille';
+            $customer->lastname = 'Test';
+            $customer->email = 'somcp-wish@example.com';
+            $customer->passwd = Tools::hash(Tools::passwdGen(16));
+            $customer->newsletter = true;
+            $customer->id_lang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $dropShop);
+            $customer->add();
+            $wishing = (int) $customer->id;
+            // Two products nothing is on promotion for, so only the rows of
+            // the test count.
+            $free = array_map('intval', array_column($db->executeS(
+                'SELECT ps.`id_product` FROM `' . _DB_PREFIX_ . 'product_shop` ps WHERE ps.`id_shop` = ' . $dropShop . ' AND ps.`active` = 1 AND ps.`price` > 1'
+                . ' AND NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'specific_price` sp WHERE sp.`id_product` IN (0, ps.`id_product`)) ORDER BY ps.`id_product` ASC LIMIT 2'
+            ) ?: [], 'id_product'));
+            if (count($free) < 2) {
+                $mismatch[] = 'no two demo products without a promotion';
+            } else {
+                [$idNew, $idOld] = $free;
+                $db->insert('wishlist', [
+                    'id_customer' => $wishing, 'id_shop' => $dropShop, 'id_shop_group' => 1, 'token' => 'SOMCPTEST', 'name' => 'Test',
+                    'date_add' => date('Y-m-d H:i:s'), 'date_upd' => date('Y-m-d H:i:s'), 'default' => 1,
+                ]);
+                $wishlist = (int) $db->Insert_ID();
+                foreach ($free as $idWished) {
+                    $db->insert('wishlist_product', ['id_wishlist' => $wishlist, 'id_product' => $idWished, 'id_product_attribute' => 0, 'quantity' => 1, 'priority' => 1]);
+                }
+                $ago = static function (int $days): string {
+                    return date('Y-m-d H:i:s', (int) strtotime(($days >= 0 ? '-' . $days : '+' . -$days) . ' days'));
+                };
+                $promote = static function (int $idProduct, array $changes) use ($db, &$promotions): int {
+                    $db->insert('specific_price', $changes + [
+                        'id_specific_price_rule' => 0, 'id_cart' => 0, 'id_product' => $idProduct, 'id_shop' => 0, 'id_shop_group' => 0,
+                        'id_currency' => 0, 'id_country' => 0, 'id_group' => 0, 'id_customer' => 0, 'id_product_attribute' => 0,
+                        'price' => -1, 'from_quantity' => 1, 'reduction' => 0.2, 'reduction_tax' => 1, 'reduction_type' => 'percentage',
+                        'from' => '0000-00-00 00:00:00', 'to' => '0000-00-00 00:00:00',
+                    ]);
+
+                    return $promotions[] = (int) $db->Insert_ID();
+                };
+                $redate = static function (int $id, array $changes) use ($db): void {
+                    $db->update('specific_price', $changes, '`id_specific_price` = ' . $id);
+                };
+                if (isset($dropped()[$wishing])) {
+                    $mismatch[] = 'a customer whose wished products are not on promotion is listed';
+                }
+
+                // What is not a promotion for him today.
+                $first = $promote($idNew, ['from' => $ago(-1)]);
+                foreach ([
+                    'starts tomorrow' => [],
+                    'ended yesterday' => ['from' => $ago(5), 'to' => $ago(1)],
+                    'is for another customer' => ['from' => $ago(2), 'to' => '0000-00-00 00:00:00', 'id_customer' => $wishing + 100000],
+                    'is for two units' => ['id_customer' => 0, 'from_quantity' => 2],
+                    'reduces nothing' => ['from_quantity' => 1, 'reduction' => 0],
+                    'started 40 days ago' => ['reduction' => 0.2, 'from' => $ago(40)],
+                ] as $what => $changes) {
+                    if ($changes !== []) {
+                        $redate($first, $changes);
+                    }
+                    if (isset($dropped()[$wishing])) {
+                        $mismatch[] = 'a promotion that ' . $what . ' is listed';
+                    }
+                }
+                if (!isset($dropped(['days_max' => 60])[$wishing])) {
+                    $mismatch[] = 'a promotion started 40 days ago is left out with days_max 60';
+                }
+                $redate($first, ['from' => '0000-00-00 00:00:00']);
+                $line = $dropped()[$wishing] ?? [];
+                if (($line['event_key'] ?? '') !== 'price_drop:' . $idNew || !array_key_exists('promotion_from', $line['products'][0] ?? []) || $line['products'][0]['promotion_from'] !== null) {
+                    $mismatch[] = 'a promotion without a start reads ' . json_encode($line);
+                }
+
+                // Two products: the promotion that started last gives the key.
+                $redate($first, ['from' => $ago(2)]);
+                $second = $promote($idOld, ['from' => $ago(5)]);
+                $keyNew = 'price_drop:' . $idNew . '.' . date('Ymd', (int) strtotime('-2 days'));
+                $keyOld = 'price_drop:' . $idOld . '.' . date('Ymd', (int) strtotime('-5 days'));
+                $line = $dropped()[$wishing] ?? [];
+                $shown = $line['products'][0] ?? [];
+                if (($line['event_key'] ?? '') !== $keyNew || !SomcpMailing::isValidEventKey($keyNew) || ($line['customer_name'] ?? '') !== 'Camille Test'
+                    || array_column($line['products'] ?? [], 'id_product') !== [$idNew, $idOld] || ($shown['name'] ?? '') === ''
+                    || strpos((string) ($shown['url'] ?? ''), 'http') !== 0 || strpos((string) ($shown['promotion_from'] ?? ''), date('Y-m-d', (int) strtotime('-2 days'))) !== 0
+                    || $shown['promotion_to'] !== null) {
+                    $mismatch[] = 'two wished products on promotion read ' . json_encode($line);
+                } elseif ($shown['price_tax_incl'] === null || abs($shown['price_tax_incl'] - $shown['regular_price_tax_incl'] * 0.8) > 0.011) {
+                    $mismatch[] = '20 % off reads ' . json_encode([$shown['price_tax_incl'], $shown['regular_price_tax_incl']]);
+                }
+
+                $db->update('customer', ['newsletter' => 0], '`id_customer` = ' . $wishing);
+                if (isset($dropped()[$wishing])) {
+                    $mismatch[] = 'a customer without Newsletter is listed';
+                }
+                $db->update('customer', ['newsletter' => 1], '`id_customer` = ' . $wishing);
+
+                // A product he bought is not announced to him.
+                $demo = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'order_detail` ORDER BY `id_order_detail` ASC');
+                $order = is_array($demo) ? $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $demo['id_order']) : false;
+                if (!is_array($demo) || !is_array($order)) {
+                    $mismatch[] = 'no demo order to copy';
+                } else {
+                    $idWishedOrder = $copyRow('orders', $order, 'id_order', ['id_customer' => $wishing, 'id_shop' => $dropShop, 'valid' => 1]);
+                    $copyRow('order_detail', $demo, 'id_order_detail', ['id_order' => $idWishedOrder, 'product_id' => $idNew]);
+                    $line = $dropped()[$wishing] ?? [];
+                    if (($line['event_key'] ?? '') !== $keyOld || array_column($line['products'], 'id_product') !== [$idOld]) {
+                        $mismatch[] = 'with the first product bought, reads ' . json_encode($line);
+                    }
+                    $db->update('orders', ['valid' => 0], '`id_order` = ' . $idWishedOrder);
+                }
+
+                // One message, then nothing for 30 days, then the other product.
+                SomcpMailing::record($wishing, $dropShop, $keyNew, 'On promotion', 1, false);
+                if (($dropped()[$wishing]['event_key'] ?? '') !== $keyNew) {
+                    $mismatch[] = 'a message the server refused takes the customer off the list';
+                }
+                SomcpMailing::record($wishing, $dropShop, $keyNew, 'On promotion', 1, true);
+                if (isset($dropped()[$wishing])) {
+                    $mismatch[] = 'once a message is sent the customer is still listed: ' . json_encode($dropped()[$wishing]);
+                }
+                $db->update('somcp_mailing_send', ['date_add' => $ago(31)], '`id_customer` = ' . $wishing);
+                $line = $dropped()[$wishing] ?? [];
+                if (($line['event_key'] ?? '') !== $keyOld || array_column($line['products'], 'id_product') !== [$idOld, $idNew]) {
+                    $mismatch[] = '31 days after the message, reads ' . json_encode($line);
+                }
+
+                // A price rule of the whole shop is one row, on no product.
+                $redate($first, ['id_product' => 0, 'from' => $ago(1)]);
+                if (($dropped()[$wishing]['event_key'] ?? '') !== 'price_drop:' . min($free) . '.' . date('Ymd', (int) strtotime('-1 days'))) {
+                    $mismatch[] = 'a promotion on every product reads ' . json_encode($dropped()[$wishing] ?? null);
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($promotions as $id) {
+            $db->delete('specific_price', '`id_specific_price` = ' . $id);
+        }
+        SpecificPrice::flushCache();
+        if ($wishlist > 0) {
+            $db->delete('wishlist_product', '`id_wishlist` = ' . $wishlist);
+            $db->delete('wishlist', '`id_wishlist` = ' . $wishlist);
+        }
+        if ($idWishedOrder > 0) {
+            $db->delete('order_detail', '`id_order` = ' . $idWishedOrder);
+            $db->delete('orders', '`id_order` = ' . $idWishedOrder);
+        }
+        if ($wishing > 0) {
+            $db->delete('somcp_mailing_send', '`id_customer` = ' . $wishing);
+            $left = new Customer($wishing);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_list_wishlist_price_drops (the wished products on promotion): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_list_wishlist_price_drops (the wished products on promotion)');
+    }
+}
+
 // What became of the marketing e-mails (#703), on two customers, messages and
 // orders of the test, dated in 2020 so nothing of the shop is among them: an
 // order counts once, for the last message before it and for 7 days, and the

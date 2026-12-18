@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Tell your customers that a product of their wishlist is on promotion, from the conversation: who to write to, with the product and its price.** The new tool somcp_list_wishlist_price_drops lists them. Only customers who ticked Newsletter, once in 30 days at most.
 - **See from the conversation which templates your child theme takes from its parent, which it has of its own and which of those differ.** The new tool somcp_list_theme_templates lists them, and says which stay the parent's: those of the checkout and of the customer account.
 - **Find the vouchers given to one customer, and those about to expire, with the customer and the language to write to him in.** somcp_list_cart_rules keeps the rules limited to a single customer, or to the one you name.
 - **Ask for a review some days after an order is delivered, from the conversation: the customers to write to are listed with what they bought and what they have not reviewed yet.** The new tool somcp_list_orders_to_follow_up gives one line per customer. Only customers who ticked Newsletter, once per order.

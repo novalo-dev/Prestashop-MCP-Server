@@ -72,6 +72,7 @@ class SomcpNativeModules
     public const STATSSEARCH = 'statssearch';
     public const STATSDATA = 'statsdata';
     public const PRODUCTCOMMENTS = 'productcomments';
+    public const BLOCKWISHLIST = 'blockwishlist';
 
     /**
      * Each module, by its technical name:
@@ -236,6 +237,16 @@ class SomcpNativeModules
             'source' => 'PrestaShop/productcomments',
             'tables' => [
                 'product_comment' => ['id_product', 'id_customer'],
+            ],
+            'files' => [],
+        ],
+        self::BLOCKWISHLIST => [
+            'what' => 'the wishlists of the customers',
+            'tested' => '3.0.2',
+            'source' => 'PrestaShop/blockwishlist',
+            'tables' => [
+                'wishlist' => ['id_wishlist', 'id_customer', 'id_shop'],
+                'wishlist_product' => ['id_wishlist', 'id_product', 'id_product_attribute'],
             ],
             'files' => [],
         ],

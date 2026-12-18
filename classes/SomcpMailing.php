@@ -269,6 +269,27 @@ class SomcpMailing
     }
 
     /**
+     * The customers no message of a kind was sent to from this shop in the
+     * last days, whatever it was about, as a condition on the alias c of
+     * customer: for a message that could otherwise leave every week, each
+     * time about something else.
+     *
+     * @param int $idShop
+     * @param string $kind the part of the key before the colon
+     * @param int $days
+     *
+     * @return string
+     */
+    public static function noneSinceSql(int $idShop, string $kind, int $days): string
+    {
+        return 'NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` mk'
+            . ' WHERE mk.`id_shop` = ' . (int) $idShop . ' AND mk.`id_customer` = c.`id_customer`'
+            . ' AND LEFT(mk.`event_key`, ' . (strlen($kind) + 1) . ') = \'' . pSQL($kind) . ':\' AND mk.`status` = \'sent\''
+            // On PHP's clock, the one the rows are dated with.
+            . ' AND mk.`date_add` > \'' . pSQL(date('Y-m-d H:i:s', (int) strtotime('-' . $days . ' days'))) . '\')';
+    }
+
+    /**
      * @param int $idShop
      * @param string $key the event key, as SQL
      *

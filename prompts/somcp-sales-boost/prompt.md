@@ -21,6 +21,7 @@ identifier, so the merchant can find it in the back office.
 - `somcp_create_catalog_price_rule`
 - `somcp_list_marketing_recipients`
 - `somcp_list_orders_to_follow_up`
+- `somcp_list_wishlist_price_drops`
 - `somcp_send_marketing_email`
 - `somcp_list_marketing_sends`
 - `somcp_upload_marketing_image`
@@ -273,6 +274,17 @@ ask the merchant before writing about an order with `has_return`. Another
 message about the same orders takes another `kind`. Those served leave the
 list: read it again from the start after each batch, and stop as for a
 campaign.
+
+To tell customers that a product of their wishlist is on promotion, only when
+the merchant asks for it, the list is `somcp_list_wishlist_price_drops`: one
+line per customer, with his `products` on promotion, the one the message is
+about first. One preview approved by the merchant, then one send per line, with
+the `event_key` and the `language` of that line and a button to the `url` of
+the first product. Quote a price only as answered, and leave out a product
+whose `price_tax_incl` is not below its `regular_price_tax_incl`, or is `null`:
+another price rule of the shop wins there. A customer gets one such message in
+30 days, whatever the product. Those served leave the list: read it again from
+the start after each batch, and stop as for a campaign.
 
 To remind customers of a voucher about to expire, only when the merchant asks
 for it, the list is `somcp_list_cart_rules` with `for_one_customer`,

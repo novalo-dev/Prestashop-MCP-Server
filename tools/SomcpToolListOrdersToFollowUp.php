@@ -368,7 +368,8 @@ class SomcpToolListOrdersToFollowUp
 
     /**
      * The page of a product in a language, or null when the shop shows none:
-     * a message never gets a button to an empty page.
+     * a message never gets a button to an empty page. Public: the other lists
+     * of people to write to give the page of a product so.
      *
      * @param int $idProduct
      * @param int $idLang
@@ -376,7 +377,7 @@ class SomcpToolListOrdersToFollowUp
      *
      * @return string|null
      */
-    private static function url(int $idProduct, int $idLang, int $idShop): ?string
+    public static function url(int $idProduct, int $idLang, int $idShop): ?string
     {
         $product = SomcpToolGetProduct::locate($idProduct, $idLang, $idShop);
         if ($product === null || !(bool) $product->active) {

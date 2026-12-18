@@ -157,6 +157,11 @@
       <source>List the orders to follow up after delivery</source>
       <target>Lister les commandes à relancer après la livraison</target>
     </trans-unit>
+    <!-- List the wished products on promotion -->
+    <trans-unit id="7f5eadf7cdf80cbe07f6334c43f3725e" resname="List the wished products on promotion">
+      <source>List the wished products on promotion</source>
+      <target>Lister les produits des listes d'envies en promotion</target>
+    </trans-unit>
     <!-- Read the results of the marketing e-mails -->
     <trans-unit id="15f201e52627c7b115eb658575650c3c" resname="Read the results of the marketing e-mails">
       <source>Read the results of the marketing e-mails</source>

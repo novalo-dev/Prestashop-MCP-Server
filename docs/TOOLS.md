@@ -14310,6 +14310,36 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none in the tables of the core; `productcomments` is another version on each, with the same table.
 
+#### `somcp_list_wishlist_price_drops`
+**State**: written · [issue #709](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/709)
+**Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.sales.read`
+
+**Does** - lists the customers to tell that a product of their wishlist is on promotion: one line per customer to write to, with the `event_key` of the message ready to give to `somcp_send_marketing_email`, his products and their price for him. No screen of PrestaShop gives it. The wishlists are those of the module `blockwishlist`, which writes to nobody by itself.
+
+**Do not use for** - the promotions of the shop (→ `somcp_list_catalog_price_rules`, `somcp_get_product`); a campaign to everyone (→ `somcp_list_marketing_recipients`); a product back in stock, which the module `ps_emailalerts` announces by itself.
+
+**Parameters** - all optional. `null` is a value left out.
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `days_max` | integer | no | how many whole days ago the promotion started at most, 30 by default, 0 to 365. A promotion without a start is always kept |
+| `language` | string | no | ISO code: the customers who read this language, as `somcp_list_marketing_recipients` |
+| `limit`, `offset` | integer | no | `SomcpTool::page()`, 30 by default (what one `somcp_run_write_batch` takes) and 100 at most |
+
+**Returns** - `customers`, by `id_customer`, each: `id_customer`, `customer_name`, `language` (the ISO code to write in), `event_key` (`price_drop:<id_product>.<YYYYMMDD of the start>`, or `price_drop:<id_product>` without a start) and `products`, the one of the key first, then his other wished products on promotion, the latest first, 10 in all at most. Each product: `id_product`, `id_product_attribute` (as the wishlist has it, 0 for the product itself), `name` and `url` in his language, `price_tax_incl` and `regular_price_tax_incl` (with and without the reduction, for this customer, in the default currency and with the tax of the default country; both `null` when the core cannot work them out), `promotion_from` and `promotion_to` (ISO 8601, `null` without one). Then `returned`, `total_count` (customers), `offset`, `by_language` (the number of customers by ISO code over all the matches), `currency` (ISO code), `days_max`, `quiet_days` (30) and `left_this_hour`. Never an e-mail, a phone nor an address.
+
+**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; `days_max: a whole number from 0 to 365`; an unknown language. Without the module: `Nothing was read. The module blockwishlist, which keeps the wishlists, is not active on this shop.`
+
+**Notes**
+- A promotion is a row of `specific_price` with a reduction, running now, for one unit, for every country, and for everyone, his default group or himself: written by **Specific prices** of the product page or by **Catalog Price Rules**. A rule without conditions is one row for the whole shop (`id_product` 0) and counts for every wished product. A base price lowered on the product leaves no trace of the old one and is not seen.
+- Another rule of the shop may win over the promotion: a product whose `price_tax_incl` is not below its `regular_price_tax_incl` is in the answer and is not to be announced.
+- The key is made of the product and the start of the promotion, never of the number of the row: a catalog price rule applied again writes new rows.
+- A customer who got a `price_drop` message from this shop in the last 30 days is left out, whatever the product (`SomcpMailing::noneSinceSql()`); one the mail server refused keeps the line.
+- A wished product he bought in a valid order of this shop, or that is not active in it, does not count. The module does not keep when a product was added to a list.
+- Read only, replayable, for the shop of the token.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none: `blockwishlist` is another version on each, with the same tables.
+
 #### `somcp_send_marketing_email`
 **State**: written · [issue #694](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/694)
 **Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.sales.write`
@@ -14604,6 +14634,6 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `period` (optional: the number of days to look back, 30 by default).
 
-**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_list_orders_to_follow_up`, `somcp_send_marketing_email`, `somcp_list_marketing_sends`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_list_orders_to_follow_up`, `somcp_list_wishlist_price_drops`, `somcp_send_marketing_email`, `somcp_list_marketing_sends`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never write to a customer unless the merchant asks for that message and approves its preview, and tell him first how many customers it goes to.

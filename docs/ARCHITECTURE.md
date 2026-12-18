@@ -371,6 +371,7 @@ fails CI. It writes the table below, and the line of `llms.txt`.
 | `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |
 | `statsdata` | The pages visitors opened | `somcp_get_ai_referrals`, `somcp_list_viewed_not_sold` | 2.1.2 |
 | `productcomments` | The reviews customers write on products | read on the way by tools of the core | 7.0.0 |
+| `blockwishlist` | The wishlists of the customers | `somcp_list_wishlist_price_drops` | 3.0.2 |
 <!-- native-modules:end -->
 
 ---
@@ -600,7 +601,9 @@ read). `audience()` is the same rule as a condition of a query, for
 the language a customer is written to in: each pair changes together.
 `notSentSql()` is `alreadySent()` for a query, and `notSentAboutSql()` the same
 for a key that ends with a number the query reads, as the order of
-`somcp_list_orders_to_follow_up`.
+`somcp_list_orders_to_follow_up`. `noneSinceSql()` leaves out who got a message
+of a kind in the last days, whatever it was about, for
+`somcp_list_wishlist_price_drops`.
 `ordersAfterSql()` says which orders followed a message, for
 `somcp_list_marketing_sends`: the valid ones of the same customer within
 `ORDER_DAYS` days, each given to the last message sent to him before it, so no

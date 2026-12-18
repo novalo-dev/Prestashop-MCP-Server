@@ -57,8 +57,9 @@ merchant does it:
   settings - is read with what differs from its parent, and the modules it
   puts on a hook and, from PrestaShop 9.1, those it takes off one, the hooks
   it creates, its image sizes, its display settings and the modules it enables,
-  disables and resets are chosen, never the parent theme or its templates;
-  next, the templates of the child.
+  disables and resets are chosen, never the parent theme or its templates,
+  and the templates are listed, the parent's and the child's own, with those
+  that differ; next, a template of the child read and changed.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

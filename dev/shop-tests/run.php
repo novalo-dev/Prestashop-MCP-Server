@@ -7796,6 +7796,75 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($childDir . 'assets/fonts/');
             }
         }
+        // The templates of the child (#708): all its parent's at first, then
+        // one copied as it is, one changed, one of its own, a kept version
+        // with its template and one without, and a file that is no template.
+        $listThemeTemplates = $registry->get('somcp_list_theme_templates');
+        if ($listThemeTemplates !== null) {
+            $calls += 4;
+            $templatesDir = $childDir . 'templates/';
+            $parentTemplates = _PS_ALL_THEMES_DIR_ . 'classic/templates/';
+            $ofParent = [];
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($parentTemplates, FilesystemIterator::SKIP_DOTS)) as $file) {
+                if ($file->getExtension() === 'tpl') {
+                    $ofParent[] = str_replace('\\', '/', substr($file->getPathname(), strlen($parentTemplates)));
+                }
+            }
+            sort($ofParent, SORT_STRING);
+            $states = static function (?array $answer): array {
+                return array_column($answer['templates'] ?? [], 'state', 'template');
+            };
+            try {
+                [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child']);
+                $parentOnly = array_column($listed['templates'] ?? [], 'parent_only', 'template');
+                if (!empty($result['isError']) || $ofParent === [] || $states($listed) !== array_fill_keys($ofParent, 'parent')
+                    || ($listed['returned'] ?? null) !== count($ofParent) || ($listed['parent'] ?? null) !== 'classic'
+                    || array_sum(array_column($listed['folders'] ?? [], 'count')) !== count($ofParent)
+                    || ($listed['other_files'] ?? null) !== [] || ($listed['deleted_kept'] ?? null) !== []
+                    || ($parentOnly['checkout/cart.tpl'] ?? null) !== true || ($parentOnly['customer/my-account.tpl'] ?? null) !== true
+                    || ($parentOnly['_partials/form-fields.tpl'] ?? null) !== true || ($parentOnly['catalog/product.tpl'] ?? null) !== false) {
+                    $failures[] = 'somcp_list_theme_templates (a child without templates): expected the ' . count($ofParent)
+                        . ' of its parent, the checkout and the account marked parent_only - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates (a child without templates)');
+                }
+                @mkdir($templatesDir . 'catalog', 0755, true);
+                @mkdir($templatesDir . 'cms', 0755, true);
+                copy($parentTemplates . 'index.tpl', $templatesDir . 'index.tpl');
+                file_put_contents($templatesDir . 'contact.tpl', file_get_contents($parentTemplates . 'contact.tpl') . "{* shop test *}\n");
+                file_put_contents($templatesDir . 'catalog/product-1.tpl', "{* shop test *}\n");
+                file_put_contents($templatesDir . 'index.previous.tpl', "{* shop test *}\n");
+                file_put_contents($templatesDir . 'cms/page.previous.tpl', "{* shop test *}\n");
+                file_put_contents($templatesDir . 'notes.txt', 'shop test');
+                [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'in_child' => true]);
+                $previous = array_column($listed['templates'] ?? [], 'previous_kept', 'template');
+                if (!empty($result['isError'])
+                    || $states($listed) !== ['catalog/product-1.tpl' => 'new', 'contact.tpl' => 'changed', 'index.tpl' => 'same']
+                    || $previous !== ['index.tpl' => true] || ($listed['deleted_kept'] ?? null) !== ['cms/page.tpl']
+                    || ($listed['other_files'] ?? null) !== ['notes.txt']) {
+                    $failures[] = 'somcp_list_theme_templates (a copy, a change and a template of its own): expected same, changed and new - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates (a copy, a change and a template of its own)');
+                }
+                [$result, , $listed] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'folder' => 'layouts']);
+                $layouts = array_values(array_filter($ofParent, static function (string $path): bool {
+                    return strpos($path, 'layouts/') === 0;
+                }));
+                if (!empty($result['isError']) || $layouts === [] || array_keys($states($listed)) !== $layouts || ($listed['other_files'] ?? null) !== []) {
+                    $failures[] = 'somcp_list_theme_templates (one folder): expected those of layouts/ alone - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates (one folder)');
+                }
+                [$result, $text] = $childCall($listThemeTemplates, ['theme' => 'somcp-test-child', 'folder' => '../config']);
+                if (empty($result['isError']) || strpos($text, 'folder: no template folder of this shop has the folders[].folder ../config') === false) {
+                    $failures[] = 'somcp_list_theme_templates (a folder that is not one of templates/): expected refused - ' . excerpt($result);
+                } else {
+                    printf("  %-6s %s\n", 'ok', 'somcp_list_theme_templates (a folder that is not one of templates/ refused)');
+                }
+            } finally {
+                Tools::deleteDirectory($templatesDir);
+            }
+        }
         // An image of the child written (#669): pin.png created from a
         // deposit of a 2x2 PNG and listed, replaced by a 3x3 one with the
         // first kept, put back by restore_previous, its download_ref given

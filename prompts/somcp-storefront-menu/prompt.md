@@ -68,6 +68,7 @@ any time.
 - `somcp_list_theme_files`
 - `somcp_update_theme_file`
 - `somcp_delete_theme_file`
+- `somcp_list_theme_templates`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_delete_theme`
@@ -636,6 +637,15 @@ its own stylesheet is loaded over the parent's.
   the stylesheets it names in `still_used_in`. To put it back,
   `somcp_update_theme_file` with the same `file` and `restore_previous: true`;
   `deleted_kept` of the list names the files that can come back.
+- `somcp_list_theme_templates` lists the templates a child shows the shop
+  with: `state` says whether each is its `parent`'s, a copy that says the
+  `same`, one that was `changed`, or a `new` one. Narrow it with `folder` and
+  `in_child`: the whole list is long. No tool writes a template. A copy no
+  longer follows the updates of the parent, so tell the merchant that a `same`
+  one is better taken out. One marked `parent_only`, of the checkout or the
+  account, stays the parent's: restyle those pages with
+  `somcp_update_theme_css`. A text, a picture or a link of a storefront module
+  is changed with the tools of that module, not in a template.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No

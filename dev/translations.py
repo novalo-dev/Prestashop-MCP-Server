@@ -4548,6 +4548,10 @@ T = {
  "Lister les fichiers d'un thème enfant",
  "Listar los archivos de un tema hijo",
  "Die Dateien eines Child-Themes auflisten"),
+"List the templates of a child theme": (
+ "Lister les modèles d'un thème enfant",
+ "Listar las plantillas de un tema hijo",
+ "Die Templates eines Child-Themes auflisten"),
 "Write an image or a font of a child theme": (
  "Écrire une image ou une police d'un thème enfant",
  "Escribir una imagen o una fuente de un tema hijo",

@@ -10855,7 +10855,9 @@ if ($listFollowUps !== null && class_exists('SomcpMailing')) {
 // Who to tell that a wished product is on promotion (#709), on a customer, a
 // wishlist and promotions of the test: one line until a message is sent, then
 // nothing for 30 days. Where the module of the wishlists is not active, the
-// refusal is what is tested. All removed after.
+// refusal is tested, then the module is enabled for the time of the test: the
+// default theme disables it from PrestaShop 9.1, and the list would never be
+// played there. All removed after.
 $listDrops = $registry->get('somcp_list_wishlist_price_drops');
 if ($listDrops !== null && class_exists('SomcpMailing')) {
     $mismatch = [];
@@ -10905,14 +10907,34 @@ if ($listDrops !== null && class_exists('SomcpMailing')) {
     $wishlist = 0;
     $idWishedOrder = 0;
     $promotions = [];
+    $switchedOn = null;
+    // Kept in memory by the core for the whole request.
+    $wishlistsActive = static function (): bool {
+        Cache::clean('Module::isEnabled' . SomcpNativeModules::BLOCKWISHLIST);
+
+        return SomcpNativeModules::usable(SomcpNativeModules::BLOCKWISHLIST) && Module::isEnabled(SomcpNativeModules::BLOCKWISHLIST);
+    };
     try {
-        if (!SomcpNativeModules::usable(SomcpNativeModules::BLOCKWISHLIST) || !Module::isEnabled(SomcpNativeModules::BLOCKWISHLIST)) {
+        $active = $wishlistsActive();
+        if (!$active) {
             ++$calls;
             $result = SomcpToolRegistry::run($listDrops, [], $dropContext);
             if (empty($result['isError']) || strpos(SomcpTool::resultText($result), 'blockwishlist') === false) {
                 $mismatch[] = 'without the module of the wishlists, answers ' . excerpt($result);
             }
-        } else {
+            if (Module::isInstalled(SomcpNativeModules::BLOCKWISHLIST)) {
+                $wishlists = Module::getInstanceByName(SomcpNativeModules::BLOCKWISHLIST);
+                if ($wishlists instanceof Module) {
+                    $switchedOn = $wishlists;
+                    $wishlists->enable();
+                }
+                $active = $wishlistsActive();
+                if (!$active) {
+                    $mismatch[] = 'the module of the wishlists could not be enabled for the test' . ($switchedOn !== null ? ': ' . implode(' ', $switchedOn->getErrors()) : '');
+                }
+            }
+        }
+        if ($active) {
             $customer = new Customer();
             $customer->firstname = 'Camille';
             $customer->lastname = 'Test';
@@ -11073,12 +11095,19 @@ if ($listDrops !== null && class_exists('SomcpMailing')) {
                 $left->delete();
             }
         }
+        // Found disabled, left disabled.
+        if ($switchedOn !== null) {
+            $switchedOn->disable();
+            if ($wishlistsActive()) {
+                $mismatch[] = 'the module of the wishlists enabled for the test could not be disabled again';
+            }
+        }
     }
 
     if ($mismatch !== []) {
         $failures[] = 'somcp_list_wishlist_price_drops (the wished products on promotion): ' . implode('; ', $mismatch);
     } else {
-        printf("  %-6s %s\n", 'ok', 'somcp_list_wishlist_price_drops (the wished products on promotion)');
+        printf("  %-6s %s\n", 'ok', 'somcp_list_wishlist_price_drops (the wished products on promotion' . ($switchedOn !== null ? ', the module enabled for the test' : '') . ')');
     }
 }
 

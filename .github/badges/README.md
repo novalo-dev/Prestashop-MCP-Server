@@ -4,8 +4,8 @@ The README badges, generated as local SVG files rather than served by
 shields.io, so the README depends on nothing outside the repository.
 
 The exceptions are the badges whose value changes without a commit here, so a
-file in the repository could not follow them. The PHP tests, Integration and
-Security badges are served by GitHub Actions and show the last run of each
+file in the repository could not follow them. The PHP tests, Integration,
+Security and UI tests badges are served by GitHub Actions and show the last run of each
 workflow on develop. The release badge, stars, forks and contributors are
 served by shields.io, which reads them from GitHub. The tools and prompts
 badges are counted from the code by the Badges workflow on every push to

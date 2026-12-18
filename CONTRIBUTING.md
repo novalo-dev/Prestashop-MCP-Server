@@ -88,7 +88,7 @@ once, in a few seconds, with your GitHub account.
 - **Scopes** say what an assistant may do: `mcp.access` to connect,
   `mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`,
   `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`,
-  `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`,
+  `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`,
   `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`,
   `mcp.appearance.read`,
   `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`,
@@ -383,7 +383,8 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
 - **Everything belongs to a shop.** Every table the module creates carries an
   `id_shop`, unless it is the child of one that does and is reached only through
   its parent's id (`somcp_upload_file`, `somcp_assistant_message`,
-  `somcp_assistant_run`). Every read and write is scoped to the shop in context.
+  `somcp_assistant_run`, `somcp_relay_job`, `somcp_chatbot_message`,
+  `somcp_file`). Every read and write is scoped to the shop in context.
   A merchant setting is stored per shop with `Configuration::updateValue(...,
   $idShop)` and read with `Configuration::get($key, null, null, $idShop)` -
   never `getGlobalValue` / `updateGlobalValue`, which are for the module's own
@@ -634,8 +635,8 @@ request, and the CI stays the judge of the rest.
 **Welcome:** tools from the roadmap, tests, fixes with a way to reproduce them,
 client reports, translations, documentation that was wrong or missing.
 
-**Probably declined:** a dependency added to the module (it ships with none, on
-purpose), a tool that does several unrelated things, a write that acts on many
+**Probably declined:** a dependency added to the module (each one
+ships in the archive and has to be watched), a tool that does several unrelated things, a write that acts on many
 objects at once, tools specific to one third-party module (publish those from
 that module), reformatting unrelated code.
 

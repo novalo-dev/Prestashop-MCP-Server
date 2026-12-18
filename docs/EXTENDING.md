@@ -636,8 +636,8 @@ Your tools are in the history without declaring anything. While one of them
 runs, somcp reads what it changes: the objects it saves through PrestaShop's
 `ObjectModel`, and the rows of every `INSERT`, `UPDATE` and `DELETE` it sends
 through `Db`, on your own tables as on PrestaShop's. The merchant then reads
-the call on the **Security log** page and undoes it, one change or all of
-them, and an assistant does the same with `somcp_list_history` and
+the call on the **Security log** page and undoes it, with every change it
+made, and an assistant does the same with `somcp_list_history` and
 `somcp_undo_call`.
 
 What helps the undo, and what it cannot see:

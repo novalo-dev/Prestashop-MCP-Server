@@ -298,6 +298,10 @@ class SomcpToolListThemeTemplates
      * of its pattern, or null for any other name. One rule, for what a tool
      * is given and for what a template names.
      *
+     * It says what a name means, never where a file is: its answer comes from
+     * the name given. A path is built from place(), which takes the module
+     * from those covered and the template from those found on the disk.
+     *
      * @param string $template
      *
      * @return array{module: string, path: string}|null
@@ -415,19 +419,13 @@ class SomcpToolListThemeTemplates
     public static function moduleEntry(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?array
     {
         clearstatcache();
-        $named = self::ofModule($template);
-        if ($named === null) {
+        $module = self::coveredIn($theme, $template);
+        if ($module === null) {
             return null;
         }
-        foreach (self::covered($theme) as $module) {
-            if ($module === $named['module']) {
-                $entry = self::entryOf(self::moduleTemplates($theme, $module), $template);
+        $entry = self::entryOf(self::moduleTemplates($theme, $module), $template);
 
-                return $entry === null ? null : $entry + ['base' => null];
-            }
-        }
-
-        return null;
+        return $entry === null ? null : $entry + ['base' => null];
     }
 
     /**
@@ -574,6 +572,31 @@ class SomcpToolListThemeTemplates
     }
 
     /**
+     * The module covered that a template is named after, or null for one of
+     * templates/ and for a module the list leaves out. The name answered is
+     * the one read from the theme, never a part of the name given: folders
+     * are built from it.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $template
+     *
+     * @return string|null
+     */
+    private static function coveredIn(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?string
+    {
+        if (strpos($template, self::MODULE_PREFIX) !== 0) {
+            return null;
+        }
+        foreach (self::covered($theme) as $module) {
+            if (strpos($template, self::MODULE_PREFIX . $module . '/') === 0) {
+                return $module;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * The folders of modules/ of a theme that can be one of a module.
      *
      * @param string $dir with its slash at the end
@@ -626,18 +649,19 @@ class SomcpToolListThemeTemplates
      */
     public static function place(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry): array
     {
-        $named = self::ofModule((string) $entry['template']);
-        if ($named === null) {
+        $template = (string) $entry['template'];
+        $module = self::coveredIn($theme, $template);
+        if ($module === null) {
             ['child' => $child, 'parent' => $parent] = self::directories($theme);
 
-            return ['child' => $child, 'base' => $parent, 'path' => (string) $entry['template']];
+            return ['child' => $child, 'base' => $parent, 'path' => $template];
         }
-        $dirs = self::moduleDirectories($theme, $named['module']);
+        $dirs = self::moduleDirectories($theme, $module);
 
         return [
             'child' => $dirs['child'],
             'base' => ($entry['base'] ?? null) === 'module' ? $dirs['module'] : $dirs['theme'],
-            'path' => $named['path'],
+            'path' => substr($template, strlen(self::MODULE_PREFIX . $module . '/')),
         ];
     }
 

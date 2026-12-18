@@ -2866,6 +2866,10 @@ T = {
  "Créer une taille d'image",
  "Crear un tamaño de imagen",
  "Eine Bildgröße erstellen"),
+"Change an image size": (
+ "Modifier une taille d'image",
+ "Modificar un tamaño de imagen",
+ "Eine Bildgröße ändern"),
 "List the image sizes": (
  "Lister les tailles d'image",
  "Listar los tamaños de imagen",

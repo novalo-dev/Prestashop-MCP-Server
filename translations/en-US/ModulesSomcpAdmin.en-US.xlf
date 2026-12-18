@@ -3592,6 +3592,11 @@
       <source>Create an image size</source>
       <target>Create an image size</target>
     </trans-unit>
+    <!-- Change an image size -->
+    <trans-unit id="cdda637153dbb69d9190df7b5cc45036" resname="Change an image size">
+      <source>Change an image size</source>
+      <target>Change an image size</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

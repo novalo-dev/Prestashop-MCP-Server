@@ -53,7 +53,8 @@ class SomcpToolListImageTypes
                 . 'width and height in pixels, and scope, the pictures each is made for. in_theme says the theme of '
                 . 'this shop declares the size, so its templates draw it: never rename or delete that one. '
                 . 'missing_from_shop names the sizes the theme declares and the shop lacks. Read only. The sizes a '
-                . 'theme brings when it is enabled: somcp_get_theme_config; add one: somcp_create_image_type.',
+                . 'theme brings when it is enabled: somcp_get_theme_config; add or change one: '
+                . 'somcp_create_image_type, somcp_update_image_type.',
             [
                 'type' => 'object',
                 'properties' => [

@@ -65,6 +65,7 @@ any time.
 - `somcp_update_theme_image_type`
 - `somcp_list_image_types`
 - `somcp_create_image_type`
+- `somcp_update_image_type`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -621,6 +622,13 @@ its own stylesheet is loaded over the parent's.
   pictures before calling. Tell him each sentence of `warning`: the pictures
   he already has get the size once he clicks Regenerate thumbnails on
   Design > Image Settings.
+- `somcp_update_image_type` changes a size of the shop: its width, its height,
+  the pictures it is made for, or its name, the rest kept. Read
+  `somcp_list_image_types` first, show the merchant the old and the new
+  values and wait for his yes. Never rename a size that is `in_theme`: the
+  theme draws it by that name, and its pictures would be missing. Tell him
+  each sentence of `warning`: the pictures he already has change once he
+  clicks Regenerate thumbnails on Design > Image Settings.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and

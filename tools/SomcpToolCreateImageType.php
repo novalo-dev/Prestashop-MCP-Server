@@ -58,44 +58,55 @@ class SomcpToolCreateImageType
                 . 'refused. The name is the one the theme asks for, never invented. The pictures already on the shop '
                 . 'have the new size only once the merchant clicks Regenerate thumbnails on that page. For the sizes '
                 . 'a child theme brings when it is enabled, use somcp_update_theme_image_type.',
-            [
-                'type' => 'object',
-                'properties' => [
-                    'name' => [
-                        'type' => 'string',
-                        'description' => 'Merchant. Name for the image type, as the theme asks for it (e.g. '
-                            . 'small_custom): letters, digits, spaces, - and _, 64 at most.',
-                    ],
-                    'width' => [
-                        'type' => 'integer',
-                        'description' => 'Merchant. Width in pixels, 1 to 9999.',
-                    ],
-                    'height' => [
-                        'type' => 'integer',
-                        'description' => 'Merchant. Height in pixels, 1 to 9999.',
-                    ],
-                    'scope' => [
-                        'type' => 'array',
-                        'items' => ['type' => 'string', 'enum' => SomcpToolUpdateThemeImageType::SCOPES],
-                        'description' => 'Merchant. The pictures the size is made for, each once; manufacturers are '
-                            . 'the brands.',
-                    ],
-                    'image_fitment' => [
-                        'type' => ['string', 'null'],
-                        'enum' => array_merge(SomcpToolUpdateThemeImageType::FITMENTS, [null]),
-                        'description' => 'Image fitment, PrestaShop 9.2 and later only: fit (fill the rest with empty '
-                            . 'space, the default), crop or bound (keep the ratio).',
-                    ],
-                ],
-                'required' => ['name', 'width', 'height', 'scope'],
-                'additionalProperties' => false,
-            ],
+            self::inputSchema(),
             [SomcpScope::APPEARANCE_WRITE],
             [self::class, 'handle'],
             // Adding a size is what its page asks for in Team, Permissions;
             // editing one is a different right.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminImages')
         );
+    }
+
+    /**
+     * The fields of a size. Public so a change of one takes them described
+     * the same way.
+     *
+     * @return array<string, mixed>
+     */
+    public static function inputSchema(): array
+    {
+        return [
+            'type' => 'object',
+            'properties' => [
+                'name' => [
+                    'type' => 'string',
+                    'description' => 'Merchant. Name for the image type, as the theme asks for it (e.g. '
+                        . 'small_custom): letters, digits, spaces, - and _, 64 at most.',
+                ],
+                'width' => [
+                    'type' => 'integer',
+                    'description' => 'Merchant. Width in pixels, 1 to 9999.',
+                ],
+                'height' => [
+                    'type' => 'integer',
+                    'description' => 'Merchant. Height in pixels, 1 to 9999.',
+                ],
+                'scope' => [
+                    'type' => 'array',
+                    'items' => ['type' => 'string', 'enum' => SomcpToolUpdateThemeImageType::SCOPES],
+                    'description' => 'Merchant. The pictures the size is made for, each once; manufacturers are '
+                        . 'the brands.',
+                ],
+                'image_fitment' => [
+                    'type' => ['string', 'null'],
+                    'enum' => array_merge(SomcpToolUpdateThemeImageType::FITMENTS, [null]),
+                    'description' => 'Image fitment, PrestaShop 9.2 and later only: fit (fill the rest with empty '
+                        . 'space, the default), crop or bound (keep the ratio).',
+                ],
+            ],
+            'required' => ['name', 'width', 'height', 'scope'],
+            'additionalProperties' => false,
+        ];
     }
 
     /**
@@ -145,7 +156,7 @@ class SomcpToolCreateImageType
             $warnings[] = 'Enabling a theme takes out a size it does not declare: add it to a child theme with '
                 . 'somcp_update_theme_image_type to keep it.';
         }
-        if (Shop::isFeatureActive() && count(Shop::getShops(false, null, true)) > 1) {
+        if (self::sharedByShops()) {
             $warnings[] = 'The sizes are shared by every shop.';
         }
 
@@ -187,7 +198,7 @@ class SomcpToolCreateImageType
             );
             if ($taken > 0) {
                 $errors[] = 'name: the shop already has the size ' . $name . ' (id_image_type ' . $taken
-                    . ') - read it with somcp_list_image_types';
+                    . ') - ' . ($required ? 'change it with somcp_update_image_type' : 'read it with somcp_list_image_types');
             } else {
                 $fields['name'] = $name;
             }
@@ -229,6 +240,17 @@ class SomcpToolCreateImageType
         }
 
         return $fields;
+    }
+
+    /**
+     * Whether a size written here shows in other shops too: the table has no
+     * shop. Public so a change of a size says it the same way.
+     *
+     * @return bool
+     */
+    public static function sharedByShops(): bool
+    {
+        return Shop::isFeatureActive() && count(Shop::getShops(false, null, true)) > 1;
     }
 
     /**

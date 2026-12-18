@@ -7679,6 +7679,80 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_create_image_type (a size as the form writes it, read back, its name taken, its fitment by version)');
             }
         }
+        // A size changed as the form does (#717): what is given alone, the old
+        // and the new value answered; a row of the list given back whole is no
+        // change; the theme a size belongs to is kept where the shop has one.
+        $updateImageType = $registry->get('somcp_update_image_type');
+        if ($updateImageType !== null && $createImageType !== null && $listImageTypes !== null) {
+            $calls += 8;
+            $mismatch = [];
+            $stored = static function (int $id): array {
+                return Db::getInstance()->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'image_type` WHERE `id_image_type` = ' . $id) ?: [];
+            };
+            $id = 0;
+            try {
+                [, , $created] = $childCall($createImageType, ['name' => 'somcp_test_edit', 'width' => 300, 'height' => 200, 'scope' => ['products', 'stores']]);
+                $id = (int) ($created['id_image_type'] ?? 0);
+                $first = $stored($id);
+                [$result, , $changed] = $childCall($updateImageType, ['id_image_type' => $id, 'width' => 310]);
+                if (($changed['changed'] ?? null) !== true || ($changed['changes'] ?? null) !== [['field' => 'width', 'old' => 300, 'new' => 310]]
+                    || $stored($id) != ['width' => 310] + $first
+                    || strpos((string) ($changed['warning'] ?? ''), 'keep their size until Regenerate thumbnails') === false) {
+                    $mismatch[] = 'the width alone: expected the rest kept - ' . json_encode($stored($id)) . ' ' . excerpt($result);
+                }
+                [$result, , $changed] = $childCall($updateImageType, ['id_image_type' => $id, 'width' => 310]);
+                if (!empty($result['isError']) || ($changed['changed'] ?? null) !== false) {
+                    $mismatch[] = 'the same again: expected no change - ' . excerpt($result);
+                }
+                [, , $read] = $childCall($listImageTypes, []);
+                $rows = array_column($read['image_types'] ?? [], null, 'id_image_type');
+                [$result, , $changed] = $childCall($updateImageType, $rows[$id] ?? []);
+                if (!empty($result['isError']) || ($changed['changed'] ?? null) !== false) {
+                    $mismatch[] = 'the row of the list given back: expected no change - ' . excerpt($result);
+                }
+                [$result] = $childCall($updateImageType, ['id_image_type' => $id, 'scope' => ['products']]);
+                if (!empty($result['isError']) || $stored($id) != ['width' => 310, 'stores' => 0] + $first) {
+                    $mismatch[] = 'stores taken out of scope: expected that column alone off - ' . json_encode($stored($id)) . ' ' . excerpt($result);
+                }
+                [$result, $text] = $childCall($updateImageType, ['id_image_type' => $id, 'name' => 'home_default']);
+                if (empty($result['isError']) || strpos($text, 'name: the shop already has the size home_default (id_image_type ') === false) {
+                    $mismatch[] = 'the name of another size: expected refused - ' . excerpt($result);
+                }
+                [$result, , $changed] = $childCall($updateImageType, ['id_image_type' => $id, 'name' => 'somcp_test_named']);
+                if (($stored($id)['name'] ?? null) !== 'somcp_test_named' || strpos((string) ($changed['warning'] ?? ''), 'The pictures already made keep the old name') === false
+                    || strpos((string) ($changed['warning'] ?? ''), 'The theme of this shop draws') !== false) {
+                    $mismatch[] = 'a new name: expected stored, the pictures told, the theme not - ' . excerpt($result);
+                }
+                // A size of a theme, put back by its own row read before.
+                foreach ($rows as $themed) {
+                    if ($themed['theme'] === null) {
+                        continue;
+                    }
+                    $was = $stored((int) $themed['id_image_type']);
+                    [$result] = $childCall($updateImageType, ['id_image_type' => $themed['id_image_type'], 'height' => $themed['height'] + 1]);
+                    if (!empty($result['isError']) || $stored((int) $themed['id_image_type']) != ['height' => $themed['height'] + 1] + $was) {
+                        $mismatch[] = 'a size of ' . $themed['theme'] . ': expected its theme kept - ' . excerpt($result);
+                    }
+                    $childCall($updateImageType, $themed);
+                    if ($stored((int) $themed['id_image_type']) != $was) {
+                        $mismatch[] = 'a size of ' . $themed['theme'] . ': expected put back - ' . json_encode($stored((int) $themed['id_image_type']));
+                    }
+                    break;
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                $left = new ImageType($id);
+                if ($id > 0 && Validate::isLoadedObject($left)) {
+                    $left->delete();
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_image_type (a size of the shop): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_image_type (one field alone, the row given back, a kind out, a name taken, the theme kept)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

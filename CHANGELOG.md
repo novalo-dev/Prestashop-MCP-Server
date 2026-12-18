@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Change the dimensions of the pictures of your shop from the conversation, and what each size is used for.** The new tool somcp_update_image_type changes one size of Design > Image Settings and keeps the rest; it tells you when the pictures you already have need Regenerate thumbnails, and when your theme draws that size.
 - **Add a size for the pictures of your shop from the conversation.** The new tool somcp_create_image_type adds it to Design > Image Settings with its width, its height and the pictures it is made for; you then click Regenerate thumbnails there for the pictures you already have.
 - **See the sizes your shop makes its pictures in from the conversation, with what each is used for and whether your theme needs it.** The new tool somcp_list_image_types lists those of Design > Image Settings, and names the ones your theme expects and the shop does not have.
 - **Give a template of your child theme back to its parent from the conversation: the page goes back to the theme of PrestaShop, and your version is kept.** The new tool somcp_delete_theme_template takes it out, and tells you when another template still needs it.

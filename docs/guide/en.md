@@ -319,28 +319,76 @@ list of your tasks without opening a conversation:
 
 ## Chatbot <a id="chatbot"></a>
 
-A chat bubble on your shop that answers your customers with one of your
-built-in assistants.
+A chat on your shop that answers your customers with one of your built-in
+assistants.
+
+> [!WARNING]
+> Experimental: still being built, may change.
+
+### Step 1 - Show the page
+
+**Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. The card and the page **Chatbot** appear.
+
+Back to **No**, the page and the chat go. The settings and the conversations are kept, and come back with the switch.
+
+### Step 2 - Turn it on
 
 | Item | Path | What to do |
 |---|---|---|
 | Turn it on | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
 | Assistant | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot** |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
+| Icon | **Chatbot > Icon** | Your own picture: JPEG, PNG, GIF or WebP, 512 KB at most |
 | Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
-| What it may do | **Chatbot > What it may do > Shop pages and contact details** | **Yes**: it answers from your own pages and contact details |
+
+### Step 3 - Choose what it may do
+
+| Item, in **Chatbot > What it may do** | On **Yes** |
+|---|---|
+| **Shop pages and contact details** | It answers from your own pages and contact details |
+| **Search the catalogue and show products** | It finds your products and shows them as cards, with **Add to cart** and **Order** |
+| **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
+| **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
+
+### Step 4 - Give it your look
+
+**Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them.
+
+| Item | Path | What to do |
+|---|---|---|
+| Look of a model | **Chatbot > Appearance > Edit** | Its colour, its side of the screen and the words of its button |
+| Place of the button | **Chatbot > Appearance > Edit > Move up by**, **Move away from the edge by** | Pixels to add when another button of your shop still covers it |
+| Welcome | **Chatbot > Welcome** | The title, the sentence and up to four questions to start from |
+| Signed-in customer | **Chatbot > Welcome > Title for a signed-in customer**, **Birthday message** | `{firstname}` stands for his first name |
+
+Each text has the list of your languages beside it. Emptied, it shows the words of the module again.
+
+### Step 5 - Set who gets it, the limits and the messages
+
+| Item | Path | What to do |
+|---|---|---|
+| Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
 | Limits | **Chatbot > Limits** | Tokens per conversation, per customer over 24 hours and per day for the shop, 0 = no limit |
 | Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
 | When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
 
-The bubble shows at the bottom right of your pages, never on the cart, the
-checkout or the customer account. Its tokens count in the monthly cap of the
-page **Built-in assistant**. Once a limit is reached, it tells your customer
-it cannot answer more today and links your contact page.
+The chat never shows on the cart, the checkout or the customer account. Its
+tokens count in the monthly cap of the page **Built-in assistant**. Once a
+limit is reached, it tells your customer it cannot answer more today and links
+your contact page.
+
+### Read the conversations
+
+**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service.
+
+| Who writes | What he finds again |
+|---|---|
+| A signed-in customer | All his requests, under **My requests**. **New request** starts another |
+| A visitor | His conversation, until he closes his browser. What your team answers reaches him at the e-mail address he gave |
 
 > [!NOTE]
-> A conversation of the chatbot is kept twelve months after its last message, then deleted.
+> A conversation of the chatbot is kept twelve months after its last message, then deleted. A customer's conversations are erased with his account.
 
 ## PrestaShop's MCP server <a id="official"></a>
 

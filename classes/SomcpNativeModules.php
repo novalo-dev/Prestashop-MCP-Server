@@ -233,7 +233,7 @@ class SomcpNativeModules
         ],
         self::PRODUCTCOMMENTS => [
             'what' => 'the reviews customers write on products',
-            'tested' => '7.0.0',
+            'tested' => '9.0.1',
             'source' => 'PrestaShop/productcomments',
             'tables' => [
                 'product_comment' => ['id_product', 'id_customer'],
@@ -242,7 +242,7 @@ class SomcpNativeModules
         ],
         self::BLOCKWISHLIST => [
             'what' => 'the wishlists of the customers',
-            'tested' => '3.0.2',
+            'tested' => '4.0.2',
             'source' => 'PrestaShop/blockwishlist',
             'tables' => [
                 'wishlist' => ['id_wishlist', 'id_customer', 'id_shop'],

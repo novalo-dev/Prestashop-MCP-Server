@@ -370,8 +370,8 @@ fails CI. It writes the table below, and the line of `llms.txt`.
 | `gsitemap` | The XML sitemaps | `somcp_audit_sitemap` | 5.0.0 |
 | `statssearch` | The searches visitors made | `somcp_list_search_terms` | 3.0.0 |
 | `statsdata` | The pages visitors opened | `somcp_get_ai_referrals`, `somcp_list_viewed_not_sold` | 2.1.2 |
-| `productcomments` | The reviews customers write on products | read on the way by tools of the core | 7.0.0 |
-| `blockwishlist` | The wishlists of the customers | `somcp_list_wishlist_price_drops` | 3.0.2 |
+| `productcomments` | The reviews customers write on products | read on the way by tools of the core | 9.0.1 |
+| `blockwishlist` | The wishlists of the customers | `somcp_list_wishlist_price_drops` | 4.0.2 |
 <!-- native-modules:end -->
 
 ---

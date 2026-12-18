@@ -40,11 +40,19 @@ if ($root === '' || !is_file($root . '/somcp.php')) {
 // The module's own .htaccess keeps the shop from serving its files directly.
 const HIDDEN_ALLOWED = ['.htaccess'];
 
+// The files at the root of the module, a closed list: git archive takes any new
+// file put there unless .gitattributes names it, so one committed by mistake
+// would ship whatever its type. A file added on purpose is added here.
+const ROOT_FILES = [
+    '.htaccess', 'CHANGELOG.md', 'LICENSE.txt', 'composer.json', 'config.xml',
+    'contributors.json', 'index.php', 'logo.png', 'somcp.php',
+];
+
 // What a merchant's shop has no reason to receive: executables, archives,
 // scripts for another runtime, source maps and editor leftovers.
 const FORBIDDEN_EXTENSIONS = [
     'sh', 'bash', 'bat', 'cmd', 'exe', 'com', 'dll', 'so', 'bin', 'phar',
-    'py', 'rb', 'pl', 'jar', 'zip', 'tar', 'gz', 'tgz', 'rar', '7z',
+    'py', 'whl', 'rb', 'pl', 'jar', 'zip', 'tar', 'gz', 'tgz', 'rar', '7z',
     'map', 'bak', 'orig', 'swp', 'log', 'sql~', 'php~', 'dist',
 ];
 
@@ -106,6 +114,10 @@ foreach ($iterator as $item) {
             $report('no index.php', $path . '/');
         }
         continue;
+    }
+
+    if ($path === $name && !in_array($name, ROOT_FILES, true)) {
+        $report('file at the root', $path);
     }
 
     $extension = strtolower(pathinfo($name, PATHINFO_EXTENSION));

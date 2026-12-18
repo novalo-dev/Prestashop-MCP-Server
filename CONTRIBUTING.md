@@ -203,9 +203,10 @@ _PS_ROOT_DIR_=/path/to/prestashop dev/tools/vendor/bin/phpstan analyse -c phpsta
 dev/tools/vendor/bin/phpcs -p -s --standard=dev/tools/phpcompatibility.xml
 
 # The archive as it ships, held to the Addons rules: index.php in every
-# folder, no hidden file but .htaccess, no forbidden file type, no eval or
-# process call, the request read through Tools::getValue(), config.xml
-# matching somcp.php, the logo
+# folder, no hidden file but .htaccess, no file at the root that ROOT_FILES
+# does not list, no forbidden file type, no eval or process call,
+# the request read through Tools::getValue(), config.xml matching somcp.php,
+# the logo
 dev/package/build.sh /tmp/pack && php dev/package/addons-check.php /tmp/pack/somcp
 
 # Every visible string in the four languages

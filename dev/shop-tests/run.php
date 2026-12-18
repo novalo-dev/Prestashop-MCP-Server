@@ -9733,6 +9733,20 @@ if ($sendMarketing !== null && class_exists('SomcpMailing')) {
     }
 }
 
+// A demo row written again with some columns changed, and its new identifier:
+// how the two tests below give an order to a customer of theirs.
+$copyRow = static function (string $table, array $row, string $key, array $changes): int {
+    unset($row[$key]);
+    // Null columns left out: written as null, an empty text would be too.
+    Db::getInstance()->insert($table, array_map(static function ($value): string {
+        return pSQL((string) $value, true);
+    }, array_filter($changes + $row, static function ($value): bool {
+        return $value !== null;
+    })));
+
+    return (int) Db::getInstance()->Insert_ID();
+};
+
 // Who a marketing e-mail can go to (#702), on customers of the test: the list
 // and the rule of the send agree on each, the message already sent leaves a
 // customer out and the refused one does not, and the filters on the orders
@@ -9828,26 +9842,15 @@ if ($listRecipients !== null && class_exists('SomcpMailing')) {
         }
 
         // A demo order given to the customer, valid, paid 60 on a day of its own.
-        $copy = static function (string $table, array $row, string $key, array $changes) use ($db): int {
-            unset($row[$key]);
-            // Null columns left out: written as null, an empty text would be too.
-            $db->insert($table, array_map(static function ($value): string {
-                return pSQL((string) $value, true);
-            }, array_filter($changes + $row, static function ($value): bool {
-                return $value !== null;
-            })));
-
-            return (int) $db->Insert_ID();
-        };
         $line = $db->getRow('SELECT od.* FROM `' . _DB_PREFIX_ . 'order_detail` od INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = od.`product_id` AND ps.`id_shop` = ' . $listShop . ' ORDER BY od.`id_order_detail` ASC');
         $order = is_array($line) ? $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $line['id_order']) : false;
         if (!is_array($line) || !is_array($order)) {
             $mismatch[] = 'no demo order to copy';
         } else {
-            $idCopied = $copy('orders', $order, 'id_order', [
+            $idCopied = $copyRow('orders', $order, 'id_order', [
                 'id_customer' => $reader, 'id_shop' => $listShop, 'valid' => 1, 'total_paid_tax_incl' => 60, 'conversion_rate' => 1, 'date_add' => '2026-03-10 12:00:00',
             ]);
-            $copy('order_detail', $line, 'id_order_detail', ['id_order' => $idCopied]);
+            $copyRow('order_detail', $line, 'id_order_detail', ['id_order' => $idCopied]);
             $idBought = (int) $line['product_id'];
             $idCategory = (int) $db->getValue('SELECT cp.`id_category` FROM `' . _DB_PREFIX_ . 'category_product` cp INNER JOIN `' . _DB_PREFIX_ . 'category_shop` cs ON cs.`id_category` = cp.`id_category` AND cs.`id_shop` = ' . $listShop . ' WHERE cp.`id_product` = ' . $idBought);
             $idOther = (int) $db->getValue('SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . $listShop . ' AND `id_product` <> ' . $idBought);
@@ -9893,6 +9896,162 @@ if ($listRecipients !== null && class_exists('SomcpMailing')) {
         $failures[] = 'somcp_list_marketing_recipients (who a marketing e-mail can go to): ' . implode('; ', $mismatch);
     } else {
         printf("  %-6s %s\n", 'ok', 'somcp_list_marketing_recipients (who a marketing e-mail can go to)');
+    }
+}
+
+// What became of the marketing e-mails (#703), on two customers, messages and
+// orders of the test, dated in 2020 so nothing of the shop is among them: an
+// order counts once, for the last message before it and for 7 days, and the
+// figures are the same by event, by kind, by customer and in the totals. All
+// removed after.
+$listSends = $registry->get('somcp_list_marketing_sends');
+if ($listSends !== null && class_exists('SomcpMailing')) {
+    $mismatch = [];
+    $db = Db::getInstance();
+    $sendsShop = (int) $context->shop->id;
+    $sendsContext = [
+        'id_shop' => $sendsShop,
+        'id_employee' => (int) $employee->id,
+        'id_lang' => (int) $context->language->id,
+        'id_client' => 0,
+        'scopes' => implode(' ', $listSends->getRequiredScopes()),
+        'responses' => [],
+        'resumed' => [],
+        'capabilities' => [],
+        'arguments' => [],
+    ];
+    $period = ['date_from' => '2020-03-01', 'date_to' => '2020-03-31'];
+    $sends = static function (array $arguments) use ($listSends, $sendsContext, $period, &$calls, &$mismatch): array {
+        ++$calls;
+        $result = SomcpToolRegistry::run($listSends, $arguments + $period, $sendsContext);
+        $data = json_decode((string) ($result['content'][0]['text'] ?? ''), true);
+        if (!empty($result['isError']) || !is_array($data)) {
+            $mismatch[] = json_encode($arguments) . ' answers ' . excerpt($result);
+
+            return ['messages' => [], 'totals' => [], 'total_count' => -1];
+        }
+
+        return $data;
+    };
+    // A line without what is not a figure, 60 and 60.0 being the same amount.
+    $figuresOf = static function (array $line): array {
+        return array_map('floatval', array_intersect_key($line, array_flip(['sent', 'failed', 'unsubscribed', 'orders', 'sales_tax_incl'])));
+    };
+    $expect = static function (string $what, array $line, array $figures) use ($figuresOf, &$mismatch): void {
+        $wanted = array_map('floatval', array_combine(['sent', 'failed', 'unsubscribed', 'orders', 'sales_tax_incl'], $figures));
+        if ($figuresOf($line) !== $wanted) {
+            $mismatch[] = $what . ' reads ' . json_encode($line) . ' for ' . json_encode($wanted);
+        }
+    };
+    $made = [];
+    $copied = [];
+    try {
+        foreach (['first', 'second'] as $which) {
+            $customer = new Customer();
+            $customer->firstname = 'Camille';
+            $customer->lastname = 'Test';
+            $customer->email = 'somcp-sends-' . $which . '@example.com';
+            $customer->passwd = Tools::hash(Tools::passwdGen(16));
+            $customer->newsletter = true;
+            $customer->id_lang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $sendsShop);
+            $customer->add();
+            $made[$which] = (int) $customer->id;
+        }
+        $sendAt = static function (int $idCustomer, int $idShop, string $key, string $date, bool $sent) use ($db): void {
+            $idSend = SomcpMailing::record($idCustomer, $idShop, $key, 'About ' . $key, (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop), $sent);
+            $db->update('somcp_mailing_send', ['date_add' => pSQL($date)], '`id_send` = ' . $idSend);
+        };
+        $sendAt($made['first'], $sendsShop, 'shop_test:1', '2020-03-10 10:00:00', true);
+        $sendAt($made['first'], $sendsShop, 'shop_test:2', '2020-03-12 10:00:00', true);
+        $sendAt($made['second'], $sendsShop, 'shop_test:2', '2020-03-12 11:00:00', false);
+        // Another shop's message, later than both: never read, and no order is its own.
+        $sendAt($made['first'], $sendsShop + 1000, 'shop_test:3', '2020-03-12 20:00:00', true);
+        // The last message before he left is the second one.
+        SomcpMailing::unsubscribe($made['first'], $sendsShop);
+
+        $order = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` ORDER BY `id_order` ASC');
+        if (!is_array($order)) {
+            $mismatch[] = 'no demo order to copy';
+        } else {
+            foreach ([
+                // The day after the second message: that one's, not the first's too.
+                [$made['first'], $sendsShop, '2020-03-13 10:00:00', 1, 120],
+                // Between the two: the first one's.
+                [$made['first'], $sendsShop, '2020-03-11 10:00:00', 1, 30],
+                // Before any message, 8 days after the last, not valid, another shop's.
+                [$made['first'], $sendsShop, '2020-03-10 09:59:59', 1, 1000],
+                [$made['first'], $sendsShop, '2020-03-20 10:00:00', 1, 1000],
+                [$made['first'], $sendsShop, '2020-03-13 11:00:00', 0, 1000],
+                [$made['first'], $sendsShop + 1000, '2020-03-13 12:00:00', 1, 1000],
+                // After a message the mail server refused: nothing to follow.
+                [$made['second'], $sendsShop, '2020-03-13 10:00:00', 1, 1000],
+            ] as [$idCustomer, $idOrderShop, $date, $valid, $paid]) {
+                $copied[] = $copyRow('orders', $order, 'id_order', [
+                    'id_customer' => $idCustomer, 'id_shop' => $idOrderShop, 'valid' => $valid, 'total_paid_tax_incl' => $paid, 'conversion_rate' => 2, 'date_add' => $date,
+                ]);
+            }
+            $totals = [2, 1, 1, 2, 75];
+            $byEvent = $sends([]);
+            if (array_column($byEvent['messages'], 'event_key') !== ['shop_test:2', 'shop_test:1'] || $byEvent['total_count'] !== 2) {
+                $mismatch[] = 'by event: ' . json_encode($byEvent);
+            } else {
+                $expect('the second message', $byEvent['messages'][0], [1, 1, 1, 1, 60]);
+                $expect('the first message', $byEvent['messages'][1], [1, 0, 0, 1, 15]);
+                if ($byEvent['messages'][0]['subject'] !== 'About shop_test:2' || strpos((string) $byEvent['messages'][0]['last_sent'], '2020-03-12T10:00:00') !== 0) {
+                    $mismatch[] = 'the second message reads ' . json_encode($byEvent['messages'][0]);
+                }
+            }
+            $expect('the totals by event', $byEvent['totals'], $totals);
+            $onePage = $sends(['limit' => 1, 'offset' => 1]);
+            if (array_column($onePage['messages'], 'event_key') !== ['shop_test:1'] || $onePage['total_count'] !== 2) {
+                $mismatch[] = 'the second page: ' . json_encode($onePage);
+            }
+            $expect('the totals of a page', $onePage['totals'], $totals);
+            $byKind = $sends(['group_by' => 'kind']);
+            if (count($byKind['messages']) !== 1 || $byKind['messages'][0]['kind'] !== 'shop_test' || $byKind['messages'][0]['events'] !== 2) {
+                $mismatch[] = 'by kind: ' . json_encode($byKind);
+            } else {
+                $expect('the kind', $byKind['messages'][0], $totals);
+            }
+            $expect('the totals by kind', $byKind['totals'], $totals);
+            $byCustomer = $sends(['group_by' => 'customer']);
+            $read = array_map(static function (array $line) use ($made): array {
+                return [$line['id_customer'] === $made['first'] ? 'first' : 'second', $line['customer_name'], $line['event_key'], $line['status'], $line['unsubscribed'] !== null, $line['orders'], (float) $line['sales_tax_incl']];
+            }, $byCustomer['messages']);
+            if ($read !== [
+                ['second', 'Camille Test', 'shop_test:2', 'failed', false, 0, 0.0],
+                ['first', 'Camille Test', 'shop_test:2', 'sent', true, 1, 60.0],
+                ['first', 'Camille Test', 'shop_test:1', 'sent', false, 1, 15.0],
+            ]) {
+                $mismatch[] = 'by customer: ' . json_encode($byCustomer);
+            }
+            $expect('the totals by customer', $byCustomer['totals'], $totals);
+            // A filter chooses messages: the order stays with the one it follows.
+            $expect('the first message alone', $sends(['event_key' => 'shop_test:1'])['totals'], [1, 0, 0, 1, 15]);
+            $expect('the refused ones', $sends(['status' => 'failed'])['totals'], [0, 1, 0, 0, 0]);
+            $expect('the second customer', $sends(['id_customer' => $made['second']])['totals'], [0, 1, 0, 0, 0]);
+            // The _ of a kind is itself, never any letter.
+            $expect('another kind', $sends(['kind' => 'shop-test'])['totals'], [0, 0, 0, 0, 0]);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        foreach ($copied as $id) {
+            $db->delete('orders', '`id_order` = ' . $id);
+        }
+        foreach ($made as $id) {
+            $db->delete('somcp_mailing_send', '`id_customer` = ' . $id);
+            $left = new Customer($id);
+            if (Validate::isLoadedObject($left)) {
+                $left->delete();
+            }
+        }
+    }
+
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_list_marketing_sends (what became of the marketing e-mails): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_list_marketing_sends (what became of the marketing e-mails)');
     }
 }
 

@@ -596,7 +596,12 @@ once to a customer of a shop (`alreadySent()`), a shop sends
 **Newsletter** ticked receives one (`mayReceive()`; **Partner offers** is never
 read). `audience()` is the same rule as a condition of a query, for
 `somcp_list_marketing_recipients`, as `languageSql()` is that of `languageOf()`,
-the language a customer is written to in: each pair changes together. `SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
+the language a customer is written to in: each pair changes together.
+`ordersAfterSql()` says which orders followed a message, for
+`somcp_list_marketing_sends`: the valid ones of the same customer within
+`ORDER_DAYS` days, each given to the last message sent to him before it, so no
+order is counted twice. Nothing in a message records that it was opened.
+`SomcpMailing::eraseCustomer()` removes the rows of a customer when he is
 deleted and when the GDPR module erases him. Its export of a customer
 (`Somcp::hookActionExportGDPRData()`) holds them after his messages with the
 chatbot (`SomcpMailing::exportOf()`): the subject, the date, the event, sent or

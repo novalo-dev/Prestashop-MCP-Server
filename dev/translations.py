@@ -129,6 +129,10 @@ T = {
  "Lister les clients à qui un e-mail marketing peut être envoyé",
  "Listar los clientes a los que puede enviarse un correo de marketing",
  "Kunden auflisten, an die eine Marketing-E-Mail gehen kann"),
+"Read the results of the marketing e-mails": (
+ "Lire les résultats des e-mails marketing",
+ "Leer los resultados de los correos de marketing",
+ "Die Ergebnisse der Marketing-E-Mails lesen"),
 "Send a marketing e-mail to a customer": (
  "Envoyer un e-mail marketing à un client",
  "Enviar un correo de marketing a un cliente",

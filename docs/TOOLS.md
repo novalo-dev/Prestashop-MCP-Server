@@ -14245,6 +14245,44 @@ The merchant decides what a message says: any number of blocks, in any order. A 
 - The subject: PrestaShop 8 always puts `[<shop name>]` before it, PrestaShop 9 only when **Advanced Parameters > E-mail** says so. `preview` answers the subject as it will be read.
 - The message handed to the hook is a `Swift_Message` on 8 and a Symfony `Email` on 9; nothing is typed on its class.
 
+#### `somcp_list_marketing_sends`
+**State**: written · [issue #703](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/703)
+**Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.sales.read`
+
+**Does** - says what became of the marketing e-mails of the shop: how many left, how many the mail server refused, how many customers unsubscribed after one, and the orders placed in the 7 days that followed. Only what the shop knows for sure: no opening and no click is counted, since nothing in a message records them. PrestaShop has no screen for it.
+
+**Do not use for** - the e-mails about an order, or any other e-mail of the shop (**Advanced Parameters > E-mail**); sending again to those refused (→ `somcp_send_marketing_email` with the same `event_key`).
+
+**Parameters** - all optional and combined with "and". `null` is a filter left out.
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `group_by` | string | no | `event` (one line per `event_key`, the default), `kind` (one line per kind: every abandoned cart together) or `customer` (one line per message sent or tried) |
+| `event_key` | string | no | one message: the key of `somcp_send_marketing_email`, refused in the same words |
+| `kind` | string | no | the part of the key before `:`, as `abandoned_cart`; not with `event_key` |
+| `id_customer` | integer | no | the messages of one customer (`somcp_search_customers`); one without a message gives an empty list |
+| `status` | string | no | `sent` or `failed` (the mail server refused it) |
+| `date_from`, `date_to` | string | no | the day the message was sent or tried, included, `YYYY-MM-DD` |
+| `limit`, `offset` | integer | no | `SomcpTool::page()`, 20 by default and 100 at most |
+
+**Returns** - `messages`, newest first, each:
+- by `event`: `event_key`, `subject` (of its latest message among the matches), `first_sent` and `last_sent` (`null` when none left), `sent`, `failed`, `unsubscribed`, `orders`, `sales_tax_incl`;
+- by `kind`: `kind`, `events` (how many keys), and the same figures without `subject`;
+- by `customer`: `id_send`, `id_customer`, `customer_name`, `event_key`, `subject`, `language` (ISO code), `status`, `date`, `unsubscribed` (the date, or `null`), `orders`, `sales_tax_incl`.
+
+Then `returned`, `total_count` (lines), `offset`, `totals` (`sent`, `failed`, `unsubscribed`, `orders`, `sales_tax_incl` over all the matches, whatever the page), `sales_currency`, `order_days` (7), `hourly_cap` and `left_this_hour`. Dates in ISO 8601 with the shop's offset. Never an e-mail address. An event never sent gives an empty list, not an error.
+
+**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; `group_by: one of event, kind, customer`; `status: one of sent, failed`; an `event_key` or a `kind` of another shape; `kind: give kind or event_key, not both`; `id_customer` that is not an identifier; `<field>: a date, YYYY-MM-DD`; `date_to: a date not before date_from`.
+
+**Notes**
+- An order that followed is a valid order of this shop, of the same customer, placed from the sending of the message to 7 days after (`SomcpMailing::ORDER_DAYS`). It counts once, for the last message sent to him before it, whatever the filters of the call: the same order is never credited to two campaigns. It came after the message, which does not say it came because of it.
+- Amounts are `total_paid_tax_incl / conversion_rate`, the default currency, as `sales_tax_incl` of `somcp_search_customers`.
+- A message refused then sent by a later call is one row, `sent`. `unsubscribed` is marked on the last message sent to the customer before he left.
+- A customer erased or deleted has taken his rows with him: the figures of a campaign can go down.
+- Read only, replayable, for the shop of the token.
+
+**Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the table is the module's own, and `orders` has the same columns.
+
 #### `somcp_upload_marketing_image`
 **State**: written · [issue #694](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/694)
 **Nature**: `acts(EDIT, 'AdminCustomers')` · **Scope**: `mcp.sales.write`
@@ -14456,6 +14494,6 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `period` (optional: the number of days to look back, 30 by default).
 
-**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_send_marketing_email`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_abandoned_carts`, `somcp_list_search_terms`, `somcp_list_viewed_not_sold`, `somcp_list_unsold_products`, `somcp_list_cart_rules`, `somcp_get_cart_rule`, `somcp_create_cart_rule`, `somcp_update_cart_rule`, `somcp_set_cart_rule_active`, `somcp_delete_cart_rule`, `somcp_list_catalog_price_rules`, `somcp_create_catalog_price_rule`, `somcp_list_marketing_recipients`, `somcp_send_marketing_email`, `somcp_list_marketing_sends`, `somcp_upload_marketing_image`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - start from data, never from a guess: abandoned carts, searches with no result, products viewed but not sold, products that stopped selling; propose each promotion with its cost (the discount times the expected quantity) before creating it; a cart rule is created inactive unless the merchant says otherwise; never write to a customer unless the merchant asks for that message and approves its preview, and tell him first how many customers it goes to.

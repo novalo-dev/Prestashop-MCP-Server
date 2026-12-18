@@ -93,6 +93,9 @@ class SomcpMailing
     /** The colour of the button when the shop's own is not a colour. */
     private const BUTTON_COLOUR = '#1f2933';
 
+    /** The days after a message in which an order of its reader is said to follow it. */
+    public const ORDER_DAYS = 7;
+
     /** The longest event key and the longest subject the table holds. */
     private const EVENT_KEY_MAX = 128;
     private const SUBJECT_MAX = 255;
@@ -249,6 +252,73 @@ class SomcpMailing
         return 'NOT EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'somcp_mailing_send` ms'
             . ' WHERE ms.`id_shop` = ' . (int) $idShop . ' AND ms.`id_customer` = c.`id_customer`'
             . ' AND ms.`event_key` = \'' . pSQL($eventKey) . '\' AND ms.`status` = \'sent\')';
+    }
+
+    /**
+     * Every message of every shop as the alias m, with the orders that
+     * followed it as the alias f (orders and sales_tax_incl, NULL without
+     * one): the one source of what somcp_list_marketing_sends counts.
+     *
+     * @param int $idShop the shop the orders are counted for
+     *
+     * @return string what follows FROM, the shop of m being for the caller to ask
+     */
+    public static function resultsSql(int $idShop): string
+    {
+        return '`' . _DB_PREFIX_ . 'somcp_mailing_send` m LEFT JOIN ' . self::ordersAfterSql($idShop) . ' f ON f.`id_send` = m.`id_send`';
+    }
+
+    /**
+     * The subjects of some messages.
+     *
+     * @param array<int, int> $ids
+     *
+     * @return array<int, string> by id_send
+     */
+    public static function subjectsOf(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $rows = Db::getInstance()->executeS(
+            'SELECT `id_send`, `subject` FROM `' . _DB_PREFIX_ . 'somcp_mailing_send`'
+            . ' WHERE `id_send` IN (' . implode(', ', array_map('intval', $ids)) . ')'
+        );
+        $subjects = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $subjects[(int) $row['id_send']] = (string) $row['subject'];
+        }
+
+        return $subjects;
+    }
+
+    /**
+     * The orders that followed each message sent, as a subquery of id_send,
+     * orders and sales_tax_incl: the valid orders of this shop, placed by the
+     * customer from the sending to ORDER_DAYS later, in the default currency.
+     *
+     * An order goes to the last message sent to him before it, whatever the
+     * event: two messages in a week would otherwise both claim it, and their
+     * sum be more than the shop sold. So this reads every message of the
+     * shop, and a filter is applied on the messages, never in here.
+     *
+     * @param int $idShop
+     *
+     * @return string
+     */
+    private static function ordersAfterSql(int $idShop): string
+    {
+        $sends = '`' . _DB_PREFIX_ . 'somcp_mailing_send`';
+
+        return '(SELECT fo.`id_send`, COUNT(*) AS `orders`, SUM(fo.`amount`) AS `sales_tax_incl` FROM ('
+            . 'SELECT o.`total_paid_tax_incl` / o.`conversion_rate` AS `amount`, (SELECT ms.`id_send` FROM ' . $sends . ' ms'
+            . ' WHERE ms.`id_shop` = ' . (int) $idShop . ' AND ms.`id_customer` = o.`id_customer` AND ms.`status` = \'sent\''
+            . ' AND ms.`date_add` <= o.`date_add` AND ms.`date_add` >= DATE_SUB(o.`date_add`, INTERVAL ' . self::ORDER_DAYS . ' DAY)'
+            . ' ORDER BY ms.`date_add` DESC, ms.`id_send` DESC LIMIT 1) AS `id_send`'
+            . ' FROM `' . _DB_PREFIX_ . 'orders` o WHERE o.`id_shop` = ' . (int) $idShop . ' AND o.`valid` = 1'
+            // Most customers never got a message: their orders are not looked at.
+            . ' AND o.`id_customer` IN (SELECT mc.`id_customer` FROM ' . $sends . ' mc WHERE mc.`id_shop` = ' . (int) $idShop . ')'
+            . ') fo WHERE fo.`id_send` IS NOT NULL GROUP BY fo.`id_send`)';
     }
 
     /**

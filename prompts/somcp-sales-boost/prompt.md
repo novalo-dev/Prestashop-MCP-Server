@@ -21,6 +21,7 @@ identifier, so the merchant can find it in the back office.
 - `somcp_create_catalog_price_rule`
 - `somcp_list_marketing_recipients`
 - `somcp_send_marketing_email`
+- `somcp_list_marketing_sends`
 - `somcp_upload_marketing_image`
 
 ## Know which shop you are in
@@ -256,6 +257,12 @@ message: those served leave it, so read it again from the start after each
 batch, without `offset`, until it is empty. Stop before that at `hourly_cap`,
 or when a batch sends nothing: the mail server refuses, and those customers
 would come back in the list for ever.
+
+What became of a message is read with `somcp_list_marketing_sends`: sent,
+refused, unsubscribed, and the orders of the 7 days that followed. Say that
+these orders came after the message, never that it brought them, and that
+nothing records who opened it. Before a new campaign, read the last ones: one
+that made many customers unsubscribe is a reason to write less.
 
 A customer who unsubscribed is never written to, whatever the merchant asks.
 The e-mails about an order are PrestaShop's: this tool does not replace them.

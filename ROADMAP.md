@@ -95,7 +95,9 @@ merchant does it:
   look of its e-mails, to one customer who ticked Newsletter, once, with a
   link to unsubscribe in one click, and the customers a message is for are
   found by what they bought, what they spent, when they last ordered, their
-  group, country or language; next, reading what became of it.
+  group, country or language, and what became of each message is read: sent,
+  refused, the customers who unsubscribed after it and the orders of the
+  seven days that followed.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).

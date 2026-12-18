@@ -21,6 +21,7 @@
     "somcp_create_catalog_price_rule",
     "somcp_list_marketing_recipients",
     "somcp_send_marketing_email",
+    "somcp_list_marketing_sends",
     "somcp_upload_marketing_image"
   ],
   "controller": "AdminStats",

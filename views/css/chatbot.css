@@ -996,6 +996,46 @@
     transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
 }
 
+/* The microphone: quiet beside the send button, in the colour of the chat
+   while it listens. */
+.somcp-chatbot .somcp-chatbot-mic {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: transparent;
+    color: #64748b;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.somcp-chatbot .somcp-chatbot-mic[hidden] {
+    display: none;
+}
+
+.somcp-chatbot .somcp-chatbot-mic:hover {
+    background: var(--somcp-chatbot-mist);
+}
+
+.somcp-chatbot .somcp-chatbot-mic.is-listening {
+    background: color-mix(in srgb, var(--somcp-chatbot-accent) 14%, transparent);
+    color: var(--somcp-chatbot-accent);
+    animation: somcp-chatbot-listening 1.4s ease-in-out infinite;
+}
+
+@keyframes somcp-chatbot-listening {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--somcp-chatbot-accent) 30%, transparent); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .somcp-chatbot .somcp-chatbot-mic.is-listening {
+        animation: none;
+    }
+}
+
 .somcp-chatbot .somcp-chatbot-send:disabled {
     background: var(--somcp-chatbot-mist);
     color: #a3adbf;

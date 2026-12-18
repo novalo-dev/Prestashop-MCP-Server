@@ -379,6 +379,8 @@ Each text has the list of your languages beside it. Emptied, it shows the words 
 | When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
 
+A customer can speak instead of typing: the microphone beside the send button writes what he says in the field, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the browser turns the voice into text, the module records nothing.
+
 The chat never shows on the cart, the checkout or the customer account. Its
 tokens count in the monthly cap of the page **Built-in assistant**. Once a
 limit is reached, it tells your customer it cannot answer more today and links

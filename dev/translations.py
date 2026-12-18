@@ -3326,6 +3326,14 @@ T = {
  "Enregistrez d'abord cet assistant avec une clé valide, puis modifiez-le pour choisir un modèle ici.",
  "Guarde primero este asistente con una clave válida y luego edítelo para elegir un modelo aquí.",
  "Speichern Sie diesen Assistenten zuerst mit einem gültigen Schlüssel und bearbeiten Sie ihn dann, um hier ein Modell zu wählen."),
+"Dictate your message": (
+ "Dicter votre message",
+ "Dictar su mensaje",
+ "Nachricht diktieren"),
+"Stop dictating": (
+ "Arrêter la dictée",
+ "Detener el dictado",
+ "Diktat beenden"),
 "Write your message...": (
  "Écrivez votre message…",
  "Escriba su mensaje…",

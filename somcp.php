@@ -1041,6 +1041,9 @@ class Somcp extends Module
                 'privacy' => $this->l10n('Privacy policy'),
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
+                // The microphone, where the browser can write what is said.
+                'dictate' => $this->l10n('Dictate your message'),
+                'dictate_stop' => $this->l10n('Stop dictating'),
                 'typing' => $this->l10n('%name% is writing...', ['%name%' => $settings['name']]),
                 'notice' => $this->l10n('Answers are written by an automatic assistant.'),
                 'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),

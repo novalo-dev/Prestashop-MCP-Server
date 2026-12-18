@@ -93,7 +93,8 @@
     arrow: ['M9 6l6 6-6 6'],
     user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0'],
     list: ['M8.5 6.5h11', 'M8.5 12h11', 'M8.5 17.5h11', 'M4.5 6.5h.01', 'M4.5 12h.01', 'M4.5 17.5h.01'],
-    plus: ['M12 5.5v13', 'M5.5 12h13']
+    plus: ['M12 5.5v13', 'M5.5 12h13'],
+    mic: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3']
   };
 
   function icon(name, size) {
@@ -285,7 +286,23 @@
   send.disabled = true;
   send.setAttribute('aria-label', text.send || '');
   send.appendChild(icon('send', 18));
+  // Dictation, where the browser has its own speech recognition (Chrome,
+  // Edge, Safari and their kin, not Firefox): elsewhere no button is drawn,
+  // since a microphone that does nothing is worse than none.
+  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var mic = null;
+  var listening = null;
+  if (typeof Recognition === 'function') {
+    mic = make('button', 'somcp-chatbot-mic');
+    mic.type = 'button';
+    mic.setAttribute('aria-label', text.dictate || '');
+    mic.setAttribute('aria-pressed', 'false');
+    mic.appendChild(icon('mic', 18));
+  }
   form.appendChild(field);
+  if (mic) {
+    form.appendChild(mic);
+  }
   form.appendChild(send);
 
   var foot = make('div', 'somcp-chatbot-foot');
@@ -373,6 +390,53 @@
   function grow() {
     field.style.height = 'auto';
     field.style.height = Math.min(field.scrollHeight, 140) + 'px';
+  }
+
+  // What the customer says is written after what he typed, as he speaks. He
+  // reads it and sends it himself: a word misheard never leaves on its own.
+  function dictate() {
+    var heard;
+    try {
+      heard = new Recognition();
+    } catch (error) {
+      mic.hidden = true;
+      return;
+    }
+    var typed = field.value.replace(/\s+$/, '');
+    heard.lang = document.documentElement.lang || navigator.language || '';
+    heard.interimResults = true;
+    heard.continuous = false;
+    heard.onresult = function (event) {
+      var said = '';
+      for (var index = 0; index < event.results.length; index++) {
+        said += event.results[index][0].transcript;
+      }
+      field.value = ((typed !== '' ? typed + ' ' : '') + said.replace(/^\s+/, '')).slice(0, field.maxLength);
+      grow();
+      refresh();
+    };
+    heard.onerror = function (event) {
+      // Refused once, the browser refuses every time without asking again:
+      // the button goes, the field is still there to type in.
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+        mic.hidden = true;
+      }
+    };
+    heard.onend = function () {
+      listening = null;
+      mic.classList.remove('is-listening');
+      mic.setAttribute('aria-pressed', 'false');
+      mic.setAttribute('aria-label', text.dictate || '');
+    };
+    try {
+      heard.start();
+    } catch (error) {
+      return;
+    }
+    listening = heard;
+    mic.classList.add('is-listening');
+    mic.setAttribute('aria-pressed', 'true');
+    mic.setAttribute('aria-label', text.dictate_stop || '');
   }
 
   // The one answer the customer sees to anything that went wrong.
@@ -1014,6 +1078,11 @@
     var mine = bubble({ role: 'customer', content: message });
     list.appendChild(mine);
     join(mine);
+    // A message that left is no longer listened to: what comes after would
+    // be written into an empty field.
+    if (listening) {
+      listening.abort();
+    }
     field.value = '';
     grow();
     deliver(mine, message);
@@ -1276,6 +1345,15 @@
     grow();
     refresh();
   });
+  if (mic) {
+    mic.addEventListener('click', function () {
+      if (listening) {
+        listening.stop();
+      } else {
+        dictate();
+      }
+    });
+  }
   field.addEventListener('keydown', function (event) {
     // Enter sends, Shift+Enter starts a new line, as in most chats.
     if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {

@@ -4207,6 +4207,16 @@
       <source>Save this assistant with a working key first, then edit it to choose a model here.</source>
       <target>Enregistrez d'abord cet assistant avec une clé valide, puis modifiez-le pour choisir un modèle ici.</target>
     </trans-unit>
+    <!-- Dictate your message -->
+    <trans-unit id="d990ca7be7b38d8fba668bef960d8359" resname="Dictate your message">
+      <source>Dictate your message</source>
+      <target>Dicter votre message</target>
+    </trans-unit>
+    <!-- Stop dictating -->
+    <trans-unit id="48fd0a852865135c95aff8fce1da0c8c" resname="Stop dictating">
+      <source>Stop dictating</source>
+      <target>Arrêter la dictée</target>
+    </trans-unit>
     <!-- Write your message... -->
     <trans-unit id="869a3d44483465d3f21681c6bcf47ebd" resname="Write your message...">
       <source>Write your message...</source>

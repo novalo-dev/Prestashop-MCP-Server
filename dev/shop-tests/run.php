@@ -10171,6 +10171,58 @@ if ($listRecipients !== null && class_exists('SomcpMailing')) {
             $mismatch[] = 'a message sent: the customer is still listed for it, or no more for another';
         }
 
+        // The birthdays (#710): today, in five days, yesterday, none. Born in
+        // 2000, a year that has every day.
+        $born = static function (string $when) use ($db, $reader): string {
+            $day = (int) strtotime('today 12:00 ' . $when);
+            $db->update('customer', ['birthday' => '2000-' . date('m-d', $day)], '`id_customer` = ' . $reader);
+
+            return date('Y-m-d', $day);
+        };
+        if (isset($listed(['birthday_within' => 30])[$reader])) {
+            $mismatch[] = 'a customer without a date of birth has a birthday';
+        }
+        $born('-1 day');
+        if (isset($listed(['birthday_within' => 30])[$reader])) {
+            $mismatch[] = 'the birthday of yesterday is listed';
+        }
+        $later = $born('+5 days');
+        if (isset($listed(['birthday_within' => 0])[$reader]) || isset($listed(['birthday_within' => 4])[$reader])
+            || ($listed(['birthday_within' => 7])[$reader]['next_birthday'] ?? '') !== $later) {
+            $mismatch[] = 'a birthday in five days: listed too early, or left out with 7';
+        }
+        // Another customer born today comes first, whatever his identifier.
+        $db->update('customer', ['newsletter' => 1, 'birthday' => '2000-' . date('m-d')], '`id_customer` = ' . $made['unticked']);
+        $order = array_values(array_intersect(array_keys($listed(['birthday_within' => 7])), [$reader, $made['unticked']]));
+        if ($order !== [$made['unticked'], $reader]) {
+            $mismatch[] = 'the next birthday does not come first: ' . json_encode($order);
+        }
+        $db->update('customer', ['newsletter' => 0], '`id_customer` = ' . $made['unticked']);
+        $today = $born('+0 days');
+        $greeted = $listed(['birthday_within' => 0, 'language' => $iso, 'orders_max' => 0])[$reader] ?? [];
+        $birthdayKey = 'birthday:' . substr($today, 0, 4);
+        if (($greeted['next_birthday'] ?? '') !== $today || ($greeted['event_key'] ?? '') !== $birthdayKey || strpos((string) json_encode($greeted), '2000') !== false) {
+            $mismatch[] = 'a birthday today reads ' . json_encode($greeted);
+        }
+        SomcpMailing::record($reader, $listShop, 'birthday:' . ((int) substr($today, 0, 4) - 1), 'Happy birthday', 1, true);
+        if (!isset($listed(['birthday_within' => 0])[$reader])) {
+            $mismatch[] = 'a birthday wished last year is not listed this year';
+        }
+        SomcpMailing::record($reader, $listShop, $birthdayKey, 'Happy birthday', 1, true);
+        if (isset($listed(['birthday_within' => 0])[$reader])) {
+            $mismatch[] = 'a birthday already wished is listed again';
+        }
+        foreach ([
+            ['2026-12-20', 30, '01-05', '2027-01-05'], ['2026-12-20', 30, '12-20', '2026-12-20'],
+            ['2027-02-25', 7, '02-29', '2027-02-28'], ['2027-02-25', 7, '02-28', '2027-02-28'],
+            ['2028-02-25', 7, '02-29', '2028-02-29'], ['2028-02-25', 3, '02-29', null], ['2026-12-20', 0, '12-21', null],
+        ] as [$from, $within, $day, $expected]) {
+            $found = SomcpToolListMarketingRecipients::birthdays($from, $within)[$day] ?? null;
+            if ($found !== $expected) {
+                $mismatch[] = 'from ' . $from . ', the birthday of ' . $day . ' falls on ' . json_encode($found);
+            }
+        }
+
         // A demo order given to the customer, valid, paid 60 on a day of its own.
         $line = $db->getRow('SELECT od.* FROM `' . _DB_PREFIX_ . 'order_detail` od INNER JOIN `' . _DB_PREFIX_ . 'product_shop` ps ON ps.`id_product` = od.`product_id` AND ps.`id_shop` = ' . $listShop . ' ORDER BY od.`id_order_detail` ASC');
         $order = is_array($line) ? $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'orders` WHERE `id_order` = ' . (int) $line['id_order']) : false;

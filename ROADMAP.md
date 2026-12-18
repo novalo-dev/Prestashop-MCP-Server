@@ -97,13 +97,13 @@ merchant does it:
   look of its e-mails, to one customer who ticked Newsletter, once, with a
   link to unsubscribe in one click, and the customers a message is for are
   found by what they bought, what they spent, when they last ordered, their
-  group, country or language, and what became of each message is read: sent,
-  refused, the customers who unsubscribed after it and the orders of the
-  seven days that followed; the orders delivered some days ago are listed with
-  what their customer has not reviewed yet, to ask for a review, and the
-  vouchers given to one customer are found before they expire, to remind him;
-  the customers with a product of their wishlist on promotion are listed, to
-  tell them once in 30 days at most.
+  group, country or language, or their coming birthday, and what became of
+  each message is read: sent, refused, the customers who unsubscribed after it
+  and the orders of the seven days that followed; the orders delivered some
+  days ago are listed with what their customer has not reviewed yet, to ask
+  for a review, and the vouchers given to one customer are found before they
+  expire, to remind him; the customers with a product of their wishlist on
+  promotion are listed, to tell them once in 30 days at most.
 
 The simplest tools, mostly reads, are labelled
 [`good first issue`](https://github.com/novalo-dev/Prestashop-MCP-Server/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).

@@ -14243,10 +14243,10 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 - None in what the tool writes: the same class, tables and save. `name` is checked for 255 characters by the tool on both, since only 9.0.0 declares the `size`. The multistore field is **Shop** on 8.0.1 and **Store** on 9.0.0.
 
 #### `somcp_list_marketing_recipients`
-**State**: written · [issue #702](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/702)
+**State**: written · [issue #702](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/702), [issue #710](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/710)
 **Nature**: `acts(VIEW, 'AdminCustomers')` · **Scope**: `mcp.sales.read`
 
-**Does** - lists the customers a marketing message can be sent to, picked by what they bought, what they spent, when they last ordered, their group, country and language: the list here, one `somcp_send_marketing_email` per customer there. No screen of PrestaShop gives it: **Customers > Customers** has no column for the orders, the country nor the language.
+**Does** - lists the customers a marketing message can be sent to, picked by what they bought, what they spent, when they last ordered, their group, country and language, or whose birthday is coming: the list here, one `somcp_send_marketing_email` per customer there. No screen of PrestaShop gives it: **Customers > Customers** has no column for the orders, the country nor the language.
 
 **Do not use for** - finding one customer (→ `somcp_search_customers`); the addresses of the newsletter block (→ `somcp_list_newsletter_registrations`); the carts left behind (→ `somcp_list_abandoned_carts`).
 
@@ -14264,15 +14264,17 @@ Unknown arguments through `SomcpTool::unknownFields()`.
 | `orders_min`, `orders_max` | integer | no | number of valid orders, 0 or more; `orders_max: 0` gives those who never ordered |
 | `sales_min`, `sales_max` | number | no | what they spent, the figure of `sales_tax_incl` below |
 | `last_order_from`, `last_order_to` | string | no | the day of their last valid order, `YYYY-MM-DD`; `last_order_to` alone gives those who have not ordered since, never those without an order |
+| `birthday_within` | integer | no | customers whose birthday is today or in the next days, this many at most: 0 for today only, 30 at most. Not with `event_key`: each line has its own |
 | `limit`, `offset` | integer | no | `SomcpTool::page()`, 30 by default (what one `somcp_run_write_batch` takes) and 100 at most |
 
-**Returns** - `recipients`, by `id_customer`, each: `id_customer`, `customer_name`, `language` (the ISO code to write in, given as it is to the send), `orders_count`, `sales_tax_incl` (`SomcpToolSearchCustomers::salesExpression()`: valid orders of this shop, tax included, in the default currency), `last_order` (ISO 8601 with the shop's offset, `null` without one); then `returned`, `total_count`, `offset`, `by_language` (the number of customers by ISO code over all the matches), `sales_currency` and `left_this_hour` (what the shop may still send in the hour). Never an e-mail, a phone nor an address.
+**Returns** - `recipients`, by `id_customer`, each: `id_customer`, `customer_name`, `language` (the ISO code to write in, given as it is to the send), `orders_count`, `sales_tax_incl` (`SomcpToolSearchCustomers::salesExpression()`: valid orders of this shop, tax included, in the default currency), `last_order` (ISO 8601 with the shop's offset, `null` without one). With `birthday_within` only, sorted by the next birthday then `id_customer`, and two keys more on each: `next_birthday` (`YYYY-MM-DD`, never the year of birth nor the age) and `event_key` (`birthday:<year of that birthday>`), given as it is to the send. Then `returned`, `total_count`, `offset`, `by_language` (the number of customers by ISO code over all the matches), `sales_currency` and `left_this_hour` (what the shop may still send in the hour). Never an e-mail, a phone nor an address.
 
-**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; an identifier that is not one (`SomcpTool::notAnIdentifier()`) or that the shop does not have (`SomcpTool::notFound()`, naming the tool that lists them); `<field>: a date, YYYY-MM-DD`; `date_to: a date not before date_from`, and the same for the last order; `orders_min: a whole number, 0 at least`; `sales_min: a number, 0 at least`; `orders_max: not below orders_min`, and the same for the sales.
+**Errors** - every mistake in one refusal, `Nothing was read. Correct these and call again:`: unknown arguments; an identifier that is not one (`SomcpTool::notAnIdentifier()`) or that the shop does not have (`SomcpTool::notFound()`, naming the tool that lists them); `<field>: a date, YYYY-MM-DD`; `date_to: a date not before date_from`, and the same for the last order; `orders_min: a whole number, 0 at least`; `sales_min: a number, 0 at least`; `orders_max: not below orders_min`, and the same for the sales; `birthday_within: a whole number from 0 to 30`; `event_key: left out with birthday_within - each line has its own`.
 
 **Notes**
 - Who may receive is one rule written twice, `SomcpMailing::mayReceive()` for one customer and `SomcpMailing::audience()` for a query, and so is the language he reads (`languageOf()`, `languageSql()`): the shop tests compare them.
 - With `event_key` once sends have started, those served leave the list: read again from the start rather than with `offset`.
+- With `birthday_within`, a customer already sent the key of that birthday is left out. The year is that of the birthday found: one of January listed in December has next year's key. Someone born on 29 February has his birthday on the 28th in a year without one. A customer without a date of birth is never listed.
 - Read only, replayable. The shop is the one of the token; its customers include those of the shops it shares them with, their orders are its own.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the same tables and columns.

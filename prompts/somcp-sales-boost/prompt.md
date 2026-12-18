@@ -275,6 +275,15 @@ message about the same orders takes another `kind`. Those served leave the
 list: read it again from the start after each batch, and stop as for a
 campaign.
 
+To wish customers a happy birthday, only when the merchant asks for it, the
+list is `somcp_list_marketing_recipients` with `birthday_within`: 0 for today,
+7 for the week. One preview approved by the merchant, then one send per line,
+with the `event_key` and the `language` of that line. Never mention the age nor
+the year of birth. A voucher for one person is made with
+`somcp_create_cart_rule` if he wants one. Those served leave the list, once a
+year each: read it again from the start after each batch, and stop as for a
+campaign.
+
 To tell customers that a product of their wishlist is on promotion, only when
 the merchant asks for it, the list is `somcp_list_wishlist_price_drops`: one
 line per customer, with his `products` on promotion, the one the message is

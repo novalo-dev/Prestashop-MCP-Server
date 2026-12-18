@@ -19,7 +19,7 @@ declare(strict_types=1);
 /*
  * somcp_list_marketing_recipients - the customers a marketing message can be
  * sent to, picked by what they bought, what they spent, when they last
- * ordered, their group, country and language.
+ * ordered, their group, country and language, or whose birthday is coming.
  *
  * The back office lists no such thing: Customers > Customers has no column for
  * the orders, the country nor the language. Who may receive a message and the
@@ -42,8 +42,11 @@ class SomcpToolListMarketingRecipients
     /** @var array<int, string> every field of the call */
     private const FIELDS = [
         'event_key', 'language', 'id_group', 'id_country', 'date_from', 'date_to', 'id_product', 'id_category',
-        'orders_min', 'orders_max', 'sales_min', 'sales_max', 'last_order_from', 'last_order_to', 'limit', 'offset',
+        'orders_min', 'orders_max', 'sales_min', 'sales_max', 'last_order_from', 'last_order_to', 'birthday_within', 'limit', 'offset',
     ];
+
+    /** @var int how far ahead a birthday is looked for, in days */
+    private const BIRTHDAY_MAX = 30;
 
     /**
      * @return SomcpTool
@@ -53,11 +56,12 @@ class SomcpToolListMarketingRecipients
         return new SomcpTool(
             'somcp_list_marketing_recipients',
             Somcp::t('List the customers a marketing e-mail can go to'),
-            'Lists the customers somcp_send_marketing_email can write to, picked by what they bought, what they spent, '
-                . 'when they last ordered, their group, country or language; filters add up. Only customers with an '
-                . 'account who ticked Newsletter. Tell the merchant total_count and by_language before writing: one text '
-                . 'per language. Next page with offset, except with event_key once sends have started: those served leave '
-                . 'the list, so read again from the start. To find one customer, use somcp_search_customers.',
+            'Lists the customers somcp_send_marketing_email can write to, by what they bought or spent, their last order, '
+                . 'group, country, language or birthday; filters add up. Only accounts with Newsletter ticked. Tell the '
+                . 'merchant total_count and by_language before writing: one text per language. With birthday_within each '
+                . 'line has its event_key, sent as it is. Next page with offset, except with event_key or birthday_within '
+                . 'once sends have started: those served leave the list, so read again from the start. To find one '
+                . 'customer, use somcp_search_customers.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -101,6 +105,11 @@ class SomcpToolListMarketingRecipients
                         'description' => 'Last valid order on or before this date, YYYY-MM-DD. Alone: those who have not '
                             . 'ordered since.',
                     ],
+                    'birthday_within' => [
+                        'type' => 'integer',
+                        'description' => 'Birthday today or in the next days, this many at most: 0 for today only, 30 at '
+                            . 'most. Once a year each. Without event_key.',
+                    ],
                     'limit' => [
                         'type' => 'integer',
                         'description' => 'How many customers to return, 30 by default (what one batch of sends takes) and 100 at most.',
@@ -132,8 +141,16 @@ class SomcpToolListMarketingRecipients
         $errors = SomcpTool::unknownFields($arguments, self::FIELDS);
         [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
         $conditions = self::conditions($arguments, $idShop, $errors);
+        $birthday = self::birthdaySql($arguments, $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
+        }
+
+        if ($birthday !== '') {
+            $conditions[] = $birthday . ' IS NOT NULL';
+            // The year of the birthday found, not today's: in December, one of
+            // January is next year's, and is not written to twice.
+            $conditions[] = SomcpMailing::notSentAboutSql($idShop, 'birthday', 'LEFT(' . $birthday . ', 4)');
         }
 
         $db = Db::getInstance();
@@ -156,6 +173,10 @@ class SomcpToolListMarketingRecipients
         $page->select(self::ordersExpression($idShop) . ' AS `orders_count`');
         $page->select(SomcpToolSearchCustomers::salesExpression($idShop) . ' AS `sales`');
         $page->select(self::lastOrderExpression($idShop) . ' AS `last_order`');
+        if ($birthday !== '') {
+            $page->select($birthday . ' AS `next_birthday`');
+            $page->orderBy('`next_birthday` ASC');
+        }
         // By identifier, so a page never repeats nor skips anyone.
         $page->orderBy('c.`id_customer` ASC');
         $page->limit($limit, $offset);
@@ -168,7 +189,11 @@ class SomcpToolListMarketingRecipients
                 'orders_count' => (int) $row['orders_count'],
                 'sales_tax_incl' => round((float) $row['sales'], 2),
                 'last_order' => SomcpTool::isoDate($row['last_order']),
-            ];
+            ] + ($birthday === '' ? [] : [
+                // Neither the year of birth nor the age: nothing a message says.
+                'next_birthday' => (string) $row['next_birthday'],
+                'event_key' => 'birthday:' . substr((string) $row['next_birthday'], 0, 4),
+            ]);
         }
         $currency = new Currency((int) Configuration::get('PS_CURRENCY_DEFAULT', null, null, $idShop));
 
@@ -288,6 +313,66 @@ class SomcpToolListMarketingRecipients
         }
 
         return $where;
+    }
+
+    /**
+     * The next birthday of the customer c within the days asked, as SQL: its
+     * date, or NULL when it is further or he gave no date of birth. Empty
+     * when the call does not ask for birthdays.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<int, string> $errors
+     *
+     * @return string
+     */
+    private static function birthdaySql(array $arguments, array &$errors): string
+    {
+        if (!array_key_exists('birthday_within', $arguments)) {
+            return '';
+        }
+        if (array_key_exists('event_key', $arguments)) {
+            $errors[] = 'event_key: left out with birthday_within - each line has its own';
+        }
+        $within = SomcpTool::wholeNumber($arguments['birthday_within']);
+        if ($within === null || $within > self::BIRTHDAY_MAX) {
+            $errors[] = 'birthday_within: a whole number from 0 to ' . self::BIRTHDAY_MAX;
+
+            return '';
+        }
+        $cases = '';
+        foreach (self::birthdays(date('Y-m-d'), $within) as $day => $date) {
+            $cases .= ' WHEN \'' . pSQL($day) . '\' THEN \'' . pSQL($date) . '\'';
+        }
+
+        return '(CASE DATE_FORMAT(c.`birthday`, \'%m-%d\')' . $cases . ' END)';
+    }
+
+    /**
+     * The days of birth to wish from a day on, each with the date it falls on.
+     *
+     * Someone born on 29 February has his birthday on the 28th in a year
+     * without one. Public, and given its first day: the shop tests ask it
+     * about the new year and 29 February, whatever the day they run.
+     *
+     * @param string $today YYYY-MM-DD
+     * @param int $within how many days after it
+     *
+     * @return array<string, string> YYYY-MM-DD by MM-DD
+     */
+    public static function birthdays(string $today, int $within): array
+    {
+        $days = [];
+        for ($i = 0; $i <= $within; ++$i) {
+            // At noon, so a night the clocks change never skips a day.
+            $time = (int) strtotime($today . ' 12:00:00 +' . $i . ' days');
+            $date = date('Y-m-d', $time);
+            $days[substr($date, 5)] = $date;
+            if (substr($date, 5) === '02-28' && date('L', $time) === '0') {
+                $days['02-29'] = $date;
+            }
+        }
+
+        return $days;
     }
 
     /**

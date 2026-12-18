@@ -8,6 +8,9 @@
     {"why": "a maximum below its minimum", "arguments": {"orders_min": 3, "orders_max": 1, "sales_min": 10, "sales_max": 5}, "expect": "error", "contains": ["orders_max: not below orders_min", "sales_max: not below sales_min"]},
     {"why": "a period that ends before it starts, a date that does not exist", "arguments": {"last_order_from": "2026-02-01", "last_order_to": "2026-01-01", "date_from": "2026-13-01"}, "expect": "error", "contains": ["last_order_to: a date not before last_order_from", "date_from: a date, YYYY-MM-DD"]},
     {"why": "figures that are no figures, a language the shop does not have, too long a page", "arguments": {"orders_min": -1, "sales_min": "much", "language": "zz", "limit": 101}, "expect": "error", "contains": ["orders_min: a whole number, 0 at least", "sales_min: a number, 0 at least", "language: not one of the shop's languages", "limit: a whole number from 1 to 100"]},
+    {"why": "the customers whose birthday is today", "arguments": {"birthday_within": 0}, "expect": "ok", "contains": ["\"recipients\"", "\"total_count\""]},
+    {"why": "a birthday further than a month away", "arguments": {"birthday_within": 31}, "expect": "error", "contains": ["birthday_within: a whole number from 0 to 30"]},
+    {"why": "a key beside the birthdays, which give their own", "arguments": {"birthday_within": 7, "event_key": "birthday:2026"}, "expect": "error", "contains": ["event_key: left out with birthday_within - each line has its own"]},
     {"why": "a misspelt field is refused, not ignored", "arguments": {"x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]}
   ]
 }

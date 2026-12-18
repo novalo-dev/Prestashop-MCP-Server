@@ -4599,6 +4599,69 @@ if ($listRules !== null) {
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_set_cart_rule_active (without a limit, not said to be spent)');
             }
+            // Changed, it keeps having none of the three unless the call says
+            // otherwise (#108).
+            $updateRule = $registry->get('somcp_update_cart_rule');
+            if ($updateRule !== null) {
+                [, $answer] = $endless($getRule, ['id_cart_rule' => $listed['C']]);
+                $later = date('Y-m-d 00:00:00', (int) strtotime('+2 months'));
+                foreach ([
+                    'given back whole' => [(array) ($answer['cart_rule'] ?? []), [], null],
+                    'its priority alone' => [['priority' => 7], ['priority'], null],
+                    'a limit' => [['quantity' => 5], ['quantity'], '5'],
+                    'a limit of 0' => [['quantity' => 0], ['quantity'], '0'],
+                    'no limit again' => [['quantity' => null], ['quantity'], null],
+                    'an end' => [['date_to' => '2033-01-01 00:00:00'], ['date_to'], null],
+                    'no end again' => [['date_to' => null], ['date_to'], null],
+                    'a start two months ahead' => [['date_from' => $later], ['date_from'], null],
+                ] as $label => [$change, $changed, $quantity]) {
+                    ++$calls;
+                    [$result, $answer] = $endless($updateRule, ['id_cart_rule' => $listed['C']] + $change);
+                    $row = Db::getInstance()->executeS(
+                        'SELECT `date_to`, `quantity`, `quantity_per_user` FROM `' . _DB_PREFIX_ . 'cart_rule`
+                         WHERE `id_cart_rule` = ' . $listed['C']
+                    )[0] ?? [];
+                    $row = array_map(static function ($value): ?string {
+                        return $value === null ? null : (string) $value;
+                    }, $row);
+                    $stored = [
+                        'date_to' => $label === 'an end' ? '2033-01-01 00:00:00' : null,
+                        'quantity' => $quantity,
+                        'quantity_per_user' => null,
+                    ];
+                    if (!empty($result['isError']) || ($answer['changed'] ?? null) !== ($changed !== [])
+                        || array_column($answer['changes'] ?? [], 'field') !== $changed || $row !== $stored) {
+                        $failures[] = 'somcp_update_cart_rule (without an end nor a limit, ' . $label . '): expected '
+                            . json_encode($stored) . ', stored ' . json_encode($row) . ' - ' . excerpt($result);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_update_cart_rule (without an end nor a limit, ' . $label . ')');
+                    }
+                }
+            }
+        }
+        // Where a column cannot hold null, no end and no limit are refused
+        // rather than written as a date or a 0 (#108).
+        $updateRule = $registry->get('somcp_update_cart_rule');
+        foreach ([
+            'quantity' => 'a number',
+            'quantity_per_user' => 'a number',
+            'date_to' => 'an end date',
+        ] as $field => $needed) {
+            if ($updateRule === null || in_array($field, $nullable, true)) {
+                continue;
+            }
+            ++$calls;
+            $result = SomcpToolRegistry::run(
+                $updateRule,
+                ['id_cart_rule' => $listed['A'], $field => null],
+                ['scopes' => implode(' ', $updateRule->getRequiredScopes())] + $listContext
+            );
+            $refusal = $field . ': this version of PrestaShop needs ' . $needed;
+            if (empty($result['isError']) || strpos((string) ($result['content'][0]['text'] ?? ''), $refusal) === false) {
+                $failures[] = 'somcp_update_cart_rule (' . $field . ' null): expected "' . $refusal . '" - ' . excerpt($result);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_cart_rule (' . $field . ' null refused)');
+            }
         }
 
         // A rule limited to one customer (#707), made last so the counts above

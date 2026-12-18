@@ -170,8 +170,14 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
                     'description' => 'Minimum amount of the cart: {"value": 50, "currency": "EUR", "tax_included": false, '
                         . '"shipping_included": false}; currency defaults to the shop\'s. Null: none.',
                 ],
-                'quantity' => ['type' => 'integer', 'description' => 'Total available. 1 by default.'],
-                'quantity_per_user' => ['type' => 'integer', 'description' => 'Total available for each user. 1 by default.'],
+                'quantity' => [
+                    'type' => ['integer', 'null'],
+                    'description' => 'Total available. 1 by default. Null: no limit, on PrestaShop 9.1 and later.',
+                ],
+                'quantity_per_user' => [
+                    'type' => ['integer', 'null'],
+                    'description' => 'Total available for each user. 1 by default. Null: no limit, on PrestaShop 9.1 and later.',
+                ],
                 'free_shipping' => $flag('Free shipping. False by default.'),
                 'reduction' => [
                     'type' => ['object', 'null'],
@@ -251,10 +257,12 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
      * @param int $idShop
      * @param array<int, string> $errors
      * @param int $idSelf the rule being changed, whose own code is not a conflict, 0 for a new one
+     * @param array<int, string> $kept the fields of $arguments read from the stored rule rather than given: their
+     *                                 null is what the shop holds, and is never refused
      *
      * @return array<string, mixed>|null
      */
-    protected static function planRule(array $arguments, int $idShop, array &$errors, int $idSelf = 0): ?array
+    protected static function planRule(array $arguments, int $idShop, array &$errors, int $idSelf = 0, array $kept = []): ?array
     {
         $restrictions = array_key_exists('restrictions', $arguments)
             ? self::newRestrictions($arguments['restrictions'], $idShop, $errors)
@@ -334,7 +342,14 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
 
         foreach (['priority' => 1, 'quantity' => 1, 'quantity_per_user' => 1] as $number => $default) {
             $fields[$number] = $default;
-            if (array_key_exists($number, $arguments)) {
+            if ($number !== 'priority' && array_key_exists($number, $arguments) && $arguments[$number] === null) {
+                // No limit, as the reads say it.
+                if (in_array($number, $kept, true) || self::acceptsNull($number)) {
+                    $fields[$number] = null;
+                } else {
+                    $errors[] = $number . ': this version of PrestaShop needs a number';
+                }
+            } elseif (array_key_exists($number, $arguments)) {
                 $value = self::integer($arguments[$number]);
                 $minimum = $number === 'priority' ? 1 : 0;
                 if ($value === null || $value < $minimum) {
@@ -369,7 +384,15 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
                 }
             }
         }
-        if (strtotime($fields['date_from']) > strtotime($fields['date_to'])) {
+        // No end, as the reads say it. A new rule keeps the default of the form
+        // for a null, which a creation has always read as a value left out.
+        if ($idSelf > 0 && array_key_exists('date_to', $arguments) && $arguments['date_to'] === null) {
+            if (in_array('date_to', $kept, true) || self::acceptsNull('date_to')) {
+                $fields['date_to'] = null;
+            } else {
+                $errors[] = 'date_to: this version of PrestaShop needs an end date';
+            }
+        } elseif (strtotime($fields['date_from']) > strtotime($fields['date_to'])) {
             $errors[] = 'date_to: The voucher cannot end before it begins.';
         }
 
@@ -405,6 +428,28 @@ class SomcpToolCreateCartRule extends SomcpToolCreateProduct
         }
 
         return $plan;
+    }
+
+    /**
+     * Whether a column of cart_rule can hold null, which PrestaShop writes for
+     * no end and no limit: the two limits since 9.1, the end since 9.2.
+     *
+     * Asked of the table rather than of the version, which says nothing of a
+     * shop that was upgraded.
+     *
+     * @param string $column
+     *
+     * @return bool
+     */
+    protected static function acceptsNull(string $column): bool
+    {
+        // executeS rather than getRow, which appends a LIMIT that SHOW COLUMNS
+        // does not take.
+        $columns = Db::getInstance()->executeS(
+            'SHOW COLUMNS FROM `' . bqSQL(_DB_PREFIX_ . 'cart_rule') . "` LIKE '" . pSQL($column) . "'"
+        );
+
+        return is_array($columns) && ($columns[0]['Null'] ?? '') === 'YES';
     }
 
     /**

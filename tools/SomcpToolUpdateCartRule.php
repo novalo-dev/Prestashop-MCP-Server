@@ -120,7 +120,13 @@ class SomcpToolUpdateCartRule extends SomcpToolCreateCartRule
         $properties['code']['description'] = 'Merchant. The code the customer types; its own code is accepted, a code '
             . 'another rule has is refused. Empty: the rule applies on its own.' . $kept;
         $properties['quantity']['description'] = 'Total available: what is left, every order using the rule has '
-            . 'lowered it already.' . $kept;
+            . 'lowered it already. Null: no limit, on PrestaShop 9.1 and later.' . $kept;
+        $properties['quantity_per_user']['description'] = 'Total available for each user. Null: no limit, on '
+            . 'PrestaShop 9.1 and later.' . $kept;
+        $properties['date_to'] = [
+            'type' => ['string', 'null'],
+            'description' => 'Valid to, same format. Null: no end, on PrestaShop 9.2 and later.' . $kept,
+        ];
         foreach (array_keys(self::COLUMNS) as $field) {
             // Kept within the 200 characters of a property description.
             if (isset($properties[$field]['description']) && !str_ends_with($properties[$field]['description'], $kept)
@@ -193,7 +199,8 @@ class SomcpToolUpdateCartRule extends SomcpToolCreateCartRule
             : [];
         unset($arguments['restrictions']);
         $given = self::given($arguments, $current, $errors);
-        $plan = self::planRule(self::merged($given, $current), $idShop, $errors, $idCartRule);
+        $kept = array_values(array_diff(array_keys(self::COLUMNS), array_keys($given)));
+        $plan = self::planRule(self::merged($given, $current), $idShop, $errors, $idCartRule, $kept);
         if ($errors !== [] || $plan === null) {
             return SomcpTool::refused('changed', $errors);
         }
@@ -535,8 +542,12 @@ class SomcpToolUpdateCartRule extends SomcpToolCreateCartRule
         if (is_bool($planned)) {
             return (bool) $stored === $planned;
         }
+        // No limit is not a limit of 0, nor an end left empty.
+        if ($planned === null) {
+            return $stored === null;
+        }
         if (is_int($planned)) {
-            return (int) $stored === $planned;
+            return $stored !== null && (int) $stored === $planned;
         }
         if (is_float($planned)) {
             // Amounts are read back rounded to the cent: given back, they are

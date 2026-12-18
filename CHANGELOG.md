@@ -113,6 +113,7 @@ are:
 
 ### Fixed
 
+- **A cart rule without an end date or without a limit, which PrestaShop 9.2 can create, can be changed from the conversation and keeps having none.** somcp_update_cart_rule refused any change of such a rule, or gave it an end one month away; it can now also take the end or the limit off a rule, where your PrestaShop knows one without.
 - **A cart rule without an end date or without a limit, which PrestaShop 9.2 can create, is read as such: it is listed among the rules usable now, and no longer said to be spent.** somcp_list_cart_rules, somcp_get_cart_rule and the vouchers of somcp_get_customer answer no limit where they answered 0, and somcp_set_cart_rule_active no longer warns about it.
 - **The window of a new version shows what is new again.** In Help & Update, the news of version 2.1.2 opened empty: the module only read the changelog entries written the way earlier versions wrote them. It now reads both ways, and a title that runs long is shortened instead of being left out.
 - **Putting a theme in place from the conversation keeps the pages your modules are hidden on, and no longer stops half way for it on PrestaShop 9.1 and later.** A module hidden on some pages in Design > Positions lost its place, or stopped the change of theme part of the way with an answer saying nothing was changed. somcp_use_theme now sets those pages aside and puts them back, names the modules it could not put them back for, and says so when PrestaShop stops part of the way.

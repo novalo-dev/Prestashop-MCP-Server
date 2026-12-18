@@ -46,8 +46,11 @@ class SomcpToolUpdateThemeImageType
     /** @var array<int, string> the path of the block in a theme's configuration */
     private const BLOCK = ['global_settings', 'image_types'];
 
-    /** @var array<int, string> the kinds of pictures a size is made for, the columns of image_type */
-    private const SCOPES = ['products', 'categories', 'manufacturers', 'suppliers', 'stores'];
+    /**
+     * @var array<int, string> the kinds of pictures a size is made for, the columns of image_type. Public: the tools
+     *                         of the sizes of the shop answer and take the same words.
+     */
+    public const SCOPES = ['products', 'categories', 'manufacturers', 'suppliers', 'stores'];
 
     /** @var array<int, string> how a picture fits its size, read by PrestaShop 9.2 and later */
     private const FITMENTS = ['fit', 'crop', 'bound'];
@@ -286,13 +289,14 @@ class SomcpToolUpdateThemeImageType
     /**
      * A width or a height, null when it is not a whole number of the form's
      * bounds. A number written as text is taken: a file edited by hand may
-     * hold one, and the read gives it back as it is.
+     * hold one, and the read gives it back as it is. Public: a size of the
+     * shop has the same bounds.
      *
      * @param mixed $value
      *
      * @return int|null
      */
-    private static function pixels($value): ?int
+    public static function pixels($value): ?int
     {
         if (is_string($value) && ctype_digit($value)) {
             $value = (int) $value;
@@ -353,13 +357,25 @@ class SomcpToolUpdateThemeImageType
 
     /**
      * Whether enabling a theme replaces every size of Design > Image
-     * Settings by the theme's. PrestaShop 8 and 9.2 empty the table first;
-     * 9.0 and 9.1 keep the sizes by theme, in a column the others lack.
+     * Settings by the theme's: the table is emptied first, unless the sizes
+     * are kept by theme. Public: a size added to the shop is lost that way.
      *
      * @return bool
      */
-    private static function replacesShopSizes(): bool
+    public static function replacesShopSizes(): bool
     {
-        return !Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'');
+        return !self::themed();
+    }
+
+    /**
+     * Whether the shop keeps its image sizes by theme, in a column only some
+     * versions of PrestaShop have. Asked of the table, never of the version:
+     * the column came and went between two releases.
+     *
+     * @return bool
+     */
+    public static function themed(): bool
+    {
+        return (bool) Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'');
     }
 }

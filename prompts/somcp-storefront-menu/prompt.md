@@ -63,6 +63,7 @@ any time.
 - `somcp_update_theme_custom_hook`
 - `somcp_update_theme_unhooked_modules`
 - `somcp_update_theme_image_type`
+- `somcp_list_image_types`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -608,6 +609,11 @@ its own stylesheet is loaded over the parent's.
   true, enabling replaces every size of the shop by the theme's: say that a
   size he added himself and the theme does not declare will be lost. The six
   sizes PrestaShop requires cannot be removed; ask before removing another.
+- `somcp_list_image_types` lists the sizes the shop makes its pictures in now,
+  those of Design > Image Settings: `scope` says the pictures each is made
+  for. `in_theme` true means the templates of the theme draw it: never advise
+  renaming or deleting that one. Tell the merchant when `missing_from_shop`
+  names a size: the theme draws it and the shop does not make it.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and

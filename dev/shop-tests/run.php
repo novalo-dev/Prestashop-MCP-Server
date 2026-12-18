@@ -7544,6 +7544,85 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 array_map('unlink', glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: []);
             }
         }
+        // The sizes the shop uses now (#715): the rows of the table, read
+        // here, are those answered; a size the theme does not declare is
+        // told apart; the filter gives the column alone.
+        $listImageTypes = $registry->get('somcp_list_image_types');
+        if ($listImageTypes !== null) {
+            $calls += 3;
+            $mismatch = [];
+            $scopes = ['products', 'categories', 'manufacturers', 'suppliers', 'stores'];
+            $rowsOfSizes = static function () use ($scopes): array {
+                $rows = [];
+                foreach (Db::getInstance()->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'image_type` ORDER BY `id_image_type`') ?: [] as $row) {
+                    $rows[] = [
+                        'id_image_type' => (int) $row['id_image_type'],
+                        'name' => $row['name'],
+                        'width' => (int) $row['width'],
+                        'height' => (int) $row['height'],
+                        'scope' => array_values(array_filter($scopes, static function (string $kind) use ($row): bool {
+                            return (int) $row[$kind] === 1;
+                        })),
+                        'image_fitment' => $row['image_fitment'] ?? null,
+                        'theme' => ($row['theme_name'] ?? '') !== '' ? $row['theme_name'] : null,
+                    ];
+                }
+
+                return $rows;
+            };
+            $added = new ImageType();
+            $added->name = 'somcp_test_added';
+            $added->width = 300;
+            $added->height = 200;
+            $added->products = true;
+            $added->categories = false;
+            $added->manufacturers = false;
+            $added->suppliers = false;
+            $added->stores = true;
+            try {
+                [$result, , $read] = $childCall($listImageTypes, []);
+                $rows = $rowsOfSizes();
+                $withoutTheme = array_map(static function (array $type): array {
+                    unset($type['in_theme']);
+
+                    return $type;
+                }, $read['image_types'] ?? []);
+                if (!empty($result['isError']) || $rows === [] || $withoutTheme !== $rows || ($read['returned'] ?? null) !== count($rows)
+                    || ($read['themed'] ?? null) !== (bool) Db::getInstance()->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . 'image_type` LIKE \'theme_name\'')) {
+                    $mismatch[] = 'the rows of the table are not those answered - ' . excerpt($result);
+                }
+                $inTheme = array_column($read['image_types'] ?? [], 'in_theme', 'name');
+                if (($inTheme['home_default'] ?? null) !== true || in_array('home_default', $read['missing_from_shop'] ?? ['home_default'], true)) {
+                    $mismatch[] = 'home_default is not read as a size of the theme - ' . excerpt($result);
+                }
+                if (!$added->add()) {
+                    $mismatch[] = 'the size of the test could not be added';
+                }
+                [$result, , $read] = $childCall($listImageTypes, []);
+                $inTheme = array_column($read['image_types'] ?? [], 'in_theme', 'name');
+                if (($inTheme['somcp_test_added'] ?? null) !== false) {
+                    $mismatch[] = 'a size the theme does not declare: expected in_theme false - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($listImageTypes, ['scope' => 'stores']);
+                $stores = array_column(array_filter($rowsOfSizes(), static function (array $row): bool {
+                    return in_array('stores', $row['scope'], true);
+                }), 'name');
+                if (!empty($result['isError']) || array_column($read['image_types'] ?? [], 'name') !== $stores || !in_array('somcp_test_added', $stores, true)) {
+                    $mismatch[] = 'scope stores: expected ' . implode(', ', $stores) . ' - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if ((int) $added->id > 0) {
+                    $added->delete();
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_image_types (the sizes of the shop): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_image_types (the rows of the table, those of the theme told apart, one kind alone)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

@@ -62,6 +62,7 @@
     "somcp_update_theme_custom_hook",
     "somcp_update_theme_unhooked_modules",
     "somcp_update_theme_image_type",
+    "somcp_list_image_types",
     "somcp_update_theme_configuration",
     "somcp_update_theme_modules",
     "somcp_list_theme_files",

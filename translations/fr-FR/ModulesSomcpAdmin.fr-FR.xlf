@@ -3587,6 +3587,11 @@
       <source>Set an image size of a child theme</source>
       <target>Définir une taille d'image d'un thème enfant</target>
     </trans-unit>
+    <!-- List the image sizes -->
+    <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
+      <source>List the image sizes</source>
+      <target>Lister les tailles d'image</target>
+    </trans-unit>
     <!-- Set the display settings of a child theme -->
     <trans-unit id="ccd9d8239dbb5ecc0bfb63c974014d47" resname="Set the display settings of a child theme">
       <source>Set the display settings of a child theme</source>

@@ -2862,6 +2862,10 @@ T = {
  "Définir une taille d'image d'un thème enfant",
  "Definir un tamaño de imagen de un tema hijo",
  "Eine Bildgröße eines Child-Themes festlegen"),
+"List the image sizes": (
+ "Lister les tailles d'image",
+ "Listar los tamaños de imagen",
+ "Die Bildgrößen auflisten"),
 "Set the display settings of a child theme": (
  "Définir les réglages d'affichage d'un thème enfant",
  "Definir los ajustes de visualización de un tema hijo",

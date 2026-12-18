@@ -325,6 +325,8 @@ assistants.
 > [!WARNING]
 > Experimental: still being built, may change.
 
+![The chat on the shop](images/25-chatbot-shop.png)
+
 ### Step 1 - Show the page
 
 **Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. The card and the page **Chatbot** appear.
@@ -333,17 +335,19 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 
 ### Step 2 - Turn it on
 
+![Shop Parameters > MCP server > Chatbot](images/23-chatbot.png)
+
 | Item | Path | What to do |
 |---|---|---|
-| Turn it on | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
-| Assistant | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot** |
+| Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
+| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot** |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
 | Icon | **Chatbot > Icon** | Your own picture: JPEG, PNG, GIF or WebP, 512 KB at most |
 | Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
 
 ### Step 3 - Choose what it may do
 
-| Item, in **Chatbot > What it may do** | On **Yes** |
+| Item, in **Chatbot > What it may do** ③ | On **Yes** |
 |---|---|
 | **Shop pages and contact details** | It answers from your own pages and contact details |
 | **Search the catalogue and show products** | It finds your products and shows them as cards, with **Add to cart** and **Order** |
@@ -351,6 +355,8 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 | **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
 
 ### Step 4 - Give it your look
+
+![Shop Parameters > MCP server > Chatbot > Appearance](images/24-chatbot-look.png)
 
 **Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them.
 

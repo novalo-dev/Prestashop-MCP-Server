@@ -40,10 +40,33 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
+**Write to your customers.** An assistant finds who a marketing e-mail is
+for - by what they bought or spent, their group, country or language, a
+birthday, an order delivered some days ago, a product of their wishlist on
+promotion - and sends it from your shop's own mail, in the look of your
+e-mails, with your texts, pictures and buttons. You see it before it leaves.
+Only customers who ticked **Newsletter** receive one, each has a link to
+unsubscribe in one click, and you read what became of each message: sent,
+refused, the customers who unsubscribed and the orders that followed.
+[Sales](#-sales).
+
+**Your theme, changed from the conversation.** In a child theme of Classic or
+Hummingbird, an assistant now changes the templates of the home page, the
+lists, the product page, the header and the footer, adds images and fonts, and
+sets what the theme brings when you put it in place: its modules and where
+they go, its image sizes and its display settings. The theme of PrestaShop is
+never touched, a template that would break a page is refused, and the version
+before is kept. The checkout and the customer account stay those of the theme.
+[See the tools](#tools).
+
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
 on your shop that answers your customers with one of your built-in assistants,
 from your own pages and contact details, within the limits of tokens you set
-per conversation, per customer and per day. It stays away from the cart, the
+per conversation, per customer and per day. It finds your products and shows
+them with their picture and price, adds them to the cart at the customer's
+word and, once you allow it, tells a signed-in customer where his order is.
+You choose its look among three models, its welcome in each language and the
+customer groups that get it. It stays away from the cart, the
 checkout and the customer account. When it passes a conversation to Customer
 Service, what your team answers there shows in the bubble too. You read every
 conversation on the page **Chatbot**, with what it cost in tokens. A
@@ -85,9 +108,9 @@ and out, titles in the merchant's language, the shop and employee of the call.
 
 **A history of every change, and a way back.** What a tool changes is kept
 thirty days with the values it replaced: objects, and every row written beside
-them, by this module's tools or another module's. One change or a whole call is
-undone from the **Security log** page or by asking the assistant, and an undo
-is undone the same way. In compact mode, one more tool runs any change on up to
+them, by this module's tools or another module's. A call is undone
+with every change it made, from the **Security log** page or by asking the
+assistant, and an undo is undone the same way. In compact mode, one more tool runs any change on up to
 30 items in one call.
 [History and undo](#history-and-undo).
 
@@ -382,8 +405,10 @@ signed in, and asks for your approval before any change.
   under **New conversation** in the chat's menu, lists them with their next
   and last run.
 - A chat bubble on your shop answers your customers with one of these
-  assistants, set up on the page **Chatbot**: its name, your instructions,
-  what it may answer from and how many tokens it may spend. The same page
+  assistants, set up on the page **Chatbot**: its name, its look, your
+  instructions, what it may do - answer from your pages, show your products,
+  fill the cart, read the orders of a signed-in customer -, who gets it and
+  how many tokens it may spend. The same page
   lists the conversations and opens each one to read it. It is an
   experimental feature, switched on in **Configuration > Experimental
   features**.
@@ -833,7 +858,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_specials_block` | ● Get the specials block | Module Manager › view |
 | `somcp_update_specials_block` | ✎ Change the specials block | Module Manager › edit |
 | `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
-| `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
+| `somcp_update_newsletter_settings` | ✎ Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_get_pages_configuration` | ● Get the pages configuration | Theme & Logo › view |
 | `somcp_list_module_positions` | ● List module positions | Positions › view |

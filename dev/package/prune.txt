@@ -13,10 +13,16 @@
 # part still in use fails the CI instead of a merchant's chat.
 bin
 neuron-core/neuron-ai/bin
+# resources only holds a link to skills (4.1.36): left in alone, it would point
+# to nothing.
+neuron-core/neuron-ai/resources
 neuron-core/neuron-ai/skills
 neuron-core/neuron-ai/upgrade
 neuron-core/neuron-ai/README.md
 neuron-core/neuron-ai/src/MCP
+# Answers other agents over the A2A protocol (4.1.36), through an interface of
+# a package the module does not install: the class could not load.
+neuron-core/neuron-ai/src/A2A
 neuron-core/neuron-ai/src/Evaluation
 neuron-core/neuron-ai/src/Console
 neuron-core/neuron-ai/src/Testing

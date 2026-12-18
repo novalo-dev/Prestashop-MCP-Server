@@ -134,8 +134,8 @@ employee picks Manual or Auto, for a new task as for a change to an existing
 one ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 
 After that, a chatbot for the shop's customers, on the storefront, is being
-built: tools of its own that only read what belongs to the customer, and a
-hand-over to the merchant in **Customer Service** when it cannot answer
+built: tools of its own, held to what the shop shows everyone and to what
+belongs to the customer who writes, and a hand-over to the merchant in **Customer Service** when it cannot answer
 ([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)). Its
 conversations are kept twelve months, and the page **Chatbot** of the settings
 already sets the assistant that will answer, its name, its instructions, what
@@ -147,7 +147,13 @@ chosen, within the monthly limits of the built-in assistants and its own
 limits of tokens per conversation, per customer and per day, reading the
 shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
-person. What the team answers there shows in the bubble too, and the merchant
+person. It searches the catalogue and shows products as cards, reads and
+changes the cart at the customer's word and, once the merchant allows it,
+reads the orders of a signed-in customer, who finds his requests again and
+starts new ones. The merchant chooses its look among three models, its
+welcome in each language and the customer groups that get it. What the team
+answers in **Customer Service** shows in the bubble too, and the chatbot then
+leaves the conversation to it for the time the merchant chose. The merchant
 reads the conversations on the page **Chatbot**, with what each cost in
 tokens. A customer's conversations are given in the data export of
 PrestaShop's GDPR module and erased with his account. Until it is finished it

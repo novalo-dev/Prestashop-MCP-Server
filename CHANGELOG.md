@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Choose the face of your chatbot among four.** The page Chatbot showed one drawing, a robot, unless you sent a picture of your own. **Chatbot > Icon** now offers four: the robot, an adviser with a headset, a speech bubble and a circle of dots. The one you pick is on the button of the chat and beside each answer. A picture of your own still comes first while you keep it.
 - **Change the dimensions of the pictures of your shop from the conversation, and what each size is used for.** The new tool somcp_update_image_type changes one size of Design > Image Settings and keeps the rest; it tells you when the pictures you already have need Regenerate thumbnails, and when your theme draws that size.
 - **Add a size for the pictures of your shop from the conversation.** The new tool somcp_create_image_type adds it to Design > Image Settings with its width, its height and the pictures it is made for; you then click Regenerate thumbnails there for the pictures you already have.
 - **See the sizes your shop makes its pictures in from the conversation, with what each is used for and whether your theme needs it.** The new tool somcp_list_image_types lists those of Design > Image Settings, and names the ones your theme expects and the shop does not have.

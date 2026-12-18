@@ -999,8 +999,9 @@ class Somcp extends Module
                 'lift' => $design['lift'],
                 'inset' => $design['inset'],
                 'icon' => $design['icon'],
-                // The face of the chat while he gave none.
-                'face' => $this->viewUrl('img/chatbot.svg'),
+                // The face of the chat while he gave none: the one he picked
+                // among the module's own.
+                'face' => $this->viewUrl(SomcpChatbot::faceFile($design['face'])),
             ],
             // What the merchant typed, else the module's own words in the
             // language of the page.
@@ -1414,6 +1415,7 @@ class Somcp extends Module
                     'welcome_customer' => Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
                     'birthday_text' => Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
                     'questions' => Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
+                    'face' => (string) Tools::getValue('SOMCP_CHATBOT_FACE'),
                     'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
                 ],
                 'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
@@ -1891,8 +1893,16 @@ class Somcp extends Module
             // a template reads as a tag.
             'customer_tip' => $this->trans('What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
             'birthday_tip' => $this->trans('Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
-            // The face the chat wears while the merchant gave no icon.
-            'face' => $this->viewUrl('img/chatbot.svg'),
+            // The faces the merchant picks among while he gave no icon, by
+            // name, with the words that say each to a screen reader.
+            'faces' => array_map(function (string $face, string $label): array {
+                return ['name' => $face, 'label' => $label, 'url' => $this->viewUrl(SomcpChatbot::faceFile($face))];
+            }, SomcpChatbot::FACES, [
+                $this->trans('Robot', [], 'Modules.Somcp.Admin'),
+                $this->trans('Adviser', [], 'Modules.Somcp.Admin'),
+                $this->trans('Speech bubble', [], 'Modules.Somcp.Admin'),
+                $this->trans('Circle of dots', [], 'Modules.Somcp.Admin'),
+            ]),
             'label_max' => SomcpChatbot::LABEL_MAX,
             'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
             'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,

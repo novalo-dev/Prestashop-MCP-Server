@@ -12073,6 +12073,25 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::settings($idShopChatbot)['design']['icon'] !== '') {
             $mismatch[] = 'the icon is not taken away when asked';
         }
+        // The face is one of the module's own, by name: a name it does not
+        // have is the first one, never a path.
+        SomcpChatbot::saveSettings($base + ['design' => ['face' => 'bubble']]);
+        if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== 'bubble' || SomcpChatbot::faceFile('bubble') !== 'img/chatbot-bubble.svg') {
+            $mismatch[] = 'the face chosen is not kept';
+        }
+        SomcpChatbot::saveSettings($base + ['design' => ['model' => 'pill']]);
+        if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== 'bubble') {
+            $mismatch[] = 'saving the look loses the face';
+        }
+        SomcpChatbot::saveSettings($base + ['design' => ['face' => '../../config/x']]);
+        if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== SomcpChatbot::FACES[0] || SomcpChatbot::faceFile('../../config/x') !== 'img/chatbot.svg') {
+            $mismatch[] = 'an unknown face is not put back to the first';
+        }
+        foreach (SomcpChatbot::FACES as $face) {
+            if (!is_file(_PS_MODULE_DIR_ . 'somcp/views/' . SomcpChatbot::faceFile($face))) {
+                $mismatch[] = 'no file for the face ' . $face;
+            }
+        }
         if (preg_match('/^somcp-chatbot-[a-f0-9]{32}\.png$/D', $iconName) === 1) {
             @unlink(_PS_IMG_DIR_ . 'cms/' . $iconName);
         }

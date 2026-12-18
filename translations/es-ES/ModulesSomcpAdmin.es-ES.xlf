@@ -462,10 +462,35 @@
       <source>Icon</source>
       <target>Icono</target>
     </trans-unit>
-    <!-- Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own. -->
-    <trans-unit id="49dcfcff91add61b2ef8e7a66e565d34" resname="Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.">
-      <source>Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.</source>
-      <target>Su propia imagen en el botón y junto a cada respuesta: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. Sin imagen, el chat dibuja la suya.</target>
+    <!-- The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it. -->
+    <trans-unit id="5e0aa91e3e5e256ddf68d0b88839eaa7" resname="The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.">
+      <source>The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</source>
+      <target>La imagen del botón y junto a cada respuesta. Elija una de las cuatro o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.</target>
+    </trans-unit>
+    <!-- Your picture, shown instead of the one chosen above. -->
+    <trans-unit id="5d06bd69a9b38ced7a38b0f65b957530" resname="Your picture, shown instead of the one chosen above.">
+      <source>Your picture, shown instead of the one chosen above.</source>
+      <target>Su imagen, mostrada en lugar de la elegida arriba.</target>
+    </trans-unit>
+    <!-- Robot -->
+    <trans-unit id="5d1eca158c00250d9c4c32d947b7c433" resname="Robot">
+      <source>Robot</source>
+      <target>Robot</target>
+    </trans-unit>
+    <!-- Adviser -->
+    <trans-unit id="64d963996df9c82373802395d7504d93" resname="Adviser">
+      <source>Adviser</source>
+      <target>Asesor</target>
+    </trans-unit>
+    <!-- Circle of dots -->
+    <trans-unit id="dbd8c2c9c101aec654b5c1c06b6e30c0" resname="Circle of dots">
+      <source>Circle of dots</source>
+      <target>Círculo de puntos</target>
+    </trans-unit>
+    <!-- Speech bubble -->
+    <trans-unit id="7d20f64b783f57787daf965663038c1f" resname="Speech bubble">
+      <source>Speech bubble</source>
+      <target>Bocadillo de diálogo</target>
     </trans-unit>
     <!-- Remove this icon -->
     <trans-unit id="aa794767691b32a35d6a9cd88b4a9ec2" resname="Remove this icon">

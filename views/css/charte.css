@@ -967,6 +967,44 @@
     object-fit: cover;
 }
 
+/* A choice among a few pictures: the radio is there for the keyboard and
+   hidden to the eye, the picture chosen is outlined as the model in use is. */
+.nv .nv-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.nv .nv-face-pick {
+    position: relative;
+    margin: 0;
+    padding: 8px;
+    border: 2px solid #dfe3e8;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.nv .nv-face-pick input {
+    position: absolute;
+    opacity: 0;
+}
+
+.nv .nv-face-pick:has(input:checked) {
+    border-color: #25b9d7;
+}
+
+.nv .nv-face-pick:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px rgba(37, 185, 215, 0.35);
+}
+
+.nv .nv-face-own {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 /* The models of something the merchant chooses between: one card each, with
    a sketch of it, what it is, and its buttons. The one in use is outlined. */
 .nv .nv-models {

@@ -95,6 +95,12 @@ class SomcpChatbot
     /** The most questions the welcome offers. */
     public const QUESTIONS_MAX = 4;
 
+    /**
+     * The faces the module draws, for a merchant without a picture of his
+     * own. The first is the one a shop wears until he picks another.
+     */
+    public const FACES = ['robot', 'adviser', 'bubble', 'dots'];
+
     /** The largest icon taken, in bytes: it loads with every page of the shop. */
     public const ICON_MAX_BYTES = 524288;
 
@@ -288,7 +294,7 @@ class SomcpChatbot
      * @param mixed $stored the JSON of DESIGN, false when never saved
      * @param int $idDefault the default language of the shop
      *
-     * @return array{model: string, looks: array<string, array{colour: string, side: string, label: array<int, string>, lift: int, inset: int}>, welcome_title: array<int, string>, welcome_text: array<int, string>, welcome_customer: array<int, string>, birthday_text: array<int, string>, questions: array<int, array<int, string>>, icon: string}
+     * @return array{model: string, looks: array<string, array{colour: string, side: string, label: array<int, string>, lift: int, inset: int}>, welcome_title: array<int, string>, welcome_text: array<int, string>, welcome_customer: array<int, string>, birthday_text: array<int, string>, questions: array<int, array<int, string>>, icon: string, face: string}
      */
     private static function kept($stored, int $idDefault): array
     {
@@ -345,6 +351,7 @@ class SomcpChatbot
         }
         $kept['questions'] = $questions;
         // Only a picture the module kept itself, by the name it gave it.
+        $kept['face'] = in_array($given['face'] ?? '', self::FACES, true) ? (string) $given['face'] : self::FACES[0];
         $kept['icon'] = preg_match('#^https?://[^\s"\'<>]+/img/cms/somcp-chatbot-[a-f0-9]{32}\.(png|jpg|gif|webp)$#D', $icon) === 1 ? $icon : '';
 
         return $kept;
@@ -363,7 +370,7 @@ class SomcpChatbot
      * @param int $idLang the language read, 0 for the default one
      * @param int $idDefault the default language of the shop
      *
-     * @return array{model: string, colour: string, side: string, label: string, lift: int, inset: int, looks: array<string, array{colour: string, side: string, label: string, lift: int, inset: int, labels: array<int, string>}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, texts: array<string, array<int, string>>, questions_in: array<int, array<int, string>>, icon: string}
+     * @return array{model: string, colour: string, side: string, label: string, lift: int, inset: int, looks: array<string, array{colour: string, side: string, label: string, lift: int, inset: int, labels: array<int, string>}>, welcome_title: string, welcome_text: string, welcome_customer: string, birthday_text: string, questions: array<int, string>, texts: array<string, array<int, string>>, questions_in: array<int, array<int, string>>, icon: string, face: string}
      */
     public static function design($stored, int $idLang = 0, int $idDefault = 0): array
     {
@@ -397,6 +404,7 @@ class SomcpChatbot
         $design['texts'] = $texts;
         $design['questions_in'] = $kept['questions'];
         $design['icon'] = $kept['icon'];
+        $design['face'] = $kept['face'];
 
         return $design;
     }
@@ -413,7 +421,7 @@ class SomcpChatbot
      *
      * @param array<string, mixed> $typed model, look_of (the model whose look is sent, the one in use
      *                                    when absent), colour, side, label, lift and inset (pixels), welcome_title, welcome_text, welcome_customer, birthday_text,
-     *                                    questions (one per line), remove_icon
+     *                                    questions (one per line), face (one of FACES), remove_icon
      *
      * @return bool false when a value was put right
      */
@@ -478,6 +486,11 @@ class SomcpChatbot
                 $right = $right && count($design['questions'][$idLang]) <= self::QUESTIONS_MAX;
             }
         }
+        if (array_key_exists('face', $typed)) {
+            $known = in_array($typed['face'], self::FACES, true);
+            $design['face'] = $known ? (string) $typed['face'] : self::FACES[0];
+            $right = $right && $known;
+        }
         if (!empty($typed['remove_icon'])) {
             $design['icon'] = '';
         }
@@ -486,6 +499,19 @@ class SomcpChatbot
         Configuration::updateValue(self::DESIGN, (string) json_encode(self::kept((string) json_encode($design), $idDefault)));
 
         return $right;
+    }
+
+    /**
+     * The file of a face, from the views folder of the module. The first face
+     * keeps the name it had when it was the only one.
+     *
+     * @param string $face one of FACES; any other is the first
+     *
+     * @return string
+     */
+    public static function faceFile(string $face): string
+    {
+        return in_array($face, self::FACES, true) && $face !== self::FACES[0] ? 'img/chatbot-' . $face . '.svg' : 'img/chatbot.svg';
     }
 
     /**

@@ -1261,10 +1261,20 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
-                            <p><img src="{if $somcp_chatbot.settings.design.icon}{$somcp_chatbot.settings.design.icon|escape:'html':'UTF-8'}{else}{$somcp_chatbot.face|escape:'html':'UTF-8'}{/if}" alt="" width="48" height="48" class="nv-face"></p>
+                            {* The faces of the module: one is always chosen, and
+                               shows while the merchant keeps no picture of his own. *}
+                            <div class="nv-faces" role="radiogroup" aria-label="{l s='Icon' d='Modules.Somcp.Admin'}">
+                                {foreach from=$somcp_chatbot.faces item=face}
+                                    <label class="nv-face-pick" title="{$face.label|escape:'html':'UTF-8'}">
+                                        <input type="radio" name="SOMCP_CHATBOT_FACE" value="{$face.name|escape:'html':'UTF-8'}"{if $somcp_chatbot.settings.design.face == $face.name} checked{/if}>
+                                        <img src="{$face.url|escape:'html':'UTF-8'}" alt="{$face.label|escape:'html':'UTF-8'}" width="48" height="48" class="nv-face">
+                                    </label>
+                                {/foreach}
+                            </div>
                             {if $somcp_chatbot.settings.design.icon}
+                                <p class="nv-face-own"><img src="{$somcp_chatbot.settings.design.icon|escape:'html':'UTF-8'}" alt="" width="48" height="48" class="nv-face"> <span>{l s='Your picture, shown instead of the one chosen above.' d='Modules.Somcp.Admin'}</span></p>
                                 <div class="checkbox"><label><input type="checkbox" name="SOMCP_CHATBOT_ICON_REMOVE" value="1"> {l s='Remove this icon' d='Modules.Somcp.Admin'}</label></div>
                             {/if}
                             {* The browser's own control is hidden: a field shows the

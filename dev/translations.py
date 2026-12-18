@@ -377,10 +377,30 @@ T = {
  "Icône",
  "Icono",
  "Symbol"),
-"Your own picture on the button and beside each answer: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Without one, the chat draws its own.": (
- "Votre propre image sur le bouton et à côté de chaque réponse : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. Sans image, le chat dessine la sienne.",
- "Su propia imagen en el botón y junto a cada respuesta: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. Sin imagen, el chat dibuja la suya.",
- "Ihr eigenes Bild auf dem Button und neben jeder Antwort: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ohne Bild zeichnet der Chat sein eigenes."),
+"The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.": (
+ "L'image du bouton et à côté de chaque réponse. Choisissez l'une des quatre, ou envoyez la vôtre : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. La vôtre est affichée tant que vous la gardez.",
+ "La imagen del botón y junto a cada respuesta. Elija una de las cuatro o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.",
+ "Das Bild auf dem Button und neben jeder Antwort. Wählen Sie eines der vier oder senden Sie Ihr eigenes: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ihres wird angezeigt, solange Sie es behalten."),
+"Your picture, shown instead of the one chosen above.": (
+ "Votre image, affichée à la place de celle choisie ci-dessus.",
+ "Su imagen, mostrada en lugar de la elegida arriba.",
+ "Ihr Bild, das anstelle des oben gewählten angezeigt wird."),
+"Robot": (
+ "Robot",
+ "Robot",
+ "Roboter"),
+"Adviser": (
+ "Conseiller",
+ "Asesor",
+ "Berater"),
+"Circle of dots": (
+ "Cercle de points",
+ "Círculo de puntos",
+ "Kreis aus Punkten"),
+"Speech bubble": (
+ "Bulle de dialogue",
+ "Bocadillo de diálogo",
+ "Sprechblase"),
 "Remove this icon": (
  "Retirer cette icône",
  "Quitar este icono",

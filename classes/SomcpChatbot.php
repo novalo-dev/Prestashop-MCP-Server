@@ -2421,10 +2421,20 @@ class SomcpChatbot
                 return 'The cart could not be created.';
             }
             $context->cookie->__set('id_cart', (int) $cart->id);
+            // Sent now: PrestaShop writes its cookie when the request ends,
+            // after the answer of the chat has gone, and a cookie cannot
+            // follow a body. A visitor without a cart was told his product
+            // was in it, and kept an empty one: the cart existed, and his
+            // browser never learnt which.
+            $context->cookie->write();
         }
         $done = $cart->updateQty(abs($wanted - $held), $idProduct, $idProductAttribute, false, $wanted > $held ? 'up' : 'down');
         if ($done !== true) {
-            return $done === -1 ? 'The shop sells this product from a minimal quantity: ' . max(1, (int) $product->minimal_quantity) . '.' : 'The shop has not enough of this product in stock.';
+            // The minimum is the combination's where the product has some:
+            // PrestaShop judges on it, so the model is told the same number.
+            $minimum = $idProductAttribute > 0 ? (int) ProductAttribute::getAttributeMinimalQty($idProductAttribute) : (int) $product->minimal_quantity;
+
+            return $done === -1 ? 'The shop sells this product from a minimal quantity: ' . max(1, $minimum) . '.' : 'The shop has not enough of this product in stock.';
         }
         self::$cartChanged = true;
 

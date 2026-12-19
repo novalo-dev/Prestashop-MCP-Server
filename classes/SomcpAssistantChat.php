@@ -1305,14 +1305,7 @@ class SomcpAssistantChat
     private function move(array $thread, callable $move, array $assistant, bool $again = false): string
     {
         try {
-            $agent = $this->agent($thread, $assistant);
-            $state = $move($agent, $assistant);
-            if ($again && $state === null) {
-                // The step that failed had already handed the results of its
-                // tools over: nothing is left to resume, and the model is
-                // asked to go on from what the conversation holds.
-                $state = $agent->chat([]);
-            }
+            $state = $move($this->agent($thread, $assistant), $assistant);
             if ($state instanceof AgentState) {
                 self::accountOf($state->getSteps(), $assistant);
                 $this->remember($thread, $this->keepImages($state->getSteps()));
@@ -1332,7 +1325,14 @@ class SomcpAssistantChat
             // the model would have asked, and the move is run again, once:
             // the call then goes the ordinary way, approval included.
             if (!$again && $this->loadUncalled($e, $thread)) {
-                return $this->move($this->thread((string) $thread['thread_id']) ?? $thread, $move, $assistant, true);
+                // A step that failed had already handed the results of its
+                // tools over: it then has nothing left to resume, and the
+                // model is asked to go on from what the conversation holds.
+                $resumed = static function (Agent $agent, array $assistant) use ($move): ?AgentState {
+                    return $move($agent, $assistant) ?? $agent->chat([]);
+                };
+
+                return $this->move($this->thread((string) $thread['thread_id']) ?? $thread, $resumed, $assistant, true);
             }
             SomcpLogger::log(
                 'assistant_failed',

@@ -537,7 +537,7 @@
     var node = make('div', 'somcp-chatbot-message ' + (mine ? 'is-customer' : 'is-other') + (team ? ' is-merchant' : ''));
     var said = make('div', 'somcp-chatbot-said');
     if (!mine && window.somcpChatText && typeof window.somcpChatText.markdown === 'function') {
-      said.innerHTML = window.somcpChatText.markdown(message.content);
+      said.innerHTML = window.somcpChatText.markdown(team ? message.content : spoken(message.content));
     } else {
       said.textContent = message.content;
     }
@@ -566,9 +566,29 @@
     return row;
   }
 
+  // An answer as it is read: without the addresses that became a button
+  // under it. The customer read "finish here: https://..." and, under it, the
+  // button that goes there. A link written with words keeps its words.
+  function spoken(content) {
+    var known = Array.isArray(config.actions) ? config.actions : [];
+    if (typeof content !== 'string') {
+      return '';
+    }
+    known.forEach(function (action) {
+      if (!Array.isArray(action) || typeof action[0] !== 'string' || !/^https?:\/\//.test(action[0])) {
+        return;
+      }
+      var address = String(action[0]).replace(/&amp;/g, '&').replace(/\/+$/, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      content = content
+        .replace(new RegExp('\\[([^\\]]+)\\]\\(' + address + '/?\\)', 'g'), '$1')
+        .replace(new RegExp('[ \\t]*(?:[:\\-\u2013\u2014])?[ \\t]*<?' + address + '/?>?(?![A-Za-z0-9_%/=&?-])', 'g'), '');
+    });
+    return content.replace(/\n{3,}/g, '\n\n').replace(/\s+$/, '');
+  }
+
   // An answer that gives the link of a page the shop sends a customer to -
-  // to sign in, to create an account, to follow an order, to his cart - gets
-  // a button under it: the next step is one touch away.
+  // to sign in, to create an account, to follow an order, to his cart, to
+  // order - gets a button under it: the next step is one touch away.
   function actions(content) {
     var known = Array.isArray(config.actions) ? config.actions : [];
     if (known.length === 0 || typeof content !== 'string') {
@@ -753,7 +773,7 @@
     if (calm || !said || !reader || typeof reader.markdown !== 'function') {
       return;
     }
-    var parts = content.split(/(\s+)/);
+    var parts = spoken(content).split(/(\s+)/);
     // Long or short, it takes about two seconds.
     var step = Math.max(2, Math.ceil(parts.length / 80));
     var shown = 0;

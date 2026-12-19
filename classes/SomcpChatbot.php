@@ -1615,8 +1615,10 @@ class SomcpChatbot
         }
         if ($settings['services']['products'] ?? false) {
             $lines[] = 'When the customer looks for a product, search the catalogue with ' . self::PRODUCTS_TOOL . ' and name the products that fit, each with its link '
-                . 'exactly as given. The customer sees a card with the picture and the price of every product whose link is in your answer, so say in a few words '
-                . 'why each fits rather than list prices. Never invent a product, a price or a stock: say so when the search finds nothing.';
+                . 'exactly as given, alone on its own line. The customer never sees that link: in its place, under your answer, he sees a card with the picture, '
+                . 'the price and a button to order of every product whose link you wrote. So never announce a link or an address for a product: say the product '
+                . 'is shown below, and say in a few words why each fits rather than list prices. Never invent a product, a price or a stock: say so when the '
+                . 'search finds nothing.';
         }
         if ($idCustomer > 0 && !$withTeam) {
             $lines[] = 'Before you pass the conversation of this signed-in customer to the team, read ' . self::REQUESTS_TOOL . '. When one of his requests is about the '
@@ -1639,10 +1641,13 @@ class SomcpChatbot
         }
         if ($settings['services']['cart'] ?? false) {
             $lines[] = 'You can read his cart with ' . self::CART_TOOL . ' and, when he asks for it, put a product in it, change a quantity or take a product out with '
-                . self::CART_CHANGE_TOOL . ', with the id_product ' . self::PRODUCTS_TOOL . ' gave. Only at his word, never on your own, and say what you did. '
-                . 'You cannot pay or order for him.';
+                . self::CART_CHANGE_TOOL . ', with the id_product ' . self::PRODUCTS_TOOL . ' gave. Only at his word, never on your own, and say what you did.';
         }
-        $lines[] = 'When he is ready to buy, give the link of his cart (' . $links['cart'] . ').';
+        // A model that may fill a cart offered to place the order, then said
+        // it could not when taken at its word: it is told not to offer.
+        $lines[] = 'You cannot place an order or pay for him, and nobody can in this chat: never offer to, and never ask whether you should. '
+            . 'When he is ready to buy, give the link to order (' . $links['order'] . '), where he checks his cart, gives his address and pays himself. '
+            . 'Give the link of his cart (' . $links['cart'] . ') only when he wants to look at it or change it himself. A link is given once in an answer, never twice.';
         $typed = trim($settings['instructions']);
         if ($typed !== '') {
             $lines[] = '';
@@ -2258,13 +2263,41 @@ class SomcpChatbot
      */
     private static function messageOut(array $row): array
     {
+        $cards = self::cards((string) ($row['products'] ?? ''));
+
         return [
             'id_message' => (int) $row['id_message'],
             'role' => (string) $row['role'],
-            'content' => (string) $row['content'],
-            'products' => self::cards((string) ($row['products'] ?? '')),
+            'content' => self::withoutCardLinks((string) $row['content'], array_column($cards, 'url')),
+            'products' => $cards,
             'date_add' => SomcpTool::isoDate($row['date_add']),
         ];
+    }
+
+    /**
+     * An answer as the bubble shows it: without the links of the products it
+     * draws as cards. The model writes each link so the card exists, and the
+     * customer then read the address above the card that says the same with
+     * a picture. The answer is kept whole: the model reads its own links back.
+     *
+     * @param string $text the answer as kept
+     * @param array<int, string> $urls the links of its cards
+     *
+     * @return string
+     */
+    private static function withoutCardLinks(string $text, array $urls): string
+    {
+        foreach ($urls as $url) {
+            $link = preg_quote($url, '~');
+            // A link with words keeps its words; a bare one goes, with the
+            // colon or the sign that announced it.
+            $text = (string) preg_replace('~\[([^\]]+)\]\(' . $link . '\)~u', '$1', $text);
+            $text = (string) preg_replace('~[ \t]*(?:[:\-\x{2013}\x{2014}]|\x{1F517})?[ \t]*<?' . $link . '>?~u', '', $text);
+        }
+        // A line the link was alone on leaves no blank behind it.
+        $text = (string) preg_replace('~^[ \t]*[-*\x{2022}]?[ \t]*$\R?~mu', "\n", $text);
+
+        return trim((string) preg_replace('~\n{3,}~', "\n\n", $text));
     }
 
     /**
@@ -2444,12 +2477,12 @@ class SomcpChatbot
     /**
      * The pages of the shop the chat sends a customer to, in a language: to
      * sign in, to create an account, to follow an order without one, to his
-     * cart. One list, for what the model is told and for the buttons the
+     * cart, to order. One list, for what the model is told and for the buttons the
      * bubble draws under an answer that gives one of them.
      *
      * @param int $idLang
      *
-     * @return array{sign_in: string, create_account: string, guest_tracking: string, cart: string}
+     * @return array{sign_in: string, create_account: string, guest_tracking: string, cart: string, order: string}
      */
     public static function actionLinks(int $idLang): array
     {
@@ -2460,6 +2493,7 @@ class SomcpChatbot
             'create_account' => (string) $link->getPageLink('registration', null, $idLang),
             'guest_tracking' => (string) $link->getPageLink('guest-tracking', null, $idLang),
             'cart' => (string) $link->getPageLink('cart', null, $idLang, ['action' => 'show']),
+            'order' => (string) $link->getPageLink('order', null, $idLang),
         ];
     }
 

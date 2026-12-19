@@ -97,6 +97,7 @@ are:
 
 ### Changed
 
+- **The chatbot shows a product as its card, and sends straight to the order.** An answer that named a product showed its address in full above the card of the same product, and an answer that sent to the cart showed the address above the button that goes there: the address is no longer written, the card and the button say it. When a customer is ready to buy, the chatbot gives a button **Order** that opens the order of the shop, where he checks his cart and pays himself; it no longer offers to place the order for him, which it cannot do.
 - **The microphone of the chatbot listens until it is told to stop, and shows it.** The dictation stopped by itself after a breath of silence, often in the middle of a sentence. The microphone now goes on listening until the customer clicks it again, sends his message, or has said nothing for a minute, and what he says keeps adding up in the field. While it listens, the button shows moving bars in place of the microphone, quicker when words come in.
 - On a phone, the button of the built-in assistant at the top of the back office is its icon alone, without the tinted box around it, as the other icons of that bar.
 - The stylesheets you took out of your child theme are listed too, so you can put one back later.

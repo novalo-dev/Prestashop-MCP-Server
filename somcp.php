@@ -1033,6 +1033,7 @@ class Somcp extends Module
                 $this->l10n('Create my account'),
                 $this->l10n('Follow my order'),
                 $this->l10n('See my cart'),
+                $this->l10n('Order'),
             ]),
             // Where a product card puts a product in the cart, and where its
             // Order button goes once it is in: straight to the checkout.

@@ -95,6 +95,7 @@ are:
 
 ### Changed
 
+- On a phone, the button of the built-in assistant at the top of the back office is its icon alone, without the tinted box around it, as the other icons of that bar.
 - The stylesheets you took out of your child theme are listed too, so you can put one back later.
 - **Change how your storefront modules are drawn from the conversation, in your child theme: the banner, the menu, the slider, the footer links, the lists of products.** somcp_update_theme_template takes their templates too. The module itself is never touched, and the version before is kept to put it back. Those of the payment, the consent and the customer account stay as they are.
 - **Give the template of a storefront module back from the conversation: the shop draws it as the theme or the module does, and your version is kept.** somcp_delete_theme_template takes them too, and tells you when another template of your child theme still needs it.

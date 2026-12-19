@@ -132,14 +132,28 @@
     color: #fff;
 }
 
-/* On a phone the header has no room for a word: the button is its icon,
-   centred in a square, and the word stays for screen readers. */
+/* On a phone the header has no room for a word: the button is its icon
+   alone, as the other icons of that bar are - no tint and no edge around
+   it - and the word stays for screen readers. Open, it keeps its blue: the
+   bar is dark on PrestaShop 9 and light on 8, and the chat that covers the
+   screen says well enough that it is open. */
 @media (max-width: 767px) {
-    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link {
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:hover,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:focus-visible,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"],
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
         gap: 0 !important;
         width: 38px !important;
         height: 38px !important;
         padding: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"],
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
+        color: #2f5bea !important;
     }
 
     #somcp-chat-button.somcp-header-link .somcp-chat-icon,

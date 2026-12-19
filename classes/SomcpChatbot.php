@@ -860,7 +860,7 @@ class SomcpChatbot
      * @param int $idCustomer
      *
      * @return array<int, array{id_conversation: int, subject: string, date_upd: string, state: string, answer: int}> state is chat, sent
-     *                                                                                                   (passed to the team) or answered (by the team)
+     *                                                                                                                (passed to the team) or answered (by the team)
      */
     public static function requests(int $idShop, int $idCustomer): array
     {
@@ -1530,7 +1530,7 @@ class SomcpChatbot
      *                    the customer has
      *
      * @return array{answer?: array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}, error?: string, team?: true}
-     *                                                                                                                               error is limit (a cap reached) or failed
+     *                                                                                                                                                                           error is limit (a cap reached) or failed
      */
     public static function answer(array $conversation, bool $alone = false): array
     {

@@ -71,13 +71,15 @@ final class Claude extends Anthropic
      */
     public function chat(Message ...$messages): ProviderResponse
     {
-        for ($attempt = 0; ; ++$attempt) {
+        $again = 0;
+        while (true) {
             try {
                 return parent::chat(...$messages);
             } catch (HttpException $e) {
-                if ($attempt >= 2 || !$this->repair($e)) {
+                if ($again >= 2 || !$this->repair($e)) {
                     throw $e;
                 }
+                ++$again;
             }
         }
     }

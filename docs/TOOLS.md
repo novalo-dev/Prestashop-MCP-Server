@@ -12671,6 +12671,31 @@ The entries of other files stay as they are, those put there by hand included; a
 
 **Differences between 8.0.1 and 9.0.0** - none: `FrontController::registerJavascript()` reads `attributes` and `version` the same way.
 
+#### `somcp_delete_theme_js`
+**State**: written · [issue #729](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/729)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - takes a script out of a **child theme of Classic or Hummingbird**: its pages stop loading it and its text is kept. The back office has no screen for it: an integrator removes the file and its declarations by hand.
+
+**Do not use for** - a stylesheet (→ `somcp_delete_theme_css`); loading a script on fewer pages (→ `somcp_update_theme_js` with `pages`); a script of a module.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | its name, or the theme object `somcp_get_theme_js` answers, through `SomcpToolGetThemeCss::givenBack()` (the same refusals as `somcp_delete_theme_css`) |
+| `script` | string | yes | a name of `scripts[].file`; left out: `script: required - find it with somcp_get_theme_js (scripts[].file)`; not in the list: `SomcpTool::notFound('script', 'script', <value>, 'somcp_get_theme_js', 'scripts[].file')`. A script of `foreign_declarations`, or `custom.js`, is not in the list: it was put there by hand. The file taken out is the entry of the list, never the value given; a symbolic link is refused, as `somcp_update_theme_js` refuses it |
+
+Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was deleted. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_delete_theme_css`, nothing deleted.
+
+**Writing** - the declarations first, `SomcpToolUpdateThemeJs::writeDeclarations()` given no page: a declared file that is missing is looked for in the parent, then at the root of the shop (`AbstractAssetManager::getFullPath()`). Then the file renamed to `<name>.previous.js` in its folder, over an older one; declared but missing: the declarations alone. When the rename fails the declarations are put back as they were written. Then `Tools::clearSmartyCache()`. Logged `theme_js_deleted` with the theme and the file; a failure is answered as `somcp_update_theme_js`, logged `theme_js_delete_failed`.
+
+**Returns** - `deleted: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `script`, `js` and `pages` (as they were: what `somcp_update_theme_js` takes to put it back; `js: null` for a file that is not valid UTF-8), `previous_kept` (`<name>.previous.js` is there now) and `warning` (`SomcpToolUpdateThemeCss::warning()`), as `somcp_delete_theme_css`.
+
+**Notes** - read it first, name the script and its pages and have the merchant confirm. To put it back, `somcp_update_theme_js` with the `script`, `js` and `pages` answered. Not replayable: a second call answers it unknown.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_list_theme_files`
 **State**: written · [issue #668](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/668)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
@@ -14940,7 +14965,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

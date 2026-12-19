@@ -7192,6 +7192,85 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_js (a script written, moved, put back, and what is refused)');
             }
         }
+        // A script of the child taken out (#729): on two pages, beside
+        // another one that stays, its text and its pages answered, gone from
+        // theme.yml and from the copies the core keeps; a second call answers
+        // it unknown; what it answered given back puts it back; and one
+        // declared without its file loses its declarations alone.
+        $deleteThemeJs = $registry->get('somcp_delete_theme_js');
+        if ($deleteThemeJs !== null && $updateThemeJs !== null && $getThemeJs !== null && is_file($childDir . 'config/theme.yml')) {
+            $calls += 12;
+            $child = ['theme' => 'somcp-test-child'];
+            $jsDir = $childDir . 'assets/js/';
+            $hadJsDir = is_dir($jsDir);
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $pathsIn = static function (?array $config): array {
+                return array_map(static function ($entries): array {
+                    return array_column((array) $entries, 'path');
+                }, $config['assets']['js'] ?? []);
+            };
+            $mismatch = [];
+            try {
+                $pages = [['page' => 'index', 'priority' => 60], ['page' => 'product', 'priority' => 50]];
+                $childCall($updateThemeJs, $child + ['script' => 'home.js', 'js' => 'var a = 1;', 'pages' => $pages]);
+                $childCall($updateThemeJs, $child + ['script' => 'other.js', 'js' => 'var b = 1;', 'pages' => [['page' => 'index']]]);
+                [, , $before] = $childCall($getThemeJs, $child + ['script' => 'home.js']);
+                [$result, , $deleted] = $childCall($deleteThemeJs, $child + ['script' => 'home.js']);
+                [, , $after] = $childCall($getThemeJs, $child);
+                clearstatcache();
+                $copies = [$pathsIn(Symfony\Component\Yaml\Yaml::parseFile($ymlFile))];
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    $copies[] = $pathsIn(json_decode((string) file_get_contents($json), true));
+                }
+                if (!empty($result['isError']) || ($deleted['deleted'] ?? null) !== true || ($deleted['js'] ?? null) !== 'var a = 1;' || ($deleted['pages'] ?? null) !== $pages
+                    || ($deleted['previous_kept'] ?? null) !== true || array_column($after['scripts'] ?? [], 'file') !== ['other.js'] || ($after['deleted_kept'] ?? null) !== ['home.js']
+                    || array_unique($copies, SORT_REGULAR) !== [['index' => ['assets/js/other.js']]]
+                    || is_file($jsDir . 'home.js') || @file_get_contents($jsDir . 'home.previous.js') !== 'var a = 1;') {
+                    $mismatch[] = 'a script on two pages: expected gone from both, the other one kept - ' . excerpt($result) . ' ' . json_encode($copies);
+                }
+                // With the theme object the read answered, taken as the name.
+                [$result, $text] = $childCall($deleteThemeJs, ['theme' => $after['theme'] ?? '', 'script' => 'home.js']);
+                if (empty($result['isError']) || strpos($text, 'theme:') !== false || strpos($text, 'script: no script of this shop has the scripts[].file home.js') === false) {
+                    $mismatch[] = 'a second call: expected the script unknown - ' . excerpt($result);
+                }
+                [$result] = $childCall($updateThemeJs, $child + array_intersect_key((array) $deleted, ['script' => 0, 'js' => 0, 'pages' => 0]));
+                [, , $again] = $childCall($getThemeJs, $child + ['script' => 'home.js']);
+                if (!empty($result['isError']) || ($again['js'] ?? null) !== 'var a = 1;' || ($again['pages'] ?? null) !== ($before['pages'] ?? false)) {
+                    $mismatch[] = 'put back with its answer: expected the same text and pages - ' . excerpt($result);
+                }
+                unlink($jsDir . 'other.js');
+                [$result, , $deleted] = $childCall($deleteThemeJs, $child + ['script' => 'other.js']);
+                [, , $after] = $childCall($getThemeJs, $child);
+                if (!empty($result['isError']) || ($deleted['js'] ?? null) !== '' || ($deleted['previous_kept'] ?? null) !== false
+                    || array_column($after['scripts'] ?? [], 'file') !== ['home.js'] || ($after['deleted_kept'] ?? null) !== []) {
+                    $mismatch[] = 'one declared without its file: expected its declarations gone - ' . excerpt($result);
+                }
+                // The last one: theme.yml as it was made, no empty block left.
+                [$result] = $childCall($deleteThemeJs, $child + ['script' => 'home.js']);
+                if (!empty($result['isError']) || array_key_exists('js', Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['assets'] ?? [])) {
+                    $mismatch[] = 'the last one: expected assets.js gone - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                foreach (['home.js', 'home.previous.js', 'other.js', 'other.previous.js'] as $file) {
+                    @unlink($jsDir . $file);
+                }
+                if (!$hadJsDir) {
+                    @rmdir($jsDir);
+                }
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    @unlink($json);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_delete_theme_js: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_js (a script taken out, its text kept, then put back)');
+            }
+        }
         // What the child sets when it is enabled (#680): just made, the
         // blocks of its parent and nothing else; then its theme.yml written
         // by hand without one required image type, with a hook created, a

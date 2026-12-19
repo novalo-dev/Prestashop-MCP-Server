@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Take a script out of your child theme from the conversation.** With the new tool somcp_delete_theme_js its pages stop loading it, and its text is kept so it can come back.
 - **Add a script to your child theme from the conversation, such as a countdown on the home page, and choose its pages.** The new tool somcp_update_theme_js writes it, never on the cart, the order or the customer account, refuses one that calls another site, and keeps the version before so it can be put back.
 - **See which scripts your child theme loads, and on which pages, from the conversation.** The new tool somcp_get_theme_js lists them with their size and reads the one you name, and tells apart what was put in the theme by hand.
 - **Give your child theme a layout of its own from the conversation, such as a page without the menu, then choose it for the pages you want.** The new tool somcp_update_theme_layout adds it to Design > Theme & Logo > Choose layouts, renames it or takes it out; one a page still uses is never taken out, and neither is its template.

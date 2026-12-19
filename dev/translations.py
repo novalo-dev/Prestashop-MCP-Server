@@ -4600,6 +4600,10 @@ T = {
  "Aucun lien",
  "Ningún enlace",
  "Kein Link"),
+"Delete a script of a child theme": (
+ "Supprimer un script d'un thème enfant",
+ "Eliminar un script de un tema hijo",
+ "Ein Skript eines Child-Themes löschen"),
 "Delete a stylesheet of a child theme": (
  "Supprimer une feuille de style d'un thème enfant",
  "Eliminar una hoja de estilo de un tema hijo",

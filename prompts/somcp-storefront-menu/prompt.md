@@ -778,8 +778,13 @@ its own stylesheet is loaded over the parent's.
   **Design > Email Theme** nor the translations of the shop: say so, and that a
   `same` one is better taken out, with `somcp_delete_theme_email`. Read the `warning` back first: customers get
   the e-mail it names in another language, or none. Those marked `parent_only`,
-  of the sign-in and the payment, stay as they are.
-- `somcp_get_theme_email` reads one `email` of that list in one language. Read it
+  of the sign-in and the payment, stay as they are. `modules` names the modules
+  that send e-mails of their own: with `module`, the list is the one of theirs,
+  such as the confirmation of the newsletter or the product back in stock,
+  named `module:ps_emailsubscription/newsletter_conf`. Some are sent to the
+  merchant, not to a customer, such as `new_order`: say which.
+- `somcp_get_theme_email` reads one `email` of that list in one language, of the
+  shop or of a module. Read it
   with `format: txt` first, which says what the e-mail says; `version: parent` is
   the one sent without the child. The names of `variables`, such as
   `{order_name}`, are filled when the e-mail is sent: tell the merchant what they

@@ -29,6 +29,10 @@ declare(strict_types=1);
  * child has one file of is then sent in another language, or not at all: it is
  * said here, since nothing else says it.
  *
+ * The e-mails of a module are looked for the same way, in modules/<module>/
+ * mails/ of the two themes, then in mails/ of the module itself. They are
+ * named module:<module>/<email>, as its templates are.
+ *
  * The names are read on the disk, never from a list kept here, and the folders
  * are built from the themes and the languages of the shop, never from a value
  * given.
@@ -39,9 +43,11 @@ if (!defined('_PS_VERSION_')) {
 }
 
 // Loaded here rather than left to the order the registry reads tools/ in: the
-// lookup of the theme, its folder and its shops are those of the stylesheets.
+// lookup of the theme, its folder and its shops are those of the stylesheets,
+// the name of what is a module's that of the templates.
 require_once __DIR__ . '/SomcpToolGetTheme.php';
 require_once __DIR__ . '/SomcpToolGetThemeCss.php';
+require_once __DIR__ . '/SomcpToolListThemeTemplates.php';
 
 class SomcpToolListThemeEmails
 {
@@ -72,6 +78,15 @@ class SomcpToolListThemeEmails
     ];
 
     /**
+     * @var array<int, string> the e-mails a module has a file for and never sends, as module:<module>/<email>:
+     *                         ps_emailalerts sends the order_changed of the shop
+     */
+    private const NEVER_SENT = ['module:ps_emailalerts/order_changed'];
+
+    /** @var string this module: its e-mails belong to a sign-in, and are in no list */
+    private const OWN_MODULE = 'somcp';
+
+    /**
      * @return SomcpTool
      */
     public static function define(): SomcpTool
@@ -80,12 +95,12 @@ class SomcpToolListThemeEmails
             'somcp_list_theme_emails',
             Somcp::t('List the e-mails of a child theme'),
             'Lists the e-mails the shop sends with a child theme of Classic or Hummingbird, by '
-                . 'language, with what the child changes. state: parent (the child has none), same, changed or new; '
-                . 'base: whose is sent without it. One of the child no longer follows Design > Email Theme nor '
-                . 'translations: take a same one out with somcp_delete_theme_email. warning names one missing a file. Read '
-                . 'only. mails/_partials/ left out. Not for the logo '
-                . '(somcp_update_logos), the translations (somcp_list_translations, email_body), what was sent '
-                . '(somcp_list_email_logs) nor the e-mails of a module. Text: somcp_get_theme_email.',
+                . 'language; with module, those of one module (newsletter, stock alerts). state: parent (the child has '
+                . 'none), same, changed or new; base: whose is sent without it. One of the child no longer follows '
+                . 'Design > Email Theme nor translations: take a same one out with somcp_delete_theme_email. warning '
+                . 'names one missing a file. Read only. Not for the logo (somcp_update_logos), the translations '
+                . '(somcp_list_translations, email_body) nor what was sent (somcp_list_email_logs). Text: '
+                . 'somcp_get_theme_email.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -99,10 +114,15 @@ class SomcpToolListThemeEmails
                         'description' => 'ISO code of one active language of the shop (en, fr). The default language '
                             . 'when left out, or every language with in_child true.',
                     ],
+                    'module' => [
+                        'type' => 'string',
+                        'description' => 'Only the e-mails of one module, as modules[].module of the answer '
+                            . '(ps_emailsubscription).',
+                    ],
                     'in_child' => [
                         'type' => 'boolean',
-                        'description' => 'True for the e-mails the child has a file for, false for those it does '
-                            . 'not change. Both when left out.',
+                        'description' => 'True for the e-mails the child has a file for, those of the modules too; '
+                            . 'false for those it does not change. Both when left out.',
                     ],
                 ],
                 'additionalProperties' => false,
@@ -123,7 +143,7 @@ class SomcpToolListThemeEmails
      */
     public static function handle(array $arguments, array $context): array
     {
-        $errors = SomcpTool::unknownFields($arguments, ['theme', 'language', 'in_child']);
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'language', 'module', 'in_child']);
         $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
         $inChild = $arguments['in_child'] ?? null;
         if ($inChild !== null && !is_bool($inChild)) {
@@ -141,17 +161,30 @@ class SomcpToolListThemeEmails
             }
             $read = $language === null ? [] : [$language[1]];
         }
+        $asked = $arguments['module'] ?? null;
+        // The module read is the one of the list that bears this name, never
+        // the value given: folders are built from it.
+        $module = null;
+        foreach ($asked === null ? [] : self::covered($languages) as $covered) {
+            if ($covered === $asked) {
+                $module = $covered;
+            }
+        }
+        if ($asked !== null && $module === null) {
+            $errors[] = SomcpTool::notFound('module', 'module with e-mails', is_scalar($asked) ? (string) $asked : 'given', 'somcp_list_theme_emails', 'modules[].module');
+        }
         if ($errors !== [] || $theme === null) {
             return SomcpTool::refused('read', $errors);
         }
 
-        $found = self::gathered($theme, $languages, $read, $inChild);
+        $found = self::gathered($theme, $languages, $read, $inChild, $module);
         $name = (string) $theme->getName();
 
         $answer = [
             'theme' => SomcpToolGetTheme::describe($theme),
             'parent' => (string) $theme->get('parent', ''),
             'languages' => $found['languages'],
+            'modules' => $found['modules'],
             'emails' => $found['emails'],
             'returned' => count($found['emails']),
             'deleted_kept' => $found['deleted_kept'],
@@ -167,8 +200,8 @@ class SomcpToolListThemeEmails
     }
 
     /**
-     * What a child changes in every active language: the e-mails it has a
-     * file for, the kept versions whose e-mail is gone, its other files, and
+     * What a child changes in every active language, the e-mails of the
+     * modules included: those it has a file for, the kept versions whose e-mail is gone, its other files, and
      * the sentence of each e-mail that misses one. Public:
      * somcp_list_theme_changes puts them beside the other kinds.
      *
@@ -190,39 +223,66 @@ class SomcpToolListThemeEmails
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param array<int, string> $languages every active language: they are counted whatever is read
      * @param array<int, string> $read those whose e-mails are given
-     * @param bool|null $inChild true for those the child has a file for, false for the others, null for both
+     * @param bool|null $inChild true for those the child has a file for, those of the modules too, false for the others, null for both
+     * @param string|null $module one of covered() for its e-mails alone, null for those of mails/
      *
-     * @return array{languages: array<int, array<string, mixed>>, emails: array<int, array<string, mixed>>, deleted_kept: array<int, array{email: string, language: string}>, other_files: array<int, string>, warnings: array<int, string>}
+     * @return array{languages: array<int, array<string, mixed>>, modules: array<int, array{module: string, count: int, in_child: int}>, emails: array<int, array<string, mixed>>, deleted_kept: array<int, array{email: string, language: string}>, other_files: array<int, string>, warnings: array<int, string>}
      */
-    private static function gathered(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages, array $read, ?bool $inChild): array
+    private static function gathered(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages, array $read, ?bool $inChild, ?string $module = null): array
     {
         // A call of a batch may follow one that wrote an e-mail: sizes are
         // read from the disk, not from what PHP remembers of it.
         clearstatcache();
+        $covered = self::covered($languages);
+        // What the child changes is one call, its modules included.
+        $all = $module === null && $inChild === true;
         $counts = [];
+        $modules = [];
+        foreach ($covered as $name) {
+            $modules[$name] = ['module' => $name, 'count' => 0, 'in_child' => 0];
+        }
         $emails = [];
         $deleted = [];
         $warnings = [];
-        $other = self::outOfLanguages($theme, $languages);
+        $other = $all ? self::outOfModules($theme, $languages, $covered) : [];
+        foreach ($all ? array_merge([$module], $covered) : [$module] as $from) {
+            $other = array_merge($other, self::outOfLanguages($theme, $languages, $from));
+        }
         foreach ($languages as $iso) {
-            $found = self::emails($theme, $iso);
-            $ofChild = array_filter($found['emails'], static function (array $entry): bool {
-                return $entry['state'] !== 'parent';
-            });
-            $counts[] = ['language' => $iso, 'count' => count($found['emails']), 'in_child' => count($ofChild)];
-            $other = array_merge($other, $found['other_files']);
-            if (!in_array($iso, $read, true)) {
-                continue;
-            }
-            foreach ($found['deleted_kept'] as $email) {
-                $deleted[] = ['email' => $email, 'language' => $iso];
-            }
-            foreach ($ofChild as $entry) {
-                $warnings = array_merge($warnings, self::missing($entry));
-            }
-            foreach ($found['emails'] as $entry) {
-                if ($inChild === null || ($entry['state'] !== 'parent') === $inChild) {
-                    $emails[] = $entry;
+            $isRead = in_array($iso, $read, true);
+            foreach (array_merge([null], $covered) as $from) {
+                $listed = $from === $module || $all;
+                if (!$listed && ($from === null || !$isRead)) {
+                    continue;
+                }
+                $found = self::emails($theme, $iso, $from);
+                $ofChild = array_filter($found['emails'], static function (array $entry): bool {
+                    return $entry['state'] !== 'parent';
+                });
+                if ($from === $module) {
+                    $counts[] = ['language' => $iso, 'count' => count($found['emails']), 'in_child' => count($ofChild)];
+                }
+                if ($from !== null && $isRead) {
+                    $modules[$from]['count'] += count($found['emails']);
+                    $modules[$from]['in_child'] += count($ofChild);
+                }
+                if (!$listed) {
+                    continue;
+                }
+                $other = array_merge($other, $found['other_files']);
+                if (!$isRead) {
+                    continue;
+                }
+                foreach ($found['deleted_kept'] as $email) {
+                    $deleted[] = ['email' => $email, 'language' => $iso];
+                }
+                foreach ($ofChild as $entry) {
+                    $warnings = array_merge($warnings, self::missing($entry));
+                }
+                foreach ($found['emails'] as $entry) {
+                    if ($inChild === null || ($entry['state'] !== 'parent') === $inChild) {
+                        $emails[] = $entry;
+                    }
                 }
             }
         }
@@ -230,6 +290,7 @@ class SomcpToolListThemeEmails
 
         return [
             'languages' => $counts,
+            'modules' => array_values($modules),
             'emails' => $emails,
             'deleted_kept' => $deleted,
             'other_files' => $other,
@@ -245,13 +306,52 @@ class SomcpToolListThemeEmails
      * The case is ignored: on a case-insensitive file system Password.html is
      * the same file.
      *
-     * @param string $email its name, as order_conf
+     * An e-mail of a module stays as it is when the module is a payment one.
+     *
+     * @param string $email its name, as order_conf or module:<module>/<email>
      *
      * @return bool
      */
     public static function parentOnly(string $email): bool
     {
+        $named = self::ofModule($email);
+        if ($named !== null) {
+            return SomcpToolListThemeTemplates::ofPayment($named['module']);
+        }
+
         return in_array(strtolower($email), self::PARENT_EMAILS, true);
+    }
+
+    /**
+     * The module and the e-mail of a name written module:<module>/<email>,
+     * each of its pattern, or null for any other name. It says what a name
+     * means, never where a file is: folders are built from covered() and from
+     * the names found on the disk.
+     *
+     * @param string $email
+     *
+     * @return array{module: string, email: string}|null
+     */
+    private static function ofModule(string $email): ?array
+    {
+        $prefix = SomcpToolListThemeTemplates::MODULE_PREFIX;
+        $parts = strpos($email, $prefix) === 0 ? explode('/', substr($email, strlen($prefix))) : [];
+
+        return count($parts) === 2 && preg_match(SomcpToolListThemeTemplates::FOLDER_PATTERN, $parts[0]) === 1
+            && preg_match(self::NAME_PATTERN, $parts[1]) === 1 ? ['module' => $parts[0], 'email' => $parts[1]] : null;
+    }
+
+    /**
+     * Whether a value can be the name of an e-mail, of the shop or of a
+     * module. One rule, read by every tool that takes one.
+     *
+     * @param string $email
+     *
+     * @return bool
+     */
+    public static function wellNamed(string $email): bool
+    {
+        return preg_match(self::NAME_PATTERN, $email) === 1 || self::ofModule($email) !== null;
     }
 
     /**
@@ -281,11 +381,12 @@ class SomcpToolListThemeEmails
      * kept version is all that is left.
      *
      * The name is compared with those found on the disk, never used to reach
-     * a file: the one of the entry is the one to build a path from.
+     * a file: the one of the entry is the one to build a path from. An e-mail
+     * of a module the list does not cover is unknown.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param string $iso the code of a language, as SomcpTool::readLanguage() gives it
-     * @param string $email
+     * @param string $email as order_conf or module:<module>/<email>
      *
      * @return array<string, mixed>|null
      */
@@ -293,7 +394,19 @@ class SomcpToolListThemeEmails
     {
         // A call of a batch may follow one that wrote an e-mail.
         clearstatcache();
-        $found = self::emails($theme, $iso);
+        $module = null;
+        $named = self::ofModule($email);
+        if ($named !== null) {
+            foreach (self::covered(array_values(SomcpTool::activeLanguages(Somcp::currentShopId()))) as $covered) {
+                if ($covered === $named['module']) {
+                    $module = $covered;
+                }
+            }
+            if ($module === null) {
+                return null;
+            }
+        }
+        $found = self::emails($theme, $iso, $module);
         $gone = null;
         foreach ($found['deleted_kept'] as $name) {
             if ($name === $email) {
@@ -319,20 +432,27 @@ class SomcpToolListThemeEmails
     }
 
     /**
-     * The two folders of an e-mail, each with its slash at the end: the one of
-     * the child, and the one of what is sent without it. With no base, the
-     * second is the shop's, which holds neither of its files.
+     * Where the files of an e-mail are: the folder of the child and the one of
+     * what is sent without it, each with its slash at the end, and their name
+     * in both, without the extension. With no base, the second folder is the
+     * shop's or the module's, which holds neither of its files. One answer,
+     * for the e-mails of the shop and for those of the modules.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param array<string, mixed> $entry one of entry()
      *
-     * @return array{child: string, base: string}
+     * @return array{child: string, base: string, name: string}
      */
     public static function place(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry): array
     {
-        $dirs = self::directories($theme, (string) $entry['language']);
+        $named = self::ofModule((string) $entry['email']);
+        $dirs = self::directories($theme, (string) $entry['language'], $named['module'] ?? null);
 
-        return ['child' => $dirs['child'], 'base' => $entry['base'] === 'theme' ? $dirs['theme'] : $dirs['shop']];
+        return [
+            'child' => $dirs['child'],
+            'base' => $entry['base'] === 'theme' ? $dirs['theme'] : $dirs['own'],
+            'name' => $named['email'] ?? (string) $entry['email'],
+        ];
     }
 
     /**
@@ -362,21 +482,24 @@ class SomcpToolListThemeEmails
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param string $iso
+     * @param string|null $module one of covered(), null for the e-mails of the shop
      *
      * @return array{emails: array<int, array<string, mixed>>, deleted_kept: array<int, string>, other_files: array<int, string>}
      */
-    private static function emails(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso): array
+    private static function emails(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, ?string $module = null): array
     {
-        $dirs = self::directories($theme, $iso);
-        $child = self::read($dirs['child']);
-        $bases = ['theme' => self::read($dirs['theme'])['emails'], 'shop' => self::read($dirs['shop'])['emails']];
+        $dirs = self::directories($theme, $iso, $module);
+        $child = self::read($dirs['child'], $module);
+        $ownBase = $module === null ? 'shop' : 'module';
+        $prefix = $module === null ? '' : SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/';
+        $bases = ['theme' => self::read($dirs['theme'], $module)['emails'], $ownBase => self::read($dirs['own'], $module)['emails']];
 
         // A name of digits alone becomes a number as a key of an array.
-        $names = array_map('strval', array_keys($child['emails'] + $bases['theme'] + $bases['shop']));
+        $names = array_map('strval', array_keys($child['emails'] + $bases['theme'] + $bases[$ownBase]));
         sort($names, SORT_STRING);
         $emails = [];
         foreach ($names as $name) {
-            $base = isset($bases['theme'][$name]) ? 'theme' : (isset($bases['shop'][$name]) ? 'shop' : null);
+            $base = isset($bases['theme'][$name]) ? 'theme' : (isset($bases[$ownBase][$name]) ? $ownBase : null);
             $ofBase = $base === null ? [] : $bases[$base][$name];
             $own = isset($child['emails'][$name]);
             if (!$own) {
@@ -387,71 +510,148 @@ class SomcpToolListThemeEmails
                 $state = self::sameFiles($child['emails'][$name], $ofBase) ? 'same' : 'changed';
             }
             $sent = $own ? $child['emails'][$name] : $ofBase;
-            $entry = ['email' => $name, 'language' => $iso, 'state' => $state, 'base' => $base];
+            $entry = ['email' => $prefix . $name, 'language' => $iso, 'state' => $state, 'base' => $base];
             foreach (self::EXTENSIONS as $extension) {
                 $entry[$extension . '_bytes'] = isset($sent[$extension]) ? (int) filesize($sent[$extension]) : null;
             }
-            $entry['parent_only'] = self::parentOnly($name);
+            $entry['parent_only'] = self::parentOnly($prefix . $name);
             // Only when true: it is false for nearly all.
             if ($own && isset($child['kept'][$name])) {
                 $entry['previous_kept'] = true;
             }
             $emails[] = $entry;
         }
-        $gone = array_map('strval', array_keys(array_diff_key($child['kept'], $child['emails'])));
+        $gone = array_map(static function ($name) use ($prefix): string {
+            return $prefix . $name;
+        }, array_keys(array_diff_key($child['kept'], $child['emails'])));
         sort($gone, SORT_STRING);
 
         return [
             'emails' => $emails,
             'deleted_kept' => $gone,
-            'other_files' => array_map(static function (string $name) use ($iso): string {
-                return $iso . '/' . $name;
+            'other_files' => array_map(static function (string $name) use ($iso, $module): string {
+                return self::shown($module) . $iso . '/' . $name;
             }, $child['other']),
         ];
     }
 
     /**
      * The folders the core looks for the e-mails of a language in, in its
-     * order: mails/ of the child, of its parent, then of the shop.
+     * order: the one of the child, of its parent, then the shop's own, or the
+     * module's own for those of a module (Mail::getTemplateBasePath()).
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param string $iso
+     * @param string|null $module the bare name of its folder, null for the e-mails of the shop
      *
-     * @return array{child: string, theme: string, shop: string}
+     * @return array{child: string, theme: string, own: string}
      */
-    private static function directories(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso): array
+    private static function directories(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, ?string $module): array
     {
         $folder = basename($iso) . '/';
+        $parent = SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', '')));
 
         return [
-            'child' => self::childDirectory($theme) . $folder,
-            'theme' => SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . self::MAILS_DIR . $folder,
-            'shop' => rtrim((string) _PS_MAIL_DIR_, '/') . '/' . $folder,
+            'child' => self::childDirectory($theme, $module) . $folder,
+            'theme' => $parent . self::folder($module) . $folder,
+            'own' => ($module === null ? rtrim((string) _PS_MAIL_DIR_, '/') . '/' : self::moduleDirectory($module)) . $folder,
         ];
     }
 
     /**
-     * mails/ of the child, with its slash at the end.
+     * The folder of the e-mails in the child, with its slash at the end.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string|null $module
      *
      * @return string
      */
-    private static function childDirectory(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): string
+    private static function childDirectory(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, ?string $module): string
     {
-        return SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . self::MAILS_DIR;
+        return SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . self::folder($module);
+    }
+
+    /**
+     * The folder of the e-mails under the one of a theme: mails/, or
+     * modules/<module>/mails/ for those of a module.
+     *
+     * @param string|null $module
+     *
+     * @return string
+     */
+    private static function folder(?string $module): string
+    {
+        return ($module === null ? '' : 'modules/' . basename($module) . '/') . self::MAILS_DIR;
+    }
+
+    /**
+     * mails/ of a module itself, with its slash at the end.
+     *
+     * @param string $module
+     *
+     * @return string
+     */
+    private static function moduleDirectory(string $module): string
+    {
+        return rtrim((string) _PS_MODULE_DIR_, '/') . '/' . basename($module) . '/' . self::MAILS_DIR;
+    }
+
+    /**
+     * What the path of another file of the child starts with in the answer:
+     * nothing for mails/, module:<module>/mails/ for one of a module.
+     *
+     * @param string|null $module
+     *
+     * @return string
+     */
+    private static function shown(?string $module): string
+    {
+        return $module === null ? '' : SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/' . self::MAILS_DIR;
+    }
+
+    /**
+     * The modules whose e-mails are listed, by name: installed and enabled on
+     * this shop, with an e-mail of their own in one of the languages. Read
+     * from the disk, never from a list kept here.
+     *
+     * @param array<int, string> $languages
+     *
+     * @return array<int, string>
+     */
+    private static function covered(array $languages): array
+    {
+        $states = SomcpModules::states((int) Somcp::currentShop()->id);
+        $covered = [];
+        foreach (self::names(rtrim((string) _PS_MODULE_DIR_, '/') . '/') as $name) {
+            $lower = Tools::strtolower($name);
+            if (($states[$lower]['enable_device'] ?? null) === null || $lower === self::OWN_MODULE
+                || preg_match(SomcpToolListThemeTemplates::FOLDER_PATTERN, $name) !== 1) {
+                continue;
+            }
+            foreach ($languages as $iso) {
+                if (self::read(self::moduleDirectory($name) . basename($iso) . '/', $name)['emails'] !== []) {
+                    $covered[] = $name;
+                    break;
+                }
+            }
+        }
+        sort($covered, SORT_STRING);
+
+        return $covered;
     }
 
     /**
      * What the folder of a language holds: the files of each e-mail by
      * extension, the e-mails a kept version is there for, and anything else,
-     * named only. A folder is named with a slash at its end.
+     * named only. A folder is named with a slash at its end. An e-mail the
+     * module never sends is one of the other files.
      *
      * @param string $dir with its slash at the end
+     * @param string|null $module the one whose e-mails are there, null for those of the shop
      *
      * @return array{emails: array<int|string, array<string, string>>, kept: array<int|string, bool>, other: array<int, string>}
      */
-    private static function read(string $dir): array
+    private static function read(string $dir, ?string $module): array
     {
         $found = ['emails' => [], 'kept' => [], 'other' => []];
         foreach (self::names($dir) as $name) {
@@ -462,7 +662,8 @@ class SomcpToolListThemeEmails
             }
             $kept = substr($name, -strlen(self::KEPT)) === self::KEPT;
             $parts = explode('.', $kept ? substr($name, 0, -strlen(self::KEPT)) : $name);
-            if (count($parts) !== 2 || preg_match(self::NAME_PATTERN, $parts[0]) !== 1 || !in_array($parts[1], self::EXTENSIONS, true)) {
+            $neverSent = $module !== null && in_array(SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/' . $parts[0], self::NEVER_SENT, true);
+            if (count($parts) !== 2 || $neverSent || preg_match(self::NAME_PATTERN, $parts[0]) !== 1 || !in_array($parts[1], self::EXTENSIONS, true)) {
                 $found['other'][] = self::readable($name);
             } elseif ($kept) {
                 $found['kept'][$parts[0]] = true;
@@ -475,22 +676,55 @@ class SomcpToolListThemeEmails
     }
 
     /**
-     * What mails/ of the child holds beside the folders of the languages of
-     * the shop: its own files, and the folders that are none of them.
+     * The files the child has in mails/ of a module that is not covered, one
+     * disabled or no longer there: nothing sends them.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param array<int, string> $languages
+     * @param array<int, string> $covered
      *
      * @return array<int, string>
      */
-    private static function outOfLanguages(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages): array
+    private static function outOfModules(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages, array $covered): array
     {
-        $dir = self::childDirectory($theme);
+        $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'modules/';
+        $files = [];
+        foreach (array_diff(self::names($dir), $covered) as $module) {
+            // Any other name is in other_files of somcp_list_theme_templates.
+            if (is_link($dir . $module) || !is_dir($dir . $module) || preg_match(SomcpToolListThemeTemplates::FOLDER_PATTERN, $module) !== 1) {
+                continue;
+            }
+            $files = array_merge($files, self::outOfLanguages($theme, $languages, $module));
+            foreach ($languages as $iso) {
+                $mails = self::childDirectory($theme, $module) . basename($iso) . '/';
+                foreach (self::names($mails) as $name) {
+                    $files[] = self::shown($module) . $iso . '/' . self::readable($name) . (is_dir($mails . $name) ? '/' : '');
+                }
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * What mails/ of the child, or the one it has for a module, holds beside
+     * the folders of the languages of the shop: its own files, and the folders
+     * that are none of them.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<int, string> $languages
+     * @param string|null $module
+     *
+     * @return array<int, string>
+     */
+    private static function outOfLanguages(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages, ?string $module): array
+    {
+        $dir = self::childDirectory($theme, $module);
         $other = [];
         foreach (self::names($dir) as $name) {
             $folder = is_dir($dir . $name);
             if (!$folder || is_link($dir . $name) || !in_array($name, $languages, true)) {
-                $other[] = self::readable($name) . ($folder ? '/' : '');
+                $other[] = self::shown($module) . self::readable($name) . ($folder ? '/' : '');
             }
         }
 

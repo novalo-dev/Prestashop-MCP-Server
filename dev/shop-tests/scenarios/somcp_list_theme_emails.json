@@ -4,6 +4,7 @@
     {"why": "left out, the theme of the shop, Classic on a fresh shop, refused the same way", "arguments": {}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
     {"why": "an unknown theme, a language the shop has not and a filter given as a number are each named", "arguments": {"theme": "x", "language": "zz", "in_child": 1}, "expect": "error", "contains": ["- theme: no theme of this shop has the name x - find it with somcp_get_theme", "- language: not one of the shop's languages", "- in_child: true or false"]},
     {"why": "with in_child, a language left out is every language", "arguments": {"theme": "x", "language": "zz", "in_child": true}, "expect": "error", "contains": ["leave language out for all of them"]},
-    {"why": "a misspelt field is named", "arguments": {"theme": "x", "folder": "en"}, "expect": "error", "contains": ["- folder: not a field of this tool"]}
+    {"why": "a misspelt field is named", "arguments": {"theme": "x", "folder": "en"}, "expect": "error", "contains": ["- folder: not a field of this tool"]},
+    {"why": "with the module of an e-mail named, Classic itself is still not a child", "arguments": {"theme": "classic", "module": "ps_emailsubscription"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird"]}
   ]
 }

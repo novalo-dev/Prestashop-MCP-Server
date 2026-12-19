@@ -81,8 +81,11 @@ class SomcpToolListThemeTemplates
         'components/account-menu.tpl',
     ];
 
-    /** @var string What the name of a template of a module starts with, as Smarty names its resource. */
-    private const MODULE_PREFIX = 'module:';
+    /** @var string What the name of a template of a module starts with, as Smarty names its resource, and the name of its e-mails. */
+    public const MODULE_PREFIX = 'module:';
+
+    /** @var string The folder of a module that holds its e-mails, which are not templates. */
+    private const MODULE_MAILS = 'mails/';
 
     /** @var string The folder of a module whose templates the back office draws. */
     private const MODULE_ADMIN = 'views/templates/admin/';
@@ -312,6 +315,19 @@ class SomcpToolListThemeTemplates
             }
         }
 
+        return self::ofPayment($module);
+    }
+
+    /**
+     * Whether a module is a payment one. Public: its e-mails stay as they are,
+     * as its templates do.
+     *
+     * @param string $module
+     *
+     * @return bool
+     */
+    public static function ofPayment(string $module): bool
+    {
         // Told by its class, as somcp_update_theme_modules: no list of the
         // payment modules could be whole.
         return Validate::isModuleName($module) && Module::getInstanceByName($module) instanceof PaymentModule;
@@ -405,7 +421,7 @@ class SomcpToolListThemeTemplates
         $templates = self::read(self::directories($theme)['child'])['templates'];
         $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'modules/';
         foreach (self::moduleFolders($dir) as $module) {
-            foreach (self::read($dir . $module . '/')['templates'] as $path) {
+            foreach (self::readModule($dir . $module . '/')['templates'] as $path) {
                 $templates[] = self::MODULE_PREFIX . $module . '/' . $path;
             }
         }
@@ -436,6 +452,9 @@ class SomcpToolListThemeTemplates
         $module = self::coveredIn($theme, $template);
         if ($named === null || $module === null) {
             return ($named['module'] ?? $template) . ' is not a storefront module of this theme - somcp_list_theme_templates names them (modules[].module)';
+        }
+        if (strpos($named['path'], self::MODULE_MAILS) === 0) {
+            return $template . ' is in the folder of the e-mails of the module, which holds no template';
         }
         if (!self::onStorefront($module, $named['path'])) {
             return $template . ' is drawn by the back office and stays as it is';
@@ -776,7 +795,7 @@ class SomcpToolListThemeTemplates
             return $onStorefront($path) && !in_array(basename($path), $drawn, true);
         });
 
-        $child = self::read($dirs['child']);
+        $child = self::readModule($dirs['child']);
         $behind = array_filter($child['templates'], static function (string $path) use ($onStorefront): bool {
             return !$onStorefront($path);
         });
@@ -840,7 +859,7 @@ class SomcpToolListThemeTemplates
                 continue;
             }
             $dir = $modulesDir . $folder . '/';
-            foreach ($ofShop ? self::ownTemplates($dir) : self::read($dir)['templates'] as $path) {
+            foreach ($ofShop ? self::ownTemplates($dir) : self::readModule($dir)['templates'] as $path) {
                 if (self::onStorefront($folder, $path)) {
                     $files[$path] = $dir . $path;
                 }
@@ -888,7 +907,7 @@ class SomcpToolListThemeTemplates
             }
         }
         foreach (array_diff($folders, $covered) as $folder) {
-            $found = self::read($dir . $folder . '/');
+            $found = self::readModule($dir . $folder . '/');
             $kept = array_map([SomcpToolListThemeFiles::class, 'previousOf'], $found['kept']);
             foreach (array_merge($found['templates'], $kept, $found['other']) as $path) {
                 $files[] = self::MODULE_PREFIX . $folder . '/' . $path;
@@ -969,6 +988,27 @@ class SomcpToolListThemeTemplates
             } else {
                 $found['other'][] = $path;
             }
+        }
+
+        return $found;
+    }
+
+    /**
+     * What the folder a theme has for a module holds, as read(), but for its
+     * e-mails: mails/ is listed by somcp_list_theme_emails. Named all the same
+     * when it is a symbolic link, which neither list follows.
+     *
+     * @param string $dir with its slash at the end
+     *
+     * @return array{templates: array<int, string>, kept: array<int, string>, other: array<int, string>}
+     */
+    private static function readModule(string $dir): array
+    {
+        $found = self::read($dir);
+        foreach ($found as $kind => $paths) {
+            $found[$kind] = array_values(array_filter($paths, static function (string $path): bool {
+                return $path === self::MODULE_MAILS || strpos($path, self::MODULE_MAILS) !== 0;
+            }));
         }
 
         return $found;

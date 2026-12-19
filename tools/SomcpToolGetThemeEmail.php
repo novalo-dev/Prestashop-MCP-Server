@@ -43,6 +43,7 @@ require_once __DIR__ . '/SomcpToolGetTheme.php';
 require_once __DIR__ . '/SomcpToolGetThemeCss.php';
 require_once __DIR__ . '/SomcpToolGetThemeTemplate.php';
 require_once __DIR__ . '/SomcpToolListThemeEmails.php';
+require_once __DIR__ . '/SomcpToolListThemeTemplates.php';
 
 class SomcpToolGetThemeEmail
 {
@@ -71,7 +72,7 @@ class SomcpToolGetThemeEmail
                 . 'it: the html is fifty times longer. The names between braces are filled when it is sent: kept as '
                 . 'they are. version parent is the one sent without the child. Read only. The subject is in the '
                 . 'translations (somcp_list_translations, email_subject). Not for what was sent '
-                . '(somcp_list_email_logs) nor the e-mails of a module.',
+                . '(somcp_list_email_logs).',
             [
                 'type' => 'object',
                 'properties' => [
@@ -83,7 +84,7 @@ class SomcpToolGetThemeEmail
                     'email' => [
                         'type' => 'string',
                         'description' => 'The e-mail, as emails[].email of somcp_list_theme_emails gives it: '
-                            . 'order_conf, shipped.',
+                            . 'order_conf, or module:ps_emailsubscription/newsletter_conf for one of a module.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -136,7 +137,9 @@ class SomcpToolGetThemeEmail
         if (!$known) {
             $errors[] = SomcpTool::oneOf('version', self::VERSIONS);
         } elseif ($entry !== null && $version === 'parent' && $entry['state'] === 'new') {
-            $errors[] = 'version: neither the parent nor the shop has an e-mail ' . $entry['email'] . ' in ' . $entry['language'];
+            $errors[] = 'version: neither ' . (strpos($entry['email'], SomcpToolListThemeTemplates::MODULE_PREFIX) === 0
+                ? 'the parent theme nor the module' : 'the parent nor the shop')
+                . ' has an e-mail ' . $entry['email'] . ' in ' . $entry['language'];
         } elseif ($entry !== null && $version === 'previous' && !$entry['previous_kept']) {
             $errors[] = 'version: no earlier version is kept for this e-mail';
         }
@@ -170,7 +173,7 @@ class SomcpToolGetThemeEmail
 
             return null;
         }
-        $named = is_string($wanted) && preg_match(SomcpToolListThemeEmails::NAME_PATTERN, $wanted) === 1;
+        $named = is_string($wanted) && SomcpToolListThemeEmails::wellNamed($wanted);
         if ($named && ($theme === null || $iso === null)) {
             return null;
         }
@@ -284,11 +287,11 @@ class SomcpToolGetThemeEmail
      */
     public static function texts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
     {
-        ['child' => $child, 'base' => $base] = SomcpToolListThemeEmails::place($theme, $entry);
+        ['child' => $child, 'base' => $base, 'name' => $name] = SomcpToolListThemeEmails::place($theme, $entry);
         $dir = $version === 'parent' || ($version === 'used' && $entry['state'] === 'parent') ? $base : $child;
         $texts = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $file = $entry['email'] . '.' . $extension;
+            $file = $name . '.' . $extension;
             if ($version === 'previous') {
                 $file = SomcpToolListThemeEmails::previousOf($file);
             }

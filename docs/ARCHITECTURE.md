@@ -623,7 +623,11 @@ the core takes both from the first folder that has one: the child, its parent,
 then the shop. `SomcpToolListThemeEmails` is the one place that finds them, says
 which belong to the sign-in or the payment (`parentOnly()`) and names a kept
 version, `<name>.html.previous`: the form of an order status offers every file
-of that folder ending in `.html`.
+of that folder ending in `.html`. Those of a module are named
+`module:<module>/<email>`, as its templates are, and found by the same functions:
+`modules/<module>/mails/<iso>/` of the child, of its parent, then `mails/<iso>/`
+of the module itself. `place()` says where the files of either kind are, and
+`mails/` of a module is never in the list of the templates.
 
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is

@@ -9277,6 +9277,110 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_email (the one sent, the one sent without the child, the one kept, a missing file said)');
             }
         }
+        // The e-mails of a module (#739): those of its own folder at first,
+        // then one copied in the child with its .txt changed: in the list of
+        // the module, in what the child changes beside one of mails/, and in
+        // no list of the templates; read, then read without the child. The
+        // answer without a module stays the one of the shop.
+        $ofModule = _PS_MODULE_DIR_ . 'ps_emailsubscription/mails/en/';
+        if ($listThemeEmails !== null && $getThemeEmail !== null && $listThemeTemplates !== null
+            && Module::isEnabled('ps_emailsubscription') && is_file($ofModule . 'newsletter_conf.html')) {
+            $calls += 12;
+            $child = ['theme' => 'somcp-test-child'];
+            $inModule = $child + ['module' => 'ps_emailsubscription', 'language' => 'en'];
+            $conf = 'module:ps_emailsubscription/newsletter_conf';
+            $mailsDir = $childDir . 'mails/';
+            $modulesDir = $childDir . 'modules/';
+            $ofChild = $modulesDir . 'ps_emailsubscription/mails/en/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $expected = [];
+            foreach (array_merge(glob($ofModule . '*.html') ?: [], glob($ofModule . '*.txt') ?: []) as $file) {
+                $expected['module:ps_emailsubscription/' . pathinfo($file, PATHINFO_FILENAME)] = true;
+            }
+            $expected = array_keys($expected);
+            sort($expected, SORT_STRING);
+            $mismatch = [];
+            try {
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => 'en']);
+                $named = array_column($listed['modules'] ?? [], null, 'module');
+                if (!empty($result['isError']) || preg_grep('/^module:/', array_column($listed['emails'] ?? [], 'email')) !== []
+                    || array_unique(array_column($listed['emails'] ?? [], 'base')) !== ['shop']
+                    || ($named['ps_emailsubscription'] ?? null) !== ['module' => 'ps_emailsubscription', 'count' => count($expected), 'in_child' => 0]
+                    || isset($named['somcp'])) {
+                    $mismatch[] = 'without module: expected the e-mails of the shop, the modules named beside - ' . json_encode($listed['modules'] ?? null) . ' ' . excerpt($result);
+                }
+                [$result, , $listed] = $childCall($listThemeEmails, $inModule);
+                if (!empty($result['isError']) || array_column($listed['emails'] ?? [], 'email') !== $expected
+                    || array_unique(array_column($listed['emails'] ?? [], 'state')) !== ['parent']
+                    || array_unique(array_column($listed['emails'] ?? [], 'base')) !== ['module']
+                    || (array_column($listed['languages'] ?? [], null, 'language')['en'] ?? null) !== ['language' => 'en', 'count' => count($expected), 'in_child' => 0]) {
+                    $mismatch[] = 'the e-mails of the module: expected ' . json_encode($expected) . ' - ' . excerpt($result);
+                }
+
+                mkdir($mailsDir . 'en', 0755, true);
+                mkdir($ofChild, 0755, true);
+                foreach (['html', 'txt'] as $extension) {
+                    copy($ofShop . 'shipped.' . $extension, $mailsDir . 'en/shipped.' . $extension);
+                    copy($ofModule . 'newsletter_conf.' . $extension, $ofChild . 'newsletter_conf.' . $extension);
+                }
+                file_put_contents($ofChild . 'newsletter_conf.txt', "\nsomcp", FILE_APPEND);
+                file_put_contents($ofChild . 'note.md', 'somcp');
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['in_child' => true]);
+                if (!empty($result['isError']) || array_column($listed['emails'] ?? [], 'state', 'email') !== ['shipped' => 'same', $conf => 'changed']
+                    || array_column($listed['emails'] ?? [], 'base', 'email') !== ['shipped' => 'shop', $conf => 'module']
+                    || ($listed['other_files'] ?? null) !== ['module:ps_emailsubscription/mails/en/note.md']) {
+                    $mismatch[] = 'what the child changes: expected shipped the same and newsletter_conf changed - ' . excerpt($result);
+                }
+                [$result, , $listed] = $childCall($listThemeTemplates, $child + ['in_child' => true]);
+                if (!empty($result['isError']) || strpos((string) json_encode($listed, JSON_UNESCAPED_SLASHES), 'mails/') !== false) {
+                    $mismatch[] = 'the list of the templates: expected no file of mails/ - ' . excerpt($result);
+                }
+                $text = (string) file_get_contents($ofModule . 'newsletter_conf.txt');
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => $conf, 'language' => 'en']);
+                if (!empty($result['isError']) || ($read['txt'] ?? null) !== $text . "\nsomcp" || ($read['email'] ?? null) !== $conf
+                    || ($read['state'] ?? null) !== 'changed' || ($read['base'] ?? null) !== 'module') {
+                    $mismatch[] = 'the one of the child: expected its text - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => $conf, 'language' => 'en', 'version' => 'parent']);
+                if (!empty($result['isError']) || ($read['txt'] ?? null) !== $text
+                    || ($read['html'] ?? null) !== (string) file_get_contents($ofModule . 'newsletter_conf.html')) {
+                    $mismatch[] = 'the one sent without the child: expected the module\'s - ' . excerpt($result);
+                }
+                unlink($ofChild . 'newsletter_conf.html');
+                [$result, , $listed] = $childCall($listThemeEmails, $inModule);
+                if (($listed['warning'] ?? null) !== $conf . ' (en) has no .html in the child: customers get this e-mail in another language, or none.') {
+                    $mismatch[] = 'its .html missing: expected the sentence - ' . excerpt($result);
+                }
+                // The module has the file and sends the one of the shop.
+                if (isset($named['ps_emailalerts'])) {
+                    [$result, , $listed] = $childCall($listThemeEmails, $child + ['module' => 'ps_emailalerts', 'language' => 'en']);
+                    $emails = array_column($listed['emails'] ?? [], 'email');
+                    if (!in_array('module:ps_emailalerts/new_order', $emails, true) || in_array('module:ps_emailalerts/order_changed', $emails, true)) {
+                        $mismatch[] = 'ps_emailalerts: expected new_order and no order_changed - ' . excerpt($result);
+                    }
+                }
+                [$result, $text] = $childCall($listThemeEmails, $child + ['module' => 'somcp']);
+                if (empty($result['isError']) || strpos($text, 'module: no module with e-mails of this shop has the modules[].module somcp - find it with somcp_list_theme_emails') === false) {
+                    $mismatch[] = 'this module: expected refused - ' . excerpt($result);
+                }
+                foreach (['module:ps_emailsubscription/../../config', 'module:ps_emailsubscription/newsletter_conf.html', 'module:somcp/somcp_code'] as $email) {
+                    [$result, $text] = $childCall($getThemeEmail, $child + ['email' => $email, 'language' => 'en']);
+                    if (empty($result['isError']) || strpos($text, 'email: no e-mail of this shop has the emails[].email ' . $email . ' - find it with somcp_list_theme_emails') === false) {
+                        $mismatch[] = $email . ': expected refused - ' . excerpt($result);
+                    }
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+                Tools::deleteDirectory($modulesDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_theme_emails and somcp_get_theme_email (the modules): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_theme_emails and somcp_get_theme_email (the e-mails of the modules, with what the child changes)');
+            }
+        }
         // All the child changes, in one call (#738): nothing as it was made,
         // then one file of each kind, an e-mail that says what the shop's
         // does, a note put there by hand and a script taken out.

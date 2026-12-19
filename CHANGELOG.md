@@ -100,6 +100,7 @@ are:
 
 ### Changed
 
+- **The e-mails of your modules are listed and read too: the newsletter, the product back in stock, the new order you receive, with what your child theme changes in them.** somcp_list_theme_emails names the modules that send e-mails and lists those of the one you choose, and somcp_get_theme_email reads them.
 - **An answer of your team in the chat of the shop is signed with a headset.** It used to carry the same figure as the customer's own messages, and the two were taken for one another.
 - **Switching an experimental feature on asks first, as PrestaShop does.** In **Configuration > Experimental features**, the switch of the chatbot was saved the moment it was moved. Switching it on now opens the window PrestaShop shows for its own experimental features, in the same words: the feature is not stable yet, to be enabled in a test environment or in full knowledge of the risks. **Cancel** puts the switch back; switching a feature off asks nothing.
 - **The chatbot starts as the Pill, with a lower head and faces shown whole.** A chatbot whose look you never saved is now the **Pill** model, the light card under a button that says what it is for, instead of the Window; a look you saved keeps its model. The head of the chat is a third lower, on a computer as on a phone, so the conversation has the room. And a face of the module, the logo of an assistant above all, is shown whole in its place: it was cut to the round, which took the corners of a logo away. A picture of your own still fills the round.

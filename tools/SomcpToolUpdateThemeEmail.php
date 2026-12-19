@@ -206,7 +206,8 @@ class SomcpToolUpdateThemeEmail
             }
         }
         $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
-        $path = substr(SomcpToolListThemeEmails::place($theme, $entry)['child'], strlen($root)) . $entry['email'];
+        ['child' => $dir, 'name' => $file] = SomcpToolListThemeEmails::place($theme, $entry);
+        $path = substr($dir, strlen($root)) . $file;
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
             $link = SomcpToolUpdateThemeFile::linkOn($root, $path . '.' . $extension);
             if ($link !== null) {

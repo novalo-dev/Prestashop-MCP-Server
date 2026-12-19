@@ -12095,7 +12095,7 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 |---|---|
 | `counts` | `{stylesheet, script, image, font, template, email}`, how many `changes` of each, whatever `kind` |
 | `changes` | in that order of kinds, then as the list of each kind sorts them |
-| `changes[].kind`, `name` | the kind, and what the tool of that kind takes: `home.css`, `home.js`, `pin.png`, `brand.woff2`, `catalog/product.tpl`, `module:ps_banner/ps_banner.tpl`, `order_conf` |
+| `changes[].kind`, `name` | the kind, and what the tool of that kind takes: `home.css`, `home.js`, `pin.png`, `brand.woff2`, `catalog/product.tpl`, `module:ps_banner/ps_banner.tpl`, `order_conf`, `module:ps_emailsubscription/newsletter_conf` |
 | `changes[].language` | of an e-mail alone |
 | `changes[].state` | `same`, `changed` or `new`, the words of the templates and the e-mails. A stylesheet, a script, an image and a font are always `new`: the parent's are loaded beside them, not replaced |
 | `changes[].bytes` | the size; for an e-mail the sum of its two files; `null` for a stylesheet or a script declared but missing |
@@ -12861,7 +12861,7 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 | `templates[].parent_only` | the template stays the parent's, `SomcpToolListThemeTemplates::parentOnly()`: anything under `checkout/` and `customer/`, under a folder named after a language too (`fr-FR/`), and `_partials/form-fields.tpl`, `_partials/form-errors.tpl`, `_partials/password-policy-template.tpl`, `components/password-policy-template.tpl` and `components/account-menu.tpl`, drawn on those pages from elsewhere. Of the modules: every template of a payment module, of `psgdpr` and of `ps_onepagecheckout`, and the pages and links of the account of `ps_emailalerts` and `blockwishlist` |
 | `returned` | how many templates are listed |
 | `deleted_kept` | the templates of the child that are gone and whose previous version is still there |
-| `other_files` | any other file of `templates/` of the child, named and never read, `index.php` left out; a folder that is not entered (a symbolic link, a name off the pattern, one too deep) is named with a slash at its end. Nothing is said of those of the parent. With `in_child: true` alone, those of `modules/` of the child too, as `module:<module>/<path>`, a file for a module that is not covered among them |
+| `other_files` | any other file of `templates/` of the child, named and never read, `index.php` left out; a folder that is not entered (a symbolic link, a name off the pattern, one too deep) is named with a slash at its end. Nothing is said of those of the parent. With `in_child: true` alone, those of `modules/` of the child too, as `module:<module>/<path>`, a file for a module that is not covered among them; never those of `modules/<module>/mails/`, which `somcp_list_theme_emails` lists |
 | `in_use`, `shops` | as `somcp_list_theme_files` |
 
 `deleted_kept` and `other_files` follow `folder` and `module`; `in_child: true` alone adds those of the modules.
@@ -12992,9 +12992,9 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 **State**: written · [issue #730](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/730)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
 
-**Does** - lists the e-mails the shop sends with a **child theme of Classic or Hummingbird**, language by language, and what the child changes in them. A theme can hold its own version of an e-mail of the shop in its folder `mails/`: the order confirmation, the parcel sent, the refund. The back office has no screen for those files: an integrator compares the folders. Read only.
+**Does** - lists the e-mails the shop sends with a **child theme of Classic or Hummingbird**, language by language, and what the child changes in them; with `module`, those of one module: the confirmation of the newsletter, the product back in stock, the new order the merchant receives. A theme can hold its own version of an e-mail of the shop in its folder `mails/`, and of one of a module in `modules/<module>/mails/`. The back office has no screen for those files: an integrator compares the folders. Read only.
 
-**Do not use for** - the logo of the e-mails (→ `somcp_update_logos`); the words of an e-mail in the translations (→ `somcp_list_translations` with `email_body`); a message sent to customers (→ `somcp_send_marketing_email`); what was sent (→ `somcp_list_email_logs`); the text of one (→ `somcp_get_theme_email`); the e-mails of a module.
+**Do not use for** - the logo of the e-mails (→ `somcp_update_logos`); the words of an e-mail in the translations (→ `somcp_list_translations` with `email_body`); a message sent to customers (→ `somcp_send_marketing_email`); what was sent (→ `somcp_list_email_logs`); the text of one (→ `somcp_get_theme_email`).
 
 **Parameters**
 
@@ -13002,53 +13002,57 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 |---|---|---|---|
 | `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
 | `language` | string | no | the ISO code of one active language of the shop, through `SomcpTool::readLanguage()` and `languageProblem()`; the default language when left out, or every language with `in_child: true` |
-| `in_child` | boolean | no | `true`: the e-mails the child has a file for; `false`: those it does not change; anything else: `in_child: true or false` |
+| `module` | string | no | the technical name of one module, as `modules[].module` gives it: the list is then the one of its e-mails alone. Not one of them: `SomcpTool::notFound('module', 'module with e-mails', <value>, 'somcp_list_theme_emails', 'modules[].module')` |
+| `in_child` | boolean | no | `true`: the e-mails the child has a file for, those of the modules too when `module` is left out; `false`: those it does not change; anything else: `in_child: true or false` |
 
 Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. Every mistake in one refusal, the envelope `Nothing was read. Correct these and call again:`. No page: 34 short lines for a language.
 
 **Reading** - `Mail::getTemplateBasePath()` looks for `<iso>/<name>.html` or `<iso>/<name>.txt` in `mails/` of the theme in use, then of its parent, then of the shop, and **the first folder that has one of the two is the folder of both**. The names are read from those three folders, never from a list kept in the tool: `[a-zA-Z0-9_-]{1,62}` (`SomcpToolListThemeEmails::NAME_PATTERN`), then `.html` or `.txt`. The languages are those of the shop, not the folders. No path is built from a value of the call.
 
+**The modules** - the same rule, under the name their templates have, `module:<module>/<email>` (`module:ps_emailsubscription/newsletter_conf`): `modules/<module>/mails/<iso>/` of the theme in use, then of its parent, then `mails/<iso>/` of the module itself. A module is covered when it is installed and enabled on this shop and its own folder holds an e-mail in one of the active languages, read from the disk. This module is left out, its e-mails belong to a sign-in, and so is `module:ps_emailalerts/order_changed` (`NEVER_SENT`): that module sends the `order_changed` of the shop. `ps_emailalerts` sends nothing in a language its own folder has not, whatever the child holds.
+
 **Returns** - `theme` (`SomcpToolGetTheme::describe()`), `parent`, `in_use`, `shops` (`SomcpToolGetThemeCss::shops()`), then:
 
 | Field | Notes |
 |---|---|
-| `languages` | `{language, count, in_child}` for every active language, whatever the filters |
-| `emails` | by language, then by name: `email` (`order_conf`), `language`, and the fields below |
-| `emails[].state` | `parent`: the child has no file, what is sent is its `base`; `same`: both files are those of the base, byte for byte; `changed`; `new`: neither the parent theme nor the shop has it |
-| `emails[].base` | what is sent without the child: `theme` (`mails/` of the parent theme) or `shop` (`mails/` of the shop), `null` for a `new` one |
+| `languages` | `{language, count, in_child}` for every active language: of `mails/`, or of the `module` asked for |
+| `modules` | `[{module, count, in_child}]`, always there: the modules covered, by name, counted over the languages read |
+| `emails` | by language, those of the shop before those of each module, then by name: `email` (`order_conf`, `module:<module>/<email>`), `language`, and the fields below |
+| `emails[].state` | `parent`: the child has no file, what is sent is its `base`; `same`: both files are those of the base, byte for byte; `changed`; `new`: neither the parent theme nor the shop, or the module, has it |
+| `emails[].base` | what is sent without the child: `theme` (the folder of the parent theme), `shop` (`mails/` of the shop) or `module` (`mails/` of the module), `null` for a `new` one |
 | `emails[].html_bytes`, `txt_bytes` | of the e-mail sent, `null` for a file that is missing |
-| `emails[].parent_only` | `true` for those no tool of a child writes: `account`, `password`, `password_query`, `guest_to_customer` and `employee_password` (the sign-in), `bankwire` and `cheque` (the payment). One rule, `SomcpToolListThemeEmails::parentOnly()` |
+| `emails[].parent_only` | `true` for those no tool of a child writes: `account`, `password`, `password_query`, `guest_to_customer` and `employee_password` (the sign-in), `bankwire` and `cheque` (the payment), and every e-mail of a payment module. One rule, `SomcpToolListThemeEmails::parentOnly()` |
 | `emails[].previous_kept` | only when true: a version is kept beside it |
 | `returned` | how many `emails` there are |
 | `deleted_kept` | `{email, language}`, in the languages read: a kept version whose e-mail is no longer in the child |
-| `other_files` | any other file of `mails/` of the child, by its path there, never opened (`index.php` left out); a symbolic link and a folder that is no active language too, a folder with a slash at its end |
+| `other_files` | any other file of `mails/` of the child, by its path there, never opened (`index.php` left out); a symbolic link and a folder that is no active language too, a folder with a slash at its end. Of a module, with `module` or with `in_child: true` alone: `module:<module>/mails/en/note.md`, the files for a module that is not covered among them |
 | `warning` | one sentence for each e-mail of the child, in the languages read, that has one file of the two: `order_conf (fr) has no .txt in the child: customers get this e-mail in another language, or none.` With **Both** in **Advanced Parameters > E-mail**, `Mail::send()` goes on to the default language of the shop, then to `en` |
 
 The kept version of a file is `<name>.html.previous` or `<name>.txt.previous` (`SomcpToolListThemeEmails::previousOf()`), not `<name>.previous.html` as elsewhere in a child: the form of an order status and `somcp_create_order_status` offer every file of `mails/<iso>/` that ends in `.html`.
 
 **Notes** - read only, replayable. An e-mail of the child no longer follows **Design > Email Theme** nor the translations of the shop, so a `same` one is better taken out, with `somcp_delete_theme_email`. The list of the products inside `order_conf` is drawn by templates of their own, `mails/_partials/`, which this list leaves out.
 
-**Differences between 8.0.1 and 9.0.0** - none in where the core looks, nor in the names. Neither Classic nor Hummingbird has a folder `mails/`: without the child, the shop sends its own files.
+**Differences between 8.0.1 and 9.0.0** - none in where the core looks, nor in the names. Neither Classic nor Hummingbird has a folder `mails/`: without the child, the shop sends its own files. Their folders `modules/` hold none for `ps_emailalerts` nor `ps_emailsubscription`: the modules send their own.
 
 #### `somcp_get_theme_email`
 **State**: written · [issue #731](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/731)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
 
-**Does** - reads one e-mail of a **child theme of Classic or Hummingbird** in one language, as the shop sends it: the child's own, or the one sent without it, or the version kept before a change. The back office has no screen for it. Read only.
+**Does** - reads one e-mail of a **child theme of Classic or Hummingbird** in one language, of the shop or of a module, as it is sent: the child's own, or the one sent without it, or the version kept before a change. The back office has no screen for it. Read only.
 
-**Do not use for** - the list (→ `somcp_list_theme_emails`); a page of the shop (→ `somcp_get_theme_template`); the subject, which is in the translations (→ `somcp_list_translations` with `email_subject`); what was sent (→ `somcp_list_email_logs`); the e-mails of a module.
+**Do not use for** - the list (→ `somcp_list_theme_emails`); a page of the shop (→ `somcp_get_theme_template`); the subject, which is in the translations (→ `somcp_list_translations` with `email_subject`); what was sent (→ `somcp_list_email_logs`).
 
 **Parameters**
 
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
-| `email` | string | yes | as `emails[].email` of `somcp_list_theme_emails` gives it (`order_conf`), or an `email` of its `deleted_kept` with `version: previous`; left out: `email: required - find it with somcp_list_theme_emails (emails[].email)`; not one of that language: `SomcpTool::notFound('email', 'e-mail', <value>, 'somcp_list_theme_emails', 'emails[].email')` |
+| `email` | string | yes | as `emails[].email` of `somcp_list_theme_emails` gives it (`order_conf`, `module:ps_emailsubscription/newsletter_conf`), or an `email` of its `deleted_kept` with `version: previous`; left out: `email: required - find it with somcp_list_theme_emails (emails[].email)`; not one of that language: `SomcpTool::notFound('email', 'e-mail', <value>, 'somcp_list_theme_emails', 'emails[].email')` |
 | `language` | string | no | the ISO code of one active language of the shop, through `SomcpTool::readLanguage()` and `languageProblem()`; the default language when left out |
 | `version` | string | no | `used` (by default): the one sent; `parent`: the one sent without the child; `previous`: the one the child keeps; anything else: `version: one of used, parent, previous` |
 | `format` | string | no | `both` (by default), `html` or `txt`; anything else: `format: one of both, html, txt` |
 
-Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. Every mistake in one refusal, the envelope `Nothing was read. Correct these and call again:`; besides those above, `version: neither the parent nor the shop has an e-mail <email> in <language>` (`parent` of a `new` one) and `version: no earlier version is kept for this e-mail`.
+Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. Every mistake in one refusal, the envelope `Nothing was read. Correct these and call again:`; besides those above, `version: neither the parent nor the shop has an e-mail <email> in <language>` (`parent` of a `new` one; for one of a module, `version: neither the parent theme nor the module has an e-mail <email> in <language>`) and `version: no earlier version is kept for this e-mail`.
 
 **Reading** - the value of `email` is compared with the names found on the disk (`SomcpToolListThemeEmails::entry()`) and the one found is the one read, in the folders `place()` gives, by `SomcpToolGetThemeTemplate::text()`: no path is built from a value of the call. The two files are not Smarty: `Mail::send()` replaces the names between braces by their value and reads nothing else in them.
 

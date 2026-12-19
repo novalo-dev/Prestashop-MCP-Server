@@ -12976,7 +12976,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             Configuration::deleteByName($key);
         }
         $read = SomcpChatbot::settings($idShopChatbot);
-        if ([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']] !== [20000, 50000, 500000]) {
+        if ([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']] !== [50000, 100000, 500000]) {
             $mismatch[] = 'the limits never saved read ' . json_encode([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']]);
         }
         $refused = SomcpChatbot::saveSettings([

@@ -162,13 +162,20 @@ class SomcpChatbot
     public const TOKENS_SHOP = 'SOMCP_CHATBOT_TOKENS_SHOP';
 
     /**
-     * @var array<string, int> the limits of tokens by the key settings()
-     *                         gives them, with their value until the merchant
-     *                         saves one
+     * The limits of tokens by the key settings() gives them, with their
+     * value until the merchant saves one.
+     *
+     * Sized on a budget of about 50 dollars a month with a mid-range model:
+     * the shop's limit of a day is that budget, a customer may spend a fifth
+     * of it, and a conversation holds a dozen exchanges. Every call counts
+     * the instructions and the tools again, and an answer takes two or three
+     * calls: at 20000 a conversation stopped after five messages.
+     *
+     * @var array<string, int>
      */
     public const LIMITS = [
-        'tokens_conversation' => 20000,
-        'tokens_customer' => 50000,
+        'tokens_conversation' => 50000,
+        'tokens_customer' => 100000,
         'tokens_shop' => 500000,
     ];
 

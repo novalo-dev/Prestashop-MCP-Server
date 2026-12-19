@@ -413,7 +413,10 @@
 }
 
 /* All header buttons share one exact square so they line up to the pixel. */
-#somcp-chat .somcp-chat-head button {
+/* The cross that closes the list of tasks is one of them: without a class
+   it was the bare button of the browser, a grey box with a dark edge. */
+#somcp-chat .somcp-chat-head button,
+#somcp-chat .somcp-tasks-close {
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
@@ -429,7 +432,8 @@
     cursor: pointer;
 }
 
-#somcp-chat .somcp-chat-head button:hover {
+#somcp-chat .somcp-chat-head button:hover,
+#somcp-chat .somcp-tasks-close:hover {
     background: var(--somcp-soft);
     color: var(--somcp-ink);
 }

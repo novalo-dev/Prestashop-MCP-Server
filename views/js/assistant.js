@@ -1654,7 +1654,7 @@
             startTaskRequest(text.newTaskRequest);
         });
         tasksHead.appendChild(tasksNew);
-        var tasksClose = iconButton('close', text.close);
+        var tasksClose = iconButton('close', text.close, 'somcp-tasks-close');
         tasksClose.addEventListener('click', closeTasks);
         tasksHead.appendChild(tasksClose);
         tasksRows = el('div', 'somcp-tasks-rows');

@@ -6979,6 +6979,87 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
             }
         }
+        // The scripts of the child (#727): none at first; then one on two
+        // pages, one the cart loads too, a remote one and one on every page,
+        // all declared by hand: the first alone is a script of the module,
+        // and what it did not write is told apart, never opened.
+        $getThemeJs = $registry->get('somcp_get_theme_js');
+        if ($getThemeJs !== null && is_file($childDir . 'config/theme.yml')) {
+            $calls += 6;
+            $child = ['theme' => 'somcp-test-child'];
+            $jsDir = $childDir . 'assets/js/';
+            $hadJsDir = is_dir($jsDir);
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $allowed = ['best-sales', 'category', 'cms', 'contact', 'index', 'manufacturer', 'new-products', 'pagenotfound', 'prices-drop', 'product', 'search', 'sitemap', 'stores', 'supplier'];
+            $mismatch = [];
+            try {
+                [$result, , $read] = $childCall($getThemeJs, $child);
+                if (!empty($result['isError']) || ($read['scripts'] ?? null) !== [] || ($read['foreign_declarations'] ?? null) !== []
+                    || ($read['deleted_kept'] ?? null) !== [] || ($read['other_files'] ?? null) !== [] || ($read['pages_allowed'] ?? null) !== $allowed
+                    || ($read['max_bytes'] ?? null) !== 100000 || isset($read['script']) || isset($read['warning'])) {
+                    $mismatch[] = 'the child as made: expected no script and the 14 pages - ' . excerpt($result);
+                }
+                $config = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                $config['assets']['js'] = [
+                    'index' => [
+                        ['id' => 'somcp-home', 'path' => 'assets/js/home.js', 'priority' => 80],
+                        ['id' => 'somcp-far', 'path' => 'assets/js/far.js'],
+                        ['id' => 'somcp-remote', 'path' => 'https://example.com/a.js', 'server' => 'remote'],
+                    ],
+                    'product' => [['id' => 'somcp-home', 'path' => 'assets/js/home.js']],
+                    'cart' => [['id' => 'somcp-far', 'path' => 'assets/js/far.js']],
+                    'all' => [['id' => 'somcp-all', 'path' => 'assets/js/every.js']],
+                ];
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($config, 6, 2));
+                if (!$hadJsDir) {
+                    mkdir($jsDir, 0755, true);
+                }
+                foreach (['home.js' => 'var somcp = 1;', 'far.js' => 'var far = 1;', 'custom.js' => 'var all = 1;', 'gone.previous.js' => 'var gone = 1;'] as $file => $js) {
+                    file_put_contents($jsDir . $file, $js);
+                }
+                clearstatcache();
+                [$result, , $read] = $childCall($getThemeJs, $child);
+                if (!empty($result['isError'])
+                    || ($read['scripts'] ?? null) !== [['file' => 'home.js', 'pages' => [['page' => 'index', 'priority' => 80], ['page' => 'product', 'priority' => 50]], 'bytes' => 14, 'previous_kept' => false]]
+                    || ($read['foreign_declarations'] ?? null) !== [
+                        ['page' => 'index', 'id' => 'somcp-far', 'path' => 'assets/js/far.js'],
+                        ['page' => 'index', 'id' => 'somcp-remote', 'path' => 'https://example.com/a.js'],
+                        ['page' => 'cart', 'id' => 'somcp-far', 'path' => 'assets/js/far.js'],
+                        ['page' => 'all', 'id' => 'somcp-all', 'path' => 'assets/js/every.js'],
+                    ]
+                    || ($read['deleted_kept'] ?? null) !== ['gone.js'] || ($read['other_files'] ?? null) !== ['custom.js', 'far.js']
+                    || strpos((string) ($read['warning'] ?? ''), 'assets/js/custom.js is loaded on every page, the cart and the account included') === false) {
+                    $mismatch[] = 'the scripts of theme.yml: expected home.js alone, the others apart - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeJs, $child + ['script' => 'home.js']);
+                if (!empty($result['isError']) || ($read['script'] ?? null) !== 'home.js' || ($read['js'] ?? null) !== 'var somcp = 1;' || ($read['bytes'] ?? null) !== 14
+                    || ($read['pages'] ?? null) !== [['page' => 'index', 'priority' => 80], ['page' => 'product', 'priority' => 50]]) {
+                    $mismatch[] = 'one read by its name: expected its text and its pages - ' . excerpt($result);
+                }
+                foreach (['far.js', '../config/theme.yml', 'custom.js'] as $file) {
+                    [$result, $text] = $childCall($getThemeJs, $child + ['script' => $file]);
+                    if (empty($result['isError']) || strpos($text, 'script: no script of this shop has the scripts[].file ' . $file . ' - find it with somcp_get_theme_js') === false) {
+                        $mismatch[] = $file . ': expected refused - ' . excerpt($result);
+                    }
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                foreach (['home.js', 'far.js', 'custom.js', 'gone.previous.js'] as $file) {
+                    @unlink($jsDir . $file);
+                }
+                if (!$hadJsDir) {
+                    @rmdir($jsDir);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_get_theme_js: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_theme_js (the scripts of the child, what was put there by hand told apart)');
+            }
+        }
         // What the child sets when it is enabled (#680): just made, the
         // blocks of its parent and nothing else; then its theme.yml written
         // by hand without one required image type, with a hook created, a

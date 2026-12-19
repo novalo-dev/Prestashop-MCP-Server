@@ -887,6 +887,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_theme_modules` | ✎ Set the modules a child theme enables | Theme & Logo › edit |
 | `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_css` | ✎ Delete a stylesheet of a child theme | Theme & Logo › delete |
+| `somcp_get_theme_js` | ● Read the scripts of a child theme | Theme & Logo › view |
 | `somcp_list_theme_files` | ● List the files of a child theme | Theme & Logo › view |
 | `somcp_update_theme_file` | ✎ Write an image or a font of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_file` | ✎ Delete a file of a child theme | Theme & Logo › delete |

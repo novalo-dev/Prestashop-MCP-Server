@@ -333,8 +333,8 @@ class SomcpToolGetThemeCss
         // Classic and Hummingbird themselves are refused too: their files are
         // replaced by every update of PrestaShop, a child's are not.
         if ((string) $theme->get('parent', '') === '' || !SomcpToolCreateChildTheme::official($theme)) {
-            $errors[] = 'theme: only the child themes of Classic and Hummingbird have a stylesheet the module '
-                . 'reads - make one with somcp_create_child_theme';
+            $errors[] = 'theme: only the child themes of Classic and Hummingbird are read and written by the '
+                . 'module - make one with somcp_create_child_theme';
 
             return null;
         }

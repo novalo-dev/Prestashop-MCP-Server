@@ -2910,6 +2910,10 @@ T = {
  "Définir les modules qu'un thème enfant active",
  "Definir los módulos que un tema hijo activa",
  "Die Module festlegen, die ein Child-Theme aktiviert"),
+"Read the scripts of a child theme": (
+ "Lire les scripts d'un thème enfant",
+ "Leer los scripts de un tema hijo",
+ "Die Skripte eines Child-Themes lesen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",

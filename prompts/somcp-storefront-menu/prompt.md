@@ -79,6 +79,7 @@ any time.
 - `somcp_delete_theme_template`
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
+- `somcp_get_theme_js`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -736,6 +737,11 @@ its own stylesheet is loaded over the parent's.
   `custom.css`: it stops loading on its pages and its text is kept. Name the
   file and its pages and ask before calling; to put it back, give the
   `stylesheet`, `css` and `pages` of its answer to `somcp_update_theme_css`.
+- `somcp_get_theme_js` lists the scripts of a child with the pages each is
+  loaded on, and reads the one `script` names. None is loaded on the cart, the
+  order, the sign-in nor the account: those pages stay the parent's. What
+  `foreign_declarations` and `other_files` name was put in the theme by hand:
+  tell the merchant, the module leaves it alone.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

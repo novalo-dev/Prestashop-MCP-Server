@@ -415,6 +415,15 @@ try {
             $failures[] = $what . ' while the chatbot is on: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP ' . $withBubble['status']
                 . ' and ' . json_encode($bubbleOn($withBubble)) . ' - ' . $bubbleWhy($withBubble);
         }
+        // Each file of the chat under an address that names its version: a
+        // host that keeps a script for days served the chat of the version
+        // before after an update.
+        ++$checks;
+        foreach (['views/js/chatbot.js', 'views/js/chat-text.js', 'views/css/chatbot.css'] as $file) {
+            if (preg_match('#' . preg_quote($file, '#') . '\?v=[0-9.]+-[0-9]{9,}#', $withBubble['body']) !== 1) {
+                $failures[] = $what . ' while the chatbot is on: ' . $file . ' is loaded without its version and the date it was written';
+            }
+        }
         // Nothing is kept in the browser before the customer opens the bubble.
         if (strpos($withBubble['headers']['set-cookie'] ?? '', 'chat_session=') !== false) {
             $failures[] = $what . ' sets the chat_session cookie before the bubble is opened';

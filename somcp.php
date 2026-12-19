@@ -910,22 +910,30 @@ class Somcp extends Module
         if (!SomcpChatbot::offeredTo(self::currentShopId(), $customer instanceof Customer && $customer->isLogged() ? (int) $customer->id : 0)) {
             return;
         }
-        $controller->registerStylesheet('modules-somcp-chatbot', 'modules/' . $this->name . '/views/css/chatbot.css', [
+        // Each file under an address that carries the version of the module
+        // and the date the file was written, as the back office loads its
+        // own: a host that keeps a script a week (a CDN in front of the shop
+        // did) went on serving the chat of the version before, without the
+        // product cards or the microphone the server answered for. Declared
+        // as addresses rather than as files of the shop, the only way that
+        // holds everywhere: PrestaShop 8.0 looks for a file named with its
+        // version once scripts are combined, and finds none.
+        $controller->registerStylesheet('modules-somcp-chatbot', $this->viewUrl('css/chatbot.css'), [
             'media' => 'all',
             'priority' => 200,
-            'server' => 'local',
+            'server' => 'remote',
         ]);
         // How an answer is read, shared with the built-in assistant of the
         // back office: before the chat, which calls it.
-        $controller->registerJavascript('modules-somcp-chat-text', 'modules/' . $this->name . '/views/js/chat-text.js', [
+        $controller->registerJavascript('modules-somcp-chat-text', $this->viewUrl('js/chat-text.js'), [
             'position' => 'bottom',
             'priority' => 199,
-            'server' => 'local',
+            'server' => 'remote',
         ]);
-        $controller->registerJavascript('modules-somcp-chatbot', 'modules/' . $this->name . '/views/js/chatbot.js', [
+        $controller->registerJavascript('modules-somcp-chatbot', $this->viewUrl('js/chatbot.js'), [
             'position' => 'bottom',
             'priority' => 200,
-            'server' => 'local',
+            'server' => 'remote',
         ]);
         Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings)]);
     }

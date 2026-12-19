@@ -2854,6 +2854,10 @@ T = {
  "Utiliser un thème",
  "Usar un tema",
  "Ein Theme verwenden"),
+"Change a script of a child theme": (
+ "Modifier un script d'un thème enfant",
+ "Cambiar un script de un tema hijo",
+ "Ein Skript eines Child-Themes ändern"),
 "Change the stylesheet of a child theme": (
  "Modifier la feuille de style d'un thème enfant",
  "Cambiar la hoja de estilo de un tema hijo",

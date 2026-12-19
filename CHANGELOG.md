@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Add a script to your child theme from the conversation, such as a countdown on the home page, and choose its pages.** The new tool somcp_update_theme_js writes it, never on the cart, the order or the customer account, refuses one that calls another site, and keeps the version before so it can be put back.
 - **See which scripts your child theme loads, and on which pages, from the conversation.** The new tool somcp_get_theme_js lists them with their size and reads the one you name, and tells apart what was put in the theme by hand.
 - **Give your child theme a layout of its own from the conversation, such as a page without the menu, then choose it for the pages you want.** The new tool somcp_update_theme_layout adds it to Design > Theme & Logo > Choose layouts, renames it or takes it out; one a page still uses is never taken out, and neither is its template.
 - **Your customers can speak to the chatbot instead of typing.** A microphone sits beside the send button of the chat: the customer speaks, his words are written in the field, and he sends them himself once he has read them. It uses the speech recognition of his own browser, so the button only shows where the browser has one (Chrome, Edge, Safari and browsers built on them, not Firefox), on a shop in HTTPS, and the browser asks him for the microphone the first time. The module records nothing and sends no sound anywhere: the browser turns the voice into text, on the device or at its publisher's service.

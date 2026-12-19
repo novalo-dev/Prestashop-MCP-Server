@@ -598,6 +598,14 @@ be written: a module the theme does not show, a template of the back office, and
 a new one named as a template the shop already draws, since the core would then
 find two files for one template.
 
+A script of the child is declared page by page under `assets.js` of its
+`theme.yml`, on the pages of `SomcpToolGetThemeJs::PAGES` alone: the key `all`
+and `custom.js`, which the core loads everywhere, would reach the cart, the
+order and the account. PHP cannot read the grammar of a script, so
+`SomcpToolUpdateThemeJs::problems()` refuses what would load another site or run
+a text as a script, and each is declared with `defer`: it stays out of the
+combined file of **Performance**, where one mistake stops every script.
+
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is
 written whole beside the template, then put in place by the renames an image of

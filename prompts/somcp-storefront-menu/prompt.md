@@ -80,6 +80,7 @@ any time.
 - `somcp_update_theme_css`
 - `somcp_delete_theme_css`
 - `somcp_get_theme_js`
+- `somcp_update_theme_js`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -742,6 +743,15 @@ its own stylesheet is loaded over the parent's.
   order, the sign-in nor the account: those pages stay the parent's. What
   `foreign_declarations` and `other_files` name was put in the theme by hand:
   tell the merchant, the module leaves it alone.
+- `somcp_update_theme_js` writes a script of a child, such as a countdown on
+  the home page, and the pages it is loaded on (`{page, priority}`, or `all`
+  alone for every page allowed): required for a new one, left out to keep
+  those of a listed one. A look is a matter of `somcp_update_theme_css`, not
+  of a script. Read it first, say in plain words what the script does and
+  where, and ask before calling. It runs once the page is read, with jQuery
+  and `prestashop`; no address of another site, so not the tag of an outside
+  service. The module does not run it: have the merchant open the page.
+  `restore_previous: true` puts the version before back.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

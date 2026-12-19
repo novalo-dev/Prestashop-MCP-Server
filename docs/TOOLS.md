@@ -12048,7 +12048,7 @@ Same form, field names and four layouts on Classic on 8.0.1 (2.0.6) and 9.0.0 (3
 
 **Does** - creates a **child theme** of **Classic** or **Hummingbird**, the step the tab **Advanced Customization** of **Design > Theme & Logo** explains how to do by hand: the child takes every template, image and script of its parent, and the storefront loads its own `assets/css/custom.css` over the parent's styles. The child is created, not used.
 
-**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`); deleting a child theme (→ `somcp_delete_theme`); any other theme: a theme bought or made by the merchant, a template, a parent theme or a script stay with the back office.
+**Do not use for** - putting the child in place (**Use this theme** → `somcp_use_theme`); its stylesheet (→ `somcp_get_theme_css` / `somcp_update_theme_css`), its templates (→ `somcp_update_theme_template`) and its scripts (→ `somcp_update_theme_js`); deleting a child theme (→ `somcp_delete_theme`); any other theme: a theme bought or made by the merchant, or a parent theme, stays with the back office.
 
 **Parameters**
 
@@ -12538,7 +12538,7 @@ So a module both in `to_disable` and in `to_enable`, or hooked by the theme, end
 
 **Does** - writes a stylesheet of `assets/css/` of a **child theme of Classic or Hummingbird**, the one way an assistant changes how the storefront looks: `custom.css`, which PrestaShop loads on every page over the parent's `theme.css` (priority 1000 against 50), or any other stylesheet of the child, listed by `somcp_get_theme_css` or new, with the pages it is loaded on declared under `assets.css` of the child's `config/theme.yml`, so a style meant for the product page is not loaded on every page. The whole file is given each time; the version it replaces is kept and can be put back. The back office has no screen for these files (**Advanced Customization** sends the merchant to FTP).
 
-**Do not use for** - reading a stylesheet (→ `somcp_get_theme_css`); making a child (→ `somcp_create_child_theme`); putting it in place (→ `somcp_use_theme`); a template, a script or another theme, which are never written.
+**Do not use for** - reading a stylesheet (→ `somcp_get_theme_css`); making a child (→ `somcp_create_child_theme`); putting it in place (→ `somcp_use_theme`); a template (→ `somcp_update_theme_template`); a script (→ `somcp_update_theme_js`); another theme, which is never written.
 
 **Parameters**
 
@@ -12624,6 +12624,52 @@ The name of a script - `[a-z0-9-]{1,64}.js`, never `custom`, `theme` nor `error`
 **Notes** - read only, replayable. Only the `theme.yml` of the child is read, with `SomcpToolCreateChildTheme::readConfig()`: its `assets` replaces the parent's whole.
 
 **Differences between 8.0.1 and 9.0.0** - none for the scripts of a child. Neither Classic nor Hummingbird declares a script or has a `custom.js`. 9.0.0 can leave out `core.js` (`theme_settings.core_scripts`), which neither theme asks for.
+
+#### `somcp_update_theme_js`
+**State**: written · [issue #728](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/728)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes a script of a **child theme of Classic or Hummingbird** and chooses the pages it is loaded on: the file in `assets/js/` of the child, and its declarations under `assets.js` of its configuration. The back office has no screen for either. The version replaced is kept and can be put back.
+
+**Do not use for** - a stylesheet (→ `somcp_update_theme_css`); a template (→ `somcp_update_theme_template`); the tag of an outside service, which loads from another site; `custom.js`, loaded on every page.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | its name, or the theme object `somcp_get_theme_js` answers, through `SomcpToolGetThemeCss::givenBack()` (the same refusals as `somcp_update_theme_css`) |
+| `script` | string | yes | a name of `scripts[].file`, or a new one by `SomcpToolGetThemeJs::ownName()`, otherwise `script: <value> - a file name <name>.js, <name> of lower-case letters, digits and dashes, 64 at most, not custom, theme or error`. A name `foreign_declarations` holds, or a file of `other_files`: `script: <file> was put in the child by hand - give the new one another name` |
+| `js` | string | one of the two | the whole new text. With `restore_previous`: `js: give js or restore_previous, not both`; neither: `js: required - the whole new script, or restore_previous: true` |
+| `pages` | array | for a new script | `[{page, priority}]`, replacing the declarations; left out, a listed script keeps its pages, and a new one, one of `deleted_kept` included, is refused: `pages: required for the new script <file> - the pages it is loaded on`. `page` is one of `SomcpToolGetThemeJs::PAGES`, or `all` alone, written as one entry for each of the 14: the core's own `all` would load it on the cart too. `priority` from 0 to 1000, 50 when left out. An empty list, a page given twice and `all` beside another page are refused. One of the 20 other pages: `pages[0].page: <page> - the cart, the order, the sign-in and the account load no script of a child` |
+| `restore_previous` | boolean | one of the two | `true` puts back `<name>.previous.js`, checked again by the rules below, and keeps the current text in its place; none kept: `restore_previous: no earlier version is kept for this script` |
+
+What `somcp_get_theme_js` answers for a script can be given back with `js` changed: its worked-out fields (`bytes`, `max_bytes`, `pages_allowed`, `previous_kept`, `in_use`, `shops`, `scripts`, `foreign_declarations`, `deleted_kept`, `other_files`, `warning`) are accepted unchanged only, `<field>: not changed by this tool` otherwise. `null` is a value left out. Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written.
+
+**What a script may hold** - `SomcpToolUpdateThemeJs::problems()`, every problem at once, on the text with its escapes decoded (`\/`, `\x2f`, `\u002f`), each opening with `js: line <n> - ` but for the first three:
+
+| Refused | Answer |
+|---|---|
+| more than 100 000 bytes, a text that is not UTF-8, an empty one | `js: <n> bytes, 100000 at most`; `js: not valid UTF-8 text`; `js: empty - a script that does nothing is taken out, not written` |
+| `<?`, `</script` | `no <? in a script`, `no </script in a script` |
+| an address with a scheme (`https://`, in a comment too), one that opens a text with two slashes (`'//example.com'`), or one of `javascript:`, `data:` and `blob:` | `<address> - only an address of this shop, from its root, as /img/x.png, or of prestashop.urls`. The names `http://www.w3.org/...` a drawing needs are taken |
+| `eval(`, `Function(`, `document.write(`, `importScripts(`, an `import` or an `export` | `<word> is not taken in a script of a child theme`. The word in a sentence, or as the name of a property, is taken |
+
+The module does not read the grammar of a script: PHP has nothing for it.
+
+**Writing** - the file through `SomcpToolUpdateThemeFile::beside()` and `put()`, `assets/js/` made when missing, the version replaced kept as `<name>.previous.js`. A symbolic link at `assets/`, at the folder, at the file or at its kept version is refused, as `somcp_update_theme_template` refuses it. Then the declarations, `SomcpToolUpdateThemeJs::writeDeclarations()`, through `SomcpToolGetThemeConfig::writeBlock($dir, $name, ['assets', 'js'], ...)`: `theme.yml` and the copies the core keeps all change or none. One entry per page:
+
+`{id: child-<name>, path: assets/js/<file>, position: bottom, priority, attributes: defer, version: v<the first 8 characters of the sha1 of the text>}`
+
+- `attributes: defer`, with its **s** (`attribute` is ignored without a word), keeps the script a file of its own: `CccReducer::reduceJs()` puts every local script without attribute in one file, where a mistake in one stops them all.
+- `version` changes the address of the script with its text: without it a visitor keeps the old one, a week by the `.htaccess` PrestaShop writes. So a new text rewrites the declarations even when `pages` is left out.
+
+The entries of other files stay as they are, those put there by hand included; a page left with no entry loses its key. When the declarations cannot be written the script, its kept version and the folder go back as they were. Then `Tools::clearSmartyCache()`. Logged `theme_js_updated` with the theme, the file and its size, never its text; a failure is answered through `SomcpToolUpdateThemeFile::failed()` and logged `theme_js_update_failed`.
+
+**Returns** - `changed`, `created`, `theme` (`SomcpToolUpdateThemeCss::card()`), `script`, `pages` (as the read gives them), `bytes`, `previous_bytes` (`null` for a new one), `previous_kept`, `restored` and `warning`: the sentences of `SomcpToolUpdateThemeCss::warning()`, then `The module does not run the script: open a page that loads it and check that it does what is expected.` The same text and pages, in whatever order: `changed: false` with `theme`, `script` and `reason`.
+
+**Notes** - read it first, show the merchant what the script does in plain words and on which pages, and ask before calling. The script runs after the page is read, after `core.js` and `theme.js`, so jQuery and `prestashop` are there; two scripts of one page run in the order of their `priority`. Never on the cart, the order, the sign-in nor the account. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none: `FrontController::registerJavascript()` reads `attributes` and `version` the same way.
 
 #### `somcp_list_theme_files`
 **State**: written · [issue #668](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/668)
@@ -12803,7 +12849,7 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out.
 
 **Does** - writes one template of a **child theme of Classic or Hummingbird**, of `templates/` or of a storefront module (a banner, the menu, a list of products): takes one over from the parent, changes one of the child, or makes a new one to include from another, and keeps the version it replaces so it can be put back. The parent and the module are never written. The back office has no screen for it: this is what an integrator does by hand in a child theme.
 
-**Do not use for** - the styles (→ `somcp_update_theme_css`); the checkout and the customer account, whose templates stay the parent's; a text, a picture or a link of a storefront module (→ the tools of that module); giving one back to the parent (→ `somcp_delete_theme_template`); a script.
+**Do not use for** - the styles (→ `somcp_update_theme_css`); the checkout and the customer account, whose templates stay the parent's; a text, a picture or a link of a storefront module (→ the tools of that module); giving one back to the parent (→ `somcp_delete_theme_template`); a script (→ `somcp_update_theme_js`).
 
 **Parameters**
 
@@ -14894,7 +14940,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

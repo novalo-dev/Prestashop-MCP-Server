@@ -53,8 +53,9 @@ merchant does it:
   kept, and the images and fonts of its own `assets/` are listed with what
   its stylesheets and templates write to use them, an image or a font added
   or replaced with the one before kept, and removed and put back, its scripts
-  are listed with the pages they are loaded on and one is read, and what it
-  sets when it is enabled - the modules it hooks, its image sizes, its
+  are listed with the pages they are loaded on, one is read, added, changed
+  and put back, never on the cart, the order, the sign-in nor the account, and
+  what it sets when it is enabled - the modules it hooks, its image sizes, its
   settings - is read with what differs from its parent, and the modules it
   puts on a hook and, from PrestaShop 9.1, those it takes off one, the hooks
   it creates, the layouts it offers its pages, its image sizes, its display

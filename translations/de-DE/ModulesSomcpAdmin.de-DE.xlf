@@ -3577,6 +3577,11 @@
       <source>Use a theme</source>
       <target>Ein Theme verwenden</target>
     </trans-unit>
+    <!-- Change a script of a child theme -->
+    <trans-unit id="1bda4bd10e235a6a5dcd63e9bc22b28a" resname="Change a script of a child theme">
+      <source>Change a script of a child theme</source>
+      <target>Ein Skript eines Child-Themes ändern</target>
+    </trans-unit>
     <!-- Change the stylesheet of a child theme -->
     <trans-unit id="83a6cab826406cd9e29435b3f2834699" resname="Change the stylesheet of a child theme">
       <source>Change the stylesheet of a child theme</source>

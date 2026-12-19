@@ -7060,6 +7060,138 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_js (the scripts of the child, what was put there by hand told apart)');
             }
         }
+        // A script of the child written (#728): refused without its pages,
+        // then written for the home page, with what keeps it a file of its
+        // own and has a visitor load a new text; the same again as no change;
+        // the read given back with another text; every page, spelled one by
+        // one so the cart has none; the first text put back. A declaration
+        // written by hand stays through it all. Then what is refused, the
+        // file as it was.
+        $updateThemeJs = $registry->get('somcp_update_theme_js');
+        if ($updateThemeJs !== null && $getThemeJs !== null && is_file($childDir . 'config/theme.yml')) {
+            $calls += 18;
+            $child = ['theme' => 'somcp-test-child'];
+            $home = $child + ['script' => 'home.js'];
+            $jsDir = $childDir . 'assets/js/';
+            $hadJsDir = is_dir($jsDir);
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $foreign = ['id' => 'somcp-remote', 'path' => 'https://example.com/a.js', 'server' => 'remote'];
+            $declared = static function () use ($ymlFile): array {
+                return Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['assets']['js'] ?? [];
+            };
+            $entry = static function (string $js, int $priority = 50): array {
+                return ['id' => 'child-home', 'path' => 'assets/js/home.js', 'position' => 'bottom', 'priority' => $priority, 'attributes' => 'defer', 'version' => 'v' . substr(sha1($js), 0, 8)];
+            };
+            // What the storefront asks the theme for, by the core itself.
+            $loaded = static function (string $page): array {
+                $errors = [];
+                $theme = SomcpToolGetThemeCss::theme(['theme' => 'somcp-test-child'], $errors);
+
+                return $theme === null ? ['no theme'] : array_column($theme->getPageSpecificAssets($page)['js'], 'path');
+            };
+            $mismatch = [];
+            try {
+                $config = Symfony\Component\Yaml\Yaml::parse($ymlKept);
+                $config['assets']['js'] = ['index' => [$foreign]];
+                file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($config, 6, 2));
+                [$result, $text] = $childCall($updateThemeJs, $home + ['js' => 'var a = 1;']);
+                clearstatcache();
+                if (empty($result['isError']) || strpos($text, 'pages: required for the new script home.js') === false || is_file($jsDir . 'home.js')) {
+                    $mismatch[] = 'a new script without pages: expected refused, no file - ' . excerpt($result);
+                }
+                $first = $home + ['js' => 'var a = 1;', 'pages' => [['page' => 'index', 'priority' => 60]]];
+                [$result, $text, $written] = $childCall($updateThemeJs, $first);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['created'] ?? null) !== true
+                    || ($written['pages'] ?? null) !== [['page' => 'index', 'priority' => 60]] || ($written['bytes'] ?? null) !== 10
+                    || !array_key_exists('previous_bytes', (array) $written) || $written['previous_bytes'] !== null || ($written['previous_kept'] ?? null) !== false
+                    || strpos($text, 'open a page that loads it') === false || @file_get_contents($jsDir . 'home.js') !== 'var a = 1;'
+                    || $declared() !== ['index' => [$foreign, $entry('var a = 1;', 60)]]
+                    || $loaded('index') !== ['https://example.com/a.js', 'assets/js/home.js'] || $loaded('cart') !== []) {
+                    $mismatch[] = 'a new script for the home page: expected written and declared there alone - ' . excerpt($result);
+                }
+                [$result, , $written] = $childCall($updateThemeJs, $first);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                    $mismatch[] = 'the same text and pages: expected no change - ' . excerpt($result);
+                }
+                [, , $read] = $childCall($getThemeJs, $home);
+                [$result, , $written] = $childCall($updateThemeJs, ['js' => 'var a = 2;'] + (array) $read);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true || ($written['created'] ?? null) !== false || ($written['previous_kept'] ?? null) !== true
+                    || $declared() !== ['index' => [$foreign, $entry('var a = 2;', 60)]] || @file_get_contents($jsDir . 'home.previous.js') !== 'var a = 1;') {
+                    $mismatch[] = 'the read given back with js changed: expected its version changed, its page kept - ' . excerpt($result);
+                }
+                $every = $home + ['js' => 'var a = 2;', 'pages' => [['page' => 'all']]];
+                [$result] = $childCall($updateThemeJs, $every);
+                $pages = array_keys($declared());
+                sort($pages);
+                if (!empty($result['isError']) || $pages !== SomcpToolGetThemeJs::PAGES || $loaded('cart') !== [] || $loaded('product') !== ['assets/js/home.js']) {
+                    $mismatch[] = 'every page: expected the 14, no all and no cart - ' . excerpt($result);
+                }
+                [$result, , $written] = $childCall($updateThemeJs, $every);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== false) {
+                    $mismatch[] = 'every page again: expected no change - ' . excerpt($result);
+                }
+                [$result, , $written] = $childCall($updateThemeJs, $home + ['pages' => [['page' => 'index']], 'restore_previous' => true]);
+                if (!empty($result['isError']) || ($written['restored'] ?? null) !== true || $declared() !== ['index' => [$foreign, $entry('var a = 1;')]]
+                    || @file_get_contents($jsDir . 'home.js') !== 'var a = 1;' || @file_get_contents($jsDir . 'home.previous.js') !== 'var a = 2;') {
+                    $mismatch[] = 'restore_previous: expected the first text back with its version - ' . excerpt($result);
+                }
+                $drawing = 'document.createElementNS(\'http://www.w3.org/2000/svg\', \'svg\');';
+                [$result] = $childCall($updateThemeJs, $home + ['js' => $drawing]);
+                if (!empty($result['isError']) || @file_get_contents($jsDir . 'home.js') !== $drawing) {
+                    $mismatch[] = 'the names a drawing needs: expected taken - ' . excerpt($result);
+                }
+                file_put_contents($jsDir . 'custom.js', 'var all = 1;');
+                file_put_contents($jsDir . 'byhand.js', 'var hand = 1;');
+                $before = $declared();
+                foreach ([
+                    'another site' => [['js' => 'load(\'https://example.com/x.js\');'], 'js: line 1 - https://example.com/x.js - only an address of this shop'],
+                    'another site without its scheme' => [['js' => 'load(\'//example.com\');'], 'js: line 1 - //example.com - only an address of this shop'],
+                    'a text run as a script' => [['js' => "var a = 1;\neval('a');"], 'js: line 2 - eval( is not taken in a script of a child theme'],
+                    'an empty text' => [['js' => ''], 'js: empty - a script that does nothing is taken out, not written'],
+                    'the cart' => [['js' => 'var a = 1;', 'pages' => [['page' => 'cart']]], 'pages[0].page: cart - the cart, the order, the sign-in and the account load no script of a child'],
+                    'custom.js' => [['script' => 'custom.js', 'js' => 'var a = 1;'], 'script: custom.js - a file name <name>.js'],
+                    'a file put there by hand' => [['script' => 'byhand.js', 'js' => 'var a = 1;', 'pages' => [['page' => 'index']]], 'script: byhand.js was put in the child by hand - give the new one another name'],
+                ] as $label => [$arguments, $refusal]) {
+                    [$result, $text] = $childCall($updateThemeJs, $arguments + $home);
+                    clearstatcache();
+                    if (empty($result['isError']) || strpos($text, $refusal) === false || $declared() !== $before
+                        || @file_get_contents($jsDir . 'home.js') !== $drawing || @file_get_contents($jsDir . 'byhand.js') !== 'var hand = 1;') {
+                        $mismatch[] = $label . ': expected refused, the files as they were - ' . excerpt($result);
+                    }
+                }
+                // Declarations that cannot be written: the script goes back.
+                mkdir($ymlFile . '.somcp-new');
+                [$result] = $childCall($updateThemeJs, $home + ['js' => 'var a = 3;']);
+                $failedNew = $childCall($updateThemeJs, ['script' => 'new.js', 'js' => 'var a = 3;', 'pages' => [['page' => 'index']]] + $child)[0];
+                @rmdir($ymlFile . '.somcp-new');
+                clearstatcache();
+                if (empty($result['isError']) || empty($failedNew['isError']) || $declared() !== $before || is_file($jsDir . 'new.js')
+                    || @file_get_contents($jsDir . 'home.js') !== $drawing || @file_get_contents($jsDir . 'home.previous.js') !== 'var a = 1;') {
+                    $mismatch[] = 'declarations that cannot be written: expected an error, every file as it was - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                foreach (['home.js', 'home.previous.js', 'custom.js', 'byhand.js', 'new.js'] as $file) {
+                    @unlink($jsDir . $file);
+                }
+                // The copy of theme.yml the core keeps since its first read
+                // holds the declarations just removed.
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    @unlink($json);
+                }
+                if (!$hadJsDir) {
+                    @rmdir($jsDir);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_js: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_js (a script written, moved, put back, and what is refused)');
+            }
+        }
         // What the child sets when it is enabled (#680): just made, the
         // blocks of its parent and nothing else; then its theme.yml written
         // by hand without one required image type, with a hook created, a

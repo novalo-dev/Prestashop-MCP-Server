@@ -54,11 +54,12 @@ refused, the customers who unsubscribed and the orders that followed.
 Hummingbird, an assistant now changes the templates of the home page, the
 lists, the product page, the header and the footer, those of the modules it
 shows such as the banner, the menu or the slider, gives the theme a layout of
-its own such as a page without the menu, adds images and fonts, and sets what
-the theme brings when you put it in place: its modules and where they go, its
-image sizes and its display settings. The theme of PrestaShop is never touched,
-a template that would break a page is refused, and the version before is kept.
-The checkout and the customer account stay those of the theme.
+its own such as a page without the menu, adds images, fonts and scripts such
+as a countdown on the home page, and sets what the theme brings when you put
+it in place: its modules and where they go, its image sizes and its display
+settings. The theme of PrestaShop is never touched, a template that would break
+a page is refused, and the version before is kept. The checkout and the
+customer account stay those of the theme.
 [See the tools](#tools).
 
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
@@ -888,6 +889,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_css` | ✎ Delete a stylesheet of a child theme | Theme & Logo › delete |
 | `somcp_get_theme_js` | ● Read the scripts of a child theme | Theme & Logo › view |
+| `somcp_update_theme_js` | ✎ Change a script of a child theme | Theme & Logo › edit |
 | `somcp_list_theme_files` | ● List the files of a child theme | Theme & Logo › view |
 | `somcp_update_theme_file` | ✎ Write an image or a font of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_file` | ✎ Delete a file of a child theme | Theme & Logo › delete |

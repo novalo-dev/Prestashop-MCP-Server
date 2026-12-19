@@ -91,6 +91,9 @@ class SomcpChatbot
      */
     public const MODELS = ['window', 'tab', 'pill'];
 
+    /** @var string The model of a chat whose look was never saved, or saved with a model the module does not have. */
+    public const MODEL_DEFAULT = 'pill';
+
     /** The colour of the chat until the merchant picks his. */
     public const COLOUR = '#2563eb';
 
@@ -367,7 +370,7 @@ class SomcpChatbot
             ];
         }
         $kept = [
-            'model' => in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODELS[0],
+            'model' => in_array($given['model'] ?? '', self::MODELS, true) ? (string) $given['model'] : self::MODEL_DEFAULT,
             'looks' => $looks,
         ];
         foreach (self::TEXTS as $field => $max) {
@@ -467,7 +470,7 @@ class SomcpChatbot
         $right = true;
         if (array_key_exists('model', $typed)) {
             $right = in_array($typed['model'], self::MODELS, true);
-            $design['model'] = $right ? (string) $typed['model'] : self::MODELS[0];
+            $design['model'] = $right ? (string) $typed['model'] : self::MODEL_DEFAULT;
         }
         $of = array_key_exists('look_of', $typed) ? $typed['look_of'] : $design['model'];
         if (!in_array($of, self::MODELS, true)) {

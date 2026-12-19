@@ -51,7 +51,8 @@
   // How long a visitor is left alone before the button says a word.
   var TEASER_MS = 6000;
   var MODELS = ['window', 'tab', 'pill'];
-  var model = MODELS.indexOf(design.model) === -1 ? 'window' : design.model;
+  // The model of a chat nobody chose a model for: the same as SomcpChatbot::MODEL_DEFAULT.
+  var model = MODELS.indexOf(design.model) === -1 ? 'pill' : design.model;
 
   var opened = false;
   var started = false;
@@ -126,9 +127,13 @@
     var holder = make('span', className);
     // His picture, else the face the module ships; the drawing only when
     // neither loads.
-    var source = typeof design.icon === 'string' && /^https?:\/\//.test(design.icon) ? design.icon : (typeof design.face === 'string' ? design.face : '');
+    var own = typeof design.icon === 'string' && /^https?:\/\//.test(design.icon);
+    var source = own ? design.icon : (typeof design.face === 'string' ? design.face : '');
     if (source !== '') {
-      var picture = make('img', 'somcp-chatbot-picture');
+      // His own picture fills the round, as a portrait does. A face of the
+      // module is a drawing or a logo: shown whole, never cut to the round,
+      // and a logo with room around it (views/img/assistant-*.svg).
+      var picture = make('img', 'somcp-chatbot-picture' + (own ? ' is-photo' : (/\/assistant-[a-z]+\.svg/.test(source) ? ' is-logo' : '')));
       picture.src = source;
       picture.alt = '';
       // A picture that no longer loads gives its place back to the drawing.

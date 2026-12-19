@@ -98,6 +98,9 @@
     arrow: ['M9 6l6 6-6 6'],
     back: ['M15 6l-6 6 6 6'],
     user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0'],
+    // A person of the team: a headset, so an answer of the team is never
+    // taken for the customer's own figure beside it.
+    agent: ['M5.5 13v-1.5a6.5 6.5 0 0 1 13 0V13', 'M4.6 12.6h2.2v4.2H4.6z', 'M17.2 12.6h2.2v4.2h-2.2z', 'M18.3 16.8v.6a2.4 2.4 0 0 1-2.4 2.4h-2.4'],
     list: ['M8.5 6.5h11', 'M8.5 12h11', 'M8.5 17.5h11', 'M4.5 6.5h.01', 'M4.5 12h.01', 'M4.5 17.5h.01'],
     plus: ['M12 5.5v13', 'M5.5 12h13'],
     mic: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3']
@@ -536,7 +539,7 @@
       // A person answered: the figure of a person, never the face of the
       // chatbot, which would sign the answer of the team with its name.
       var person = make('span', 'somcp-chatbot-who');
-      person.appendChild(icon('user', 16));
+      person.appendChild(icon('agent', 20));
       row.appendChild(person);
     } else if (!mine) {
       row.appendChild(face('somcp-chatbot-who', 14, 'spark'));

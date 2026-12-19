@@ -177,34 +177,67 @@
     // which is written after what the field already holds, and another stops
     // it. labels: { start, stop }, read aloud by a screen reader. changed is
     // called each time the field is written to, so the chat grows it and
-    // wakes its send button. The button wears is-listening while it hears.
+    // wakes its send button.
+    //
+    // It listens as a microphone does: until it is told to stop. A browser
+    // ends a dictation by itself after a breath of silence, in the middle of
+    // a sentence being thought out, so it is started again each time, on what
+    // the field then holds, until the button is clicked, the message leaves
+    // or nothing has been said for SILENCE_MS.
+    //
+    // While it listens the button wears is-listening and shows moving bars in
+    // place of its drawing (the style sheet of each chat draws them); they
+    // quicken with is-hearing for a moment each time words come in.
     // Answers what cuts the dictation short, for a message sent meanwhile.
+    var SILENCE_MS = 60000;
+
     function dictation(field, button, labels, changed) {
         var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
         var listening = null;
+        var wanted = false;
+        var silence = null;
+        var lively = null;
+        var began = 0;
+        var short = 0;
+        var bars = document.createElement('span');
+        bars.className = 'somcp-hearing';
+        bars.setAttribute('aria-hidden', 'true');
+        for (var bar = 0; bar < 4; bar++) {
+            bars.appendChild(document.createElement('i'));
+        }
+        button.appendChild(bars);
+
         var rest = function () {
+            wanted = false;
             listening = null;
-            button.classList.remove('is-listening');
+            window.clearTimeout(silence);
+            window.clearTimeout(lively);
+            button.classList.remove('is-listening', 'is-hearing');
             button.setAttribute('aria-pressed', 'false');
             button.setAttribute('aria-label', labels.start || '');
         };
-        rest();
-        button.addEventListener('click', function () {
-            if (listening) {
-                listening.stop();
-                return;
-            }
+        var hush = function () {
+            window.clearTimeout(silence);
+            silence = window.setTimeout(function () {
+                wanted = false;
+                if (listening) {
+                    listening.stop();
+                }
+            }, SILENCE_MS);
+        };
+        var listen = function () {
             var heard;
             try {
                 heard = new Recognition();
             } catch (error) {
+                rest();
                 button.hidden = true;
                 return;
             }
             var typed = field.value.replace(/\s+$/, '');
             heard.lang = document.documentElement.lang || navigator.language || '';
             heard.interimResults = true;
-            heard.continuous = false;
+            heard.continuous = true;
             heard.onresult = function (event) {
                 var said = '';
                 for (var index = 0; index < event.results.length; index++) {
@@ -212,6 +245,12 @@
                 }
                 var whole = (typed !== '' ? typed + ' ' : '') + said.replace(/^\s+/, '');
                 field.value = field.maxLength > 0 ? whole.slice(0, field.maxLength) : whole;
+                button.classList.add('is-hearing');
+                window.clearTimeout(lively);
+                lively = window.setTimeout(function () {
+                    button.classList.remove('is-hearing');
+                }, 700);
+                hush();
                 if (typeof changed === 'function') {
                     changed();
                 }
@@ -220,23 +259,56 @@
                 // Refused once, the browser refuses every time without asking
                 // again: the button goes, the field is still there to type in.
                 if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+                    wanted = false;
                     button.hidden = true;
+                } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+                    // No microphone, no network: starting again would fail the same way.
+                    wanted = false;
                 }
             };
-            heard.onend = rest;
+            heard.onend = function () {
+                // Ended at once twice in a row: the browser will not listen,
+                // and asking again and again would only spin.
+                short = Date.now() - began < 400 ? short + 1 : 0;
+                if (wanted && short < 2) {
+                    listen();
+                } else {
+                    rest();
+                }
+            };
+            began = Date.now();
             try {
                 heard.start();
             } catch (error) {
+                rest();
                 return;
             }
             listening = heard;
+        };
+
+        rest();
+        button.addEventListener('click', function () {
+            if (wanted) {
+                wanted = false;
+                if (listening) {
+                    listening.stop();
+                } else {
+                    rest();
+                }
+                return;
+            }
+            wanted = true;
+            short = 0;
             button.classList.add('is-listening');
             button.setAttribute('aria-pressed', 'true');
             button.setAttribute('aria-label', labels.stop || '');
+            hush();
+            listen();
         });
 
         return {
             stop: function () {
+                wanted = false;
                 if (listening) {
                     listening.abort();
                 }

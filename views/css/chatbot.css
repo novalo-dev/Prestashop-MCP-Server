@@ -1066,6 +1066,63 @@
     }
 }
 
+/* The bars of a microphone that listens, in place of its drawing: they move
+   slowly while nothing is said and quicken when words come in. */
+.somcp-chatbot .somcp-chatbot-mic .somcp-hearing {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    height: 16px;
+}
+
+.somcp-chatbot .somcp-chatbot-mic.is-listening > svg,
+.somcp-chatbot .somcp-chatbot-mic.is-listening > .somcp-icon {
+    display: none;
+}
+
+.somcp-chatbot .somcp-chatbot-mic.is-listening .somcp-hearing {
+    display: inline-flex;
+}
+
+.somcp-chatbot .somcp-chatbot-mic .somcp-hearing i {
+    width: 3px;
+    height: 7px;
+    border-radius: 2px;
+    background: currentColor;
+    animation: somcp-chatbot-hearing 1.2s ease-in-out infinite;
+}
+
+.somcp-chatbot .somcp-chatbot-mic .somcp-hearing i:nth-child(2) {
+    animation-delay: -0.9s;
+}
+
+.somcp-chatbot .somcp-chatbot-mic .somcp-hearing i:nth-child(3) {
+    animation-delay: -0.45s;
+}
+
+.somcp-chatbot .somcp-chatbot-mic .somcp-hearing i:nth-child(4) {
+    animation-delay: -0.7s;
+}
+
+.somcp-chatbot .somcp-chatbot-mic.is-hearing .somcp-hearing i {
+    animation-duration: 0.42s;
+}
+
+@keyframes somcp-chatbot-hearing {
+    0%, 100% { transform: scaleY(0.55); }
+    50% { transform: scaleY(2.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .somcp-chatbot .somcp-chatbot-mic .somcp-hearing i {
+        animation: none;
+    }
+
+    .somcp-chatbot .somcp-chatbot-mic .somcp-hearing i:nth-child(2n) {
+        transform: scaleY(1.8);
+    }
+}
+
 .somcp-chatbot .somcp-chatbot-send:disabled {
     background: var(--somcp-chatbot-mist);
     color: #a3adbf;

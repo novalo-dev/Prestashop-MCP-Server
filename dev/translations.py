@@ -4625,6 +4625,10 @@ T = {
  "Supprimer une feuille de style d'un thème enfant",
  "Eliminar una hoja de estilo de un tema hijo",
  "Ein Stylesheet eines Child-Themes löschen"),
+"List what a child theme changes": (
+ "Lister ce que change un thème enfant",
+ "Listar lo que cambia un tema hijo",
+ "Auflisten, was ein Child-Theme ändert"),
 "List the files of a child theme": (
  "Lister les fichiers d'un thème enfant",
  "Listar los archivos de un tema hijo",

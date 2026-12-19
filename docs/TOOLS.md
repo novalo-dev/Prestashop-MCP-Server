@@ -12070,6 +12070,47 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Differences between 8.0.1 and 9.0.0** - only Classic ships with 8.0.1; Hummingbird needs PrestaShop 8.1.0 or later (`meta.compatibility.from`). The same validator and the same asset lookup on both.
 
+#### `somcp_list_theme_changes`
+**State**: written · [issue #738](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/738)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - names everything a **child theme of Classic or Hummingbird** changes, in one call: its stylesheets, scripts, images, fonts, templates and e-mails, what was taken out and can come back, and what was put there by hand. For a merchant who asks what was changed in his theme, before an update of PrestaShop or before giving something back. The back office has no such list: **Design > Theme & Logo** shows the card of the theme alone. Read only.
+
+**Do not use for** - the text of one file (→ the read of its kind: `somcp_get_theme_css`, `somcp_get_theme_js`, `somcp_get_theme_template`, `somcp_get_theme_email`); what the parent holds (→ `somcp_list_theme_templates`, `somcp_list_theme_emails`); who changed what and when (→ `somcp_list_history`); the settings of the modules of the storefront, which are not in the theme.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
+| `kind` | string | no | one of `stylesheet`, `script`, `image`, `font`, `template`, `email`: that kind alone; every kind when left out; anything else: `kind: one of stylesheet, script, image, font, template, email` |
+
+Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. Every mistake in one refusal, the envelope `Nothing was read. Correct these and call again:`. No page: what a child changes is a short list.
+
+**Reading** - each kind by the function the tool of that kind lists it with, never worked out a second time: `SomcpToolGetThemeCss::stylesheets()`, `SomcpToolGetThemeJs::scripts()`, `SomcpToolListThemeFiles::files()`, `SomcpToolListThemeTemplates::ofChildOnly()`, `SomcpToolListThemeEmails::ofChildOnly()` and `SomcpToolGetThemeConfig::differs()`.
+
+**Returns** - `theme` (`SomcpToolGetTheme::describe()`), `parent`, `in_use`, `shops` (`SomcpToolGetThemeCss::shops()`), then:
+
+| Field | Notes |
+|---|---|
+| `counts` | `{stylesheet, script, image, font, template, email}`, how many `changes` of each, whatever `kind` |
+| `changes` | in that order of kinds, then as the list of each kind sorts them |
+| `changes[].kind`, `name` | the kind, and what the tool of that kind takes: `home.css`, `home.js`, `pin.png`, `brand.woff2`, `catalog/product.tpl`, `module:ps_banner/ps_banner.tpl`, `order_conf` |
+| `changes[].language` | of an e-mail alone |
+| `changes[].state` | `same`, `changed` or `new`, the words of the templates and the e-mails. A stylesheet, a script, an image and a font are always `new`: the parent's are loaded beside them, not replaced |
+| `changes[].bytes` | the size; for an e-mail the sum of its two files; `null` for a stylesheet or a script declared but missing |
+| `changes[].previous_kept` | only when true: a version is kept beside it |
+| `configuration` | the names of `differs_from_parent` of `somcp_get_theme_config`, `null` when the file of the parent cannot be read; left out with `kind` |
+| `can_come_back` | `{kind, name, language}`, `language` of an e-mail alone: what `deleted_kept` of each list holds, taken out with its text kept |
+| `by_hand` | `{kind, name}`: what `other_files` of each list and the `path` of its `foreign_declarations` hold, each once, which the module neither reads nor writes. `kind` is the list it comes from, the folder for a file of `assets/` (`image` for `img`, `font` for `fonts`) |
+| `warning` | the sentences of `somcp_list_theme_emails` for an e-mail with one file of the two |
+
+`custom.css` is there when it is not empty: it is made empty with the child, as `config/theme.yml` and `preview.png` are, and none of them is a change. With `kind`, `changes`, `can_come_back`, `by_hand` and `warning` are those of that kind.
+
+**Notes** - read only, replayable. Start here to say what a child changes, then read one with the tool of its kind. A `same` one changes nothing and no longer follows its parent: it is better given back, with `somcp_delete_theme_template` or `somcp_delete_theme_email`. What `can_come_back` names is put back by the write tool of its kind with `restore_previous: true`, a stylesheet and a script with their `pages` too.
+
+**Differences between 8.0.1 and 9.0.0** - none in the files of a child.
+
 #### `somcp_use_theme`
 **State**: written · [issue #499](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/499)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
@@ -15121,7 +15162,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

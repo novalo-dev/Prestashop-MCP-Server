@@ -57,6 +57,7 @@ any time.
 - `somcp_update_logos`
 - `somcp_create_child_theme`
 - `somcp_use_theme`
+- `somcp_list_theme_changes`
 - `somcp_get_theme_css`
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
@@ -574,6 +575,14 @@ its own stylesheet is loaded over the parent's.
   `somcp_use_theme` puts it in place.
 - Do not call again if the answer is lost: read `somcp_get_theme`, the child
   is in `other_themes` with its `parent`.
+- `somcp_list_theme_changes` names all a child changes, in one call: its
+  stylesheets, scripts, images, fonts, templates and e-mails. Start there when
+  the merchant asks what was changed in his theme, before an update of
+  PrestaShop for example, then read one with the tool of its kind. A `same`
+  one changes nothing and no longer follows PrestaShop: offer to give it back.
+  What `can_come_back` names is put back by the write tool of its kind with
+  `restore_previous: true`; what `by_hand` names was put there by hand, and
+  the module leaves it alone.
 - `somcp_get_theme_css` reads the stylesheet of a child, `custom.css`, loaded
   over its parent's. `css` is its text, empty for a child just made; `shops`
   lists every shop using the theme, which all show the same stylesheet. Only

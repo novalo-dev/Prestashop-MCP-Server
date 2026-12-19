@@ -644,6 +644,12 @@ back is always that of one e-mail.
 (`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop
 sends its own again.
 
+`somcp_list_theme_changes` names all a child changes and works nothing out: each
+kind comes from the function the tool of that kind lists it with -
+`stylesheets()`, `scripts()`, `files()`, `ofChildOnly()` for the templates and
+for the e-mails, and `SomcpToolGetThemeConfig::differs()` -, so the summary never
+says another thing than the detail.
+
 ---
 
 ## Data

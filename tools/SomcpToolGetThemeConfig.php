@@ -136,23 +136,7 @@ class SomcpToolGetThemeConfig
         }
         $config = self::config($declared);
         $blocks = $config['blocks'];
-        // The folder is the bare name the theme's own file gives, one of the
-        // two parents theme() lets through.
-        $parent = SomcpToolCreateChildTheme::readConfig(
-            SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'config/theme.yml'
-        );
-        $differs = null;
-        if ($parent !== null) {
-            $differs = [];
-            foreach (self::blocks($parent)['blocks'] as $block => $value) {
-                // Compared as written out: the child may come from the JSON
-                // the core keeps and the parent from its YAML, where a whole
-                // number is not always of the same type.
-                if (json_encode($value) !== json_encode($blocks[$block])) {
-                    $differs[] = $block;
-                }
-            }
-        }
+        $differs = self::differs($theme);
         $settings = self::settings($blocks['configuration']);
         // Maps, even when empty: an empty list would say another shape.
         $blocks['configuration'] = (object) $blocks['configuration'];
@@ -162,7 +146,7 @@ class SomcpToolGetThemeConfig
             'theme' => SomcpToolGetTheme::describe($theme),
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => SomcpToolGetThemeCss::shops($name),
-            'parent_found' => $parent !== null,
+            'parent_found' => $differs !== null,
         ] + $blocks + [
             'settings' => (object) $settings,
             'missing_required' => self::missing($declared),
@@ -170,6 +154,40 @@ class SomcpToolGetThemeConfig
             'differs_from_parent' => $differs,
             'applies' => self::APPLIES,
         ]);
+    }
+
+    /**
+     * The blocks of a child's configuration that are not those of its parent,
+     * null when the file of either cannot be read. Public:
+     * somcp_list_theme_changes names them beside the files.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     *
+     * @return array<int, string>|null
+     */
+    public static function differs(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): ?array
+    {
+        // The folder is the bare name the theme's own file gives, one of the
+        // two parents theme() lets through.
+        $parent = SomcpToolCreateChildTheme::readConfig(
+            SomcpToolGetThemeCss::directory(basename((string) $theme->get('parent', ''))) . 'config/theme.yml'
+        );
+        $declared = self::declared($theme);
+        if ($parent === null || $declared === null) {
+            return null;
+        }
+        $blocks = self::config($declared)['blocks'];
+        $differs = [];
+        foreach (self::blocks($parent)['blocks'] as $block => $value) {
+            // Compared as written out: the child may come from the JSON
+            // the core keeps and the parent from its YAML, where a whole
+            // number is not always of the same type.
+            if (json_encode($value) !== json_encode($blocks[$block])) {
+                $differs[] = $block;
+            }
+        }
+
+        return $differs;
     }
 
     /**

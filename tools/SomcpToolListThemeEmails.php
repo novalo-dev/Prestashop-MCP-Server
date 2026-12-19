@@ -145,6 +145,57 @@ class SomcpToolListThemeEmails
             return SomcpTool::refused('read', $errors);
         }
 
+        $found = self::gathered($theme, $languages, $read, $inChild);
+        $name = (string) $theme->getName();
+
+        $answer = [
+            'theme' => SomcpToolGetTheme::describe($theme),
+            'parent' => (string) $theme->get('parent', ''),
+            'languages' => $found['languages'],
+            'emails' => $found['emails'],
+            'returned' => count($found['emails']),
+            'deleted_kept' => $found['deleted_kept'],
+            'other_files' => $found['other_files'],
+            'in_use' => $name === (string) Somcp::currentShop()->theme_name,
+            'shops' => SomcpToolGetThemeCss::shops($name),
+        ];
+        if ($found['warnings'] !== []) {
+            $answer['warning'] = implode(' ', $found['warnings']);
+        }
+
+        return SomcpTool::json($answer);
+    }
+
+    /**
+     * What a child changes in every active language: the e-mails it has a
+     * file for, the kept versions whose e-mail is gone, its other files, and
+     * the sentence of each e-mail that misses one. Public:
+     * somcp_list_theme_changes puts them beside the other kinds.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param int $idShop the shop whose languages are read
+     *
+     * @return array{languages: array<int, array<string, mixed>>, emails: array<int, array<string, mixed>>, deleted_kept: array<int, array{email: string, language: string}>, other_files: array<int, string>, warnings: array<int, string>}
+     */
+    public static function ofChildOnly(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, int $idShop): array
+    {
+        $languages = array_values(SomcpTool::activeLanguages($idShop));
+
+        return self::gathered($theme, $languages, $languages, true);
+    }
+
+    /**
+     * The e-mails of the languages read, with what the list says beside them.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<int, string> $languages every active language: they are counted whatever is read
+     * @param array<int, string> $read those whose e-mails are given
+     * @param bool|null $inChild true for those the child has a file for, false for the others, null for both
+     *
+     * @return array{languages: array<int, array<string, mixed>>, emails: array<int, array<string, mixed>>, deleted_kept: array<int, array{email: string, language: string}>, other_files: array<int, string>, warnings: array<int, string>}
+     */
+    private static function gathered(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $languages, array $read, ?bool $inChild): array
+    {
         // A call of a batch may follow one that wrote an e-mail: sizes are
         // read from the disk, not from what PHP remembers of it.
         clearstatcache();
@@ -176,24 +227,14 @@ class SomcpToolListThemeEmails
             }
         }
         sort($other, SORT_STRING);
-        $name = (string) $theme->getName();
 
-        $answer = [
-            'theme' => SomcpToolGetTheme::describe($theme),
-            'parent' => (string) $theme->get('parent', ''),
+        return [
             'languages' => $counts,
             'emails' => $emails,
-            'returned' => count($emails),
             'deleted_kept' => $deleted,
             'other_files' => $other,
-            'in_use' => $name === (string) Somcp::currentShop()->theme_name,
-            'shops' => SomcpToolGetThemeCss::shops($name),
+            'warnings' => $warnings,
         ];
-        if ($warnings !== []) {
-            $answer['warning'] = implode(' ', $warnings);
-        }
-
-        return SomcpTool::json($answer);
     }
 
     /**
@@ -473,13 +514,14 @@ class SomcpToolListThemeEmails
 
     /**
      * A name as the answer can carry it: it is whatever the server accepts,
-     * and one that is not text would break the JSON.
+     * and one that is not text would break the JSON. Public:
+     * somcp_list_theme_changes names the files of every list.
      *
      * @param string $name
      *
      * @return string
      */
-    private static function readable(string $name): string
+    public static function readable(string $name): string
     {
         return mb_check_encoding($name, 'UTF-8') ? $name : (string) mb_convert_encoding($name, 'UTF-8', 'ISO-8859-1');
     }

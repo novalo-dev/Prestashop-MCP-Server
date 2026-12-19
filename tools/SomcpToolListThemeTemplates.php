@@ -209,12 +209,7 @@ class SomcpToolListThemeTemplates
             $found = $modules[$module];
         } elseif ($inChild === true && $asked === null) {
             // What the child changes is one call, its modules included.
-            foreach ($modules as $ofModule) {
-                foreach ($ofModule as $kind => $list) {
-                    $found[$kind] = array_merge($found[$kind], $list);
-                }
-            }
-            $found['other_files'] = array_merge($found['other_files'], self::outOfModules($theme, array_keys($modules)));
+            $found = self::ofChildOnly($theme);
         }
 
         $kept = static function (string $path) use ($asked): bool {
@@ -237,6 +232,35 @@ class SomcpToolListThemeTemplates
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => SomcpToolGetThemeCss::shops($name),
         ]);
+    }
+
+    /**
+     * What a child changes, its modules included: the templates it has a file
+     * for, the kept versions whose template is gone and its other files.
+     * Public: somcp_list_theme_changes puts them beside the other kinds.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     *
+     * @return array{templates: array<int, array<string, mixed>>, deleted_kept: array<int, string>, other_files: array<int, string>}
+     */
+    public static function ofChildOnly(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        // A call of a batch may follow one that wrote a template.
+        clearstatcache();
+        $found = self::templates($theme);
+        $covered = self::covered($theme);
+        foreach ($covered as $module) {
+            $ofModule = self::moduleTemplates($theme, $module);
+            $found['templates'] = array_merge($found['templates'], $ofModule['templates']);
+            $found['deleted_kept'] = array_merge($found['deleted_kept'], $ofModule['deleted_kept']);
+            $found['other_files'] = array_merge($found['other_files'], $ofModule['other_files']);
+        }
+        $found['other_files'] = array_merge($found['other_files'], self::outOfModules($theme, $covered));
+        $found['templates'] = array_values(array_filter($found['templates'], static function (array $entry): bool {
+            return $entry['state'] !== 'parent';
+        }));
+
+        return $found;
     }
 
     /**

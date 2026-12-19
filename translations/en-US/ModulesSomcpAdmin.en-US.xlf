@@ -5912,6 +5912,11 @@
       <source>Delete a stylesheet of a child theme</source>
       <target>Delete a stylesheet of a child theme</target>
     </trans-unit>
+    <!-- List what a child theme changes -->
+    <trans-unit id="7003fe608b98a4db3ba09e7231a3ccea" resname="List what a child theme changes">
+      <source>List what a child theme changes</source>
+      <target>List what a child theme changes</target>
+    </trans-unit>
     <!-- List the files of a child theme -->
     <trans-unit id="8f961fd0d46412fe64cb7666f7b153e5" resname="List the files of a child theme">
       <source>List the files of a child theme</source>

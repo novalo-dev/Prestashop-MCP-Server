@@ -9277,6 +9277,98 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_email (the one sent, the one sent without the child, the one kept, a missing file said)');
             }
         }
+        // All the child changes, in one call (#738): nothing as it was made,
+        // then one file of each kind, an e-mail that says what the shop's
+        // does, a note put there by hand and a script taken out.
+        $listThemeChanges = $registry->get('somcp_list_theme_changes');
+        if ($listThemeChanges !== null && $updateThemeCss !== null && $updateThemeJs !== null && $deleteThemeJs !== null) {
+            $calls += 7;
+            $child = ['theme' => 'somcp-test-child'];
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $customFile = $childDir . 'assets/css/custom.css';
+            $customKept = (string) file_get_contents($customFile);
+            $banner = 'module:ps_banner/ps_banner.tpl';
+            $none = ['stylesheet' => 0, 'script' => 0, 'image' => 0, 'font' => 0, 'template' => 0, 'email' => 0];
+            $mismatch = [];
+            try {
+                file_put_contents($customFile, '');
+                [$result, , $listed] = $childCall($listThemeChanges, $child);
+                if (!empty($result['isError']) || ($listed['counts'] ?? null) !== $none || ($listed['changes'] ?? null) !== []
+                    || ($listed['can_come_back'] ?? null) !== [] || ($listed['by_hand'] ?? null) !== []
+                    || ($listed['configuration'] ?? null) !== [] || isset($listed['warning'])) {
+                    $mismatch[] = 'the child as made: expected nothing changed - ' . excerpt($result);
+                }
+
+                $childCall($updateThemeCss, $child + ['stylesheet' => 'home.css', 'css' => 'h2{color:#333}', 'pages' => [['page' => 'index']]]);
+                $childCall($updateThemeJs, $child + ['script' => 'home.js', 'js' => 'var a = 1;', 'pages' => [['page' => 'index']]]);
+                foreach (['assets/img', 'templates', 'modules/ps_banner', 'mails/en'] as $folder) {
+                    if (!is_dir($childDir . $folder)) {
+                        mkdir($childDir . $folder, 0755, true);
+                    }
+                }
+                file_put_contents($childDir . 'assets/img/pin.png', 'somcp');
+                file_put_contents($childDir . 'templates/index.tpl', '<p>somcp</p>');
+                file_put_contents($childDir . 'modules/ps_banner/ps_banner.tpl', '<p>somcp</p>');
+                file_put_contents($childDir . 'assets/css/note.md', 'somcp');
+                foreach (['shipped.html', 'shipped.txt'] as $file) {
+                    copy(rtrim(_PS_MAIL_DIR_, '/') . '/en/' . $file, $childDir . 'mails/en/' . $file);
+                }
+                $templates = [
+                    ['kind' => 'template', 'name' => 'index.tpl', 'state' => 'changed', 'bytes' => 12],
+                    ['kind' => 'template', 'name' => $banner, 'state' => 'changed', 'bytes' => 12],
+                ];
+                $expected = array_merge([
+                    ['kind' => 'stylesheet', 'name' => 'home.css', 'state' => 'new', 'bytes' => 14],
+                    ['kind' => 'script', 'name' => 'home.js', 'state' => 'new', 'bytes' => 10],
+                    ['kind' => 'image', 'name' => 'pin.png', 'state' => 'new', 'bytes' => 5],
+                ], $templates, [
+                    ['kind' => 'email', 'name' => 'shipped', 'language' => 'en', 'state' => 'same',
+                        'bytes' => filesize($childDir . 'mails/en/shipped.html') + filesize($childDir . 'mails/en/shipped.txt')],
+                ]);
+                $counts = ['stylesheet' => 1, 'script' => 1, 'image' => 1, 'font' => 0, 'template' => 2, 'email' => 1];
+                [$result, , $listed] = $childCall($listThemeChanges, $child);
+                if (!empty($result['isError']) || ($listed['counts'] ?? null) !== $counts || ($listed['changes'] ?? null) !== $expected
+                    || ($listed['can_come_back'] ?? null) !== [] || ($listed['by_hand'] ?? null) !== [['kind' => 'stylesheet', 'name' => 'note.md']]) {
+                    $mismatch[] = 'one file of each kind: expected ' . json_encode($expected) . ' - ' . excerpt($result);
+                }
+
+                $childCall($deleteThemeJs, $child + ['script' => 'home.js']);
+                [$result, , $listed] = $childCall($listThemeChanges, $child);
+                if (!empty($result['isError']) || in_array('script', array_column($listed['changes'] ?? [], 'kind'), true)
+                    || ($listed['can_come_back'] ?? null) !== [['kind' => 'script', 'name' => 'home.js']]) {
+                    $mismatch[] = 'a script taken out: expected in can_come_back alone - ' . excerpt($result);
+                }
+                [$result, , $listed] = $childCall($listThemeChanges, $child + ['kind' => 'template']);
+                if (!empty($result['isError']) || ($listed['changes'] ?? null) !== $templates || ($listed['counts'] ?? null) !== array_merge($counts, ['script' => 0])
+                    || array_key_exists('configuration', (array) $listed) || ($listed['can_come_back'] ?? null) !== [] || ($listed['by_hand'] ?? null) !== []) {
+                    $mismatch[] = 'one kind: expected the two templates, every count and no configuration - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                file_put_contents($customFile, $customKept);
+                foreach (['css/home.css', 'css/note.md', 'js/home.previous.js', 'js/home.js', 'img/pin.png'] as $file) {
+                    @unlink($childDir . 'assets/' . $file);
+                }
+                // Only when empty: a folder made above, or by a write.
+                foreach (['js', 'img'] as $folder) {
+                    @rmdir($childDir . 'assets/' . $folder);
+                }
+                foreach (['templates/', 'modules/', 'mails/'] as $folder) {
+                    Tools::deleteDirectory($childDir . $folder);
+                }
+                foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {
+                    @unlink($json);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_theme_changes: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_theme_changes (nothing at first, one file of each kind, one taken out, one kind alone)');
+            }
+        }
         // The check an e-mail passes before it is kept (#733): every e-mail of
         // the shop passes against itself, then one text per rule on shipped,
         // each with its file and its line. Nothing is written nor sent.

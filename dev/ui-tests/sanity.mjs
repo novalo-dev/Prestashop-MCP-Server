@@ -160,7 +160,8 @@ if (signedIn) {
         if (on) {
             // Switching an experimental feature on asks first, as PrestaShop
             // does for its own: the page is only sent once that is answered.
-            await page.locator(`label[for="${key}_on"]`).click();
+            // Clicked as a whole too: PrestaShop's switch covers its labels.
+            await toggle.click();
             const ask = page.locator('#somcp-ask-experimental');
             await ask.locator('[data-somcp-ask-yes]').waitFor({ state: 'visible', timeout: 15000 });
             await submitted(ask.locator('[data-somcp-ask-yes]'));

@@ -287,7 +287,7 @@ class SomcpToolListAbandonedCarts
                 'products' => $products,
                 // As the cart page of the back office writes it, in the
                 // language the cart was filled in.
-                'recover_url' => (string) Context::getContext()->link->getPageLink('cart', null, (int) $row['id_lang'], [
+                'recover_url' => (string) Somcp::legacyContext()->link->getPageLink('cart', null, (int) $row['id_lang'], [
                     'recover_cart' => $idCart,
                     'token_cart' => md5(_COOKIE_KEY_ . 'recover_cart_' . $idCart),
                 ], false, $idShop),

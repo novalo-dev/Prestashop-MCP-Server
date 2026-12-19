@@ -1171,7 +1171,11 @@
     flex: 0 0 540px;
     width: 540px;
     max-width: 100%;
-    height: 680px;
+    /* Never taller than the window leaves under the heading of the dialog:
+       on a laptop the bottom of the chat, where a message is typed, was out
+       of the screen. */
+    height: min(680px, calc(100vh - 220px));
+    min-height: 360px;
     border: 1px solid #d3d8db;
     border-radius: 6px;
     background: #eef1f5;

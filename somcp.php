@@ -706,14 +706,13 @@ class Somcp extends Module
         // A shop nothing calls any more still loses its old journal lines.
         SomcpLogger::purgeIfDue();
 
-        $employee = $this->context->employee;
-        // Shown when at least one shop of the back office context has an
-        // assistant: on all shops, a merchant may chat about any of them.
-        if (!$employee instanceof Employee || (int) $employee->id <= 0
-            || !SomcpAssistantChat::available()
-            || SomcpAssistantChat::shopsFor($employee) === []
-            || !SomcpAssistant::mayUse((int) $employee->id_profile)) {
-            return '';
+        $head = '';
+        if ($this->threadTalk() !== null) {
+            $this->context->smarty->assign('somcp_talk', $this->talkAssets());
+            $head = $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/chatbot_thread_head.tpl');
+        }
+        if (!$this->assistantShown()) {
+            return $head;
         }
 
         $config = [
@@ -876,7 +875,7 @@ class Somcp extends Module
             'somcp_chat_text_js' => $this->viewUrl('js/chat-text.js'),
         ]);
 
-        return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
+        return $head . $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
     }
 
     /**
@@ -1131,15 +1130,16 @@ class Somcp extends Module
     {
         self::bootClasses();
 
-        $employee = $this->context->employee;
-        if (!$employee instanceof Employee || (int) $employee->id <= 0
-            || !SomcpAssistantChat::available()
-            || SomcpAssistantChat::shopsFor($employee) === []
-            || !SomcpAssistant::mayUse((int) $employee->id_profile)) {
-            return '';
+        $top = '';
+        $talk = $this->threadTalk();
+        if ($talk !== null) {
+            $this->context->smarty->assign('somcp_talk', $talk);
+            $top = $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/chatbot_thread.tpl');
         }
 
-        return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_button.tpl');
+        return $this->assistantShown()
+            ? $top . $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_button.tpl')
+            : $top;
     }
 
     /**
@@ -1950,6 +1950,8 @@ class Somcp extends Module
             'conversations_max' => SomcpChatbot::LIST_MAX,
             'used_month' => SomcpChatbot::tokensSince($idShop, '', SomcpChatbot::USAGE_WINDOW),
             'conversation' => $this->chatbotConversation((int) Tools::getValue('somcp_chatbot_conversation'), $idShop, $settings['name']),
+            'talk' => $this->talkAssets(),
+            'talk_accent' => (string) $settings['design']['colour'],
             'close_url' => $this->paneUrl('chatbot'),
         ];
     }
@@ -2003,7 +2005,7 @@ class Somcp extends Module
      * @param int $idShop
      * @param string $name the name the chatbot answers under
      *
-     * @return array<int, array{date: string, from: string, content: string}>|null null when none is asked for or it is not of this shop
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>|null null when none is asked for or it is not of this shop
      */
     private function chatbotConversation(int $idConversation, int $idShop, string $name): ?array
     {
@@ -2011,19 +2013,120 @@ class Somcp extends Module
         if ($conversation === null || $conversation['id_shop'] !== $idShop) {
             return null;
         }
+
+        return $this->talk([$idConversation], $name);
+    }
+
+    /**
+     * Conversations of the chatbot as _conversation.tpl draws them: each
+     * message with who wrote it, when, and the product cards the customer
+     * was shown under it.
+     *
+     * @param array<int, int> $conversations their ids, in the order to read them
+     * @param string $name the name the chatbot answers under
+     *
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>
+     */
+    private function talk(array $conversations, string $name): array
+    {
         $from = [
             'customer' => $this->trans('Customer', [], 'Modules.Somcp.Admin'),
             'merchant' => $this->trans('Answer of the team', [], 'Modules.Somcp.Admin'),
         ];
+        // The employee's own way of writing a date, not the offset the
+        // bubble of the shop reads.
+        $format = (string) $this->context->language->date_format_full;
+        $said = [];
+        foreach ($conversations as $idConversation) {
+            foreach (SomcpChatbot::messages((int) $idConversation, 0, SomcpChatbot::READ_MAX) as $message) {
+                $said[] = [
+                    'role' => $message['role'],
+                    'from' => $from[$message['role']] ?? $name,
+                    'date' => $message['date_add'] !== null ? date($format, (int) strtotime($message['date_add'])) : '',
+                    'content' => $message['content'],
+                    'products' => $message['products'],
+                ];
+            }
+        }
 
-        return array_map(static function (array $message) use ($from, $name): array {
-            return [
-                // Written as in the list, not with the offset the bubble reads.
-                'date' => $message['date_add'] !== null ? date('Y-m-d H:i:s', (int) strtotime($message['date_add'])) : '',
-                'from' => $from[$message['role']] ?? $name,
-                'content' => $message['content'],
-            ];
-        }, SomcpChatbot::messages($idConversation, 0, SomcpChatbot::READ_MAX));
+        return $said;
+    }
+
+    /**
+     * The files that draw a conversation of the chatbot in the back office.
+     *
+     * The Markdown of an answer is read by the script the built-in
+     * assistant already loads on every page: it is only named here when
+     * that assistant is not shown to this employee.
+     *
+     * @return array{css: string, js: string, text_js: string}
+     */
+    private function talkAssets(): array
+    {
+        return [
+            'css' => $this->viewUrl('css/conversation.css'),
+            'js' => $this->viewUrl('js/conversation.js'),
+            'text_js' => $this->assistantShown() ? '' : $this->viewUrl('js/chat-text.js'),
+        ];
+    }
+
+    /**
+     * The conversation of the chatbot behind the thread of Customer Service
+     * the employee is reading, null on any other page and for a thread no
+     * conversation was handed over to.
+     *
+     * PrestaShop gives a module no place on that page, on 8 or on 9: the
+     * button is printed by the hooks every back office page has, and the
+     * script puts it with the actions of the thread.
+     *
+     * @return array{messages: array<int, array<string, mixed>>, accent: string}|null
+     */
+    private function threadTalk(): ?array
+    {
+        static $talk = false;
+        if ($talk !== false) {
+            return $talk;
+        }
+        $talk = null;
+        $employee = $this->context->employee;
+        $controller = $this->context->controller;
+        if (!$employee instanceof Employee || (int) $employee->id <= 0
+            || !isset($controller->controller_name) || $controller->controller_name !== 'AdminCustomerThreads'
+            || !SomcpPermission::employeeCan((int) $employee->id, 'AdminCustomerThreads', SomcpPermission::VIEW)) {
+            return null;
+        }
+        $stack = SomcpBackOffice::coreService('request_stack');
+        $request = $stack instanceof Symfony\Component\HttpFoundation\RequestStack ? $stack->getCurrentRequest() : null;
+        $idThread = $request !== null ? (int) $request->attributes->get('customerThreadId') : 0;
+        $conversations = SomcpChatbot::conversationsOfThread($idThread);
+        $first = $conversations !== [] ? SomcpChatbot::conversation($conversations[0]) : null;
+        if ($first === null) {
+            return null;
+        }
+        $settings = SomcpChatbot::settings($first['id_shop'], (int) $this->context->language->id);
+        $messages = $this->talk($conversations, $settings['name']);
+        if ($messages !== []) {
+            $talk = ['messages' => $messages, 'accent' => (string) $settings['design']['colour']];
+        }
+
+        return $talk;
+    }
+
+    /**
+     * Whether the built-in assistant is shown to the employee of the page:
+     * when at least one shop of the back office context has an assistant,
+     * since on all shops a merchant may chat about any of them.
+     *
+     * @return bool
+     */
+    private function assistantShown(): bool
+    {
+        $employee = $this->context->employee;
+
+        return $employee instanceof Employee && (int) $employee->id > 0
+            && SomcpAssistantChat::available()
+            && SomcpAssistantChat::shopsFor($employee) !== []
+            && SomcpAssistant::mayUse((int) $employee->id_profile);
     }
 
     /**

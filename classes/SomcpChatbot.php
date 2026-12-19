@@ -752,8 +752,12 @@ class SomcpChatbot
      */
     public const HANDOVER_TOOL = 'hand_over';
 
-    /** @var int Longest summary the model writes for the team. */
-    public const SUMMARY_MAX = 500;
+    /**
+     * @var int Longest summary the model writes for the team. It is all the
+     *          team reads in Customer Service, so it has room for what was
+     *          asked, what was answered and what is left to settle.
+     */
+    public const SUMMARY_MAX = 1500;
 
     /**
      * @var int Longest user agent kept with a message of Customer Service:
@@ -926,7 +930,7 @@ class SomcpChatbot
      * @param string $date when it was written, now when left out
      * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int}> $products the product cards shown under an answer
      *
-     * @return array{id_message: int, role: string, content: string, date_add: ?string}|null null when it could not be written
+     * @return array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}|null null when it could not be written
      */
     public static function addMessage(int $idConversation, string $role, string $content, int $tokens = 0, int $idCustomerMessage = 0, string $date = '', array $products = []): ?array
     {
@@ -1120,7 +1124,7 @@ class SomcpChatbot
      * @param int $after an id_message, 0 for the first ones
      * @param int $limit the most messages given back
      *
-     * @return array<int, array{id_message: int, role: string, content: string, date_add: ?string}>
+     * @return array<int, array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}>
      */
     public static function messages(int $idConversation, int $after, int $limit = self::POLL_MAX): array
     {
@@ -1194,6 +1198,25 @@ class SomcpChatbot
         return (int) Db::getInstance()->getValue(
             'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_shop` = ' . (int) $idShop
         );
+    }
+
+    /**
+     * The conversations of the chatbot handed over to a thread of Customer
+     * Service, oldest first: a customer may send a later conversation to the
+     * thread of an earlier request.
+     *
+     * @param int $idThread
+     *
+     * @return array<int, int> their ids
+     */
+    public static function conversationsOfThread(int $idThread): array
+    {
+        $rows = $idThread > 0 ? Db::getInstance()->executeS(
+            'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
+             WHERE `id_customer_thread` = ' . (int) $idThread . ' ORDER BY `id_conversation` ASC'
+        ) : [];
+
+        return array_map('intval', array_column(is_array($rows) ? $rows : [], 'id_conversation'));
     }
 
     /**
@@ -1453,7 +1476,7 @@ class SomcpChatbot
      *                    not be written in its thread, so the chatbot is all
      *                    the customer has
      *
-     * @return array{answer?: array{id_message: int, role: string, content: string, date_add: ?string}, error?: string, team?: true}
+     * @return array{answer?: array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}, error?: string, team?: true}
      *                                                                                                                               error is limit (a cap reached) or failed
      */
     public static function answer(array $conversation, bool $alone = false): array
@@ -1689,7 +1712,8 @@ class SomcpChatbot
             [
                 'type' => 'object',
                 'properties' => [
-                    'summary' => ['type' => 'string', 'description' => 'What the customer needs, for the team, in the language of the conversation, ' . self::SUMMARY_MAX . ' characters at most.'],
+                    'summary' => ['type' => 'string', 'description' => 'All the team reads of the conversation, so write it for someone who was not there, in the language of the conversation, '
+                        . self::SUMMARY_MAX . ' characters at most: what the customer wants, the products, orders and figures named, what you already answered, and what is left for the team to settle.'],
                     'email' => ['type' => 'string', 'description' => 'The e-mail address a visitor gave in the chat. Never read for a logged customer.'],
                     'request' => ['type' => 'integer', 'description' => 'For a signed-in customer only: the request number from ' . self::REQUESTS_TOOL
                         . ' when this is about the same thing as that earlier request. The team then gets it in the same thread. Left out for anything new.'],
@@ -1902,9 +1926,8 @@ class SomcpChatbot
         }
 
         $db = Db::getInstance();
-        $row = $db->getRow('SELECT `id_customer_thread`, `id_handover_message` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+        $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
             . (int) $conversation['id_conversation'], false);
-        $idThread = is_array($row) ? (int) $row['id_customer_thread'] : 0;
         // The same thing as an earlier request of his: this conversation goes
         // to the thread of that one, so the team reads one thread and not
         // two. His own request on this shop only, whatever number is passed.
@@ -1916,16 +1939,8 @@ class SomcpChatbot
             $joined = $idThread > 0;
         }
         $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
-        $since = '';
         $created = false;
-        if ($thread !== null && Validate::isLoadedObject($thread)) {
-            // Only what was said after the last handover is new to the team.
-            // It is known by its own message: the contact form of the shop
-            // writes the customer's messages in the same thread, and their
-            // date would leave out what was said in the chat before them.
-            $since = (string) $db->getValue('SELECT `date_add` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_message` = '
-                . (int) ($row['id_handover_message'] ?? 0) . ' AND `id_customer_thread` = ' . (int) $thread->id, false);
-        } else {
+        if ($thread === null || !Validate::isLoadedObject($thread)) {
             // A thread the merchant deleted since makes a new one.
             $thread = new CustomerThread();
             $thread->id_shop = $conversation['id_shop'];
@@ -1945,7 +1960,10 @@ class SomcpChatbot
         $message = new CustomerMessage();
         $message->id_customer_thread = (int) $thread->id;
         $message->id_employee = 0;
-        $message->message = self::transcript($conversation, $summary, $since);
+        // The summary alone: the conversation itself is one click away on the
+        // thread, drawn as the customer saw it, and a message that carried
+        // every line of it buried what the team had to read first.
+        $message->message = self::readable($summary);
         $message->ip_address = (string) ip2long(Tools::getRemoteAddr());
         $message->user_agent = Tools::substr(isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '', 0, self::USER_AGENT_MAX);
         $message->private = false;
@@ -2015,39 +2033,6 @@ class SomcpChatbot
     }
 
     /**
-     * The message the team reads in Customer Service: the summary, an empty
-     * line, then the messages of the conversation oldest first, each dated
-     * and signed with the words the merchant reads, in the language of the
-     * conversation.
-     *
-     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
-     * @param string $summary
-     * @param string $since a date: only the messages after it, empty for all of them
-     *
-     * @return string
-     */
-    public static function transcript(array $conversation, string $summary, string $since = ''): string
-    {
-        $rows = Db::getInstance()->executeS(
-            'SELECT `role`, `content`, `date_add` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message`
-             WHERE `id_conversation` = ' . (int) $conversation['id_conversation']
-            . ($since !== '' ? ' AND `date_add` > \'' . pSQL($since) . '\'' : '') . '
-             ORDER BY `id_message` ASC'
-        );
-        $language = new Language($conversation['id_lang']);
-        $translator = Somcp::legacyContext()->getTranslator();
-        $customer = $translator->trans('Customer', [], 'Modules.Somcp.Admin', (string) $language->locale);
-        $team = $translator->trans('Answer of the team', [], 'Modules.Somcp.Admin', (string) $language->locale);
-        $name = self::settings($conversation['id_shop'])['name'];
-        $lines = [$summary, ''];
-        foreach (is_array($rows) ? $rows : [] as $row) {
-            $lines[] = $row['date_add'] . ' - ' . ($row['role'] === 'customer' ? $customer : ($row['role'] === 'merchant' ? $team : $name)) . ': ' . $row['content'];
-        }
-
-        return self::readable(implode("\n", $lines));
-    }
-
-    /**
      * A text as Customer Service takes it: it refuses a message PrestaShop
      * would not show as is; a word joiner after a name it reads as a script
      * keeps what was written readable and lets the message in.
@@ -2076,10 +2061,10 @@ class SomcpChatbot
      * @param string $email the customer's
      * @param string $firstname
      * @param string $lastname
-     * @param string $transcript
+     * @param string $summary
      * @param int $idThread
      */
-    private static function tellTheTeam(int $idContact, array $conversation, string $email, string $firstname, string $lastname, string $transcript, int $idThread): void
+    private static function tellTheTeam(int $idContact, array $conversation, string $email, string $firstname, string $lastname, string $summary, int $idThread): void
     {
         $contact = new Contact($idContact, $conversation['id_lang']);
         if (!Validate::isLoadedObject($contact) || !Validate::isEmail((string) $contact->email)) {
@@ -2093,7 +2078,7 @@ class SomcpChatbot
                 Somcp::legacyContext()->getTranslator()->trans('Message from contact form', [], 'Emails.Subject', (string) $language->locale) . ' [no_sync]',
                 [
                     '{email}' => $email,
-                    '{message}' => Tools::nl2br(Tools::htmlentitiesUTF8($transcript)),
+                    '{message}' => Tools::nl2br(Tools::htmlentitiesUTF8($summary)),
                     '{order_name}' => '-',
                     '{attached_file}' => '-',
                     '{product_name}' => '',
@@ -2266,7 +2251,7 @@ class SomcpChatbot
      *
      * @param array<string, mixed> $row
      *
-     * @return array{id_message: int, role: string, content: string, date_add: ?string}
+     * @return array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}
      */
     private static function messageOut(array $row): array
     {

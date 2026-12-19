@@ -14035,7 +14035,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // one conversation per request, and one about the same thing as an earlier
 // request goes to the thread of that one. What the test writes goes whatever
 // happens.
-if (method_exists('SomcpChatbot', 'transcript')) {
+if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
     ++$calls;
     $mismatch = [];
     $idShopHand = Somcp::currentShopId();
@@ -14080,8 +14080,10 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         }
         $written = Db::getInstance()->executeS('SELECT `message`, `id_employee` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread);
         $text = (string) ($written[0]['message'] ?? '');
-        if (!is_array($written) || count($written) !== 1 || strpos($text, "Parcel not received.\n\n") !== 0
-            || strpos($text, 'My parcel never came.') === false || strpos($text, 'I will pass this to the team.') === false) {
+        if (!is_array($written) || count($written) !== 1 || $text !== 'Parcel not received.'
+            // The summary alone: the conversation is read from the thread,
+            // which knows the one handed over to it.
+            || SomcpChatbot::conversationsOfThread($idThread) !== [$idVisitor] || SomcpChatbot::conversationsOfThread(0) !== []) {
             $mismatch[] = 'the message of the handover is ' . json_encode($written);
         }
 
@@ -14107,7 +14109,7 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         $last = (string) ($written[2]['message'] ?? '');
         $thread = new CustomerThread($idThread);
         if (($again['id_customer_thread'] ?? 0) !== $idThread || !is_array($written) || count($written) !== 3 || $thread->status !== 'open'
-            || strpos($last, "Asks again.\n\n") !== 0 || strpos($last, 'Any news?') === false || strpos($last, 'My parcel never came.') !== false) {
+            || $last !== 'Asks again.') {
             $mismatch[] = 'a second handover answers ' . json_encode($again) . ' and writes ' . json_encode($written);
         }
 
@@ -14140,9 +14142,6 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         $read = end($read);
         if (($read['role'] ?? '') !== 'merchant' || ($read['content'] ?? '') !== 'It ships tomorrow, size < 40 & free.') {
             $mismatch[] = 'the bubble reads the answer of the team as ' . json_encode($read);
-        }
-        if (strpos(SomcpChatbot::transcript($visitor, 'x'), 'It ships tomorrow') === false) {
-            $mismatch[] = 'the transcript leaves the answer of the team out';
         }
 
         // The model reads it on the side of the shop, marked as the team's.
@@ -14195,8 +14194,7 @@ if (method_exists('SomcpChatbot', 'transcript')) {
         SomcpChatbot::addMessage($idVisitor, 'customer', 'Please call me back.');
         $answered = SomcpChatbot::answer($visitor);
         $turn = (string) Db::getInstance()->getValue('SELECT `message` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread . ' ORDER BY `id_customer_message` DESC', false);
-        if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || strpos($turn, "Wants a call.\n\n") !== 0
-            || strpos($turn, 'Please call me back.') === false) {
+        if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || $turn !== 'Wants a call.') {
             $mismatch[] = 'a model handing over answers ' . json_encode($answered) . ' and writes ' . json_encode($turn);
         }
 

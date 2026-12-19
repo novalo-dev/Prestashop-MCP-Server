@@ -1607,7 +1607,9 @@
 
             {* One conversation, in a window over the list, opened as the
                window of a call of the Security log: the eye is a link whose
-               page carries the window already filled. *}
+               page carries the window already filled. It is drawn as the
+               customer saw it, by the template the thread of Customer
+               Service uses too. *}
             <dialog class="somcp-dialog somcp-update-dialog" id="somcp-chat-dialog"{if $somcp_chatbot.conversation !== null} data-somcp-call-open{/if}>
                 <div class="modal-content" data-somcp-call-content>
                 {if $somcp_chatbot.conversation !== null}
@@ -1616,24 +1618,7 @@
                         <h4 class="modal-title">{l s='Conversation' d='Modules.Somcp.Admin'}</h4>
                     </div>
                     <div class="modal-body">
-                        <table class="table">
-                            <thead>
-                                <tr>
-                                    <th>{l s='Date' d='Modules.Somcp.Admin'}</th>
-                                    <th>{l s='From' d='Modules.Somcp.Admin'}</th>
-                                    <th>{l s='Message' d='Modules.Somcp.Admin'}</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                            {foreach from=$somcp_chatbot.conversation item=chat_message}
-                                <tr>
-                                    <td>{$chat_message.date|escape:'html':'UTF-8'}</td>
-                                    <td>{$chat_message.from|escape:'html':'UTF-8'}</td>
-                                    <td>{$chat_message.content|escape:'html':'UTF-8'|nl2br}</td>
-                                </tr>
-                            {/foreach}
-                            </tbody>
-                        </table>
+                        {include file='./_conversation.tpl' talk_messages=$somcp_chatbot.conversation talk_accent=$somcp_chatbot.talk_accent talk_assets=$somcp_chatbot.talk}
                     </div>
                     <div class="modal-footer">
                         <a class="btn btn-default" href="{$somcp_chatbot.close_url|escape:'html':'UTF-8'}" data-somcp-dialog-close>{l s='Close' d='Modules.Somcp.Admin'}</a>

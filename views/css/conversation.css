@@ -1,0 +1,175 @@
+/*
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+
+/* A conversation of the chatbot read in the back office, drawn as the
+   customer saw it on the shop. Every rule starts from the block's own
+   names: the sheet is also loaded on a page of PrestaShop, the thread of
+   Customer Service, and must touch nothing there. */
+.somcp-talk {
+    --somcp-talk-accent: #2563eb;
+    --somcp-talk-on-accent: #ffffff;
+    --somcp-talk-edge: transparent;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 560px;
+    margin: 0 auto;
+    color: #0f172a;
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+}
+.somcp-talk-row {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+}
+.somcp-talk-row.is-customer {
+    align-items: flex-end;
+}
+.somcp-talk-bubble {
+    max-width: 86%;
+    padding: 10px 14px;
+    border-radius: 18px 18px 18px 6px;
+    background: #f2f4f8;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+/* Once the script drew the Markdown of an answer, its own tags hold the
+   line breaks. */
+.somcp-talk-bubble.is-drawn {
+    white-space: normal;
+}
+.somcp-talk-row.is-customer .somcp-talk-bubble {
+    border-radius: 18px 18px 6px 18px;
+    background: var(--somcp-talk-accent);
+    box-shadow: inset 0 0 0 1px var(--somcp-talk-edge);
+    color: var(--somcp-talk-on-accent);
+}
+/* The team is told from the chatbot by a line around what it wrote, as on
+   the shop. */
+.somcp-talk-row.is-team .somcp-talk-bubble {
+    border: 1px solid #c7d0e0;
+    background: #ffffff;
+}
+.somcp-talk-bubble p,
+.somcp-talk-bubble ul,
+.somcp-talk-bubble ol {
+    margin: 0 0 8px;
+}
+.somcp-talk-bubble ul,
+.somcp-talk-bubble ol {
+    padding-left: 20px;
+}
+.somcp-talk-bubble > :last-child {
+    margin-bottom: 0;
+}
+.somcp-talk-bubble a {
+    color: inherit;
+    text-decoration: underline;
+}
+.somcp-talk-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+.somcp-talk .somcp-talk-card {
+    display: flex;
+    flex-direction: column;
+    width: 150px;
+    overflow: hidden;
+    border: 1px solid #e4e7ee;
+    border-radius: 14px;
+    background: #ffffff;
+    color: #0f172a;
+    text-decoration: none;
+}
+.somcp-talk .somcp-talk-card:hover,
+.somcp-talk .somcp-talk-card:focus-visible {
+    border-color: var(--somcp-talk-accent);
+}
+.somcp-talk-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    background: #f2f4f8;
+}
+.somcp-talk-card-name {
+    padding: 8px 10px 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+.somcp-talk-card-price {
+    padding: 2px 10px 10px;
+    color: #5b6475;
+    font-size: 13px;
+}
+.somcp-talk-card-name:last-child {
+    padding-bottom: 10px;
+}
+.somcp-talk-time {
+    margin-top: 4px;
+    color: #5b6475;
+    font-size: 11.5px;
+}
+.somcp-talk-from {
+    font-weight: 600;
+}
+
+/* The window of the thread of Customer Service: the page is PrestaShop's
+   and carries none of the module's own windows. */
+.somcp-talk-dialog {
+    width: min(640px, calc(100vw - 32px));
+    max-height: calc(100vh - 64px);
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: #ffffff;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+.somcp-talk-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+.somcp-talk-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+}
+.somcp-talk-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid #e4e7ee;
+}
+.somcp-talk-head .somcp-talk-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+}
+.somcp-talk-body {
+    padding: 20px;
+    overflow-y: auto;
+}
+#somcp-talk-open {
+    margin-left: 4px;
+}
+#somcp-talk-open .material-icons {
+    font-size: 18px;
+    vertical-align: text-bottom;
+}

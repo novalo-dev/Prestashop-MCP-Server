@@ -5757,6 +5757,11 @@
       <source>The chat cannot answer more today. You can write to us through the contact page.</source>
       <target>La discussion ne peut plus répondre aujourd'hui. Vous pouvez nous écrire depuis la page de contact.</target>
     </trans-unit>
+    <!-- See the conversation with the chatbot -->
+    <trans-unit id="cf61605002654c1bb7e0196b8402e8b7" resname="See the conversation with the chatbot">
+      <source>See the conversation with the chatbot</source>
+      <target>Voir la conversation avec le chatbot</target>
+    </trans-unit>
     <!-- Answer of the team -->
     <trans-unit id="dfd86cb5abf0ecec5d785df1cb2164c7" resname="Answer of the team">
       <source>Answer of the team</source>

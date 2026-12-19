@@ -15,6 +15,10 @@ on:
         description: 'Pull request number to build (leave empty for the branch picked above)'
         required: false
         default: ''
+      version:
+        description: 'Version the zip carries, e.g. 2.1.3 (leave empty for the one of the code)'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -62,10 +66,25 @@ jobs:
             dev/guide
           persist-credentials: false
 
+      # A version typed here goes into the zip alone. A shop only plays the
+      # upgrade scripts when the number it is given is higher than the one it
+      # has, and the repository keeps the number of the last release until
+      # the next one is prepared: a test build of what comes next would
+      # otherwise update no shop.
       - name: Name the build
         id: name
+        env:
+          ASKED: ${{ inputs.version }}
         run: |
           V=$(sed -n 's:.*<version><!\[CDATA\[\(.*\)\]\]></version>.*:\1:p' config.xml)
+          # Validated before it is written into two files: it is typed by hand.
+          if [ -n "$ASKED" ]; then
+            if ! [[ "$ASKED" =~ ^[0-9]\.[0-9]\.[0-9]{1,2}$ ]]; then
+              echo "::error::'$ASKED' is not a version number such as 2.1.3"; exit 1
+            fi
+            V=$ASKED
+            echo "stamp=$ASKED" >> "$GITHUB_OUTPUT"
+          fi
           SHA=$(git rev-parse --short HEAD)
           # The commit is in the name: a build carries the version of the last
           # release until the next one is prepared, so the number alone would
@@ -83,6 +102,15 @@ jobs:
           mkdir -p build
           git archive --format=tar --prefix=somcp/ HEAD | tar -x -C build
           echo "$(find build -type f | wc -l) files laid out"
+          STAMP="${{ steps.name.outputs.stamp }}"
+          if [ -n "$STAMP" ]; then
+            sed -i "s:<version><!\[CDATA\[[^]]*\]\]></version>:<version><![CDATA[$STAMP]]></version>:" build/somcp/config.xml
+            sed -i "s/\(\$this->version *= *'\)[^']*'/\1$STAMP'/" build/somcp/somcp.php
+            grep -q "<version><!\[CDATA\[$STAMP\]\]></version>" build/somcp/config.xml \
+              && grep -q "\$this->version *= *'$STAMP'" build/somcp/somcp.php \
+              || { echo "::error::the version $STAMP could not be written into config.xml and somcp.php"; exit 1; }
+            echo "The zip carries $STAMP; the code says $(sed -n 's:.*<version><!\[CDATA\[\(.*\)\]\]></version>.*:\1:p' config.xml)."
+          fi
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -174,7 +202,7 @@ jobs:
             head -20 /tmp/tr.txt
           fi
 
-          PHPV=$(sed -n "s/.*\$this->version *= *'\([^']*\)'.*/\1/p" somcp.php | head -1)
+          PHPV=$(sed -n "s/.*\$this->version *= *'\([^']*\)'.*/\1/p" build/somcp/somcp.php | head -1)
           if [ "$PHPV" = "${{ steps.name.outputs.version }}" ]; then
             echo "| Version numbers | config.xml and somcp.php both say $PHPV |" >> "$GITHUB_STEP_SUMMARY"
           else

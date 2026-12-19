@@ -85,6 +85,7 @@ any time.
 - `somcp_list_theme_emails`
 - `somcp_get_theme_email`
 - `somcp_update_theme_email`
+- `somcp_delete_theme_email`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -764,7 +765,7 @@ its own stylesheet is loaded over the parent's.
   as the order confirmation, in one language, or with `in_child: true` those
   the child changes in every language. An e-mail of the child no longer follows
   **Design > Email Theme** nor the translations of the shop: say so, and that a
-  `same` one is better taken out. Read the `warning` back first: customers get
+  `same` one is better taken out, with `somcp_delete_theme_email`. Read the `warning` back first: customers get
   the e-mail it names in another language, or none. Those marked `parent_only`,
   of the sign-in and the payment, stay as they are.
 - `somcp_get_theme_email` reads one `email` of that list in one language. Read it
@@ -784,6 +785,13 @@ its own stylesheet is loaded over the parent's.
   templates** on, writes over it. The subject, or the same words in every
   e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
   version before back. A test order is the way to see the e-mail: say so.
+- `somcp_delete_theme_email` gives one e-mail of a child back, in one language:
+  the shop sends its own again, and it follows **Design > Email Theme** and the
+  translations. Read it first with `version: parent`, tell the merchant what the
+  customer reads again, and ask before calling. The other languages stay: do it
+  again for each. To put it back, `somcp_update_theme_email` with the same
+  `email` and `language` and `restore_previous: true`, when `previous_kept` is
+  true.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

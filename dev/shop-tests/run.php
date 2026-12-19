@@ -9423,6 +9423,105 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_email (a passage, one file alone, the version before, the read given back, the refusals)');
             }
         }
+        // An e-mail of the child given back (#736): its two files gone
+        // together and kept, the shop's own sent again, then put back; one
+        // with a file missing, one of the sign-in put there by hand, and what
+        // is refused. No e-mail is sent.
+        $deleteThemeEmail = $registry->get('somcp_delete_theme_email');
+        $listThemeEmails = $registry->get('somcp_list_theme_emails');
+        if ($deleteThemeEmail !== null && $listThemeEmails !== null && $updateThemeEmail !== null && $getThemeEmail !== null) {
+            $calls += 9;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
+            $mailsDir = $childDir . 'mails/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $onDisk = static function (string $dir, string $email): array {
+                $texts = [];
+                foreach (['.html', '.txt', '.html.previous', '.txt.previous'] as $end) {
+                    clearstatcache();
+                    $texts[$end] = is_file($dir . $email . $end) ? (string) file_get_contents($dir . $email . $end) : null;
+                }
+
+                return $texts;
+            };
+            $mismatch = [];
+            try {
+                $shipped = $onDisk($ofShop, 'shipped');
+                $greeting = 'Hi {firstname} {lastname},';
+                [$result] = $childCall($updateThemeEmail, $child + ['email' => 'shipped', 'replace' => [
+                    ['file' => 'html', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                    ['file' => 'txt', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                ]]);
+                $written = $onDisk($mailsDir . 'en/', 'shipped');
+                if (!empty($result['isError']) || $written['.html'] === null || $written['.txt'] === null) {
+                    $mismatch[] = 'the e-mail to give back: expected written - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child + ['email' => 'shipped']);
+                if (!empty($result['isError']) || ($answer['deleted'] ?? null) !== true || ($answer['state'] ?? null) !== 'parent'
+                    || ($answer['base'] ?? null) !== 'shop' || ($answer['previous_kept'] ?? null) !== true
+                    || ($answer['html'] ?? null) !== $written['.html'] || ($answer['txt'] ?? null) !== $written['.txt']
+                    || $onDisk($mailsDir . 'en/', 'shipped') !== ['.html' => null, '.txt' => null, '.html.previous' => $written['.html'], '.txt.previous' => $written['.txt']]
+                    || $onDisk($ofShop, 'shipped') !== $shipped) {
+                    $mismatch[] = 'given back: expected both files gone and kept, the shop\'s left alone - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($listThemeEmails, $child);
+                $states = array_column($answer['emails'] ?? [], 'state', 'email');
+                if (($states['shipped'] ?? null) !== 'parent' || ($answer['deleted_kept'] ?? null) !== [['email' => 'shipped', 'language' => 'en']]) {
+                    $mismatch[] = 'the list after: expected parent, and in deleted_kept - ' . json_encode($answer['deleted_kept'] ?? null);
+                }
+                [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => 'shipped']);
+                if (empty($result['isError']) || strpos($text, 'Nothing was deleted.') !== 0
+                    || strpos($text, 'email: the child has no file for shipped in en - the shop already sends its own') === false) {
+                    $mismatch[] = 'a second call: expected refused - ' . excerpt($result);
+                }
+                [$result] = $childCall($updateThemeEmail, $child + ['email' => 'shipped', 'restore_previous' => true]);
+                $now = $onDisk($mailsDir . 'en/', 'shipped');
+                if (!empty($result['isError']) || $now['.html'] !== $written['.html'] || $now['.txt'] !== $written['.txt']) {
+                    $mismatch[] = 'put back: expected the two texts - ' . excerpt($result);
+                }
+
+                // One file of the two, beside the version kept of another
+                // e-mail: the two kept must never be of two different ones.
+                file_put_contents($mailsDir . 'en/payment.html', '<p>somcp</p>');
+                file_put_contents($mailsDir . 'en/payment.txt.previous', 'older');
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child + ['email' => 'payment']);
+                if (!empty($result['isError']) || ($answer['html'] ?? null) !== '<p>somcp</p>' || !array_key_exists('txt', (array) $answer) || $answer['txt'] !== null
+                    || ($answer['previous_kept'] ?? null) !== false
+                    || $onDisk($mailsDir . 'en/', 'payment') !== ['.html' => null, '.txt' => null, '.html.previous' => '<p>somcp</p>', '.txt.previous' => null]) {
+                    $mismatch[] = 'one file of the two: expected taken out, the older version of the other too - ' . excerpt($result);
+                }
+                foreach (['password', 'somcp_own'] as $email) {
+                    file_put_contents($mailsDir . 'en/' . $email . '.html', '<p>somcp</p>');
+                    file_put_contents($mailsDir . 'en/' . $email . '.txt', 'somcp');
+                }
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child + ['email' => 'password']);
+                if (!empty($result['isError']) || $onDisk($mailsDir . 'en/', 'password')['.html'] !== null
+                    || strpos($answer['warning'] ?? '', 'This e-mail cannot be put back with somcp_update_theme_email.') === false) {
+                    $mismatch[] = 'one of the sign-in: expected taken out, with its sentence - ' . excerpt($result);
+                }
+                foreach ([
+                    'email: somcp_own is only in the child, with nothing to send in its place - it stays as it is' => 'somcp_own',
+                    'email: no e-mail of this shop has the emails[].email ../en/shipped' => '../en/shipped',
+                ] as $reason => $email) {
+                    [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => $email]);
+                    if (empty($result['isError']) || strpos($text, $reason) === false) {
+                        $mismatch[] = 'expected refused, ' . $reason . ' - ' . excerpt($result);
+                    }
+                }
+                if ($onDisk($mailsDir . 'en/', 'somcp_own')['.html'] === null || $onDisk($ofShop, 'shipped') !== $shipped
+                    || glob($mailsDir . 'en/.*.old') !== []) {
+                    $mismatch[] = 'after the refusals: expected every file still there, and no other left';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_delete_theme_email: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_email (given back, put back, one file of the two, one of the sign-in, the refusals)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

@@ -69,8 +69,7 @@ merchant does it:
   added and given back too, but for those of the payment, the consent and the account, and
   the e-mails the shop sends are listed and read, language by language, with what
   the child changes in them, and one is changed, but for those of the sign-in and
-  the payment, with the one before kept and put back; giving one back to the shop
-  comes next. The
+  the payment, with the one before kept and put back, or given back to the shop. The
   image sizes of the shop are listed, added, changed and
   deleted.
   Of the native modules of the storefront those themes show, the custom text
@@ -105,7 +104,8 @@ merchant does it:
   are listed, created, changed and deleted, and
   the required fields of the customer account form are read and
   changed, and those of addresses are read and changed;
-  the shop's e-mails come next.
+  the shop's e-mails are changed in a child theme, see **Appearance**, and those of the
+  modules come next.
 - **E-mailing**: a marketing message is sent from the shop's own mail, in the
   look of its e-mails, to one customer who ticked Newsletter, once, with a
   link to unsubscribe in one click, and the customers a message is for are

@@ -81,9 +81,9 @@ class SomcpToolListThemeEmails
             Somcp::t('List the e-mails of a child theme'),
             'Lists the e-mails the shop sends with a child theme of Classic or Hummingbird, by '
                 . 'language, with what the child changes. state: parent (the child has none), same, changed or new; '
-                . 'base: whose is sent without it. An e-mail of the child no longer follows Design > Email Theme nor '
-                . 'the translations: a same one is better taken out. warning names one with a file missing. Read '
-                . 'only. mails/_partials/ is left out. Not for the logo '
+                . 'base: whose is sent without it. One of the child no longer follows Design > Email Theme nor '
+                . 'translations: take a same one out with somcp_delete_theme_email. warning names one missing a file. Read '
+                . 'only. mails/_partials/ left out. Not for the logo '
                 . '(somcp_update_logos), the translations (somcp_list_translations, email_body), what was sent '
                 . '(somcp_list_email_logs) nor the e-mails of a module. Text: somcp_get_theme_email.',
             [

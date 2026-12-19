@@ -1,0 +1,221 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+declare(strict_types=1);
+
+/*
+ * somcp_delete_theme_email - gives one e-mail of a child theme of Classic or
+ * Hummingbird, in one language, back to the shop: the files of the child are
+ * taken out, so the shop sends the one it sent before, and Design > Email
+ * Theme and the translations are followed again. The back office has no
+ * screen for it.
+ *
+ * The core takes both files of an e-mail from the first folder that has one of
+ * them, so the two go together or neither does: one left behind, and customers
+ * would get the e-mail in another language, or not at all.
+ *
+ * The files are kept as their previous version, so somcp_update_theme_email
+ * puts them back. An e-mail only the child has stays: nothing would be sent in
+ * its place, and no tool could write it again.
+ *
+ * No path is built from a value of the call: the e-mail is the one
+ * somcp_list_theme_emails finds on the disk.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+// Loaded here rather than left to the order the registry reads tools/ in: the
+// lookup of the theme, the e-mails found and the renames are those of the
+// other tools of a child theme.
+require_once __DIR__ . '/SomcpToolGetTheme.php';
+require_once __DIR__ . '/SomcpToolGetThemeCss.php';
+require_once __DIR__ . '/SomcpToolUpdateThemeCss.php';
+require_once __DIR__ . '/SomcpToolUpdateThemeFile.php';
+require_once __DIR__ . '/SomcpToolListThemeEmails.php';
+require_once __DIR__ . '/SomcpToolGetThemeEmail.php';
+
+class SomcpToolDeleteThemeEmail
+{
+    /**
+     * @return SomcpTool
+     */
+    public static function define(): SomcpTool
+    {
+        return new SomcpTool(
+            'somcp_delete_theme_email',
+            Somcp::t('Give an e-mail back to the shop'),
+            'Takes one e-mail, in one language, out of a child theme of Classic or Hummingbird: the shop sends its own '
+                . 'again, which follows Design > Email Theme and the translations. Read it first with '
+                . 'somcp_get_theme_email and version parent, say what the customer reads again, and ask before '
+                . 'calling. The other languages stay. Kept: somcp_update_theme_email with restore_previous: true puts '
+                . 'it back. Not replayable. Not for one sentence (somcp_update_theme_email), a page '
+                . '(somcp_delete_theme_template), the theme (somcp_delete_theme) nor the e-mail of a module.',
+            [
+                'type' => 'object',
+                'properties' => [
+                    'theme' => [
+                        'type' => ['string', 'object'],
+                        'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
+                            . 'field of somcp_get_theme, or the theme object somcp_get_theme_email returns.',
+                    ],
+                    'email' => [
+                        'type' => 'string',
+                        'description' => 'An e-mail the child has a file for, as emails[].email of '
+                            . 'somcp_list_theme_emails gives it with in_child true: order_conf, shipped.',
+                    ],
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'ISO code of one active language of the shop (en, fr). The default language '
+                            . 'when left out.',
+                    ],
+                ],
+                'required' => ['theme', 'email'],
+                'additionalProperties' => false,
+            ],
+            [SomcpScope::APPEARANCE_WRITE],
+            [self::class, 'handle'],
+            // Files of the theme removed, as somcp_delete_theme_template: the
+            // delete right.
+            SomcpTool::acts(SomcpPermission::DELETE, 'AdminThemes')
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public static function handle(array $arguments, array $context): array
+    {
+        $idEmployee = (int) ($context['id_employee'] ?? 0);
+
+        // The back office refuses to change the themes in demo mode.
+        if (SomcpBackOffice::constant('_PS_MODE_DEMO_')) {
+            return SomcpTool::text('This shop runs in demo mode, where the theme cannot be changed. Nothing was deleted.', true);
+        }
+
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'email', 'language']);
+        $theme = null;
+        if (($arguments['theme'] ?? null) === null) {
+            // Required, unlike the read: a removal never falls back on the
+            // shop's theme without being told.
+            $errors[] = 'theme: required - find it with somcp_get_theme';
+        } else {
+            $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
+        }
+        $idShop = Somcp::currentShopId();
+        $language = SomcpTool::readLanguage($arguments, $idShop);
+        $entry = SomcpToolGetThemeEmail::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, false, $errors);
+        if ($language === null) {
+            $errors[] = SomcpTool::languageProblem($idShop);
+        }
+        if ($entry !== null && $entry['state'] === 'parent') {
+            $errors[] = 'email: the child has no file for ' . $entry['email'] . ' in ' . $entry['language']
+                . ' - the shop already sends ' . ($entry['base'] === 'theme' ? 'the one of the parent theme' : 'its own');
+        } elseif ($entry !== null && $entry['state'] === 'new') {
+            $errors[] = 'email: ' . $entry['email'] . ' is only in the child, with nothing to send in its place - it stays as it is';
+        }
+        if ($errors !== [] || $theme === null || $entry === null) {
+            return SomcpTool::refused('deleted', $errors);
+        }
+
+        $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
+        $path = substr(SomcpToolListThemeEmails::place($theme, $entry)['child'], strlen($root)) . $entry['email'];
+        foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
+            $link = SomcpToolUpdateThemeFile::linkOn($root, $path . '.' . $extension);
+            if ($link !== null) {
+                $errors[] = 'email: ' . $link . ' is a symbolic link in the child theme, which the module never follows';
+            }
+        }
+        if ($errors !== []) {
+            return SomcpTool::refused('deleted', $errors);
+        }
+
+        $texts = SomcpToolGetThemeEmail::texts($theme, $entry, 'used');
+        if (!self::takeOut($root . $path)) {
+            return SomcpToolUpdateThemeFile::failed($idEmployee, 'The e-mail', 'somcp_list_theme_emails', 'theme_email_delete_failed');
+        }
+
+        SomcpLogger::log('theme_email_deleted', SomcpLogger::OUTCOME_SUCCESS, $theme->getName() . ' ' . $entry['email'] . ' '
+            . $entry['language'], '', $idEmployee);
+
+        $answer = [
+            'deleted' => true,
+            'theme' => SomcpToolUpdateThemeCss::card($theme),
+            'email' => $entry['email'],
+            'language' => $entry['language'],
+        ];
+        foreach ($texts as $extension => $text) {
+            // A text left in another encoding would break the JSON answered.
+            $answer[$extension] = $text !== null && mb_check_encoding($text, 'UTF-8') ? $text : null;
+        }
+        $answer += [
+            'state' => 'parent',
+            'base' => $entry['base'],
+            // Put back by two files or not at all.
+            'previous_kept' => $texts['html'] !== null && $texts['txt'] !== null,
+        ];
+        $warning = implode(' ', array_filter([
+            SomcpToolUpdateThemeCss::warning($theme),
+            $entry['parent_only'] ? 'This e-mail cannot be put back with somcp_update_theme_email.' : null,
+        ]));
+        if ($warning !== '') {
+            $answer['warning'] = $warning;
+        }
+
+        return SomcpTool::json($answer);
+    }
+
+    /**
+     * Takes the files of an e-mail out, each kept as its previous version:
+     * both done, or nothing changed.
+     *
+     * @param string $path the e-mail in the folder of the child, without its extension
+     *
+     * @return bool
+     */
+    private static function takeOut(string $path): bool
+    {
+        $steps = [];
+        $asides = [];
+        foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
+            $file = $path . '.' . $extension;
+            $previous = SomcpToolListThemeEmails::previousOf($file);
+            $aside = SomcpToolUpdateThemeFile::beside($file, 'old');
+            $asides[] = $aside;
+            $steps = array_merge($steps, SomcpToolUpdateThemeFile::keep($file, $previous, $aside));
+            // A file the child has not: the version kept of it is of another
+            // e-mail than the one taken out now.
+            if (!is_file($file) && is_file($previous)) {
+                $steps[] = [$previous, $aside];
+            }
+        }
+        // One list of renames for the two files: one that fails undoes both.
+        if (!SomcpToolUpdateThemeFile::moves($steps)) {
+            return false;
+        }
+        foreach ($asides as $aside) {
+            if (is_file($aside)) {
+                @unlink($aside);
+            }
+        }
+
+        return true;
+    }
+}

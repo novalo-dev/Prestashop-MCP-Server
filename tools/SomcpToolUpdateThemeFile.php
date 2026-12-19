@@ -372,12 +372,27 @@ class SomcpToolUpdateThemeFile
         // replaced takes its name, then the new one takes the file's. Renamed
         // over directly, the older kept version would be gone before the new
         // file is known to be in place.
-        $older = $existed && is_file($previous);
-        $steps = [[$tmp, $path]];
-        if ($existed) {
-            array_unshift($steps, [$path, $previous]);
+        return array_merge(self::keep($path, $previous, $aside), [[$tmp, $path]]);
+    }
+
+    /**
+     * The renames that take a file out and keep it as its previous version, in
+     * order, the older kept one stepping aside first. None when the file is
+     * not there. Public: an e-mail given back is two files taken out at once.
+     *
+     * @param string $path
+     * @param string $previous the name of its kept version
+     * @param string $aside where the older kept version waits
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function keep(string $path, string $previous, string $aside): array
+    {
+        if (!is_file($path)) {
+            return [];
         }
-        if ($older) {
+        $steps = [[$path, $previous]];
+        if (is_file($previous)) {
             array_unshift($steps, [$previous, $aside]);
         }
 

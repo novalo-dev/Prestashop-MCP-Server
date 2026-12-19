@@ -4624,6 +4624,10 @@ T = {
  "Modifier un e-mail d'un thème enfant",
  "Cambiar un correo electrónico de un tema hijo",
  "Eine E-Mail eines Child-Themes ändern"),
+"Give an e-mail back to the shop": (
+ "Rendre un e-mail à la boutique",
+ "Devolver un correo electrónico a la tienda",
+ "Eine E-Mail an den Shop zurückgeben"),
 "Read an e-mail of a child theme": (
  "Lire un e-mail d'un thème enfant",
  "Leer un correo electrónico de un tema hijo",

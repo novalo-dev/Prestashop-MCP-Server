@@ -5912,6 +5912,11 @@
       <source>Write an e-mail of a child theme</source>
       <target>Write an e-mail of a child theme</target>
     </trans-unit>
+    <!-- Give an e-mail back to the shop -->
+    <trans-unit id="95c83937d15903f4cce994e135322ea0" resname="Give an e-mail back to the shop">
+      <source>Give an e-mail back to the shop</source>
+      <target>Give an e-mail back to the shop</target>
+    </trans-unit>
     <!-- Read an e-mail of a child theme -->
     <trans-unit id="1343282928647a434c6676cf1eb81988" resname="Read an e-mail of a child theme">
       <source>Read an e-mail of a child theme</source>

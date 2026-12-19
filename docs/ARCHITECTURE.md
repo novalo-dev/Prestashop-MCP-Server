@@ -640,6 +640,9 @@ given as it is sent today, and puts them in place by one list of renames
 (`SomcpToolUpdateThemeFile::steps()` then `moves()`): one that fails undoes both.
 Both are kept at each write, the one that did not change too, so the version put
 back is always that of one e-mail.
+`somcp_delete_theme_email` takes both out the same way
+(`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop
+sends its own again.
 
 ---
 

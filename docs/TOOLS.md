@@ -12981,7 +12981,7 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 
 The kept version of a file is `<name>.html.previous` or `<name>.txt.previous` (`SomcpToolListThemeEmails::previousOf()`), not `<name>.previous.html` as elsewhere in a child: the form of an order status and `somcp_create_order_status` offer every file of `mails/<iso>/` that ends in `.html`.
 
-**Notes** - read only, replayable. An e-mail of the child no longer follows **Design > Email Theme** nor the translations of the shop, so a `same` one is better taken out. The list of the products inside `order_conf` is drawn by templates of their own, `mails/_partials/`, which this list leaves out.
+**Notes** - read only, replayable. An e-mail of the child no longer follows **Design > Email Theme** nor the translations of the shop, so a `same` one is better taken out, with `somcp_delete_theme_email`. The list of the products inside `order_conf` is drawn by templates of their own, `mails/_partials/`, which this list leaves out.
 
 **Differences between 8.0.1 and 9.0.0** - none in where the core looks, nor in the names. Neither Classic nor Hummingbird has a folder `mails/`: without the child, the shop sends its own files.
 
@@ -13033,7 +13033,7 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 
 **Does** - changes one e-mail the shop sends, in one language, in a **child theme of Classic or Hummingbird**: the order confirmation, the parcel sent, the refund. The e-mail of the shop is never touched, and the version before is kept, so one call puts it back. The back office has no screen for it: an integrator edits the two files.
 
-**Do not use for** - a message sent by hand (→ `somcp_send_marketing_email`); the logo of the e-mails (→ `somcp_update_logos`); the subject, or the same words changed in every e-mail, theme or not (→ `somcp_update_translation` with `email_subject` or `email_body`); an e-mail of a module.
+**Do not use for** - a message sent by hand (→ `somcp_send_marketing_email`); the logo of the e-mails (→ `somcp_update_logos`); the subject, or the same words changed in every e-mail, theme or not (→ `somcp_update_translation` with `email_subject` or `email_body`); giving one back to the shop (→ `somcp_delete_theme_email`); an e-mail of a module.
 
 **Parameters**
 
@@ -13067,6 +13067,32 @@ None of the four: `html: required - give html, txt, replace or restore_previous:
 **Notes** - read it first, show the new text and ask. Change the two files so that they say the same, one language per call. **Design > Email Theme > Generate emails** with this theme chosen under **Select the theme you want to overwrite** and **Overwrite templates** on writes over it, and the module keeps no copy then. Replayable with `html` and `txt`; with `replace`, a second call finds nothing to replace and is refused.
 
 **Differences between 8.0.1 and 9.0.0** - none in the files written.
+
+#### `somcp_delete_theme_email`
+**State**: written · [issue #736](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/736)
+**Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - gives one e-mail of a **child theme of Classic or Hummingbird**, in one language, back to the shop: the two files of the child are taken out, so the shop sends the e-mail it sent before, and **Design > Email Theme** and the translations are followed again. Both are kept as their previous version. The back office has no screen for it: an integrator removes the files.
+
+**Do not use for** - one sentence to change back (→ `somcp_update_theme_email`); the translations of an e-mail (→ `somcp_update_translation`); a template of a page (→ `somcp_delete_theme_template`); the whole child theme (→ `somcp_delete_theme`); an e-mail of a module.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | its name, or the theme object `somcp_get_theme_email` answers, through `SomcpToolGetThemeCss::givenBack()`; left out: `theme: required - find it with somcp_get_theme` |
+| `email` | string | yes | as `emails[].email` of `somcp_list_theme_emails`, refused in the words of `somcp_get_theme_email` (`SomcpToolGetThemeEmail::entryOf()`), one of which only a kept version is left included. The child has no file for it: `email: the child has no file for <email> in <language> - the shop already sends its own`, or `the one of the parent theme` by `base`. One only the child has: `email: <email> is only in the child, with nothing to send in its place - it stays as it is` |
+| `language` | string | no | the ISO code of one active language of the shop, as `somcp_get_theme_email`; the default language when left out. One language per call |
+
+`null` is a value left out. Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was deleted. Correct these and call again:`, every mistake at once; a symbolic link on the way is refused and named, as `somcp_update_theme_email`. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_delete_theme_template`, nothing removed.
+
+**Then** - the two files renamed to `<name>.html.previous` and `<name>.txt.previous` (`SomcpToolListThemeEmails::previousOf()`), over older ones, by one list of renames (`SomcpToolUpdateThemeFile::keep()` and `moves()`): both gone, or neither, since the core takes the two from the first folder that has one. When the child had one file of the two, the older version kept of the other is removed too, so the two kept are never of two different e-mails. The folders stay, and there is no cache to empty. A rename that fails answers as `SomcpToolUpdateThemeFile::failed()`, logged `theme_email_delete_failed`. Logged `theme_email_deleted` with the theme, the e-mail and the language.
+
+**Returns** - `deleted: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `email`, `language`, `html` and `txt` (the texts as they were, `null` for one that was missing or is not UTF-8), `state: parent`, `base` (`theme` or `shop`: whose is sent now), `previous_kept` (`false` when the child had one file of the two, which `restore_previous` does not put back), and `warning`: the sentence of `SomcpToolUpdateThemeCss::warning()`, and for one of the sign-in or the payment (`parent_only`), put there by hand, `This e-mail cannot be put back with somcp_update_theme_email.`
+
+**Notes** - read it first with `somcp_get_theme_email` and `version: parent`, say what the customer reads again, and ask before calling. The other languages stay as they are. To put it back: `somcp_update_theme_email` with `restore_previous: true`. Not replayable: a second call answers that the child has no file for it.
+
+**Differences between 8.0.1 and 9.0.0** - none in where the core looks.
 
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
@@ -15090,7 +15116,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

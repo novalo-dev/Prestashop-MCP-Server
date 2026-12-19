@@ -62,14 +62,18 @@ class SomcpModuleSettings
     public const BUILTIN_SCOPE_PREFIX = 'builtin-scope:';
 
     /**
-     * @var string The face of the chatbot: it is one value of the look the
-     *             page keeps whole, so it has a key of its own here.
+     * The face of the chatbot: it is one value of the look the page keeps
+     * whole, so it has a key of its own here.
+     *
+     * @var string
      */
     public const CHATBOT_FACE = 'chatbot:face';
 
     /**
-     * @var string Prefix of what the chatbot may do, one switch per service
-     *             of SomcpChatbot::SERVICES, kept together by the page.
+     * Prefix of what the chatbot may do, one switch per service of
+     * SomcpChatbot::SERVICES, kept together by the page.
+     *
+     * @var string
      */
     public const CHATBOT_SERVICE_PREFIX = 'chatbot-service:';
 

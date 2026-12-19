@@ -259,8 +259,9 @@ class SomcpToolCreateProduct
                     'items' => [
                         'type' => 'object',
                         'properties' => [
-                            'id_feature' => ['type' => 'integer', 'description' => 'Feature identifier.'],
-                            'id_feature_value' => ['type' => 'integer', 'description' => 'One of its values. Leave out to give value instead.'],
+                            'id_feature' => ['type' => 'integer', 'description' => 'The feature, as somcp_list_features answers features[].id_feature.'],
+                            'id_feature_value' => ['type' => 'integer', 'description' => 'One of its values, as somcp_list_features answers '
+                                . 'values[].id_feature_value. Leave out to give value instead.'],
                             'value' => $text('A custom value, instead of id_feature_value.'),
                         ],
                         'required' => ['id_feature'],

@@ -99,7 +99,8 @@ class SomcpToolSearchCustomers
                     ],
                     'id_gender' => [
                         'type' => 'integer',
-                        'description' => 'Social title, as the Social title filter of the list.',
+                        'description' => 'Social title, by its id_gender from somcp_list_titles, as the Social title '
+                            . 'filter of the list.',
                     ],
                     'active' => [
                         'type' => 'boolean',

@@ -77,8 +77,8 @@ class SomcpToolGetProduct
                     ],
                     'id_product_attribute' => [
                         'type' => 'integer',
-                        'description' => 'Identifier of one combination of that product: combinations then '
-                            . 'holds that one only. Refused if it belongs to another product.',
+                        'description' => 'One combination of that product, by the id_product_attribute of '
+                            . 'combinations in an earlier answer: combinations then holds that one only. Refused if it belongs to another product.',
                     ],
                     'language' => [
                         'type' => 'string',

@@ -135,8 +135,9 @@ class SomcpToolCreateOrder
                     ],
                     'id_carrier' => [
                         'type' => 'integer',
-                        'description' => 'Delivery option, required unless every product is virtual. A carrier '
-                            . 'the address is not offered is refused with those it is.',
+                        'description' => 'The carrier, as somcp_list_carriers answers id_carrier: required unless '
+                            . 'every product is virtual. A carrier the address is not offered is refused with '
+                            . 'those it is.',
                     ],
                     'free_shipping' => [
                         'type' => 'boolean',

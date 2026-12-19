@@ -1378,9 +1378,21 @@
   toggle.addEventListener('click', function () {
     setOpen(!opened);
   });
-  close.addEventListener('click', function () {
+  close.addEventListener('click', function (event) {
     setOpen(false);
+    // Back on the button the chat opens with, for whoever uses the keyboard.
+    // A browser draws its ring on a button focused by a script as soon as
+    // something was typed before, so a visitor who closed the chat with his
+    // mouse was left with a ring around the bubble: kept quiet for a click
+    // of a pointer (detail counts its presses, none from the keyboard) until
+    // the focus moves on.
+    if (event.detail > 0) {
+      toggle.classList.add('is-quiet');
+    }
     toggle.focus();
+  });
+  toggle.addEventListener('blur', function () {
+    toggle.classList.remove('is-quiet');
   });
   root.addEventListener('keydown', function (event) {
     if (event.key === 'Escape' && opened) {

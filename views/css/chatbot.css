@@ -103,6 +103,23 @@
     outline-offset: 2px;
 }
 
+/* A theme may ring every button that has the focus, clicked or not: Classic
+   does, through Bootstrap, and left a dark ring around the bubble and the
+   microphone once they had been clicked. The ring above is the chat's, for
+   whoever moves with the keyboard; a click of the mouse leaves none. */
+.somcp-chatbot button:focus:not(:focus-visible),
+.somcp-chatbot a:focus:not(:focus-visible),
+.somcp-chatbot textarea:focus,
+.somcp-chatbot input:focus {
+    outline: none;
+}
+
+/* The button of the chat after a visitor closed it with his mouse: the script
+   puts the focus back on it and marks it, so no ring is left around it. */
+.somcp-chatbot .somcp-chatbot-toggle.is-quiet:focus-visible {
+    outline: none;
+}
+
 .somcp-chatbot p {
     margin: 0;
     color: inherit;

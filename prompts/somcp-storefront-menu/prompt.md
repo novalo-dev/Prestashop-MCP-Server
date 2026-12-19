@@ -82,6 +82,7 @@ any time.
 - `somcp_get_theme_js`
 - `somcp_update_theme_js`
 - `somcp_delete_theme_js`
+- `somcp_list_theme_emails`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -757,6 +758,13 @@ its own stylesheet is loaded over the parent's.
   loading it and its text is kept. Name the script and its pages and ask
   before calling; to put it back, give the `script`, `js` and `pages` of its
   answer to `somcp_update_theme_js`.
+- `somcp_list_theme_emails` lists the e-mails the shop sends with a child, such
+  as the order confirmation, in one language, or with `in_child: true` those
+  the child changes in every language. An e-mail of the child no longer follows
+  **Design > Email Theme** nor the translations of the shop: say so, and that a
+  `same` one is better taken out. Read the `warning` back first: customers get
+  the e-mail it names in another language, or none. Those marked `parent_only`,
+  of the sign-in and the payment, stay as they are.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop

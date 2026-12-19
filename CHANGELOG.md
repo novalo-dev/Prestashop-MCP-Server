@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **See which e-mails your shop sends, language by language, and which ones your child theme changes, from the conversation.** The new tool somcp_list_theme_emails lists them, from the order confirmation to the refund, and warns you when one your theme changes misses a file, since your customers would then get it in another language, or not at all.
 - **Take a script out of your child theme from the conversation.** With the new tool somcp_delete_theme_js its pages stop loading it, and its text is kept so it can come back.
 - **Add a script to your child theme from the conversation, such as a countdown on the home page, and choose its pages.** The new tool somcp_update_theme_js writes it, never on the cart, the order or the customer account, refuses one that calls another site, and keeps the version before so it can be put back.
 - **See which scripts your child theme loads, and on which pages, from the conversation.** The new tool somcp_get_theme_js lists them with their size and reads the one you name, and tells apart what was put in the theme by hand.

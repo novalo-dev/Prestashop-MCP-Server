@@ -4616,6 +4616,10 @@ T = {
  "Lister les modèles d'un thème enfant",
  "Listar las plantillas de un tema hijo",
  "Die Templates eines Child-Themes auflisten"),
+"List the e-mails of a child theme": (
+ "Lister les e-mails d'un thème enfant",
+ "Listar los correos electrónicos de un tema hijo",
+ "Die E-Mails eines Child-Themes auflisten"),
 "Read a template of a child theme": (
  "Lire un modèle d'un thème enfant",
  "Leer una plantilla de un tema hijo",

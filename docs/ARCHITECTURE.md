@@ -606,6 +606,13 @@ order and the account. PHP cannot read the grammar of a script, so
 a text as a script, and each is declared with `defer`: it stays out of the
 combined file of **Performance**, where one mistake stops every script.
 
+An e-mail of the child is two files, `mails/<iso>/<name>.html` and `.txt`, and
+the core takes both from the first folder that has one: the child, its parent,
+then the shop. `SomcpToolListThemeEmails` is the one place that finds them, says
+which belong to the sign-in or the payment (`parentOnly()`) and names a kept
+version, `<name>.html.previous`: the form of an order status offers every file
+of that folder ending in `.html`.
+
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is
 written whole beside the template, then put in place by the renames an image of

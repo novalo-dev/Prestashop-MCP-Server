@@ -9094,6 +9094,82 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_layout (added, described, kept while it is needed, then taken out with its template)');
             }
         }
+        // The e-mails of the child (#730): those of the shop at first, read
+        // from its folder; then one copied, one changed, one with its .html
+        // alone, one of its own, a kept version whose e-mail is gone and a
+        // note. A kept version is never offered to an order status.
+        $listThemeEmails = $registry->get('somcp_list_theme_emails');
+        if ($listThemeEmails !== null) {
+            $calls += 3;
+            $child = ['theme' => 'somcp-test-child'];
+            $mailsDir = $childDir . 'mails/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $expected = [];
+            foreach (array_merge(glob($ofShop . '*.html') ?: [], glob($ofShop . '*.txt') ?: []) as $file) {
+                $expected[pathinfo($file, PATHINFO_FILENAME)] = true;
+            }
+            $expected = array_map('strval', array_keys($expected));
+            sort($expected, SORT_STRING);
+            $mismatch = [];
+            $themeName = Somcp::currentShop()->theme_name;
+            try {
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => 'en']);
+                $emails = array_column($listed['emails'] ?? [], null, 'email');
+                if (!empty($result['isError']) || $expected === [] || array_column($listed['emails'] ?? [], 'email') !== $expected
+                    || array_unique(array_column($listed['emails'] ?? [], 'state')) !== ['parent']
+                    || array_unique(array_column($listed['emails'] ?? [], 'base')) !== ['shop']
+                    || (array_column($listed['languages'] ?? [], null, 'language')['en'] ?? null) !== ['language' => 'en', 'count' => count($expected), 'in_child' => 0]
+                    || ($emails['bankwire']['parent_only'] ?? null) !== true || ($emails['password']['parent_only'] ?? null) !== true
+                    || ($emails['order_conf']['parent_only'] ?? null) !== false
+                    || ($emails['order_conf']['html_bytes'] ?? null) !== filesize($ofShop . 'order_conf.html')
+                    || ($listed['deleted_kept'] ?? null) !== [] || ($listed['other_files'] ?? null) !== [] || isset($listed['warning'])) {
+                    $mismatch[] = 'the child as made: expected the ' . count($expected) . ' e-mails of the shop - ' . excerpt($result);
+                }
+                mkdir($mailsDir . 'en', 0755, true);
+                foreach (['shipped.html', 'shipped.txt', 'refund.html', 'refund.txt', 'payment.html'] as $file) {
+                    copy($ofShop . $file, $mailsDir . 'en/' . $file);
+                }
+                file_put_contents($mailsDir . 'en/refund.txt', "\nsomcp", FILE_APPEND);
+                foreach (['somcp_own.html', 'somcp_own.txt', 'order_conf.html.previous', 'note.md'] as $file) {
+                    file_put_contents($mailsDir . 'en/' . $file, 'somcp');
+                }
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['in_child' => true]);
+                $emails = array_column($listed['emails'] ?? [], null, 'email');
+                if (!empty($result['isError'])
+                    || array_column($listed['emails'] ?? [], 'state', 'email') !== ['payment' => 'changed', 'refund' => 'changed', 'shipped' => 'same', 'somcp_own' => 'new']
+                    || array_column($listed['emails'] ?? [], 'base', 'email') !== ['payment' => 'shop', 'refund' => 'shop', 'shipped' => 'shop', 'somcp_own' => null]
+                    || !array_key_exists('txt_bytes', $emails['payment'] ?? []) || $emails['payment']['txt_bytes'] !== null
+                    || ($emails['refund']['txt_bytes'] ?? null) !== filesize($ofShop . 'refund.txt') + 6
+                    || ($listed['warning'] ?? null) !== 'payment (en) has no .txt in the child: customers get this e-mail in another language, or none.'
+                    || ($listed['deleted_kept'] ?? null) !== [['email' => 'order_conf', 'language' => 'en']] || ($listed['other_files'] ?? null) !== ['en/note.md']) {
+                    $mismatch[] = 'what the child changes: expected shipped the same, refund and payment changed, somcp_own new - ' . excerpt($result);
+                }
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => 'en', 'in_child' => false]);
+                if (!empty($result['isError'])
+                    || array_column($listed['emails'] ?? [], 'email') !== array_values(array_diff($expected, ['payment', 'refund', 'shipped']))) {
+                    $mismatch[] = 'what the child does not change: expected the others - ' . excerpt($result);
+                }
+                // The form of an order status, the child being the theme of
+                // the shop for that one reading: its own e-mail is offered.
+                $mailTemplates = new ReflectionMethod(SomcpToolCreateOrderStatus::class, 'mailTemplates');
+                $mailTemplates->setAccessible(true);
+                Somcp::currentShop()->theme_name = 'somcp-test-child';
+                $offered = $mailTemplates->invoke(null, 'en');
+                if (!in_array('somcp_own', $offered, true) || preg_grep('/previous/', $offered) !== []) {
+                    $mismatch[] = 'the e-mails of an order status: expected somcp_own and no kept version - ' . json_encode($offered);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Somcp::currentShop()->theme_name = $themeName;
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_theme_emails: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_theme_emails (those of the shop, then what the child changes, a missing file said)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

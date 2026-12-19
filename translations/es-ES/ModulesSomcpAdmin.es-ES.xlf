@@ -5902,6 +5902,11 @@
       <source>List the templates of a child theme</source>
       <target>Listar las plantillas de un tema hijo</target>
     </trans-unit>
+    <!-- List the e-mails of a child theme -->
+    <trans-unit id="70b9ac8a4d9db89e08f2b13bf0f2c121" resname="List the e-mails of a child theme">
+      <source>List the e-mails of a child theme</source>
+      <target>Listar los correos electrónicos de un tema hijo</target>
+    </trans-unit>
     <!-- Read a template of a child theme -->
     <trans-unit id="6a9fd686b24d156c9ab4b9197ec11f9f" resname="Read a template of a child theme">
       <source>Read a template of a child theme</source>

@@ -679,8 +679,7 @@ its own stylesheet is loaded over the parent's.
   templates of that storefront module instead, named `module:ps_banner/...`:
   how a banner, a menu or a list of products is drawn. `base` says whose the
   shop draws without the child, the theme's or the module's. `in_child: true`
-  alone gives all the child changes, its modules included. Those of the
-  modules are only listed and read. A text, a picture or a link of a
+  alone gives all the child changes, its modules included. A text, a picture or a link of a
   storefront module is changed with the tools of that module, not in a
   template.
 - `somcp_get_theme_template` reads one `template` of that list: the text the
@@ -695,7 +694,10 @@ its own stylesheet is loaded over the parent's.
   `{$smarty.block.parent}` where what the parent draws stays: the page keeps
   following the updates of PrestaShop, where a whole copy does not. A new
   template shows once another one includes it. The answer of the read can be
-  given back as it is, with `tpl` changed. A template that would break a page
+  given back as it is, with `tpl` changed. One of a storefront module, named
+  `module:ps_banner/ps_banner.tpl` as the list gives it, is written the same
+  way but whole, since `parent:` does not reach it; those of the payment, the
+  consent and the account stay as they are. A template that would break a page
   is refused, each problem with its line: correct it, never look for another
   way. Tell the merchant each sentence of `warning`. The version replaced is
   kept: `restore_previous: true` puts it back, and a second time undoes that.

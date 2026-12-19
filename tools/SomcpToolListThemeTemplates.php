@@ -127,7 +127,7 @@ class SomcpToolListThemeTemplates
                 . 'updates: take it out with somcp_delete_theme_template), changed or new. parent_only ones (checkout, '
                 . 'account) stay as they are: use somcp_update_theme_css. Read only. A text, picture or link of a '
                 . 'module is changed with its own tools, its template only for how it is drawn. Text of one: '
-                . 'somcp_get_theme_template; change one of templates/: somcp_update_theme_template.',
+                . 'somcp_get_theme_template; change one: somcp_update_theme_template.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -367,7 +367,10 @@ class SomcpToolListThemeTemplates
     }
 
     /**
-     * The templates the child has a file for, by path.
+     * The templates the child has a file for, by path, then those of its
+     * modules/ as module:<module>/<path>: one of either may draw one of the
+     * other. Those of a module the shop does not show now are there too, it
+     * may tomorrow.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      *
@@ -375,7 +378,60 @@ class SomcpToolListThemeTemplates
      */
     public static function ofChild(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
-        return self::read(self::directories($theme)['child'])['templates'];
+        $templates = self::read(self::directories($theme)['child'])['templates'];
+        $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName())) . 'modules/';
+        foreach (self::moduleFolders($dir) as $module) {
+            foreach (self::read($dir . $module . '/')['templates'] as $path) {
+                $templates[] = self::MODULE_PREFIX . $module . '/' . $path;
+            }
+        }
+
+        return $templates;
+    }
+
+    /**
+     * Why a template of a module cannot be written in the child, null when it
+     * may: its module is not one the list covers, the back office draws it, or
+     * it is a new one named as a template the shop already draws for that
+     * module.
+     *
+     * The core looks for a template a module draws at the path given, then in
+     * views/templates/hook/ and views/templates/front/: a new file of the same
+     * name would be drawn in its place, or never, with two files for one
+     * template. One named as a template of the back office would replace that
+     * one the same way. parentOnly() is asked apart, since it needs no theme.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $template module:<module>/<path>
+     *
+     * @return string|null
+     */
+    public static function moduleRefusal(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?string
+    {
+        $named = self::ofModule($template);
+        $module = self::coveredIn($theme, $template);
+        if ($named === null || $module === null) {
+            return ($named['module'] ?? $template) . ' is not a storefront module of this theme - somcp_list_theme_templates names them (modules[].module)';
+        }
+        if (!self::onStorefront($module, $named['path'])) {
+            return $template . ' is drawn by the back office and stays as it is';
+        }
+        $found = self::moduleTemplates($theme, $module);
+        if (self::entryOf($found, $template) !== null) {
+            return null;
+        }
+        foreach (self::BACK_OFFICE_TEMPLATES as $drawn) {
+            if (strpos($drawn, $module . '/') === 0 && strcasecmp(basename($drawn), basename($named['path'])) === 0) {
+                return 'the back office draws a template of that name - give the new one another name';
+            }
+        }
+        foreach ($found['templates'] as $entry) {
+            if (strcasecmp(basename((string) $entry['template']), basename($named['path'])) === 0) {
+                return 'the shop already draws ' . $entry['template'] . ' - change that one, or give the new one another name';
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -390,8 +446,7 @@ class SomcpToolListThemeTemplates
      * The path is compared with those found on the disk, never used to reach
      * a file: the template of the entry is the one to build a path from.
      *
-     * Of templates/ alone, where the tools that write build their paths: a
-     * template of a module is moduleEntry()'s.
+     * Of templates/ alone: a template of a module is moduleEntry()'s.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param string $template its path under templates/, as catalog/product.tpl
@@ -781,7 +836,11 @@ class SomcpToolListThemeTemplates
      */
     private static function onStorefront(string $module, string $path): bool
     {
-        return strpos($path, self::MODULE_ADMIN) !== 0 && !in_array($module . '/' . $path, self::BACK_OFFICE_TEMPLATES, true);
+        // The case is ignored, as in parentOnly().
+        $path = strtolower($path);
+
+        return strpos($path, self::MODULE_ADMIN) !== 0
+            && !in_array(strtolower($module) . '/' . $path, array_map('strtolower', self::BACK_OFFICE_TEMPLATES), true);
     }
 
     /**

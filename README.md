@@ -52,7 +52,8 @@ refused, the customers who unsubscribed and the orders that followed.
 
 **Your theme, changed from the conversation.** In a child theme of Classic or
 Hummingbird, an assistant now changes the templates of the home page, the
-lists, the product page, the header and the footer, adds images and fonts, and
+lists, the product page, the header and the footer, those of the modules it
+shows such as the banner, the menu or the slider, adds images and fonts, and
 sets what the theme brings when you put it in place: its modules and where
 they go, its image sizes and its display settings. The theme of PrestaShop is
 never touched, a template that would break a page is refused, and the version

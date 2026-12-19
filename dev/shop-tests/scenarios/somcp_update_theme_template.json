@@ -4,6 +4,7 @@
     {"why": "Classic itself is not a child: none of its templates is written", "arguments": {"theme": "classic", "template": "index.tpl", "tpl": "x"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
     {"why": "an unknown theme, a path out of the pattern and two texts at once are all named in one refusal", "arguments": {"theme": "x", "template": "a/../b.tpl", "tpl": "x", "restore_previous": true}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "template: a/../b.tpl - a path of somcp_list_theme_templates", "tpl: give tpl or restore_previous, not both"]},
     {"why": "a template of the checkout stays the parent's", "arguments": {"theme": "x", "template": "checkout/cart.tpl", "tpl": "x"}, "expect": "error", "contains": ["template: checkout/cart.tpl belongs to the checkout or the customer account and stays the parent's"]},
+    {"why": "Classic itself is not a child: none of the templates of its modules is written", "arguments": {"theme": "classic", "template": "module:ps_banner/ps_banner.tpl", "tpl": "x"}, "expect": "error", "contains": ["Nothing was changed.", "theme: only the child themes of Classic and Hummingbird"], "lacks": ["a path of somcp_list_theme_templates"]},
     {"why": "a misspelt field is named", "arguments": {"theme": "classic", "template": "index.tpl", "text": "x"}, "expect": "error", "contains": ["- text: not a field of this tool"]}
   ]
 }

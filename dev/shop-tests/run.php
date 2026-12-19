@@ -8472,6 +8472,116 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 Tools::deleteDirectory($templatesDir);
             }
         }
+        // A template of a storefront module written (#724), in modules/ of the
+        // child alone: taken over, changed, put back, given back as read, and
+        // a new one drawn by another. Then what is refused, with nothing left
+        // on the disk. A module this shop does not have is said and skipped.
+        if ($updateThemeTemplate !== null && $readThemeTemplate !== null && $listThemeTemplates !== null) {
+            $modulesDir = $childDir . 'modules/';
+            $child = ['theme' => 'somcp-test-child'];
+            $banner = 'module:ps_banner/ps_banner.tpl';
+            $customText = 'module:ps_customtext/ps_customtext.tpl';
+            $new = 'module:ps_banner/somcp-test.tpl';
+            $onDisk = static function () use ($childDir): array {
+                clearstatcache();
+                $files = [];
+                foreach (['modules/', 'templates/'] as $folder) {
+                    $dir = $childDir . $folder;
+                    foreach (is_dir($dir) ? new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) : [] as $file) {
+                        $files[$folder . str_replace('\\', '/', substr($file->getPathname(), strlen($dir)))] = file_get_contents($file->getPathname());
+                    }
+                }
+                ksort($files, SORT_STRING);
+
+                return $files;
+            };
+            $bannerText = (string) file_get_contents(_PS_ALL_THEMES_DIR_ . 'classic/modules/ps_banner/ps_banner.tpl');
+            $first = $bannerText . "<p>one</p>\n";
+            $second = $bannerText . "<p>second</p>\n";
+            $mismatch = [];
+            try {
+                foreach ([
+                    'taken over and changed' => [['template' => $banner, 'tpl' => $first],
+                        ['changed' => true, 'created' => true, 'state' => 'changed', 'base' => 'theme', 'previous_kept' => false],
+                        ['modules/ps_banner/ps_banner.tpl' => $first],
+                        ['It no longer follows the updates of the parent theme: somcp_delete_theme_template gives it back.'], ['parent:']],
+                    'the same again' => [['template' => $banner, 'tpl' => $first], ['changed' => false], ['modules/ps_banner/ps_banner.tpl' => $first], [], []],
+                    'a second text' => [['template' => $banner, 'tpl' => $second], ['changed' => true, 'created' => false, 'previous_kept' => true],
+                        ['modules/ps_banner/ps_banner.previous.tpl' => $first, 'modules/ps_banner/ps_banner.tpl' => $second], [], []],
+                    'restore_previous' => [['template' => $banner, 'restore_previous' => true], ['changed' => true, 'restored' => true],
+                        ['modules/ps_banner/ps_banner.previous.tpl' => $second, 'modules/ps_banner/ps_banner.tpl' => $first], [], []],
+                    'its text as it was' => [['template' => $banner, 'tpl' => $bannerText], ['changed' => true, 'state' => 'same', 'base' => 'theme'], null,
+                        ['The template says the same as the one of the parent theme and no longer follows its updates.'], ['parent:', 'gives it back']],
+                    'a new one' => [['template' => $new, 'tpl' => "<p>new</p>\n"], ['created' => true, 'state' => 'new', 'base' => null], null, ['No template draws it yet.'], ['no longer follows']],
+                    'the one that draws the new one' => [['template' => $banner, 'tpl' => $bannerText . "{include file='" . $new . "'}"], ['changed' => true, 'state' => 'changed'], null, [], []],
+                    'the new one drawn' => [['template' => $new, 'tpl' => "<p>drawn</p>\n"], ['created' => false, 'state' => 'new'], null, [], ['No template draws it yet.']],
+                ] as $label => [$arguments, $expected, $files, $said, $unsaid]) {
+                    ++$calls;
+                    [$result, , $written] = $childCall($updateThemeTemplate, $child + $arguments);
+                    $warning = (string) ($written['warning'] ?? '');
+                    foreach ($expected as $field => $value) {
+                        if (!is_array($written) || !array_key_exists($field, $written) || $written[$field] !== $value) {
+                            $mismatch[] = $label . ': ' . $field . ' expected ' . json_encode($value) . ' - ' . excerpt($result);
+                        }
+                    }
+                    foreach ($said as $sentence) {
+                        strpos($warning, $sentence) !== false || $mismatch[] = $label . ': not said: ' . $sentence;
+                    }
+                    foreach ($unsaid as $sentence) {
+                        strpos($warning, $sentence) === false || $mismatch[] = $label . ': said: ' . $sentence;
+                    }
+                    if ($files !== null && $onDisk() !== $files) {
+                        $mismatch[] = $label . ': on the disk ' . json_encode(array_keys($onDisk()));
+                    }
+                }
+                // The base is the one the list gives, the module's own where
+                // the parent theme has no file for it.
+                $calls += 4;
+                [, , $listed] = $childCall($listThemeTemplates, $child + ['module' => 'ps_customtext']);
+                $base = array_column($listed['templates'] ?? [], 'base', 'template')[$customText] ?? 'not listed';
+                [$result, , $written] = $childCall($updateThemeTemplate, $child + ['template' => $customText, 'tpl' => '<div>{$cms_infos.text nofilter}</div>']);
+                if (!empty($result['isError']) || ($written['base'] ?? null) !== $base) {
+                    $mismatch[] = 'ps_customtext: expected written, base ' . $base . ' - ' . excerpt($result);
+                }
+                [, , $read] = $childCall($readThemeTemplate, $child + ['template' => $banner]);
+                [$result, $text] = $childCall($updateThemeTemplate, ['tpl' => $first, 'base' => 'module'] + (array) $read);
+                if (empty($result['isError']) || strpos($text, 'base: not changed by this tool') === false) {
+                    $mismatch[] = 'a base given back changed: expected refused - ' . excerpt($result);
+                }
+                [$result, , $written] = $childCall($updateThemeTemplate, ['tpl' => $first] + (array) $read);
+                if (!empty($result['isError']) || ($written['changed'] ?? null) !== true) {
+                    $mismatch[] = 'the read given back with tpl changed: expected written - ' . excerpt($result);
+                }
+                $before = $onDisk();
+                $stays = ' belongs to the payment, the consent of the customer or his account and stays as it is';
+                foreach ([
+                    'ps_linklist' => ['module:ps_linklist/linkblock.tpl', 'the shop already draws module:ps_linklist/views/templates/hook/linkblock.tpl'],
+                    'ps_checkpayment' => ['module:ps_checkpayment/views/templates/hook/payment_return.tpl', $stays],
+                    'psgdpr' => ['module:psgdpr/views/templates/hook/displayGDPRConsent.tpl', $stays],
+                    'ps_facetedsearch' => ['module:ps_facetedsearch/views/templates/hook/feature_form.tpl', ' is drawn by the back office and stays as it is'],
+                    'ps_facetedsearch/' => ['module:ps_facetedsearch/feature_form.tpl', 'the back office draws a template of that name'],
+                    'somcp' => ['module:somcp/x.tpl', 'template: somcp is not a storefront module of this theme - somcp_list_theme_templates names them (modules[].module)'],
+                    'ps_banner' => ['module:ps_banner/../x.tpl', 'template: module:ps_banner/../x.tpl - a path of somcp_list_theme_templates'],
+                ] as $module => [$template, $refusal]) {
+                    if (!Module::isInstalled(rtrim($module, '/'))) {
+                        printf("  %-6s %s\n", 'skip', 'somcp_update_theme_template (' . $template . '): this shop does not have the module');
+                        continue;
+                    }
+                    ++$calls;
+                    [$result, $text] = $childCall($updateThemeTemplate, $child + ['template' => $template, 'tpl' => 'x']);
+                    if (empty($result['isError']) || strpos($text, $refusal) === false || $onDisk() !== $before) {
+                        $mismatch[] = $template . ': expected refused, nothing on the disk - ' . excerpt($result);
+                    }
+                }
+            } finally {
+                Tools::deleteDirectory($modulesDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_template (the modules): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_template (the templates of the modules, written in the child alone)');
+            }
+        }
         // A template given back to the parent (#714): its text answered, then
         // put back; a new one refused while another draws it, then removed; a
         // copy of the checkout put there by hand taken out; and one the child

@@ -30,6 +30,10 @@ declare(strict_types=1);
  *
  * The path is built from the child's folder and from folders and a name
  * checked one by one against the patterns of somcp_list_theme_templates.
+ *
+ * A template of a storefront module is written the same way, in modules/ of
+ * the child. It is written whole: parent:, which changes one block and leaves
+ * the rest, only reads templates/.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -55,7 +59,7 @@ class SomcpToolUpdateThemeTemplate
      */
     private const COMPUTED = [
         'parent', 'version', 'bytes', 'max_bytes', 'state', 'parent_only', 'previous_kept', 'blocks', 'extends',
-        'in_use', 'shops', 'warning',
+        'in_use', 'shops', 'base', 'warning',
     ];
 
     /**
@@ -74,10 +78,10 @@ class SomcpToolUpdateThemeTemplate
             'Writes one template of a child theme of Classic or Hummingbird: one of the parent taken over, one of the '
                 . 'child changed, or a new one to include. Read it first with somcp_get_theme_template, show the '
                 . 'change and ask before calling. Change one block with {extends file=\'parent:...\'} rather than '
-                . 'copy the whole. A template that would break a page is refused; the version replaced is kept, '
-                . 'restore_previous puts it back. Replayable. Not for the checkout, the account and the styles '
-                . '(somcp_update_theme_css), nor a text, picture or link of a storefront module: the tools of that '
-                . 'module.',
+                . 'copy the whole; a module\'s is written whole. A template that would break a page '
+                . 'is refused; the version replaced is kept, restore_previous puts it back. Replayable. Not for the '
+                . 'checkout, the account and the styles (somcp_update_theme_css), nor a text, picture or link of a '
+                . 'storefront module: its own tools.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -89,8 +93,8 @@ class SomcpToolUpdateThemeTemplate
                     'template' => [
                         'type' => 'string',
                         'description' => 'The template, as templates[].template of somcp_list_theme_templates '
-                            . 'gives it (catalog/product.tpl), or a new path: folders, then <name>.tpl, of letters, '
-                            . 'digits, - and _.',
+                            . 'gives it (catalog/product.tpl, module:ps_banner/ps_banner.tpl), or a new path: '
+                            . 'folders, <name>.tpl, of letters, digits, - and _.',
                     ],
                     'tpl' => [
                         'type' => 'string',
@@ -141,7 +145,16 @@ class SomcpToolUpdateThemeTemplate
             $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
         $template = self::templateOf($arguments['template'] ?? null, $errors);
-        $entry = $theme !== null && $template !== null ? SomcpToolListThemeTemplates::entry($theme, $template) : null;
+        $ofModule = $template !== null && SomcpToolListThemeTemplates::ofModule($template) !== null;
+        $refusal = $ofModule && $theme !== null ? SomcpToolListThemeTemplates::moduleRefusal($theme, $template) : null;
+        if ($refusal !== null) {
+            $errors[] = 'template: ' . $refusal;
+        }
+        $entry = $theme !== null && $template !== null && $refusal === null ? self::entryOf($theme, $template) : null;
+        // Where its files are. One the list does not hold yet goes where the
+        // list would find it.
+        $place = $theme !== null && $template !== null && $refusal === null
+            ? SomcpToolListThemeTemplates::place($theme, $entry ?? ['template' => $template]) : null;
         self::computed($arguments, $theme, $entry, $errors);
 
         $restore = $arguments['restore_previous'] ?? false;
@@ -160,29 +173,31 @@ class SomcpToolUpdateThemeTemplate
             ['child' => $childDir, 'parent' => $parentDir] = SomcpToolListThemeTemplates::directories($theme);
             if (!$restore) {
                 $errors = array_merge($errors, SomcpThemeTemplate::problems($tpl, $template, $childDir, $parentDir));
-            } elseif (!($entry['previous_kept'] ?? false)) {
-                $errors[] = 'restore_previous: no earlier version is kept for this template';
+            } elseif ($place === null || !($entry['previous_kept'] ?? false)) {
+                // Refused already when it has no place.
+                if ($place !== null) {
+                    $errors[] = 'restore_previous: no earlier version is kept for this template';
+                }
             } else {
-                $tpl = SomcpToolGetThemeTemplate::text($childDir, SomcpToolListThemeFiles::previousOf($template));
+                $tpl = SomcpToolGetThemeTemplate::text($place['child'], SomcpToolListThemeFiles::previousOf($place['path']));
                 // The parent may have changed since that version was kept.
                 foreach (SomcpThemeTemplate::problems($tpl, $template, $childDir, $parentDir) as $problem) {
                     $errors[] = 'restore_previous: the version kept no longer passes the check - ' . substr($problem, strlen('tpl: '));
                 }
             }
-            $link = self::linkOn($childDir, $template);
+            $link = $place === null ? null : self::linkOn($theme, $place);
             if ($link !== null) {
                 $errors[] = 'template: ' . $link . ' is a symbolic link in the child theme, which the module never follows';
             }
         }
 
-        if ($errors !== [] || $theme === null || $template === null || !is_string($tpl)) {
+        if ($errors !== [] || $theme === null || $template === null || $place === null || !is_string($tpl)) {
             return SomcpTool::refused('changed', $errors);
         }
 
-        $childDir = SomcpToolListThemeTemplates::directories($theme)['child'];
         // As the list found it on the disk: the child has a file for it.
         $existed = in_array($entry['state'] ?? null, ['same', 'changed', 'new'], true);
-        $current = $existed ? SomcpToolGetThemeTemplate::text($childDir, $template) : '';
+        $current = $existed ? SomcpToolGetThemeTemplate::text($place['child'], $place['path']) : '';
         if ($existed && $tpl === $current) {
             return SomcpTool::json([
                 'changed' => false,
@@ -191,7 +206,7 @@ class SomcpToolUpdateThemeTemplate
                 'reason' => 'The template already holds this text.',
             ]);
         }
-        if (!self::write($childDir, $template, $restore ? null : $tpl)) {
+        if (!self::write($theme, $place, $restore ? null : $tpl)) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The template', 'somcp_list_theme_templates', 'theme_template_update_failed');
         }
         // The storefront keeps the old one compiled otherwise, for good with
@@ -201,7 +216,7 @@ class SomcpToolUpdateThemeTemplate
         SomcpLogger::log('theme_template_updated', SomcpLogger::OUTCOME_SUCCESS, $theme->getName() . ' ' . $template . ' '
             . strlen($tpl) . ' bytes' . ($restore ? ' restored' : ''), '', $idEmployee);
 
-        $entry = SomcpToolListThemeTemplates::entry($theme, $template);
+        $entry = self::entryOf($theme, $template);
         $state = (string) ($entry['state'] ?? '');
         $answer = [
             'changed' => true,
@@ -215,7 +230,10 @@ class SomcpToolUpdateThemeTemplate
             'restored' => $restore,
             'blocks' => SomcpToolGetThemeTemplate::blocks($tpl),
         ];
-        $warning = self::warning($theme, $template, $state, $tpl);
+        if ($ofModule) {
+            $answer['base'] = $entry['base'] ?? null;
+        }
+        $warning = self::warning($theme, $template, $state, $tpl, $entry['base'] ?? null);
         if ($warning !== '') {
             $answer['warning'] = $warning;
         }
@@ -224,9 +242,24 @@ class SomcpToolUpdateThemeTemplate
     }
 
     /**
+     * The entry of a template, of templates/ or of a module, as the read
+     * finds it.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param string $template
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function entryOf(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template): ?array
+    {
+        return SomcpToolListThemeTemplates::entry($theme, $template) ?? SomcpToolListThemeTemplates::moduleEntry($theme, $template);
+    }
+
+    /**
      * The template a call writes, or null with the reason in $errors: a path
      * of folders and a name that each pass their pattern, so it never leaves
-     * templates/ of the child.
+     * templates/ of the child, nor the folder of its module when it is named
+     * module:<module>/<path>.
      *
      * @param mixed $given
      * @param array<int, string> $errors
@@ -240,7 +273,7 @@ class SomcpToolUpdateThemeTemplate
 
             return null;
         }
-        if (!is_string($given) || !SomcpToolListThemeTemplates::wellNamed($given)) {
+        if (!is_string($given) || (!SomcpToolListThemeTemplates::wellNamed($given) && SomcpToolListThemeTemplates::ofModule($given) === null)) {
             $errors[] = 'template: ' . (is_scalar($given) ? Tools::substr((string) $given, 0, 80) : 'given')
                 . ' - a path of somcp_list_theme_templates, or a new one: ' . SomcpToolListThemeTemplates::MAX_FOLDERS
                 . ' folders at most, then <name>.tpl, of letters, digits, - and _, never <name>.previous.tpl';
@@ -248,8 +281,9 @@ class SomcpToolUpdateThemeTemplate
             return null;
         }
         if (SomcpToolListThemeTemplates::parentOnly($given)) {
-            $errors[] = 'template: ' . $given . ' belongs to the checkout or the customer account and stays the parent\'s'
-                . ' - restyle those pages with somcp_update_theme_css';
+            $errors[] = 'template: ' . $given . (SomcpToolListThemeTemplates::ofModule($given) === null
+                ? ' belongs to the checkout or the customer account and stays the parent\'s - restyle those pages with somcp_update_theme_css'
+                : ' belongs to the payment, the consent of the customer or his account and stays as it is - restyle it with somcp_update_theme_css');
 
             return null;
         }
@@ -303,20 +337,19 @@ class SomcpToolUpdateThemeTemplate
      * there is none: the list never follows one, and a write would leave the
      * theme through it.
      *
-     * @param string $childDir its templates/ folder, with its slash at the end
-     * @param string $template a path templateOf() accepted
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param array{child: string, base: string, path: string} $place where the template is
      *
      * @return string|null its path, from the folder of the child
      */
-    private static function linkOn(string $childDir, string $template): ?string
+    private static function linkOn(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $place): ?string
     {
-        $path = rtrim($childDir, '/');
-        $shown = 'templates';
-        foreach (array_merge([''], explode('/', $template)) as $name) {
-            $path .= $name === '' ? '' : '/' . $name;
-            $shown .= $name === '' ? '' : '/' . $name;
-            if (is_link($path)) {
-                return $shown;
+        [$root, $names] = self::underChild($theme, $place);
+        $shown = [];
+        foreach ($names as $name) {
+            $shown[] = $name;
+            if (is_link($root . implode('/', $shown))) {
+                return implode('/', $shown);
             }
         }
 
@@ -324,27 +357,45 @@ class SomcpToolUpdateThemeTemplate
     }
 
     /**
+     * The folder of the child, and the folders then the file from there to a
+     * template: templates/ or modules/<module>/ may both be missing, and one
+     * rule makes and checks either.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param array{child: string, base: string, path: string} $place
+     *
+     * @return array{0: string, 1: array<int, string>}
+     */
+    private static function underChild(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $place): array
+    {
+        $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
+
+        return [$root, explode('/', substr($place['child'], strlen($root)) . $place['path'])];
+    }
+
+    /**
      * Writes a template, its folders made when missing, the one it replaces
      * kept, or puts the kept version back: all done, or nothing changed.
      *
-     * @param string $childDir the templates/ folder of the child, with its slash at the end
-     * @param string $template a path templateOf() accepted
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param array{child: string, base: string, path: string} $place where the template goes
      * @param string|null $tpl the new text, null to put the kept version back
      *
      * @return bool
      */
-    private static function write(string $childDir, string $template, ?string $tpl): bool
+    private static function write(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $place, ?string $tpl): bool
     {
+        $file = $place['child'] . $place['path'];
         if ($tpl === null) {
-            return SomcpToolUpdateThemeFile::put($childDir . $template, null);
+            return SomcpToolUpdateThemeFile::put($file, null);
         }
         $made = [];
-        $dir = rtrim($childDir, '/');
-        $folders = explode('/', $template);
+        [$root, $folders] = self::underChild($theme, $place);
         array_pop($folders);
+        $dir = rtrim($root, '/');
         $ok = true;
-        foreach (array_merge([''], $folders) as $folder) {
-            $dir .= $folder === '' ? '' : '/' . $folder;
+        foreach ($folders as $folder) {
+            $dir .= '/' . $folder;
             if ($ok && !is_dir($dir)) {
                 $ok = @mkdir($dir, 0755);
                 if ($ok) {
@@ -355,8 +406,8 @@ class SomcpToolUpdateThemeTemplate
         if ($ok) {
             // Whole beside the template first: a full disk stops the call
             // before the template changes.
-            $tmp = SomcpToolUpdateThemeFile::beside($childDir . $template, 'tmp');
-            $ok = @file_put_contents($tmp, $tpl) === strlen($tpl) && SomcpToolUpdateThemeFile::put($childDir . $template, $tmp);
+            $tmp = SomcpToolUpdateThemeFile::beside($file, 'tmp');
+            $ok = @file_put_contents($tmp, $tpl) === strlen($tpl) && SomcpToolUpdateThemeFile::put($file, $tmp);
             if (is_file($tmp)) {
                 @unlink($tmp);
             }
@@ -378,10 +429,11 @@ class SomcpToolUpdateThemeTemplate
      * @param string $template
      * @param string $state same, changed or new
      * @param string $tpl the text written
+     * @param string|null $base for a template of a module, what the shop draws without the child: theme or module
      *
      * @return string
      */
-    private static function warning(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template, string $state, string $tpl): string
+    private static function warning(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $template, string $state, string $tpl, ?string $base): string
     {
         $undrawn = $state === 'new' && !SomcpToolListThemeTemplates::drawnByName($theme, $template)
             && SomcpThemeTemplate::drawnBy(
@@ -393,10 +445,16 @@ class SomcpToolUpdateThemeTemplate
         if (!$undrawn && (string) $theme->getName() === (string) Somcp::currentShop()->theme_name) {
             $sentences[] = 'The storefront shows it now.';
         }
-        if ($state === 'same') {
+        if ($base !== null) {
+            // Never the advice on parent:, which does not reach a module.
+            $of = $base === 'module' ? 'the module' : 'the parent theme';
+            $sentences[] = $state === 'same'
+                ? 'The template says the same as the one of ' . $of . ' and no longer follows its updates.'
+                : 'It no longer follows the updates of ' . $of . ': somcp_delete_theme_template gives it back.';
+        } elseif ($state === 'same') {
             $sentences[] = 'The template says the same as the parent\'s and no longer follows its updates.';
         }
-        if ($state !== 'new' && strpos((string) SomcpToolGetThemeTemplate::extended($tpl), 'parent:') !== 0) {
+        if ($base === null && $state !== 'new' && strpos((string) SomcpToolGetThemeTemplate::extended($tpl), 'parent:') !== 0) {
             $sentences[] = 'It no longer follows the updates of the parent: {extends file=\'parent:' . $template
                 . '\'} with the blocks changed would.';
         }

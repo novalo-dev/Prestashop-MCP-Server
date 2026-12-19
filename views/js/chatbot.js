@@ -64,6 +64,10 @@
   var ready = null;
   var readyQuiet = false;
   var pending = null;
+  // What that message says, and the shop's own copy of it when the chat
+  // learnt of it before the answer came back (see show()).
+  var pendingText = '';
+  var arrived = null;
   var restoring = false;
   // The request of a signed-in customer the bubble shows, sent with every
   // call so the shop answers for that one, and what tells an answer asked
@@ -802,6 +806,15 @@
     // Before the message that has not left yet, when a conversation is read
     // back behind it, else before the sign that an answer is being written.
     list.insertBefore(row, pending && pending.parentNode === list ? pending : (typing.parentNode === list ? typing : null));
+    // The message that is leaving, read back from the shop before its answer:
+    // an answer that takes longer than the wait between two readings (a
+    // model that searches the catalogue does) showed the customer his own
+    // message twice, the shop's copy above the one still leaving. The copy
+    // takes its place.
+    if (pending && pending.parentNode === list && message.role === 'customer' && message.content === pendingText) {
+      list.removeChild(pending);
+      arrived = row;
+    }
     join(row);
     intro.hidden = true;
     // Counted on the button when it comes while the chat is closed, not
@@ -1046,6 +1059,8 @@
   function deliver(mine, message) {
     mine.classList.add('is-sending');
     pending = mine;
+    pendingText = message;
+    arrived = null;
     working(true);
     begin(false).then(function (ok) {
       if (!ok) {
@@ -1058,11 +1073,22 @@
       }
       working(false);
       pending = null;
-      // The shop's own copy takes the place of the one shown meanwhile.
-      list.removeChild(mine);
-      answered(answer.data, show(answer.data.message) || mine);
+      // The shop's own copy takes the place of the one shown meanwhile,
+      // unless a reading of the conversation already put it there.
+      if (mine.parentNode === list) {
+        list.removeChild(mine);
+      }
+      answered(answer.data, show(answer.data.message) || arrived || mine);
     }).catch(function () {
       pending = null;
+      if (arrived) {
+        // The shop keeps the message: only its answer is asked for again.
+        var kept = arrived;
+        stuck(kept, text.unanswered, function () {
+          ask(kept);
+        });
+        return;
+      }
       stuck(mine, text.unsent, function () {
         deliver(mine, message);
       });

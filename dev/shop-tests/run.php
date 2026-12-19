@@ -18024,6 +18024,18 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     if (!in_array(SomcpConfig::LOG_ENABLED, array_column($read['settings'], 'key'), true) || $read['tools']['list'] === []) {
         $failures[] = 'assistant: the module settings read from the chat miss a setting or the tools';
     }
+    // The page Chatbot is read with the others, and its face changed through
+    // the page's own code: a face the module does not have is refused.
+    ++$assistantChecks;
+    $faceWas = SomcpChatbot::settings((int) $context->shop->id)['design']['face'];
+    if (!in_array(SomcpChatbot::MODEL, array_column($read['settings'], 'key'), true)
+        || SomcpModuleSettings::write(SomcpModuleSettings::CHATBOT_FACE, 'bubble', (int) $context->shop->id) !== ''
+        || SomcpChatbot::settings((int) $context->shop->id)['design']['face'] !== 'bubble'
+        || SomcpModuleSettings::write(SomcpModuleSettings::CHATBOT_FACE, '../x', (int) $context->shop->id) === ''
+        || SomcpModuleSettings::write(SomcpChatbot::MODEL, 'not-a-model', (int) $context->shop->id) === '') {
+        $failures[] = 'assistant: the settings of the page Chatbot are not read or changed from the chat as the page does';
+    }
+    SomcpModuleSettings::write(SomcpModuleSettings::CHATBOT_FACE, $faceWas, (int) $context->shop->id);
     ++$assistantChecks;
     if (strpos((string) json_encode($read), 'test-key') !== false) {
         $failures[] = 'assistant: the module settings read from the chat carry an API key';

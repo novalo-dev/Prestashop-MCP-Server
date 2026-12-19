@@ -12949,7 +12949,7 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 
 **Does** - lists the e-mails the shop sends with a **child theme of Classic or Hummingbird**, language by language, and what the child changes in them. A theme can hold its own version of an e-mail of the shop in its folder `mails/`: the order confirmation, the parcel sent, the refund. The back office has no screen for those files: an integrator compares the folders. Read only.
 
-**Do not use for** - the logo of the e-mails (→ `somcp_update_logos`); the words of an e-mail in the translations (→ `somcp_list_translations` with `email_body`); a message sent to customers (→ `somcp_send_marketing_email`); what was sent (→ `somcp_list_email_logs`); the e-mails of a module.
+**Do not use for** - the logo of the e-mails (→ `somcp_update_logos`); the words of an e-mail in the translations (→ `somcp_list_translations` with `email_body`); a message sent to customers (→ `somcp_send_marketing_email`); what was sent (→ `somcp_list_email_logs`); the text of one (→ `somcp_get_theme_email`); the e-mails of a module.
 
 **Parameters**
 
@@ -12984,6 +12984,48 @@ The kept version of a file is `<name>.html.previous` or `<name>.txt.previous` (`
 **Notes** - read only, replayable. An e-mail of the child no longer follows **Design > Email Theme** nor the translations of the shop, so a `same` one is better taken out. The list of the products inside `order_conf` is drawn by templates of their own, `mails/_partials/`, which this list leaves out.
 
 **Differences between 8.0.1 and 9.0.0** - none in where the core looks, nor in the names. Neither Classic nor Hummingbird has a folder `mails/`: without the child, the shop sends its own files.
+
+#### `somcp_get_theme_email`
+**State**: written · [issue #731](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/731)
+**Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads one e-mail of a **child theme of Classic or Hummingbird** in one language, as the shop sends it: the child's own, or the one sent without it, or the version kept before a change. The back office has no screen for it. Read only.
+
+**Do not use for** - the list (→ `somcp_list_theme_emails`); a page of the shop (→ `somcp_get_theme_template`); the subject, which is in the translations (→ `somcp_list_translations` with `email_subject`); what was sent (→ `somcp_list_email_logs`); the e-mails of a module.
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string | no | the technical name of a child theme, through `SomcpToolGetThemeCss::theme()` (the same refusals as `somcp_get_theme_css`); the theme of the token's shop when left out |
+| `email` | string | yes | as `emails[].email` of `somcp_list_theme_emails` gives it (`order_conf`), or an `email` of its `deleted_kept` with `version: previous`; left out: `email: required - find it with somcp_list_theme_emails (emails[].email)`; not one of that language: `SomcpTool::notFound('email', 'e-mail', <value>, 'somcp_list_theme_emails', 'emails[].email')` |
+| `language` | string | no | the ISO code of one active language of the shop, through `SomcpTool::readLanguage()` and `languageProblem()`; the default language when left out |
+| `version` | string | no | `used` (by default): the one sent; `parent`: the one sent without the child; `previous`: the one the child keeps; anything else: `version: one of used, parent, previous` |
+| `format` | string | no | `both` (by default), `html` or `txt`; anything else: `format: one of both, html, txt` |
+
+Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. Every mistake in one refusal, the envelope `Nothing was read. Correct these and call again:`; besides those above, `version: neither the parent nor the shop has an e-mail <email> in <language>` (`parent` of a `new` one) and `version: no earlier version is kept for this e-mail`.
+
+**Reading** - the value of `email` is compared with the names found on the disk (`SomcpToolListThemeEmails::entry()`) and the one found is the one read, in the folders `place()` gives, by `SomcpToolGetThemeTemplate::text()`: no path is built from a value of the call. The two files are not Smarty: `Mail::send()` replaces the names between braces by their value and reads nothing else in them.
+
+**Returns**
+
+| Field | Notes |
+|---|---|
+| `theme`, `parent` | `SomcpToolGetTheme::describe()`, and the name of the parent |
+| `email`, `language`, `version`, `format` | what was read |
+| `html`, `txt` | the text of each file asked for, the other key left out with `format: html` or `txt`; `null` for one that is missing, and for one that is not UTF-8, with `warning: The .html is not text the module can read.` |
+| `html_bytes`, `txt_bytes` | the size of both, whatever the `format`, `null` for one that is missing |
+| `max_bytes` | 100 000, the largest file the module writes (`SomcpToolGetThemeEmail::MAX_BYTES`) |
+| `variables` | the names between braces of the two files, `{order_name}`, each once, sorted, whatever the `format`: `/\{[a-zA-Z0-9_]+\}/` (`SomcpToolGetThemeEmail::variables()`). A rule of a style sheet is not one |
+| `base_variables` | for a `changed` e-mail read with `version: used` alone: the names the one sent without the child has and the child's does not use any more; empty when none |
+| `state`, `base`, `parent_only` | as `somcp_list_theme_emails`, of the e-mail whatever the `version`; `state` is `null` when only its kept version is left |
+| `previous_kept` | always given, true or false |
+| `in_use`, `shops` | as `somcp_list_theme_emails` |
+| `warning` | the sentence of `somcp_list_theme_emails` when the child has one file of the two; `This version has no .txt.` for a file missing from another version |
+
+**Notes** - read only, replayable. The `.txt` says what the e-mail says in a fiftieth of the size (under 1 KB, where the `.html` goes from 21 to 58 KB): read it first, and the `.html` to change it. `{shop_logo}`, `{shop_name}`, `{shop_url}`, `{my_account_url}`, `{guest_tracking_url}`, `{history_url}`, `{order_slip_url}` and `{color}` are filled in every e-mail; the others are given by what sends it, `{total_paid}` to `order_conf` and not to `account`: the names the base uses are the ones known to be filled.
+
+**Differences between 8.0.1 and 9.0.0** - none in the files read.
 
 #### `somcp_delete_theme`
 **State**: written · [issue #506](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/506)
@@ -15007,7 +15049,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

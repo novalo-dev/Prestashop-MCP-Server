@@ -9170,6 +9170,84 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_list_theme_emails (those of the shop, then what the child changes, a missing file said)');
             }
         }
+        // One e-mail of the child read (#731): the shop's, byte for byte, one
+        // file alone; then one of the child without a name the shop's has,
+        // the shop's beside it, its .txt missing, its kept version; and a
+        // path, a file name and a version that is not there refused.
+        $getThemeEmail = $registry->get('somcp_get_theme_email');
+        if ($getThemeEmail !== null) {
+            $calls += 9;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
+            $mailsDir = $childDir . 'mails/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $mismatch = [];
+            try {
+                $html = (string) file_get_contents($ofShop . 'order_conf.html');
+                $txt = (string) file_get_contents($ofShop . 'order_conf.txt');
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'order_conf']);
+                $variables = $read['variables'] ?? [];
+                if (!empty($result['isError']) || ($read['html'] ?? null) !== $html || ($read['txt'] ?? null) !== $txt
+                    || ($read['html_bytes'] ?? null) !== strlen($html) || ($read['txt_bytes'] ?? null) !== strlen($txt)
+                    || ($read['state'] ?? null) !== 'parent' || ($read['base'] ?? null) !== 'shop' || ($read['previous_kept'] ?? null) !== false
+                    || !in_array('{order_name}', $variables, true) || !in_array('{products_txt}', $variables, true)
+                    || preg_grep('/^\{\w+\}$/D', $variables, PREG_GREP_INVERT) !== []
+                    || isset($read['base_variables']) || isset($read['warning'])) {
+                    $mismatch[] = 'the one of the shop: expected its two files and their names - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'order_conf', 'format' => 'txt']);
+                if (!empty($result['isError']) || array_key_exists('html', (array) $read) || ($read['txt'] ?? null) !== $txt
+                    || ($read['html_bytes'] ?? null) !== strlen($html) || ($read['variables'] ?? null) !== $variables) {
+                    $mismatch[] = 'the .txt alone: expected no html, its size all the same - ' . excerpt($result);
+                }
+
+                mkdir($mailsDir . 'en', 0755, true);
+                $kept = [];
+                foreach (['html', 'txt'] as $extension) {
+                    $kept[$extension] = (string) file_get_contents($ofShop . 'refund.' . $extension);
+                    file_put_contents($mailsDir . 'en/refund.' . $extension, str_replace('{order_name}', 'somcp', $kept[$extension]));
+                    file_put_contents($mailsDir . 'en/refund.' . $extension . '.previous', 'kept ' . $extension . ' {firstname}');
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'refund']);
+                if (!empty($result['isError']) || ($read['state'] ?? null) !== 'changed' || ($read['base_variables'] ?? null) !== ['{order_name}']
+                    || ($read['html'] ?? null) !== str_replace('{order_name}', 'somcp', $kept['html']) || ($read['previous_kept'] ?? null) !== true) {
+                    $mismatch[] = 'the one of the child: expected its text, {order_name} missing - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'refund', 'version' => 'parent']);
+                if (!empty($result['isError']) || ($read['html'] ?? null) !== $kept['html'] || ($read['txt'] ?? null) !== $kept['txt'] || isset($read['base_variables'])) {
+                    $mismatch[] = 'the one sent without the child: expected the shop\'s - ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'refund', 'version' => 'previous']);
+                if (!empty($result['isError']) || ($read['html'] ?? null) !== 'kept html {firstname}' || ($read['txt'] ?? null) !== 'kept txt {firstname}'
+                    || ($read['variables'] ?? null) !== ['{firstname}']) {
+                    $mismatch[] = 'the version kept: expected its two files - ' . excerpt($result);
+                }
+                unlink($mailsDir . 'en/refund.txt');
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => 'refund']);
+                if (!empty($result['isError']) || !array_key_exists('txt', (array) $read) || $read['txt'] !== null || $read['txt_bytes'] !== null
+                    || ($read['warning'] ?? null) !== 'refund (en) has no .txt in the child: customers get this e-mail in another language, or none.') {
+                    $mismatch[] = 'its .txt missing: expected null and the sentence - ' . excerpt($result);
+                }
+                foreach ([
+                    'email: no e-mail of this shop has the emails[].email ../en/refund - find it with somcp_list_theme_emails' => ['email' => '../en/refund'],
+                    'email: no e-mail of this shop has the emails[].email refund.html - find it with somcp_list_theme_emails' => ['email' => 'refund.html'],
+                    'version: no earlier version is kept for this e-mail' => ['email' => 'order_conf', 'version' => 'previous'],
+                ] as $reason => $arguments) {
+                    [$result, $text] = $childCall($getThemeEmail, $child + $arguments);
+                    if (empty($result['isError']) || strpos($text, $reason) === false) {
+                        $mismatch[] = 'expected refused, ' . $reason . ' - ' . excerpt($result);
+                    }
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_get_theme_email: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_theme_email (the one sent, the one sent without the child, the one kept, a missing file said)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

@@ -5907,6 +5907,11 @@
       <source>List the e-mails of a child theme</source>
       <target>Die E-Mails eines Child-Themes auflisten</target>
     </trans-unit>
+    <!-- Read an e-mail of a child theme -->
+    <trans-unit id="1343282928647a434c6676cf1eb81988" resname="Read an e-mail of a child theme">
+      <source>Read an e-mail of a child theme</source>
+      <target>Eine E-Mail eines Child-Themes lesen</target>
+    </trans-unit>
     <!-- Read a template of a child theme -->
     <trans-unit id="6a9fd686b24d156c9ab4b9197ec11f9f" resname="Read a template of a child theme">
       <source>Read a template of a child theme</source>

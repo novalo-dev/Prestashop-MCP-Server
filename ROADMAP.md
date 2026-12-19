@@ -67,8 +67,8 @@ merchant does it:
   templates of the storefront modules those themes show - the banner, the
   menu, the slider, the lists of products - are listed, read, changed,
   added and given back too, but for those of the payment, the consent and the account, and
-  the e-mails the shop sends are listed, language by language, with those the
-  child changes; reading one, then changing it, comes next. The
+  the e-mails the shop sends are listed and read, language by language, with what
+  the child changes in them; changing one comes next. The
   image sizes of the shop are listed, added, changed and
   deleted.
   Of the native modules of the storefront those themes show, the custom text

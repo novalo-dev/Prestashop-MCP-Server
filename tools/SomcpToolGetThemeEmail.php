@@ -1,0 +1,284 @@
+<?php
+/**
+ * NOTICE OF LICENSE
+ *
+ * This source file is subject to the Academic Free License version 3.0
+ * that is bundled with this package in the file LICENSE.txt.
+ * It is also available through the world-wide-web at this URL:
+ * https://opensource.org/licenses/AFL-3.0
+ * If you did not receive a copy of the license and are unable to obtain
+ * it through the world-wide-web, please send an email to
+ * contact@novalo.fr so we can send you a copy immediately.
+ *
+ * @author    Novalo <contact@novalo.fr>
+ * @copyright 2026 Novalo
+ * @license   https://opensource.org/licenses/AFL-3.0 Academic Free License v3.0 (AFL-3.0)
+ */
+
+declare(strict_types=1);
+
+/*
+ * somcp_get_theme_email - the text of one e-mail of a child theme of Classic
+ * or Hummingbird, in one language: the one the shop sends, the one sent
+ * without the child, or the version kept before a change. The back office has
+ * no screen for it: an integrator opens the two files.
+ *
+ * They are not templates: Mail::send() replaces the names between braces by
+ * their value and reads nothing else in them. Those names are answered,
+ * since a value is only given to the ones the e-mail had already.
+ *
+ * No path is built from a value of the call: the e-mail given is compared with
+ * those somcp_list_theme_emails finds on the disk, and the one found is the
+ * one read.
+ */
+
+if (!defined('_PS_VERSION_')) {
+    exit;
+}
+
+// Loaded here rather than left to the order the registry reads tools/ in: the
+// lookup of the theme, the e-mails found and the read of a file are those of
+// the other tools of a child theme.
+require_once __DIR__ . '/SomcpToolGetTheme.php';
+require_once __DIR__ . '/SomcpToolGetThemeCss.php';
+require_once __DIR__ . '/SomcpToolGetThemeTemplate.php';
+require_once __DIR__ . '/SomcpToolListThemeEmails.php';
+
+class SomcpToolGetThemeEmail
+{
+    /**
+     * @var int the largest file of an e-mail the module writes: the limit
+     *          answered is the limit a write applies
+     */
+    public const MAX_BYTES = 100000;
+
+    /** @var array<int, string> What can be read of an e-mail. */
+    public const VERSIONS = ['used', 'parent', 'previous'];
+
+    /** @var array<int, string> The files a call can ask for. */
+    public const FORMATS = ['both', 'html', 'txt'];
+
+    /**
+     * @return SomcpTool
+     */
+    public static function define(): SomcpTool
+    {
+        return new SomcpTool(
+            'somcp_get_theme_email',
+            Somcp::t('Read an e-mail of a child theme'),
+            'Reads one e-mail of a child theme of Classic or Hummingbird in one language, as the shop sends it: html '
+                . 'and txt, its variables and its state. Read the txt first to know what it says, the html to change '
+                . 'it: the html is fifty times longer. The names between braces are filled when it is sent: kept as '
+                . 'they are. version parent is the one sent without the child. Read only. The subject is in the '
+                . 'translations (somcp_list_translations, email_subject). Not for what was sent '
+                . '(somcp_list_email_logs) nor the e-mails of a module.',
+            [
+                'type' => 'object',
+                'properties' => [
+                    'theme' => [
+                        'type' => 'string',
+                        'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
+                            . 'field of somcp_get_theme. The theme of this shop when left out.',
+                    ],
+                    'email' => [
+                        'type' => 'string',
+                        'description' => 'The e-mail, as emails[].email of somcp_list_theme_emails gives it: '
+                            . 'order_conf, shipped.',
+                    ],
+                    'language' => [
+                        'type' => 'string',
+                        'description' => 'ISO code of one active language of the shop (en, fr). The default language '
+                            . 'when left out.',
+                    ],
+                    'version' => [
+                        'type' => 'string',
+                        'enum' => self::VERSIONS,
+                        'description' => 'used (default): the one sent; parent: the one sent without the child; '
+                            . 'previous: the one the child keeps, of an e-mail taken out too.',
+                    ],
+                    'format' => [
+                        'type' => 'string',
+                        'enum' => self::FORMATS,
+                        'description' => 'both (default), or one file alone: html or txt.',
+                    ],
+                ],
+                'required' => ['email'],
+                'additionalProperties' => false,
+            ],
+            [SomcpScope::APPEARANCE_READ],
+            [self::class, 'handle'],
+            // Theme & Logo opens with the view right on the themes page, as
+            // somcp_list_theme_emails.
+            SomcpTool::acts(SomcpPermission::VIEW, 'AdminThemes')
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public static function handle(array $arguments, array $context): array
+    {
+        $errors = SomcpTool::unknownFields($arguments, ['theme', 'email', 'language', 'version', 'format']);
+        $theme = SomcpToolGetThemeCss::theme($arguments, $errors);
+        $idShop = Somcp::currentShopId();
+        $language = SomcpTool::readLanguage($arguments, $idShop);
+        $version = $arguments['version'] ?? 'used';
+        $known = in_array($version, self::VERSIONS, true);
+        $format = $arguments['format'] ?? 'both';
+        $wanted = $arguments['email'] ?? null;
+        $entry = null;
+        if ($wanted === null || $wanted === '') {
+            $errors[] = 'email: required - find it with somcp_list_theme_emails (emails[].email)';
+        } else {
+            $named = is_string($wanted) && preg_match(SomcpToolListThemeEmails::NAME_PATTERN, $wanted) === 1;
+            $looked = $named && $theme !== null && $language !== null;
+            if ($looked) {
+                $entry = SomcpToolListThemeEmails::entry($theme, $language[1], $wanted);
+                // Only its kept version is left: there is nothing else to read.
+                if ($entry !== null && $entry['state'] === null && $known && $version !== 'previous') {
+                    $entry = null;
+                }
+            }
+            if (!$named || ($looked && $entry === null)) {
+                $errors[] = SomcpTool::notFound('email', 'e-mail', is_scalar($wanted) ? (string) $wanted : 'given', 'somcp_list_theme_emails', 'emails[].email');
+            }
+        }
+        if ($language === null) {
+            $errors[] = SomcpTool::languageProblem($idShop);
+        }
+        if (!$known) {
+            $errors[] = SomcpTool::oneOf('version', self::VERSIONS);
+        } elseif ($entry !== null && $version === 'parent' && $entry['state'] === 'new') {
+            $errors[] = 'version: neither the parent nor the shop has an e-mail ' . $entry['email'] . ' in ' . $entry['language'];
+        } elseif ($entry !== null && $version === 'previous' && !$entry['previous_kept']) {
+            $errors[] = 'version: no earlier version is kept for this e-mail';
+        }
+        if (!in_array($format, self::FORMATS, true)) {
+            $errors[] = SomcpTool::oneOf('format', self::FORMATS);
+        }
+        if ($errors !== [] || $theme === null || $entry === null) {
+            return SomcpTool::refused('read', $errors);
+        }
+
+        return SomcpTool::json(self::answer($theme, $entry, $version, $format));
+    }
+
+    /**
+     * What the read answers of an e-mail. Public: the tool that writes one
+     * compares with it what it is given back.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<string, mixed> $entry one of SomcpToolListThemeEmails::entry()
+     * @param string $version one of VERSIONS the e-mail has
+     * @param string $format one of FORMATS
+     *
+     * @return array<string, mixed>
+     */
+    public static function answer(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version, string $format): array
+    {
+        $texts = self::texts($theme, $entry, $version);
+        $name = (string) $theme->getName();
+        $answer = [
+            'theme' => SomcpToolGetTheme::describe($theme),
+            'parent' => (string) $theme->get('parent', ''),
+            'email' => $entry['email'],
+            'language' => $entry['language'],
+            'version' => $version,
+            'format' => $format,
+        ];
+        // An e-mail of the child with one file of the two is the one the list
+        // warns about, in the same words.
+        $ofChild = $version === 'used' && $entry['state'] !== 'parent';
+        $warnings = $ofChild ? SomcpToolListThemeEmails::missing($entry) : [];
+        foreach ($texts as $extension => $text) {
+            if ($text === null && !$ofChild) {
+                $warnings[] = 'This version has no .' . $extension . '.';
+            }
+            if ($format !== 'both' && $format !== $extension) {
+                continue;
+            }
+            // As the template read: a file left in another encoding would
+            // break the JSON of the answer, so its size is told, not its text.
+            if ($text !== null && !mb_check_encoding($text, 'UTF-8')) {
+                $answer[$extension] = null;
+                $warnings[] = 'The .' . $extension . ' is not text the module can read.';
+            } else {
+                $answer[$extension] = $text;
+            }
+        }
+        foreach ($texts as $extension => $text) {
+            $answer[$extension . '_bytes'] = $text === null ? null : strlen($text);
+        }
+        $answer['max_bytes'] = self::MAX_BYTES;
+        $answer['variables'] = self::variables(implode("\n", $texts));
+        if ($version === 'used' && $entry['state'] === 'changed') {
+            $answer['base_variables'] = array_values(array_diff(
+                self::variables(implode("\n", self::texts($theme, $entry, 'parent'))),
+                $answer['variables']
+            ));
+        }
+        $answer += [
+            'state' => $entry['state'],
+            'base' => $entry['base'],
+            'parent_only' => $entry['parent_only'],
+            'previous_kept' => $entry['previous_kept'],
+            'in_use' => $name === (string) Somcp::currentShop()->theme_name,
+            'shops' => SomcpToolGetThemeCss::shops($name),
+        ];
+        if ($warnings !== []) {
+            $answer['warning'] = implode(' ', $warnings);
+        }
+
+        return $answer;
+    }
+
+    /**
+     * The names between braces of a text, {order_name}, each once, sorted:
+     * what Mail::send() fills. A rule of a style sheet is between braces too,
+     * with colons or spaces, and is not one. One rule, for the read and for
+     * the tool that writes an e-mail.
+     *
+     * @param string $text
+     *
+     * @return array<int, string>
+     */
+    public static function variables(string $text): array
+    {
+        preg_match_all('/\{[a-zA-Z0-9_]+\}/', $text, $matches);
+        $names = array_values(array_unique($matches[0]));
+        sort($names, SORT_STRING);
+
+        return $names;
+    }
+
+    /**
+     * The text of each file of one version of an e-mail, null for one that is
+     * not there.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<string, mixed> $entry one of SomcpToolListThemeEmails::entry()
+     * @param string $version one of VERSIONS
+     *
+     * @return array<string, string|null>
+     */
+    private static function texts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
+    {
+        ['child' => $child, 'base' => $base] = SomcpToolListThemeEmails::place($theme, $entry);
+        $dir = $version === 'parent' || ($version === 'used' && $entry['state'] === 'parent') ? $base : $child;
+        $texts = [];
+        foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
+            $file = $entry['email'] . '.' . $extension;
+            if ($version === 'previous') {
+                $file = SomcpToolListThemeEmails::previousOf($file);
+            }
+            // The list follows no symbolic link, and neither does the read.
+            $there = is_file($dir . $file) && !is_link($dir . $file);
+            $texts[$extension] = $there ? SomcpToolGetThemeTemplate::text($dir, $file) : null;
+        }
+
+        return $texts;
+    }
+}

@@ -683,7 +683,7 @@ class SomcpToolListThemeTemplates
         $dirs = self::moduleDirectories($theme, $module);
         $prefix = self::MODULE_PREFIX . $module . '/';
         $onStorefront = static function (string $path) use ($module): bool {
-            return strpos($path, self::MODULE_ADMIN) !== 0 && !in_array($module . '/' . $path, self::BACK_OFFICE_TEMPLATES, true);
+            return self::onStorefront($module, $path);
         };
         $named = static function (array $paths) use ($prefix): array {
             return array_map(static function (string $path) use ($prefix): string {
@@ -692,14 +692,8 @@ class SomcpToolListThemeTemplates
         };
 
         $ofTheme = array_filter(self::read($dirs['theme'])['templates'], $onStorefront);
-        // Its root alone, then views/templates/: the rest of a module holds
-        // its code and its libraries, which are not entered.
-        $own = array_merge(
-            self::read($dirs['module'], '', self::MAX_FOLDERS)['templates'],
-            self::read($dirs['module'], 'views/templates/', 2)['templates']
-        );
         $drawn = array_map('basename', $ofTheme);
-        $own = array_filter($own, static function (string $path) use ($onStorefront, $drawn): bool {
+        $own = array_filter(self::ownTemplates($dirs['module']), static function (string $path) use ($onStorefront, $drawn): bool {
             return $onStorefront($path) && !in_array(basename($path), $drawn, true);
         });
 
@@ -723,6 +717,71 @@ class SomcpToolListThemeTemplates
             'deleted_kept' => $named(array_filter(array_diff($child['kept'], $child['templates']), $onStorefront)),
             'other_files' => $named(array_merge($child['other'], $behind)),
         ];
+    }
+
+    /**
+     * The templates in the folder of a module: those of its root, then those
+     * of views/templates/. The rest holds its code and its libraries, which
+     * are not entered.
+     *
+     * @param string $dir with its slash at the end
+     *
+     * @return array<int, string>
+     */
+    private static function ownTemplates(string $dir): array
+    {
+        return array_merge(
+            self::read($dir, '', self::MAX_FOLDERS)['templates'],
+            self::read($dir, 'views/templates/', 2)['templates']
+        );
+    }
+
+    /**
+     * The templates a storefront module has under one modules/ folder, each
+     * with its file, for a template named module:<module>/<path>: none when
+     * the name is not one, or the folder is not there. Those the back office
+     * draws are left out.
+     *
+     * The module is the folder found there whose name is the one given, and
+     * each path is read on the disk: no file is reached by a path made of the
+     * name.
+     *
+     * @param string $template
+     * @param string $modulesDir modules/ of a theme, or the one of the shop, with its slash at the end
+     * @param bool $ofShop true for the one of the shop, where a module holds its code too
+     *
+     * @return array<string, string>
+     */
+    public static function moduleFiles(string $template, string $modulesDir, bool $ofShop = false): array
+    {
+        $module = self::ofModule($template)['module'] ?? null;
+        $files = [];
+        foreach ($module === null ? [] : self::moduleFolders($modulesDir) as $folder) {
+            if ($folder !== $module) {
+                continue;
+            }
+            $dir = $modulesDir . $folder . '/';
+            foreach ($ofShop ? self::ownTemplates($dir) : self::read($dir)['templates'] as $path) {
+                if (self::onStorefront($folder, $path)) {
+                    $files[$path] = $dir . $path;
+                }
+            }
+        }
+
+        return $files;
+    }
+
+    /**
+     * Whether the storefront draws a template of a module, not the back office.
+     *
+     * @param string $module
+     * @param string $path its path in the folder of the module
+     *
+     * @return bool
+     */
+    private static function onStorefront(string $module, string $path): bool
+    {
+        return strpos($path, self::MODULE_ADMIN) !== 0 && !in_array($module . '/' . $path, self::BACK_OFFICE_TEMPLATES, true);
     }
 
     /**

@@ -570,6 +570,17 @@ one, and answers every problem at once, with its line:
 - **Nothing is loaded from another site**: an image, a style or a form has an
   address of the shop. The address of a link is content, and free.
 
+A template of a storefront module, named `module:<module>/<path>`, passes the
+same check with what the module needs on top. "The parent's" is then also what
+the templates of that module write, in the parent theme and in the module
+itself, never those of another module: a value one prepares for printing is not
+prepared by another. The few tags and modifiers these templates use
+(`{for}`, `{mailto}`, `capitalize`...) are taken there alone, with the functions
+the template declares for itself; `{mailto}`, which escapes nothing, only with
+quoted values or as the module writes it. Such a template is written whole:
+`parent:` reads `templates/` alone. Any template may include one of a module, in
+the child, in its parent or in the module.
+
 A comment is read like the rest, since what looks like one to a pattern may not
 be one to Smarty, and a text too intricate to be read to its end is refused.
 Which templates stay the parent's, those of the checkout and of the account, is

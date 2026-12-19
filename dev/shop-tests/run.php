@@ -8611,6 +8611,74 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         } else {
             printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (one text per rule)');
         }
+        // The templates of the storefront modules (#721): each one of the two
+        // themes and of the modules themselves passes under its own name, then
+        // one text per rule: what a module writes is taken in its templates
+        // alone. Payment, consent and account are left out: no tool writes
+        // them.
+        $calls += 2;
+        $wrong = [];
+        $checked = 0;
+        foreach (['classic', 'hummingbird'] as $parentName) {
+            $parentDir = _PS_ALL_THEMES_DIR_ . $parentName . '/';
+            if (!is_dir($parentDir . 'modules')) {
+                continue;
+            }
+            // Those the theme has a folder for, and three it draws as they are.
+            foreach (array_unique(array_merge(scandir($parentDir . 'modules'), ['blockreassurance', 'ps_customtext', 'ps_sharebuttons'])) as $name) {
+                if ($name[0] === '.' || !is_dir(_PS_MODULE_DIR_ . $name)) {
+                    continue;
+                }
+                $named = 'module:' . $name . '/';
+                foreach ([
+                    SomcpToolListThemeTemplates::moduleFiles($named . 'x.tpl', $parentDir . 'modules/'),
+                    SomcpToolListThemeTemplates::moduleFiles($named . 'x.tpl', _PS_MODULE_DIR_, true),
+                ] as $files) {
+                    foreach ($files as $path => $file) {
+                        if (SomcpToolListThemeTemplates::parentOnly($named . $path)) {
+                            continue;
+                        }
+                        ++$checked;
+                        foreach (SomcpThemeTemplate::problems((string) file_get_contents($file), $named . $path, $childDir . 'templates/', $parentDir . 'templates/') as $problem) {
+                            $wrong[] = $parentName . ' ' . $named . $path . ' ' . $problem;
+                        }
+                    }
+                }
+            }
+        }
+        if ($wrong !== [] || $checked === 0) {
+            $failures[] = 'SomcpThemeTemplate (the templates of the modules): expected none refused of ' . $checked . ' - ' . implode(' | ', array_slice($wrong, 0, 10));
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (the ' . $checked . ' templates of the modules)');
+        }
+        $wrong = [];
+        $banner = 'module:ps_banner/ps_banner.tpl';
+        foreach ([
+            ['module:ps_customtext/ps_customtext.tpl', '{$cms_infos.text nofilter}', ''],
+            [$banner, '{$cms_infos.text nofilter}', 'tpl: line 1 - nofilter is only taken as the parent theme or the module writes it'],
+            ['index.tpl', '{$cms_infos.text nofilter}', 'tpl: line 1 - nofilter is only taken as the parent theme writes it'],
+            [$banner, "{mailto address='a@example.com'}", ''],
+            [$banner, '{mailto address=$banner_desc}', 'tpl: line 1 - {mailto}: its values between quotes'],
+            ['index.tpl', "{mailto address='a@example.com'}", "tpl: line 1 - tag 'mailto' not allowed"],
+            [$banner, '{for $i=1 to 3}{$i|capitalize}{/for}', ''],
+            [$banner, '{function name="somcpTree"}<p>x</p>{/function}{somcpTree}', ''],
+            [$banner, '<script>x()</script>', 'tpl: line 1 - a script element'],
+            ['index.tpl', "{include file='" . $banner . "'}", ''],
+            ['index.tpl', "{include file='parent:page.tpl'}", ''],
+            ['index.tpl', "{include file='module:ps_banner/none.tpl'}", 'tpl: line 1 - no template module:ps_banner/none.tpl in the theme, its parent nor the module'],
+            ['index.tpl', "{include file='module:ps_banner/../x.tpl'}", 'tpl: line 1 - no template module:ps_banner/../x.tpl'],
+            [$banner, "{extends file='" . $banner . "'}", 'tpl: line 1 - ' . $banner . ' cannot extend itself - a template of a module is written whole'],
+        ] as [$template, $tpl, $expected]) {
+            $problems = SomcpThemeTemplate::problems($tpl, $template, $childDir . 'templates/', _PS_ALL_THEMES_DIR_ . 'classic/templates/');
+            if ($expected === '' ? $problems !== [] : (count($problems) !== 1 || strpos($problems[0], $expected) !== 0)) {
+                $wrong[] = $template . ' ' . $tpl . ' expected ' . ($expected === '' ? 'none' : $expected) . ', got ' . json_encode($problems);
+            }
+        }
+        if ($wrong !== []) {
+            $failures[] = 'SomcpThemeTemplate (one text per rule of a module): ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (one text per rule of a module)');
+        }
         if ($smartyFiles() !== $smartyBefore) {
             $failures[] = 'SomcpThemeTemplate (nothing written): the files of Smarty changed';
         } else {

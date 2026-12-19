@@ -65,6 +65,18 @@ class SomcpThemeTemplate
         'count', 'date', 'implode', 'intval', 'json_encode', 'mt_rand', 'nl2br', 'round', 'str_replace', 'strip_tags', 'trim',
     ];
 
+    /**
+     * @var array<int, string> the tags the templates of the storefront modules use besides TAGS: call is the one
+     *                         Smarty compiles a function declared in the template to
+     */
+    private const MODULE_TAGS = ['call', 'for', 'forclose', 'forelse', 'ldelim', 'mailto', 'rdelim'];
+
+    /** @var array<int, string> The modifiers they use besides MODIFIERS. */
+    private const MODULE_MODIFIERS = ['capitalize', 'is_array', 'number_format', 'strpos', 'urlencode'];
+
+    /** @var array<int, string> The modifiers of MODULE_MODIFIERS that are functions of PHP. */
+    private const MODULE_PHP_MODIFIERS = ['is_array', 'number_format', 'strpos', 'urlencode'];
+
     /** @var array<int, string> The functions of PHP an expression may call. */
     private const PHP_FUNCTIONS = ['isset', 'empty', 'count', 'in_array', 'is_array', 'strpos', 'mt_rand'];
 
@@ -89,7 +101,7 @@ class SomcpThemeTemplate
         'use' => ['href'],
     ];
 
-    /** @var array<string, array<string, true>> The Smarty tags of each parent read, by its folder. */
+    /** @var array<string, array<string, true>> The Smarty tags written in each folder read, by its path. */
     private static $parentTags = [];
 
     /**
@@ -97,8 +109,13 @@ class SomcpThemeTemplate
      *
      * Each opens with "tpl: " and, where there is one, its line.
      *
+     * A template of a storefront module may also do what the module does in
+     * its own templates, and use the few tags those need. Never what another
+     * module does: a value one prepares for printing is not prepared by
+     * another.
+     *
      * @param string $tpl the whole text
-     * @param string $template its path under templates/, as catalog/product.tpl
+     * @param string $template its path under templates/, as catalog/product.tpl, or module:<module>/<path>
      * @param string $childDir the templates/ folder of the child, with its slash at the end
      * @param string $parentDir the one of its parent
      *
@@ -122,7 +139,7 @@ class SomcpThemeTemplate
             return ['tpl: ' . self::line($tpl, $php) . 'no <? in a template'];
         }
 
-        $problems = self::compiled($tpl, $childDir, $parentDir);
+        $problems = self::compiled($tpl, $childDir, $parentDir, SomcpToolListThemeTemplates::ofModule($template) !== null);
         try {
             $problems = array_merge(
                 $problems,
@@ -144,6 +161,8 @@ class SomcpThemeTemplate
      * A name written parent: is the parent's, so not this one, and a name
      * worked out cannot be told. A comment counts, as in problems().
      *
+     * Either may be one of a storefront module, module:<module>/<path>.
+     *
      * @param string $template its path under templates/
      * @param string $childDir the templates/ folder of the child, with its slash at the end
      * @param array<int, string> $templates the templates of the child, by path, the kept versions left out
@@ -154,7 +173,8 @@ class SomcpThemeTemplate
     {
         $by = [];
         foreach ($templates as $path) {
-            $text = $path !== $template && is_file($childDir . $path) ? (string) file_get_contents($childDir . $path) : '';
+            $file = SomcpToolListThemeTemplates::ofModule($path) === null ? $childDir . $path : self::moduleFile($path, self::modulesBeside($childDir));
+            $text = $path !== $template && $file !== null && is_file($file) ? (string) file_get_contents($file) : '';
             if (strpos($text, $template) === false) {
                 continue;
             }
@@ -209,10 +229,11 @@ class SomcpThemeTemplate
      * @param string $tpl
      * @param string $childDir
      * @param string $parentDir
+     * @param bool $ofModule whether the template is one of a storefront module
      *
      * @return array<int, string>
      */
-    private static function compiled(string $tpl, string $childDir, string $parentDir): array
+    private static function compiled(string $tpl, string $childDir, string $parentDir, bool $ofModule): array
     {
         if (!class_exists('Smarty') || !class_exists('Smarty_Security')) {
             return ['this shop cannot check a template'];
@@ -232,7 +253,15 @@ class SomcpThemeTemplate
         try {
             $smarty = new Smarty();
             $smarty->escape_html = true;
-            $functions = self::templateFunctions($smarty, $childDir, $parentDir);
+            // A module draws its menus and its trees with a function its
+            // template declares for itself.
+            $functions = self::templateFunctions($smarty, $childDir, $parentDir, $ofModule ? $tpl : '');
+            // The two names PrestaShop adds to those Smarty knows a template by.
+            // The compiler only asks whether they are known: the file named is
+            // looked for in tagProblems().
+            foreach (['module', 'parent'] as $resource) {
+                $smarty->registerResource($resource, Smarty_Resource::load($smarty, 'file'));
+            }
             // Stand-ins: only the names matter to the compiler, and nothing
             // it makes is run.
             $standIn = [self::class, 'standIn'];
@@ -241,10 +270,17 @@ class SomcpThemeTemplate
             }
             // The functions of PHP are registered as the core does, otherwise
             // Smarty writes a deprecation for each.
-            foreach (array_unique(array_merge(['classname', 'classnames'], self::PHP_MODIFIERS, array_diff(self::PHP_FUNCTIONS, ['isset', 'empty']))) as $modifier) {
+            $phpModifiers = array_merge(self::PHP_MODIFIERS, $ofModule ? self::MODULE_PHP_MODIFIERS : []);
+            foreach (array_unique(array_merge(['classname', 'classnames'], $phpModifiers, array_diff(self::PHP_FUNCTIONS, ['isset', 'empty']))) as $modifier) {
                 $smarty->registerPlugin('modifier', $modifier, $standIn);
             }
-            $smarty->enableSecurity(self::policy($smarty, $functions));
+            $policy = self::policy($smarty, $functions);
+            if ($ofModule) {
+                $policy->allowed_tags = array_merge($policy->allowed_tags, self::MODULE_TAGS);
+                $policy->allowed_modifiers = array_merge($policy->allowed_modifiers, self::MODULE_MODIFIERS);
+                $policy->php_modifiers = $phpModifiers;
+            }
+            $smarty->enableSecurity($policy);
 
             // The page number _partials/pagination-seo.tpl reads is the one
             // value of the address taken: a plain variable to the compiler.
@@ -328,21 +364,26 @@ class SomcpThemeTemplate
 
     /**
      * The template functions the theme declares for all its templates, as
-     * renderLogo. One named after a function of Smarty or of PrestaShop is
-     * left out: it would allow the tag of that name everywhere.
+     * renderLogo, and those a text declares for itself. One named after a
+     * function of Smarty or of PrestaShop is left out: it would allow the tag
+     * of that name everywhere.
      *
      * @param Smarty $smarty
      * @param string $childDir
      * @param string $parentDir
+     * @param string $own the text whose functions are taken too, empty for none
      *
      * @return array<int, string>
      */
-    private static function templateFunctions(Smarty $smarty, string $childDir, string $parentDir): array
+    private static function templateFunctions(Smarty $smarty, string $childDir, string $parentDir, string $own): array
     {
         $names = [];
+        $texts = [$own];
         foreach ([$childDir, $parentDir] as $dir) {
             $file = $dir . '_partials/helpers.tpl';
-            $text = is_file($file) ? (string) file_get_contents($file) : '';
+            $texts[] = is_file($file) ? (string) file_get_contents($file) : '';
+        }
+        foreach ($texts as $text) {
             preg_match_all('/\{function\s+(?:name\s*=\s*)?["\']?(\w+)/', $text, $found);
             $names = array_merge($names, $found[1]);
         }
@@ -364,7 +405,10 @@ class SomcpThemeTemplate
     /**
      * The tags the compiler takes and a template may only use as its parent
      * does: a call on an object, a value printed without escaping, a file
-     * whose name is worked out, and a file that does not exist.
+     * whose name is worked out, and a file that does not exist. In a template
+     * of a module, "as its parent does" is as the parent theme or the module
+     * does, and {mailto}, which prints what it is given without escaping it,
+     * is held to the same.
      *
      * A comment is read like the rest: what looks like one to a pattern may
      * not be one to Smarty.
@@ -380,6 +424,8 @@ class SomcpThemeTemplate
     {
         $problems = [];
         $tags = self::tags($tpl);
+        $ofModule = SomcpToolListThemeTemplates::ofModule($template) !== null;
+        $asWritten = $ofModule ? 'as the parent theme or the module writes it' : 'as the parent theme writes it';
 
         // (?<!-) so that the end of an HTML comment is not a call.
         preg_match_all('/(?<!-)->|\bnofilter\b/i', $tpl, $found, PREG_OFFSET_CAPTURE);
@@ -389,7 +435,7 @@ class SomcpThemeTemplate
                 if ($start > $at) {
                     break;
                 }
-                if ($start + strlen($tag) > $at && (self::ofParent($tag, $parentDir)
+                if ($start + strlen($tag) > $at && (self::ofParent($tag, $template, $parentDir)
                     || ($text !== '->' && preg_match('/^\{\s*\$smarty\.capture\.\w+\s+nofilter\s*\}$/', $tag) === 1))) {
                     $taken = true;
                     break;
@@ -397,8 +443,8 @@ class SomcpThemeTemplate
             }
             if (!$taken) {
                 $problems[] = self::line($tpl, $at) . ($text === '->'
-                    ? 'a call on an object (->) is only taken as the parent theme writes it'
-                    : 'nofilter is only taken as the parent theme writes it');
+                    ? 'a call on an object (->) is only taken '
+                    : 'nofilter is only taken ') . $asWritten;
             }
         }
 
@@ -407,13 +453,25 @@ class SomcpThemeTemplate
             $tag = $tags[$at] ?? '';
             $name = self::fileOf($tag);
             if ($name === null) {
-                if ($tag === '' || !self::ofParent($tag, $parentDir)) {
-                    $problems[] = self::line($tpl, $at) . '{' . $kind . '}: the name of a template between quotes, or as the parent theme writes it';
+                if ($tag === '' || !self::ofParent($tag, $template, $parentDir)) {
+                    $problems[] = self::line($tpl, $at) . '{' . $kind . '}: the name of a template between quotes, or ' . $asWritten;
                 }
             } elseif ($kind === 'extends' && $name === $template) {
-                $problems[] = self::line($tpl, $at) . $name . ' cannot extend itself - the one of the parent is parent:' . $name;
-            } elseif (!self::exists($name, $childDir, $parentDir) && !self::ofParent($tag, $parentDir)) {
-                $problems[] = self::line($tpl, $at) . 'no template ' . self::short($name) . ' in the theme nor its parent';
+                $problems[] = self::line($tpl, $at) . $name . ' cannot extend itself - '
+                    . ($ofModule ? 'a template of a module is written whole' : 'the one of the parent is parent:' . $name);
+            } elseif (!self::exists($name, $childDir, $parentDir) && !self::ofParent($tag, $template, $parentDir)) {
+                $problems[] = self::line($tpl, $at) . 'no template ' . self::short($name)
+                    . (strpos($name, 'module:') === 0 ? ' in the theme, its parent nor the module' : ' in the theme nor its parent');
+            }
+        }
+
+        // Quoted texts alone, none that could close the link it is put in,
+        // and never extra, which is written in the link as it is.
+        $plain = '(?:"[^"$`{}<>\']*"|\'[^\'$`{}<>"]*\')';
+        foreach ($tags as $at => $tag) {
+            if (preg_match('/^\{mailto\b/', $tag) === 1 && !self::ofParent($tag, $template, $parentDir)
+                && preg_match('/^\{mailto(?:\s+(?!extra\b)\w+\s*=\s*' . $plain . ')+\s*\}$/', $tag) !== 1) {
+                $problems[] = self::line($tpl, $at) . '{mailto}: its values between quotes, without extra, or ' . $asWritten;
             }
         }
 
@@ -440,30 +498,109 @@ class SomcpThemeTemplate
 
     /**
      * Whether a template of the parent holds this very tag, the spaces around
-     * what it says apart.
+     * what it says apart. For a template of a module, also whether one of the
+     * module does, in the parent theme or in the module itself.
      *
      * @param string $tag
+     * @param string $template
      * @param string $parentDir
      *
      * @return bool
      */
-    private static function ofParent(string $tag, string $parentDir): bool
+    private static function ofParent(string $tag, string $template, string $parentDir): bool
     {
+        $inside = self::inside($tag);
         if (!isset(self::$parentTags[$parentDir])) {
-            $known = [];
+            $files = [];
             if (is_dir($parentDir)) {
                 foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($parentDir, FilesystemIterator::SKIP_DOTS)) as $file) {
                     if ($file->isFile() && $file->getExtension() === 'tpl') {
-                        foreach (self::tags((string) file_get_contents($file->getPathname())) as $found) {
-                            $known[self::inside($found)] = true;
-                        }
+                        $files[] = $file->getPathname();
                     }
                 }
             }
-            self::$parentTags[$parentDir] = $known;
+            self::$parentTags[$parentDir] = self::insides($files);
+        }
+        if (isset(self::$parentTags[$parentDir][$inside])) {
+            return true;
+        }
+        $module = SomcpToolListThemeTemplates::ofModule($template)['module'] ?? null;
+        if ($module === null) {
+            return false;
+        }
+        // Kept by module: what one writes is never taken in another.
+        $key = self::modulesBeside($parentDir) . $module;
+        if (!isset(self::$parentTags[$key])) {
+            self::$parentTags[$key] = self::insides(array_merge(
+                array_values(SomcpToolListThemeTemplates::moduleFiles($template, self::modulesBeside($parentDir))),
+                array_values(SomcpToolListThemeTemplates::moduleFiles($template, self::modulesOfShop(), true))
+            ));
         }
 
-        return isset(self::$parentTags[$parentDir][self::inside($tag)]);
+        return isset(self::$parentTags[$key][$inside]);
+    }
+
+    /**
+     * What every Smarty tag of some files says, as inside() gives it.
+     *
+     * @param array<int, string> $files
+     *
+     * @return array<string, true>
+     */
+    private static function insides(array $files): array
+    {
+        $known = [];
+        foreach ($files as $file) {
+            foreach (self::tags((string) file_get_contents($file)) as $found) {
+                $known[self::inside($found)] = true;
+            }
+        }
+
+        return $known;
+    }
+
+    /**
+     * The modules/ folder of a theme, beside its templates/.
+     *
+     * @param string $templatesDir with its slash at the end
+     *
+     * @return string
+     */
+    private static function modulesBeside(string $templatesDir): string
+    {
+        return dirname($templatesDir) . '/modules/';
+    }
+
+    /**
+     * The folder of the modules of the shop, with its slash at the end.
+     *
+     * @return string
+     */
+    private static function modulesOfShop(): string
+    {
+        return rtrim((string) _PS_MODULE_DIR_, '/') . '/';
+    }
+
+    /**
+     * The file of a template named module:<module>/<path> under one modules/
+     * folder, as found on the disk, or null.
+     *
+     * @param string $template
+     * @param string $modulesDir
+     * @param bool $ofShop as SomcpToolListThemeTemplates::moduleFiles()
+     *
+     * @return string|null
+     */
+    private static function moduleFile(string $template, string $modulesDir, bool $ofShop = false): ?string
+    {
+        $wanted = SomcpToolListThemeTemplates::ofModule($template)['path'] ?? null;
+        foreach (SomcpToolListThemeTemplates::moduleFiles($template, $modulesDir, $ofShop) as $path => $file) {
+            if ($path === $wanted) {
+                return $file;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -503,7 +640,8 @@ class SomcpThemeTemplate
 
     /**
      * Whether a template is there: one of the child or of its parent, or of
-     * the parent alone when it is named with parent:.
+     * the parent alone when it is named with parent:. One of a module, named
+     * module:<module>/<path>, may also be in the module itself.
      *
      * @param string $name
      * @param string $childDir
@@ -513,6 +651,11 @@ class SomcpThemeTemplate
      */
     private static function exists(string $name, string $childDir, string $parentDir): bool
     {
+        if (SomcpToolListThemeTemplates::ofModule($name) !== null) {
+            return self::moduleFile($name, self::modulesBeside($childDir)) !== null
+                || self::moduleFile($name, self::modulesBeside($parentDir)) !== null
+                || self::moduleFile($name, self::modulesOfShop(), true) !== null;
+        }
         $dirs = [$childDir, $parentDir];
         if (strpos($name, 'parent:') === 0) {
             $name = substr($name, strlen('parent:'));
@@ -543,9 +686,13 @@ class SomcpThemeTemplate
      */
     private static function htmlProblems(string $tpl, string $template, string $parentDir): array
     {
-        $file = $parentDir . $template;
+        $ofModule = SomcpToolListThemeTemplates::ofModule($template) !== null;
+        // The file the shop draws without the child: for a module, the one of
+        // the parent theme, otherwise its own.
+        $file = !$ofModule ? $parentDir . $template
+            : self::moduleFile($template, self::modulesBeside($parentDir)) ?? self::moduleFile($template, self::modulesOfShop(), true);
         $known = [];
-        foreach (is_file($file) ? self::elements((string) file_get_contents($file)) : [] as $element) {
+        foreach ($file !== null && is_file($file) ? self::elements((string) file_get_contents($file)) : [] as $element) {
             $known[trim($element['text'])] = true;
         }
 
@@ -569,7 +716,8 @@ class SomcpThemeTemplate
                     }
                 }
                 foreach (array_unique($refused) as $what) {
-                    $problems[] = $line . $what . ' is only taken as the template of the parent at the same path writes it';
+                    $problems[] = $line . $what . ' is only taken as the template of the parent'
+                        . ($ofModule ? ' or of the module' : '') . ' at the same path writes it';
                 }
             }
             foreach (self::loaded($element) as $from) {

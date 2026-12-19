@@ -8749,7 +8749,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             }
         }
         if ($wrong !== [] || $checked === 0) {
-            $failures[] = 'SomcpThemeTemplate (the templates of the parents): expected none refused of ' . $checked . ' - ' . implode(' | ', array_slice($wrong, 0, 10));
+            $failures[] = 'SomcpThemeTemplate (the templates of the parents): expected none refused of ' . $checked . ', got ' . count($wrong) . ' - ' . implode(' | ', array_slice($wrong, 0, 25));
         } else {
             printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (the ' . $checked . ' templates of the parents)');
         }
@@ -8823,7 +8823,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             }
         }
         if ($wrong !== [] || $checked === 0) {
-            $failures[] = 'SomcpThemeTemplate (the templates of the modules): expected none refused of ' . $checked . ' - ' . implode(' | ', array_slice($wrong, 0, 10));
+            $failures[] = 'SomcpThemeTemplate (the templates of the modules): expected none refused of ' . $checked . ', got ' . count($wrong) . ' - ' . implode(' | ', array_slice($wrong, 0, 25));
         } else {
             printf("  %-6s %s\n", 'ok', 'SomcpThemeTemplate (the ' . $checked . ' templates of the modules)');
         }
@@ -8839,6 +8839,8 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             [$banner, '{for $i=1 to 3}{$i|capitalize}{/for}', ''],
             [$banner, '{function name="somcpTree"}<p>x</p>{/function}{somcpTree}', ''],
             [$banner, '<script>x()</script>', 'tpl: line 1 - a script element'],
+            [$banner, '{$first=current($items)}{$first.name}', ''],
+            ['index.tpl', '{$first=current($items)}{$first.name}', "tpl: line 1 - PHP function 'current' not allowed"],
             ['index.tpl', "{include file='" . $banner . "'}", ''],
             ['index.tpl', "{include file='parent:page.tpl'}", ''],
             ['index.tpl', "{include file='module:ps_banner/none.tpl'}", 'tpl: line 1 - no template module:ps_banner/none.tpl in the theme, its parent nor the module'],

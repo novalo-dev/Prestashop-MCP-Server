@@ -81,6 +81,12 @@ class SomcpThemeTemplate
     private const PHP_FUNCTIONS = ['isset', 'empty', 'count', 'in_array', 'is_array', 'strpos', 'mt_rand'];
 
     /**
+     * @var array<int, string> the ones the templates of the storefront modules call besides PHP_FUNCTIONS: the
+     *                         contact form of PrestaShop 9.1.2 and later reads the first entry of a list
+     */
+    private const MODULE_PHP_FUNCTIONS = ['current'];
+
+    /**
      * @var string a Smarty tag, as its lexer bounds one: a brace followed by a space opens nothing, and a quoted
      *             text may hold tags and backticks of its own. Possessive, so a long text costs one pass
      */
@@ -271,7 +277,8 @@ class SomcpThemeTemplate
             // The functions of PHP are registered as the core does, otherwise
             // Smarty writes a deprecation for each.
             $phpModifiers = array_merge(self::PHP_MODIFIERS, $ofModule ? self::MODULE_PHP_MODIFIERS : []);
-            foreach (array_unique(array_merge(['classname', 'classnames'], $phpModifiers, array_diff(self::PHP_FUNCTIONS, ['isset', 'empty']))) as $modifier) {
+            $phpFunctions = array_merge(self::PHP_FUNCTIONS, $ofModule ? self::MODULE_PHP_FUNCTIONS : []);
+            foreach (array_unique(array_merge(['classname', 'classnames'], $phpModifiers, array_diff($phpFunctions, ['isset', 'empty']))) as $modifier) {
                 $smarty->registerPlugin('modifier', $modifier, $standIn);
             }
             $policy = self::policy($smarty, $functions);
@@ -279,6 +286,7 @@ class SomcpThemeTemplate
                 $policy->allowed_tags = array_merge($policy->allowed_tags, self::MODULE_TAGS);
                 $policy->allowed_modifiers = array_merge($policy->allowed_modifiers, self::MODULE_MODIFIERS);
                 $policy->php_modifiers = $phpModifiers;
+                $policy->php_functions = $phpFunctions;
             }
             $smarty->enableSecurity($policy);
 
@@ -675,8 +683,8 @@ class SomcpThemeTemplate
 
     /**
      * What the HTML of a template may not hold: a script, a frame or a
-     * handler its parent does not have at the same path, and anything loaded
-     * from another site.
+     * handler neither its parent nor, for one of a module, the module itself
+     * has at the same path, and anything loaded from another site.
      *
      * @param string $tpl
      * @param string $template
@@ -687,13 +695,18 @@ class SomcpThemeTemplate
     private static function htmlProblems(string $tpl, string $template, string $parentDir): array
     {
         $ofModule = SomcpToolListThemeTemplates::ofModule($template) !== null;
-        // The file the shop draws without the child: for a module, the one of
-        // the parent theme, otherwise its own.
-        $file = !$ofModule ? $parentDir . $template
-            : self::moduleFile($template, self::modulesBeside($parentDir)) ?? self::moduleFile($template, self::modulesOfShop(), true);
+        // For a module, the file of the parent theme and the one of the module:
+        // a theme that redraws a template often leaves out the script of the
+        // module, which stays what the module itself prints there.
+        $files = !$ofModule ? [$parentDir . $template] : [
+            self::moduleFile($template, self::modulesBeside($parentDir)),
+            self::moduleFile($template, self::modulesOfShop(), true),
+        ];
         $known = [];
-        foreach ($file !== null && is_file($file) ? self::elements((string) file_get_contents($file)) : [] as $element) {
-            $known[trim($element['text'])] = true;
+        foreach ($files as $file) {
+            foreach ($file !== null && is_file($file) ? self::elements((string) file_get_contents($file)) : [] as $element) {
+                $known[trim($element['text'])] = true;
+            }
         }
 
         $problems = [];

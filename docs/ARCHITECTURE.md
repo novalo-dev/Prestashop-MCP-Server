@@ -574,10 +574,13 @@ A template of a storefront module, named `module:<module>/<path>`, passes the
 same check with what the module needs on top. "The parent's" is then also what
 the templates of that module write, in the parent theme and in the module
 itself, never those of another module: a value one prepares for printing is not
-prepared by another. The few tags and modifiers these templates use
-(`{for}`, `{mailto}`, `capitalize`...) are taken there alone, with the functions
-the template declares for itself; `{mailto}`, which escapes nothing, only with
-quoted values or as the module writes it. Such a template is written whole:
+prepared by another. Their scripts and handlers are compared at the same path,
+with both too: a theme that redraws a template often leaves out the script the
+module has there. The few tags, modifiers and functions of PHP these templates
+use (`{for}`, `{mailto}`, `capitalize`, `current`...) are taken there alone,
+with the functions the template declares for itself; `{mailto}`, which escapes
+nothing, only with quoted values or as the module writes it. Such a template is
+written whole:
 `parent:` reads `templates/` alone. Any template may include one of a module, in
 the child, in its parent or in the module.
 

@@ -30,6 +30,10 @@ declare(strict_types=1);
  * included: what the shop sends may have changed since. The e-mails of the
  * sign-in and the payment stay the shop's.
  *
+ * One of a module is written the same way, in modules/<module>/mails/ of the
+ * child: the module itself is never touched, and its own file is what says
+ * which names between braces it fills.
+ *
  * No path is built from a value of the call: the e-mail is the one
  * somcp_list_theme_emails finds on the disk.
  */
@@ -75,8 +79,8 @@ class SomcpToolUpdateThemeEmail
         return new SomcpTool(
             'somcp_update_theme_email',
             Somcp::t('Write an e-mail of a child theme'),
-            'Changes one e-mail the shop sends, in one language, in a child theme of Classic or Hummingbird. Read it '
-                . 'first (somcp_get_theme_email), show the new text and ask. Change html and txt alike, a sentence '
+            'Changes one e-mail of the shop or of a module, in one language, in a child theme of Classic or Hummingbird. '
+                . 'Read it first (somcp_get_theme_email), show the new text and ask. Change html and txt alike, a sentence '
                 . 'with replace; keep the names between braces. The version before is kept. Design > Email Theme > '
                 . 'Generate emails with this theme and Overwrite templates writes over it. Replayable, but for '
                 . 'replace. Not for the subject or words of every e-mail (somcp_update_translation), the logo '
@@ -92,7 +96,8 @@ class SomcpToolUpdateThemeEmail
                     'email' => [
                         'type' => 'string',
                         'description' => 'The e-mail, as emails[].email of somcp_list_theme_emails gives it: '
-                            . 'order_conf, shipped. Not one of the sign-in or the payment (parent_only).',
+                            . 'order_conf, module:ps_emailsubscription/newsletter_conf. Not a parent_only one (sign-in, '
+                            . 'payment).',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -553,8 +558,10 @@ class SomcpToolUpdateThemeEmail
             $sentences[] = 'It no longer gives ' . implode(', ', $answer['base_variables']) . '.';
         }
         if ($answer['state'] === 'same') {
-            $sentences[] = 'The e-mail says the same as the one of ' . ($answer['base'] === 'theme' ? 'the parent theme' : 'the shop')
-                . ' and no longer follows its translations.';
+            $sentences[] = $answer['base'] === 'module'
+                ? 'The e-mail says the same as the one of the module and no longer follows its updates.'
+                : 'The e-mail says the same as the one of ' . ($answer['base'] === 'theme' ? 'the parent theme' : 'the shop')
+                    . ' and no longer follows its translations.';
         }
 
         return implode(' ', array_filter($sentences));

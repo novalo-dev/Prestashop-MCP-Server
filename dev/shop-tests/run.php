@@ -9747,6 +9747,105 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_email (given back, put back, one file of the two, one of the sign-in, the refusals)');
             }
         }
+        // The e-mails of a module written and given back (#740): a passage in
+        // each file, in the folder of the child alone; one file given, the
+        // name the module fills missing from it; a name it does not fill
+        // refused; given back, put back, given back again beside a template
+        // of the same module. The module is byte for byte as it was, and no
+        // e-mail is sent.
+        $ofModule = _PS_MODULE_DIR_ . 'ps_emailsubscription/mails/en/';
+        if ($deleteThemeEmail !== null && $updateThemeEmail !== null && Module::isEnabled('ps_emailsubscription')
+            && is_file($ofModule . 'newsletter_conf.html') && is_file($ofModule . 'newsletter_verif.html')) {
+            $calls += 12;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
+            $conf = 'module:ps_emailsubscription/newsletter_conf';
+            $verif = 'module:ps_emailsubscription/newsletter_verif';
+            $modulesDir = $childDir . 'modules/';
+            $ofChild = $modulesDir . 'ps_emailsubscription/mails/en/';
+            $onDisk = static function (string $dir, string $email): array {
+                $texts = [];
+                foreach (['.html', '.txt', '.html.previous', '.txt.previous'] as $end) {
+                    clearstatcache();
+                    $texts[$end] = is_file($dir . $email . $end) ? (string) file_get_contents($dir . $email . $end) : null;
+                }
+
+                return $texts;
+            };
+            $mismatch = [];
+            try {
+                $confKept = $onDisk($ofModule, 'newsletter_conf');
+                $verifKept = $onDisk($ofModule, 'newsletter_verif');
+                $sentence = 'Thank you for subscribing to our newsletter.';
+                [$result, $text] = $childCall($updateThemeEmail, $child + ['email' => $conf, 'txt' => $confKept['.txt'] . "\n{discount}"]);
+                clearstatcache();
+                if (empty($result['isError']) || strpos($text, '{discount} is not filled in this e-mail') === false || strpos($text, 'txt: line ') === false
+                    || file_exists($modulesDir)) {
+                    $mismatch[] = 'a name the module does not fill: expected refused with its line, nothing on the disk - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => $conf, 'replace' => [
+                    ['file' => 'html', 'find' => $sentence, 'by' => 'Welcome.'],
+                    ['file' => 'txt', 'find' => $sentence, 'by' => 'Welcome.'],
+                ]]);
+                $written = $onDisk($ofChild, 'newsletter_conf');
+                if (!empty($result['isError']) || ($answer['created'] ?? null) !== true || ($answer['state'] ?? null) !== 'changed'
+                    || ($answer['base'] ?? null) !== 'module' || ($answer['email'] ?? null) !== $conf
+                    || $written['.html'] !== str_replace($sentence, 'Welcome.', (string) $confKept['.html'])
+                    || $written['.txt'] !== str_replace($sentence, 'Welcome.', (string) $confKept['.txt'])) {
+                    $mismatch[] = 'a passage in each file: expected both in modules/ of the child - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => $verif, 'txt' => 'somcp']);
+                if (!empty($result['isError']) || $onDisk($ofChild, 'newsletter_verif')['.html'] !== $verifKept['.html']
+                    || $onDisk($ofChild, 'newsletter_verif')['.txt'] !== 'somcp'
+                    || strpos($answer['warning'] ?? '', 'Only the .txt changed') === false) {
+                    $mismatch[] = 'the .txt alone: expected written, with the sentence on the .html - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => $verif, 'txt' => $verifKept['.txt']]);
+                if (!empty($result['isError']) || ($answer['state'] ?? null) !== 'same'
+                    || strpos($answer['warning'] ?? '', 'The e-mail says the same as the one of the module and no longer follows its updates.') === false) {
+                    $mismatch[] = 'the text of the module: expected same, with its sentence - ' . excerpt($result);
+                }
+
+                file_put_contents($modulesDir . 'ps_emailsubscription/somcp.tpl', '<p>somcp</p>');
+                $kept = ['.html' => null, '.txt' => null, '.html.previous' => $written['.html'], '.txt.previous' => $written['.txt']];
+                foreach (['given back', 'given back again'] as $label) {
+                    [$result, , $answer] = $childCall($deleteThemeEmail, $child + ['email' => $conf]);
+                    if (!empty($result['isError']) || ($answer['state'] ?? null) !== 'parent' || ($answer['base'] ?? null) !== 'module'
+                        || ($answer['previous_kept'] ?? null) !== true || $onDisk($ofChild, 'newsletter_conf') !== $kept) {
+                        $mismatch[] = $label . ': expected both files gone and kept - ' . excerpt($result);
+                    }
+                    if ($label === 'given back') {
+                        [$result] = $childCall($updateThemeEmail, $child + ['email' => $conf, 'restore_previous' => true]);
+                        $now = $onDisk($ofChild, 'newsletter_conf');
+                        if (!empty($result['isError']) || $now['.html'] !== $written['.html'] || $now['.txt'] !== $written['.txt']) {
+                            $mismatch[] = 'put back: expected the two texts - ' . excerpt($result);
+                        }
+                    }
+                }
+                [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => $conf]);
+                if (empty($result['isError']) || strpos($text, 'email: the child has no file for ' . $conf . ' in en - the shop already sends the one of the module') === false) {
+                    $mismatch[] = 'a third call: expected refused - ' . excerpt($result);
+                }
+                foreach (['module:ps_emailalerts/order_changed', 'module:somcp/somcp_code', 'module:ps_emailsubscription/../x'] as $email) {
+                    [$result, $text] = $childCall($updateThemeEmail, $child + ['email' => $email, 'txt' => 'x']);
+                    if (empty($result['isError']) || strpos($text, 'email: no e-mail of this shop has the emails[].email ' . $email) === false) {
+                        $mismatch[] = $email . ': expected refused - ' . excerpt($result);
+                    }
+                }
+                if (!is_file($modulesDir . 'ps_emailsubscription/somcp.tpl') || $onDisk($ofModule, 'newsletter_conf') !== $confKept
+                    || $onDisk($ofModule, 'newsletter_verif') !== $verifKept) {
+                    $mismatch[] = 'after it all: expected the template still there and the module as it was';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($modulesDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_email and somcp_delete_theme_email (the modules): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_email and somcp_delete_theme_email (an e-mail of a module written, given back and put back, the module untouched)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

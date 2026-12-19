@@ -28,7 +28,9 @@ declare(strict_types=1);
  * would get the e-mail in another language, or not at all.
  *
  * The files are kept as their previous version, so somcp_update_theme_email
- * puts them back. An e-mail only the child has stays: nothing would be sent in
+ * puts them back. One of a module goes back to the module's own, and the
+ * folder of the module stays: its templates may be there too. An e-mail only
+ * the child has stays: nothing would be sent in
  * its place, and no tool could write it again.
  *
  * No path is built from a value of the call: the e-mail is the one
@@ -59,12 +61,12 @@ class SomcpToolDeleteThemeEmail
         return new SomcpTool(
             'somcp_delete_theme_email',
             Somcp::t('Give an e-mail back to the shop'),
-            'Takes one e-mail, in one language, out of a child theme of Classic or Hummingbird: the shop sends its own '
-                . 'again, which follows Design > Email Theme and the translations. Read it first with '
+            'Takes one e-mail of the shop or of a module, in one language, out of a child theme of Classic or '
+                . 'Hummingbird: its own is sent again, which follows Design > Email Theme and the translations. Read it first with '
                 . 'somcp_get_theme_email and version parent, say what the customer reads again, and ask before '
                 . 'calling. The other languages stay. Kept: somcp_update_theme_email with restore_previous: true puts '
                 . 'it back. Not replayable. Not for one sentence (somcp_update_theme_email), a page '
-                . '(somcp_delete_theme_template), the theme (somcp_delete_theme) nor the e-mail of a module.',
+                . '(somcp_delete_theme_template) nor the theme (somcp_delete_theme).',
             [
                 'type' => 'object',
                 'properties' => [
@@ -76,7 +78,7 @@ class SomcpToolDeleteThemeEmail
                     'email' => [
                         'type' => 'string',
                         'description' => 'An e-mail the child has a file for, as emails[].email of '
-                            . 'somcp_list_theme_emails gives it with in_child true: order_conf, shipped.',
+                            . 'somcp_list_theme_emails gives it with in_child true: order_conf, module:<module>/<email>.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -127,7 +129,8 @@ class SomcpToolDeleteThemeEmail
         }
         if ($entry !== null && $entry['state'] === 'parent') {
             $errors[] = 'email: the child has no file for ' . $entry['email'] . ' in ' . $entry['language']
-                . ' - the shop already sends ' . ($entry['base'] === 'theme' ? 'the one of the parent theme' : 'its own');
+                . ' - the shop already sends '
+                . (['theme' => 'the one of the parent theme', 'module' => 'the one of the module'][$entry['base']] ?? 'its own');
         } elseif ($entry !== null && $entry['state'] === 'new') {
             $errors[] = 'email: ' . $entry['email'] . ' is only in the child, with nothing to send in its place - it stays as it is';
         }

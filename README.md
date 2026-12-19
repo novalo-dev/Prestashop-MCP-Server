@@ -54,15 +54,15 @@ refused, the customers who unsubscribed and the orders that followed.
 Hummingbird, an assistant now changes the templates of the home page, the
 lists, the product page, the header and the footer, those of the modules it
 shows such as the banner, the menu or the slider, gives the theme a layout of
-its own such as a page without the menu, adds images, fonts and scripts such
-as a countdown on the home page, and sets what the theme brings when you put
-it in place: its modules and where they go, its image sizes and its display
-settings. It also changes the e-mails your shop sends, such as the order
-confirmation, in each language. The theme and the e-mails of PrestaShop are
-never touched, what would break a page or an e-mail is refused, and
-the version before is kept. The checkout, the customer account and the e-mails
-of the sign-in and the payment stay as they are.
-[See the tools](#tools).
+its own such as a page without the menu, adds images, fonts and scripts such as
+a countdown on the home page, and sets what the theme brings when you put it in
+place: its modules and where they go, its image sizes and its display settings.
+It also changes the e-mails your shop and its modules send, such as the order
+confirmation or the one of the newsletter, in each language. The theme and the
+e-mails of PrestaShop are never touched, what would break a page or an e-mail
+is refused, and the version before is kept. The checkout, the customer account
+and the e-mails of the sign-in and the payment stay as they are. [See the
+tools](#tools).
 
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
 on your shop that answers your customers with one of your built-in assistants,

@@ -645,8 +645,8 @@ given as it is sent today, and puts them in place by one list of renames
 Both are kept at each write, the one that did not change too, so the version put
 back is always that of one e-mail.
 `somcp_delete_theme_email` takes both out the same way
-(`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop
-sends its own again.
+(`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop,
+or the module, sends its own again. The module itself is never written.
 
 `somcp_list_theme_changes` names all a child changes and works nothing out: each
 kind comes from the function the tool of that kind lists it with -

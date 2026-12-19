@@ -792,7 +792,8 @@ its own stylesheet is loaded over the parent's.
   gives the customer: say so. The subject is not there, it is in the
   translations.
 - `somcp_update_theme_email` changes one e-mail in one language, in the child
-  alone: the e-mail of the shop is never touched. Read it first, show the new
+  alone: the e-mail of the shop, or of the module it is of, is never touched.
+  Read it first, show the new
   text and ask before calling. A sentence is changed with `replace`, in the
   `html` and in the `txt` so that both say the same; the names between braces
   stay as they are. Do it again for each language. Read the `warning` back:
@@ -802,7 +803,7 @@ its own stylesheet is loaded over the parent's.
   e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
   version before back. A test order is the way to see the e-mail: say so.
 - `somcp_delete_theme_email` gives one e-mail of a child back, in one language:
-  the shop sends its own again, and it follows **Design > Email Theme** and the
+  the shop, or the module it is of, sends its own again, and it follows **Design > Email Theme** and the
   translations. Read it first with `version: parent`, tell the merchant what the
   customer reads again, and ask before calling. The other languages stay: do it
   again for each. To put it back, `somcp_update_theme_email` with the same

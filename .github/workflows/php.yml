@@ -195,7 +195,7 @@ jobs:
         run: |
           pip install --quiet jsonschema==4.23.0
           SCHEMA=$(jq -r '."$schema"' server.json)
-          curl -fsSL "$SCHEMA" -o /tmp/server.schema.json
+          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 "$SCHEMA" -o /tmp/server.schema.json
           python3 -c 'import json, jsonschema; jsonschema.validate(json.load(open("server.json")), json.load(open("/tmp/server.schema.json")))'
           [ "$(jq -r .name server.json)" = io.github.novalo-dev/prestashop-mcp-server ] \
             || { echo "::error::server.json must keep the name the registry knows the module under"; exit 1; }

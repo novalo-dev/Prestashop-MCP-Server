@@ -244,12 +244,11 @@ class SomcpToolUpdateThemeLayout
         SomcpLogger::log('theme_layout_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $layout . ' '
             . ($remove ? 'removed' : 'set'), '', $idEmployee);
 
-        // Read again: what the theme offers now, not what was meant.
-        $now = SomcpToolGetThemeConfig::declared($theme);
         $answer = ['changed' => true] + $base + [
             'previous' => $previous,
             'entry' => $entry !== null ? SomcpToolGetTheme::layout($layout, $entry) : null,
-            'available_layouts' => $now !== null ? SomcpToolGetTheme::layouts($now) : null,
+            // Read again: what the theme offers now, not what was meant.
+            'available_layouts' => self::offered($theme),
         ];
         if (!$remove) {
             $answer['next'] = 'Give it to a page with somcp_update_theme_setting, once the theme is the one of the shop.';
@@ -334,6 +333,20 @@ class SomcpToolUpdateThemeLayout
         }
 
         return $pages;
+    }
+
+    /**
+     * The layouts a child offers now, read in its file.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme the child
+     *
+     * @return array<int, array{layout: string, name: string, description: string}>|null null when it cannot be read
+     */
+    private static function offered(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): ?array
+    {
+        $declared = SomcpToolGetThemeConfig::declared($theme);
+
+        return $declared !== null ? SomcpToolGetTheme::layouts($declared) : null;
     }
 
     /**

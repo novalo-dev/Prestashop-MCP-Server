@@ -1704,6 +1704,16 @@ class Somcp extends Module
             'somcp_settings' => $this->currentSettings(),
             'somcp_experimental' => [
                 'chatbot' => SomcpChatbot::enabled(),
+                // The question PrestaShop itself asks before it switches one
+                // of its own experimental features on (Advanced Parameters >
+                // New & Experimental Features), in its own words and its own
+                // catalogues: the merchant already knows it, in his language.
+                'confirm' => [
+                    'title' => $this->trans('Are you sure you want to enable this experimental feature?', [], 'Admin.Advparameters.Notification'),
+                    'text' => $this->trans('You are about to enable a feature that is not stable yet. This should only be done in a test environment or in full knowledge of the potential risks.', [], 'Admin.Advparameters.Notification'),
+                    'enable' => $this->trans('Enable', [], 'Admin.Actions'),
+                    'cancel' => $this->trans('Cancel', [], 'Admin.Actions'),
+                ],
             ],
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),

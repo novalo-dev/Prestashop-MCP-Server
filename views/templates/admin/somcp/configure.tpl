@@ -185,7 +185,7 @@
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_EXPERIMENTAL_CHATBOT' form='somcp-settings'}
                         <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_EXPERIMENTAL_CHATBOT" id="SOMCP_EXPERIMENTAL_CHATBOT_on" value="1"{if $somcp_experimental.chatbot} checked{/if}>
+                            <input type="radio" form="somcp-settings" data-somcp-autosave data-somcp-ask="somcp-ask-experimental" name="SOMCP_EXPERIMENTAL_CHATBOT" id="SOMCP_EXPERIMENTAL_CHATBOT_on" value="1"{if $somcp_experimental.chatbot} checked{/if}>
                             <label for="SOMCP_EXPERIMENTAL_CHATBOT_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
                             <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_EXPERIMENTAL_CHATBOT" id="SOMCP_EXPERIMENTAL_CHATBOT_off" value="0"{if !$somcp_experimental.chatbot} checked{/if}>
                             <label for="SOMCP_EXPERIMENTAL_CHATBOT_off">{l s='No' d='Modules.Somcp.Admin'}</label>
@@ -194,6 +194,25 @@
                     </div>
                 </div>
             </div>
+            {* Asked before any experimental feature is switched on, as
+               PrestaShop asks for its own and in PrestaShop's own words. One
+               window for the panel: a switch asks through it by naming it in
+               data-somcp-ask, so a feature added here needs nothing more. *}
+            <dialog class="somcp-dialog" id="somcp-ask-experimental" aria-labelledby="somcp-ask-experimental-title">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <button type="button" class="close" data-somcp-ask-no aria-label="{$somcp_experimental.confirm.cancel|escape:'html':'UTF-8'}">&times;</button>
+                        <h4 class="modal-title" id="somcp-ask-experimental-title">{$somcp_experimental.confirm.title|escape:'html':'UTF-8'}</h4>
+                    </div>
+                    <div class="modal-body">
+                        <p>{$somcp_experimental.confirm.text|escape:'html':'UTF-8'}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-default" data-somcp-ask-no>{$somcp_experimental.confirm.cancel|escape:'html':'UTF-8'}</button>
+                        <button type="button" class="btn btn-primary" data-somcp-ask-yes>{$somcp_experimental.confirm.enable|escape:'html':'UTF-8'}</button>
+                    </div>
+                </div>
+            </dialog>
         </div>
     </div>
 

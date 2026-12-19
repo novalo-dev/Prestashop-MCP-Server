@@ -123,7 +123,7 @@
         });
 
         document.querySelectorAll('[data-somcp-autosave]').forEach(function (field) {
-            field.addEventListener('change', function () {
+            var save = function () {
                 var form = field.form;
                 if (!form) {
                     return;
@@ -134,6 +134,52 @@
                 marker.value = '1';
                 form.appendChild(marker);
                 form.submit();
+            };
+            field.addEventListener('change', function () {
+                // A switch that asks first names its window in data-somcp-ask:
+                // saved once the window is answered yes, put back as it was
+                // on any other way out of it. Any switch may name any such
+                // window. Without a browser that has them, it saves as the
+                // others do.
+                var asked = document.getElementById(field.getAttribute('data-somcp-ask') || '');
+                if (!asked || !field.checked || typeof asked.showModal !== 'function') {
+                    save();
+                    return;
+                }
+                var agreed = false;
+                var back = function () {
+                    asked.removeEventListener('close', back);
+                    var others = !agreed && field.form ? field.form.elements[field.name] : null;
+                    Array.prototype.forEach.call(others && others.length ? others : [], function (other) {
+                        if (other !== field) {
+                            other.checked = true;
+                        }
+                    });
+                };
+                asked.addEventListener('close', back);
+                if (!asked.somcpAsked) {
+                    asked.somcpAsked = true;
+                    asked.querySelectorAll('[data-somcp-ask-no]').forEach(function (button) {
+                        button.addEventListener('click', function () {
+                            asked.close();
+                        });
+                    });
+                    asked.addEventListener('click', function (event) {
+                        if (event.target === asked) {
+                            asked.close();
+                        }
+                    });
+                }
+                // The yes of the window is this switch's, until the next asks.
+                var yes = asked.querySelector('[data-somcp-ask-yes]');
+                if (yes) {
+                    yes.onclick = function () {
+                        agreed = true;
+                        asked.close();
+                        save();
+                    };
+                }
+                asked.showModal();
             });
         });
 

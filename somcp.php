@@ -738,6 +738,9 @@ class Somcp extends Module
                 'settings' => $this->l10n('Module settings'),
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
+                // The microphone, where the browser can write what is said.
+                'dictate' => $this->l10n('Dictate your message'),
+                'dictateStop' => $this->l10n('Stop dictating'),
                 // Several openings, one drawn at random for each empty
                 // conversation, none of them a greeting: a "good morning"
                 // shown at eleven at night read as broken.

@@ -337,17 +337,15 @@
   send.disabled = true;
   send.setAttribute('aria-label', text.send || '');
   send.appendChild(icon('send', 18));
-  // Dictation, where the browser has its own speech recognition (Chrome,
-  // Edge, Safari and their kin, not Firefox): elsewhere no button is drawn,
-  // since a microphone that does nothing is worse than none.
-  var Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Dictation, where the browser has its own speech recognition: elsewhere
+  // no button is drawn, since a microphone that does nothing is worse than
+  // none. The hearing itself is views/js/chat-text.js, shared with the
+  // built-in assistant of the back office.
   var mic = null;
-  var listening = null;
-  if (typeof Recognition === 'function') {
+  var hearing = null;
+  if (window.somcpChatText && typeof window.somcpChatText.canDictate === 'function' && window.somcpChatText.canDictate()) {
     mic = make('button', 'somcp-chatbot-mic');
     mic.type = 'button';
-    mic.setAttribute('aria-label', text.dictate || '');
-    mic.setAttribute('aria-pressed', 'false');
     mic.appendChild(icon('mic', 18));
   }
   form.appendChild(field);
@@ -445,51 +443,6 @@
 
   // What the customer says is written after what he typed, as he speaks. He
   // reads it and sends it himself: a word misheard never leaves on its own.
-  function dictate() {
-    var heard;
-    try {
-      heard = new Recognition();
-    } catch (error) {
-      mic.hidden = true;
-      return;
-    }
-    var typed = field.value.replace(/\s+$/, '');
-    heard.lang = document.documentElement.lang || navigator.language || '';
-    heard.interimResults = true;
-    heard.continuous = false;
-    heard.onresult = function (event) {
-      var said = '';
-      for (var index = 0; index < event.results.length; index++) {
-        said += event.results[index][0].transcript;
-      }
-      field.value = ((typed !== '' ? typed + ' ' : '') + said.replace(/^\s+/, '')).slice(0, field.maxLength);
-      grow();
-      refresh();
-    };
-    heard.onerror = function (event) {
-      // Refused once, the browser refuses every time without asking again:
-      // the button goes, the field is still there to type in.
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        mic.hidden = true;
-      }
-    };
-    heard.onend = function () {
-      listening = null;
-      mic.classList.remove('is-listening');
-      mic.setAttribute('aria-pressed', 'false');
-      mic.setAttribute('aria-label', text.dictate || '');
-    };
-    try {
-      heard.start();
-    } catch (error) {
-      return;
-    }
-    listening = heard;
-    mic.classList.add('is-listening');
-    mic.setAttribute('aria-pressed', 'true');
-    mic.setAttribute('aria-label', text.dictate_stop || '');
-  }
-
   // The one answer the customer sees to anything that went wrong.
   function fail() {
     problem.textContent = text.error || '';
@@ -1131,8 +1084,8 @@
     join(mine);
     // A message that left is no longer listened to: what comes after would
     // be written into an empty field.
-    if (listening) {
-      listening.abort();
+    if (hearing) {
+      hearing.stop();
     }
     field.value = '';
     grow();
@@ -1409,12 +1362,9 @@
     refresh();
   });
   if (mic) {
-    mic.addEventListener('click', function () {
-      if (listening) {
-        listening.stop();
-      } else {
-        dictate();
-      }
+    hearing = window.somcpChatText.dictation(field, mic, { start: text.dictate, stop: text.dictate_stop }, function () {
+      grow();
+      refresh();
     });
   }
   field.addEventListener('keydown', function (event) {

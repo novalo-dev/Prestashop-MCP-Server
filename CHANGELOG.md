@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Dictate your message to the built-in assistant.** A microphone sits beside the send button of the chat of the back office, as in the chatbot of the shop: click it, speak, and what you say is written into the field after what it already holds; click again to stop. It is the dictation of your browser (Chrome, Edge, Safari and their kin, not Firefox, where no button is shown): the module records nothing and sends no sound anywhere.
 - **Give an e-mail of your child theme back from the conversation: the shop sends its own again, and your version is kept so it can come back.** The new tool somcp_delete_theme_email takes it out in the language you choose; the other languages stay as they are.
 - **Change the e-mails your shop sends from the conversation, such as the order confirmation or the parcel sent, in your child theme: the words, the layout, the pictures.** The new tool somcp_update_theme_email writes them, one language at a time, and refuses one your customers would receive broken, such as a detail that would not be filled in. The e-mails of PrestaShop are never touched, and the version before is kept.
 - **Read any e-mail your shop sends, such as the order confirmation, from the conversation: what it says, the details it fills in by itself, and what your child theme changes in it.** The new tool somcp_get_theme_email reads it in the language you choose, as your shop sends it, as it would be without your child theme, or as it was before a change.

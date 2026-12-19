@@ -1362,6 +1362,50 @@
     cursor: pointer;
 }
 
+/* The microphone: quiet beside the send button, in the colour of the chat
+   while it listens. */
+#somcp-chat .somcp-mic {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--somcp-muted);
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-mic[hidden] {
+    display: none;
+}
+
+#somcp-chat .somcp-mic:hover {
+    background: var(--somcp-soft);
+    color: var(--somcp-ink);
+}
+
+#somcp-chat .somcp-mic.is-listening {
+    background: color-mix(in srgb, var(--somcp-accent) 14%, transparent);
+    color: var(--somcp-accent);
+    animation: somcp-chat-listening 1.4s ease-in-out infinite;
+}
+
+@keyframes somcp-chat-listening {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--somcp-accent) 30%, transparent); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #somcp-chat .somcp-mic.is-listening {
+        animation: none;
+    }
+}
+
 #somcp-chat .somcp-attach {
     border: 1px solid #d5d9e0;
     background: #fff;

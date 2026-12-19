@@ -71,6 +71,7 @@
         close: ['M6 6l12 12', 'M18 6L6 18'],
         plus: ['M12 5v14', 'M5 12h14'],
         up: ['M12 19V5', 'M5 12l7-7 7 7'],
+        mic: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3'],
         clip: ['M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.3 3.3 0 0 1 4.7 4.7L10.2 18.7a1.7 1.7 0 0 1-2.4-2.4L15.5 8.6'],
         check: ['M20 6L9 17l-5-5'],
         warn: ['M12 9v4', 'M12 17h.01', 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
@@ -116,6 +117,8 @@
     var body;
     var input;
     var sendButton;
+    var micButton = null;
+    var hearing = null;
     // The assistant and the model picked for a conversation not started
     // yet; an open conversation keeps its own on the server. 0 and '' stand
     // for the default assistant and its default model.
@@ -1806,6 +1809,15 @@
         actions.appendChild(pickButton);
         actions.appendChild(el('span', 'somcp-composer-gap'));
         actions.appendChild(fileInput);
+        // The microphone, beside the send button as in the chat of the shop,
+        // where the browser can write what is said: elsewhere no button, a
+        // microphone that does nothing is worse than none. The hearing is
+        // views/js/chat-text.js, the same for both chats.
+        if (typeof window.somcpChatText.canDictate === 'function' && window.somcpChatText.canDictate()) {
+            micButton = iconButton('mic', text.dictate, 'somcp-mic');
+            hearing = window.somcpChatText.dictation(input, micButton, { start: text.dictate, stop: text.dictateStop }, grow);
+            actions.appendChild(micButton);
+        }
         actions.appendChild(sendButton);
         switchList = el('div', 'somcp-chat-switches');
         switchList.hidden = true;
@@ -1977,6 +1989,11 @@
         }
         var files = pending;
         pending = [];
+        // A message that left is no longer listened to: what comes after
+        // would be written into an empty field.
+        if (hearing) {
+            hearing.stop();
+        }
         input.value = '';
         grow();
         state.view = state.view || { thread_id: '', id_assistant: picker.id, model: picker.model, messages: [], status: 'idle', actions: [], tokens: 0, token_cap: 0, spent: 0 };

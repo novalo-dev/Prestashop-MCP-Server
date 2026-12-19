@@ -156,7 +156,17 @@ if (signedIn) {
     const switchFeature = async (key, pane, on) => {
         await openPane(PAGES.config);
         // Clicked as a whole, as the switch of the Security log page below.
-        await submitted(page.locator('span.prestashop-switch').filter({ has: page.locator(`#${key}_on`) }));
+        const toggle = page.locator('span.prestashop-switch').filter({ has: page.locator(`#${key}_on`) });
+        if (on) {
+            // Switching an experimental feature on asks first, as PrestaShop
+            // does for its own: the page is only sent once that is answered.
+            await page.locator(`label[for="${key}_on"]`).click();
+            const ask = page.locator('#somcp-ask-experimental');
+            await ask.locator('[data-somcp-ask-yes]').waitFor({ state: 'visible', timeout: 15000 });
+            await submitted(ask.locator('[data-somcp-ask-yes]'));
+        } else {
+            await submitted(toggle);
+        }
         await noPhpMessage();
         await follow(`a[href*="controller=${ITEM}"]`);
         const cards = await page.locator(`#somcp-card-${pane}`).count();

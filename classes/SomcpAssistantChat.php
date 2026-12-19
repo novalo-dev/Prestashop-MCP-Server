@@ -1328,7 +1328,7 @@ class SomcpAssistantChat
                 // A step that failed had already handed the results of its
                 // tools over: it then has nothing left to resume, and the
                 // model is asked to go on from what the conversation holds.
-                $resumed = static function (Agent $agent, array $assistant) use ($move): ?AgentState {
+                $resumed = static function (Agent $agent, array $assistant) use ($move): AgentState {
                     return $move($agent, $assistant) ?? $agent->chat([]);
                 };
 

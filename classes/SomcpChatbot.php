@@ -311,11 +311,11 @@ class SomcpChatbot
     ];
 
     /**
-     * @var array<string, string> The module's own words for the texts and the
-     *                            button of the chat, as its catalogues
-     *                            translate them: what the form shows, and the
-     *                            shop says, while the merchant wrote nothing.
-     *                            %firstname% is shown as FIRSTNAME.
+     * The module's own words for the texts and the button of the chat, as its
+     * catalogues translate them: what the form shows, and the shop says,
+     * while the merchant wrote nothing. %firstname% is shown as FIRSTNAME.
+     *
+     * @var array<string, string>
      */
     public const OWN_TEXTS = [
         'welcome_title' => 'Hello! How can I help you?',
@@ -324,7 +324,12 @@ class SomcpChatbot
         'label' => 'Need help?',
     ];
 
-    /** @var array<int, string> The module's own questions to start with, as its catalogues translate them. */
+    /**
+     * The module's own questions to start with, as its catalogues translate
+     * them.
+     *
+     * @var array<int, string>
+     */
     public const OWN_QUESTIONS = ['Where is my order?', 'What are the delivery times?', 'How do I return a product?'];
 
     /**
@@ -777,9 +782,11 @@ class SomcpChatbot
     public const HANDOVER_TOOL = 'hand_over';
 
     /**
-     * @var int Longest summary the model writes for the team. It is all the
-     *          team reads in Customer Service, so it has room for what was
-     *          asked, what was answered and what is left to settle.
+     * Longest summary the model writes for the team. It is all the team reads
+     * in Customer Service, so it has room for what was asked, what was
+     * answered and what is left to settle.
+     *
+     * @var int
      */
     public const SUMMARY_MAX = 1500;
 

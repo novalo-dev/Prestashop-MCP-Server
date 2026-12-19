@@ -14035,6 +14035,25 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // one conversation per request, and one about the same thing as an earlier
 // request goes to the thread of that one. What the test writes goes whatever
 // happens.
+if (defined('SomcpChatbot::OWN_TEXTS')) {
+    // The module's own words, saved as a form showed them, are not kept as
+    // the merchant's: the shop says them in the language of whoever reads.
+    ++$calls;
+    $ownSaved = json_encode([
+        'looks' => ['pill' => ['label' => [1 => SomcpChatbot::OWN_TEXTS['label'], 2 => 'Une question ?']]],
+        'welcome_title' => [1 => SomcpChatbot::OWN_TEXTS['welcome_title'], 2 => 'Salut'],
+        'welcome_customer' => [1 => str_replace('%firstname%', SomcpChatbot::FIRSTNAME, SomcpChatbot::OWN_TEXTS['welcome_customer'])],
+        'questions' => [1 => SomcpChatbot::OWN_QUESTIONS, 2 => ['Une seule ?']],
+    ]);
+    $ownOne = SomcpChatbot::design($ownSaved, 1, 1);
+    $ownTwo = SomcpChatbot::design($ownSaved, 2, 1);
+    if ($ownOne['welcome_title'] !== '' || $ownOne['welcome_customer'] !== '' || $ownOne['looks']['pill']['label'] !== '' || $ownOne['questions'] !== []
+        || $ownTwo['welcome_title'] !== 'Salut' || $ownTwo['looks']['pill']['label'] !== 'Une question ?' || $ownTwo['questions'] !== ['Une seule ?']) {
+        $failures[] = 'SomcpChatbot (the module\'s own words saved from a form): kept as ' . json_encode([$ownOne['welcome_title'], $ownOne['questions'], $ownTwo['welcome_title']]);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'SomcpChatbot (the module\'s own words saved from a form)');
+    }
+}
 if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
     ++$calls;
     $mismatch = [];
@@ -14345,6 +14364,14 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         $read = end($read);
         if ($copied !== 1 || ($read['content'] ?? '') !== 'It left this morning.') {
             $mismatch[] = 'a request added to an earlier thread reads ' . $copied . ' answer(s) of the team, the last ' . json_encode($read);
+        }
+        // The list of his requests brings every one of them up to date: the
+        // answer the team gave to the earlier request, which no page had
+        // open, is told all the same, by its number.
+        $mine = array_column(SomcpChatbot::requests($idShopHand, $idCustomerHand), null, 'id_conversation');
+        if (($mine[$idLogged]['state'] ?? '') !== 'answered' || ($mine[$idLogged]['answer'] ?? 0) <= 0 || ($mine[$idSecond]['state'] ?? '') !== 'answered'
+            || ($mine[$idSecond]['answer'] ?? 0) <= 0) {
+            $mismatch[] = 'the requests the team answered are listed as ' . json_encode([$mine[$idLogged] ?? null, $mine[$idSecond] ?? null]);
         }
         // A number that is not his makes a thread of its own.
         $idThird = SomcpChatbot::newRequest($idShopHand, $idCustomerHand, $idLangHand);

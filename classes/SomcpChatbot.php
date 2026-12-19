@@ -311,6 +311,23 @@ class SomcpChatbot
     ];
 
     /**
+     * @var array<string, string> The module's own words for the texts and the
+     *                            button of the chat, as its catalogues
+     *                            translate them: what the form shows, and the
+     *                            shop says, while the merchant wrote nothing.
+     *                            %firstname% is shown as FIRSTNAME.
+     */
+    public const OWN_TEXTS = [
+        'welcome_title' => 'Hello! How can I help you?',
+        'welcome_text' => 'Ask me about our products, the delivery or your order.',
+        'welcome_customer' => 'Hello %firstname%! How can I help you?',
+        'label' => 'Need help?',
+    ];
+
+    /** @var array<int, string> The module's own questions to start with, as its catalogues translate them. */
+    public const OWN_QUESTIONS = ['Where is my order?', 'What are the delivery times?', 'How do I return a product?'];
+
+    /**
      * What is kept of the look of the chat, every value checked again, so a
      * row written by hand never reaches the page of a shop as it is.
      *
@@ -327,11 +344,18 @@ class SomcpChatbot
     {
         $given = is_string($stored) ? json_decode($stored, true) : null;
         $given = is_array($given) ? $given : [];
-        $perLanguage = static function ($value, int $max) use ($idDefault): array {
+        // The module's own words, saved as they stood in a form, are no
+        // words of the merchant: the form shows them in every language until
+        // he changes them, and a form that showed them untranslated once -
+        // a catalogue not read yet after an install - had them saved, so a
+        // French shop greeted in English for good. Left out, they are the
+        // module's again, translated for whoever reads.
+        $perLanguage = static function ($value, int $max, string $own = '') use ($idDefault): array {
             $texts = [];
+            $own = str_replace('%firstname%', self::FIRSTNAME, $own);
             foreach (is_array($value) ? $value : [$idDefault => $value] as $idLang => $text) {
                 $text = is_string($text) ? trim(strip_tags($text)) : '';
-                if ((int) $idLang > 0 && $text !== '') {
+                if ((int) $idLang > 0 && $text !== '' && $text !== $own) {
                     $texts[(int) $idLang] = Tools::strlen($text) <= $max ? $text : (string) Tools::substr($text, 0, $max);
                 }
             }
@@ -348,7 +372,7 @@ class SomcpChatbot
                     $kept[] = $question;
                 }
             }
-            if ((int) $idLang > 0 && $kept !== []) {
+            if ((int) $idLang > 0 && $kept !== [] && $kept !== self::OWN_QUESTIONS) {
                 $questions[(int) $idLang] = $kept;
             }
         }
@@ -362,7 +386,7 @@ class SomcpChatbot
             $looks[$one] = [
                 'colour' => is_string($look['colour'] ?? null) && preg_match('/^#[0-9a-fA-F]{6}$/D', $look['colour']) === 1 ? Tools::strtolower($look['colour']) : self::COLOUR,
                 'side' => ($look['side'] ?? '') === 'left' ? 'left' : 'right',
-                'label' => $perLanguage($look['label'] ?? '', self::LABEL_MAX),
+                'label' => $perLanguage($look['label'] ?? '', self::LABEL_MAX, self::OWN_TEXTS['label']),
                 // Pixels added to where the model sits, for a shop whose
                 // corner is already taken by something of its theme.
                 'lift' => min(self::OFFSET_MAX, max(0, (int) ($look['lift'] ?? 0))),
@@ -374,7 +398,7 @@ class SomcpChatbot
             'looks' => $looks,
         ];
         foreach (self::TEXTS as $field => $max) {
-            $kept[$field] = $perLanguage($given[$field] ?? '', $max);
+            $kept[$field] = $perLanguage($given[$field] ?? '', $max, self::OWN_TEXTS[$field] ?? '');
         }
         $kept['questions'] = $questions;
         // Only a picture the module kept itself, by the name it gave it.
@@ -828,13 +852,32 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idCustomer
      *
-     * @return array<int, array{id_conversation: int, subject: string, date_upd: string, state: string}> state is chat, sent
+     * @return array<int, array{id_conversation: int, subject: string, date_upd: string, state: string, answer: int}> state is chat, sent
      *                                                                                                   (passed to the team) or answered (by the team)
      */
     public static function requests(int $idShop, int $idCustomer): array
     {
         if ($idCustomer <= 0) {
             return [];
+        }
+        // An answer of the team is written in Customer Service and copied
+        // into its conversation when that one is read. Only the request open
+        // in the bubble was: with two requests, the answer to the other one
+        // was announced nowhere and its line still said the team had the
+        // message. Every request handed over is brought up to date first.
+        $handed = Db::getInstance()->executeS(
+            'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
+             WHERE `id_shop` = ' . (int) $idShop . ' AND `id_customer` = ' . (int) $idCustomer . ' AND `id_customer_thread` > 0
+             ORDER BY `date_upd` DESC, `id_conversation` DESC
+             LIMIT ' . (int) self::REQUESTS_MAX,
+            true,
+            false
+        );
+        foreach (is_array($handed) ? $handed : [] as $one) {
+            $conversation = self::conversation((int) $one['id_conversation']);
+            if ($conversation !== null) {
+                self::merchantAnswers($conversation);
+            }
         }
         $messages = '`' . _DB_PREFIX_ . 'somcp_chatbot_message` m WHERE m.`id_conversation` = c.`id_conversation`';
         $rows = Db::getInstance()->executeS(
@@ -862,6 +905,9 @@ class SomcpChatbot
                 // customer wrote in again after its answer waits for the
                 // team once more, and said "Our team answered" all the same.
                 'state' => (int) $row['id_customer_thread'] > 0 ? ((int) $row['answered'] > (int) $row['asked'] ? 'answered' : 'sent') : 'chat',
+                // The last answer of the team, by its number: the bubble
+                // tells with it an answer the customer has not opened yet.
+                'answer' => (int) $row['answered'],
             ];
         }
 

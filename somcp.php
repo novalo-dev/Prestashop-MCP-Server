@@ -959,12 +959,8 @@ class Somcp extends Module
         $translator = self::legacyContext()->getTranslator();
         // The same sources as chatbotConfig() and the address of the chat
         // say to a visitor, each read in the catalogue of the language.
-        $own = [
-            'welcome_title' => 'Hello! How can I help you?',
-            'welcome_text' => 'Ask me about our products, the delivery or your order.',
-            'welcome_customer' => 'Hello %firstname%! How can I help you?',
-        ];
-        $questions = ['Where is my order?', 'What are the delivery times?', 'How do I return a product?'];
+        $own = SomcpChatbot::OWN_TEXTS;
+        $questions = SomcpChatbot::OWN_QUESTIONS;
         $form = ['texts' => array_fill_keys(array_keys($design['texts']), []), 'questions' => [], 'labels' => []];
         foreach (Language::getLanguages(false, $idShop) as $language) {
             $idLang = (int) $language['id_lang'];
@@ -978,7 +974,7 @@ class Somcp extends Module
             }
             $form['questions'][$idLang] = implode("\n", $design['questions_in'][$idLang] ?? array_map($say, $questions));
             foreach ($design['looks'] as $model => $look) {
-                $form['labels'][$model][$idLang] = $look['labels'][$idLang] ?? $say('Need help?');
+                $form['labels'][$model][$idLang] = $look['labels'][$idLang] ?? $say($own['label']);
             }
         }
 

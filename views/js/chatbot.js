@@ -808,13 +808,108 @@
     })();
   }
 
-  function count(more) {
-    unread = more;
-    if (more > 0) {
+  // The answers of the team the customer has not opened yet, by request:
+  // the number of the answer, for each. What he opened is remembered by
+  // the browser beyond the tab, so an answer read yesterday is not
+  // announced again today.
+  var waiting = {};
+  var hushed = '';
+  var first = 0;
+
+  function seen() {
+    try {
+      var kept = JSON.parse(window.localStorage.getItem('somcp.chatbot.seen') || '{}');
+      return kept && typeof kept === 'object' ? kept : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saw(id, answer) {
+    delete waiting[id];
+    var kept = seen();
+    if (id > 0 && answer > (parseInt(kept[id], 10) || 0)) {
+      kept[id] = answer;
+      try {
+        window.localStorage.setItem('somcp.chatbot.seen', JSON.stringify(kept));
+      } catch (e) {
+        // A browser that keeps nothing announces the answer again.
+      }
+    }
+  }
+
+  // The button says how many answers wait: those of the chatbot that came
+  // while the chat was closed, and one for each request the team answered.
+  // An answer of the team is also said in words beside the button, which
+  // the welcome used to keep for itself.
+  function paint() {
+    var ids = Object.keys(waiting);
+    var total = unread + ids.length;
+    if (total > 0) {
       root.classList.remove('is-away');
     }
-    badge.textContent = unread > 9 ? '9+' : String(unread);
-    badge.hidden = unread === 0;
+    badge.textContent = total > 9 ? '9+' : String(total);
+    badge.hidden = total === 0;
+    var told = ids.map(function (id) {
+      return id + ':' + waiting[id];
+    }).join(',');
+    if (ids.length > 0 && !opened && model !== 'tab' && told !== hushed) {
+      teaserOpen.textContent = text.request_answered || '';
+      teaser.classList.add('is-answer');
+      teaser.hidden = false;
+    } else if (teaser.classList.contains('is-answer')) {
+      teaser.hidden = true;
+    }
+  }
+
+  function count(more) {
+    unread = more;
+    paint();
+  }
+
+  // His requests as the shop has them now: one the team answered since he
+  // last opened it waits. Asked for a signed-in customer only, when the
+  // page opens and while the chat stays closed.
+  var watchTimer = null;
+  function heed(requests) {
+    var kept = seen();
+    var followed = false;
+    waiting = {};
+    requests.forEach(function (one) {
+      var id = parseInt(one.id_conversation, 10) || 0;
+      var answer = parseInt(one.answer, 10) || 0;
+      followed = followed || one.state === 'sent' || one.state === 'answered';
+      if (one.state !== 'answered' || answer <= (parseInt(kept[id], 10) || 0)) {
+        return;
+      }
+      if (opened && started && id === request) {
+        saw(id, answer);
+      } else {
+        waiting[id] = answer;
+      }
+    });
+    paint();
+    return followed;
+  }
+
+  function watch() {
+    watchTimer = null;
+    if (preview || !(window.prestashop && window.prestashop.customer && window.prestashop.customer.is_logged)) {
+      return;
+    }
+    if (opened || document.hidden) {
+      watchTimer = window.setTimeout(watch, POLL_CLOSED_MS);
+      return;
+    }
+    call('POST', { action: 'requests' }).then(function (answer) {
+      // A customer with no request handed over has no answer to wait for:
+      // the shop is not asked again on this page.
+      if (answer.status === 200 && Array.isArray(answer.data.requests) && heed(answer.data.requests)) {
+        watchTimer = window.setTimeout(watch, POLL_CLOSED_MS);
+      }
+    }).catch(function () {
+      watchTimer = window.setTimeout(watch, POLL_CLOSED_MS);
+    });
   }
 
   function show(message) {
@@ -849,7 +944,16 @@
     intro.hidden = true;
     // Counted on the button when it comes while the chat is closed, not
     // when a conversation is only read back.
-    if (!opened && !restoring && message.role !== 'customer') {
+    if (message.role === 'merchant' && id > 0 && request > 0) {
+      // An answer of the team is counted once per request, read back or
+      // just come, until he has the chat open on it.
+      if (opened) {
+        saw(request, id);
+      } else if (id > (parseInt(seen()[request], 10) || 0)) {
+        waiting[request] = id;
+      }
+      paint();
+    } else if (!opened && !restoring && message.role !== 'customer') {
       count(unread + 1);
     }
     if (stay || message.role === 'customer') {
@@ -932,7 +1036,11 @@
   // An existing conversation, of the signed-in customer or of the cookie of
   // a visitor, opens without a check; a new one is refused until it is solved.
   function start(quiet) {
-    return call('POST', { action: 'open' }).then(function (answer) {
+    // Opened from the words of an answer, the chat reads that request
+    // first: read on the way to it, the last one would count as seen.
+    var asked = first > 0 ? { action: 'open', request: String(first) } : { action: 'open' };
+    first = 0;
+    return call('POST', asked).then(function (answer) {
       // Asked while the chat is closed, only an existing conversation is
       // read: nothing is solved, nothing is shown, behind the visitor's back.
       if (quiet && (answer.status !== 200 || answer.data.error)) {
@@ -1211,7 +1319,8 @@
     }
     requests.forEach(function (one) {
       var id = parseInt(one.id_conversation, 10) || 0;
-      var row = make('button', 'somcp-chatbot-request' + (id === request ? ' is-current' : ''));
+      var fresh = one.state === 'answered' && (parseInt(one.answer, 10) || 0) > (parseInt(seen()[id], 10) || 0) && id !== request;
+      var row = make('button', 'somcp-chatbot-request' + (id === request ? ' is-current' : '') + (fresh ? ' is-fresh' : ''));
       row.type = 'button';
       row.appendChild(make('span', 'somcp-chatbot-request-subject', typeof one.subject === 'string' ? one.subject : ''));
       var when = new Date(String(one.date_upd || '').replace(' ', 'T'));
@@ -1367,7 +1476,14 @@
     if (!open) {
       schedule();
       avoidSoon(300);
+      if (watchTimer === null) {
+        watch();
+      }
       return;
+    }
+    // Open on a request the team answered, that answer is read.
+    if (request > 0 && waiting[request]) {
+      saw(request, waiting[request]);
     }
     count(0);
     teaser.hidden = true;
@@ -1437,11 +1553,37 @@
   });
 
   teaserOpen.addEventListener('click', function () {
-    setOpen(true);
+    // The words of an answer lead to the request it was given to: the
+    // last one answered, when several wait.
+    var answered = 0;
+    if (teaser.classList.contains('is-answer')) {
+      Object.keys(waiting).forEach(function (id) {
+        if (answered === 0 || waiting[id] > waiting[answered]) {
+          answered = parseInt(id, 10) || 0;
+        }
+      });
+    }
+    if (!started) {
+      first = answered;
+      setOpen(true);
+    } else {
+      setOpen(true);
+      if (answered > 0 && answered !== request) {
+        openRequest({ action: 'open', request: String(answered) });
+      }
+    }
   });
   teaserClose.addEventListener('click', function () {
     teaser.hidden = true;
-    remember('teased', '1');
+    if (teaser.classList.contains('is-answer')) {
+      // Said once: the same answers are not said again on the next page.
+      hushed = Object.keys(waiting).map(function (id) {
+        return id + ':' + waiting[id];
+      }).join(',');
+      remember('hushed', hushed);
+    } else {
+      remember('teased', '1');
+    }
   });
   if (!preview) {
     // The others draw their buttons when they please: looked for now, a
@@ -1464,7 +1606,7 @@
 
   if (!preview && (welcome.title || '') !== '' && model !== 'tab' && remembered('teased') !== '1' && remembered('open') !== '1') {
     window.setTimeout(function () {
-      if (!opened && remembered('teased') !== '1') {
+      if (!opened && remembered('teased') !== '1' && !teaser.classList.contains('is-answer')) {
         teaser.hidden = false;
       }
     }, TEASER_MS);
@@ -1480,5 +1622,9 @@
     // Closed, a conversation of this visit is still followed, so an answer
     // of the team shows on the button.
     begin(true);
+  }
+  hushed = remembered('hushed');
+  if (!opened) {
+    watch();
   }
 })();

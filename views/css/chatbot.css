@@ -272,8 +272,12 @@
     width: 392px;
     max-width: calc(100vw - 32px);
     height: 640px;
-    max-height: calc(100vh - 124px);
-    max-height: calc(100dvh - 124px);
+    /* What is left above the button, the button itself lifted over a band
+       of the shop or by the merchant: without that the window went past
+       the top of a short screen, its head and its first lines out of
+       reach. */
+    max-height: max(300px, calc(100vh - 124px - var(--somcp-chatbot-lift, 0px) - var(--somcp-chatbot-clear, 0px)));
+    max-height: max(300px, calc(100dvh - 124px - var(--somcp-chatbot-lift, 0px) - var(--somcp-chatbot-clear, 0px)));
     overflow: hidden;
     border-radius: 22px;
     background: var(--somcp-chatbot-paper);
@@ -470,6 +474,11 @@
     color: #14532d;
 }
 
+/* A request whose answer he has not opened yet. */
+.somcp-chatbot-request.is-fresh .somcp-chatbot-request-subject {
+    font-weight: 700;
+}
+
 .somcp-chatbot-desk-empty {
     margin: 24px 0;
     color: var(--somcp-chatbot-soft);
@@ -529,6 +538,36 @@
     flex-direction: column;
     gap: 8px;
     margin-top: 16px;
+}
+
+/* On a short screen the welcome gives its room to the questions to start
+   with: they sat under the fold of the window, found only by scrolling. */
+@media (max-height: 860px) {
+    .somcp-chatbot-mark {
+        width: 44px;
+        height: 44px;
+        margin-bottom: 4px;
+        border-radius: 14px;
+    }
+
+    .somcp-chatbot .somcp-chatbot-hello {
+        font-size: 20px;
+    }
+
+    .somcp-chatbot-picks {
+        gap: 6px;
+        margin-top: 10px;
+    }
+
+    .somcp-chatbot .somcp-chatbot-picks .somcp-chatbot-pick {
+        padding: 10px 12px 10px 14px;
+    }
+}
+
+@media (max-height: 700px) {
+    .somcp-chatbot-mark {
+        display: none;
+    }
 }
 
 .somcp-chatbot .somcp-chatbot-pick {

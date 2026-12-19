@@ -6951,6 +6951,33 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_css (a second call answers it unknown)');
                     }
+                    // The stylesheet taken out is listed (#737), beside what
+                    // else the folder holds, never opened; the read given
+                    // back to the write is still no change, and the list is
+                    // the shop's to work out; put back from that list, it
+                    // leaves it.
+                    $calls += 6;
+                    file_put_contents($childDir . 'assets/css/loose.css', 'p{color:#000}');
+                    file_put_contents($childDir . 'assets/css/note.md', 'a note');
+                    [, , $out] = $childCall($getThemeCss, ['theme' => 'somcp-test-child']);
+                    [$sameResult, , $same] = $childCall($updateThemeCss, $out ?? []);
+                    [$editedResult, $editedText] = $childCall($updateThemeCss, array_merge($out ?? [], ['deleted_kept' => []]));
+                    @unlink($childDir . 'assets/css/loose.css');
+                    @unlink($childDir . 'assets/css/note.md');
+                    [$restoreResult, , $restored] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css', 'restore_previous' => true, 'pages' => $deleted['pages'] ?? []]);
+                    [, , $in] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
+                    $others = $out['other_files'] ?? [];
+                    sort($others);
+                    if (($before['deleted_kept'] ?? null) !== [] || ($before['other_files'] ?? null) !== []
+                        || ($out['deleted_kept'] ?? null) !== ['home.css'] || $others !== ['loose.css', 'note.md']
+                        || !empty($sameResult['isError']) || ($same['changed'] ?? null) !== false
+                        || empty($editedResult['isError']) || strpos($editedText, 'deleted_kept: not changed by this tool') === false
+                        || !empty($restoreResult['isError']) || ($restored['restored'] ?? null) !== true
+                        || ($in['deleted_kept'] ?? null) !== [] || ($in['other_files'] ?? null) !== [] || ($in['css'] ?? null) !== 'h2{color:#333}') {
+                        $failures[] = 'somcp_get_theme_css (a stylesheet taken out): expected it listed, then put back from the list - ' . excerpt($restoreResult);
+                    } else {
+                        printf("  %-6s %s\n", 'ok', 'somcp_get_theme_css (a stylesheet taken out is listed and put back)');
+                    }
                     [$result, , $back] = $childCall($updateThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css', 'css' => $deleted['css'] ?? '', 'pages' => $deleted['pages'] ?? []]);
                     [, , $again] = $childCall($getThemeCss, ['theme' => 'somcp-test-child', 'stylesheet' => 'home.css']);
                     if (!empty($result['isError']) || ($again['css'] ?? null) !== 'h2{color:#333}' || ($again['stylesheets'][1]['file'] ?? null) !== 'home.css' || ($again['stylesheets'][1]['pages'] ?? null) !== ($before['stylesheets'][1]['pages'] ?? false)) {
@@ -6972,6 +6999,8 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 file_put_contents($ymlFile, $ymlKept);
                 @unlink($childDir . 'assets/css/home.css');
                 @unlink($childDir . 'assets/css/home.previous.css');
+                @unlink($childDir . 'assets/css/loose.css');
+                @unlink($childDir . 'assets/css/note.md');
                 // The configuration the storefront read while the child was
                 // in place holds the declarations just removed.
                 foreach (glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [] as $json) {

@@ -94,6 +94,7 @@ are:
 
 ### Changed
 
+- The stylesheets you took out of your child theme are listed too, so you can put one back later.
 - **Change how your storefront modules are drawn from the conversation, in your child theme: the banner, the menu, the slider, the footer links, the lists of products.** somcp_update_theme_template takes their templates too. The module itself is never touched, and the version before is kept to put it back. Those of the payment, the consent and the customer account stay as they are.
 - **Give the template of a storefront module back from the conversation: the shop draws it as the theme or the module does, and your version is kept.** somcp_delete_theme_template takes them too, and tells you when another template of your child theme still needs it.
 - **The templates of your storefront modules are listed and read too: the banner, the menu, the slider, the footer links, the lists of products, with what your child theme changes in them.** somcp_list_theme_templates names the modules and lists the templates of the one you ask for, and somcp_get_theme_template reads one, yours or the one your shop shows without it.

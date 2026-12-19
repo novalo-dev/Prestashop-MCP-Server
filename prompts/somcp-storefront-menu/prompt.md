@@ -580,6 +580,8 @@ its own stylesheet is loaded over the parent's.
   a child of Classic or Hummingbird is read: for any other theme, say so.
   `stylesheets` lists every stylesheet of the child with the pages it is
   loaded on; read another one with `stylesheet` set to its `file`.
+  `deleted_kept` names the stylesheets taken out that can come back: put one
+  back with `restore_previous` of `somcp_update_theme_css` and its pages.
 - `somcp_get_theme_config` reads what a child sets when `somcp_use_theme`
   enables it: the modules it hooks and in which order, its image sizes, its
   settings. It is not what the shop has now: for that, read

@@ -49,7 +49,7 @@ class SomcpToolUpdateThemeCss
      * @var array<int, string> what somcp_get_theme_css works out itself: accepted when given back
      *                         unchanged, so its answer can be given back whole
      */
-    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning', 'stylesheets', 'foreign_declarations'];
+    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning', 'stylesheets', 'foreign_declarations', 'deleted_kept', 'other_files'];
 
     /** @var array<int, string> StylesheetManager::$valid_media, the same on 8.0 to 9.2. */
     private const MEDIA = ['all', 'braille', 'embossed', 'handheld', 'print', 'projection', 'screen', 'speech', 'tty', 'tv'];

@@ -50,7 +50,7 @@ merchant does it:
   `custom.css` and every other stylesheet its `theme.yml` declares, for every
   page or for one page, are read and changed, a new one created with the
   pages it is loaded on and one other than `custom.css` removed, its text
-  kept, and the images and fonts of its own `assets/` are listed with what
+  kept and listed so it can be put back later, and the images and fonts of its own `assets/` are listed with what
   its stylesheets and templates write to use them, an image or a font added
   or replaced with the one before kept, and removed and put back, its scripts
   are listed with the pages they are loaded on, one is read, added,

@@ -102,11 +102,11 @@ class SomcpToolGetThemeCss
             'somcp_get_theme_css',
             Somcp::t('Read the stylesheet of a child theme'),
             'Reads a stylesheet of a child theme of Classic or Hummingbird: custom.css, loaded on every page, or '
-                . 'the one stylesheet names. Answers its css, size and largest size written, whether a previous version '
-                . 'is kept, whether the theme is in use and its shops, and stylesheets: every stylesheet of the child '
-                . 'with the pages it is loaded on ({page, media, priority}); foreign_declarations lists those never read. '
-                . 'Read only, never another theme or file. Theme from somcp_get_theme; a child is made with '
-                . 'somcp_create_child_theme, a stylesheet written with somcp_update_theme_css.',
+                . 'the one stylesheet names. Answers its css, size, largest size written, whether a previous version is '
+                . 'kept, whether the theme is in use, and stylesheets: each with its pages ({page, media, priority}). '
+                . 'deleted_kept names those taken out that restore_previous of somcp_update_theme_css puts back, pages '
+                . 'given again; foreign_declarations and other_files what was put by hand, never opened. Read only. '
+                . 'Theme from somcp_get_theme; a child is made with somcp_create_child_theme.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -203,6 +203,8 @@ class SomcpToolGetThemeCss
             'shops' => self::shops($name),
             'stylesheets' => $listed['stylesheets'],
             'foreign_declarations' => $listed['foreign'],
+            'deleted_kept' => $listed['deleted_kept'],
+            'other_files' => $listed['other'],
         ];
         // A file another tool or an FTP client left in another encoding
         // would break the JSON of the answer: its size is told, not its text.
@@ -223,9 +225,14 @@ class SomcpToolGetThemeCss
      * - a file outside assets/css/ of the child, a name it would not give, an
      * inline or remote one - is listed apart and never read.
      *
+     * A stylesheet taken out leaves its text as <name>.previous.css and no
+     * line of theme.yml: deleted_kept names those, so the one that can be put
+     * back is known a week later. Whatever else the folder holds is named in
+     * other, never opened.
+     *
      * @param string $dir the child's folder, with its trailing slash
      *
-     * @return array{stylesheets: array<int, array<string, mixed>>, foreign: array<int, array<string, mixed>>}
+     * @return array{stylesheets: array<int, array<string, mixed>>, foreign: array<int, array<string, mixed>>, deleted_kept: array<int, string>, other: array<int, string>}
      */
     public static function stylesheets(string $dir): array
     {
@@ -256,7 +263,11 @@ class SomcpToolGetThemeCss
         }
 
         $stylesheets = [];
+        $known = [];
         foreach ($files as $file => $sheet) {
+            $file = (string) $file;
+            $known[$file] = true;
+            $known[self::previousOf($file)] = true;
             $path = $dir . self::CSS_DIR . $file;
             $size = is_file($path) ? filesize($path) : false;
             // Declared but missing: the core then looks for the same path in
@@ -266,7 +277,27 @@ class SomcpToolGetThemeCss
             $stylesheets[] = $sheet;
         }
 
-        return ['stylesheets' => $stylesheets, 'foreign' => $foreign];
+        $deleted = [];
+        $other = [];
+        $cssDir = $dir . self::CSS_DIR;
+        $names = is_dir($cssDir) ? scandir($cssDir) : [];
+        foreach (is_array($names) ? $names : [] as $name) {
+            // index.php only keeps the folder from being listed, as
+            // somcp_list_theme_files leaves it out.
+            if (isset($known[$name]) || in_array($name, ['.', '..', 'index.php'], true)) {
+                continue;
+            }
+            $of = preg_match('/^([a-z0-9-]{1,64})\.previous\.css$/D', $name, $match) === 1 ? $match[1] . '.css' : '';
+            if (self::ownName($of) && !file_exists($cssDir . $of)) {
+                $deleted[] = $of;
+            } else {
+                // A name is whatever the server accepts: one that is not
+                // text would break the JSON of the answer.
+                $other[] = mb_check_encoding($name, 'UTF-8') ? $name : (string) mb_convert_encoding($name, 'UTF-8', 'ISO-8859-1');
+            }
+        }
+
+        return ['stylesheets' => $stylesheets, 'foreign' => $foreign, 'deleted_kept' => $deleted, 'other' => $other];
     }
 
     /**
@@ -276,7 +307,9 @@ class SomcpToolGetThemeCss
      */
     public static function ownName(string $file): bool
     {
-        return preg_match('/^([a-z0-9-]{1,64})\.css$/', $file, $match) === 1 && !in_array($match[1], self::RESERVED, true);
+        // D: without it $ also takes a line break at the end of the name,
+        // which now also comes from a file found on the disk.
+        return preg_match('/^([a-z0-9-]{1,64})\.css$/D', $file, $match) === 1 && !in_array($match[1], self::RESERVED, true);
     }
 
     /**

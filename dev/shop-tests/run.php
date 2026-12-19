@@ -9314,6 +9314,114 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         } else {
             printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (one text per rule)');
         }
+        // An e-mail of the child written (#735): a passage in each file, one
+        // in the .txt alone, the version before put back then back again, the
+        // read given back, one file alone; then what is refused, with nothing
+        // left on the disk. No e-mail is sent.
+        $updateThemeEmail = $registry->get('somcp_update_theme_email');
+        if ($updateThemeEmail !== null && $getThemeEmail !== null) {
+            $calls += 17;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
+            $mailsDir = $childDir . 'mails/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $onDisk = static function (string $dir, string $email): array {
+                $texts = [];
+                foreach (['.html', '.txt', '.html.previous', '.txt.previous'] as $end) {
+                    clearstatcache();
+                    $texts[$end] = is_file($dir . $email . $end) ? (string) file_get_contents($dir . $email . $end) : null;
+                }
+
+                return $texts;
+            };
+            $mismatch = [];
+            try {
+                $shipped = $onDisk($ofShop, 'shipped');
+                $refund = $onDisk($ofShop, 'refund');
+                $greeting = 'Hi {firstname} {lastname},';
+                $first = [
+                    'html' => str_replace($greeting, 'Hello {firstname},', (string) $shipped['.html']),
+                    'txt' => str_replace($greeting, 'Hello {firstname},', (string) $shipped['.txt']),
+                ];
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'shipped', 'replace' => [
+                    ['file' => 'html', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                    ['file' => 'txt', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                ]]);
+                $now = $onDisk($mailsDir . 'en/', 'shipped');
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['created'] ?? null) !== true
+                    || ($answer['state'] ?? null) !== 'changed' || ($answer['previous_kept'] ?? null) !== false || ($answer['previous_html_bytes'] ?? 0) !== null
+                    || ($answer['base_variables'] ?? null) !== ['{lastname}'] || strpos($answer['warning'] ?? '', 'It no longer gives {lastname}.') === false
+                    || strpos($answer['warning'] ?? '', 'Only the') !== false
+                    || $now !== ['.html' => $first['html'], '.txt' => $first['txt'], '.html.previous' => null, '.txt.previous' => null]
+                    || $onDisk($ofShop, 'shipped') !== $shipped) {
+                    $mismatch[] = 'a passage in each file: expected both in the child, the shop\'s left alone - ' . excerpt($result);
+                }
+                $second = str_replace('Hello {firstname},', 'Dear {firstname},', $first['txt']);
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'shipped', 'replace' => [
+                    ['file' => 'txt', 'find' => 'Hello {firstname},', 'by' => 'Dear {firstname},'],
+                ]]);
+                if (!empty($result['isError']) || ($answer['created'] ?? null) !== false || ($answer['previous_kept'] ?? null) !== true
+                    || strpos($answer['warning'] ?? '', 'Only the .txt changed: the .html, which most mail programs show, still says what it said.') === false
+                    || $onDisk($mailsDir . 'en/', 'shipped') !== ['.html' => $first['html'], '.txt' => $second, '.html.previous' => $first['html'], '.txt.previous' => $first['txt']]) {
+                    $mismatch[] = 'a passage in the .txt alone: expected the two files kept, and the sentence - ' . excerpt($result);
+                }
+                foreach ([[$first['txt'], $second], [$second, $first['txt']]] as [$text, $before]) {
+                    [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'shipped', 'restore_previous' => true]);
+                    if (!empty($result['isError']) || ($answer['restored'] ?? null) !== true
+                        || $onDisk($mailsDir . 'en/', 'shipped') !== ['.html' => $first['html'], '.txt' => $text, '.html.previous' => $first['html'], '.txt.previous' => $before]) {
+                        $mismatch[] = 'the version before put back: expected both files swapped - ' . excerpt($result);
+                    }
+                }
+                [, , $read] = $childCall($getThemeEmail, $child + ['email' => 'shipped']);
+                [$result, , $answer] = $childCall($updateThemeEmail, (array) $read);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false || empty($answer['reason'])) {
+                    $mismatch[] = 'the read given back: expected nothing changed - ' . excerpt($result);
+                }
+                [$result, $text] = $childCall($updateThemeEmail, array_merge((array) $read, ['state' => 'same']));
+                if (empty($result['isError']) || strpos($text, 'state: not changed by this tool') === false) {
+                    $mismatch[] = 'the read given back with another state: expected refused - ' . excerpt($result);
+                }
+
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'refund', 'txt' => str_replace('{order_name}', 'your order', (string) $refund['.txt'])]);
+                if (!empty($result['isError']) || ($answer['created'] ?? null) !== true || ($answer['base_variables'] ?? null) !== []
+                    || strpos($answer['warning'] ?? '', 'Only the .txt changed') === false || $onDisk($mailsDir . 'en/', 'refund')['.html'] !== $refund['.html']) {
+                    $mismatch[] = 'the .txt given alone: expected the .html of the shop beside it - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'refund', 'html' => $refund['.html'], 'txt' => $refund['.txt']]);
+                if (!empty($result['isError']) || ($answer['state'] ?? null) !== 'same'
+                    || strpos($answer['warning'] ?? '', 'The e-mail says the same as the one of the shop and no longer follows its translations.') === false) {
+                    $mismatch[] = 'the texts of the shop: expected same, and the sentence - ' . excerpt($result);
+                }
+
+                Tools::deleteDirectory($mailsDir);
+                foreach ([
+                    'email: password belongs to the sign-in or the payment and stays as it is' => ['email' => 'password', 'txt' => 'x'],
+                    'email: bankwire belongs to the sign-in or the payment and stays as it is' => ['email' => 'bankwire', 'txt' => 'x'],
+                    'replace[0].find: not in the html - read it again with somcp_get_theme_email' => ['email' => 'shipped', 'replace' => [['file' => 'html', 'find' => 'somcp is not there', 'by' => '']]],
+                    'replace[0].find: ' . substr_count((string) $shipped['.txt'], '{shop_name}') . ' times in the txt - give more of the text around it' => ['email' => 'shipped', 'replace' => [['file' => 'txt', 'find' => '{shop_name}', 'by' => 'x']]],
+                    '{order_nam} is not filled in this e-mail' => ['email' => 'shipped', 'replace' => [['file' => 'txt', 'find' => '{order_name}', 'by' => '{order_nam}']]],
+                    'restore_previous: no earlier version is kept for this e-mail' => ['email' => 'payment', 'restore_previous' => true],
+                    'restore_previous: give it alone, without html, txt nor replace' => ['email' => 'payment', 'restore_previous' => true, 'txt' => 'x'],
+                ] as $reason => $arguments) {
+                    [$result, $text] = $childCall($updateThemeEmail, $child + $arguments);
+                    if (empty($result['isError']) || strpos($text, 'Nothing was changed.') !== 0 || strpos($text, $reason) === false) {
+                        $mismatch[] = 'expected refused, ' . $reason . ' - ' . excerpt($result);
+                    }
+                }
+                clearstatcache();
+                if (file_exists($mailsDir)) {
+                    $mismatch[] = 'refused: expected nothing on the disk';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_email: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_email (a passage, one file alone, the version before, the read given back, the refusals)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

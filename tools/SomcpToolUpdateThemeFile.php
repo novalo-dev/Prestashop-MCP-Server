@@ -335,13 +335,37 @@ class SomcpToolUpdateThemeFile
      */
     public static function put(string $path, ?string $tmp): bool
     {
-        $existed = is_file($path);
-        $previous = dirname($path) . '/' . SomcpToolListThemeFiles::previousOf(basename($path));
         // Holds a file of the merchant for the time of the renames, so it is
         // never removed before they are all done: moves() puts it back.
         $aside = self::beside($path, 'old');
+        $previous = dirname($path) . '/' . SomcpToolListThemeFiles::previousOf(basename($path));
+        if (!self::moves(self::steps($path, $tmp, $previous, $aside))) {
+            return false;
+        }
+        if (is_file($aside)) {
+            @unlink($aside);
+        }
+
+        return true;
+    }
+
+    /**
+     * The renames put() makes, in their order. Public: the two files of an
+     * e-mail are put in place by one call of moves(), and the name of their
+     * kept version is another.
+     *
+     * @param string $path the file, in a folder that exists
+     * @param string|null $tmp the new file, beside it and whole, or null to put the kept version back
+     * @param string $previous the kept version
+     * @param string $aside a name nothing has: what is left there once the renames are done is to be removed
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function steps(string $path, ?string $tmp, string $previous, string $aside): array
+    {
+        $existed = is_file($path);
         if ($tmp === null) {
-            return self::moves($existed ? [[$path, $aside], [$previous, $path], [$aside, $previous]] : [[$previous, $path]]);
+            return $existed ? [[$path, $aside], [$previous, $path], [$aside, $previous]] : [[$previous, $path]];
         }
 
         // The order matters: the older kept version steps aside, the file
@@ -356,14 +380,74 @@ class SomcpToolUpdateThemeFile
         if ($older) {
             array_unshift($steps, [$previous, $aside]);
         }
-        if (!self::moves($steps)) {
-            return false;
+
+        return $steps;
+    }
+
+    /**
+     * The first symbolic link on the way to a file of a child theme, null when
+     * there is none: no list follows one, and a write would leave the theme
+     * through it. Public: the templates and the e-mails ask the same.
+     *
+     * @param string $root the folder of the child, with its slash at the end
+     * @param string $path the file, from there
+     *
+     * @return string|null its path, from the folder of the child
+     */
+    public static function linkOn(string $root, string $path): ?string
+    {
+        $shown = [];
+        foreach (explode('/', $path) as $name) {
+            $shown[] = $name;
+            if (is_link($root . implode('/', $shown))) {
+                return implode('/', $shown);
+            }
         }
-        if ($older) {
-            @unlink($aside);
+
+        return null;
+    }
+
+    /**
+     * Makes the folders missing on the way to a file of a child theme, one by
+     * one. Those made are in $made, for unmake() when the write fails.
+     *
+     * @param string $root the folder of the child, with its slash at the end
+     * @param string $path the file, from there
+     * @param array<int, string> $made
+     *
+     * @return bool
+     */
+    public static function makeFolders(string $root, string $path, array &$made): bool
+    {
+        $folders = explode('/', $path);
+        array_pop($folders);
+        $dir = rtrim($root, '/');
+        foreach ($folders as $folder) {
+            $dir .= '/' . $folder;
+            if (is_dir($dir)) {
+                continue;
+            }
+            if (!@mkdir($dir, 0755)) {
+                return false;
+            }
+            $made[] = $dir;
         }
 
         return true;
+    }
+
+    /**
+     * Takes out the folders makeFolders() made, the deepest first.
+     *
+     * @param array<int, string> $made
+     *
+     * @return void
+     */
+    public static function unmake(array $made): void
+    {
+        foreach (array_reverse($made) as $folder) {
+            @rmdir($folder);
+        }
     }
 
     /**

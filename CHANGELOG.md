@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **Change the e-mails your shop sends from the conversation, such as the order confirmation or the parcel sent, in your child theme: the words, the layout, the pictures.** The new tool somcp_update_theme_email writes them, one language at a time, and refuses one your customers would receive broken, such as a detail that would not be filled in. The e-mails of PrestaShop are never touched, and the version before is kept.
 - **Read any e-mail your shop sends, such as the order confirmation, from the conversation: what it says, the details it fills in by itself, and what your child theme changes in it.** The new tool somcp_get_theme_email reads it in the language you choose, as your shop sends it, as it would be without your child theme, or as it was before a change.
 - **See which e-mails your shop sends, language by language, and which ones your child theme changes, from the conversation.** The new tool somcp_list_theme_emails lists them, from the order confirmation to the refund, and warns you when one your theme changes misses a file, since your customers would then get it in another language, or not at all.
 - **Take a script out of your child theme from the conversation.** With the new tool somcp_delete_theme_js its pages stop loading it, and its text is kept so it can come back.

@@ -4620,6 +4620,10 @@ T = {
  "Lister les e-mails d'un thème enfant",
  "Listar los correos electrónicos de un tema hijo",
  "Die E-Mails eines Child-Themes auflisten"),
+"Write an e-mail of a child theme": (
+ "Modifier un e-mail d'un thème enfant",
+ "Cambiar un correo electrónico de un tema hijo",
+ "Eine E-Mail eines Child-Themes ändern"),
 "Read an e-mail of a child theme": (
  "Lire un e-mail d'un thème enfant",
  "Leer un correo electrónico de un tema hijo",

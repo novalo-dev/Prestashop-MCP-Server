@@ -57,9 +57,11 @@ shows such as the banner, the menu or the slider, gives the theme a layout of
 its own such as a page without the menu, adds images, fonts and scripts such
 as a countdown on the home page, and sets what the theme brings when you put
 it in place: its modules and where they go, its image sizes and its display
-settings. The theme of PrestaShop is never touched, a template that would break
-a page is refused, and the version before is kept. The checkout and the
-customer account stay those of the theme.
+settings. It also changes the e-mails your shop sends, such as the order
+confirmation, in each language. The theme and the e-mails of PrestaShop are
+never touched, what would break a page or an e-mail is refused, and
+the version before is kept. The checkout, the customer account and the e-mails
+of the sign-in and the payment stay as they are.
 [See the tools](#tools).
 
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
@@ -900,6 +902,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_delete_theme_template` | ✎ Give a template back to the parent theme | Theme & Logo › delete |
 | `somcp_list_theme_emails` | ● List the e-mails of a child theme | Theme & Logo › view |
 | `somcp_get_theme_email` | ● Read an e-mail of a child theme | Theme & Logo › view |
+| `somcp_update_theme_email` | ✎ Write an e-mail of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme` | ✎ Delete a child theme | Theme & Logo › delete |
 
 ### ⚙️ System

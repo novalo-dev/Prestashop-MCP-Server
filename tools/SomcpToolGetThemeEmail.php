@@ -128,24 +128,8 @@ class SomcpToolGetThemeEmail
         $version = $arguments['version'] ?? 'used';
         $known = in_array($version, self::VERSIONS, true);
         $format = $arguments['format'] ?? 'both';
-        $wanted = $arguments['email'] ?? null;
-        $entry = null;
-        if ($wanted === null || $wanted === '') {
-            $errors[] = 'email: required - find it with somcp_list_theme_emails (emails[].email)';
-        } else {
-            $named = is_string($wanted) && preg_match(SomcpToolListThemeEmails::NAME_PATTERN, $wanted) === 1;
-            $looked = $named && $theme !== null && $language !== null;
-            if ($looked) {
-                $entry = SomcpToolListThemeEmails::entry($theme, $language[1], $wanted);
-                // Only its kept version is left: there is nothing else to read.
-                if ($entry !== null && $entry['state'] === null && $known && $version !== 'previous') {
-                    $entry = null;
-                }
-            }
-            if (!$named || ($looked && $entry === null)) {
-                $errors[] = SomcpTool::notFound('email', 'e-mail', is_scalar($wanted) ? (string) $wanted : 'given', 'somcp_list_theme_emails', 'emails[].email');
-            }
-        }
+        // With nothing but its kept version left, there is nothing else to read.
+        $entry = self::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, !$known || $version === 'previous', $errors);
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
@@ -164,6 +148,40 @@ class SomcpToolGetThemeEmail
         }
 
         return SomcpTool::json(self::answer($theme, $entry, $version, $format));
+    }
+
+    /**
+     * The entry of the e-mail a call names, or null with the reason in
+     * $errors. Public: every tool of one e-mail names it, and refuses it, the
+     * same way.
+     *
+     * @param mixed $wanted the value of email
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null $theme null when the call names none: the name alone is checked
+     * @param string|null $iso the code of the language, null when the call names none
+     * @param bool $gone whether an e-mail with nothing but its kept version left is one
+     * @param array<int, string> $errors
+     *
+     * @return array<string, mixed>|null
+     */
+    public static function entryOf($wanted, ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, ?string $iso, bool $gone, array &$errors): ?array
+    {
+        if ($wanted === null || $wanted === '') {
+            $errors[] = 'email: required - find it with somcp_list_theme_emails (emails[].email)';
+
+            return null;
+        }
+        $named = is_string($wanted) && preg_match(SomcpToolListThemeEmails::NAME_PATTERN, $wanted) === 1;
+        if ($named && ($theme === null || $iso === null)) {
+            return null;
+        }
+        $entry = $named ? SomcpToolListThemeEmails::entry($theme, $iso, $wanted) : null;
+        if ($entry === null || ($entry['state'] === null && !$gone)) {
+            $errors[] = SomcpTool::notFound('email', 'e-mail', is_scalar($wanted) ? (string) $wanted : 'given', 'somcp_list_theme_emails', 'emails[].email');
+
+            return null;
+        }
+
+        return $entry;
     }
 
     /**
@@ -256,7 +274,7 @@ class SomcpToolGetThemeEmail
 
     /**
      * The text of each file of one version of an e-mail, null for one that is
-     * not there.
+     * not there. Public: the tool that writes one starts from them.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param array<string, mixed> $entry one of SomcpToolListThemeEmails::entry()
@@ -264,7 +282,7 @@ class SomcpToolGetThemeEmail
      *
      * @return array<string, string|null>
      */
-    private static function texts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
+    public static function texts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
     {
         ['child' => $child, 'base' => $base] = SomcpToolListThemeEmails::place($theme, $entry);
         $dir = $version === 'parent' || ($version === 'used' && $entry['state'] === 'parent') ? $base : $child;

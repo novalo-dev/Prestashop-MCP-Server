@@ -186,7 +186,7 @@ class SomcpToolUpdateThemeTemplate
                     $errors[] = 'restore_previous: the version kept no longer passes the check - ' . substr($problem, strlen('tpl: '));
                 }
             }
-            $link = $place === null ? null : self::linkOn($theme, $place);
+            $link = $place === null ? null : SomcpToolUpdateThemeFile::linkOn(...self::underChild($theme, $place));
             if ($link !== null) {
                 $errors[] = 'template: ' . $link . ' is a symbolic link in the child theme, which the module never follows';
             }
@@ -334,44 +334,20 @@ class SomcpToolUpdateThemeTemplate
     }
 
     /**
-     * The first symbolic link on the way to a template of the child, null when
-     * there is none: the list never follows one, and a write would leave the
-     * theme through it.
+     * The folder of the child, and the path of a template from there:
+     * templates/ or modules/<module>/ may both be missing, and one rule makes
+     * and checks either.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      * @param array{child: string, base: string, path: string} $place where the template is
      *
-     * @return string|null its path, from the folder of the child
-     */
-    private static function linkOn(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $place): ?string
-    {
-        [$root, $names] = self::underChild($theme, $place);
-        $shown = [];
-        foreach ($names as $name) {
-            $shown[] = $name;
-            if (is_link($root . implode('/', $shown))) {
-                return implode('/', $shown);
-            }
-        }
-
-        return null;
-    }
-
-    /**
-     * The folder of the child, and the folders then the file from there to a
-     * template: templates/ or modules/<module>/ may both be missing, and one
-     * rule makes and checks either.
-     *
-     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
-     * @param array{child: string, base: string, path: string} $place
-     *
-     * @return array{0: string, 1: array<int, string>}
+     * @return array{0: string, 1: string}
      */
     private static function underChild(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $place): array
     {
         $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
 
-        return [$root, explode('/', substr($place['child'], strlen($root)) . $place['path'])];
+        return [$root, substr($place['child'], strlen($root)) . $place['path']];
     }
 
     /**
@@ -391,19 +367,8 @@ class SomcpToolUpdateThemeTemplate
             return SomcpToolUpdateThemeFile::put($file, null);
         }
         $made = [];
-        [$root, $folders] = self::underChild($theme, $place);
-        array_pop($folders);
-        $dir = rtrim($root, '/');
-        $ok = true;
-        foreach ($folders as $folder) {
-            $dir .= '/' . $folder;
-            if ($ok && !is_dir($dir)) {
-                $ok = @mkdir($dir, 0755);
-                if ($ok) {
-                    $made[] = $dir;
-                }
-            }
-        }
+        [$root, $path] = self::underChild($theme, $place);
+        $ok = SomcpToolUpdateThemeFile::makeFolders($root, $path, $made);
         if ($ok) {
             // Whole beside the template first: a full disk stops the call
             // before the template changes.
@@ -414,9 +379,7 @@ class SomcpToolUpdateThemeTemplate
             }
         }
         if (!$ok) {
-            foreach (array_reverse($made) as $folder) {
-                @rmdir($folder);
-            }
+            SomcpToolUpdateThemeFile::unmake($made);
         }
 
         return $ok;

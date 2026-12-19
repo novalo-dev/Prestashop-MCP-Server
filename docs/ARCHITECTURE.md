@@ -635,6 +635,12 @@ is of, and refuses one only the child has while another template of the child,
 in `templates/` or in `modules/`, still names it
 (`SomcpThemeTemplate::drawnBy()`): a page that draws a missing template stops.
 
+`somcp_update_theme_email` always writes the two files of an e-mail, the one not
+given as it is sent today, and puts them in place by one list of renames
+(`SomcpToolUpdateThemeFile::steps()` then `moves()`): one that fails undoes both.
+Both are kept at each write, the one that did not change too, so the version put
+back is always that of one e-mail.
+
 ---
 
 ## Data

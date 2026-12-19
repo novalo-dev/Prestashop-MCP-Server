@@ -96,6 +96,7 @@
     send: ['M12 19V5', 'M5.5 11.5L12 5l6.5 6.5'],
     close: ['M6 6l12 12', 'M18 6L6 18'],
     arrow: ['M9 6l6 6-6 6'],
+    back: ['M15 6l-6 6 6 6'],
     user: ['M12 12.2a4.1 4.1 0 1 0 0-8.2 4.1 4.1 0 0 0 0 8.2z', 'M4.6 20a7.4 7.4 0 0 1 14.8 0'],
     list: ['M8.5 6.5h11', 'M8.5 12h11', 'M8.5 17.5h11', 'M4.5 6.5h.01', 'M4.5 12h.01', 'M4.5 17.5h.01'],
     plus: ['M12 5.5v13', 'M5.5 12h13'],
@@ -323,7 +324,8 @@
   bar.hidden = true;
   var mineButton = make('button', 'somcp-chatbot-bar-button');
   mineButton.type = 'button';
-  mineButton.appendChild(icon('list', 16));
+  var mineIcon = icon('list', 16);
+  mineButton.appendChild(mineIcon);
   var mineLabel = make('span', '', text.requests || '');
   mineButton.appendChild(mineLabel);
   var newButton = make('button', 'somcp-chatbot-bar-button');
@@ -1153,6 +1155,11 @@
       problem.hidden = true;
     }
     mineLabel.textContent = (on ? text.back : text.requests) || '';
+    // The drawing says what the button does, as its words do: a list to open
+    // his requests, an arrow to come back to the chat.
+    var drawn = icon(on ? 'back' : 'list', 16);
+    mineButton.replaceChild(drawn, mineIcon);
+    mineIcon = drawn;
     if (!on) {
       toBottom();
     }

@@ -836,7 +836,8 @@ class SomcpChatbot
         $rows = Db::getInstance()->executeS(
             'SELECT c.`id_conversation`, c.`subject`, c.`date_upd`, c.`id_customer_thread`,
                     (SELECT m.`content` FROM ' . $messages . ' AND m.`role` = \'customer\' ORDER BY m.`id_message` ASC LIMIT 1) AS `first`,
-                    (SELECT COUNT(*) FROM ' . $messages . ' AND m.`role` = \'merchant\') AS `answers`
+                    (SELECT MAX(m.`id_message`) FROM ' . $messages . ' AND m.`role` = \'merchant\') AS `answered`,
+                    (SELECT MAX(m.`id_message`) FROM ' . $messages . ' AND m.`role` = \'customer\') AS `asked`
              FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
              WHERE c.`id_shop` = ' . (int) $idShop . ' AND c.`id_customer` = ' . (int) $idCustomer . '
              HAVING `first` IS NOT NULL
@@ -853,7 +854,10 @@ class SomcpChatbot
                 'id_conversation' => (int) $row['id_conversation'],
                 'subject' => Tools::strlen($subject) > self::SUBJECT_MAX ? Tools::substr($subject, 0, self::SUBJECT_MAX - 1) . "\u{2026}" : $subject,
                 'date_upd' => (string) $row['date_upd'],
-                'state' => (int) $row['id_customer_thread'] > 0 ? ((int) $row['answers'] > 0 ? 'answered' : 'sent') : 'chat',
+                // Answered while the team had the last word: a request the
+                // customer wrote in again after its answer waits for the
+                // team once more, and said "Our team answered" all the same.
+                'state' => (int) $row['id_customer_thread'] > 0 ? ((int) $row['answered'] > (int) $row['asked'] ? 'answered' : 'sent') : 'chat',
             ];
         }
 

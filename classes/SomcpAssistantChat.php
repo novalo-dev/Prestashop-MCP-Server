@@ -1223,6 +1223,24 @@ class SomcpAssistantChat
     }
 
     /**
+     * Loads the tool a failed model call named, when the failure is Neuron's
+     * refusal of a tool it was not offered and the tool is one this employee
+     * may load. Neuron gives no class of its own to that refusal: it is read
+     * in its sentence (dev/package/contract.php checks the sentence is still
+     * the library's).
+     *
+     * @param array<string, mixed> $thread
+     */
+    private function loadUncalled(Throwable $e, array $thread): bool
+    {
+        if (preg_match('/non-existing tool: ([A-Za-z0-9_.-]+?)\. /', $e->getMessage(), $named) !== 1) {
+            return false;
+        }
+
+        return $this->loadTools($thread, [$named[1]]) !== [];
+    }
+
+    /**
      * Marks the conversation busy, unless a move already holds it. One UPDATE
      * both checks and takes, so two requests arriving together cannot both win.
      *
@@ -1280,13 +1298,21 @@ class SomcpAssistantChat
      * @param array<string, mixed> $thread
      * @param callable $move
      * @param array<string, mixed> $assistant
+     * @param bool $again whether this is the move run again once its tool was loaded
      *
      * @return string the sentence for the employee when it failed, '' otherwise
      */
-    private function move(array $thread, callable $move, array $assistant): string
+    private function move(array $thread, callable $move, array $assistant, bool $again = false): string
     {
         try {
-            $state = $move($this->agent($thread, $assistant), $assistant);
+            $agent = $this->agent($thread, $assistant);
+            $state = $move($agent, $assistant);
+            if ($again && $state === null) {
+                // The step that failed had already handed the results of its
+                // tools over: nothing is left to resume, and the model is
+                // asked to go on from what the conversation holds.
+                $state = $agent->chat([]);
+            }
             if ($state instanceof AgentState) {
                 self::accountOf($state->getSteps(), $assistant);
                 $this->remember($thread, $this->keepImages($state->getSteps()));
@@ -1299,6 +1325,15 @@ class SomcpAssistantChat
                 ? self::t('Answer the change waiting for your approval first.')
                 : self::t('The assistant is still finishing its previous step. Try again in a few minutes.');
         } catch (Throwable $e) {
+            // The model called a tool of the shop it had not loaded: it knew
+            // the name from a search, from a guide or from an earlier page,
+            // and skipped the loading. Neuron takes that for a fault and the
+            // whole answer was lost, for a tool that exists. It is loaded as
+            // the model would have asked, and the move is run again, once:
+            // the call then goes the ordinary way, approval included.
+            if (!$again && $this->loadUncalled($e, $thread)) {
+                return $this->move($this->thread((string) $thread['thread_id']) ?? $thread, $move, $assistant, true);
+            }
             SomcpLogger::log(
                 'assistant_failed',
                 SomcpLogger::OUTCOME_FAILURE,

@@ -255,6 +255,14 @@ if ($claude->isFinal() || !$claude->hasProperty('parameters') || $claude->getPro
     $problems[] = 'The Anthropic provider changed shape: compare it with src/Assistant/Claude.php';
 }
 
+// The chat loads a tool the model called without loading it, and runs the
+// move again (SomcpAssistantChat::loadUncalled()). Neuron gives that refusal
+// no class of its own: it is read in the sentence, which must stay as it is.
+$refusal = (string) file_get_contents(dirname((string) (new ReflectionClass('NeuronAI\Providers\AIProviderInterface'))->getFileName()) . '/HandleWithTools.php');
+if (strpos($refusal, 'non-existing tool: {$name}. ') === false) {
+    $problems[] = 'Neuron no longer says "non-existing tool: <name>. " when a model calls a tool it was not offered: compare HandleWithTools::findTool() with SomcpAssistantChat::loadUncalled()';
+}
+
 // The message store is extended to hand it a quoted table name, whatever the
 // prefix of the shop: it must stay extendable, keep its table in a protected
 // property it writes into its queries, and take a default name.

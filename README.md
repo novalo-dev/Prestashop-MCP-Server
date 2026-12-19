@@ -70,8 +70,10 @@ from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It finds your products and shows
 them with their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
-You choose its look among three models, its welcome in each language and the
-customer groups that get it. It stays away from the cart, the
+You choose its look among three models, its face among four drawings or a
+picture of your own, its welcome in each language and the customer groups that
+get it. A customer can speak instead of typing, where his browser can write
+what he says. It stays away from the cart, the
 checkout and the customer account. When it passes a conversation to Customer
 Service, what your team answers there shows in the bubble too. You read every
 conversation on the page **Chatbot**, with what it cost in tokens. A

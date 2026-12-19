@@ -883,8 +883,10 @@ with the example it was handed. The icon is
 a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
 `SomcpMailing::keepPicture()`: only an address of that shape is ever given
 to the page; without one the chat wears the face the merchant picked among
-`SomcpChatbot::FACES` (`faceFile()`: `views/img/chatbot.svg` for the first,
-`chatbot-<name>.svg` for the others), and
+`SomcpChatbot::FACES` (`faceFile()`: `views/img/chatbot-<name>.svg`, the
+first, the circle of dots, being the one a new chatbot wears;
+`assistant-<provider>.svg` for the logos of the providers, `LOGOS`, which
+the module never picks by itself), and
 the drawing of the script only when no picture loads. The three models share one script and one behaviour: the
 message shown at once and marked when it could not be sent, the line that
 says an answer is being written, a field that grows, Enter to send, Escape

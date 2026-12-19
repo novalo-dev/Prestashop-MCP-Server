@@ -340,9 +340,9 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 | Item | Path | What to do |
 |---|---|---|
 | Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
-| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot** |
+| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
-| Icon | **Chatbot > Icon** | Pick one of the four, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
+| Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
 | Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
 
 ### Step 3 - Choose what it may do

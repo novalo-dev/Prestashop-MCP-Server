@@ -1049,4 +1049,23 @@
             });
         });
     })();
+
+    // The models offered for the chatbot are those of the assistant chosen:
+    // one list per assistant is on the page, and only the one shown is sent.
+    (function () {
+        var assistant = document.querySelector('[data-somcp-chatbot-assistant]');
+        if (!assistant) {
+            return;
+        }
+        assistant.addEventListener('change', function () {
+            document.querySelectorAll('[data-somcp-chatbot-models]').forEach(function (list) {
+                var chosen = list.getAttribute('data-somcp-chatbot-models') === assistant.value;
+                list.hidden = !chosen;
+                list.disabled = !chosen;
+                // Another assistant starts on its own model: the model of
+                // the one before is not one of its own.
+                list.value = '';
+            });
+        });
+    })();
 </script>

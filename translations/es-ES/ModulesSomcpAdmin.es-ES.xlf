@@ -462,10 +462,25 @@
       <source>Icon</source>
       <target>Icono</target>
     </trans-unit>
-    <!-- The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it. -->
-    <trans-unit id="5e0aa91e3e5e256ddf68d0b88839eaa7" resname="The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.">
-      <source>The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</source>
-      <target>La imagen del botón y junto a cada respuesta. Elija una de las cuatro o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.</target>
+    <!-- The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it. -->
+    <trans-unit id="bb620fd0d05ca7760f31af45f1784c42" resname="The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.">
+      <source>The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</source>
+      <target>La imagen del botón y junto a cada respuesta. Elija un dibujo o el logotipo del asistente que responde, o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.</target>
+    </trans-unit>
+    <!-- The model of the assistant (%model%) -->
+    <trans-unit id="74c92f4f638be9de5cec3b5ebf98c53e" resname="The model of the assistant (%model%)">
+      <source>The model of the assistant (%model%)</source>
+      <target>El modelo del asistente (%model%)</target>
+    </trans-unit>
+    <!-- The model of the assistant -->
+    <trans-unit id="2dadcba70bd41612d6e13f262a9e86a8" resname="The model of the assistant">
+      <source>The model of the assistant</source>
+      <target>El modelo del asistente</target>
+    </trans-unit>
+    <!-- This assistant does not list this model: the chatbot answers with the model of the assistant. -->
+    <trans-unit id="8661097f5223aff3aff44a56904a672b" resname="This assistant does not list this model: the chatbot answers with the model of the assistant.">
+      <source>This assistant does not list this model: the chatbot answers with the model of the assistant.</source>
+      <target>Este asistente no ofrece este modelo: el chatbot responde con el modelo del asistente.</target>
     </trans-unit>
     <!-- Your picture, shown instead of the one chosen above. -->
     <trans-unit id="5d06bd69a9b38ced7a38b0f65b957530" resname="Your picture, shown instead of the one chosen above.">

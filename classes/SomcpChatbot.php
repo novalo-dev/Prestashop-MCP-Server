@@ -63,6 +63,14 @@ class SomcpChatbot
     /** @var string The id of the built-in assistant whose key and model answer the customers. */
     public const ASSISTANT = 'SOMCP_CHATBOT_ASSISTANT';
 
+    /**
+     * @var string The model that answers the customers, among those of the
+     *             assistant chosen: empty for the assistant's own. A shop
+     *             chat open to everyone rarely needs the model the merchant
+     *             gave his own assistant.
+     */
+    public const MODEL = 'SOMCP_CHATBOT_MODEL';
+
     /** @var string The name the bubble shows to the customers. */
     public const NAME = 'SOMCP_CHATBOT_NAME';
 
@@ -99,7 +107,15 @@ class SomcpChatbot
      * The faces the module draws, for a merchant without a picture of his
      * own. The first is the one a shop wears until he picks another.
      */
-    public const FACES = ['robot', 'adviser', 'bubble', 'dots'];
+    public const FACES = ['dots', 'robot', 'adviser', 'bubble', 'anthropic', 'openai', 'gemini', 'mistral', 'deepseek', 'xai', 'cohere'];
+
+    /**
+     * The faces that are the mark of a provider rather than a drawing of the
+     * module, by the name SomcpAssistant gives each provider: there for a
+     * merchant who wants his chat to wear the identity of the assistant that
+     * answers. Never chosen by the module: the first face stays the robot.
+     */
+    public const LOGOS = ['anthropic', 'openai', 'gemini', 'mistral', 'deepseek', 'xai', 'cohere'];
 
     /** The largest icon taken, in bytes: it loads with every page of the shop. */
     public const ICON_MAX_BYTES = 524288;
@@ -232,7 +248,7 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idLang the language its texts are read in, 0 for the default one of the shop
      *
-     * @return array{on: bool, relay_hours: int, id_assistant: int, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
+     * @return array{on: bool, relay_hours: int, id_assistant: int, model: string, name: string, design: array<string, mixed>, instructions: string, services: array<string, bool>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
      */
     public static function settings(int $idShop, int $idLang = 0): array
     {
@@ -263,6 +279,7 @@ class SomcpChatbot
             'on' => (string) $read(self::ON) === '1',
             'relay_hours' => in_array($relay, self::RELAY_HOURS, true) ? $relay : self::RELAY_DEFAULT,
             'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
+            'model' => preg_match('/^[A-Za-z0-9._:\/@-]{1,128}$/D', (string) $read(self::MODEL)) === 1 ? (string) $read(self::MODEL) : '',
             'name' => $name !== '' ? $name : self::defaultName(),
             'design' => self::design($read(self::DESIGN), $idLang, (int) $read('PS_LANG_DEFAULT')),
             'instructions' => SomcpAssistant::typedText($read(self::INSTRUCTIONS)),
@@ -502,8 +519,7 @@ class SomcpChatbot
     }
 
     /**
-     * The file of a face, from the views folder of the module. The first face
-     * keeps the name it had when it was the only one.
+     * The file of a face, from the views folder of the module.
      *
      * @param string $face one of FACES; any other is the first
      *
@@ -511,7 +527,16 @@ class SomcpChatbot
      */
     public static function faceFile(string $face): string
     {
-        return in_array($face, self::FACES, true) && $face !== self::FACES[0] ? 'img/chatbot-' . $face . '.svg' : 'img/chatbot.svg';
+        if (in_array($face, self::LOGOS, true)) {
+            return 'img/assistant-' . $face . '.svg';
+        }
+
+        // The robot keeps the name its file had when it was the only face.
+        if ($face === 'robot') {
+            return 'img/chatbot.svg';
+        }
+
+        return 'img/chatbot-' . (in_array($face, self::FACES, true) ? $face : self::FACES[0]) . '.svg';
     }
 
     /**
@@ -550,11 +575,11 @@ class SomcpChatbot
      * leaves the stored one as it was and is named in the answer, so the page
      * says which and the others are still saved.
      *
-     * @param array<string, mixed> $values on, id_assistant, name, design (model, colour, side, label, welcome_title,
+     * @param array<string, mixed> $values on, id_assistant, model (one the assistant lists, empty for its own), name, design (model, colour, side, label, welcome_title,
      *                                     welcome_text, questions one per line, remove_icon), instructions, services (names on), id_contact, id_cms,
      *                                     and the limits of LIMITS as typed
      *
-     * @return array<int, string> the keys of the values refused: id_assistant (an id above 0 the
+     * @return array<int, string> the keys of the values refused: model (not one the assistant lists), id_assistant (an id above 0 the
      *                            list does not hold; 0, None, is never refused), name, design (a value of the
      *                            look that was put right or left out) and those of LIMITS
      */
@@ -573,6 +598,25 @@ class SomcpChatbot
             Configuration::updateValue(self::ASSISTANT, (string) $idAssistant);
         } else {
             $refused[] = 'id_assistant';
+            $idAssistant = self::settings($idShop)['id_assistant'];
+        }
+
+        // The model is one the assistant kept lists, or none: the assistant's
+        // own. With another assistant the model of the one before means
+        // nothing, so a model the new one does not list goes back to none.
+        if (array_key_exists('model', $values)) {
+            $model = trim((string) $values['model']);
+            $listed = [];
+            foreach (self::assistants($idShop) as $offered) {
+                if ($offered['id_assistant'] === $idAssistant) {
+                    $listed = $offered['models'];
+                }
+            }
+            if ($model !== '' && !in_array($model, $listed, true)) {
+                $refused[] = 'model';
+                $model = '';
+            }
+            Configuration::updateValue(self::MODEL, $model);
         }
 
         $name = trim((string) ($values['name'] ?? ''));
@@ -1404,6 +1448,11 @@ class SomcpChatbot
         $assistant = SomcpAssistant::get($settings['id_assistant']);
         if (!$settings['on'] || $assistant === null || !$assistant['active']) {
             return ['error' => 'failed'];
+        }
+        // The model the merchant gave the chatbot, while the assistant still
+        // lists it: one the provider withdrew falls back on the assistant's.
+        if ($settings['model'] !== '' && in_array($settings['model'], $assistant['models'], true)) {
+            $assistant['model'] = $settings['model'];
         }
         $relay = $alone ? '' : self::relay($conversation);
         if ($relay === self::RELAY_TEAM) {
@@ -2591,7 +2640,7 @@ class SomcpChatbot
      *
      * @param int $idShop
      *
-     * @return array<int, array{id_assistant: int, label: string, model: string}>
+     * @return array<int, array{id_assistant: int, label: string, model: string, models: array<int, string>}>
      */
     public static function assistants(int $idShop): array
     {
@@ -2608,6 +2657,9 @@ class SomcpChatbot
                 // SomcpAssistant::model(), which may ask the provider, and a
                 // settings page must not wait on one.
                 'model' => $assistant['model'] !== '' ? (string) $assistant['model'] : (string) $assistant['resolved_model'],
+                // The models the provider listed for the key the last time it
+                // was asked, as kept: the chatbot may answer with any of them.
+                'models' => array_values(array_map('strval', (array) $assistant['models'])),
             ];
         }
 
@@ -2775,7 +2827,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::NAME, self::DESIGN, self::GROUPS, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::RELAY, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::MODEL, self::NAME, self::DESIGN, self::GROUPS, self::INSTRUCTIONS, self::SERVICES_ON, self::CONTACT, self::RELAY, self::PRIVACY_CMS], array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

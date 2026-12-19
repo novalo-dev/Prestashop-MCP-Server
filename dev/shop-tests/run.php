@@ -13235,8 +13235,14 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             $mismatch[] = 'saving the look loses the face';
         }
         SomcpChatbot::saveSettings($base + ['design' => ['face' => '../../config/x']]);
-        if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== SomcpChatbot::FACES[0] || SomcpChatbot::faceFile('../../config/x') !== 'img/chatbot.svg') {
+        if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== SomcpChatbot::FACES[0] || SomcpChatbot::faceFile('../../config/x') !== 'img/chatbot-dots.svg' || SomcpChatbot::faceFile('openai') !== 'img/assistant-openai.svg' || SomcpChatbot::faceFile('robot') !== 'img/chatbot.svg') {
             $mismatch[] = 'an unknown face is not put back to the first';
+        }
+        // The model of the chatbot is one the assistant lists, or none: a
+        // model of another provider is refused and the assistant's own stays.
+        SomcpChatbot::saveSettings($base + ['model' => 'not-a-model-of-this-assistant']);
+        if (SomcpChatbot::settings($idShopChatbot)['model'] !== '') {
+            $mismatch[] = 'a model the assistant does not list is kept';
         }
         foreach (SomcpChatbot::FACES as $face) {
             if (!is_file(_PS_MODULE_DIR_ . 'somcp/views/' . SomcpChatbot::faceFile($face))) {

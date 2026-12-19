@@ -377,10 +377,22 @@ T = {
  "Icône",
  "Icono",
  "Symbol"),
-"The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.": (
- "L'image du bouton et à côté de chaque réponse. Choisissez l'une des quatre, ou envoyez la vôtre : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. La vôtre est affichée tant que vous la gardez.",
- "La imagen del botón y junto a cada respuesta. Elija una de las cuatro o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.",
- "Das Bild auf dem Button und neben jeder Antwort. Wählen Sie eines der vier oder senden Sie Ihr eigenes: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ihres wird angezeigt, solange Sie es behalten."),
+"The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.": (
+ "L'image du bouton et à côté de chaque réponse. Choisissez un dessin ou le logo de l'assistant qui répond, ou envoyez la vôtre : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. La vôtre est affichée tant que vous la gardez.",
+ "La imagen del botón y junto a cada respuesta. Elija un dibujo o el logotipo del asistente que responde, o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.",
+ "Das Bild auf dem Button und neben jeder Antwort. Wählen Sie eine Zeichnung oder das Logo des Assistenten, der antwortet, oder senden Sie Ihr eigenes: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ihres wird angezeigt, solange Sie es behalten."),
+"The model of the assistant (%model%)": (
+ "Le modèle de l'assistant (%model%)",
+ "El modelo del asistente (%model%)",
+ "Das Modell des Assistenten (%model%)"),
+"The model of the assistant": (
+ "Le modèle de l'assistant",
+ "El modelo del asistente",
+ "Das Modell des Assistenten"),
+"This assistant does not list this model: the chatbot answers with the model of the assistant.": (
+ "Cet assistant ne propose pas ce modèle : le chatbot répond avec le modèle de l'assistant.",
+ "Este asistente no ofrece este modelo: el chatbot responde con el modelo del asistente.",
+ "Dieser Assistent bietet dieses Modell nicht an: Der Chatbot antwortet mit dem Modell des Assistenten."),
 "Your picture, shown instead of the one chosen above.": (
  "Votre image, affichée à la place de celle choisie ci-dessus.",
  "Su imagen, mostrada en lugar de la elegida arriba.",

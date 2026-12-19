@@ -70,8 +70,9 @@ from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It finds your products and shows
 them with their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
-You choose its look among three models, its face among four drawings or a
-picture of your own, its welcome in each language and the customer groups that
+You choose its look among three models, its face among four drawings, the logo of
+its provider or a picture of your own, the model that answers among those of
+the assistant, its welcome in each language and the customer groups that
 get it. A customer can speak instead of typing, where his browser can write
 what he says. It stays away from the cart, the
 checkout and the customer account. When it passes a conversation to Customer

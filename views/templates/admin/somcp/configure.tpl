@@ -1244,14 +1244,30 @@
                     </div>
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-assistant">{l s='Assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The assistant whose key and model answer your customers. An image model cannot be chosen.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            <select name="SOMCP_CHATBOT_ASSISTANT" id="somcp-chatbot-assistant" class="form-control">
+                        {* Two lists side by side: the assistant, then the model
+                           that answers the customers among those this assistant
+                           lists. One list of models per assistant is written by
+                           the server; the script only shows the one of the
+                           assistant chosen, and the others are not sent. *}
+                        <div class="col-lg-3">
+                            <select name="SOMCP_CHATBOT_ASSISTANT" id="somcp-chatbot-assistant" class="form-control" data-somcp-chatbot-assistant>
                                 <option value="0"{if !$somcp_chatbot.settings.id_assistant} selected{/if}>{l s='None' d='Modules.Somcp.Admin'}</option>
                                 {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if $chatbot_assistant.model} - {$chatbot_assistant.model|escape:'html':'UTF-8'}{/if}</option>
+                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}</option>
                                 {/foreach}
                             </select>
                             <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>
+                        </div>
+                        <div class="col-lg-3">
+                            {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
+                                {assign var=chatbot_models_on value=($chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant)}
+                                <select name="SOMCP_CHATBOT_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if !$chatbot_models_on} hidden disabled{/if}>
+                                    <option value=""{if !$chatbot_models_on || !$somcp_chatbot.settings.model} selected{/if}>{if $chatbot_assistant.model}{l s='The model of the assistant (%model%)' sprintf=['%model%' => $chatbot_assistant.model] d='Modules.Somcp.Admin'}{else}{l s='The model of the assistant' d='Modules.Somcp.Admin'}{/if}</option>
+                                    {foreach from=$chatbot_assistant.models item=chatbot_model}
+                                        <option value="{$chatbot_model|escape:'html':'UTF-8'}"{if $chatbot_models_on && $chatbot_model == $somcp_chatbot.settings.model} selected{/if}>{$chatbot_model|escape:'html':'UTF-8'}</option>
+                                    {/foreach}
+                                </select>
+                            {/foreach}
                         </div>
                     </div>
                     <div class="form-group">
@@ -1261,7 +1277,7 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick one of the four, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             {* The faces of the module: one is always chosen, and
                                shows while the merchant keeps no picture of his own. *}

@@ -1410,6 +1410,7 @@ class Somcp extends Module
             $refused = SomcpChatbot::saveSettings([
                 'on' => Tools::getValue(SomcpChatbot::ON) === '1',
                 'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
+                'model' => (string) Tools::getValue(SomcpChatbot::MODEL),
                 'name' => (string) Tools::getValue(SomcpChatbot::NAME),
                 // The model and its look have their own forms, below.
                 'design' => [
@@ -1455,6 +1456,9 @@ class Somcp extends Module
             }
             if (in_array('id_assistant', $refused, true)) {
                 $errors[] = $this->trans('This assistant does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if (in_array('model', $refused, true)) {
+                $errors[] = $this->trans('This assistant does not list this model: the chatbot answers with the model of the assistant.', [], 'Modules.Somcp.Admin');
             }
             if (in_array('name', $refused, true)) {
                 $errors[] = $this->trans('This name cannot be used: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
@@ -1901,12 +1905,16 @@ class Somcp extends Module
             // name, with the words that say each to a screen reader.
             'faces' => array_map(function (string $face, string $label): array {
                 return ['name' => $face, 'label' => $label, 'url' => $this->viewUrl(SomcpChatbot::faceFile($face))];
-            }, SomcpChatbot::FACES, [
+            }, SomcpChatbot::FACES, array_merge([
+                $this->trans('Circle of dots', [], 'Modules.Somcp.Admin'),
                 $this->trans('Robot', [], 'Modules.Somcp.Admin'),
                 $this->trans('Adviser', [], 'Modules.Somcp.Admin'),
                 $this->trans('Speech bubble', [], 'Modules.Somcp.Admin'),
-                $this->trans('Circle of dots', [], 'Modules.Somcp.Admin'),
-            ]),
+                // The marks of the providers carry their own names, which no
+                // language changes.
+            ], array_map(static function (string $provider): string {
+                return (string) (SomcpAssistant::providers()[$provider]['label'] ?? $provider);
+            }, SomcpChatbot::LOGOS))),
             'label_max' => SomcpChatbot::LABEL_MAX,
             'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
             'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,

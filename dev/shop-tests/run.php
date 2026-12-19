@@ -18024,6 +18024,73 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     if (!in_array(SomcpConfig::LOG_ENABLED, array_column($read['settings'], 'key'), true) || $read['tools']['list'] === []) {
         $failures[] = 'assistant: the module settings read from the chat miss a setting or the tools';
     }
+    // Claude refuses a thought sent back after the tools changed, which a
+    // search does in the middle of a turn: the call is sent again without
+    // the thoughts, and asks Anthropic to drop them itself where the request
+    // lets the model decide how far it thinks.
+    $anthropic = new class implements NeuronAI\HttpClient\HttpClientInterface {
+        /** @var array<int, NeuronAI\HttpClient\HttpRequest> */
+        public $seen = [];
+        /** @var array<int, array{0:int, 1:string}> */
+        public $answers = [];
+
+        public function request(NeuronAI\HttpClient\HttpRequest $request): NeuronAI\HttpClient\HttpResponse
+        {
+            $this->seen[] = $request;
+            $answer = array_shift($this->answers);
+            $response = new NeuronAI\HttpClient\HttpResponse($answer[0], $answer[1]);
+            if ($answer[0] >= 400) {
+                throw NeuronAI\Exceptions\HttpException::statusError($request, $response);
+            }
+
+            return $response;
+        }
+
+        public function stream(NeuronAI\HttpClient\HttpRequest $request): NeuronAI\HttpClient\StreamInterface
+        {
+            throw new RuntimeException('not streamed');
+        }
+    };
+    $answered = [200, (string) json_encode(['id' => 'm', 'role' => 'assistant', 'content' => [['type' => 'text', 'text' => 'done']], 'usage' => ['input_tokens' => 1, 'output_tokens' => 1], 'stop_reason' => 'end_turn'])];
+    $bound = [400, (string) json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to "drop_block".']])];
+    $unknown = [400, (string) json_encode(['type' => 'error', 'error' => ['type' => 'invalid_request_error', 'message' => 'thinking.block_binding: Extra inputs are not permitted']])];
+    $thought = [
+        new NeuronAI\Chat\Messages\UserMessage('first'),
+        new NeuronAI\Chat\Messages\AssistantMessage([new NeuronAI\Chat\Messages\ContentBlocks\ReasoningContent('a thought', 'signed'), new NeuronAI\Chat\Messages\ContentBlocks\TextContent('an answer')]),
+        new NeuronAI\Chat\Messages\UserMessage('second'),
+    ];
+    $sent = static function (array $parameters, array $answers) use ($anthropic, $thought): array {
+        $anthropic->seen = [];
+        $anthropic->answers = $answers;
+        $claude = (new Novalo\Somcp\Assistant\Claude('test-key', 'claude-test', '2023-06-01', 100, $parameters))->setHttpClient($anthropic);
+        try {
+            $claude->chat(...$thought);
+            $lines = ['answered'];
+        } catch (Throwable $e) {
+            $lines = ['failed'];
+        }
+        foreach ($anthropic->seen as $request) {
+            $lines[] = (isset($request->headers['anthropic-beta']) ? 'beta ' : '')
+                . (isset($request->body['thinking']['block_binding']) ? 'drop ' : '')
+                . implode('+', array_column($request->body['messages'][1]['content'], 'type'));
+        }
+
+        return $lines;
+    };
+    foreach ([
+        'a call that is not refused is sent once, as it is' => [[], [$answered], ['answered', 'thinking+text']],
+        'a refused thought is left out of the call sent again' => [[], [$bound, $answered], ['answered', 'thinking+text', 'text']],
+        'a model that decides how far it thinks is asked to drop the thoughts' => [['thinking' => ['type' => 'adaptive']], [$answered], ['answered', 'beta drop thinking+text']],
+        'a model that does not know the setting is asked no more' => [['thinking' => ['type' => 'adaptive']], [$unknown, $bound, $answered], ['answered', 'beta drop thinking+text', 'thinking+text', 'text']],
+        'a call refused twice for its thoughts fails' => [[], [$bound, $bound], ['failed', 'thinking+text', 'text']],
+        'another refusal is not sent again' => [[], [[400, '{"error":{"message":"invalid x-api-key"}}']], ['failed', 'thinking+text']],
+    ] as $case => [$parameters, $answers, $expected]) {
+        ++$assistantChecks;
+        if ($sent($parameters, $answers) !== $expected) {
+            $failures[] = 'assistant: Claude, ' . $case . ' - got ' . json_encode($sent($parameters, $answers));
+        }
+    }
+
     // The page Chatbot is read with the others, and its face changed through
     // the page's own code: a face the module does not have is refused.
     ++$assistantChecks;

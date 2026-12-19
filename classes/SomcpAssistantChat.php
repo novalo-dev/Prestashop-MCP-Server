@@ -37,7 +37,6 @@ use NeuronAI\Chat\Messages\UserMessage;
 use NeuronAI\Exceptions\RunInFlightException;
 use NeuronAI\HttpClient\Curl\CurlHttpClient;
 use NeuronAI\Providers\AIProviderInterface;
-use NeuronAI\Providers\Anthropic\Anthropic;
 use NeuronAI\Providers\Cohere\Cohere;
 use NeuronAI\Providers\Deepseek\Deepseek;
 use NeuronAI\Providers\Gemini\Gemini;
@@ -53,6 +52,7 @@ use NeuronAI\Tools\ProviderTool;
 use NeuronAI\Tools\ToolCall;
 use NeuronAI\Workflow\Persistence\DatabasePersistence;
 use NeuronAI\Workflow\WorkflowStatus;
+use Novalo\Somcp\Assistant\Claude;
 use Novalo\Somcp\Assistant\MessageStore;
 
 /*
@@ -2021,18 +2021,18 @@ class SomcpAssistantChat
                 // are read back at a tenth of the price from the second call.
                 $cache = ['cache_control' => ['type' => 'ephemeral']];
                 if ($thinking === 'adaptive') {
-                    return new Anthropic($key, $model, '2023-06-01', self::THINKING_MAX_TOKENS, $cache + [
+                    return new Claude($key, $model, '2023-06-01', self::THINKING_MAX_TOKENS, $cache + [
                         'thinking' => ['type' => 'adaptive'],
                         'output_config' => ['effort' => 'high'],
                     ]);
                 }
                 if ($thinking === 'budget') {
-                    return new Anthropic($key, $model, '2023-06-01', self::THINKING_MAX_TOKENS, $cache + [
+                    return new Claude($key, $model, '2023-06-01', self::THINKING_MAX_TOKENS, $cache + [
                         'thinking' => ['type' => 'enabled', 'budget_tokens' => self::THINKING_TOKENS],
                     ]);
                 }
 
-                return new Anthropic($key, $model, '2023-06-01', 4096, $cache);
+                return new Claude($key, $model, '2023-06-01', 4096, $cache);
         }
     }
 

@@ -589,6 +589,18 @@ be one to Smarty, and a text too intricate to be read to its end is refused.
 Which templates stay the parent's, those of the checkout and of the account, is
 `SomcpToolListThemeTemplates::parentOnly()`.
 
+An e-mail of a child passes a check of its own, `SomcpThemeEmail::problems()`,
+since it is sent as it is, with nobody to see it first. It answers every problem
+of the two files at once, with the file and the line. The measure is the e-mail
+sent without the child: the names between braces it uses, with the eight
+`Mail::send()` fills in every e-mail, are the ones known to be filled, and what
+it loads or holds already, a font of another site included, is taken as it has
+it. Besides that, a form, a script, a handler or a frame is refused, a picture
+is one of the shop by its whole address or a name between braces, a link is
+whole, and the plain text holds nothing the core would take for a tag. Its HTML
+is read by the reader of the templates (`SomcpThemeTemplate::elements()`,
+`handlers()` and `addresses()`).
+
 The templates of the storefront modules are named as Smarty names them,
 `module:<module>/<path>`, and looked for where the core looks: `modules/` of the
 child, of its parent, then the module itself.

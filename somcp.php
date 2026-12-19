@@ -114,6 +114,7 @@ class Somcp extends Module
         'SomcpCatalog',
         'SomcpModules',
         'SomcpThemeTemplate',
+        'SomcpThemeEmail',
         'SomcpRows',
         'SomcpWatchedDb',
         'SomcpWatchedDoctrine',

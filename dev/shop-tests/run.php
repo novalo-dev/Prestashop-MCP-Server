@@ -9248,6 +9248,72 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_theme_email (the one sent, the one sent without the child, the one kept, a missing file said)');
             }
         }
+        // The check an e-mail passes before it is kept (#733): every e-mail of
+        // the shop passes against itself, then one text per rule on shipped,
+        // each with its file and its line. Nothing is written nor sent.
+        $calls += 2;
+        $wrong = [];
+        $checked = 0;
+        $idShop = (int) $context->shop->id;
+        foreach (glob(rtrim(_PS_MAIL_DIR_, '/') . '/*/*.html') ?: [] as $file) {
+            $txtFile = substr($file, 0, -strlen('html')) . 'txt';
+            if (!is_file($txtFile)) {
+                continue;
+            }
+            ++$checked;
+            $html = (string) file_get_contents($file);
+            $txt = (string) file_get_contents($txtFile);
+            foreach (SomcpThemeEmail::problems($html, $txt, $html, $txt, $idShop) as $problem) {
+                $wrong[] = basename(dirname($file)) . '/' . basename($file, '.html') . ' ' . $problem;
+            }
+        }
+        if ($wrong !== [] || $checked === 0) {
+            $failures[] = 'SomcpThemeEmail (the e-mails of the shop): expected none refused of ' . $checked . ', got ' . count($wrong) . ' - ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (the ' . $checked . ' e-mails of the shop)');
+        }
+        $wrong = [];
+        $html = (string) file_get_contents(rtrim(_PS_MAIL_DIR_, '/') . '/en/shipped.html');
+        $txt = (string) file_get_contents(rtrim(_PS_MAIL_DIR_, '/') . '/en/shipped.txt');
+        $host = SomcpToolAuditPage::hosts($idShop)[0] ?? '';
+        $atBody = 'html: line ' . (substr_count(substr($html, 0, (int) strpos($html, '</body>')), "\n") + 1) . ' - ';
+        $atEnd = 'txt: line ' . (substr_count($txt, "\n") + 2) . ' - ';
+        foreach ([
+            '{order_nam}' => '{order_nam} is not filled in this e-mail and would be sent as it is - those it has: {',
+            '<form action="https://example.com">' => 'a form element does not work in an e-mail',
+            '<p onclick="x()">' => 'onclick= does not work in an e-mail',
+            '<a href="javascript:x()">' => 'href: a javascript: address does not work in an e-mail',
+            '<img src="https://example.com/a.png">' => 'src: only a picture of this shop - somcp_upload_marketing_image puts one there and answers its address',
+            '<style>@import url(https://example.com/a.css);</style>' => 'url(): only a picture of this shop',
+            '<img src="img/a.png">' => 'src: a whole address, https://...: an e-mail has no page to start from',
+            '<a href="contact">' => 'href: a whole address, https://...: an e-mail has no page to start from',
+            '<img src="{shop_logo}">' => '',
+            '<img src="https://' . $host . '/img/a.png">' => '',
+            '<a href="https://example.com/">' => '',
+            '<a href="{history_url}">' => '',
+            '<p style="color:{color}">' => '',
+        ] as $line => $expected) {
+            $problems = SomcpThemeEmail::problems(str_replace('</body>', $line . '</body>', $html), $txt, $html, $txt, $idShop);
+            if ($expected === '' ? $problems !== [] : (count($problems) !== 1 || strpos($problems[0], $atBody . $expected) !== 0)) {
+                $wrong[] = $line . ' expected ' . ($expected === '' ? 'none' : $atBody . $expected) . ', got ' . json_encode($problems);
+            }
+        }
+        foreach ([
+            [$txt . "\n<b>x</b>", $atEnd . 'what follows a < is taken out when the e-mail is sent - write it without <'],
+            [$txt . "\n{shop_logo}", $atEnd . '{shop_logo} is not filled in this e-mail'],
+            ['', 'txt: required - an e-mail is always two files'],
+            [$txt . "\n{my_account_url}", ''],
+        ] as [$text, $expected]) {
+            $problems = SomcpThemeEmail::problems($html, $text, $html, $txt, $idShop);
+            if ($expected === '' ? $problems !== [] : (count($problems) !== 1 || strpos($problems[0], $expected) !== 0)) {
+                $wrong[] = json_encode(substr($text, -20)) . ' in the .txt expected ' . ($expected === '' ? 'none' : $expected) . ', got ' . json_encode($problems);
+            }
+        }
+        if ($wrong !== []) {
+            $failures[] = 'SomcpThemeEmail (one text per rule): ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (one text per rule)');
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.
@@ -9305,6 +9371,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             "\n{include file='none.tpl'}" => 'tpl: line 2 - no template none.tpl in the theme nor its parent',
             "\n{extends file='index.tpl'}" => 'tpl: line 2 - index.tpl cannot extend itself',
             "\n<img src=\"https://example.com/a.png\">" => 'tpl: line 2 - src: only an address of this shop',
+            "\n<style>@import url(https://example.com/a.css);</style>" => 'tpl: line 2 - url(): only an address of this shop',
             "\n<script>x()</script>" => 'tpl: line 2 - a script element',
             "\n<a {if \$a}on{/if}click=\"x\">" => 'tpl: line 2 - onclick=',
             "\xE9" => 'tpl: not a text in UTF-8',

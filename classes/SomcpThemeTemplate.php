@@ -721,14 +721,7 @@ class SomcpThemeTemplate
                     || ($name === 'meta' && isset($element['attributes']['http-equiv']))) {
                     $refused[] = 'a ' . $name . ($name === 'meta' ? ' http-equiv' : '') . ' element';
                 }
-                foreach ($element['attributes'] as $attribute => $values) {
-                    if (preg_match('/^on[a-z]+$/', (string) $attribute) === 1) {
-                        $refused[] = $attribute . '=';
-                    } elseif (preg_match('/javascript:/i', (string) preg_replace('/[\x00-\x20]+/', '', implode(' ', $values))) === 1) {
-                        $refused[] = $attribute . ': a javascript: address';
-                    }
-                }
-                foreach (array_unique($refused) as $what) {
+                foreach (array_unique(array_merge($refused, self::handlers($element))) as $what) {
                     $problems[] = $line . $what . ' is only taken as the template of the parent'
                         . ($ofModule ? ' or of the module' : '') . ' at the same path writes it';
                 }
@@ -742,14 +735,40 @@ class SomcpThemeTemplate
     }
 
     /**
+     * What an element runs by its attributes: a handler, as onclick=, and a
+     * javascript: address. Public: an e-mail of a child is read the same way.
+     *
+     * @param array{name: string, text: string, content: string, attributes: array<string, array<int, string>>} $element
+     *
+     * @return array<int, string>
+     */
+    public static function handlers(array $element): array
+    {
+        $found = [];
+        foreach ($element['attributes'] as $attribute => $values) {
+            if (preg_match('/^on[a-z]+$/', (string) $attribute) === 1) {
+                $found[] = $attribute . '=';
+            } elseif (preg_match('/javascript:/i', (string) preg_replace('/[\x00-\x20]+/', '', implode(' ', $values))) === 1) {
+                $found[] = $attribute . ': a javascript: address';
+            }
+        }
+
+        return $found;
+    }
+
+    /**
      * The HTML elements of a text by the place they start at: the opening tag
-     * with its attributes, and the whole of a script or a style.
+     * with its attributes, and the whole of a script or a style. Public: the
+     * check of an e-mail reads its HTML here, where a {name} between braces
+     * passes as a tag.
      *
      * @param string $text
      *
      * @return array<int, array{name: string, text: string, content: string, attributes: array<string, array<int, string>>}>
+     *
+     * @throws RangeException on a text too intricate to be read
      */
-    private static function elements(string $text): array
+    public static function elements(string $text): array
     {
         $elements = [];
         $pattern = '(?=(?<open><(?<name>[a-z][a-z0-9:-]*)(?<rest>(?:'
@@ -830,13 +849,33 @@ class SomcpThemeTemplate
     private static function loaded(array $element): array
     {
         $from = [];
-        foreach (array_merge(self::LOADING['*'], self::LOADING[$element['name']] ?? []) as $attribute) {
+        foreach (self::addresses($element) as [$attribute, $address]) {
+            if (self::elsewhere($address)) {
+                $from[] = $attribute;
+            }
+        }
+
+        return array_values(array_unique($from));
+    }
+
+    /**
+     * Every address an element loads something from, or sends something to,
+     * with the name of its attribute, url() for a style. Public: an e-mail is
+     * checked on the address, not on the attribute alone.
+     *
+     * @param array{name: string, text: string, content: string, attributes: array<string, array<int, string>>} $element
+     * @param array<int, string> $more attributes read besides those of LOADING
+     *
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function addresses(array $element, array $more = []): array
+    {
+        $addresses = [];
+        foreach (array_merge(self::LOADING['*'], self::LOADING[$element['name']] ?? [], $more) as $attribute) {
             foreach ($element['attributes'][$attribute] ?? [] as $value) {
                 // Several addresses, each with its width, in a srcset.
                 foreach ($attribute === 'srcset' ? explode(',', $value) : [$value] as $address) {
-                    if (self::elsewhere($address)) {
-                        $from[] = $attribute;
-                    }
+                    $addresses[] = [$attribute, $address];
                 }
             }
         }
@@ -845,15 +884,15 @@ class SomcpThemeTemplate
             $styles[] = $element['content'];
         }
         foreach ($styles as $style) {
-            preg_match_all('/(?:url\(|@import)\s*["\']?([^"\')]*)/i', $style, $found);
+            // @import takes its address bare or in url(): the one inside is
+            // the address.
+            preg_match_all('/(?:@import\s*(?:url\()?|url\()\s*["\']?([^"\')]*)/i', $style, $found);
             foreach ($found[1] as $address) {
-                if (self::elsewhere($address)) {
-                    $from[] = 'url()';
-                }
+                $addresses[] = ['url()', $address];
             }
         }
 
-        return array_values(array_unique($from));
+        return $addresses;
     }
 
     /**
@@ -881,14 +920,14 @@ class SomcpThemeTemplate
     }
 
     /**
-     * Where in a text, as a problem opens.
+     * Where in a text, as a problem opens. Public: an e-mail says it the same.
      *
      * @param string $text
      * @param int $at
      *
      * @return string
      */
-    private static function line(string $text, int $at): string
+    public static function line(string $text, int $at): string
     {
         return 'line ' . (substr_count(substr($text, 0, $at), "\n") + 1) . ' - ';
     }

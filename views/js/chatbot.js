@@ -159,6 +159,50 @@
     return luminance > 0.45 ? '#111827' : '#ffffff';
   }
 
+  // How bright a colour is, from 0 for black to 1 for white.
+  function brightness(red, green, blue) {
+    var parts = [red, green, blue].map(function (channel) {
+      var part = channel / 255;
+      return part <= 0.03928 ? part / 12.92 : Math.pow((part + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * parts[0] + 0.7152 * parts[1] + 0.0722 * parts[2];
+  }
+
+  // The merchant's colour as words on the white of the chat: itself when it
+  // reads there, otherwise darkened step by step until it does. A white or a
+  // pale yellow chat showed no price, no link and no button to add a product.
+  // words: empty when the colour needs no help. edge: whether what is filled
+  // with the colour needs a line to be told from the white around it.
+  function onWhite(colour) {
+    var hex = /^#([0-9a-f]{6})$/i.exec(colour || '');
+    if (!hex) {
+      return { words: '', edge: false };
+    }
+    var value = parseInt(hex[1], 16);
+    var mix = [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+    var dark = [15, 23, 42];
+    var against = function (channels) {
+      return 1.05 / (brightness(channels[0], channels[1], channels[2]) + 0.05);
+    };
+    // Left alone from 3 to 1 against white, what large words and the parts
+    // of a control ask; one that fails is taken to 4.5, what any words ask.
+    var edge = against(mix) < 1.6;
+    if (against(mix) >= 3) {
+      return { words: '', edge: false };
+    }
+    for (var step = 1; step <= 12 && against(mix) < 4.5; step++) {
+      mix = mix.map(function (channel, at) {
+        return Math.round(channel + (dark[at] - channel) * 0.2);
+      });
+    }
+    return {
+      words: '#' + mix.map(function (channel) {
+        return ('0' + channel.toString(16)).slice(-2);
+      }).join(''),
+      edge: edge
+    };
+  }
+
   function remember(key, value) {
     try {
       window.sessionStorage.setItem('somcp.chatbot.' + key, value);
@@ -179,6 +223,13 @@
   if (/^#[0-9a-f]{6}$/i.test(design.colour || '')) {
     root.style.setProperty('--somcp-chatbot-accent', design.colour);
     root.style.setProperty('--somcp-chatbot-on-accent', inkOn(design.colour));
+    var paper = onWhite(design.colour);
+    if (paper.words) {
+      root.style.setProperty('--somcp-chatbot-accent-text', paper.words);
+    }
+    if (paper.edge) {
+      root.style.setProperty('--somcp-chatbot-accent-edge', '#cfd5df');
+    }
   }
   // The pixels the merchant adds to where the model sits.
   ['lift', 'inset'].forEach(function (offset) {

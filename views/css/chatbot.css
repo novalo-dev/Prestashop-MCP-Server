@@ -28,8 +28,17 @@
 .somcp-chatbot {
     --somcp-chatbot-accent: #2563eb;
     --somcp-chatbot-on-accent: #ffffff;
+    /* The colour of the merchant where it is words or a line on the white of
+       the chat, and the edge of what is filled with it. They are the colour
+       itself and no edge, until the merchant picks one too light to be read
+       on white: views/js/chatbot.js then darkens the first and draws the
+       second, or a white chat showed no price, no button and no bubble. */
+    --somcp-chatbot-accent-text: var(--somcp-chatbot-accent);
+    --somcp-chatbot-accent-edge: transparent;
+    /* The washes of the chat (a message of the team, a mark, a chosen row) are
+       made from the readable colour: from a white one they were white too. */
+    --somcp-chatbot-tint: color-mix(in srgb, var(--somcp-chatbot-accent-text) 9%, #ffffff);
     --somcp-chatbot-deep: color-mix(in srgb, var(--somcp-chatbot-accent) 72%, #0b1020);
-    --somcp-chatbot-tint: color-mix(in srgb, var(--somcp-chatbot-accent) 9%, #ffffff);
     --somcp-chatbot-ink: #0f172a;
     --somcp-chatbot-soft: #5b6475;
     --somcp-chatbot-paper: #ffffff;
@@ -90,7 +99,7 @@
 
 .somcp-chatbot button:focus-visible,
 .somcp-chatbot a:focus-visible {
-    outline: 2px solid var(--somcp-chatbot-accent);
+    outline: 2px solid var(--somcp-chatbot-accent-text);
     outline-offset: 2px;
 }
 
@@ -101,7 +110,7 @@
 }
 
 .somcp-chatbot a {
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
     text-decoration: underline;
 }
 
@@ -129,7 +138,7 @@
     border-radius: 50%;
     background: linear-gradient(145deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
     color: var(--somcp-chatbot-on-accent);
-    box-shadow: 0 10px 28px color-mix(in srgb, var(--somcp-chatbot-accent) 38%, transparent), 0 2px 6px rgba(15, 23, 42, 0.16);
+    box-shadow: 0 10px 28px color-mix(in srgb, var(--somcp-chatbot-accent) 38%, transparent), 0 2px 6px rgba(15, 23, 42, 0.16), inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
@@ -278,6 +287,7 @@
     gap: 12px;
     padding: 18px 16px 18px 20px;
     background: linear-gradient(135deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
+    box-shadow: inset 0 -1px 0 var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
 }
 
@@ -299,7 +309,7 @@
     bottom: 0;
     width: 12px;
     height: 12px;
-    border: 2px solid var(--somcp-chatbot-accent);
+    border: 2px solid var(--somcp-chatbot-accent-text);
     border-radius: 50%;
     background: #22c55e;
 }
@@ -465,7 +475,7 @@
     margin-bottom: 10px;
     border-radius: 20px;
     background: var(--somcp-chatbot-tint);
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
 }
 
 .somcp-chatbot-hello {
@@ -505,12 +515,12 @@
 }
 
 .somcp-chatbot .somcp-chatbot-pick .somcp-chatbot-svg {
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
     transition: transform 0.15s ease;
 }
 
 .somcp-chatbot .somcp-chatbot-pick:hover:not(:disabled) {
-    border-color: var(--somcp-chatbot-accent);
+    border-color: var(--somcp-chatbot-accent-text);
     background: var(--somcp-chatbot-tint);
 }
 
@@ -545,8 +555,8 @@
     width: 28px;
     height: 28px;
     border-radius: 50%;
-    background: color-mix(in srgb, var(--somcp-chatbot-accent) 16%, #ffffff);
-    color: var(--somcp-chatbot-accent);
+    background: color-mix(in srgb, var(--somcp-chatbot-accent-text) 16%, #ffffff);
+    color: var(--somcp-chatbot-accent-text);
 }
 
 .somcp-chatbot-row.has-next .somcp-chatbot-me {
@@ -569,7 +579,7 @@
     height: 28px;
     border-radius: 50%;
     background: var(--somcp-chatbot-tint);
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
 }
 
 .somcp-chatbot-row.has-next .somcp-chatbot-who {
@@ -590,6 +600,7 @@
     max-width: 92%;
     border-radius: 18px 18px 6px 18px;
     background: var(--somcp-chatbot-accent);
+    box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
     white-space: pre-wrap;
 }
@@ -607,7 +618,7 @@
 }
 
 .somcp-chatbot-message.is-merchant {
-    border: 1px solid color-mix(in srgb, var(--somcp-chatbot-accent) 30%, transparent);
+    border: 1px solid color-mix(in srgb, var(--somcp-chatbot-accent-text) 30%, transparent);
     background: var(--somcp-chatbot-tint);
 }
 
@@ -705,7 +716,7 @@
 }
 
 .somcp-chatbot .somcp-chatbot-card:hover {
-    border-color: var(--somcp-chatbot-accent);
+    border-color: var(--somcp-chatbot-accent-text);
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
 }
 
@@ -722,7 +733,7 @@
 .somcp-chatbot .somcp-chatbot-card-add {
     margin: 0 10px 8px;
     padding: 8px 10px;
-    border: 1px solid var(--somcp-chatbot-accent);
+    border: 1px solid var(--somcp-chatbot-accent-text);
     border-radius: 10px;
     font-size: 13px;
     font-weight: 650;
@@ -732,13 +743,14 @@
 
 .somcp-chatbot .somcp-chatbot-card-order {
     background: var(--somcp-chatbot-accent);
+    box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
 }
 
 .somcp-chatbot .somcp-chatbot-card-add {
     margin-bottom: 10px;
     background: var(--somcp-chatbot-paper);
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
 }
 
 .somcp-chatbot .somcp-chatbot-card-order:hover:not(:disabled) {
@@ -786,7 +798,7 @@
 
 .somcp-chatbot-card-price {
     margin: 4px 12px 12px;
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
     font-size: 14.5px;
     font-weight: 750;
 }
@@ -956,8 +968,8 @@
 }
 
 .somcp-chatbot-form:focus-within {
-    border-color: var(--somcp-chatbot-accent);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--somcp-chatbot-accent) 14%, transparent);
+    border-color: var(--somcp-chatbot-accent-text);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--somcp-chatbot-accent-text) 14%, transparent);
 }
 
 .somcp-chatbot .somcp-chatbot-field {
@@ -992,6 +1004,7 @@
     height: 36px;
     border-radius: 50%;
     background: var(--somcp-chatbot-accent);
+    box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
     transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
 }
@@ -1020,13 +1033,13 @@
 }
 
 .somcp-chatbot .somcp-chatbot-mic.is-listening {
-    background: color-mix(in srgb, var(--somcp-chatbot-accent) 14%, transparent);
-    color: var(--somcp-chatbot-accent);
+    background: color-mix(in srgb, var(--somcp-chatbot-accent-text) 14%, transparent);
+    color: var(--somcp-chatbot-accent-text);
     animation: somcp-chatbot-listening 1.4s ease-in-out infinite;
 }
 
 @keyframes somcp-chatbot-listening {
-    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--somcp-chatbot-accent) 30%, transparent); }
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--somcp-chatbot-accent-text) 30%, transparent); }
     50% { box-shadow: 0 0 0 6px transparent; }
 }
 
@@ -1133,7 +1146,7 @@
     padding: 12px 0 12px;
     border-radius: 16px 0 0 16px;
     background: linear-gradient(180deg, var(--somcp-chatbot-accent), var(--somcp-chatbot-deep));
-    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2);
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.2), inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
 }
 
 .somcp-chatbot.is-tab.is-left .somcp-chatbot-toggle {
@@ -1258,7 +1271,7 @@
 
 .somcp-chatbot.is-pill .somcp-chatbot-avatar {
     background: var(--somcp-chatbot-tint);
-    color: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-accent-text);
 }
 
 .somcp-chatbot.is-pill .somcp-chatbot-status {

@@ -14099,7 +14099,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         }
         $written = Db::getInstance()->executeS('SELECT `message`, `id_employee` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread);
         $text = (string) ($written[0]['message'] ?? '');
-        if (!is_array($written) || count($written) !== 1 || $text !== 'Parcel not received.'
+        if (!is_array($written) || count($written) !== 1 || $text !== '[' . SomcpChatbot::settings($idShopHand, $idLangHand)['name'] . '] Parcel not received.'
             // The summary alone: the conversation is read from the thread,
             // which knows the one handed over to it.
             || SomcpChatbot::conversationsOfThread($idThread) !== [$idVisitor] || SomcpChatbot::conversationsOfThread(0) !== []) {
@@ -14128,7 +14128,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         $last = (string) ($written[2]['message'] ?? '');
         $thread = new CustomerThread($idThread);
         if (($again['id_customer_thread'] ?? 0) !== $idThread || !is_array($written) || count($written) !== 3 || $thread->status !== 'open'
-            || $last !== 'Asks again.') {
+            || $last !== '[' . SomcpChatbot::settings($idShopHand, $idLangHand)['name'] . '] Asks again.') {
             $mismatch[] = 'a second handover answers ' . json_encode($again) . ' and writes ' . json_encode($written);
         }
 
@@ -14213,7 +14213,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         SomcpChatbot::addMessage($idVisitor, 'customer', 'Please call me back.');
         $answered = SomcpChatbot::answer($visitor);
         $turn = (string) Db::getInstance()->getValue('SELECT `message` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = ' . $idThread . ' ORDER BY `id_customer_message` DESC', false);
-        if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || $turn !== 'Wants a call.') {
+        if (($answered['answer']['content'] ?? '') !== 'The team has your message.' || $turn !== '[' . SomcpChatbot::settings($idShopHand, $idLangHand)['name'] . '] Wants a call.') {
             $mismatch[] = 'a model handing over answers ' . json_encode($answered) . ' and writes ' . json_encode($turn);
         }
 
@@ -14372,6 +14372,23 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         if (($mine[$idLogged]['state'] ?? '') !== 'answered' || ($mine[$idLogged]['answer'] ?? 0) <= 0 || ($mine[$idSecond]['state'] ?? '') !== 'answered'
             || ($mine[$idSecond]['answer'] ?? 0) <= 0) {
             $mismatch[] = 'the requests the team answered are listed as ' . json_encode([$mine[$idLogged] ?? null, $mine[$idSecond] ?? null]);
+        }
+        // A thread the team closed is not opened again by a request the
+        // model joins to it: that one gets a thread of its own.
+        $loggedThread->status = 'closed';
+        $loggedThread->update();
+        $idFourth = SomcpChatbot::startConversation($idShopHand, $idCustomerHand, '', $idLangHand);
+        $handChats[] = $idFourth;
+        SomcpChatbot::addMessage($idFourth, 'customer', 'Something new.');
+        $fourth = SomcpChatbot::conversation($idFourth);
+        $got = $fourth !== null ? $hand($fourth, ['summary' => 'A new question.', 'request' => $idLogged]) : [];
+        if ((int) ($got['id_customer_thread'] ?? 0) > 0 && (int) ($got['id_customer_thread'] ?? 0) !== (int) $loggedThread->id) {
+            $handThreads[] = (int) $got['id_customer_thread'];
+        }
+        $loggedThread = new CustomerThread((int) $loggedThread->id);
+        if ((int) ($got['id_customer_thread'] ?? 0) <= 0 || (int) ($got['id_customer_thread'] ?? 0) === (int) $loggedThread->id || isset($got['added_to_request'])
+            || $loggedThread->status !== 'closed') {
+            $mismatch[] = 'a request joined to a closed thread is handed over as ' . json_encode($got) . ', the thread ' . $loggedThread->status;
         }
         // A number that is not his makes a thread of its own.
         $idThird = SomcpChatbot::newRequest($idShopHand, $idCustomerHand, $idLangHand);

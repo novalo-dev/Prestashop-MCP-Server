@@ -1006,7 +1006,7 @@ customer asks for a person, it passes the conversation to **Customer
 Service** as the contact form of the shop does. It writes a `CustomerThread`
 of the contact of the page Chatbot (`SomcpChatbot::contact()`), in the
 conversation's shop and language, and one `CustomerMessage` holding the
-summary the model wrote, and nothing else: on that thread a button opens the
+summary the model wrote, signed `[name of the chatbot]`, and nothing else: on that thread a button opens the
 conversation itself, drawn as the customer saw it (`threadTalk()` in the main
 file, `_conversation.tpl`, also the window of the page Chatbot). It
 then sends the core e-mail `contact` to that contact when it has an address

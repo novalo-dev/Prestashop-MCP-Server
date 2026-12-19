@@ -1697,9 +1697,15 @@ class SomcpChatbot
                 . 'search finds nothing.';
         }
         if ($idCustomer > 0 && !$withTeam) {
-            $lines[] = 'Before you pass the conversation of this signed-in customer to the team, read ' . self::REQUESTS_TOOL . '. When one of his requests is about the '
-                . 'same thing - the same order, the same product, the same problem - however old it is, pass its number as request to ' . self::HANDOVER_TOOL
-                . ' so the team gets one thread and not two, and tell the customer it was added to his earlier request. For anything else, pass no number.';
+            // The number of a request is the module's own: it is no number of
+            // Customer Service, so it says nothing to the team, and nothing
+            // to the customer. And one product in common made two different
+            // questions one thread.
+            $lines[] = 'Before you pass the conversation of this signed-in customer to the team, read ' . self::REQUESTS_TOOL . '. Only when one of his requests is about '
+                . 'the very same problem, still unsettled - not merely the same product or the same order - pass its number as request to ' . self::HANDOVER_TOOL
+                . ' so the team gets one thread and not two, and tell the customer it was added to his earlier request, named by what it was about. For another '
+                . 'question, and whenever you are not sure, pass no number. The number of a request is for ' . self::HANDOVER_TOOL . ' alone: never write it to the '
+                . 'customer nor in the summary.';
         }
         $links = self::actionLinks($idLang);
         if (($settings['services']['orders'] ?? false) && $idCustomer > 0) {
@@ -1759,10 +1765,11 @@ class SomcpChatbot
                 'type' => 'object',
                 'properties' => [
                     'summary' => ['type' => 'string', 'description' => 'All the team reads of the conversation, so write it for someone who was not there, in the language of the conversation, '
-                        . self::SUMMARY_MAX . ' characters at most: what the customer wants, the products, orders and figures named, what you already answered, and what is left for the team to settle.'],
+                        . self::SUMMARY_MAX . ' characters at most: what the customer wants, the products, orders and figures named, what you already answered, and what is left for the team to settle. Never the number of a request: the team reads this in the thread itself.'],
                     'email' => ['type' => 'string', 'description' => 'The e-mail address a visitor gave in the chat. Never read for a logged customer.'],
                     'request' => ['type' => 'integer', 'description' => 'For a signed-in customer only: the request number from ' . self::REQUESTS_TOOL
-                        . ' when this is about the same thing as that earlier request. The team then gets it in the same thread. Left out for anything new.'],
+                        . ' when this is the very same problem as that earlier request, still unsettled. The team then gets it in the same thread. Left out for '
+                        . 'another question and whenever unsure.'],
                 ],
                 'required' => ['summary'],
             ]
@@ -1980,8 +1987,13 @@ class SomcpChatbot
         $idEarlier = max(0, (int) ($arguments['request'] ?? 0));
         $joined = false;
         if ($idThread <= 0 && $idEarlier > 0 && $conversation['id_customer'] > 0) {
-            $idThread = (int) $db->getValue('SELECT `id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idEarlier
-                . ' AND `id_shop` = ' . (int) $conversation['id_shop'] . ' AND `id_customer` = ' . (int) $conversation['id_customer'], false);
+            // Never a thread the team closed: what it settled stays settled,
+            // and a model that took a new question for the old one does not
+            // open it again.
+            $idThread = (int) $db->getValue('SELECT c.`id_customer_thread` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+                 INNER JOIN `' . _DB_PREFIX_ . 'customer_thread` t ON t.`id_customer_thread` = c.`id_customer_thread` AND t.`status` <> \'closed\'
+                 WHERE c.`id_conversation` = ' . $idEarlier
+                . ' AND c.`id_shop` = ' . (int) $conversation['id_shop'] . ' AND c.`id_customer` = ' . (int) $conversation['id_customer'], false);
             $joined = $idThread > 0;
         }
         $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
@@ -2009,7 +2021,10 @@ class SomcpChatbot
         // The summary alone: the conversation itself is one click away on the
         // thread, drawn as the customer saw it, and a message that carried
         // every line of it buried what the team had to read first.
-        $message->message = self::readable($summary);
+        // Signed with the name of the chatbot: Customer Service knows a
+        // customer and an employee and files this under the customer, who
+        // did not write it.
+        $message->message = self::readable('[' . self::settings($conversation['id_shop'], $conversation['id_lang'])['name'] . '] ' . $summary);
         $message->ip_address = (string) ip2long(Tools::getRemoteAddr());
         $message->user_agent = Tools::substr(isset($_SERVER['HTTP_USER_AGENT']) ? (string) $_SERVER['HTTP_USER_AGENT'] : '', 0, self::USER_AGENT_MAX);
         $message->private = false;

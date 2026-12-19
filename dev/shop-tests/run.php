@@ -9348,7 +9348,8 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 ]]);
                 $now = $onDisk($mailsDir . 'en/', 'shipped');
                 if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['created'] ?? null) !== true
-                    || ($answer['state'] ?? null) !== 'changed' || ($answer['previous_kept'] ?? null) !== false || ($answer['previous_html_bytes'] ?? 0) !== null
+                    || ($answer['state'] ?? null) !== 'changed' || ($answer['previous_kept'] ?? null) !== false
+                    || !array_key_exists('previous_html_bytes', (array) $answer) || $answer['previous_html_bytes'] !== null
                     || ($answer['base_variables'] ?? null) !== ['{lastname}'] || strpos($answer['warning'] ?? '', 'It no longer gives {lastname}.') === false
                     || strpos($answer['warning'] ?? '', 'Only the') !== false
                     || $now !== ['.html' => $first['html'], '.txt' => $first['txt'], '.html.previous' => null, '.txt.previous' => null]

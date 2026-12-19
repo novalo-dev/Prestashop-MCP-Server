@@ -61,6 +61,7 @@ any time.
 - `somcp_get_theme_config`
 - `somcp_update_theme_hooks`
 - `somcp_update_theme_custom_hook`
+- `somcp_update_theme_layout`
 - `somcp_update_theme_unhooked_modules`
 - `somcp_update_theme_image_type`
 - `somcp_list_image_types`
@@ -594,6 +595,16 @@ its own stylesheet is loaded over the parent's.
   of the child draw it with the line of `in_template`, written with
   `somcp_update_theme_template`: without it nothing shows. `remove: true` takes it out of the theme, not out
   of a shop that already has it; `previous` given back undoes a change.
+- `somcp_update_theme_layout` gives a child a layout of its own, such as a
+  page without the menu or with a wider column. Three steps, so tell the
+  merchant about each: write its template, `layouts/layout-landing.tpl`, with
+  `somcp_update_theme_template` - one that extends
+  `layouts/layout-full-width.tpl` and changes a block follows the parent -,
+  offer it here with the `name` **Choose layouts** shows, then, once the theme
+  is the one of the shop, give it to a page with
+  `somcp_update_theme_setting`. The layouts of the parent stay as they are.
+  Give the pages named in a refusal another layout before `remove: true`, and
+  take the layout out here before its template.
 - `somcp_update_theme_unhooked_modules` sets the modules a child takes off one
   hook when it is enabled, from PrestaShop 9.1. It is for a block of the shop
   the theme does not place: one the theme puts there itself is first taken out
@@ -693,7 +704,8 @@ its own stylesheet is loaded over the parent's.
   `{extends file='parent:index.tpl'}` then the `{block}` changed, with
   `{$smarty.block.parent}` where what the parent draws stays: the page keeps
   following the updates of PrestaShop, where a whole copy does not. A new
-  template shows once another one includes it. The answer of the read can be
+  template shows once another one includes it, and one of `layouts/` once
+  `somcp_update_theme_layout` offers it and a page has it. The answer of the read can be
   given back as it is, with `tpl` changed. One of a storefront module, named
   `module:ps_banner/ps_banner.tpl` as the list gives it, is written the same
   way but whole, since `parent:` does not reach it; those of the payment, the
@@ -707,7 +719,8 @@ its own stylesheet is loaded over the parent's.
   tell the merchant. Read it first, name
   the template and what comes back, and ask before calling. One only the child
   has is removed: change the templates named in the refusal first when others
-  still draw it. To put it back, `somcp_update_theme_template` with the same
+  still draw it, and take a layout the theme offers out with
+  `somcp_update_theme_layout`. To put it back, `somcp_update_theme_template` with the same
   `template` and `restore_previous: true`.
 - `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The

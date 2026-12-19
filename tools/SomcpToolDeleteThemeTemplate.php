@@ -27,7 +27,8 @@ declare(strict_types=1);
  *
  * The file is kept as its previous version, so somcp_update_theme_template
  * puts it back. A page that draws a template that is not there stops, so one
- * the parent does not have stays as long as another of the child names it.
+ * the parent does not have stays as long as another of the child names it,
+ * and one of a layout as long as the theme offers that layout.
  *
  * The template given is compared with those of the child, and the one found
  * on the disk is the one taken out.
@@ -47,6 +48,7 @@ require_once __DIR__ . '/SomcpToolListThemeFiles.php';
 require_once __DIR__ . '/SomcpToolUpdateThemeFile.php';
 require_once __DIR__ . '/SomcpToolListThemeTemplates.php';
 require_once __DIR__ . '/SomcpToolGetThemeTemplate.php';
+require_once __DIR__ . '/SomcpToolUpdateThemeLayout.php';
 
 class SomcpToolDeleteThemeTemplate
 {
@@ -59,10 +61,10 @@ class SomcpToolDeleteThemeTemplate
             'somcp_delete_theme_template',
             Somcp::t('Give a template back to the parent theme'),
             'Takes one template out of a child theme of Classic or Hummingbird: the shop draws the parent\'s again, '
-                . 'or for a module the theme\'s or its own; one only the child has is removed, refused while another still draws it. Read it first with '
+                . 'or for a module the theme\'s or its own; one only the child has is removed, refused while another draws it or the theme offers it as a layout. Read it first with '
                 . 'somcp_get_theme_template, name it and what comes back, and ask before calling. Kept: '
-                . 'somcp_update_theme_template with restore_previous: true puts it back. Not replayable: a second call '
-                . 'answers the child has no file for it. Not for a stylesheet (somcp_delete_theme_css), an image or a '
+                . 'somcp_update_theme_template with restore_previous: true puts it back. Not replayable. '
+                . 'Not for a stylesheet (somcp_delete_theme_css), an image or a '
                 . 'font (somcp_delete_theme_file) nor the theme (somcp_delete_theme).',
             [
                 'type' => 'object',
@@ -154,6 +156,13 @@ class SomcpToolDeleteThemeTemplate
             if ($by !== []) {
                 $errors[] = 'template: ' . $template . ' is still drawn by ' . implode(', ', $by)
                     . ' - change them first with somcp_update_theme_template';
+            }
+            // A page with a layout whose template is gone answers an empty
+            // error 500, and a layout offered can be given to a page.
+            $layout = $template !== null && $entry['state'] === 'new' ? SomcpToolUpdateThemeLayout::drawnBy($template) : null;
+            $uses = $layout !== null ? SomcpToolUpdateThemeLayout::uses($theme, $layout) : null;
+            if ($uses !== null && ($uses['offered'] || $uses['pages'] !== [])) {
+                $errors[] = 'template: ' . $template . ' is a layout the theme offers - take it out with somcp_update_theme_layout first';
             }
         }
         if ($errors !== [] || $theme === null || $entry === null || $template === null) {

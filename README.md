@@ -53,11 +53,12 @@ refused, the customers who unsubscribed and the orders that followed.
 **Your theme, changed from the conversation.** In a child theme of Classic or
 Hummingbird, an assistant now changes the templates of the home page, the
 lists, the product page, the header and the footer, those of the modules it
-shows such as the banner, the menu or the slider, adds images and fonts, and
-sets what the theme brings when you put it in place: its modules and where
-they go, its image sizes and its display settings. The theme of PrestaShop is
-never touched, a template that would break a page is refused, and the version
-before is kept. The checkout and the customer account stay those of the theme.
+shows such as the banner, the menu or the slider, gives the theme a layout of
+its own such as a page without the menu, adds images and fonts, and sets what
+the theme brings when you put it in place: its modules and where they go, its
+image sizes and its display settings. The theme of PrestaShop is never touched,
+a template that would break a page is refused, and the version before is kept.
+The checkout and the customer account stay those of the theme.
 [See the tools](#tools).
 
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
@@ -875,6 +876,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_theme_config` | ● Read the configuration of a child theme | Theme & Logo › view |
 | `somcp_update_theme_hooks` | ✎ Set the modules a child theme hooks | Theme & Logo › edit |
 | `somcp_update_theme_custom_hook` | ✎ Set a hook a child theme creates | Theme & Logo › edit |
+| `somcp_update_theme_layout` | ✎ Set a layout a child theme offers | Theme & Logo › edit |
 | `somcp_update_theme_unhooked_modules` | ✎ Set the modules a child theme takes off a hook | Theme & Logo › edit |
 | `somcp_update_theme_image_type` | ✎ Set an image size of a child theme | Theme & Logo › edit |
 | `somcp_list_image_types` | ● List the image sizes | Image Settings › view |

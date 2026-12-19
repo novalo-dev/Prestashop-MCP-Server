@@ -56,8 +56,8 @@ merchant does it:
   sets when it is enabled - the modules it hooks, its image sizes, its
   settings - is read with what differs from its parent, and the modules it
   puts on a hook and, from PrestaShop 9.1, those it takes off one, the hooks
-  it creates, its image sizes, its display settings and the modules it enables,
-  disables and resets are chosen, never the parent theme or its templates,
+  it creates, the layouts it offers its pages, its image sizes, its display
+  settings and the modules it enables, disables and resets are chosen, never the parent theme or its templates,
   and the templates are listed, the parent's and the child's own, with those
   that differ, the text of one is read, with its blocks, and one is taken
   over from the parent, changed, added, put back or given back to the parent,

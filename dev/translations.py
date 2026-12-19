@@ -2878,6 +2878,10 @@ T = {
  "Définir un hook créé par un thème enfant",
  "Definir un hook que crea un tema hijo",
  "Einen Hook festlegen, den ein Child-Theme erstellt"),
+"Set a layout a child theme offers": (
+ "Définir une mise en page proposée par un thème enfant",
+ "Definir un diseño de página que ofrece un tema hijo",
+ "Ein Seitenlayout festlegen, das ein Child-Theme anbietet"),
 "Set an image size of a child theme": (
  "Définir une taille d'image d'un thème enfant",
  "Definir un tamaño de imagen de un tema hijo",

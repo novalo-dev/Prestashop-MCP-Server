@@ -8712,6 +8712,96 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_template (the templates of the modules, given back to the theme or to the module)');
             }
         }
+        // A layout of its own (#726): refused without its template, then added
+        // in theme.yml and in the copies the core keeps, those of the parent
+        // untouched; renamed; kept, as its template, while the theme offers it
+        // or a page has it; then both taken out. The theme is never enabled,
+        // its files put back.
+        $updateThemeLayout = $registry->get('somcp_update_theme_layout');
+        if ($updateThemeLayout !== null && $deleteThemeTemplate !== null && $updateThemeTemplate !== null) {
+            $calls += 13;
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $copies = static function (): array {
+                return glob(_PS_CONFIG_DIR_ . 'themes/somcp-test-child/*.json') ?: [];
+            };
+            // The list as theme.yml and each copy hold it.
+            $storedLayouts = static function () use ($ymlFile, $copies): array {
+                $held = [Symfony\Component\Yaml\Yaml::parseFile($ymlFile)['meta']['available_layouts'] ?? 'none'];
+                foreach ($copies() as $json) {
+                    $held[] = json_decode((string) file_get_contents($json), true)['meta']['available_layouts'] ?? 'none';
+                }
+
+                return array_values(array_unique($held, SORT_REGULAR));
+            };
+            $child = ['theme' => 'somcp-test-child'];
+            $mine = $child + ['layout' => 'layout-somcp'];
+            $file = ['template' => 'layouts/layout-somcp.tpl'];
+            $ofParent = $storedLayouts()[0];
+            $mismatch = [];
+            $refused = static function (string $label, SomcpTool $tool, array $arguments, string $reason) use ($childCall, &$mismatch): void {
+                [$result, $text] = $childCall($tool, $arguments);
+                if (empty($result['isError']) || strpos($text, $reason) === false) {
+                    $mismatch[] = $label . ': expected refused, ' . $reason . ' - ' . excerpt($result);
+                }
+            };
+            try {
+                $refused('without its template', $updateThemeLayout, $mine + ['name' => 'Somcp'], 'layout: no template layouts/layout-somcp.tpl in the theme nor its parent');
+                $refused('without its name', $updateThemeLayout, $mine, 'name: required for a new layout');
+                $refused('one of the parent', $updateThemeLayout, $child + ['layout' => 'layout-full-width', 'name' => 'Mine'], 'layout: layout-full-width is one of the parent\'s');
+                $refused('the error pages', $updateThemeLayout, $child + ['layout' => 'layout-error', 'name' => 'Mine'], 'layout: layout-error is for the error pages');
+                [$result, , $written] = $childCall($updateThemeTemplate, $child + $file + ['tpl' => "{extends file='layouts/layout-full-width.tpl'}\n"]);
+                if (!empty($result['isError']) || strpos((string) ($written['warning'] ?? ''), 'No page can take it yet: offer it with somcp_update_theme_layout.') === false) {
+                    $mismatch[] = 'its template: expected the sentence on the page - ' . excerpt($result);
+                }
+                [$result, , $set] = $childCall($updateThemeLayout, $mine + ['name' => 'Somcp']);
+                $entry = ['layout' => 'layout-somcp', 'name' => 'Somcp', 'description' => ''];
+                if (!empty($result['isError']) || ($set['entry'] ?? null) !== $entry || !array_key_exists('previous', (array) $set) || $set['previous'] !== null
+                    || $storedLayouts() != [$ofParent + ['layout-somcp' => ['name' => 'Somcp', 'description' => '']]]
+                    || count($set['available_layouts'] ?? []) !== count($ofParent) + 1 || !in_array($entry, $set['available_layouts'], true)) {
+                    $mismatch[] = 'added: expected in theme.yml and in each copy, those of the parent kept - ' . json_encode($storedLayouts()) . ' ' . excerpt($result);
+                }
+                [$result, , $same] = $childCall($updateThemeLayout, $mine + ['name' => 'Somcp']);
+                if (!empty($result['isError']) || ($same['changed'] ?? null) !== false) {
+                    $mismatch[] = 'the same call: expected no change - ' . excerpt($result);
+                }
+                [$result, , $described] = $childCall($updateThemeLayout, $mine + ['description' => 'Without the menu']);
+                if (!empty($result['isError']) || ($described['entry'] ?? null) !== array_merge($entry, ['description' => 'Without the menu'])
+                    || ($described['previous'] ?? null) !== $entry) {
+                    $mismatch[] = 'the description alone: expected the name kept - ' . excerpt($result);
+                }
+                $refused('its template taken out first', $deleteThemeTemplate, $child + $file, 'template: layouts/layout-somcp.tpl is a layout the theme offers - take it out with somcp_update_theme_layout first');
+                // A page given it in the copy the core keeps for this shop, as
+                // somcp_update_theme_setting would once the theme is in use.
+                $copy = _PS_CONFIG_DIR_ . 'themes/somcp-test-child/shop' . (int) $context->shop->id . '.json';
+                $held = (array) json_decode((string) @file_get_contents($copy), true);
+                $given = $held;
+                $given['theme_settings']['layouts']['contact'] = 'layout-somcp';
+                file_put_contents($copy, json_encode($given));
+                $refused('a page has it', $updateThemeLayout, $mine + ['remove' => true], 'layout: still used by contact - give them another with somcp_update_theme_setting first');
+                file_put_contents($copy, json_encode($held));
+                [$result, , $removed] = $childCall($updateThemeLayout, $mine + ['remove' => true]);
+                if (!empty($result['isError']) || !array_key_exists('entry', (array) $removed) || $removed['entry'] !== null || isset($removed['next']) || $storedLayouts() != [$ofParent]) {
+                    $mismatch[] = 'taken out: expected those of the parent alone - ' . json_encode($storedLayouts()) . ' ' . excerpt($result);
+                }
+                $refused('taken out twice', $updateThemeLayout, $mine + ['remove' => true], 'remove: the theme does not offer layout-somcp');
+                [$result, , $deleted] = $childCall($deleteThemeTemplate, $child + $file);
+                if (!empty($result['isError']) || ($deleted['state'] ?? null) !== 'gone') {
+                    $mismatch[] = 'its template then: expected gone - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                array_map('unlink', $copies());
+                Tools::deleteDirectory($childDir . 'templates/');
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_layout: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_layout (added, described, kept while it is needed, then taken out with its template)');
+            }
+        }
         // The check a template passes before it is kept (#712): the templates
         // of each parent the shop has pass it, but the few that use what is
         // left out of it, then one text per rule, and nothing on the disk.

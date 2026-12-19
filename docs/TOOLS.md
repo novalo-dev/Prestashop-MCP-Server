@@ -12179,7 +12179,7 @@ Any other key through `SomcpTool::unknownFields()`.
 
 **Does** - sets the modules a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme` puts on one hook when it is enabled: one entry of `global_settings.hooks.modules_to_hook` of its `config/theme.yml`, in its order. The back office has no screen for it: an integrator edits `theme.yml` by hand. Nothing changes on the shop until the theme is enabled with `somcp_use_theme`.
 
-**Do not use for** - the modules hooked on the shop now (→ `somcp_hook_module`, `somcp_unhook_module`, `somcp_move_module_position`, `somcp_update_module_exceptions`); the layouts (→ `somcp_update_theme_setting`); a hook the theme creates (→ `somcp_update_theme_custom_hook`); a module the theme takes off a hook (→ `somcp_update_theme_unhooked_modules`).
+**Do not use for** - the modules hooked on the shop now (→ `somcp_hook_module`, `somcp_unhook_module`, `somcp_move_module_position`, `somcp_update_module_exceptions`); the layouts (→ `somcp_update_theme_setting`, `somcp_update_theme_layout`); a hook the theme creates (→ `somcp_update_theme_custom_hook`); a module the theme takes off a hook (→ `somcp_update_theme_unhooked_modules`).
 
 **Parameters**
 
@@ -12231,6 +12231,36 @@ None of the three: `modules: required - the list of modules, keeps_other_modules
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none: the same function, the same list.
 
+#### `somcp_update_theme_layout`
+**State**: written · [issue #726](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/726)
+**Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
+
+**Does** - adds, renames or takes out one layout a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme` offers its pages: one entry of `meta.available_layouts` of its `config/theme.yml`, the list **Design > Theme & Logo > Choose layouts** shows. With it a child has a page without its menu, or with a wider column, where the parent has four layouts. The back office has no screen for it: an integrator edits `theme.yml` by hand.
+
+**Do not use for** - the layout of a page (→ `somcp_update_theme_setting`); how a layout is drawn (→ `somcp_update_theme_template`).
+
+**Parameters**
+
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `theme` | string or object | yes | as `somcp_update_theme_hooks`, with the same refusals |
+| `layout` | string | yes | the name of its template without `.tpl`, `layout-landing` for `layouts/layout-landing.tpl`: `layout: letters, digits, - and _ only, 128 at most - the name of its template in layouts/, without .tpl`. One the parent lists: `layout: <layout> is one of the parent's and stays as it is - change how it is drawn with somcp_update_theme_template`. `layout-error`: `layout: layout-error is for the error pages, no page can take it`. A new one whose template neither the child nor the parent has: `layout: no template layouts/<layout>.tpl in the theme nor its parent - write it first with somcp_update_theme_template` |
+| `name` | string | for a new layout | what **Choose layouts** shows, kept when left out: plain text on one line, 255 characters at most, without `<` nor `>`. Left out for a new one: `name: required for a new layout - Choose layouts shows it` |
+| `description` | string | no | shown after the name, the same rule; left out: empty for a new layout, kept otherwise |
+| `remove` | boolean | no | `true` takes the layout out of the list. With `name` or `description`: `remove: give the layout or remove, not both`; one the theme does not list: `remove: the theme does not offer <layout>` |
+
+`null` is a value left out. Nothing but `theme` and `layout` for one already listed: `name: required - give name, description or remove`. Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, the envelope `Nothing was changed. Correct these and call again:`. In demo mode (`_PS_MODE_DEMO_`), the text of `somcp_update_theme_css`, nothing written.
+
+**What still has it** - `remove` is refused while a page has the layout: `layout: still used by <pages> - give them another with somcp_update_theme_setting first`. Read by `SomcpToolUpdateThemeLayout::uses()` in `theme_settings.layouts` and `theme_settings.default_layout` of every `config/themes/<theme>/shop<id>.json`, since each shop has its own choice, and of `config/theme.yml`: a page of another shop is named `<page> (shop <id>)`, one of the file alone `<page> (theme.yml)`, the layout of all the other pages `default_layout`. The same function keeps the template of a layout in `somcp_delete_theme_template` and gives its sentence to `somcp_update_theme_template`.
+
+**Writing** - `SomcpToolGetThemeConfig::writeBlock()` on `meta.available_layouts.<layout>`, `name` and `description` always written: in `theme.yml` and in the copies the core keeps, all the files or none, with the answer of `SomcpToolGetThemeConfig::failed()` to a write that fails. The layout is offered at once, without enabling the theme again. Logged `theme_layout_updated` with the theme and the layout.
+
+**Returns** - `changed: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `layout`, `previous` and `entry` (`layout`, `name`, `description`, as `available_layouts[]` of `somcp_get_theme`; `null` before a new one and after `remove`), `available_layouts` (all the theme offers now, the same keys), `next` (`Give it to a page with somcp_update_theme_setting, once the theme is the one of the shop.`, not after `remove`) and `warning` through `SomcpToolUpdateThemeCss::warning()`. A call that writes what is already there: `changed: false`, `theme`, `layout`, `entry`, `available_layouts`, `reason`.
+
+**Notes** - write the template first: a page given a layout whose template is not there answers an error 500, empty. One that extends `layouts/layout-full-width.tpl` and changes a block follows the parent. The page is drawn with `layouts/<layout>.tpl` and its `<body>` has the class `<layout>`, which a stylesheet can use. Taking a layout out leaves its template in the child, for `somcp_delete_theme_template`. Replayable: the same call again answers `changed: false`.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_update_theme_unhooked_modules`
 **State**: written · [issue #705](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/705)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
@@ -12267,7 +12297,7 @@ None of the three: `modules: required - the list of modules, keeps_other_modules
 
 **Does** - sets one entry of `global_settings.image_types` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the name of an image size, its width and height in pixels and the kinds of pictures it is made for, applied when the theme is enabled. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The sizes the shop uses now are those of **Design > Image Settings**, which this tool does not change.
 
-**Do not use for** - the sizes the shop uses now (→ `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`); the modules hooked by the theme (→ `somcp_update_theme_hooks`); the layouts (→ `somcp_update_theme_setting`).
+**Do not use for** - the sizes the shop uses now (→ `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`); the modules hooked by the theme (→ `somcp_update_theme_hooks`); the layouts (→ `somcp_update_theme_setting`, `somcp_update_theme_layout`).
 
 **Parameters**
 
@@ -12417,7 +12447,7 @@ Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal
 
 **Does** - writes `global_settings.configuration` of a **child theme of Classic or Hummingbird** made by `somcp_create_child_theme`: the settings of the shop the theme sets when it is enabled, such as how many products a list shows. A closed list of twelve display settings, under the names `somcp_update_product_settings` gives them. The back office has no screen for what a theme declares: an integrator edits `theme.yml` by hand. The settings the shop uses now are changed with `somcp_update_product_settings`, not here.
 
-**Do not use for** - the settings of the shop now (→ `somcp_update_product_settings`); the layouts (→ `somcp_update_theme_setting`); the modules hooked (→ `somcp_update_theme_hooks`); the image sizes (→ `somcp_update_theme_image_type`).
+**Do not use for** - the settings of the shop now (→ `somcp_update_product_settings`); the layouts (→ `somcp_update_theme_setting`, `somcp_update_theme_layout`); the modules hooked (→ `somcp_update_theme_hooks`); the image sizes (→ `somcp_update_theme_image_type`).
 
 **Parameters**
 
@@ -12773,7 +12803,7 @@ What `somcp_get_theme_template` works out (`parent`, `version`, `bytes`, `max_by
 | `bytes`, `previous_bytes` | of the text written and of the one replaced, `null` on a creation |
 | `previous_kept`, `restored` | whether a version can be put back, and whether this call did |
 | `blocks` | as `somcp_get_theme_template`, of the text written |
-| `warning` | sentences joined by a space: the one of `SomcpToolUpdateThemeCss::warning()`; `The storefront shows it now.` when the theme is the one of the shop; `The template says the same as the parent's and no longer follows its updates.`; for a whole copy of a parent's template, `It no longer follows the updates of the parent: {extends file='parent:<template>'} with the blocks changed would.`; for a `new` one that no template of the child includes or extends, `No template draws it yet.`, unless PrestaShop draws it for its name (`catalog/product-12.tpl`, `cms/page-3.tpl`, a folder of a language). For a template of a module, the two sentences on the parent are `The template says the same as the one of the <parent theme or module> and no longer follows its updates.` and `It no longer follows the updates of the <parent theme or module>: somcp_delete_theme_template gives it back.` |
+| `warning` | sentences joined by a space: the one of `SomcpToolUpdateThemeCss::warning()`; `The storefront shows it now.` when the theme is the one of the shop; `The template says the same as the parent's and no longer follows its updates.`; for a whole copy of a parent's template, `It no longer follows the updates of the parent: {extends file='parent:<template>'} with the blocks changed would.`; for a `new` one that no template of the child includes or extends, `No template draws it yet.`, unless PrestaShop draws it for its name (`catalog/product-12.tpl`, `cms/page-3.tpl`, a folder of a language). A `new` layout, `layouts/<layout>.tpl`, has instead `No page can take it yet: offer it with somcp_update_theme_layout.` until the theme offers it, then no sentence until a page has it. For a template of a module, the two sentences on the parent are `The template says the same as the one of the <parent theme or module> and no longer follows its updates.` and `It no longer follows the updates of the <parent theme or module>: somcp_delete_theme_template gives it back.` |
 
 **Notes** - read the template first, show the change and ask. Change one block and leave the rest to the parent: `{extends file='parent:index.tpl'}{block name='page_content'}...{$smarty.block.parent}{/block}` keeps following the updates of PrestaShop, a whole copy does not. Replayable.
 
@@ -12796,7 +12826,7 @@ What `somcp_get_theme_template` works out (`parent`, `version`, `bytes`, `max_by
 
 Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was deleted. Correct these and call again:`, every mistake at once. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_delete_theme_file`, nothing removed.
 
-**What still draws it** - a `new` template that another one of the child includes or extends is refused, since a page that draws a missing template stops: `template: <template> is still drawn by <list> - change them first with somcp_update_theme_template` (`SomcpThemeTemplate::drawnBy()`, which reads the names between quotes in the Smarty tags of the child's templates, those of `templates/` and of `modules/`, the kept versions left out). One the parent has too takes its place: nothing to refuse.
+**What still draws it** - a `new` template that another one of the child includes or extends is refused, since a page that draws a missing template stops: `template: <template> is still drawn by <list> - change them first with somcp_update_theme_template` (`SomcpThemeTemplate::drawnBy()`, which reads the names between quotes in the Smarty tags of the child's templates, those of `templates/` and of `modules/`, the kept versions left out). One the parent has too takes its place: nothing to refuse. A `new` template `layouts/<layout>.tpl` the theme offers as a layout, or a page has, is refused as well, since a page without its layout answers an error 500: `template: <template> is a layout the theme offers - take it out with somcp_update_theme_layout first` (`SomcpToolUpdateThemeLayout::uses()`).
 
 **Then** - the file renamed to `<name>.previous.tpl` (`SomcpToolListThemeFiles::previousOf()`), over an older one; its folder stays. `Tools::clearSmartyCache()`. A rename that fails answers as `SomcpToolUpdateThemeFile::failed()`. Logged `theme_template_deleted` with the theme and the template.
 
@@ -14828,7 +14858,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_use_theme`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

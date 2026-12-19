@@ -50,6 +50,7 @@ require_once __DIR__ . '/SomcpToolListThemeFiles.php';
 require_once __DIR__ . '/SomcpToolUpdateThemeFile.php';
 require_once __DIR__ . '/SomcpToolListThemeTemplates.php';
 require_once __DIR__ . '/SomcpToolGetThemeTemplate.php';
+require_once __DIR__ . '/SomcpToolUpdateThemeLayout.php';
 
 class SomcpToolUpdateThemeTemplate
 {
@@ -441,6 +442,13 @@ class SomcpToolUpdateThemeTemplate
                 SomcpToolListThemeTemplates::directories($theme)['child'],
                 SomcpToolListThemeTemplates::ofChild($theme)
             ) === [];
+        // No template names a layout: a page is given it, once the theme
+        // offers it.
+        $layout = $undrawn ? SomcpToolUpdateThemeLayout::drawnBy($template) : null;
+        $uses = $layout !== null ? SomcpToolUpdateThemeLayout::uses($theme, $layout) : null;
+        if ($uses !== null && $uses['pages'] !== []) {
+            $undrawn = false;
+        }
         $sentences = [SomcpToolUpdateThemeCss::warning($theme)];
         if (!$undrawn && (string) $theme->getName() === (string) Somcp::currentShop()->theme_name) {
             $sentences[] = 'The storefront shows it now.';
@@ -458,7 +466,9 @@ class SomcpToolUpdateThemeTemplate
             $sentences[] = 'It no longer follows the updates of the parent: {extends file=\'parent:' . $template
                 . '\'} with the blocks changed would.';
         }
-        if ($undrawn) {
+        if ($uses !== null && !$uses['offered'] && $uses['pages'] === []) {
+            $sentences[] = 'No page can take it yet: offer it with somcp_update_theme_layout.';
+        } elseif ($undrawn && $uses === null) {
             $sentences[] = 'No template draws it yet.';
         }
 

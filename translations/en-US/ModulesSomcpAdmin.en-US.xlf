@@ -3607,6 +3607,11 @@
       <source>Set a hook a child theme creates</source>
       <target>Set a hook a child theme creates</target>
     </trans-unit>
+    <!-- Set a layout a child theme offers -->
+    <trans-unit id="b850b35421c2b940730d47dcc5bd5e86" resname="Set a layout a child theme offers">
+      <source>Set a layout a child theme offers</source>
+      <target>Set a layout a child theme offers</target>
+    </trans-unit>
     <!-- Set an image size of a child theme -->
     <trans-unit id="a4fe6250d9b61b4bff2a69265129047a" resname="Set an image size of a child theme">
       <source>Set an image size of a child theme</source>

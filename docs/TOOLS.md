@@ -12783,7 +12783,7 @@ What `somcp_get_theme_template` works out (`parent`, `version`, `bytes`, `max_by
 **State**: written · [issue #714](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/714)
 **Nature**: `acts(DELETE, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
 
-**Does** - gives a template of a **child theme of Classic or Hummingbird** back to its parent: the file of the child is taken out, so the shop draws the parent's again and follows its updates. A template only the child has is simply removed. The file is kept as its previous version. The back office has no screen for it: this is what an integrator does by hand in a child theme.
+**Does** - gives a template of a **child theme of Classic or Hummingbird** back to its parent: the file of the child is taken out, so the shop draws the parent's again and follows its updates. One of a storefront module goes back to the parent theme, or to the module itself when the theme has none. A template only the child has is simply removed. The file is kept as its previous version. The back office has no screen for it: this is what an integrator does by hand in a child theme.
 
 **Do not use for** - the whole child theme (→ `somcp_delete_theme`); a stylesheet (→ `somcp_delete_theme_css`); an image or a font (→ `somcp_delete_theme_file`).
 
@@ -12792,17 +12792,17 @@ What `somcp_get_theme_template` works out (`parent`, `version`, `bytes`, `max_by
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `theme` | string or object | yes | its name, or the theme object `somcp_get_theme_template` answers, through `SomcpToolGetThemeCss::givenBack()` (the same refusals as `somcp_delete_theme_file`); left out: `theme: required - find it with somcp_get_theme` |
-| `template` | string | yes | a template the child has a file for, as `somcp_list_theme_templates` gives it, one of the checkout or the account put there by hand included; the entry found (`SomcpToolListThemeTemplates::entry()`) is the one used. Unknown: `template: no template of this shop has the templates[].template <value> - find it with somcp_list_theme_templates`. One only the parent has: `template: the child has no file for <template> - it already shows the parent's` |
+| `template` | string | yes | a template the child has a file for, as `somcp_list_theme_templates` gives it, one of the checkout or the account put there by hand included; or `module:<module>/<path>` for one of a storefront module; the entry found (`SomcpToolListThemeTemplates::entry()`, `moduleEntry()` for a module) is the one used. Unknown, or of a module the list does not cover: `template: no template of this shop has the templates[].template <value> - find it with somcp_list_theme_templates`. One only the parent has: `template: the child has no file for <template> - it already shows the parent's`, and for a module `it already shows the one of the parent theme` or `of the module` |
 
 Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope `Nothing was deleted. Correct these and call again:`, every mistake at once. In demo mode (`_PS_MODE_DEMO_`), the same text as `somcp_delete_theme_file`, nothing removed.
 
-**What still draws it** - a `new` template that another one of the child includes or extends is refused, since a page that draws a missing template stops: `template: <template> is still drawn by <list> - change them first with somcp_update_theme_template` (`SomcpThemeTemplate::drawnBy()`, which reads the names between quotes in the Smarty tags of the child's templates, the kept versions left out). One the parent has too takes its place: nothing to refuse.
+**What still draws it** - a `new` template that another one of the child includes or extends is refused, since a page that draws a missing template stops: `template: <template> is still drawn by <list> - change them first with somcp_update_theme_template` (`SomcpThemeTemplate::drawnBy()`, which reads the names between quotes in the Smarty tags of the child's templates, those of `templates/` and of `modules/`, the kept versions left out). One the parent has too takes its place: nothing to refuse.
 
 **Then** - the file renamed to `<name>.previous.tpl` (`SomcpToolListThemeFiles::previousOf()`), over an older one; its folder stays. `Tools::clearSmartyCache()`. A rename that fails answers as `SomcpToolUpdateThemeFile::failed()`. Logged `theme_template_deleted` with the theme and the template.
 
-**Returns** - `deleted: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `template`, `tpl` (the text as it was, `null` when it is not UTF-8), `state` (`parent`: the shop draws the parent's; `gone`: no template of this name is left), `previous_kept: true`, and `warning` through `SomcpToolUpdateThemeCss::warning()`.
+**Returns** - `deleted: true`, `theme` (`SomcpToolUpdateThemeCss::card()`), `template`, `tpl` (the text as it was, `null` when it is not UTF-8), `state` (`parent`: the shop draws the parent's; `gone`: no template of this name is left), `previous_kept: true`, `base` for a template of a module alone (`theme` or `module`, whose the shop draws again, `null` when nothing is left), and `warning` through `SomcpToolUpdateThemeCss::warning()`.
 
-**Notes** - read the template first, name it and what comes back, and ask before calling. To put it back: `somcp_update_theme_template` with `restore_previous: true`, but for one of the checkout or the account, which stays the parent's. Not replayable: a second call answers that the child has no file for it.
+**Notes** - read the template first, name it and what comes back, and ask before calling. To put it back: `somcp_update_theme_template` with `restore_previous: true`, but for one that stays as it is (`parent_only`: the checkout, the account, the payment, the consent). Not replayable: a second call answers that the child has no file for it.
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none.
 

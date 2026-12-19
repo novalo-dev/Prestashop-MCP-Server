@@ -702,7 +702,9 @@ its own stylesheet is loaded over the parent's.
   way. Tell the merchant each sentence of `warning`. The version replaced is
   kept: `restore_previous: true` puts it back, and a second time undoes that.
 - `somcp_delete_theme_template` gives a template of a child back to its
-  parent: the page follows the theme of PrestaShop again. Read it first, name
+  parent: the page follows the theme of PrestaShop again. One of a storefront
+  module goes back to the theme's, or to the module's own: `base` says which,
+  tell the merchant. Read it first, name
   the template and what comes back, and ask before calling. One only the child
   has is removed: change the templates named in the refusal first when others
   still draw it. To put it back, `somcp_update_theme_template` with the same

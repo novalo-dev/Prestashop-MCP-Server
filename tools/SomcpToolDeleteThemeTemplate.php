@@ -22,6 +22,9 @@ declare(strict_types=1);
  * the shop draws the parent's again and follows its updates. One only the
  * child has is simply removed. The back office has no screen for it.
  *
+ * One of a storefront module is given back the same way, to the parent theme
+ * or to the module itself, whichever the shop draws without the child.
+ *
  * The file is kept as its previous version, so somcp_update_theme_template
  * puts it back. A page that draws a template that is not there stops, so one
  * the parent does not have stays as long as another of the child names it.
@@ -55,8 +58,8 @@ class SomcpToolDeleteThemeTemplate
         return new SomcpTool(
             'somcp_delete_theme_template',
             Somcp::t('Give a template back to the parent theme'),
-            'Takes one template out of a child theme of Classic or Hummingbird: the shop draws the parent\'s again; '
-                . 'one only the child has is removed, refused while another still draws it. Read it first with '
+            'Takes one template out of a child theme of Classic or Hummingbird: the shop draws the parent\'s again, '
+                . 'or for a module the theme\'s or its own; one only the child has is removed, refused while another still draws it. Read it first with '
                 . 'somcp_get_theme_template, name it and what comes back, and ask before calling. Kept: '
                 . 'somcp_update_theme_template with restore_previous: true puts it back. Not replayable: a second call '
                 . 'answers the child has no file for it. Not for a stylesheet (somcp_delete_theme_css), an image or a '
@@ -72,7 +75,8 @@ class SomcpToolDeleteThemeTemplate
                     'template' => [
                         'type' => 'string',
                         'description' => 'A template the child has a file for, as templates[].template of '
-                            . 'somcp_list_theme_templates gives it with in_child true: catalog/product.tpl.',
+                            . 'somcp_list_theme_templates gives it with in_child true: catalog/product.tpl, '
+                            . 'module:ps_banner/ps_banner.tpl.',
                     ],
                 ],
                 'required' => ['theme', 'template'],
@@ -116,23 +120,27 @@ class SomcpToolDeleteThemeTemplate
         if ($wanted === null || $wanted === '') {
             $errors[] = 'template: required - find it with somcp_list_theme_templates (templates[].template)';
         } else {
-            $entry = $theme !== null && is_string($wanted) ? SomcpToolListThemeTemplates::entry($theme, $wanted) : null;
+            $entry = $theme !== null && is_string($wanted)
+                ? SomcpToolListThemeTemplates::entry($theme, $wanted) ?? SomcpToolListThemeTemplates::moduleEntry($theme, $wanted)
+                : null;
             if (($entry['state'] ?? null) === null) {
                 // Unknown, or only its kept version is left: nothing to take
                 // out. A path is refused whether or not the theme was found.
                 $entry = null;
-                if ($theme !== null || !is_string($wanted) || !SomcpToolListThemeTemplates::wellNamed($wanted)) {
+                if ($theme !== null || !is_string($wanted)
+                    || (!SomcpToolListThemeTemplates::wellNamed($wanted) && SomcpToolListThemeTemplates::ofModule($wanted) === null)) {
                     $errors[] = SomcpTool::notFound('template', 'template', is_scalar($wanted) ? (string) $wanted : 'given', 'somcp_list_theme_templates', 'templates[].template');
                 }
             } elseif ($entry['state'] === 'parent') {
-                $errors[] = 'template: the child has no file for ' . $entry['template'] . ' - it already shows the parent\'s';
+                $errors[] = 'template: the child has no file for ' . $entry['template']
+                    . ' - it already shows ' . (!array_key_exists('base', $entry) ? 'the parent\'s'
+                        : 'the one of the ' . ($entry['base'] === 'module' ? 'module' : 'parent theme'));
             }
         }
 
         // The path read on the disk that equals the one given, never the given
         // value: a file is renamed from it.
         $template = null;
-        $childDir = '';
         if ($theme !== null && $entry !== null) {
             $childDir = SomcpToolListThemeTemplates::directories($theme)['child'];
             $ofChild = SomcpToolListThemeTemplates::ofChild($theme);
@@ -152,11 +160,12 @@ class SomcpToolDeleteThemeTemplate
             return SomcpTool::refused('deleted', $errors);
         }
 
-        $tpl = SomcpToolGetThemeTemplate::text($childDir, $template);
-        // Resolved, and only inside templates/ of the child, as the read.
-        $root = realpath($childDir);
-        $folder = realpath($childDir . dirname($template));
-        $file = basename($template);
+        ['child' => $dir, 'path' => $path] = SomcpToolListThemeTemplates::place($theme, ['template' => $template] + $entry);
+        $tpl = SomcpToolGetThemeTemplate::text($dir, $path);
+        // Resolved, and only inside the folder of the child, as the read.
+        $root = realpath($dir);
+        $folder = realpath($dir . dirname($path));
+        $file = basename($path);
         if ($root === false || $folder === false || strpos($folder . '/', $root . '/') !== 0
             || !@rename($folder . '/' . $file, $folder . '/' . SomcpToolListThemeFiles::previousOf($file))) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The template', 'somcp_list_theme_templates', 'theme_template_update_failed');
@@ -175,6 +184,10 @@ class SomcpToolDeleteThemeTemplate
             'state' => $entry['state'] === 'new' ? 'gone' : 'parent',
             'previous_kept' => true,
         ];
+        // Of a template of a module alone: whose the shop draws now.
+        if (array_key_exists('base', $entry)) {
+            $answer['base'] = $entry['base'];
+        }
         $warning = SomcpToolUpdateThemeCss::warning($theme);
         if ($warning !== null) {
             $answer['warning'] = $warning;

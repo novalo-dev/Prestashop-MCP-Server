@@ -63,8 +63,8 @@ merchant does it:
   over from the parent, changed, added, put back or given back to the parent,
   those of the checkout and the customer account left to the parent; the
   templates of the storefront modules those themes show - the banner, the
-  menu, the slider, the lists of products - are listed, read, changed and
-  added too, but for those of the payment, the consent and the account. The
+  menu, the slider, the lists of products - are listed, read, changed,
+  added and given back too, but for those of the payment, the consent and the account. The
   image sizes of the shop are listed, added, changed and
   deleted.
   Of the native modules of the storefront those themes show, the custom text

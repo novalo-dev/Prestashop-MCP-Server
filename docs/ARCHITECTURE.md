@@ -600,8 +600,9 @@ which passes the same check since the parent may have changed. The new text is
 written whole beside the template, then put in place by the renames an image of
 the child is (`SomcpToolUpdateThemeFile::put()`): all done, or every file left
 under its name. The compiled templates are emptied after.
-`somcp_delete_theme_template` gives one back to the parent, and refuses one the
-parent does not have while another template of the child still names it
+`somcp_delete_theme_template` gives one back to the parent, or to the module it
+is of, and refuses one only the child has while another template of the child,
+in `templates/` or in `modules/`, still names it
 (`SomcpThemeTemplate::drawnBy()`): a page that draws a missing template stops.
 
 ---

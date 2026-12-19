@@ -3,6 +3,7 @@
     {"why": "the theme and the template are required, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "theme: required - find it with somcp_get_theme", "template: required - find it with somcp_list_theme_templates (templates[].template)"]},
     {"why": "Classic itself is not a child: none of its templates is taken out", "arguments": {"theme": "classic", "template": "index.tpl"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
     {"why": "an unknown theme and a path out of the folder are both named in one refusal", "arguments": {"theme": "x", "template": "../a.tpl"}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "template: no template of this shop has the templates[].template ../a.tpl - find it with somcp_list_theme_templates"]},
+    {"why": "Classic itself is not a child: none of the templates of its modules is taken out", "arguments": {"theme": "classic", "template": "module:ps_banner/ps_banner.tpl"}, "expect": "error", "contains": ["Nothing was deleted.", "theme: only the child themes of Classic and Hummingbird"], "lacks": ["template: no template"]},
     {"why": "a misspelt field is named", "arguments": {"theme": "classic", "template": "index.tpl", "file": "x"}, "expect": "error", "contains": ["- file: not a field of this tool"]}
   ]
 }

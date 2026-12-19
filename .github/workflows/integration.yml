@@ -387,11 +387,20 @@ jobs:
       # install gives - the same hooks, tables, columns, keys and pages. A
       # release that does not install on this PrestaShop cannot be on a shop
       # to update, so it only warns.
+      # The last release is the newest tag published, asked of the
+      # repository: read from the number the module carries, the step looked
+      # for a tag that does not exist yet as soon as that number was raised,
+      # which is how a release is prepared.
       - name: Update from the last release matches a fresh install
         if: ${{ !cancelled() && steps.uninstall.outcome == 'success' && !matrix.composer }}
         run: |
           set -o pipefail
-          LAST=$(sed -n 's/.*<version><!\[CDATA\[\(.*\)\]\]><\/version>.*/\1/p' module/config.xml)
+          LAST=$(module/.github/scripts/retry.sh 60 git -C module ls-remote --tags --refs origin 'v*' \
+            | sed -n 's#.*refs/tags/v\([0-9][0-9.]*\)$#\1#p' | sort -V | tail -n 1)
+          if [ -z "$LAST" ]; then
+            echo "::error title=No release found::the repository has no tag vX.Y.Z to update from"
+            exit 1
+          fi
           module/.github/scripts/retry.sh 60 git -C module fetch --quiet --depth 1 origin tag "v$LAST"
           rm -rf shop/modules/somcp && mkdir shop/modules/somcp
           git -C module archive "v$LAST" | tar -x -C shop/modules/somcp

@@ -78,13 +78,11 @@ class SomcpToolListAbandonedCarts
             'somcp_list_abandoned_carts',
             Somcp::t('List abandoned carts'),
             'Lists the carts of this shop that hold products and never became an order, newest first, as the '
-                . 'Abandoned cart rows of Orders > Shopping Carts: a cart counts as abandoned when it has no order '
-                . 'and was created more than 24 hours ago. Gives the customer, whether they are online, the carrier, '
-                . 'the products total tax excluded and included, the three most expensive lines, and recover_url: '
-                . 'the Share this cart link of the back office, which opens the shop on that cart, in the language '
-                . 'of the cart. It is for the customer of the cart alone, in a message to him: whoever opens it '
-                . 'gets the cart. Read only: nobody is contacted. For placed orders use somcp_search_orders, for one customer\'s history '
-                . 'somcp_get_customer, for sales figures somcp_get_sales_summary.',
+                . 'Abandoned cart rows of Orders > Shopping Carts: no order, created more than 24 hours ago. Gives the '
+                . 'customer, whether they are online, the carrier, the products total, the three most expensive lines '
+                . 'and recover_url, the Share this cart link that opens the shop on that cart: for a message to its '
+                . 'customer alone. Read only: nobody is contacted. For placed orders use somcp_search_orders, for one '
+                . 'customer\'s history somcp_get_customer, for sales figures somcp_get_sales_summary.',
             [
                 'type' => 'object',
                 'properties' => [

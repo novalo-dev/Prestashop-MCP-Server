@@ -12986,7 +12986,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'relay_hours' => 8, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false], 'id_contact' => 2, 'id_cms' => 3,
+        $wanted = ['on' => true, 'relay_hours' => 8, 'id_assistant' => $idWriter, 'model' => '', 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
         $look = $read;
         unset($look['design']);

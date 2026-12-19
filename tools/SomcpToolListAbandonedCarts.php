@@ -27,9 +27,13 @@ declare(strict_types=1);
  *
  * The rows are found with one query; the amounts are then asked of each cart
  * itself, because no table stores a cart's total and only the cart knows its
- * prices, specific prices and taxes. Nothing is written, and the Share this
- * cart link of 9.0, which opens the cart to whoever holds it, never leaves
- * the shop.
+ * prices, specific prices and taxes. Nothing is written.
+ *
+ * Each cart comes with the link of Share this cart, built as the back
+ * office builds it: the address that puts the cart back in front of whoever
+ * opens it. It signs nobody in and shows no more than the cart the tool
+ * already lists, and a follow-up without it left the customer to fill his
+ * cart again.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -76,8 +80,10 @@ class SomcpToolListAbandonedCarts
             'Lists the carts of this shop that hold products and never became an order, newest first, as the '
                 . 'Abandoned cart rows of Orders > Shopping Carts: a cart counts as abandoned when it has no order '
                 . 'and was created more than 24 hours ago. Gives the customer, whether they are online, the carrier, '
-                . 'the products total tax excluded and included, and the three most expensive lines. Read only: '
-                . 'nobody is contacted. For placed orders use somcp_search_orders, for one customer\'s history '
+                . 'the products total tax excluded and included, the three most expensive lines, and recover_url: '
+                . 'the Share this cart link of the back office, which opens the shop on that cart, in the language '
+                . 'of the cart. It is for the customer of the cart alone, in a message to him: whoever opens it '
+                . 'gets the cart. Read only: nobody is contacted. For placed orders use somcp_search_orders, for one customer\'s history '
                 . 'somcp_get_customer, for sales figures somcp_get_sales_summary.',
             [
                 'type' => 'object',
@@ -230,7 +236,7 @@ class SomcpToolListAbandonedCarts
         $total = (int) $db->getValue('SELECT COUNT(*) FROM ' . $from . ' WHERE ' . $where);
 
         $rows = $db->executeS(
-            'SELECT a.`id_cart`, a.`date_add`, a.`date_upd`, a.`id_customer`,
+            'SELECT a.`id_cart`, a.`date_add`, a.`date_upd`, a.`id_customer`, a.`id_lang`,
                     c.`firstname`, c.`lastname`, c.`is_guest`,
                     ca.`name` AS `carrier`, cu.`iso_code` AS `currency`,
                     (SELECT MAX(c2.`id_carrier`) FROM `' . _DB_PREFIX_ . 'carrier` c2
@@ -281,6 +287,12 @@ class SomcpToolListAbandonedCarts
                 'total_products_tax_incl' => $totalIncl,
                 'currency' => (string) $row['currency'],
                 'products' => $products,
+                // As the cart page of the back office writes it, in the
+                // language the cart was filled in.
+                'recover_url' => (string) Context::getContext()->link->getPageLink('cart', null, (int) $row['id_lang'], [
+                    'recover_cart' => $idCart,
+                    'token_cart' => md5(_COOKIE_KEY_ . 'recover_cart_' . $idCart),
+                ], false, $idShop),
             ];
         }
 

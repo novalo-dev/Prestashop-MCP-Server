@@ -61,6 +61,12 @@ dates you used.
    promotion.
 4. **Read the next page** with `offset` when `total_count` is larger than
    what came back, rather than concluding from one page.
+5. **A follow-up leads back to the cart.** `recover_url` is the link of
+   **Share this cart**: it opens the shop on that cart, so the customer has
+   nothing to fill again. When the merchant asks to write to the customer of
+   a cart, offer it as the `button` of the message. It opens the cart to
+   whoever holds it: it goes to the customer of that cart only, never in a
+   message to several customers.
 
 ## Searches on the shop
 

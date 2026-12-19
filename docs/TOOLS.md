@@ -14279,6 +14279,7 @@ The levers that turn visits into orders: carts left behind, what customers searc
 | `carts[].total_products_tax_excl` / `total_products_tax_incl` | **Total** of the list, products only; `null` when the cart can no longer be priced |
 | `carts[].currency` | ISO code |
 | `carts[].products` | the three most expensive lines: `id_product`, `id_product_attribute`, `name` (with the combination), `reference`, `quantity`, `unit_price_tax_incl` |
+| `carts[].recover_url` | the **Share this cart** link: the address of the shop that puts this cart back in front of whoever opens it, in the language of the cart |
 | `returned`, `total_count`, `offset` | as `somcp_search_orders` |
 | `older_than_hours` | the age used |
 | `total_value_tax_incl` | sum of `total_products_tax_incl` over every matching cart, not only this page, keyed by currency ISO code (no conversion) |
@@ -14291,7 +14292,7 @@ The levers that turn visits into orders: carts left behind, what customers searc
 - The back office rule on both versions: a cart with no order, created more than 24 hours ago (`AdminCartsController` on 8.0.1, `CartStatus::ABANDONED_CART_EXPIRATION_TIME` in `CartQueryBuilder` on 9.0.0, both on `cart.date_add` against PHP's clock). A younger cart without an order is **Non ordered**.
 - A cart with an order is never listed, nor a cart with no product line (the back office lists those; nothing to recover in them).
 - The amounts are computed by the cart itself (`Cart::getOrderTotal()` with `Cart::ONLY_PRODUCTS`), so specific prices and taxes follow the shop's rules: **Total** of the list is the products only, without shipping.
-- Read only: the tool sends nothing to anyone and never returns the **Share this cart** link of 9.0.0 or its token.
+- Read only: the tool sends nothing to anyone. `recover_url` is the **Share this cart** link of the cart page, built as the back office builds it (`recover_cart` and `token_cart`, the md5 of the cookie key and the cart): it signs nobody in and opens the cart the tool already lists, but it opens it to whoever holds it, so it only goes in a message to the customer of that cart.
 - Carts are per shop (`cart.id_shop`): the token's shop only. An `edit` right on `AdminCarts` is not needed: the list and the cart page are open with `view`.
 - 8.0.1 has no **Status** column (the status is a text in **Order ID**) and shows **Online** only with guest checkout on; 9.0.0 has both. The tool returns the same fields on both.
 

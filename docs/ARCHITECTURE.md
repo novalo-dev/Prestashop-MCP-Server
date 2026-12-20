@@ -841,16 +841,22 @@ one conversation per request: the bubble lists them (`requests`,
 or by his first words), opens one by its number (`request`, only ever his: any
 other number gives the one he last wrote in) and starts another (`new`,
 `SomcpChatbot::newRequest()`, which gives back the last one while it is
-empty). Before a handover the model reads those already with the team
+empty). `requests()` first brings the answers of the team into every request
+handed over, so the closed chat counts each one answered since he last opened
+it; a request is `answered` only while the last message is the team's. Before a handover the model reads those already with the team
 (`my_requests`) and passes the number of one about the same thing as `request`
 to `hand_over`: the conversation then goes to the thread of that one, and only
-reads what the team writes there from then on (`id_thread_from`). Whether two
+reads what the team writes there from then on (`id_thread_from`). A thread the
+team closed is never joined: a new one is made. Whether two
 requests are about the same thing is the model's judgment; that one
 conversation never has two threads is the shop's. Its settings are those of the page
 Chatbot (`SomcpChatbot::settings()` and `saveSettings()`, keys
 `SOMCP_CHATBOT_*`, written at the level the back office edits): the built-in
-assistant that answers, never an image model, the name, the instructions, the
-services switched on (`SomcpChatbot::SERVICES`), the contact of Customer
+assistant that answers, never an image model, the model it answers with
+(`SomcpChatbot::MODEL`, one of those the assistant lists, its own when empty),
+the name, the instructions, the
+services switched on (`SomcpChatbot::SERVICES`), the buttons of a product card
+(`SomcpChatbot::CARD_BUTTONS`), the contact of Customer
 Service the messages go to, read at the time of use by
 `SomcpChatbot::contact()`, and the CMS page of the privacy policy.
 
@@ -869,7 +875,8 @@ language: the text of that language, else nothing, which the page turns into
 the module's own words in the language of the visitor. The form shows those
 same words in each language until the merchant changes them
 (`Somcp::chatbotWords()`), so the chat is ready in every language of the shop
-and the form never says anything else than the shop. A text kept before the
+and the form never says anything else than the shop. Those words saved as they
+stand (`OWN_TEXTS`, `OWN_QUESTIONS`) are not kept as the merchant's. A text kept before the
 languages had theirs is a plain string and is read as the default language's. The form posts each field
 as `name[id_lang]` from `_lang.tpl`, PrestaShop's way of showing one language
 at a time with its list beside the field, and only the languages posted are
@@ -902,14 +909,20 @@ click. What a customer or the merchant wrote goes on the page with
 `views/js/chat-text.js` (`window.somcpChatText`), the Markdown writer the
 chat of the back office uses too (`views/js/assistant.js` calls the same
 one): it escapes the text first, then turns bold, lists, links and tables
-into the few tags it knows.
+into the few tags it knows. The same file holds the microphone of both chats
+(`dictation()`): the speech recognition of the browser writes into the field,
+started again after each silence until the button is clicked, the message leaves
+or nothing has been said for a minute. No sound reaches the shop, and no
+button is drawn where the browser has none. The files of the bubble are loaded
+under an address that carries the version of the module and their date
+(`Somcp::viewUrl()`), so no cache serves those of the version before.
 
 The look is the merchant's, not the theme's: the chat has its own font and
 colours, and `SomcpChatbot::DESIGN` keeps what he chose on the page Chatbot,
 checked by `SomcpChatbot::design()` when saved and when read. A model out of
 three (`SomcpChatbot::MODELS`: `window`, a card above a round button; `tab`,
 a tab on the edge of the screen the chat unfolds beside; `pill`, a light
-card under a button with words), each with a look of its own (`looks`: a
+card under a button with words, the one of a look never saved), each with a look of its own (`looks`: a
 colour, from which the script works out the ink that reads on it, the side
 of the screen, the words of the button), then the welcome, up to four
 questions to start from, and an icon. `SomcpChatbot::saveDesign()` saves
@@ -926,7 +939,8 @@ a picture kept under `img/cms` by `SomcpChatbot::keepIcon()`, through
 `SomcpMailing::keepPicture()`: only an address of that shape is ever given
 to the page; without one the chat wears the face the merchant picked among
 `SomcpChatbot::FACES` (`faceFile()`: `views/img/chatbot-<name>.svg`, the
-first, the circle of dots, being the one a new chatbot wears;
+first, the circle of dots, being the one a new chatbot wears, and
+`chatbot.svg` for the robot, the name it had when it was the only face;
 `assistant-<provider>.svg` for the logos of the providers, `LOGOS`, which
 the module never picks by itself), and
 the drawing of the script only when no picture loads. The three models share one script and one behaviour: the
@@ -1090,8 +1104,8 @@ the conversation only.
 What the team answers in that thread comes back to the bubble: `open` and
 `poll` first call `SomcpChatbot::merchantAnswers()`, which copies each message
 of an employee that is not private, once (`id_customer_message`), with the
-role `merchant`, its own date and as plain text. The bubble shows it with the
-figure of a person, never the face of the chatbot, and writes **Answer of the
+role `merchant`, its own date and as plain text. The bubble shows it with a
+headset, never the face of the chatbot nor the figure of the customer, and writes **Answer of the
 team** beside its hour; the model reads it among the earlier answers, marked
 `[Team]`. A failure is logged as `chatbot_merchant_failed`, with the id of the
 thread only, and the call goes on with the messages it has.

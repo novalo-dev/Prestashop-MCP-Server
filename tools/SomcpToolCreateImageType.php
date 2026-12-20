@@ -56,7 +56,7 @@ class SomcpToolCreateImageType
             'Adds one image size to the shop, as Design > Image Settings > Add new image type then Save: name, width, '
                 . 'height and the pictures it is made for. Read somcp_list_image_types first: a name already there is '
                 . 'refused. The name is the one the theme asks for, never invented. The pictures already on the shop '
-                . 'have the new size only once the merchant clicks Regenerate thumbnails on that page. For the sizes '
+                . 'have the new size only once made again with somcp_regenerate_thumbnails. For the sizes '
                 . 'a child theme brings when it is enabled, use somcp_update_theme_image_type.',
             self::inputSchema(),
             [SomcpScope::APPEARANCE_WRITE],
@@ -150,8 +150,8 @@ class SomcpToolCreateImageType
         // Read back rather than echoed from the arguments: what the assistant
         // shows the merchant is what the shop stored.
         $size = SomcpToolListImageTypes::size($idImageType);
-        $warnings = ['The pictures already on the shop do not have this size yet: use Regenerate thumbnails on '
-            . 'Design > Image Settings.'];
+        $warnings = ['The pictures already on the shop do not have this size yet: make them with '
+            . 'somcp_regenerate_thumbnails.'];
         if (SomcpToolUpdateThemeImageType::replacesShopSizes() && !($size['in_theme'] ?? false)) {
             $warnings[] = 'Enabling a theme takes out a size it does not declare: add it to a child theme with '
                 . 'somcp_update_theme_image_type to keep it.';

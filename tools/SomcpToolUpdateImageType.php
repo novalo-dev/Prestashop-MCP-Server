@@ -52,7 +52,7 @@ class SomcpToolUpdateImageType
             'Changes one image size of the shop, as Design > Image Settings > Edit then Save: only what is given. Read '
                 . 'somcp_list_image_types first; a size that is in_theme keeps its name, the theme draws it by that '
                 . 'name. Show the merchant the old and the new dimensions and ask before calling. The pictures '
-                . 'already made change only once the merchant clicks Regenerate thumbnails on that page. Replayable. '
+                . 'already made change only once made again with somcp_regenerate_thumbnails. Replayable. '
                 . 'For the sizes a child theme brings when it is enabled, use somcp_update_theme_image_type.',
             self::inputSchema(),
             [SomcpScope::APPEARANCE_WRITE],
@@ -212,7 +212,7 @@ class SomcpToolUpdateImageType
     {
         $warnings = [];
         if (isset($new['name'])) {
-            $warnings[] = 'The pictures already made keep the old name: use Regenerate thumbnails on Design > Image Settings.';
+            $warnings[] = 'The pictures already made keep the old name: make them again with somcp_regenerate_thumbnails.';
             if ($before['in_theme']) {
                 $warnings[] = 'The theme of this shop draws the size ' . $before['name']
                     . ': its pictures are missing until the name is put back.';
@@ -221,7 +221,7 @@ class SomcpToolUpdateImageType
         $scope = $new['scope'] ?? $before['scope'];
         if (isset($new['width']) || isset($new['height']) || isset($new['image_fitment'])
             || array_diff($scope, $before['scope']) !== []) {
-            $warnings[] = 'The pictures already on the shop keep their size until Regenerate thumbnails on Design > Image Settings.';
+            $warnings[] = 'The pictures already on the shop keep their size until they are made again with somcp_regenerate_thumbnails.';
         }
         $removed = array_diff($before['scope'], $scope);
         if ($before['in_theme'] && $removed !== []) {

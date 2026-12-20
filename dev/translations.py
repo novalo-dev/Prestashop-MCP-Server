@@ -2958,6 +2958,10 @@ T = {
  "Modifier les réglages des images",
  "Modificar los ajustes de las imágenes",
  "Die Bildeinstellungen ändern"),
+"Regenerate the thumbnails": (
+ "Régénérer les miniatures",
+ "Regenerar las miniaturas",
+ "Die Miniaturansichten neu erzeugen"),
 "List the image sizes": (
  "Lister les tailles d'image",
  "Listar los tamaños de imagen",

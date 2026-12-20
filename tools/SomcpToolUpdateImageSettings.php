@@ -92,8 +92,8 @@ class SomcpToolUpdateImageSettings
                 . 'formats the shop makes its pictures in, the base format, each compression, the side the '
                 . 'thumbnails are worked out from, and the pictures a customer sends to customize a product. Read '
                 . 'somcp_get_image_settings first, show the merchant the change and ask before calling; its answer '
-                . 'given back changes nothing. The pictures already on the shop stay as they are until they are '
-                . 'made again: tell him each sentence of warning. For the sizes, use somcp_update_image_type. Replayable.',
+                . 'given back changes nothing. The pictures already on the shop stay as they are until '
+                . 'somcp_regenerate_thumbnails: tell him each sentence of warning. For the sizes, use somcp_update_image_type. Replayable.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -411,7 +411,7 @@ class SomcpToolUpdateImageSettings
         $old = array_column($changes, 'old', 'field');
         $warnings = [];
         if (array_diff(array_keys($new), self::CUSTOMIZATION) !== []) {
-            $warnings[] = 'The pictures already on the shop stay as they are: make them again with Regenerate thumbnails on Design > Image Settings.';
+            $warnings[] = 'The pictures already on the shop stay as they are: make them again with somcp_regenerate_thumbnails.';
         }
         if (array_diff((array) ($new['formats'] ?? []), (array) ($old['formats'] ?? [])) !== []) {
             $warnings[] = 'Each format adds a file for every size of every picture.';

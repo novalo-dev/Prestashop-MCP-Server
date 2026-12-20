@@ -3221,32 +3221,52 @@ class SomcpToolCreateProduct
 
         foreach (ImageType::getImagesTypes($for, true) ?: [] as $type) {
             foreach ($formats as $format) {
-                $error = 0;
-                $targetWidth = $targetHeight = $sourceWidth = $sourceHeight = null;
-                $arguments = [
-                    $source,
-                    $path . '-' . stripslashes((string) $type['name']) . '.' . $format,
-                    (int) $type['width'],
-                    (int) $type['height'],
-                    $format,
-                    false,
-                    &$error,
-                    &$targetWidth,
-                    &$targetHeight,
-                    5,
-                    &$sourceWidth,
-                    &$sourceHeight,
-                ];
-                // PrestaShop 9 lets each image type say how the picture fits
-                // its frame, as a thirteenth argument PrestaShop 8 does not
-                // have. Passed through an array so neither version sees a call
-                // that does not match its own signature.
-                if (isset($type['image_fitment'])) {
-                    $arguments[] = (string) $type['image_fitment'];
-                }
-                call_user_func_array(['ImageManager', 'resize'], $arguments);
+                self::thumbnail($source, $path . '-' . stripslashes((string) $type['name']) . '.' . $format, $type, $format);
             }
         }
+    }
+
+    /**
+     * One thumbnail of a picture, in one size and one format.
+     *
+     * Public so somcp_regenerate_thumbnails makes the pictures of the shop
+     * again exactly as a tool that stores one makes them.
+     *
+     * @param string $source the original
+     * @param string $target the file to write
+     * @param array<string, mixed> $type the image size: width, height, and image_fitment where the shop has it
+     * @param string $format jpg, png, webp or avif
+     * @param int $scale 2 for the high resolution picture of PrestaShop 8.0
+     *
+     * @return bool
+     */
+    public static function thumbnail(string $source, string $target, array $type, string $format, int $scale = 1): bool
+    {
+        $error = 0;
+        $targetWidth = $targetHeight = $sourceWidth = $sourceHeight = null;
+        $arguments = [
+            $source,
+            $target,
+            (int) $type['width'] * $scale,
+            (int) $type['height'] * $scale,
+            $format,
+            false,
+            &$error,
+            &$targetWidth,
+            &$targetHeight,
+            5,
+            &$sourceWidth,
+            &$sourceHeight,
+        ];
+        // PrestaShop 9 lets each image type say how the picture fits
+        // its frame, as a thirteenth argument PrestaShop 8 does not
+        // have. Passed through an array so neither version sees a call
+        // that does not match its own signature.
+        if (isset($type['image_fitment'])) {
+            $arguments[] = (string) $type['image_fitment'];
+        }
+
+        return (bool) call_user_func_array(['ImageManager', 'resize'], $arguments);
     }
 
     /**

@@ -8018,7 +8018,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 [$result, , $changed] = $childCall($updateImageType, ['id_image_type' => $id, 'width' => 310]);
                 if (($changed['changed'] ?? null) !== true || ($changed['changes'] ?? null) !== [['field' => 'width', 'old' => 300, 'new' => 310]]
                     || $stored($id) != ['width' => 310] + $first
-                    || strpos((string) ($changed['warning'] ?? ''), 'keep their size until Regenerate thumbnails') === false) {
+                    || strpos((string) ($changed['warning'] ?? ''), 'keep their size until they are made again') === false) {
                     $mismatch[] = 'the width alone: expected the rest kept - ' . json_encode($stored($id)) . ' ' . excerpt($result);
                 }
                 [$result, , $changed] = $childCall($updateImageType, ['id_image_type' => $id, 'width' => 310]);
@@ -8291,6 +8291,117 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $failures[] = 'somcp_update_image_settings (the card changed): ' . implode('; ', $mismatch);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_update_image_settings (the read given back, a number, the formats, a value of this shop alone)');
+            }
+        }
+        // The thumbnails made again (#751): a size of the categories put right,
+        // the other sizes left as they were, a format no longer made taken
+        // out; only what is missing; one picture at a time, each once; an
+        // original that is empty named, the rest done; no draft left behind.
+        $regenerateThumbnails = $registry->get('somcp_regenerate_thumbnails');
+        if ($regenerateThumbnails !== null) {
+            $calls += 5;
+            $mismatch = [];
+            $hasFormats = class_exists('PrestaShop\PrestaShop\Core\Image\ImageFormatConfiguration');
+            $formatsKept = Configuration::getGlobalValue('PS_IMAGE_FORMAT');
+            $emptyOriginal = _PS_SUPP_IMG_DIR_ . '999999.jpg';
+            $sizesOf = static function (string $kind): array {
+                return Db::getInstance()->executeS('SELECT * FROM `' . _DB_PREFIX_ . 'image_type` WHERE `' . bqSQL($kind) . '` = 1 ORDER BY `id_image_type` ASC', true, false) ?: [];
+            };
+            try {
+                if ($hasFormats) {
+                    Configuration::updateGlobalValue('PS_IMAGE_FORMAT', 'jpg');
+                }
+                $covers = [];
+                foreach (scandir(_PS_CAT_IMG_DIR_) ?: [] as $file) {
+                    if (preg_match('/^(\d+)\.jpg$/', $file, $found) === 1) {
+                        $covers[] = (int) $found[1];
+                    }
+                }
+                sort($covers);
+                $sizes = $sizesOf('categories');
+                if ($covers === [] || $sizes === []) {
+                    throw new RuntimeException('no category picture or no size of the categories on this shop');
+                }
+                $size = $sizes[0];
+                $start = _PS_CAT_IMG_DIR_ . $covers[0] . '-';
+                $picture = $start . $size['name'] . '.jpg';
+                $others = [];
+                foreach ($sizes as $other) {
+                    $file = $start . $other['name'] . '.jpg';
+                    if ($other['name'] !== $size['name'] && is_file($file)) {
+                        $others[$file] = sha1_file($file);
+                    }
+                }
+                file_put_contents($picture, 'not a picture');
+                file_put_contents($start . $size['name'] . '.webp', 'an old format');
+                [$result, , $made] = $childCall($regenerateThumbnails, ['scope' => 'categories', 'id_image_type' => (int) $size['id_image_type']]);
+                clearstatcache();
+                $drawn = @getimagesize($picture);
+                if (($made['done'] ?? null) !== true || ($made['failed'] ?? null) !== [] || ($made['regenerated'] ?? 0) < count($covers)
+                    || !is_array($drawn) || $drawn[0] > (int) $size['width'] || $drawn[1] > (int) $size['height']) {
+                    $mismatch[] = 'one size: expected its picture made again - ' . excerpt($result);
+                }
+                if (is_file($start . $size['name'] . '.webp')) {
+                    $mismatch[] = 'a format no longer made: expected its file gone';
+                }
+                foreach ($others as $file => $sha1) {
+                    if (sha1_file($file) !== $sha1) {
+                        $mismatch[] = basename($file) . ': expected as it was';
+                    }
+                }
+
+                unlink($picture);
+                [$result, , $made] = $childCall($regenerateThumbnails, ['scope' => 'categories', 'id_image_type' => (int) $size['id_image_type'], 'missing_only' => true]);
+                clearstatcache();
+                if (($made['files'] ?? null) !== 1 || ($made['done'] ?? null) !== true || !is_file($picture) || isset($made['warning'])) {
+                    $mismatch[] = 'missing_only: expected one file - ' . excerpt($result);
+                }
+
+                // No second given: one picture, then the next.
+                $seen = [];
+                $after = 0;
+                do {
+                    $made = SomcpToolRegenerateThumbnails::regenerate('categories', [$size], $after, false, 0, (int) $context->employee->id);
+                    $seen[] = $made['done'] ? null : $made['after'];
+                    $after = (int) ($made['after'] ?? 0);
+                } while (!$made['done'] && count($seen) <= count($covers));
+                if ($seen !== array_merge(array_slice($covers, 0, -1), [null])) {
+                    $mismatch[] = 'one at a time: expected each of ' . implode(', ', $covers) . ' once, got ' . json_encode($seen);
+                }
+
+                file_put_contents($emptyOriginal, '');
+                [$result, , $made] = $childCall($regenerateThumbnails, ['scope' => 'suppliers']);
+                if (($made['done'] ?? null) !== true || ($made['failed'] ?? null) !== [['id' => 999999, 'reason' => 'the original is empty']]) {
+                    $mismatch[] = 'an empty original: expected named, the rest done - ' . excerpt($result);
+                }
+
+                $onlyProducts = array_values(array_filter($sizesOf('products'), static function (array $row): bool {
+                    return !$row['categories'];
+                }));
+                if ($onlyProducts !== []) {
+                    [$result, $text] = $childCall($regenerateThumbnails, ['scope' => 'categories', 'id_image_type' => (int) $onlyProducts[0]['id_image_type']]);
+                    if (empty($result['isError']) || strpos($text, $onlyProducts[0]['name'] . ' is not made for categories') === false) {
+                        $mismatch[] = 'a size of the products alone: expected refused for the categories - ' . excerpt($result);
+                    }
+                }
+                $drafts = array_merge(glob(_PS_CAT_IMG_DIR_ . '*.somcp.*') ?: [], glob(_PS_SUPP_IMG_DIR_ . '*.somcp.*') ?: []);
+                if ($drafts !== []) {
+                    $mismatch[] = 'a draft was left: ' . implode(', ', array_map('basename', $drafts));
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if (is_file($emptyOriginal)) {
+                    unlink($emptyOriginal);
+                }
+                if ($formatsKept !== false) {
+                    Configuration::updateGlobalValue('PS_IMAGE_FORMAT', $formatsKept);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_regenerate_thumbnails (the categories made again): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_regenerate_thumbnails (one size, what is missing, one at a time, an empty original, no draft left)');
             }
         }
         // The display settings of the child (#688): two written, read back in

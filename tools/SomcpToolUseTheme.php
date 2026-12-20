@@ -224,7 +224,7 @@ class SomcpToolUseTheme
             if ($previous !== null
                 && (array) $previous->get('global_settings.image_types', []) != (array) $theme->get('global_settings.image_types', [])
             ) {
-                $warnings[] = 'The image sizes changed: regenerate the thumbnails on Design > Image Settings.';
+                $warnings[] = 'The image sizes changed: make the pictures again with somcp_regenerate_thumbnails, products first.';
             }
             if ($pages['lost'] !== []) {
                 $warnings[] = count($pages['lost']) . ' modules hidden on some pages are no longer on their hook: see exceptions_lost.';

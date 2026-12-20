@@ -3707,6 +3707,11 @@
       <source>Change the image settings</source>
       <target>Change the image settings</target>
     </trans-unit>
+    <!-- Regenerate the thumbnails -->
+    <trans-unit id="0eccbb8149eba55cd4357bb2fd5c2d90" resname="Regenerate the thumbnails">
+      <source>Regenerate the thumbnails</source>
+      <target>Regenerate the thumbnails</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

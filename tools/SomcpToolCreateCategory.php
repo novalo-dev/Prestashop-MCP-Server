@@ -960,11 +960,12 @@ class SomcpToolCreateCategory extends SomcpToolCreateProduct
 
     /**
      * Whether this version can remove a category thumbnail: PrestaShop 9
-     * added the Delete button, and writes the thumbnail its own way.
+     * added the Delete button, and writes the thumbnail its own way. Public:
+     * the thumbnails are made again by the rule they were written by.
      *
      * @return bool
      */
-    protected static function thumbnailRemovable(): bool
+    public static function thumbnailRemovable(): bool
     {
         return class_exists('PrestaShop\PrestaShop\Core\Domain\Category\Command\DeleteCategoryThumbnailImageCommand');
     }

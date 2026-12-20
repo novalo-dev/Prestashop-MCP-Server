@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "nothing given", "arguments": {}, "expect": "error", "contains": ["Nothing was regenerated.", "scope: required - one of products, categories, manufacturers, suppliers, stores"]},
+    {"why": "each mistake named at once", "arguments": {"scope": "logos", "id_image_type": 999999, "erase": true}, "expect": "error", "contains": ["erase: not a field of this tool", "scope: one of products, categories, manufacturers, suppliers, stores", "id_image_type: no image size of this shop has the identifier 999999 - find it with somcp_list_image_types"]},
+    {"why": "values of the wrong kind", "arguments": {"scope": "stores", "missing_only": "yes", "after": -1}, "expect": "error", "contains": ["missing_only: true or false", "after: a whole number, 0 or more"]}
+  ]
+}

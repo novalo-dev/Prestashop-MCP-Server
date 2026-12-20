@@ -41,7 +41,7 @@ require_once __DIR__ . '/SomcpToolUpdateThemeCss.php';
 class SomcpToolUpdateThemeImageType
 {
     /** When a size written here reaches the shop, and what is left to do then. */
-    private const APPLIES = 'when the theme is enabled with somcp_use_theme, then regenerate the thumbnails on Design > Image Settings';
+    private const APPLIES = 'when the theme is enabled with somcp_use_theme, then make the pictures again with somcp_regenerate_thumbnails';
 
     /** @var array<int, string> the path of the block in a theme's configuration */
     private const BLOCK = ['global_settings', 'image_types'];
@@ -75,7 +75,7 @@ class SomcpToolUpdateThemeImageType
             Somcp::t('Set an image size of a child theme'),
             'Sets one image size a child theme of Classic or Hummingbird brings when it is enabled: its width, its '
                 . 'height and the pictures it is made for; remove takes it out. Applies when the theme is enabled; the '
-                . 'thumbnails are then regenerated on Design > Image Settings. On PrestaShop 8 and from 9.2, enabling '
+                . 'pictures are then made again with somcp_regenerate_thumbnails. On PrestaShop 8 and from 9.2, enabling '
                 . 'replaces every size of the shop by the theme\'s: one the merchant added there and the theme does not '
                 . 'declare is lost (replaces_shop_sizes). Read the list first with somcp_get_theme_config, and have the '
                 . 'merchant confirm a removal.',

@@ -73,6 +73,7 @@ any time.
 - `somcp_delete_image_type`
 - `somcp_get_image_settings`
 - `somcp_update_image_settings`
+- `somcp_regenerate_thumbnails`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -653,8 +654,8 @@ its own stylesheet is loaded over the parent's.
 - `somcp_update_theme_image_type` sets one image size a child brings when it
   is enabled: `width`, `height` and `scope`, the pictures it is made for.
   Read `image_types` of `somcp_get_theme_config` first. The sizes of the shop
-  change only when the theme is enabled, and the merchant then regenerates
-  the thumbnails on Design > Image Settings. When `replaces_shop_sizes` is
+  change only when the theme is enabled, and the pictures are then made again
+  with `somcp_regenerate_thumbnails`. When `replaces_shop_sizes` is
   true, enabling replaces every size of the shop by the theme's: say that a
   size he added himself and the theme does not declare will be lost. The six
   sizes PrestaShop requires cannot be removed; ask before removing another.
@@ -667,15 +668,15 @@ its own stylesheet is loaded over the parent's.
   `somcp_list_image_types` first, take the name the theme asks for, never an
   invented one, and show the merchant the name, the width, the height and the
   pictures before calling. Tell him each sentence of `warning`: the pictures
-  he already has get the size once he clicks Regenerate thumbnails on
-  Design > Image Settings.
+  he already has get the size once `somcp_regenerate_thumbnails` makes them
+  again, with `missing_only` true.
 - `somcp_update_image_type` changes a size of the shop: its width, its height,
   the pictures it is made for, or its name, the rest kept. Read
   `somcp_list_image_types` first, show the merchant the old and the new
   values and wait for his yes. Never rename a size that is `in_theme`: the
   theme draws it by that name, and its pictures would be missing. Tell him
-  each sentence of `warning`: the pictures he already has change once he
-  clicks Regenerate thumbnails on Design > Image Settings.
+  each sentence of `warning`: the pictures he already has change once
+  `somcp_regenerate_thumbnails` makes them again.
 - `somcp_delete_image_type` deletes a size of the shop. Read
   `somcp_list_image_types` first, name the size and wait for his yes. Never
   one that is `in_theme`, unless he asks for it knowing its pictures go
@@ -692,8 +693,17 @@ its own stylesheet is loaded over the parent's.
   `somcp_get_image_settings` first, show the merchant the old and the new
   values and wait for his yes. `formats` is the whole list: give WebP beside
   what is there rather than alone. Tell him each sentence of `warning`: the
-  pictures he already has change once he clicks Regenerate thumbnails on
-  Design > Image Settings.
+  pictures he already has change once `somcp_regenerate_thumbnails` makes
+  them again.
+- `somcp_regenerate_thumbnails` makes the pictures of the shop again after a
+  change of size, format or theme, one kind at a time (`scope`). Offer it when
+  the `warning` of another tool names it. Name the kind, ask once, then call
+  again by yourself with the `after` of each answer until `done` is true. Give
+  `id_image_type` when one size changed, and `missing_only` true when a size or
+  a format was only added. After a change of theme, `products` first: they are
+  what customers see. The old pictures stay until the new ones are ready. Tell
+  him the pictures named in `failed`, and that his browser may show the old
+  ones until its cache is emptied.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and
@@ -866,7 +876,8 @@ its own stylesheet is loaded over the parent's.
   child themes are put in place: for any other theme, point to the back office.
 - Name the theme that leaves and the one that comes, and ask before calling.
 - Read the `warning` back: the modules and hooks of the theme were applied,
-  and the thumbnails may need to be regenerated on **Design > Image Settings**.
+  and the pictures may need to be made again with `somcp_regenerate_thumbnails`,
+  `products` first.
 - `changed: false` means the theme was already in use: nothing was written.
 
 ## Changing the layout of a page

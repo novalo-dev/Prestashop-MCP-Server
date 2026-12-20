@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "a size of its own, for the products and the stores", "arguments": {"name": "somcp_scenario", "width": 300, "height": 200, "scope": ["products", "stores"]}, "expect": "ok", "contains": ["\"created\": true", "\"id_image_type\"", "\"name\": \"somcp_scenario\"", "\"in_theme\": false", "use Regenerate thumbnails on Design > Image Settings"]},
+    {"why": "a size of its own, for the products and the stores", "arguments": {"name": "somcp_scenario", "width": 300, "height": 200, "scope": ["products", "stores"]}, "expect": "ok", "contains": ["\"created\": true", "\"id_image_type\"", "\"name\": \"somcp_scenario\"", "\"in_theme\": false", "make them with somcp_regenerate_thumbnails"]},
     {"why": "the same again: the name is taken, whatever its case", "arguments": {"name": "Somcp_Scenario", "width": 300, "height": 200, "scope": ["products"]}, "expect": "error", "contains": ["Nothing was created.", "- name: the shop already has the size Somcp_Scenario (id_image_type "]},
     {"why": "nothing given: the four fields are required", "arguments": {}, "expect": "error", "contains": ["Nothing was created. Correct these and call again:", "- name: required", "- width: required", "- height: required", "- scope: required"]},
     {"why": "a size the shop was installed with", "arguments": {"name": "home_default", "width": 250, "height": 250, "scope": ["products"]}, "expect": "error", "contains": ["- name: the shop already has the size home_default"]},

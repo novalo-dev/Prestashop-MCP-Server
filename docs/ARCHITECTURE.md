@@ -506,7 +506,8 @@ calls a link builder of files (`getMediaLink()`, `getImageLink()`...).
 may have a file is who may run that tool, its scopes and back office rights
 read from its own declaration (`mayHave()`). A file the shop builds for one
 download (the translation pack of `somcp_export_translations`, kind
-`translation_export`, or the CSV file of `somcp_export_newsletter_addresses`,
+`translation_export`, the archive of `somcp_export_theme`, kind `theme_export`,
+or the CSV file of `somcp_export_newsletter_addresses`,
 kind `newsletter_export`) is kept by `SomcpDownload::keepExport()` in
 `var/somcp/exports/` under a name the module makes, for fifteen minutes. The
 documents rendered on demand are the kinds with a `pdf` template: the invoice,
@@ -670,7 +671,8 @@ drawn inside an e-mail goes through the same two tools, with
 files of a child the module writes, by their path: a file put there by hand is
 left out and named, a symbolic link is never followed, and the versions kept
 before a write are counted alone. The copy is made in a folder whose name starts
-with a dot, which the core does not list, then renamed.
+with a dot, which the core does not list, then renamed. `somcp_export_theme`
+puts the same files in an archive.
 
 `somcp_list_theme_changes` names all a child changes and works nothing out: each
 kind comes from the function the tool of that kind lists it with -

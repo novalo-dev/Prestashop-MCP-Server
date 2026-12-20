@@ -3592,6 +3592,11 @@
       <source>Duplicate a child theme</source>
       <target>Duplicar un tema hijo</target>
     </trans-unit>
+    <!-- Export a child theme -->
+    <trans-unit id="df1e3b3f5d55a739cf16209689707847" resname="Export a child theme">
+      <source>Export a child theme</source>
+      <target>Exportar un tema hijo</target>
+    </trans-unit>
     <!-- Use a theme -->
     <trans-unit id="16764e1c254a8a6bf20eb15ba77da64c" resname="Use a theme">
       <source>Use a theme</source>

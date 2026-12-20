@@ -89,6 +89,7 @@ class SomcpDownload
         'translation_export' => ['reader' => 'somcp_export_translations'],
         'newsletter_export' => ['reader' => 'somcp_export_newsletter_addresses'],
         'theme_file' => ['reader' => 'somcp_list_theme_files'],
+        'theme_export' => ['reader' => 'somcp_export_theme'],
     ];
 
     /**
@@ -105,7 +106,7 @@ class SomcpDownload
     public const RETURN_WAITING_FOR_PACKAGE = 2;
 
     /**
-     * @var string[] the kinds of file a tool may keep in EXPORTS: a translation pack, a list of addresses
+     * @var string[] the kinds of file a tool may keep in EXPORTS: a translation pack or a theme, a list of addresses
      */
     private const EXPORT_EXTENSIONS = ['zip', 'csv'];
 
@@ -742,22 +743,11 @@ class SomcpDownload
                 $path = $file;
                 break;
             case 'translation_export':
-                // The name the module made when it kept the pack (keepExport()),
-                // checked before it becomes a path.
-                if (preg_match('/^[0-9]{14}-[0-9a-f]{16}$/', $id) !== 1) {
-                    return null;
-                }
-                $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.zip';
-
-                return is_file($path) ? ['path' => $path, 'name' => 'translations_export-' . $id . '.zip'] : null;
+                return self::keptExport($id, 'zip', 'translations_export');
             case 'newsletter_export':
-                // The name the module made when it kept the file, as a pack.
-                if (preg_match('/^[0-9]{14}-[0-9a-f]{16}$/', $id) !== 1) {
-                    return null;
-                }
-                $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.csv';
-
-                return is_file($path) ? ['path' => $path, 'name' => 'newsletter_export-' . $id . '.csv'] : null;
+                return self::keptExport($id, 'csv', 'newsletter_export');
+            case 'theme_export':
+                return self::keptExport($id, 'zip', 'theme_export');
             case 'theme_file':
                 // A file of a child theme: the path is rebuilt from the
                 // child's folder by the rule of the tool that lists it,
@@ -906,6 +896,26 @@ class SomcpDownload
         }
 
         return $id;
+    }
+
+    /**
+     * A file keepExport() kept, by the id it gave, checked before it becomes
+     * a path: null when the id is none of its own or the file is gone.
+     *
+     * @param string $id
+     * @param string $extension the one it was kept with
+     * @param string $name what the file handed over is called, before its id
+     *
+     * @return array{path: string, name: string}|null
+     */
+    private static function keptExport(string $id, string $extension, string $name): ?array
+    {
+        if (preg_match('/^[0-9]{14}-[0-9a-f]{16}$/', $id) !== 1) {
+            return null;
+        }
+        $path = rtrim((string) _PS_ROOT_DIR_, '/\\') . '/' . self::EXPORTS . $id . '.' . $extension;
+
+        return is_file($path) ? ['path' => $path, 'name' => $name . '-' . $id . '.' . $extension] : null;
     }
 
     /**

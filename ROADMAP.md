@@ -47,7 +47,7 @@ merchant does it:
   the product meta title are read and changed.
 - **Appearance**: the logos of the shop are read and changed, a child theme
   of Classic or Hummingbird is created, duplicated to prepare a new look on a
-  copy, put in place and deleted, all it
+  copy, exported as an archive, put in place and deleted, all it
   changes is listed in one call with what can be put back, and its
   `custom.css` and every other stylesheet its `theme.yml` declares, for every
   page or for one page, are read and changed, a new one created with the

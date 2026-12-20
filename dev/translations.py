@@ -2866,6 +2866,10 @@ T = {
  "Dupliquer un thème enfant",
  "Duplicar un tema hijo",
  "Ein Child-Theme duplizieren"),
+"Export a child theme": (
+ "Exporter un thème enfant",
+ "Exportar un tema hijo",
+ "Ein Child-Theme exportieren"),
 "Use a theme": (
  "Utiliser un thème",
  "Usar un tema",

@@ -56,6 +56,7 @@
     "somcp_update_logos",
     "somcp_create_child_theme",
     "somcp_duplicate_theme",
+    "somcp_export_theme",
     "somcp_use_theme",
     "somcp_list_theme_changes",
     "somcp_get_theme_css",

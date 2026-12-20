@@ -9684,6 +9684,94 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_duplicate_theme (every file the module writes, those put by hand named, the child left alone, the copy deleted)');
             }
         }
+        // A child exported (#748), not in use: the archive opened by the test,
+        // with what the module writes and nothing else, then installed by
+        // hand under another name and read by the core; nothing new in
+        // themes/ nor in the cache folder.
+        $exportTheme = $registry->get('somcp_export_theme');
+        if ($exportTheme !== null && class_exists('ZipArchive')) {
+            ++$calls;
+            $installed = _PS_ALL_THEMES_DIR_ . 'somcp-test-installed/';
+            $around = static function (): array {
+                clearstatcache();
+
+                return [scandir(_PS_ALL_THEMES_DIR_), glob(_PS_CACHE_DIR_ . 'somcp*')];
+            };
+            $archive = null;
+            $mismatch = [];
+            try {
+                foreach (['assets/img', 'templates'] as $folder) {
+                    if (!is_dir($childDir . $folder)) {
+                        mkdir($childDir . $folder, 0755, true);
+                    }
+                }
+                file_put_contents($childDir . 'assets/img/pin.png', 'somcp');
+                file_put_contents($childDir . 'assets/img/pin.previous.png', 'older');
+                file_put_contents($childDir . 'templates/index.tpl', '<p>somcp</p>');
+                file_put_contents($childDir . 'templates/note.php', '<?php');
+                $before = $around();
+                [$result, , $answer] = $childCall($exportTheme, ['theme' => 'somcp-test-child']);
+                if (!empty($result['isError']) || ($answer['exported'] ?? null) !== true || ($answer['left_out'] ?? null) !== ['templates/note.php']
+                    || ($answer['previous_left_out'] ?? null) !== 1 || strpos($answer['warning'] ?? '', 'on a shop that has classic:') === false) {
+                    $mismatch[] = 'expected exported, the file put by hand named - ' . excerpt($result);
+                }
+                if ($around() !== $before) {
+                    $mismatch[] = 'expected nothing new in themes/ nor in the cache folder - ' . json_encode($around());
+                }
+                $query = SomcpDownload::query((string) ($answer['file'][SomcpDownload::ARG_REF] ?? ''));
+                $file = SomcpDownload::check($query, (int) $employee->id, (int) $context->shop->id) === ''
+                    ? SomcpDownload::file($query['kind'], $query['id'], (int) $context->shop->id)
+                    : 'refused';
+                if (!is_array($file) || strlen($file['bytes']) !== ($answer['bytes'] ?? null) || $file['name'] !== 'theme_export-' . $query['id'] . '.zip') {
+                    throw new RuntimeException('expected the archive handed over - ' . (is_array($file) ? $file['name'] . ' ' . strlen($file['bytes']) : json_encode($file)));
+                }
+                $archive = (string) tempnam(sys_get_temp_dir(), 'somcp');
+                file_put_contents($archive, $file['bytes']);
+                $zip = new ZipArchive();
+                $names = [];
+                if ($zip->open($archive) === true) {
+                    for ($i = 0; $i < $zip->numFiles; ++$i) {
+                        $names[] = (string) $zip->getNameIndex($i);
+                    }
+                }
+                $wrongNames = array_filter($names, static function (string $name): bool {
+                    return preg_match('#^/|\.\.|\.php$|\.previous#', $name) === 1;
+                });
+                if (($names[0] ?? null) !== 'config/theme.yml' || $wrongNames !== [] || count($names) !== ($answer['files'] ?? null)
+                    || $zip->getFromName('assets/img/pin.png') !== 'somcp' || $zip->getFromName('templates/index.tpl') !== '<p>somcp</p>') {
+                    $mismatch[] = 'the archive: expected theme.yml first, the image and the template, and nothing else - ' . json_encode($names);
+                }
+                $zip->extractTo($installed);
+                $zip->close();
+                $yaml = (array) Symfony\Component\Yaml\Yaml::parseFile($installed . 'config/theme.yml');
+                $yaml['name'] = 'somcp-test-installed';
+                file_put_contents($installed . 'config/theme.yml', Symfony\Component\Yaml\Yaml::dump($yaml, 6, 2));
+                [$theme, $problems] = SomcpToolCreateChildTheme::readBack('somcp-test-installed');
+                if ($theme === null || $problems !== []) {
+                    $mismatch[] = 'put in themes/: expected a theme PrestaShop takes - ' . implode('; ', $problems);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if ($archive !== null) {
+                    @unlink($archive);
+                }
+                foreach (['pin.png', 'pin.previous.png'] as $file) {
+                    @unlink($childDir . 'assets/img/' . $file);
+                }
+                @rmdir($childDir . 'assets/img');
+                foreach ([$childDir . 'templates/', $installed] as $folder) {
+                    if (is_dir($folder)) {
+                        Tools::deleteDirectory($folder);
+                    }
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_export_theme: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_export_theme (a child not in use, its archive downloaded, opened and read as a theme)');
+            }
+        }
         // The check an e-mail passes before it is kept (#733): every e-mail of
         // the shop passes against itself, then one text per rule on shipped,
         // each with its file and its line. Nothing is written nor sent.

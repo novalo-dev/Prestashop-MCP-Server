@@ -57,6 +57,7 @@ any time.
 - `somcp_update_logos`
 - `somcp_create_child_theme`
 - `somcp_duplicate_theme`
+- `somcp_export_theme`
 - `somcp_use_theme`
 - `somcp_list_theme_changes`
 - `somcp_get_theme_css`
@@ -584,6 +585,11 @@ its own stylesheet is loaded over the parent's.
   merchant, and read the `warning` back. Do not call again if the answer is
   lost: read `somcp_get_theme`. A copy no longer wanted goes with
   `somcp_delete_theme`.
+- `somcp_export_theme` makes a zip of a child, to keep before a big change, to
+  hand to someone or to install on another shop with **Add new theme** of
+  **Design > Theme & Logo**. Hand its `file` to `somcp_download_file`: it is
+  kept 15 minutes. Say that the other shop needs the same parent theme, and
+  what `left_out` names.
 - `somcp_list_theme_changes` names all a child changes, in one call: its
   stylesheets, scripts, images, fonts, templates and e-mails. Start there when
   the merchant asks what was changed in his theme, before an update of

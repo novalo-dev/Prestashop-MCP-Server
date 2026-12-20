@@ -9615,12 +9615,17 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 [, , $ofChild] = $childCall($listThemeChanges, $child);
 
                 [$result, , $answer] = $childCall($duplicateTheme, $child + ['name' => $copyName]);
-                $expected = array_diff_key($before, ['templates/note.php' => 0, 'templates/link.tpl' => 0, 'assets/css/home.previous.css' => 0]);
+                // The tests before this one left a version of custom.css too.
+                $keptBefore = array_filter(array_keys($before), static function (string $path): bool {
+                    return strpos($path, '.previous') !== false;
+                });
+                $expected = array_diff_key($before, ['templates/note.php' => 0, 'templates/link.tpl' => 0], array_flip($keptBefore));
                 $made = is_dir($copyDir) ? $contents($copyDir) : [];
                 if (!empty($result['isError']) || ($answer['created'] ?? null) !== true || ($answer['theme']['name'] ?? null) !== $copyName
                     || ($answer['copied_from'] ?? null) !== 'somcp-test-child' || ($answer['in_use'] ?? null) !== false
                     || ($answer['left_out'] ?? null) !== ['templates/link.tpl', 'templates/note.php'] || ($answer['left_out_count'] ?? null) !== 2
-                    || ($answer['previous_left_out'] ?? null) !== 1 || ($answer['files'] ?? null) !== count($expected)) {
+                    || !in_array('assets/css/home.previous.css', $keptBefore, true) || ($answer['previous_left_out'] ?? null) !== count($keptBefore)
+                    || ($answer['files'] ?? null) !== count($expected)) {
                     $mismatch[] = 'expected the copy, and the two files put by hand named - ' . excerpt($result);
                 }
                 if (array_diff_key($made, ['config/theme.yml' => 0]) !== array_diff_key($expected, ['config/theme.yml' => 0])) {
@@ -9710,9 +9715,12 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 file_put_contents($childDir . 'templates/index.tpl', '<p>somcp</p>');
                 file_put_contents($childDir . 'templates/note.php', '<?php');
                 $before = $around();
+                // The image, and the version of custom.css the tests before
+                // this one may have left.
+                $keptBefore = 1 + count(glob($childDir . 'assets/css/*.previous.css') ?: []);
                 [$result, , $answer] = $childCall($exportTheme, ['theme' => 'somcp-test-child']);
                 if (!empty($result['isError']) || ($answer['exported'] ?? null) !== true || ($answer['left_out'] ?? null) !== ['templates/note.php']
-                    || ($answer['previous_left_out'] ?? null) !== 1 || strpos($answer['warning'] ?? '', 'on a shop that has classic:') === false) {
+                    || ($answer['previous_left_out'] ?? null) !== $keptBefore || strpos($answer['warning'] ?? '', 'on a shop that has classic:') === false) {
                     $mismatch[] = 'expected exported, the file put by hand named - ' . excerpt($result);
                 }
                 if ($around() !== $before) {

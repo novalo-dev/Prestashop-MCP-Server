@@ -18705,6 +18705,94 @@ if ($getSearchSettings !== null) {
     }
 }
 
+// Changing the search settings (#765): the read given back writes nothing, a
+// weight alone changes it and asks for the index again, a switch that does
+// not change the index does not, the word difference follows the version,
+// and lengths that cross are refused. Every setting put back whatever happens.
+$updateSearchSettings = $registry->get('somcp_update_search_settings');
+if ($updateSearchSettings !== null) {
+    $calls += 6;
+    $mismatch = [];
+    $idShopSearch = (int) $context->shop->id;
+    $idShopGroupSearch = (int) Shop::getGroupFromShop($idShopSearch);
+    $searchKeys = SomcpToolGetSearchSettings::SWITCHES + SomcpToolGetSearchSettings::NUMBERS + SomcpToolGetSearchSettings::WEIGHTS;
+    $searchWas = [];
+    foreach ($searchKeys as $key) {
+        $searchWas[$key] = Configuration::get($key, null, $idShopGroupSearch, $idShopSearch);
+    }
+    $searchUpdate = static function (array $arguments) use ($updateSearchSettings, $context, $employee): array {
+        $result = SomcpToolRegistry::run($updateSearchSettings, $arguments, [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $updateSearchSettings->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => $arguments,
+        ]);
+
+        return [$result, json_decode((string) ($result['content'][0]['text'] ?? ''), true)];
+    };
+    try {
+        $searchLanguages = [];
+        $read = SomcpToolGetSearchSettings::settings($idShopSearch, SomcpToolCreateProduct::languages([], $idShopSearch, $searchLanguages)['filled'] ?? []);
+        // Encoded and decoded as an assistant gives it back.
+        [$result, $answer] = $searchUpdate(json_decode((string) json_encode($read), true));
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+            $mismatch[] = 'the read given back: expected changed false - ' . excerpt($result);
+        }
+
+        $brand = $read['weights']['brand'] + 1;
+        [$result, $answer] = $searchUpdate(['weights' => ['brand' => $brand]]);
+        $weightsAfter = $read['weights'];
+        $weightsAfter['brand'] = $brand;
+        if (!empty($result['isError']) || ($answer['changes'] ?? null) !== [['field' => 'weights.brand', 'old' => $read['weights']['brand'], 'new' => $brand]]
+            || ($answer['settings']['weights'] ?? null) !== $weightsAfter || ($answer['rebuild_needed'] ?? null) !== true
+            || (int) Configuration::get('PS_SEARCH_WEIGHT_MNAME', null, $idShopGroupSearch, $idShopSearch) !== $brand) {
+            $mismatch[] = 'weights.brand alone: expected one change, the others as they were, rebuild_needed - ' . excerpt($result);
+        }
+
+        [$result, $answer] = $searchUpdate(['search_within_word' => !$read['search_within_word']]);
+        if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['rebuild_needed'] ?? null) !== false) {
+            $mismatch[] = 'search_within_word alone: expected changed, rebuild_needed false - ' . excerpt($result);
+        }
+
+        [$result, $answer] = $searchUpdate(['fuzzy_max_difference' => (int) $read['fuzzy_max_difference'] + 1]);
+        if ($read['fuzzy_max_difference'] === null) {
+            if (empty($result['isError']) || strpos(excerpt($result), 'fuzzy_max_difference: not on PrestaShop') === false) {
+                $mismatch[] = 'fuzzy_max_difference on a shop without it: expected refused - ' . excerpt($result);
+            }
+        } elseif (!empty($result['isError']) || ($answer['settings']['fuzzy_max_difference'] ?? null) !== $read['fuzzy_max_difference'] + 1) {
+            $mismatch[] = 'fuzzy_max_difference: expected written - ' . excerpt($result);
+        }
+
+        [$result] = $searchUpdate(['max_word_length' => 2, 'min_word_length' => 3]);
+        if (empty($result['isError']) || strpos(excerpt($result), 'max_word_length: 2 is under min_word_length 3') === false) {
+            $mismatch[] = 'max_word_length under min_word_length: expected refused - ' . excerpt($result);
+        }
+        if ((int) Configuration::get('PS_SEARCH_MINWORDLEN', null, $idShopGroupSearch, $idShopSearch) !== $read['min_word_length']) {
+            $mismatch[] = 'a refused call: expected nothing written';
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        foreach ($searchWas as $key => $value) {
+            // A switch with no row reads as off, as 0 does; the word
+            // difference with no row is the shop without it, never written.
+            if ($value !== false || in_array($key, SomcpToolGetSearchSettings::SWITCHES, true)) {
+                Configuration::updateValue($key, (int) $value, false, $idShopGroupSearch, $idShopSearch);
+            }
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_update_search_settings: ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_update_search_settings (the read given back, a weight, a switch, the word difference, crossed lengths)');
+    }
+}
+
 // The customer settings (#411, #412): the read given back whole writes
 // nothing, then Re-display cart at login is turned to the other value, read
 // back, and put back whatever happens. B2B mode is never changed: the

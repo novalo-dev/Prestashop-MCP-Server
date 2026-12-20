@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "nothing to change", "arguments": {}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- give at least one setting to change"]},
+    {"why": "a switch given as text, a negative length, a weight that does not exist and one that is not whole, all named", "arguments": {"fuzzy_search": "yes", "min_word_length": -1, "weights": {"name": 3, "brand": 1.5}}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- fuzzy_search: true or false", "- min_word_length: a whole number, 0 or more", "- weights.name: not a field of this tool", "- weights.brand: a whole number, 0 or more"]}
+  ]
+}

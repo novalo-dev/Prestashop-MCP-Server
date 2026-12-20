@@ -102,8 +102,8 @@ merchant does it:
   SMTP password and the DKIM key staying with the merchant; the order, customer
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
-  social titles, and the settings of the shop's search are read, with the
-  products missing from its index - changing them, its blacklisted words and
+  social titles, and the settings of the shop's search are read and changed,
+  with the products missing from its index - its blacklisted words and
   building the index again come next -, and the merchandise return options are read and changed,
   and the return requests customers send are listed, read, moved from
   one status to the next and their products taken out, with their Returns

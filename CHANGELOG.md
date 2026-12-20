@@ -16,6 +16,10 @@ are:
 
 ## Unreleased
 
+### Added
+
+- **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
+
 ## 2.1.3 - 2026-12-20
 
 ### Added

@@ -96,6 +96,7 @@
     "somcp_get_product_settings",
     "somcp_update_product_settings",
     "somcp_get_search_settings",
+    "somcp_update_search_settings",
     "somcp_get_customer_settings",
     "somcp_update_customer_settings",
     "somcp_list_titles",

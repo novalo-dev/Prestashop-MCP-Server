@@ -2467,6 +2467,11 @@
       <source>Read the search settings</source>
       <target>Lire les paramètres de la recherche</target>
     </trans-unit>
+    <!-- Change the search settings -->
+    <trans-unit id="0878ed2e143e00f38f9c5dfc4300c3a3" resname="Change the search settings">
+      <source>Change the search settings</source>
+      <target>Modifier les paramètres de la recherche</target>
+    </trans-unit>
     <!-- Change the product settings -->
     <trans-unit id="6a282665fd476920712ddfc0d2baa341" resname="Change the product settings">
       <source>Change the product settings</source>

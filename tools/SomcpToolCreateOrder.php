@@ -456,8 +456,8 @@ class SomcpToolCreateOrder
     }
 
     /**
-     * The language of the order, read and refused as every tool reads one:
-     * the refusal is languageRefused()'s own text, under the field's name.
+     * The language of the order, read as every tool reads one and refused in
+     * the same words, as one line among the other problems of the call.
      *
      * @param array<string, mixed> $arguments
      * @param int $idShop
@@ -469,7 +469,7 @@ class SomcpToolCreateOrder
     {
         $language = SomcpTool::readLanguage($arguments, $idShop);
         if ($language === null) {
-            $problems[] = 'language: ' . (string) (SomcpTool::languageRefused($idShop)['content'][0]['text'] ?? '');
+            $problems[] = SomcpTool::languageProblem($idShop);
         }
 
         return $language;

@@ -1899,7 +1899,7 @@ for a customer or group on every order (→ `specific_prices` of
 | `gift` | boolean | no, default false | **Gift** |
 | `gift_message` | string | no | **Gift message**, only with `gift: true`; plain text |
 | `currency` | string | no | **Currency**: ISO code of an active currency; the shop default when left out |
-| `language` | string | no | **Language**: ISO code of one of the shop's active languages, refused otherwise; the shop default when left out. The order emails go out in it |
+| `language` | string | no | **Language**: ISO code of one of the shop's active languages, refused otherwise, among the other problems of the call with `SomcpTool::languageProblem()`; the shop default when left out. The order emails go out in it |
 | `message` | string | no | **Order message**; plain text |
 | `payment_module` | string | yes | **Payment**: technical name of an installed, active payment module; refused otherwise, with the choices as `name` and `display_name` |
 | `status_id` | integer | yes | **Order status**, from `somcp_list_order_statuses`; a deleted status is refused |

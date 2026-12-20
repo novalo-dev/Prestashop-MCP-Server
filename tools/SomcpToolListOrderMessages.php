@@ -117,9 +117,10 @@ class SomcpToolListOrderMessages
         if (SomcpTool::id($arguments, 'id_order_message') > 0) {
             $query->where('om.`id_order_message` = ' . SomcpTool::id($arguments, 'id_order_message'));
         }
-        foreach ($texts as $field => $text) {
-            if ($text !== '') {
-                $query->where('oml.`' . $field . "` LIKE '%" . pSQL($text) . "%'");
+        // The columns are named here, never taken from what the call filled.
+        foreach (['name', 'message'] as $field) {
+            if ($texts[$field] !== '') {
+                $query->where('oml.`' . $field . "` LIKE '%" . pSQL($texts[$field]) . "%'");
             }
         }
         // Same order as the back office list.

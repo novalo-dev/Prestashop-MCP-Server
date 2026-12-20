@@ -784,7 +784,8 @@ its own stylesheet is loaded over the parent's.
   named `module:ps_emailsubscription/newsletter_conf`. Some are sent to the
   merchant, not to a customer, such as `new_order`: say which. One with
   `part_of` is a list drawn inside that e-mail, such as the products of the
-  order confirmation, `order_conf_product_list`: it is read, not changed yet.
+  order confirmation, `order_conf_product_list`: it is read, changed and given
+  back as an e-mail is.
   With `sent_from: en`, the English one of the child is sent in that language.
 - `somcp_get_theme_email` reads one `email` of that list in one language, of the
   shop or of a module. Read it
@@ -806,11 +807,20 @@ its own stylesheet is loaded over the parent's.
   templates** on, writes over it. The subject, or the same words in every
   e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
   version before back. A test order is the way to see the e-mail: say so.
+  The lines of an order are in `order_conf_product_list`, its discounts in
+  `order_conf_cart_rules`, the links of a virtual product in
+  `download_product_virtual_products`. Their `html` is a template, tried on
+  sample orders before it is kept: a detail of a line is taken out or moved,
+  never invented. The head of the table of the products is in `order_conf`: a
+  column taken out of one is taken out of both. Written in English, a list is
+  sent in the other languages too until they have their own: the `warning`
+  names them, tell the merchant.
 - `somcp_delete_theme_email` gives one e-mail of a child back, in one language:
   the shop, or the module it is of, sends its own again, and it follows **Design > Email Theme** and the
   translations. Read it first with `version: parent`, tell the merchant what the
   customer reads again, and ask before calling. The other languages stay: do it
-  again for each. To put it back, `somcp_update_theme_email` with the same
+  again for each. A list with `sent_from: en` is given back in English, which
+  takes it out of every language without its own. To put it back, `somcp_update_theme_email` with the same
   `email` and `language` and `restore_previous: true`, when `previous_kept` is
   true.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop

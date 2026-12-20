@@ -100,6 +100,7 @@ are:
 
 ### Changed
 
+- **Change how the products and the discounts are listed in the order confirmation, and the download links of a virtual product, in your child theme.** Each change is tried on sample orders before it is kept, the version before is kept to put it back, and the files of PrestaShop are never touched. somcp_update_theme_email changes them, somcp_delete_theme_email gives them back.
 - **The list of products and discounts of the order confirmation, and the download links of a virtual product, are listed and read with the other e-mails.** somcp_list_theme_emails says which e-mail each one is in and what your child theme changes in it, and somcp_get_theme_email reads it.
 - **Change the e-mails of your modules from the conversation too, such as the confirmation of the newsletter or the product back in stock, in your child theme, and give them back when you want. The modules are never touched.** somcp_update_theme_email and somcp_delete_theme_email take them as they take the e-mails of the shop.
 - **The e-mails of your modules are listed and read too: the newsletter, the product back in stock, the new order you receive, with what your child theme changes in them.** somcp_list_theme_emails names the modules that send e-mails and lists those of the one you choose, and somcp_get_theme_email reads them.

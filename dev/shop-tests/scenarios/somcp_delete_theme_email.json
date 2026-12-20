@@ -4,6 +4,7 @@
     {"why": "Classic itself is not a child: none of its e-mails is taken out", "arguments": {"theme": "classic", "email": "shipped"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
     {"why": "an unknown theme, a path out of the folder and a language the shop has not are all named in one refusal", "arguments": {"theme": "x", "email": "../en/shipped", "language": "zz"}, "expect": "error", "contains": ["- theme: no theme of this shop has the name x", "- email: no e-mail of this shop has the emails[].email ../en/shipped - find it with somcp_list_theme_emails", "- language: not one of the shop's languages"]},
     {"why": "a misspelt field is named", "arguments": {"theme": "classic", "email": "shipped", "template": "x"}, "expect": "error", "contains": ["- template: not a field of this tool"]},
-    {"why": "Classic itself has no e-mail of a module to give back", "arguments": {"theme": "classic", "email": "module:ps_emailsubscription/newsletter_conf"}, "expect": "error", "contains": ["Nothing was deleted.", "theme: only the child themes of Classic and Hummingbird"]}
+    {"why": "Classic itself has no e-mail of a module to give back", "arguments": {"theme": "classic", "email": "module:ps_emailsubscription/newsletter_conf"}, "expect": "error", "contains": ["Nothing was deleted.", "theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "Classic itself has no list of an e-mail to give back", "arguments": {"theme": "classic", "email": "order_conf_product_list"}, "expect": "error", "contains": ["Nothing was deleted.", "theme: only the child themes of Classic and Hummingbird"]}
   ]
 }

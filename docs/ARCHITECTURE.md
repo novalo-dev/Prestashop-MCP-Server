@@ -642,7 +642,8 @@ Three lists are drawn inside an e-mail by templates of their own (`PARTS`): the
 products and the discounts of `order_conf`, the links of `download_product`. The
 core looks for each of their files on its own, in the language, then in English,
 then in `mails/_partials/` of the shop, so `partFiles()` says what is sent where,
-and `fileOf()` gives the name of a file: their HTML is a `.tpl`.
+`fileOf()` gives the name of a file, their HTML being a `.tpl`, and
+`sentInEnglish()` names the languages the English one of the child goes to.
 
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is
@@ -661,7 +662,9 @@ Both are kept at each write, the one that did not change too, so the version put
 back is always that of one e-mail.
 `somcp_delete_theme_email` takes both out the same way
 (`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop,
-or the module, sends its own again. The module itself is never written.
+or the module, sends its own again. The module itself is never written. A list
+drawn inside an e-mail goes through the same two tools, with
+`listProblems()` for its check, and the compiled templates are emptied after.
 
 `somcp_list_theme_changes` names all a child changes and works nothing out: each
 kind comes from the function the tool of that kind lists it with -

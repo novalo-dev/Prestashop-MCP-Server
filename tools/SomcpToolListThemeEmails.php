@@ -75,7 +75,7 @@ class SomcpToolListThemeEmails
     ];
 
     /** @var string the language whose files MailPartialTemplateRenderer sends in any other that has none */
-    private const PART_FALLBACK = 'en';
+    public const PART_FALLBACK = 'en';
 
     /** @var string the folder of the shop it looks in last */
     private const PART_DIR = '_partials/';
@@ -390,17 +390,25 @@ class SomcpToolListThemeEmails
     }
 
     /**
-     * Why one of PARTS is not written, null for any other e-mail.
+     * The languages one of PARTS is sent to from the English files of the
+     * child, for want of their own. None for any other e-mail.
      *
-     * @param mixed $email the value of a call
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $email
      *
-     * @return string|null
+     * @return array<int, string>
      */
-    public static function partRefusal($email): ?string
+    public static function sentInEnglish(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $email): array
     {
-        return is_string($email) && isset(self::PARTS[$email])
-            ? 'email: ' . $email . ' is a list drawn inside ' . self::PARTS[$email] . ' - it is read only for now'
-            : null;
+        if (!isset(self::PARTS[$email])) {
+            return [];
+        }
+        clearstatcache();
+        $languages = array_values(SomcpTool::activeLanguages(Somcp::currentShopId()));
+
+        return array_values(array_filter($languages, static function (string $iso) use ($theme, $email): bool {
+            return self::partFiles($theme, $iso, $email)['english'] !== [];
+        }));
     }
 
     /**

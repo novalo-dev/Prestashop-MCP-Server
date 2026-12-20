@@ -30,6 +30,10 @@ declare(strict_types=1);
  * included: what the shop sends may have changed since. The e-mails of the
  * sign-in and the payment stay the shop's.
  *
+ * A list drawn inside an e-mail is written the same way, its .html being a
+ * Smarty template: listProblems() draws it on sample orders first, since one
+ * that stops would stop the order being recorded.
+ *
  * One of a module is written the same way, in modules/<module>/mails/ of the
  * child: the module itself is never touched, and its own file is what says
  * which names between braces it fills.
@@ -63,7 +67,7 @@ class SomcpToolUpdateThemeEmail
      */
     private const COMPUTED = [
         'parent', 'version', 'format', 'html_bytes', 'txt_bytes', 'max_bytes', 'variables', 'base_variables', 'state',
-        'base', 'parent_only', 'previous_kept', 'in_use', 'shops', 'warning',
+        'base', 'parent_only', 'part_of', 'sent_from', 'previous_kept', 'in_use', 'shops', 'warning',
     ];
 
     /**
@@ -81,9 +85,10 @@ class SomcpToolUpdateThemeEmail
             Somcp::t('Write an e-mail of a child theme'),
             'Changes one e-mail of the shop or of a module, in one language, in a child theme of Classic or Hummingbird. '
                 . 'Read it first (somcp_get_theme_email), show the new text and ask. Change html and txt alike, a sentence '
-                . 'with replace; keep the names between braces. The version before is kept. Design > Email Theme > '
-                . 'Generate emails with this theme and Overwrite templates writes over it. Replayable, but for '
-                . 'replace. Not for the subject or words of every e-mail (somcp_update_translation), the logo '
+                . 'with replace; keep the names between braces. The version before is kept. Order lines: '
+                . 'order_conf_product_list, its head order_conf: change both. Design > Email Theme, Overwrite '
+                . 'templates, writes over it. Replayable, but for replace. Not for the subject or words of '
+                . 'every e-mail (somcp_update_translation), the logo '
                 . '(somcp_update_logos), a message (somcp_send_marketing_email).',
             [
                 'type' => 'object',
@@ -199,14 +204,21 @@ class SomcpToolUpdateThemeEmail
         $base = SomcpToolGetThemeEmail::texts($theme, $entry, 'parent');
         // The child's own two files: null for one it has not.
         $own = $entry['state'] === 'parent' ? ['html' => null, 'txt' => null] : SomcpToolGetThemeEmail::texts($theme, $entry, 'used');
+        // What is sent for a file the child has not: the base, or, for a list
+        // inside an e-mail, the English one of the child.
+        $instead = SomcpToolGetThemeEmail::texts($theme, ['state' => 'parent'] + $entry, 'used');
         $sent = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $sent[$extension] = (string) ($own[$extension] ?? $base[$extension]);
+            $sent[$extension] = (string) ($own[$extension] ?? $instead[$extension]);
         }
         $texts = self::newTexts($asked, $theme, $entry, $sent, $errors);
         if ($texts !== null) {
             $opens = $asked['restore'] ? 'restore_previous: the version kept no longer passes the check - ' : '';
-            foreach (SomcpThemeEmail::problems($texts['html'], $texts['txt'], (string) $base['html'], (string) $base['txt'], $idShop) as $problem) {
+            $given = [$texts['html'], $texts['txt'], (string) $base['html'], (string) $base['txt'], $idShop];
+            $problems = isset($entry['part_of'])
+                ? SomcpThemeEmail::listProblems($entry['email'], ...$given)
+                : SomcpThemeEmail::problems(...$given);
+            foreach ($problems as $problem) {
                 $errors[] = $opens . $problem;
             }
         }
@@ -235,6 +247,11 @@ class SomcpToolUpdateThemeEmail
         }
         if (!self::write($root, $paths, $asked['restore'] ? null : $texts)) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The e-mail', 'somcp_list_theme_emails', 'theme_email_update_failed');
+        }
+        if (isset($entry['part_of'])) {
+            // Drawn by the Smarty of the storefront, which keeps the old one
+            // compiled, for good with "Never recompile template files".
+            Tools::clearSmartyCache();
         }
 
         SomcpLogger::log('theme_email_updated', SomcpLogger::OUTCOME_SUCCESS, $theme->getName() . ' ' . $entry['email'] . ' '
@@ -286,12 +303,6 @@ class SomcpToolUpdateThemeEmail
         // Before the lookup: the reason is the same when the shop has none.
         if (is_string($wanted) && SomcpToolListThemeEmails::parentOnly($wanted)) {
             $errors[] = 'email: ' . $wanted . ' belongs to the sign-in or the payment and stays as it is';
-
-            return null;
-        }
-        $refusal = SomcpToolListThemeEmails::partRefusal($wanted);
-        if ($refusal !== null) {
-            $errors[] = $refusal;
 
             return null;
         }
@@ -557,9 +568,10 @@ class SomcpToolUpdateThemeEmail
         }
         $html = $texts['html'] !== $sent['html'];
         if ($html !== ($texts['txt'] !== $sent['txt'])) {
+            $end = '.' . pathinfo(SomcpToolListThemeEmails::fileOf($answer['email'], 'html'), PATHINFO_EXTENSION);
             $sentences[] = $html
-                ? 'Only the .html changed: the .txt, which some mail programs show, still says what it said.'
-                : 'Only the .txt changed: the .html, which most mail programs show, still says what it said.';
+                ? 'Only the ' . $end . ' changed: the .txt, which some mail programs show, still says what it said.'
+                : 'Only the .txt changed: the ' . $end . ', which most mail programs show, still says what it said.';
         }
         if ($answer['base_variables'] !== []) {
             $sentences[] = 'It no longer gives ' . implode(', ', $answer['base_variables']) . '.';
@@ -571,6 +583,43 @@ class SomcpToolUpdateThemeEmail
                     . ' and no longer follows its translations.';
         }
 
-        return implode(' ', array_filter($sentences));
+        return implode(' ', array_filter(array_merge($sentences, self::ofList($theme, $answer, $texts))));
+    }
+
+    /**
+     * What the merchant must know of a list drawn inside an e-mail: which
+     * e-mail shows it, the languages the English one goes to, and the links of
+     * the files gone. Empty for any other e-mail.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     * @param array<string, mixed> $answer what the call answers
+     * @param array{html: string, txt: string} $texts the texts written
+     *
+     * @return array<int, string>
+     */
+    private static function ofList(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $answer, array $texts): array
+    {
+        $of = SomcpToolListThemeEmails::PARTS[$answer['email']] ?? null;
+        if ($of === null) {
+            return [];
+        }
+        $sentences = [$of === 'download_product' ? 'The e-mail of the downloads draws it.' : 'The order confirmation draws it.'];
+        $others = $answer['language'] === SomcpToolListThemeEmails::PART_FALLBACK
+            ? SomcpToolListThemeEmails::sentInEnglish($theme, $answer['email']) : [];
+        if ($others !== []) {
+            $sentences[] = 'Sent in ' . implode(', ', $others) . ' too, which ' . (count($others) === 1 ? 'has none of its own.' : 'have none of their own.');
+        }
+        if ($of === 'download_product') {
+            // Read file by file: a mail program shows one of the two.
+            $without = array_filter($texts, static function (string $text) use ($answer): bool {
+                return !in_array('url', SomcpThemeEmail::listVariables($answer['email'], $text) ?? [], true);
+            });
+            if ($without !== []) {
+                $sentences[] = 'The customer gets no link to his files' . (count($without) === count($texts) ? '.'
+                    : ' in the .' . pathinfo(SomcpToolListThemeEmails::fileOf($answer['email'], (string) key($without)), PATHINFO_EXTENSION) . '.');
+            }
+        }
+
+        return $sentences;
     }
 }

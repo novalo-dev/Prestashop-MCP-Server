@@ -29,7 +29,9 @@ declare(strict_types=1);
  *
  * The files are kept as their previous version, so somcp_update_theme_email
  * puts them back. One of a module goes back to the module's own, and the
- * folder of the module stays: its templates may be there too. An e-mail only
+ * folder of the module stays: its templates may be there too. A list drawn
+ * inside an e-mail is given back the same way; in English it leaves the other
+ * languages it was sent to as well. An e-mail only
  * the child has stays: nothing would be sent in
  * its place, and no tool could write it again.
  *
@@ -123,19 +125,16 @@ class SomcpToolDeleteThemeEmail
         }
         $idShop = Somcp::currentShopId();
         $language = SomcpTool::readLanguage($arguments, $idShop);
-        $refusal = SomcpToolListThemeEmails::partRefusal($arguments['email'] ?? null);
-        if ($refusal !== null) {
-            $errors[] = $refusal;
-        }
-        $entry = $refusal !== null ? null
-            : SomcpToolGetThemeEmail::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, false, $errors);
+        $entry = SomcpToolGetThemeEmail::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, false, $errors);
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
         if ($entry !== null && $entry['state'] === 'parent') {
             $errors[] = 'email: the child has no file for ' . $entry['email'] . ' in ' . $entry['language']
-                . ' - the shop already sends '
-                . (['theme' => 'the one of the parent theme', 'module' => 'the one of the module'][$entry['base']] ?? 'its own');
+                . (isset($entry['sent_from'])
+                    ? ' - its English one is sent: give that one back, in ' . $entry['sent_from']
+                    : ' - the shop already sends '
+                        . (['theme' => 'the one of the parent theme', 'module' => 'the one of the module'][$entry['base']] ?? 'its own'));
         } elseif ($entry !== null && $entry['state'] === 'new') {
             $errors[] = 'email: ' . $entry['email'] . ' is only in the child, with nothing to send in its place - it stays as it is';
         }
@@ -158,8 +157,17 @@ class SomcpToolDeleteThemeEmail
         }
 
         $texts = SomcpToolGetThemeEmail::texts($theme, $entry, 'used');
+        // Read before: once it is out, nothing says where it was sent.
+        $others = $entry['language'] === SomcpToolListThemeEmails::PART_FALLBACK
+            ? SomcpToolListThemeEmails::sentInEnglish($theme, $entry['email']) : [];
         if (!self::takeOut($files)) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The e-mail', 'somcp_list_theme_emails', 'theme_email_delete_failed');
+        }
+        $english = false;
+        if (isset($entry['part_of'])) {
+            // As somcp_update_theme_email: the compiled one would stay.
+            Tools::clearSmartyCache();
+            $english = in_array($entry['language'], SomcpToolListThemeEmails::sentInEnglish($theme, $entry['email']), true);
         }
 
         SomcpLogger::log('theme_email_deleted', SomcpLogger::OUTCOME_SUCCESS, $theme->getName() . ' ' . $entry['email'] . ' '
@@ -184,6 +192,9 @@ class SomcpToolDeleteThemeEmail
         $warning = implode(' ', array_filter([
             SomcpToolUpdateThemeCss::warning($theme),
             $entry['parent_only'] ? 'This e-mail cannot be put back with somcp_update_theme_email.' : null,
+            $others === [] ? null : 'In ' . implode(', ', $others) . ' too, the one of the shop is sent again.',
+            $english ? 'The English one of the child is sent in its place: give it back too, in '
+                . SomcpToolListThemeEmails::PART_FALLBACK . ', for the one of the shop.' : null,
         ]));
         if ($warning !== '') {
             $answer['warning'] = $warning;

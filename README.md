@@ -47,8 +47,14 @@ promotion - and sends it from your shop's own mail, in the look of your
 e-mails, with your texts, pictures and buttons. You see it before it leaves.
 Only customers who ticked **Newsletter** receive one, each has a link to
 unsubscribe in one click, and you read what became of each message: sent,
-refused, the customers who unsubscribed and the orders that followed.
-[Sales](#-sales).
+refused, the customers who unsubscribed and the orders that followed. For an
+abandoned cart, the message can carry the link that brings the customer back to
+it. [Sales](#-sales).
+
+**The pictures of your shop, from the conversation.** An assistant adds, changes
+and deletes the image sizes, chooses the formats and the compression, such as
+WebP beside JPEG, and makes the pictures again afterwards: the old ones stay
+until the new ones are ready. [See the tools](#tools).
 
 **Your theme, changed from the conversation.** In a child theme of Classic or
 Hummingbird, an assistant now changes the templates of the home page, the
@@ -59,7 +65,8 @@ a countdown on the home page, and sets what the theme brings when you put it in
 place: its modules and where they go, its image sizes and its display settings.
 It also changes the e-mails your shop and its modules send, such as the order
 confirmation or the one of the newsletter, in each language, and gives a status
-you add an e-mail of its own. The theme and the
+you add an e-mail of its own. A child theme can be duplicated to prepare a new
+look, or exported as an archive. The theme and the
 e-mails of PrestaShop are never touched, what would break a page or an e-mail
 is refused, and the version before is kept. The checkout, the customer account
 and the e-mails of the sign-in and the payment stay as they are. [See the
@@ -71,7 +78,7 @@ from your own pages and contact details, within the limits of tokens you set
 per conversation, per customer and per day. It finds your products and shows
 them with their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
-You choose its look among three models, its face among four drawings, the logo of
+You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
 its provider or a picture of your own, the model that answers among those of
 the assistant, its welcome in each language and the customer groups that
 get it. A customer can speak instead of typing, where his browser can write
@@ -93,7 +100,8 @@ Scheduled tasks**; from the chat, each employee lists, creates, changes,
 pauses and deletes his tasks, every change once he approves it, and the
 chat's menu opens the list of his tasks, each paused, resumed or deleted
 with a click, or created and edited from a request started in a new
-conversation.
+conversation. You can also dictate your message to the assistant, where your
+browser can write what you say.
 [Built-in assistant](docs/guide/en.md#tasks).
 
 **Get recommended by AI assistants.** Two new AEO tools: one counts the visits

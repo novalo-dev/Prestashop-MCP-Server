@@ -74,6 +74,10 @@ $state = static function () use ($db, $prefix, $like): array {
             . ' INNER JOIN `' . $prefix . 'module` m ON m.`id_module` = hm.`id_module`'
             . ' WHERE m.`name` = "somcp"'
         )),
+        // Those the module creates for the others to attach to.
+        'declared hooks' => $lines($db->executeS(
+            'SELECT `name`, `title` FROM `' . $prefix . 'hook` WHERE `name` LIKE "actionSomcp%"'
+        )),
         // Column order is left out: a column an upgrade adds comes last.
         'columns' => $lines($db->executeS(
             'SELECT `TABLE_NAME`, `COLUMN_NAME`, `COLUMN_TYPE`, `IS_NULLABLE`, IFNULL(`COLUMN_DEFAULT`, "NULL"), `EXTRA`'

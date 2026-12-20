@@ -801,7 +801,8 @@
 }
 
 /* One button under the other, in the order the merchant gave them: the first
-   in the colour of the chat, the others quieter. A label stays on one line. */
+   in the colour of the chat, the others quieter. A label too long for a line
+   takes two: cut, it would not say what the button does. */
 .somcp-chatbot .somcp-chatbot-card-button {
     display: block;
     overflow: hidden;
@@ -815,8 +816,8 @@
     font-weight: 650;
     text-align: center;
     text-decoration: none;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
     transition: filter 0.15s ease, background-color 0.15s ease;
 }
 

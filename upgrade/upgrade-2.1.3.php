@@ -56,6 +56,10 @@ function upgrade_module_2_1_3($module)
     $module->registerHook('actionListMailThemes', Shop::getShops(false, null, true));
     $module->registerHook('actionBuildMailLayoutVariables', Shop::getShops(false, null, true));
 
+    // The hook other modules give a product its buttons in the chat through:
+    // nothing listens to it yet, it only has to exist.
+    $module->declareToolHook();
+
     // The page Chatbot of the settings, with its label in every language.
     if (!$module->installTabs()) {
         return false;

@@ -964,7 +964,14 @@ they are `order` and `add`; saved empty, a card only opens the product.
 only for one that can be bought as it is (`buy`) - and is the one list the
 card draws (`buttons`), `shop_products` hands the model and, through the
 setting, the instructions name: the model never sends a customer to a button
-his card does not have. A card kept before that has no list and gets the one
+his card does not have. The modules on `actionSomcpChatbotCardButtons` then
+answer for that product, one by one (`buttonsFromModules()`): a list replaces
+the buttons, `answeredButtons()` keeps what may be drawn of it, and a button
+of a module is an entry with a `label` and the `url` of a page of the shop.
+It is fired in `shopProducts()` alone, so the card, the model and the row all
+hold that one answer; `keptButtons()` reads a row back by the same rules. The
+contract is in [EXTENDING.md](EXTENDING.md#the-buttons-of-a-product-in-the-chat).
+A card kept before that has no list and gets the one
 of the setting. `ask` sends a question about the product as the customer's
 own message, through the same `say()` as a question of the welcome. Its
 sentence comes with the button (`text`), written by `buttonsOf()` from the
@@ -1105,7 +1112,7 @@ the thread is drawn for an employee who may view **Customer Service**, and
 only while the thread exists.
 
 Uninstalling removes the tables, the hidden back office tabs, the settings, the
-deposit folder, and the two hooks somcp declared, unless another module is
+deposit folder, and the three hooks somcp declared, unless another module is
 still attached to one of them.
 
 Updating in place plays the files of `upgrade/` newer than the version the

@@ -164,7 +164,7 @@ limits of tokens per conversation, per customer and per day, reading the
 shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
 person. It searches the catalogue and shows products as cards with the buttons
-the merchant chose, reads and
+the merchant chose, or those another module gives a product, reads and
 changes the cart at the customer's word and, once the merchant allows it,
 reads the orders of a signed-in customer, who finds his requests again and
 starts new ones. The merchant chooses its look among three models, its

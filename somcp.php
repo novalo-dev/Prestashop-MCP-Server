@@ -3560,25 +3560,30 @@ class Somcp extends Module
     }
 
     /**
-     * Creates the hook other modules use to publish their own MCP tools.
+     * Creates the hooks other modules use to publish their own MCP tools and
+     * prompts, and to give a product its buttons in the chat of the shop.
+     * Public for the upgrade scripts, a shop updated in place having no new
+     * install.
      *
      * A hook a module dispatches has to exist in the shop before another module
      * can attach to it from its own settings, so it is declared here rather
      * than left to appear by accident.
      */
-    private function declareToolHook(): void
+    public function declareToolHook(): void
     {
         self::declareHook(SomcpToolRegistry::HOOK_REGISTER, 'Register MCP tools',
             'Lets a module publish its own tools to O\'So MCP Server.');
         self::declareHook(SomcpPromptRegistry::HOOK_REGISTER, 'Register MCP prompts',
             'Lets a module publish its own prompts to O\'So MCP Server.');
+        self::declareHook(SomcpChatbot::HOOK_CARD_BUTTONS, 'Buttons of a product card of the chatbot',
+            'Lets a module choose the buttons of a product in the chat of the shop.');
     }
 
     /**
      * Creates one of the hooks other modules attach to.
      *
      * A hook a module dispatches has to exist in the shop before another
-     * module can attach to it from its own install, so both are declared
+     * module can attach to it from its own install, so all are declared
      * here rather than left to appear by accident.
      *
      * @param string $name
@@ -3589,8 +3594,8 @@ class Somcp extends Module
      * Takes back the hooks install() created, when nothing else needs them.
      *
      * parent::uninstall() unregisters this module from the hooks it listens
-     * to. It knows nothing of the two this module declares for other modules
-     * to publish through, so they stayed in the hook table after the module
+     * to. It knows nothing of those this module declares for other modules to
+     * attach to, so they stayed in the hook table after the module
      * that created them was gone.
      *
      * A hook another module is still attached to is left alone: deleting it
@@ -3602,6 +3607,7 @@ class Somcp extends Module
     {
         self::undeclareHook(SomcpToolRegistry::HOOK_REGISTER);
         self::undeclareHook(SomcpPromptRegistry::HOOK_REGISTER);
+        self::undeclareHook(SomcpChatbot::HOOK_CARD_BUTTONS);
     }
 
     /**

@@ -299,7 +299,11 @@ checks as the others.
 - **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
   PrestaShop's own MCP server reads them, and published as they are.
 
-Either way, a module is only read once **Find compatible modules** (Tools and
+A module can also choose the buttons of a product in the chat of the shop, such
+as **Ask for a quote**
+([how](docs/EXTENDING.md#the-buttons-of-a-product-in-the-chat)).
+
+For its tools and prompts, a module is only read once **Find compatible modules** (Tools and
 prompts > Settings) has found it: the shop is never searched on its own.
 Search again after installing or updating such a module; the diagnostic names
 any module waiting for a search. A module is left out on a version of

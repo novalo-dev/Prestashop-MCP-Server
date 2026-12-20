@@ -15056,9 +15056,86 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             if (($got = $buttonsFound($idEmptied)) !== $stocked || in_array('alert', (array) $got, true)) {
                 $mismatch[] = 'a product with its stock back has the buttons ' . json_encode($got) . ', before ' . json_encode($stocked);
             }
+            // The hook of the other modules: a module written here answers
+            // what each case asks, and the model and the card both read it.
+            $cardName = 'somcptestcard';
+            $cardDir = _PS_MODULE_DIR_ . $cardName . '/';
+            $cardProcess = escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/test-module.php') . ' ' . escapeshellarg($psRoot);
+            $logBefore = (int) Db::getInstance()->getValue('SELECT MAX(`id_log`) FROM `' . _DB_PREFIX_ . 'somcp_log`');
+            $installLog = [];
+            Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode(['view', 'ask']), false, null, $idShopPages);
+            try {
+                @mkdir($cardDir, 0755, true);
+                file_put_contents($cardDir . $cardName . '.php', "<?php\nif (!defined('_PS_VERSION_')) {\n    exit;\n}\n\n"
+                    . 'class ' . ucfirst($cardName) . " extends Module\n{\n    public function __construct()\n    {\n"
+                    . "        \$this->name = '" . $cardName . "';\n        \$this->tab = 'administration';\n        \$this->version = '1.0.0';\n"
+                    . "        \$this->author = 'Novalo';\n        \$this->need_instance = 0;\n        parent::__construct();\n"
+                    . "        \$this->displayName = 'Somcp card test module';\n        \$this->description = 'Installed and removed by the shop tests.';\n    }\n\n"
+                    . "    public function install()\n    {\n        return parent::install() && \$this->registerHook('" . SomcpChatbot::HOOK_CARD_BUTTONS . "');\n    }\n\n"
+                    . "    public function hookActionSomcpChatbotCardButtons(array \$params)\n    {\n        return (\$GLOBALS['somcpTestCard'])(\$params);\n    }\n}\n");
+                exec($cardProcess . ' install ' . $cardName . ' 2>&1', $installLog);
+                Cache::clean('hook_module_exec_list_*');
+                $asked = [];
+                $answering = static function ($answer) use (&$asked): void {
+                    $GLOBALS['somcpTestCard'] = static function (array $params) use ($answer, &$asked) {
+                        $asked = $params;
+                        if ($answer instanceof Throwable) {
+                            throw $answer;
+                        }
+
+                        return $answer;
+                    };
+                };
+                $home = rtrim((string) $context->shop->getBaseURL(true), '/');
+                $quote = ['code' => 'quote', 'label' => 'Ask for <b>a quote</b>', 'url' => $home . '/quote?id=1'];
+                foreach ([
+                    'nothing' => [null, ['view', 'ask']],
+                    'a text' => ['view', ['view', 'ask']],
+                    'an array that is no list' => [['code' => 'view'], ['view', 'ask']],
+                    'one button of the chat' => [['view'], ['view']],
+                    'no button' => [[], []],
+                    'its own button' => [[$quote, 'view', 'view', $quote], ['Ask for a quote', 'view']],
+                    'another site' => [[['url' => 'https://elsewhere.example/'] + $quote, 'view'], ['view']],
+                    'the shop as the user of another site' => [[['url' => str_replace('://', '://elsewhere.example\\@', $home)] + $quote], []],
+                    'a script' => [[['url' => 'javascript:alert(1)'] + $quote], []],
+                    'a label of markup alone' => [[['label' => '<b> </b>'] + $quote], []],
+                    'a label too long' => [[['label' => str_repeat('a', SomcpChatbot::LABEL_MAX + 1)] + $quote], []],
+                    'a code with a space' => [[['code' => 'a quote'] + $quote, 'ask'], ['ask']],
+                    'four buttons' => [[$quote, ['code' => 'call', 'label' => 'Call'] + $quote, 'view', 'ask'], ['Ask for a quote', 'Call', 'view']],
+                    'an exception' => [new RuntimeException('Broken on purpose.'), ['view', 'ask']],
+                    'an error' => [new TypeError('Broken on purpose.'), ['view', 'ask']],
+                ] as $what => [$answer, $expected]) {
+                    $answering($answer);
+                    if (($got = $buttonsFound($idEmptied)) !== $expected) {
+                        $mismatch[] = 'a module answering ' . $what . ' gives the buttons ' . json_encode($got) . ', expected ' . json_encode($expected) . ' - ' . implode(' ', $installLog);
+                    }
+                }
+                if (($asked['buttons'] ?? null) !== ['view', 'ask'] || ($asked['id_shop'] ?? 0) !== $idShopPages || ($asked['id_lang'] ?? 0) !== $idLangPages || !isset($asked['id_product'], $asked['id_product_attribute'])) {
+                    $mismatch[] = 'the hook of the buttons is given ' . json_encode(array_diff_key($asked, ['cookie' => true, 'cart' => true]));
+                }
+                $logged = (string) Db::getInstance()->getValue('SELECT `message` FROM `' . _DB_PREFIX_ . "somcp_log` WHERE `event` = 'chatbot_buttons_failed' AND `id_log` > " . $logBefore);
+                if (strpos($logged, $cardName) === false) {
+                    $mismatch[] = 'a module that throws left in the journal "' . $logged . '"';
+                }
+                // Out of stock, the cart is not a module's to give.
+                Db::getInstance()->update('stock_available', ['quantity' => 0, 'out_of_stock' => 0], '`id_product` = ' . $idEmptied);
+                $answering(['add', 'order', 'view']);
+                if (($got = $buttonsFound($idEmptied)) !== ['view']) {
+                    $mismatch[] = 'a module gives a product that cannot be bought the buttons ' . json_encode($got);
+                }
+            } finally {
+                foreach ($stockRows as $stockRow) {
+                    Db::getInstance()->update('stock_available', ['quantity' => (int) $stockRow['quantity'], 'out_of_stock' => (int) $stockRow['out_of_stock']], '`id_stock_available` = ' . (int) $stockRow['id_stock_available']);
+                }
+                exec($cardProcess . ' uninstall ' . $cardName . ' 2>&1');
+                Tools::deleteDirectory($cardDir);
+                unset($GLOBALS['somcpTestCard']);
+                Cache::clean('hook_module_exec_list_*');
+                Cache::clean('StockAvailable::*');
+            }
             Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode([]), false, null, $idShopPages);
             $found = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []);
-            if (array_filter(array_column($found, 'buttons')) !== [] || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'The card has no button') === false) {
+            if (array_filter(array_column($found, 'buttons')) !== [] || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'The card has no button of these') === false) {
                 $mismatch[] = 'with no button chosen, the model still reads one';
             }
         } finally {
@@ -15232,6 +15309,16 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'Ask about the mug.', 0, 0, '', [['buttons' => $asks] + $card, ['buttons' => $asks, 'buy' => false] + $card, ['buttons' => $asks, 'name' => ''] + $card]);
             if (strpos($asked['text'], 'A mug') === false || array_column((array) ($kept['products'] ?? []), 'buttons') !== [[$asked, ['code' => 'add']], [$asked], [['code' => 'add']]]) {
                 $mismatch[] = 'the button Ask about it of a card reads ' . json_encode($kept['products'] ?? null);
+            }
+            // The button of a module: read back by the rules of a new card.
+            $own = ['code' => 'mymodule-quote', 'label' => 'Ask for a quote', 'url' => rtrim((string) $context->shop->getBaseURL(true), '/') . '/quote'];
+            $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'A mug made to order.', 0, 0, '', [
+                ['buttons' => [$own, ['code' => 'view']]] + $card,
+                ['buttons' => [['url' => 'https://elsewhere.example/'] + $own, ['label' => ''] + $own, ['code' => 'quote'] + $own]] + $card,
+                ['buttons' => [$own, ['code' => 'view'], ['code' => 'add'], ['code' => 'order']]] + $card,
+            ]);
+            if (array_column((array) ($kept['products'] ?? []), 'buttons') !== [[$own, ['code' => 'view']], [], [$own, ['code' => 'view'], ['code' => 'add']]]) {
+                $mismatch[] = 'the button of a module kept with a card reads ' . json_encode($kept['products'] ?? null);
             }
             // Tell me when it is back: kept as the card was made, never with
             // the cart, and never guessed for a card without a list.

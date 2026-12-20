@@ -138,6 +138,12 @@ class SomcpChatbot
      */
     public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product', 'ask' => 'Ask about it', 'alert' => 'Tell me when it is back'];
 
+    /** The hook a module changes the buttons of one product through. */
+    public const HOOK_CARD_BUTTONS = 'actionSomcpChatbotCardButtons';
+
+    /** @var int Most buttons a module gives a card: its picture and its name stay what a customer sees first. */
+    public const CARD_BUTTONS_MAX = 3;
+
     /** @var array<int, string> The buttons of a card while the merchant never chose: those every card had before he could. */
     private const CARD_BUTTONS_DEFAULT = ['order', 'add'];
 
@@ -378,6 +384,174 @@ class SomcpChatbot
         }
 
         return $buttons;
+    }
+
+    /**
+     * The buttons of one product once the other modules answered: a booking
+     * or a quote is not bought with Add to cart, and only its module knows.
+     *
+     * Called one by one, as for the tools, so each reads the list as the one
+     * before left it and a broken one costs nothing but its own answer.
+     *
+     * @param array<int, array{code: string, text?: string, label?: string, url?: string}> $buttons those the chat chose
+     * @param array{id_product: int, id_product_attribute: int, id_shop: int, id_lang: int} $product
+     * @param bool $buy whether the product can go in the cart from its card
+     * @param bool $alert whether its page offers to tell when it is back in stock
+     * @param string $name the name on the card
+     *
+     * @return array<int, array{code: string, text?: string, label?: string, url?: string}>
+     */
+    private static function buttonsFromModules(array $buttons, array $product, bool $buy, bool $alert, string $name): array
+    {
+        $attached = Hook::getHookModuleExecList(self::HOOK_CARD_BUTTONS);
+        foreach (is_array($attached) ? $attached : [] as $entry) {
+            $module = (string) ($entry['module'] ?? '');
+            $given = array_map(static function (array $button) {
+                return isset($button['label']) ? $button : $button['code'];
+            }, $buttons);
+            try {
+                $output = Hook::exec(self::HOOK_CARD_BUTTONS, $product + ['buttons' => $given], (int) ($entry['id_module'] ?? 0), true);
+                $answer = is_array($output) ? ($output[$module] ?? null) : null;
+                if ($answer === '') {
+                    // Out of debug mode PrestaShop catches the exception of a
+                    // module itself and answers an empty text in its place.
+                    throw new RuntimeException('it threw, or answered an empty text');
+                }
+            } catch (Throwable $e) {
+                SomcpLogger::log('chatbot_buttons_failed', SomcpLogger::OUTCOME_FAILURE, $module . ': ' . Tools::substr($e->getMessage(), 0, 200));
+                continue;
+            }
+            // An empty list is an answer, no button; anything else that is no
+            // list is none.
+            if (is_array($answer) && array_is_list($answer)) {
+                $buttons = self::answeredButtons($answer, $buttons, $module, $buy, $alert, $name);
+            }
+        }
+
+        return $buttons;
+    }
+
+    /**
+     * The buttons a module answered, those that may be drawn: a code of the
+     * chat that works for the product, a button already there, or one of its
+     * own, filed under its name.
+     *
+     * @param array<int, mixed> $answer
+     * @param array<int, array{code: string, text?: string, label?: string, url?: string}> $before the buttons it was given
+     * @param string $module
+     * @param bool $buy
+     * @param bool $alert
+     * @param string $name
+     *
+     * @return array<int, array{code: string, text?: string, label?: string, url?: string}>
+     */
+    private static function answeredButtons(array $answer, array $before, string $module, bool $buy, bool $alert, string $name): array
+    {
+        $before = array_column($before, null, 'code');
+        $buttons = [];
+        foreach ($answer as $entry) {
+            $button = null;
+            if (is_string($entry)) {
+                $button = self::buttonsOf(self::knownButtons([$entry]), $buy, $alert, $name)[0] ?? null;
+            } elseif (is_array($entry) && is_string($entry['code'] ?? null)) {
+                if (isset($before[$entry['code']]['label'])) {
+                    // The button of a module called before, handed back.
+                    $button = $before[$entry['code']];
+                } elseif (preg_match('/^[a-z0-9_]{1,32}$/D', $entry['code']) === 1) {
+                    $button = self::ownButton($module . '-' . $entry['code'], $entry);
+                }
+            }
+            if ($button !== null) {
+                $buttons += [$button['code'] => $button];
+            }
+        }
+
+        return array_slice(array_values($buttons), 0, self::CARD_BUTTONS_MAX);
+    }
+
+    /**
+     * The buttons kept with a card, read back by the rules a new card
+     * follows, whatever the row holds.
+     *
+     * @param array<int|string, mixed> $stored
+     * @param bool $buy
+     * @param string $name
+     *
+     * @return array<int, array{code: string, text?: string, label?: string, url?: string}>
+     */
+    private static function keptButtons(array $stored, bool $buy, string $name): array
+    {
+        // The alert is what it was when the card was made: nothing else kept
+        // says why a product could not be bought.
+        $alert = !$buy && in_array('alert', array_column($stored, 'code'), true);
+        $buttons = [];
+        $own = false;
+        foreach ($stored as $entry) {
+            $code = is_array($entry) ? ($entry['code'] ?? null) : null;
+            if (!is_string($code)) {
+                continue;
+            }
+            // A code of the chat is all that is read of its button: its
+            // sentence is written again.
+            $button = self::buttonsOf(self::knownButtons([$code]), $buy, $alert, $name)[0] ?? null;
+            if ($button === null && preg_match('/^[a-zA-Z0-9_-]+-[a-z0-9_]{1,32}$/D', $code) === 1) {
+                $button = self::ownButton($code, $entry);
+                $own = $own || $button !== null;
+            }
+            if ($button !== null) {
+                $buttons += [$code => $button];
+            }
+        }
+
+        return $own ? array_slice(array_values($buttons), 0, self::CARD_BUTTONS_MAX) : array_values($buttons);
+    }
+
+    /**
+     * A button of a module as a card draws it: a label without markup and a
+     * page of this shop, or nothing. The customer reads it as the word of
+     * the shop, so it never sends him to another site.
+     *
+     * @param string $code the code it is kept under, the name of the module in it
+     * @param array<int|string, mixed> $entry
+     *
+     * @return array{code: string, label: string, url: string}|null
+     */
+    private static function ownButton(string $code, array $entry): ?array
+    {
+        $label = is_string($entry['label'] ?? null) ? trim((string) preg_replace('/\s+/', ' ', strip_tags($entry['label']))) : '';
+        $url = is_string($entry['url'] ?? null) ? $entry['url'] : '';
+        // The host is read by a pattern rather than by parse_url(), which
+        // does not cut an address with a backslash where a browser does.
+        if ($label === '' || Tools::strlen($label) > self::LABEL_MAX
+            || preg_match('~^https?://([^\s/\\\\?#@:]+)(?::\d+)?(?:[/?#][^\s\\\\]*)?$~iD', $url, $match) !== 1
+            || !in_array(Tools::strtolower($match[1]), self::shopHosts(Somcp::currentShopId()), true)) {
+            return null;
+        }
+
+        return ['code' => $code, 'label' => $label, 'url' => $url];
+    }
+
+    /**
+     * The hosts a shop answers on, without their port.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, string>
+     */
+    private static function shopHosts(int $idShop): array
+    {
+        static $hosts = [];
+        if (!isset($hosts[$idShop])) {
+            $hosts[$idShop] = [];
+            $rows = Db::getInstance()->executeS('SELECT `domain`, `domain_ssl` FROM `' . _DB_PREFIX_ . 'shop_url` WHERE `id_shop` = ' . $idShop);
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                foreach ([$row['domain'], $row['domain_ssl']] as $domain) {
+                    $hosts[$idShop][] = Tools::strtolower((string) preg_replace('/:\d+$/D', '', (string) $domain));
+                }
+            }
+        }
+
+        return $hosts[$idShop];
     }
 
     /**
@@ -869,7 +1043,7 @@ class SomcpChatbot
     public const CARDS_MAX = 4;
 
     /**
-     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
+     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}>
      *                                                                                                                                                                                                    the products the searches of the answer being written found, by their link: those
      *                                                                                                                                                                                                    the answer names are shown as cards (see cardsOf())
      */
@@ -1085,7 +1259,7 @@ class SomcpChatbot
      * @param int $tokens what the model call of an answer cost, added to the conversation
      * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
      * @param string $date when it was written, now when left out
-     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}> $products the product cards shown under an answer
+     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}> $products the product cards shown under an answer
      *
      * @return array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}|null null when it could not be written
      */
@@ -1808,7 +1982,8 @@ class SomcpChatbot
                 . ($labels !== []
                     ? 'Under it, the card has these buttons, each only where it works for that product: ' . implode(', ', $labels) . '. '
                         . 'Tell the customer to use a button only when buttons of the result of the search lists it for that product. '
-                    : 'The card has no button: never tell the customer to use one. ')
+                    : 'The card has no button of these: never tell the customer to order or to add to the cart from it. ')
+                . 'A product may also have a button of its own, named by its label in buttons of that result: tell the customer to use it when it fits what he asks, and never name a button that is not there. '
                 . 'So never announce a link or an address for a product: say the product '
                 . 'is shown below, and say in a few words why each fits rather than list prices. Never invent a product, a price or a stock: say so when the '
                 . 'search finds nothing.';
@@ -2475,7 +2650,7 @@ class SomcpChatbot
      *
      * @param string $stored the JSON of the column
      *
-     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}>
      */
     private static function cards(string $stored): array
     {
@@ -2490,7 +2665,6 @@ class SomcpChatbot
             $image = is_string($card['image'] ?? null) && preg_match('#^https?://#', $card['image']) === 1 ? $card['image'] : '';
             $buy = ($card['buy'] ?? false) === true && (int) ($card['id_product'] ?? 0) > 0;
             $name = (string) ($card['name'] ?? '');
-            $codes = is_array($card['buttons'] ?? null) ? self::knownButtons(array_column($card['buttons'], 'code')) : null;
             $cards[] = [
                 'id_product' => (int) ($card['id_product'] ?? 0),
                 'id_product_attribute' => max(0, (int) ($card['id_product_attribute'] ?? 0)),
@@ -2502,12 +2676,9 @@ class SomcpChatbot
                 'buy' => $buy,
                 'quantity' => max(1, (int) ($card['quantity'] ?? 1)),
                 // A card kept before the buttons were chosen on the server has
-                // none of its own: it gets those a new card would have. Only
-                // the codes are read back, a sentence is written again. The
-                // alert is what it was when the card was made: nothing else
-                // kept says why a product could not be bought.
-                'buttons' => $codes !== null
-                    ? self::buttonsOf($codes, $buy, !$buy && in_array('alert', $codes, true), $name)
+                // none of its own: it gets those a new card would have.
+                'buttons' => is_array($card['buttons'] ?? null)
+                    ? self::keptButtons($card['buttons'], $buy, $name)
                     : self::buttonsOf($chosen, $buy, false, $name),
             ];
         }
@@ -2522,7 +2693,7 @@ class SomcpChatbot
      *
      * @param string $text the answer of the model
      *
-     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}>
      */
     private static function cardsOf(string $text): array
     {
@@ -2792,7 +2963,9 @@ class SomcpChatbot
         $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
         $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
         $chosen = self::chosenButtons((int) $context->shop->id);
-        $alerts = in_array('alert', $chosen, true) && self::alertsWork();
+        // Asked for a module too: it may give the alert to a product though
+        // the merchant ticked it for none.
+        $alerts = (in_array('alert', $chosen, true) || is_array(Hook::getHookModuleExecList(self::HOOK_CARD_BUTTONS))) && self::alertsWork();
         $products = [];
         foreach ($rows as $row) {
             $idProduct = is_array($row) ? (int) ($row['id_product'] ?? 0) : 0;
@@ -2827,11 +3000,18 @@ class SomcpChatbot
             // prices; a product that asks for a text or a file is bought on
             // its page, where the customer gives it.
             $buy = $canBeOrdered && $prices && empty($row['customizable']);
-            $buttons = self::buttonsOf($chosen, $buy, $alerts && $forSale && !$stocked, $name);
+            $alert = $alerts && $forSale && !$stocked;
+            // The combination the product page opens on, 0 for a product without any.
+            $idCombination = (int) Product::getDefaultAttribute($idProduct);
+            $buttons = self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
+                'id_product' => $idProduct,
+                'id_product_attribute' => $idCombination,
+                'id_shop' => (int) $context->shop->id,
+                'id_lang' => $idLang,
+            ], $buy, $alert, $name);
             self::$found[$url] = [
                 'id_product' => $idProduct,
-                // The combination the product page opens on, 0 for a product without any.
-                'id_product_attribute' => (int) Product::getDefaultAttribute($idProduct),
+                'id_product_attribute' => $idCombination,
                 'name' => $name,
                 'price' => $price,
                 'url' => $url,
@@ -2846,7 +3026,10 @@ class SomcpChatbot
                 'price' => $price,
                 'url' => $url,
                 'can_be_ordered' => $canBeOrdered,
-                'buttons' => array_column($buttons, 'code'),
+                // A button of a module by its label: its code says nothing.
+                'buttons' => array_map(static function (array $button): string {
+                    return $button['label'] ?? $button['code'];
+                }, $buttons),
                 'summary' => Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240),
             ];
         }

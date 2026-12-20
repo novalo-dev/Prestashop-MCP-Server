@@ -745,11 +745,19 @@
       // card then only opens the product.
       var sells = product.buy === true && (preview || (window.prestashop && typeof window.prestashop.static_token === 'string'));
       (Array.isArray(product.buttons) ? product.buttons : []).forEach(function (given) {
-        var code = given && given.code;
+        if (!given) {
+          return;
+        }
+        var code = given.code;
         var button;
         if (code === 'view' || code === 'alert') {
           button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
           button.href = product.url;
+          stay(button);
+        } else if (typeof given.label === 'string' && given.label !== '' && typeof given.url === 'string' && /^https?:\/\//.test(given.url)) {
+          // The button a module gave this product.
+          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-own', given.label);
+          button.href = given.url;
           stay(button);
         } else if (code === 'ask' && typeof given.text === 'string' && given.text !== '') {
           button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-ask', text.ask || '');

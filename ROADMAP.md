@@ -103,7 +103,8 @@ merchant does it:
   and product settings are read and changed, with the customer groups, also
   created and deleted, the groups given by default to visitors, guests and new customers, and the
   social titles, and the settings of the shop's search are read, with the
-  products missing from its index, and the merchandise return options are read and changed,
+  products missing from its index - changing them, its blacklisted words and
+  building the index again come next -, and the merchandise return options are read and changed,
   and the return requests customers send are listed, read, moved from
   one status to the next and their products taken out, with their Returns
   form handed over; the invoice options of **Orders > Invoices** are read and
@@ -152,6 +153,7 @@ in a new conversation. A task the assistant creates or changes waits on a
 card that shows what will run, when and with whose rights, where the
 employee picks Manual or Auto, for a new task as for a change to an existing
 one ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
+A message can be dictated, where the browser has speech recognition.
 
 After that, a chatbot for the shop's customers, on the storefront, is being
 built: tools of its own, held to what the shop shows everyone and to what
@@ -171,8 +173,10 @@ person. It searches the catalogue and shows products as cards with the buttons
 the merchant chose, or those another module gives a product, reads and
 changes the cart at the customer's word and, once the merchant allows it,
 reads the orders of a signed-in customer, who finds his requests again and
-starts new ones. The merchant chooses its look among three models, its
-welcome in each language and the customer groups that get it. What the team
+starts new ones. The merchant chooses its look among three models, its face,
+the model that answers, its welcome in each language and the customer groups
+that get it, and a customer can dictate his message where his browser allows
+it. What the team
 answers in **Customer Service** shows in the bubble too, and the chatbot then
 leaves the conversation to it for the time the merchant chose. The merchant
 reads the conversations on the page **Chatbot**, with what each cost in

@@ -9532,6 +9532,88 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_use_email_theme (the other look chosen, then the same again)');
             }
         }
+        // The e-mails written (#763), in English. Every file the two themes
+        // can write there, those of the modules included, is read first and
+        // put back whatever happens: the tests after this one read them.
+        $generateEmails = $registry->get('somcp_generate_emails');
+        $mailThemes = $generateEmails !== null ? SomcpToolListEmailThemes::themes() : null;
+        if ($generateEmails !== null && $mailThemes !== null) {
+            $calls += 6;
+            $mismatch = [];
+            $paths = [];
+            foreach ($mailThemes as $layouts) {
+                foreach ($layouts as $layout) {
+                    $dir = ($layout['module'] === '' ? rtrim(_PS_MAIL_DIR_, '/') . '/' : _PS_MODULE_DIR_ . $layout['module'] . '/mails/') . 'en/';
+                    $paths[$dir . $layout['email'] . '.html'] = true;
+                    $paths[$dir . $layout['email'] . '.txt'] = true;
+                }
+            }
+            $readMails = static function () use ($paths): array {
+                clearstatcache();
+                $texts = [];
+                foreach (array_keys($paths) as $path) {
+                    $texts[$path] = is_file($path) ? (string) file_get_contents($path) : null;
+                }
+
+                return $texts;
+            };
+            $mailsWere = $readMails();
+            $shipped = rtrim(_PS_MAIL_DIR_, '/') . '/en/shipped.';
+            try {
+                // Whatever the shop lacks first, so the next calls write what
+                // the test takes out and nothing else.
+                [$result] = $childCall($generateEmails, ['language' => 'en']);
+                if (!empty($result['isError'])) {
+                    $mismatch[] = 'what is missing at first: expected it written - ' . excerpt($result);
+                }
+                $whole = $readMails();
+                unlink($shipped . 'html');
+                [$result, , $answer] = $childCall($generateEmails, ['language' => 'en']);
+                if (!empty($result['isError']) || ($answer['created'] ?? null) !== ['shipped'] || ($answer['replaced'] ?? null) !== []) {
+                    $mismatch[] = 'shipped.html taken out: expected it created alone - ' . excerpt($result);
+                }
+                $now = $readMails();
+                if (($now[$shipped . 'html'] ?? '') === '' || array_diff_key($now, [$shipped . 'html' => 1]) !== array_diff_key($whole, [$shipped . 'html' => 1])) {
+                    $mismatch[] = 'shipped.html taken out: expected it back and the other files as they were';
+                }
+                file_put_contents($shipped . 'txt', 'somcp test');
+                [$result, , $answer] = $childCall($generateEmails, ['language' => 'en']);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false || file_get_contents($shipped . 'txt') !== 'somcp test') {
+                    $mismatch[] = 'a text changed by hand: expected it kept without overwrite - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($generateEmails, ['language' => 'en', 'overwrite' => true]);
+                if (!empty($result['isError']) || !in_array('shipped', $answer['replaced'] ?? [], true) || file_get_contents($shipped . 'txt') === 'somcp test'
+                    || strpos($answer['warning'] ?? '', 'A text changed by hand in these files is replaced.') !== 0) {
+                    $mismatch[] = 'a text changed by hand: expected it replaced with overwrite, and said - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($generateEmails, ['language' => 'en', 'overwrite' => true]);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false) {
+                    $mismatch[] = 'the same again: expected no change - ' . excerpt($result);
+                }
+                $other = (string) Configuration::get('PS_MAIL_THEME') === 'classic' ? 'modern' : 'classic';
+                [$result, , $answer] = $childCall($generateEmails, ['language' => 'en', 'email_theme' => $other, 'overwrite' => true]);
+                if (!empty($result['isError']) || !in_array('order_conf', $answer['replaced'] ?? [], true)
+                    || strpos($answer['warning'] ?? '', $other . ' is not the default e-mail theme') === false) {
+                    $mismatch[] = 'the other look: expected order_conf replaced, and said - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                foreach ($mailsWere as $path => $text) {
+                    if ($text !== null) {
+                        file_put_contents($path, $text);
+                    } elseif (is_file($path)) {
+                        unlink($path);
+                    }
+                }
+                clearstatcache();
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_generate_emails: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_generate_emails (one missing, one changed by hand kept then replaced, the other look)');
+            }
+        }
         // The e-mails of the child (#730): those of the shop at first, read
         // from its folder; then one copied, one changed, one with its .html
         // alone, one of its own, a kept version whose e-mail is gone and a

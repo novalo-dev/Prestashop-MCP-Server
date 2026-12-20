@@ -1179,14 +1179,16 @@ class SomcpTool
      * @param int $idShop
      * @param bool $everyLanguage true for a tool that reads all the shop's
      *                            languages when language is left out
+     * @param bool $required true for a tool that needs a language: leaving it
+     *                       out is then no way out
      *
      * @return string
      */
-    public static function languageProblem(int $idShop, bool $everyLanguage = false): string
+    public static function languageProblem(int $idShop, bool $everyLanguage = false, bool $required = false): string
     {
-        return 'language: not one of the shop\'s languages, which are '
-            . implode(', ', self::activeLanguages($idShop))
-            . ' - leave language out for '
+        $problem = 'language: not one of the shop\'s languages, which are ' . implode(', ', self::activeLanguages($idShop));
+
+        return $required ? $problem : $problem . ' - leave language out for '
             . ($everyLanguage ? 'all of them' : 'the shop default');
     }
 

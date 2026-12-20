@@ -124,7 +124,7 @@ class SomcpToolListEmailThemes
             $languages[] = ['language' => $iso, 'missing' => $missing];
             if ($missing !== []) {
                 $warnings[] = 'In ' . $iso . ', ' . count($missing) . ' e-mails have no file and are sent in another language: '
-                    . 'write them from Design > Email Theme, Generate emails.';
+                    . 'write them with somcp_generate_emails.';
             }
         }
         $answer = [
@@ -213,28 +213,51 @@ class SomcpToolListEmailThemes
      */
     public static function missing(array $layouts, string $iso): array
     {
-        $installed = SomcpModules::states(Somcp::currentShopId());
         $missing = [];
         // A call of a batch may follow one that wrote an e-mail.
         clearstatcache();
-        foreach ($layouts as $layout) {
-            $module = $layout['module'];
-            $name = ($module === '' ? '' : SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/') . $layout['email'];
-            if (($module !== '' && !isset($installed[Tools::strtolower($module)]))
-                || in_array($name, SomcpToolListThemeEmails::NEVER_SENT, true)) {
+        foreach (self::files($layouts, $iso) as $name => $files) {
+            if (in_array((string) $name, SomcpToolListThemeEmails::NEVER_SENT, true)) {
                 continue;
             }
-            $dir = ($module === '' ? rtrim((string) _PS_MAIL_DIR_, '/') . '/' : rtrim((string) _PS_MODULE_DIR_, '/') . '/' . basename($module) . '/mails/')
-                . basename($iso) . '/';
-            foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-                if (!is_file($dir . basename($layout['email']) . '.' . $extension)) {
-                    $missing[] = $name;
-                    break;
-                }
+            if (array_filter($files, 'is_file') !== $files) {
+                $missing[] = (string) $name;
             }
         }
         sort($missing, SORT_STRING);
 
         return $missing;
+    }
+
+    /**
+     * The two files of each e-mail of a theme in one language, the .html then
+     * the .txt, whether they are there or not, where MailTemplateGenerator
+     * writes them: mails/<iso>/ of the shop, or of the module for its own.
+     * Those of a module not installed are left out. Public, as themes().
+     *
+     * @param array<int, array{module: string, email: string}> $layouts one of themes()
+     * @param string $iso the code of a language of the shop
+     *
+     * @return array<int|string, array<int, string>> the paths, by the name somcp_list_theme_emails gives the e-mail
+     */
+    public static function files(array $layouts, string $iso): array
+    {
+        $installed = SomcpModules::states(Somcp::currentShopId());
+        $files = [];
+        foreach ($layouts as $layout) {
+            $module = $layout['module'];
+            if ($module !== '' && !isset($installed[Tools::strtolower($module)])) {
+                continue;
+            }
+            $name = ($module === '' ? '' : SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/') . $layout['email'];
+            $dir = ($module === '' ? rtrim((string) _PS_MAIL_DIR_, '/') . '/' : rtrim((string) _PS_MODULE_DIR_, '/') . '/' . basename($module) . '/mails/')
+                . basename($iso) . '/';
+            $files[$name] = [];
+            foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
+                $files[$name][] = $dir . basename($layout['email']) . '.' . $extension;
+            }
+        }
+
+        return $files;
     }
 }

@@ -296,7 +296,7 @@ class SomcpToolUpdateOrderSettings
             // The help of the screen on PrestaShop 9: the e-mails show the
             // gift wrapping only once their templates are generated again.
             $warnings[] = 'Remember to regenerate email templates in Design > Email theme after enabling or '
-                . 'disabling this feature.';
+                . 'disabling this feature: somcp_generate_emails, with overwrite true.';
         }
         if ($after['terms_of_service'] && $after['terms_id_cms'] === 0) {
             $warnings[] = 'Terms of service are required but no page is chosen: customers are asked to accept a '

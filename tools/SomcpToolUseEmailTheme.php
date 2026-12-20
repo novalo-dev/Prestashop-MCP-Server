@@ -45,8 +45,8 @@ class SomcpToolUseEmailTheme
             'somcp_use_email_theme',
             Somcp::t('Choose the e-mail theme'),
             'Chooses the default e-mail theme of this shop, as Save of Select your default email theme on Design > '
-                . 'Email Theme. The e-mails do not change until they are written again, with Generate emails on that '
-                . 'page: tell the merchant the warning. name comes from somcp_list_email_themes. Name the theme that '
+                . 'Email Theme. The e-mails do not change until they are written again, with '
+                . 'somcp_generate_emails: tell the merchant the warning. name comes from somcp_list_email_themes. Name the theme that '
                 . 'leaves and the one that comes and ask before calling. Not for the theme of the storefront '
                 . '(somcp_use_theme) nor the colour and the logo of the e-mails (somcp_update_logos). Replayable: '
                 . 'the theme already chosen answers changed false.',
@@ -112,8 +112,8 @@ class SomcpToolUseEmailTheme
         }
         SomcpLogger::log('email_theme_used', SomcpLogger::OUTCOME_SUCCESS, $name, '', $idEmployee);
 
-        $warning = 'The e-mails of the shop keep their look: write them again with Generate emails on Design > Email '
-            . 'Theme, with Overwrite templates.';
+        $warning = 'The e-mails of the shop keep their look: write them again with somcp_generate_emails and '
+            . 'overwrite true.';
         if (SomcpToolCreateImageType::sharedByShops()) {
             $warning .= ' The e-mails are the same files for every shop.';
         }

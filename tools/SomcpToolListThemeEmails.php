@@ -811,6 +811,34 @@ class SomcpToolListThemeEmails
     }
 
     /**
+     * Whether a theme, or its parent, has a file of its own for an e-mail in
+     * one language: that one is sent, whatever the shop or the module has.
+     * Public: somcp_generate_emails names the e-mails it writes for nothing.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme any theme, one without a parent included
+     * @param string $iso the code of a language of the shop
+     * @param string $email as order_conf or module:<module>/<email>
+     *
+     * @return bool
+     */
+    public static function themeHas(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, string $email): bool
+    {
+        $named = self::ofModule($email);
+        $dirs = self::directories($theme, $iso, $named['module'] ?? null);
+        $folders = (string) $theme->get('parent', '') === '' ? [$dirs['child']] : [$dirs['child'], $dirs['theme']];
+        foreach ($folders as $folder) {
+            foreach (self::EXTENSIONS as $extension) {
+                // Mail::getTemplateBasePath() takes the folder with either.
+                if (is_file($folder . basename($named['email'] ?? $email) . '.' . $extension)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * The folder of the e-mails in the child, with its slash at the end.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird

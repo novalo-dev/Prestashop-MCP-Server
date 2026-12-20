@@ -114,7 +114,8 @@ merchant does it:
   changed, and those of addresses are read and changed;
   the shop's e-mails and those of its modules are changed in a child theme, see
   **Appearance**, and the looks of **Design > Email Theme** are read, with the
-  e-mails missing in a language of the shop, and the default one is chosen.
+  e-mails missing in a language of the shop, the default one is chosen and
+  the e-mails are written again in it, or only those missing.
 - **E-mailing**: a marketing message is sent from the shop's own mail, in the
   look of its e-mails, to one customer who ticked Newsletter, once, with a
   link to unsubscribe in one click, and the customers a message is for are

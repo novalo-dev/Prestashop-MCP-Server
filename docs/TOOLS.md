@@ -4372,7 +4372,7 @@ given. Nothing was written.`, `settings` as read. Logged as
 `changes` (per field its `field`, `old`, `new`, under the names of the
 parameters), and `settings` read back through `settings()`. Warnings, beside
 the answer:
-- `gift_wrapping` changed on 9.0.0: the help of the screen, `Remember to regenerate email templates in Design > Email theme after enabling or disabling this feature.`;
+- `gift_wrapping` changed on 9.0.0: the help of the screen, `Remember to regenerate email templates in Design > Email theme after enabling or disabling this feature: somcp_generate_emails, with overwrite true.`;
 - `terms_of_service` on with `terms_id_cms` 0 after the call: the warning of `somcp_get_order_settings`;
 - `guest_checkout` set to `false`: `Visitors must now create an account before they order.`;
 - more than one shop: `The settings changed for this shop only, as the back office saves them in a shop context.`, the sentence of `somcp_update_tax_options`.
@@ -13177,9 +13177,9 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 | `default` | **Select your default email theme** (`PS_MAIL_THEME`) |
 | `default_found` | `false` when no theme has that name, the case of one a module added and took away: `missing` is then empty everywhere |
 | `languages` | one `{language, missing}` per active language: the e-mails of the default theme whose `.html` or `.txt` is not in `mails/<iso>/` of the shop, or in `modules/<module>/mails/<iso>/` for a module installed on this shop, named as `somcp_list_theme_emails` names them (`order_conf`, `module:ps_emailalerts/new_order`), without the one never sent (`SomcpToolListThemeEmails::NEVER_SENT`) |
-| `warning` | for each language with one missing: `In <iso>, <n> e-mails have no file and are sent in another language: write them from Design > Email Theme, Generate emails.` |
+| `warning` | for each language with one missing: `In <iso>, <n> e-mails have no file and are sent in another language: write them with somcp_generate_emails.` |
 
-**How** - the themes are those of the service `prestashop.core.mail_template.theme_catalog`, the folders of `mails/themes/` and what a module adds through `actionListMailThemes`, read inside `SomcpBackOffice::asBackOffice()`. Not available: `isError`, `The e-mail themes could not be read: the services of the back office are not available.` The public `themes()` gives the e-mails of each theme, and `missing()` those a language has not. The folders are built from the languages of the shop and the modules installed, never from a value given.
+**How** - the themes are those of the service `prestashop.core.mail_template.theme_catalog`, the folders of `mails/themes/` and what a module adds through `actionListMailThemes`, read inside `SomcpBackOffice::asBackOffice()`. Not available: `isError`, `The e-mail themes could not be read: the services of the back office are not available.` The public `themes()` gives the e-mails of each theme, `files()` where each has its two files in a language, and `missing()` those a language has not. The folders are built from the languages of the shop and the modules installed, never from a value given.
 
 **Notes** - read only, replayable. An e-mail with no file in a language is sent in the default language, then in English (`Mail::send()`). A child theme may have its own file for one named in `missing`: `somcp_list_theme_emails` says so.
 
@@ -13203,11 +13203,48 @@ Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal
 
 **Then** - `Configuration::updateValue('PS_MAIL_THEME', <the name the catalogue gave>, false, <group>, <shop>)`. Logged `email_theme_used` with the name, `email_theme_use_failed` when it could not be saved.
 
-**Returns** - `changed`, `previous`, `name` and `warning`: `The e-mails of the shop keep their look: write them again with Generate emails on Design > Email Theme, with Overwrite templates.`, followed with more than one shop by `The e-mails are the same files for every shop.` Already the default: `changed: false`, `name`, `reason`. The services of the back office not available: the sentence of `somcp_list_email_themes`.
+**Returns** - `changed`, `previous`, `name` and `warning`: `The e-mails of the shop keep their look: write them again with somcp_generate_emails and overwrite true.`, followed with more than one shop by `The e-mails are the same files for every shop.` Already the default: `changed: false`, `name`, `reason`. The services of the back office not available: the sentence of `somcp_list_email_themes`.
 
 **Notes** - name both themes and ask before calling. Replayable.
 
 **Differences between 8.0.1 and 9.0.0** - none.
+
+#### `somcp_generate_emails`
+**State**: written · [issue #763](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/763)
+**Nature**: `acts(ADD, 'AdminMailTheme')` · **Scope**: `mcp.appearance.write`
+
+**Does** - writes the e-mails of the shop and of its modules in one language from an e-mail theme, as **Generate emails** of **Design > Email Theme**: after the look was changed, after the gift wrapping was turned on, or for a language some e-mails are missing in. **Select the theme you want to overwrite** is not taken: no file of a theme of the storefront is touched.
+
+**Do not use for** - one sentence (→ `somcp_update_translation`, or `somcp_update_theme_email` in a child theme); a language the shop does not have (→ `somcp_install_language_pack`, which writes its e-mails).
+
+**Parameters**
+
+| Name | Type | Rule |
+|---|---|---|
+| `language` | string | required, the ISO code of one active language, through `SomcpTool::readLanguage()`; left out: `language: required - an ISO code of an active language`. One per call |
+| `email_theme` | string or null | one of `SomcpToolListEmailThemes::themes()`, refused as by `somcp_use_email_theme`; the default one when left out |
+| `overwrite` | boolean or null | **Overwrite templates**. `true`: every e-mail of the theme is written again. `false` when left out: only the files that are not there |
+
+Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, in the envelope `Nothing was generated. Correct these and call again:`.
+
+**Then** - the limit of time raised to 120 seconds when it is under; the SHA-1 of the files the theme writes for the shop and for the modules installed (`SomcpToolListEmailThemes::files()`); `GenerateThemeMailTemplatesCommand` given to `prestashop.core.command_bus` inside `SomcpBackOffice::asBackOffice()`; the SHA-1 again. Logged `emails_generated` with the theme, the language and the number of files, `emails_generate_failed` otherwise.
+
+**Returns**
+
+| Field | Meaning |
+|---|---|
+| `changed`, `language`, `email_theme` | what was written; nothing: `changed: false` and `reason`, `Every e-mail of <theme> already has its files in <iso>.`, or `Every e-mail of <theme> already says the same.` with `overwrite` |
+| `created` | the e-mails that had a file missing, named as `somcp_list_email_themes` names them |
+| `replaced` | those whose text changed; one with a file missing and the other changed is in both |
+| `unchanged` | how many others the theme has |
+| `sent_from_theme` | those of `created` and `replaced` the theme in use, or its parent, has a file of its own for in this language (`SomcpToolListThemeEmails::themeHas()`): that one is still sent |
+| `warning` | each sentence when it applies: `A text changed by hand in these files is replaced.`; `The theme in use has its own version of <n> of them, which customers still get.`; `Only <iso> was written: <iso, iso> keep theirs.`; `<name> is not the default e-mail theme: the e-mails of a language installed later will not look like these - somcp_use_email_theme.`; with more than one shop, `The e-mails are the same files for every shop.` |
+
+**Errors** - an exception of the core: `The e-mails could not all be written: <message, the folder of the shop taken out>. <n> files were written.` The services of the back office not available: the sentence of `somcp_list_email_themes`.
+
+**Notes** - name the language and the theme, say what `overwrite` replaces, and ask; then once per language. PrestaShop also writes the e-mails its themes have for modules that are not on the shop, as when a language is installed: they are not counted. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none but the modules the e-mail themes have e-mails for.
 
 #### `somcp_list_theme_emails`
 **State**: written · [issue #730](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/730)
@@ -15393,7 +15430,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_get_image_settings`, `somcp_update_image_settings`, `somcp_regenerate_thumbnails`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_email_themes`, `somcp_use_email_theme`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_get_image_settings`, `somcp_update_image_settings`, `somcp_regenerate_thumbnails`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_email_themes`, `somcp_use_email_theme`, `somcp_generate_emails`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

@@ -90,6 +90,7 @@ any time.
 - `somcp_delete_theme_js`
 - `somcp_list_email_themes`
 - `somcp_use_email_theme`
+- `somcp_generate_emails`
 - `somcp_list_theme_emails`
 - `somcp_get_theme_email`
 - `somcp_update_theme_email`
@@ -815,13 +816,19 @@ its own stylesheet is loaded over the parent's.
 - `somcp_list_email_themes` reads **Design > Email Theme**: the looks PrestaShop
   has for its e-mails, the default one, and, for each language, the e-mails the
   shop has no file for. Read the `warning` back: customers get those in another
-  language until they are written from that page, with **Generate emails**. The
+  language until they are written with `somcp_generate_emails`. The
   look of the e-mails is not the theme of the storefront: do not confuse them.
 - `somcp_use_email_theme` chooses the default one of those looks. Name the one
   that leaves and the one that comes, and ask before calling. No e-mail changes
-  by that alone: tell the merchant that his keep their look until they are
-  written again from that page, with **Generate emails** and **Overwrite
-  templates**, which replaces the texts he changed by hand in them.
+  by that alone: tell the merchant that his keep their look until
+  `somcp_generate_emails` writes them again, with `overwrite: true`.
+- `somcp_generate_emails` writes the e-mails of the shop and of its modules in
+  one language, in the default look or in `email_theme`: without `overwrite`,
+  only the files that are missing; with it, all of them. Name the language and
+  the look, say that `overwrite: true` replaces the texts the merchant changed by
+  hand in those files, and ask before calling. Then once per language. Read the
+  `warning` back: an e-mail of `sent_from_theme` is still sent as the theme in
+  use has it, so its look is changed with `somcp_update_theme_email`.
 - `somcp_list_theme_emails` lists the e-mails the shop sends with a child, such
   as the order confirmation, in one language, or with `in_child: true` those
   the child changes in every language. An e-mail of the child no longer follows
@@ -854,7 +861,7 @@ its own stylesheet is loaded over the parent's.
   stay as they are. Do it again for each language. Read the `warning` back:
   tell the merchant what the e-mail no longer gives, and that **Generate
   emails** of **Design > Email Theme**, with this theme chosen and **Overwrite
-  templates** on, writes over it. The subject, or the same words in every
+  templates** on, writes over it (`somcp_generate_emails` never does). The subject, or the same words in every
   e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
   version before back. A test order is the way to see the e-mail: say so.
   A status the merchant added can have an e-mail of its own: `start_from` names

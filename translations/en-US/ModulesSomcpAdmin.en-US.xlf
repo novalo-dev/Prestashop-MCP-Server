@@ -6012,6 +6012,11 @@
       <source>Choose the e-mail theme</source>
       <target>Choose the e-mail theme</target>
     </trans-unit>
+    <!-- Generate the e-mails -->
+    <trans-unit id="4394d31cb2b240d6b4d23e9c3a119876" resname="Generate the e-mails">
+      <source>Generate the e-mails</source>
+      <target>Generate the e-mails</target>
+    </trans-unit>
     <!-- List the e-mails of a child theme -->
     <trans-unit id="70b9ac8a4d9db89e08f2b13bf0f2c121" resname="List the e-mails of a child theme">
       <source>List the e-mails of a child theme</source>

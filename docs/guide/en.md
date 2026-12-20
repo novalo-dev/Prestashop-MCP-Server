@@ -255,6 +255,15 @@ A prompt, picked from the suggestions or the **+** of the field, starts a usual
 job. When it needs details, such as a period, its fields open above your
 message: fill them in, then send. The ones marked optional can stay empty.
 
+You can speak instead of typing: click the microphone beside the send button,
+speak, click it again to stop. What you say is written in the field, and you
+send it yourself. It shows where your browser can do it (Chrome, Edge, Safari,
+not Firefox); the module records nothing.
+
+A super administrator can ask the assistant to read the settings of the
+module, those of the page **Chatbot** included, and to change them, each
+change after his approval.
+
 > [!WARNING]
 > In development: may change or stop working, consumption can be high.
 
@@ -329,7 +338,7 @@ assistants.
 
 ### Step 1 - Show the page
 
-**Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. The card and the page **Chatbot** appear.
+**Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. PrestaShop's own warning for an experimental feature opens: **Enable**. The card and the page **Chatbot** appear.
 
 Back to **No**, the page and the chat go. The settings and the conversations are kept, and come back with the switch.
 
@@ -350,15 +359,27 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 | Item, in **Chatbot > What it may do** ③ | On **Yes** |
 |---|---|
 | **Shop pages and contact details** | It answers from your own pages and contact details |
-| **Search the catalogue and show products** | It finds your products and shows them as cards, with **Add to cart** and **Order** |
+| **Search the catalogue and show products** | It finds your products and shows them as cards, with the buttons you choose below |
 | **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
 | **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
+
+**Chatbot > Buttons of a product card**: tick the buttons you want, put them in your order with the arrows, then **Save**. Until you choose, a card has **Order** and **Add to cart**.
+
+| Button | What it does |
+|---|---|
+| **Order** | Puts the product in the cart and goes to the checkout |
+| **Add to cart** | Puts the product in the cart, the customer stays on the page |
+| **View product** | Opens the page of the product |
+| **Ask about it** | Asks the chatbot about this product |
+| **Tell me when it is back** | Opens the page of a product out of stock, where the customer leaves his e-mail. Needs the module **Mail alerts** |
+
+None ticked: a card only opens the product. A button that would do nothing for a product is left out of its card. Another module can give a product its own button, such as **Ask for a quote**.
 
 ### Step 4 - Give it your look
 
 ![Shop Parameters > MCP server > Chatbot > Appearance](images/24-chatbot-look.png)
 
-**Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them.
+**Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them. A new chatbot starts as the **Pill**.
 
 | Item | Path | What to do |
 |---|---|---|
@@ -374,12 +395,12 @@ Each text has the list of your languages beside it. Emptied, it shows the words 
 | Item | Path | What to do |
 |---|---|---|
 | Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
-| Limits | **Chatbot > Limits** | Tokens per conversation, per customer over 24 hours and per day for the shop, 0 = no limit |
+| Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, 0 = no limit. Until you change them: 50,000, 100,000 and 500,000 |
 | Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
 | When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
 
-A customer can speak instead of typing: the microphone beside the send button writes what he says in the field, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the browser turns the voice into text, the module records nothing.
+A customer can speak instead of typing: the microphone beside the send button writes what he says, until he clicks it again or says nothing for a minute, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the module records nothing.
 
 The chat never shows on the cart, the checkout or the customer account. Its
 tokens count in the monthly cap of the page **Built-in assistant**. Once a
@@ -388,7 +409,7 @@ your contact page.
 
 ### Read the conversations
 
-**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service.
+**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it.
 
 | Who writes | What he finds again |
 |---|---|

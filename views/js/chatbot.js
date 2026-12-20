@@ -447,6 +447,10 @@
     Array.prototype.forEach.call(picks.children, function (pick) {
       pick.disabled = busy;
     });
+    // Those of older cards too: each sends a message of the customer.
+    Array.prototype.forEach.call(list.querySelectorAll('.somcp-chatbot-card-ask'), function (button) {
+      button.disabled = busy;
+    });
   }
 
   // As the field of the built-in assistant: it grows with the text, to a point.
@@ -686,7 +690,8 @@
   // The products an answer names, each as a card: the picture, the name and
   // the price the shop gave with the answer, which open the product, and the
   // buttons the merchant chose that work for that product: put it in the
-  // cart, order it, which goes from the card to the checkout, or open it.
+  // cart, order it, which goes from the card to the checkout, open it, or
+  // ask about it, which sends the question as the customer's own message.
   function shelf(products) {
     if (!Array.isArray(products) || products.length === 0) {
       return null;
@@ -745,6 +750,13 @@
           button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-view', text.view || '');
           button.href = product.url;
           stay(button);
+        } else if (code === 'ask' && typeof given.text === 'string' && given.text !== '') {
+          button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-ask', text.ask || '');
+          button.type = 'button';
+          button.disabled = busy;
+          button.addEventListener('click', function () {
+            say(given.text);
+          });
         } else if (sells && (code === 'order' || code === 'add')) {
           button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
           button.type = 'button';

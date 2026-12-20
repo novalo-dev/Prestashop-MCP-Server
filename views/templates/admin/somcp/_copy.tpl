@@ -614,7 +614,7 @@
                 // The buttons ticked on the page, saved or not.
                 (config.demo.products || []).forEach(function (product) {
                     product.buttons = Array.prototype.map.call(document.querySelectorAll('[data-somcp-card-buttons] input:checked'), function (box) {
-                        return { code: box.value };
+                        return box.value === 'ask' ? { code: box.value, text: config.demo.ask } : { code: box.value };
                     });
                 });
                 // Written into a script: a closing tag in a word cannot end it.

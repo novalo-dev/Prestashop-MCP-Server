@@ -136,7 +136,7 @@ class SomcpChatbot
      * @var array<string, string> the buttons a product card may have, by code, with the English label the model is
      *                            told. The form, what is saved, the cards and what the model reads all take them here.
      */
-    public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product'];
+    public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product', 'ask' => 'Ask about it'];
 
     /** @var array<int, string> The buttons of a card while the merchant never chose: those every card had before he could. */
     private const CARD_BUTTONS_DEFAULT = ['order', 'add'];
@@ -355,16 +355,23 @@ class SomcpChatbot
      *
      * @param array<int, string> $chosen
      * @param bool $buy whether the product can go in the cart from its card
+     * @param string $name the name on the card
      *
-     * @return array<int, array{code: string}>
+     * @return array<int, array{code: string, text?: string}>
      */
-    private static function buttonsOf(array $chosen, bool $buy): array
+    private static function buttonsOf(array $chosen, bool $buy, string $name): array
     {
         $buttons = [];
         foreach ($chosen as $code) {
-            // The page of the product always opens; the cart only takes what
-            // can be bought as it is.
-            if ($buy || $code === 'view') {
+            if ($code === 'ask') {
+                // Sent as the customer's own message, so written here, in his
+                // language: the script puts no sentence together.
+                if ($name !== '') {
+                    $buttons[] = ['code' => $code, 'text' => Somcp::t('Tell me more about %name%.', ['%name%' => $name])];
+                }
+            } elseif ($buy || $code === 'view') {
+                // The page of the product always opens; the cart only takes
+                // what can be bought as it is.
                 $buttons[] = ['code' => $code];
             }
         }
@@ -842,7 +849,7 @@ class SomcpChatbot
     public const CARDS_MAX = 4;
 
     /**
-     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string}>}>
+     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
      *                                                                                                                                                                                                    the products the searches of the answer being written found, by their link: those
      *                                                                                                                                                                                                    the answer names are shown as cards (see cardsOf())
      */
@@ -1058,7 +1065,7 @@ class SomcpChatbot
      * @param int $tokens what the model call of an answer cost, added to the conversation
      * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
      * @param string $date when it was written, now when left out
-     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string}>}> $products the product cards shown under an answer
+     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}> $products the product cards shown under an answer
      *
      * @return array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}|null null when it could not be written
      */
@@ -2448,7 +2455,7 @@ class SomcpChatbot
      *
      * @param string $stored the JSON of the column
      *
-     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string}>}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
      */
     private static function cards(string $stored): array
     {
@@ -2462,10 +2469,11 @@ class SomcpChatbot
             }
             $image = is_string($card['image'] ?? null) && preg_match('#^https?://#', $card['image']) === 1 ? $card['image'] : '';
             $buy = ($card['buy'] ?? false) === true && (int) ($card['id_product'] ?? 0) > 0;
+            $name = (string) ($card['name'] ?? '');
             $cards[] = [
                 'id_product' => (int) ($card['id_product'] ?? 0),
                 'id_product_attribute' => max(0, (int) ($card['id_product_attribute'] ?? 0)),
-                'name' => (string) ($card['name'] ?? ''),
+                'name' => $name,
                 'price' => (string) ($card['price'] ?? ''),
                 'url' => $card['url'],
                 'image' => $image,
@@ -2473,10 +2481,11 @@ class SomcpChatbot
                 'buy' => $buy,
                 'quantity' => max(1, (int) ($card['quantity'] ?? 1)),
                 // A card kept before the buttons were chosen on the server has
-                // none of its own: it gets those a new card would have.
+                // none of its own: it gets those a new card would have. Only
+                // the codes are read back, a sentence is written again.
                 'buttons' => is_array($card['buttons'] ?? null)
-                    ? self::buttonsOf(self::knownButtons(array_column($card['buttons'], 'code')), $buy)
-                    : self::buttonsOf($chosen, $buy),
+                    ? self::buttonsOf(self::knownButtons(array_column($card['buttons'], 'code')), $buy, $name)
+                    : self::buttonsOf($chosen, $buy, $name),
             ];
         }
 
@@ -2490,7 +2499,7 @@ class SomcpChatbot
      *
      * @param string $text the answer of the model
      *
-     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string}>}>
+     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string}>}>
      */
     private static function cardsOf(string $text): array
     {
@@ -2793,7 +2802,7 @@ class SomcpChatbot
             // prices; a product that asks for a text or a file is bought on
             // its page, where the customer gives it.
             $buy = $canBeOrdered && $prices && empty($row['customizable']);
-            $buttons = self::buttonsOf($chosen, $buy);
+            $buttons = self::buttonsOf($chosen, $buy, $name);
             self::$found[$url] = [
                 'id_product' => $idProduct,
                 // The combination the product page opens on, 0 for a product without any.

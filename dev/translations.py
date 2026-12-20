@@ -353,6 +353,14 @@ T = {
  "Voir le produit",
  "Ver el producto",
  "Produkt ansehen"),
+"Ask about it": (
+ "Poser une question",
+ "Hacer una pregunta",
+ "Frage stellen"),
+"Tell me more about %name%.": (
+ "Dites-m'en plus sur %name%.",
+ "Cuénteme más sobre %name%.",
+ "Erzählen Sie mir mehr über %name%."),
 "Buttons of a product card": (
  "Boutons d'une fiche produit",
  "Botones de una ficha de producto",

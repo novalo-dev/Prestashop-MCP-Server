@@ -14991,6 +14991,15 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             if (strpos($told, 'View product (view), Add to cart (add)') === false || strpos($told, 'Order (order)') !== false) {
                 $mismatch[] = 'the instructions do not name the two buttons chosen';
             }
+            // Ask about it is there whatever the stock, named once chosen.
+            Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode(['ask']), false, null, $idShopPages);
+            $found = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []);
+            if (array_filter(array_column($found, 'buttons'), static function ($buttons): bool {
+                return $buttons !== ['ask'];
+            }) !== []
+                || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'Ask about it (ask)') === false) {
+                $mismatch[] = 'with Ask about it chosen, the model reads ' . json_encode(array_column($found, 'buttons'));
+            }
             Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode([]), false, null, $idShopPages);
             $found = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []);
             if (array_filter(array_column($found, 'buttons')) !== [] || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'The card has no button') === false) {
@@ -15158,6 +15167,15 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'See the mug again.', 0, 0, '', [['buttons' => $own] + $card, ['buttons' => $own, 'buy' => false] + $card]);
             if (array_column((array) ($kept['products'] ?? []), 'buttons') !== [[['code' => 'view'], ['code' => 'add']], [['code' => 'view']]]) {
                 $mismatch[] = 'the buttons kept with a card read ' . json_encode($kept['products'] ?? null);
+            }
+            // Ask about it: its sentence is written from the name of the card
+            // each time, never read from the row, and it needs no product
+            // that can be bought.
+            $asks = [['code' => 'ask', 'text' => 'A sentence of the row.'], ['code' => 'add']];
+            $asked = ['code' => 'ask', 'text' => Somcp::t('Tell me more about %name%.', ['%name%' => 'A mug'])];
+            $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'Ask about the mug.', 0, 0, '', [['buttons' => $asks] + $card, ['buttons' => $asks, 'buy' => false] + $card, ['buttons' => $asks, 'name' => ''] + $card]);
+            if (strpos($asked['text'], 'A mug') === false || array_column((array) ($kept['products'] ?? []), 'buttons') !== [[$asked, ['code' => 'add']], [$asked], [['code' => 'add']]]) {
+                $mismatch[] = 'the button Ask about it of a card reads ' . json_encode($kept['products'] ?? null);
             }
             $plain = SomcpChatbot::addMessage($idPagesChat, 'customer', 'Thanks.');
             if (($plain['products'] ?? null) !== []) {

@@ -432,6 +432,16 @@
       <source>View product</source>
       <target>Produkt ansehen</target>
     </trans-unit>
+    <!-- Ask about it -->
+    <trans-unit id="16eaa5cd51ad9b934de76ea5c9a13f41" resname="Ask about it">
+      <source>Ask about it</source>
+      <target>Frage stellen</target>
+    </trans-unit>
+    <!-- Tell me more about %name%. -->
+    <trans-unit id="24d10c4060bb31bf7dee52f7141ea897" resname="Tell me more about %name%.">
+      <source>Tell me more about %name%.</source>
+      <target>Erzählen Sie mir mehr über %name%.</target>
+    </trans-unit>
     <!-- Buttons of a product card -->
     <trans-unit id="eeae5247d3fa9ddf4d756c9ce89ca44c" resname="Buttons of a product card">
       <source>Buttons of a product card</source>

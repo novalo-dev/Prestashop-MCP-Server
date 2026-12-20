@@ -1076,6 +1076,7 @@ class Somcp extends Module
                 'added' => $this->l10n('Added'),
                 'order' => $this->l10n('Order'),
                 'view' => $this->l10n('View product'),
+                'ask' => $this->l10n('Ask about it'),
             ],
         ];
     }
@@ -1094,6 +1095,7 @@ class Somcp extends Module
             'order' => $this->trans('Order', [], 'Modules.Somcp.Admin'),
             'add' => $this->trans('Add to cart', [], 'Modules.Somcp.Admin'),
             'view' => $this->trans('View product', [], 'Modules.Somcp.Admin'),
+            'ask' => $this->trans('Ask about it', [], 'Modules.Somcp.Admin'),
         ];
 
         return array_map(static function (string $code) use ($labels, $chosen): array {
@@ -1948,6 +1950,9 @@ class Somcp extends Module
                             return ['code' => $code];
                         }, $settings['card_buttons']),
                     ]] : [],
+                    // What Ask about it sends from that card: a box ticked on
+                    // the page gives a code alone.
+                    'ask' => $this->l10n('Tell me more about %name%.', ['%name%' => $this->trans('Example product', [], 'Modules.Somcp.Admin')]),
                 ],
                 'files' => [
                     'css' => $this->viewUrl('css/chatbot.css'),

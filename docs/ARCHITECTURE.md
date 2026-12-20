@@ -957,14 +957,18 @@ which hands only the fields of a card, each of its kind.
 
 The merchant chooses the buttons of a card and their order on the page
 Chatbot (`SOMCP_CHATBOT_CARD_BUTTONS`, codes of
-`SomcpChatbot::CARD_BUTTON_CODES`): `order`, `add` and `view`. Never saved,
+`SomcpChatbot::CARD_BUTTON_CODES`): `order`, `add`, `view` and `ask`. Never saved,
 they are `order` and `add`; saved empty, a card only opens the product.
 `buttonsOf()` keeps those that do something for a product - `order` and `add`
 only for one that can be bought as it is (`buy`) - and is the one list the
 card draws (`buttons`), `shop_products` hands the model and, through the
 setting, the instructions name: the model never sends a customer to a button
 his card does not have. A card kept before that has no list and gets the one
-of the setting. `order` and `add` put the product in
+of the setting. `ask` sends a question about the product as the customer's
+own message, through the same `say()` as a question of the welcome. Its
+sentence comes with the button (`text`), written by `buttonsOf()` from the
+name on the card each time the card is read, in the language of the page:
+one kept in the row is not used. `order` and `add` put the product in
 the cart as the theme's own button does: a POST to the cart controller of
 the shop with the token the page holds (`prestashop.static_token`, never
 kept with a card, which outlives a visit), then the `updateCart` event the

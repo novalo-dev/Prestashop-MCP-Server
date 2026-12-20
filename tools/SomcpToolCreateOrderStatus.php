@@ -544,13 +544,14 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
      * same three folders on 8.0.1 and 9.0.0. A template found in none of them
      * is logged as missing and no email leaves, so these folders are the list,
      * not the one either form offers: 8.0.1 forgets the parent theme, 9.0.0
-     * adds the layouts of modules.
+     * adds the layouts of modules. Public: somcp_use_theme reads it before and
+     * after, for the e-mails a theme takes away with it.
      *
      * @param string $iso
      *
      * @return array<int, string>
      */
-    protected static function mailTemplates(string $iso): array
+    public static function mailTemplates(string $iso): array
     {
         $bases = [];
         // The theme read the way somcp_get_theme reads it; a shop whose theme

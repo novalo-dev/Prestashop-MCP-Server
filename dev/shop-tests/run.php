@@ -9477,10 +9477,8 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 }
                 // The form of an order status, the child being the theme of
                 // the shop for that one reading: its own e-mail is offered.
-                $mailTemplates = new ReflectionMethod(SomcpToolCreateOrderStatus::class, 'mailTemplates');
-                $mailTemplates->setAccessible(true);
                 Somcp::currentShop()->theme_name = 'somcp-test-child';
-                $offered = $mailTemplates->invoke(null, 'en');
+                $offered = SomcpToolCreateOrderStatus::mailTemplates('en');
                 if (!in_array('somcp_own', $offered, true) || preg_grep('/previous/', $offered) !== []) {
                     $mismatch[] = 'the e-mails of an order status: expected somcp_own and no kept version - ' . json_encode($offered);
                 }
@@ -10445,7 +10443,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         $deleteThemeEmail = $registry->get('somcp_delete_theme_email');
         $listThemeEmails = $registry->get('somcp_list_theme_emails');
         if ($deleteThemeEmail !== null && $listThemeEmails !== null && $updateThemeEmail !== null && $getThemeEmail !== null) {
-            $calls += 12;
+            $calls += 11;
             $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
             $mailsDir = $childDir . 'mails/';
             $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
@@ -10538,14 +10536,9 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     || strpos($answer['warning'] ?? '', 'This e-mail cannot be put back with somcp_update_theme_email.') === false) {
                     $mismatch[] = 'one of the sign-in: expected taken out, with its sentence - ' . excerpt($result);
                 }
-                foreach ([
-                    'email: somcp_own is only in the child, with nothing to send in its place - it stays as it is' => 'somcp_own',
-                    'email: no e-mail of this shop has the emails[].email ../en/shipped' => '../en/shipped',
-                ] as $reason => $email) {
-                    [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => $email]);
-                    if (empty($result['isError']) || strpos($text, $reason) === false) {
-                        $mismatch[] = 'expected refused, ' . $reason . ' - ' . excerpt($result);
-                    }
+                [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => '../en/shipped']);
+                if (empty($result['isError']) || strpos($text, 'email: no e-mail of this shop has the emails[].email ../en/shipped') === false) {
+                    $mismatch[] = 'a path: expected refused - ' . excerpt($result);
                 }
                 if ($onDisk($mailsDir . 'en/', 'somcp_own')['.html'] === null || $onDisk($ofShop, 'shipped') !== $shipped
                     || glob($mailsDir . 'en/.*.old') !== []) {
@@ -10562,6 +10555,90 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_email (given back, put back, one file of the two, one of the sign-in, the refusals)');
             }
         }
+        // An order status of the test, whose English e-mail is given by the
+        // blocks below (#760). Its rows alone are removed: no order has it.
+        $makeStatus = static function () use ($context): int {
+            $status = new OrderState();
+            $status->color = '#4169E1';
+            $status->send_email = true;
+            $status->name = [];
+            $status->template = [];
+            foreach (array_keys(SomcpTool::activeLanguages((int) $context->shop->id)) as $idLang) {
+                $status->name[$idLang] = 'Somcp ready';
+                $status->template[$idLang] = 'preparation';
+            }
+            $status->add();
+
+            return (int) $status->id;
+        };
+        $dropStatus = static function (int $idStatus): void {
+            if ($idStatus > 0) {
+                Db::getInstance()->delete('order_state_lang', '`id_order_state` = ' . $idStatus);
+                Db::getInstance()->delete('order_state', '`id_order_state` = ' . $idStatus);
+            }
+        };
+        // An e-mail only the child has (#760): taken out, put back, refused
+        // while a status sends it, taken out once the status sends none. No
+        // e-mail is sent.
+        if ($deleteThemeEmail !== null && $updateThemeEmail !== null) {
+            $calls += 5;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en', 'email' => 'somcp_ready'];
+            $mailsDir = $childDir . 'mails/';
+            $there = static function () use ($mailsDir): bool {
+                clearstatcache();
+
+                return is_file($mailsDir . 'en/somcp_ready.html') && is_file($mailsDir . 'en/somcp_ready.txt');
+            };
+            $idStatus = 0;
+            $mismatch = [];
+            try {
+                $greeting = 'Hi {firstname} {lastname},';
+                [$result] = $childCall($updateThemeEmail, $child + ['start_from' => 'preparation', 'replace' => [
+                    ['file' => 'html', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                    ['file' => 'txt', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                ]]);
+                if (!empty($result['isError']) || !$there()) {
+                    $mismatch[] = 'the e-mail to take out: expected written - ' . excerpt($result);
+                }
+                $takenOut = static function (array $result, $answer) use ($there): bool {
+                    return empty($result['isError']) && !$there() && ($answer['deleted'] ?? null) === true && ($answer['previous_kept'] ?? null) === true
+                        && array_key_exists('state', (array) $answer) && $answer['state'] === null
+                        && array_key_exists('base', $answer) && $answer['base'] === null
+                        && strpos($answer['warning'] ?? '', 'Nothing is sent in its place.') !== false;
+                };
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child);
+                if (!$takenOut($result, $answer)) {
+                    $mismatch[] = 'sent by no status: expected taken out, with its sentence - ' . excerpt($result);
+                }
+                [$result] = $childCall($updateThemeEmail, $child + ['restore_previous' => true]);
+                if (!empty($result['isError']) || !$there()) {
+                    $mismatch[] = 'put back: expected its two files - ' . excerpt($result);
+                }
+                $idStatus = $makeStatus();
+                Db::getInstance()->update('order_state_lang', ['template' => 'somcp_ready'], '`id_order_state` = ' . $idStatus
+                    . ' AND `id_lang` = ' . (int) Language::getIdByIso('en'));
+                [$result, $text] = $childCall($deleteThemeEmail, $child);
+                if (empty($result['isError']) || !$there() || strpos($text, 'email: somcp_ready is sent by the status Somcp ready (id_order_state '
+                    . $idStatus . ') - give that status another e-mail first with somcp_update_order_status') === false) {
+                    $mismatch[] = 'sent by a status: expected refused, the status named - ' . excerpt($result);
+                }
+                Db::getInstance()->update('order_state', ['send_email' => 0], '`id_order_state` = ' . $idStatus);
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child);
+                if (!$takenOut($result, $answer)) {
+                    $mismatch[] = 'its status sending none: expected taken out - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                $dropStatus($idStatus);
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_delete_theme_email (an e-mail only the child has): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_delete_theme_email (an e-mail only the child has, put back, refused while a status sends it)');
+            }
+        }
         // The e-mails of a module written and given back (#740): a passage in
         // each file, in the folder of the child alone; one file given, the
         // name the module fills missing from it; a name it does not fill
@@ -10571,7 +10648,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         $ofModule = _PS_MODULE_DIR_ . 'ps_emailsubscription/mails/en/';
         if ($deleteThemeEmail !== null && $updateThemeEmail !== null && Module::isEnabled('ps_emailsubscription')
             && is_file($ofModule . 'newsletter_conf.html') && is_file($ofModule . 'newsletter_verif.html')) {
-            $calls += 12;
+            $calls += 13;
             $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
             $conf = 'module:ps_emailsubscription/newsletter_conf';
             $verif = 'module:ps_emailsubscription/newsletter_verif';
@@ -10645,6 +10722,16 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     if (empty($result['isError']) || strpos($text, 'email: no e-mail of this shop has the emails[].email ' . $email) === false) {
                         $mismatch[] = $email . ': expected refused - ' . excerpt($result);
                     }
+                }
+                // One of a module only the child has: no tool could write it
+                // again, so it stays.
+                foreach (['html', 'txt'] as $extension) {
+                    file_put_contents($ofChild . 'somcp_own.' . $extension, 'somcp');
+                }
+                [$result, $text] = $childCall($deleteThemeEmail, $child + ['email' => 'module:ps_emailsubscription/somcp_own']);
+                if (empty($result['isError']) || $onDisk($ofChild, 'somcp_own')['.html'] !== 'somcp'
+                    || strpos($text, 'email: module:ps_emailsubscription/somcp_own is only in the child, with nothing to send in its place - it stays as it is') === false) {
+                    $mismatch[] = 'one of the module only the child has: expected refused - ' . excerpt($result);
                 }
                 if (!is_file($modulesDir . 'ps_emailsubscription/somcp.tpl') || $onDisk($ofModule, 'newsletter_conf') !== $confKept
                     || $onDisk($ofModule, 'newsletter_verif') !== $verifKept) {
@@ -11296,6 +11383,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     return (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
                 };
                 $hidden = null;
+                $idReady = 0;
                 try {
                     $hidden = $hidePages('classic');
                     [$result, , $used] = $childCall($useTheme, ['name' => 'somcp-test-child']);
@@ -11310,6 +11398,19 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                             . json_encode($hidden === null ? 'no module to hide' : [$onHook($hidden[0]), $pagesOf($hidden[0]), $onHook($hidden[1]), $pagesOf($hidden[1])]) . ' ' . excerpt($result);
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the pages two modules are hidden on kept)');
+                    }
+                    // An e-mail of the child given to a status, as a merchant
+                    // does once the theme is in use (#760).
+                    if ($updateThemeEmail !== null && $updateOrderStatus !== null && $themeOf() === 'somcp-test-child') {
+                        $calls += 2;
+                        $idReady = $makeStatus();
+                        [$written] = $childCall($updateThemeEmail, ['theme' => 'somcp-test-child', 'language' => 'en', 'email' => 'somcp_ready',
+                            'start_from' => 'preparation', 'replace' => [['file' => 'txt', 'find' => 'Hi {firstname} {lastname},', 'by' => 'Hello {firstname},']]]);
+                        [$result] = $childCall($updateOrderStatus, ['status_id' => $idReady, 'languages' => ['en'], 'email_template' => ['en' => 'somcp_ready']]);
+                        if (!empty($written['isError']) || !empty($result['isError']) || array_key_exists('statuses_without_email', (array) $used)) {
+                            $failures[] = 'somcp_use_theme (the e-mail of a status in the child): expected written and given, and no status named when the child came - '
+                                . excerpt($written) . ' ' . excerpt($result);
+                        }
                     }
                     // The child in use cannot be deleted (#506): the refusal
                     // names the shop and the folder stays.
@@ -11334,6 +11435,16 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                         $context->shop->theme_name = 'classic';
                     } else {
                         printf("  %-6s %s\n", 'ok', 'somcp_use_theme (classic put back in place)');
+                    }
+                    if ($idReady > 0) {
+                        if (($used['statuses_without_email'] ?? null) !== [['id_order_state' => $idReady, 'name' => 'Somcp ready', 'languages' => ['en']]]
+                            || strpos($used['warning'] ?? '', '1 statuses send an e-mail this theme does not have: see statuses_without_email.') === false) {
+                            $failures[] = 'somcp_use_theme (the child leaves with the e-mail of a status): expected the status named - ' . excerpt($result);
+                        } else {
+                            printf("  %-6s %s\n", 'ok', 'somcp_use_theme (the status whose e-mail left with the child named)');
+                        }
+                        $dropStatus($idReady);
+                        Tools::deleteDirectory($childDir . 'mails/');
                     }
                     $showPages($hidden);
                 }

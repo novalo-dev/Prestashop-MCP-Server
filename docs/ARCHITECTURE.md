@@ -664,7 +664,9 @@ back is always that of one e-mail. With `start_from` it writes an e-mail the sho
 has not, for an order status: the text it starts from is the measure of its
 elements, and the names between braces are those `OrderHistory::sendEmail()`
 fills (`SomcpThemeEmail::STATUS`). `SomcpToolCreateOrderStatus::statusesSending()`
-says whether a status sends one.
+says whether a status sends one: such an e-mail is not taken out from under a
+status left with nothing to send, and `somcp_use_theme` names the statuses whose
+e-mail leaves with the theme.
 `somcp_delete_theme_email` takes both out the same way
 (`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop,
 or the module, sends its own again. The module itself is never written. A list

@@ -520,6 +520,33 @@ class SomcpToolListThemeEmails
     }
 
     /**
+     * The language whose e-mail is sent to a customer of another language that
+     * has none, or null when nothing is: the default language of the shop,
+     * then English, as Mail::send() goes on. One with a single file of the two
+     * does not count: it is not sure to be sent.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $iso the language without the e-mail, or about to lose it
+     * @param string $email as order_conf
+     *
+     * @return string|null
+     */
+    public static function sentInstead(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, string $email): ?string
+    {
+        foreach ([(string) Language::getIsoById((int) Configuration::get('PS_LANG_DEFAULT')), 'en'] as $other) {
+            if ($other === $iso || $other === '') {
+                continue;
+            }
+            $entry = self::entry($theme, $other, $email);
+            if ($entry !== null && $entry['html_bytes'] !== null && $entry['txt_bytes'] !== null) {
+                return $other;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Where the files of an e-mail are: the folder of the child, then, for
      * each file, the folder of what is sent and of what is sent without the
      * child, each with its slash at the end. The two files of an e-mail are

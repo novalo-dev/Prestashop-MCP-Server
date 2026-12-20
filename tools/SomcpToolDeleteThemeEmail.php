@@ -31,9 +31,12 @@ declare(strict_types=1);
  * puts them back. One of a module goes back to the module's own, and the
  * folder of the module stays: its templates may be there too. A list drawn
  * inside an e-mail is given back the same way; in English it leaves the other
- * languages it was sent to as well. An e-mail only
- * the child has stays: nothing would be sent in
- * its place, and no tool could write it again.
+ * languages it was sent to as well.
+ *
+ * One of the shop only the child has, written for an order status, is taken
+ * out too, unless a status would then have nothing to send: the core writes a
+ * line in the logs and the customer is told nothing. One of a module only the
+ * child has stays: no tool could write it again.
  *
  * No path is built from a value of the call: the e-mail is the one
  * somcp_list_theme_emails finds on the disk.
@@ -52,6 +55,7 @@ require_once __DIR__ . '/SomcpToolUpdateThemeCss.php';
 require_once __DIR__ . '/SomcpToolUpdateThemeFile.php';
 require_once __DIR__ . '/SomcpToolListThemeEmails.php';
 require_once __DIR__ . '/SomcpToolGetThemeEmail.php';
+require_once __DIR__ . '/SomcpToolCreateOrderStatus.php';
 
 class SomcpToolDeleteThemeEmail
 {
@@ -66,8 +70,8 @@ class SomcpToolDeleteThemeEmail
             'Takes one e-mail of the shop or of a module, in one language, out of a child theme of Classic or '
                 . 'Hummingbird: its own is sent again, which follows Design > Email Theme and the translations. Read it first with '
                 . 'somcp_get_theme_email and version parent, say what the customer reads again, and ask before '
-                . 'calling. The other languages stay. Kept: somcp_update_theme_email with restore_previous: true puts '
-                . 'it back. Not replayable. Not for one sentence (somcp_update_theme_email), a page '
+                . 'calling. The other languages stay. Refused if an order status would have nothing to send. '
+                . 'Kept: somcp_update_theme_email with restore_previous puts it back. Not replayable. Not for one sentence (somcp_update_theme_email), a page '
                 . '(somcp_delete_theme_template) nor the theme (somcp_delete_theme).',
             [
                 'type' => 'object',
@@ -135,8 +139,8 @@ class SomcpToolDeleteThemeEmail
                     ? ' - its English one is sent: give that one back, in ' . $entry['sent_from']
                     : ' - the shop already sends '
                         . (['theme' => 'the one of the parent theme', 'module' => 'the one of the module'][$entry['base']] ?? 'its own'));
-        } elseif ($entry !== null && $entry['state'] === 'new') {
-            $errors[] = 'email: ' . $entry['email'] . ' is only in the child, with nothing to send in its place - it stays as it is';
+        } elseif ($theme !== null && $entry !== null && $entry['state'] === 'new') {
+            $errors = array_merge($errors, self::stillSent($theme, $entry));
         }
         if ($errors !== [] || $theme === null || $entry === null) {
             return SomcpTool::refused('deleted', $errors);
@@ -169,6 +173,8 @@ class SomcpToolDeleteThemeEmail
             Tools::clearSmartyCache();
             $english = in_array($entry['language'], SomcpToolListThemeEmails::sentInEnglish($theme, $entry['email']), true);
         }
+        $isNew = $entry['state'] === 'new';
+        $instead = $isNew ? SomcpToolListThemeEmails::sentInstead($theme, $entry['language'], $entry['email']) : null;
 
         SomcpLogger::log('theme_email_deleted', SomcpLogger::OUTCOME_SUCCESS, $theme->getName() . ' ' . $entry['email'] . ' '
             . $entry['language'], '', $idEmployee);
@@ -184,13 +190,16 @@ class SomcpToolDeleteThemeEmail
             $answer[$extension] = $text !== null && mb_check_encoding($text, 'UTF-8') ? $text : null;
         }
         $answer += [
-            'state' => 'parent',
+            // Only its kept version is left of one the shop has not.
+            'state' => $isNew ? null : 'parent',
             'base' => $entry['base'],
             // Put back by two files or not at all.
             'previous_kept' => $texts['html'] !== null && $texts['txt'] !== null,
         ];
         $warning = implode(' ', array_filter([
             SomcpToolUpdateThemeCss::warning($theme),
+            !$isNew ? null : ($instead === null ? 'Nothing is sent in its place.'
+                : 'In ' . $entry['language'] . ', the one of ' . $instead . ' is sent in its place.'),
             $entry['parent_only'] ? 'This e-mail cannot be put back with somcp_update_theme_email.' : null,
             $others === [] ? null : 'In ' . implode(', ', $others) . ' too, the one of the shop is sent again.',
             $english ? 'The English one of the child is sent in its place: give it back too, in '
@@ -201,6 +210,44 @@ class SomcpToolDeleteThemeEmail
         }
 
         return SomcpTool::json($answer);
+    }
+
+    /**
+     * Why an e-mail only the child has cannot be taken out in one language:
+     * one line for each status that would then send nothing, or the one of a
+     * module. Empty when it can.
+     *
+     * A status in a language with none of its own gets the one of the default
+     * language or the English one: taking that one out leaves it with nothing
+     * too, so every language of the status is looked at.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param array<string, mixed> $entry one of SomcpToolListThemeEmails::entry() whose state is new
+     *
+     * @return array<int, string>
+     */
+    private static function stillSent(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry): array
+    {
+        $email = (string) $entry['email'];
+        if (strpos($email, SomcpToolListThemeTemplates::MODULE_PREFIX) === 0) {
+            return ['email: ' . $email . ' is only in the child, with nothing to send in its place - it stays as it is'];
+        }
+        if (SomcpToolListThemeEmails::sentInstead($theme, (string) $entry['language'], $email) !== null) {
+            return [];
+        }
+        $problems = [];
+        foreach (SomcpToolCreateOrderStatus::statusesSending([$email]) as $status) {
+            foreach ($status['languages'] as $iso) {
+                $own = $iso === $entry['language'] ? null : SomcpToolListThemeEmails::entry($theme, $iso, $email);
+                if (($own['state'] ?? null) === null) {
+                    $problems[] = 'email: ' . $email . ' is sent by the status ' . $status['name'] . ' (id_order_state '
+                        . $status['id_order_state'] . ') - give that status another e-mail first with somcp_update_order_status';
+                    break;
+                }
+            }
+        }
+
+        return $problems;
     }
 
     /**

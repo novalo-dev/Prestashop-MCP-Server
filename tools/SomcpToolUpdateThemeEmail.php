@@ -747,25 +747,19 @@ class SomcpToolUpdateThemeEmail
         if (!$sent) {
             $sentences[] = 'No status sends it yet: give its name in email_template of somcp_create_order_status or somcp_update_order_status.';
         }
-        $written = [];
         $without = [];
-        foreach (SomcpTool::activeLanguages(Somcp::currentShopId()) as $idLang => $iso) {
+        foreach (SomcpTool::activeLanguages(Somcp::currentShopId()) as $iso) {
             $entry = SomcpToolListThemeEmails::entry($theme, $iso, $answer['email']);
             if (($entry['state'] ?? null) === null) {
                 $without[] = $iso;
-            } else {
-                $written[$idLang] = $iso;
             }
         }
         if ($without !== []) {
-            // As Mail::send() goes on: the default language, then English.
-            $instead = 'no e-mail.';
-            if (isset($written[(int) Configuration::get('PS_LANG_DEFAULT')])) {
-                $instead = 'the one of the default language.';
-            } elseif (in_array('en', $written, true)) {
-                $instead = 'the English one.';
-            }
-            $sentences[] = 'Not written in ' . implode(', ', $without) . ': an order in one of them gets ' . $instead;
+            // The same for each of them: none has it.
+            $instead = SomcpToolListThemeEmails::sentInstead($theme, $without[0], $answer['email']);
+            $default = (string) Language::getIsoById((int) Configuration::get('PS_LANG_DEFAULT'));
+            $sentences[] = 'Not written in ' . implode(', ', $without) . ': an order in one of them gets '
+                . ($instead === null ? 'no e-mail.' : ($instead === $default ? 'the one of the default language.' : 'the English one.'));
         }
         if (!$inUse) {
             $sentences[] = 'This theme is not in use: a status can only take it once it is.';

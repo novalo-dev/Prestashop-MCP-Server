@@ -864,7 +864,9 @@ its own stylesheet is loaded over the parent's.
   again for each. A list with `sent_from: en` is given back in English, which
   takes it out of every language without its own. To put it back, `somcp_update_theme_email` with the same
   `email` and `language` and `restore_previous: true`, when `previous_kept` is
-  true.
+  true. One written for an order status is refused while that status would have
+  nothing left to send: give the status another e-mail first, with
+  `somcp_update_order_status`.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop
@@ -882,6 +884,9 @@ its own stylesheet is loaded over the parent's.
 - Read the `warning` back: the modules and hooks of the theme were applied,
   and the pictures may need to be made again with `somcp_regenerate_thumbnails`,
   `products` first.
+- `statuses_without_email` names the order statuses whose e-mail left with the
+  theme: their customers get nothing. Name them to the merchant, and offer to
+  give each another e-mail with `somcp_update_order_status`.
 - `changed: false` means the theme was already in use: nothing was written.
 
 ## Changing the layout of a page

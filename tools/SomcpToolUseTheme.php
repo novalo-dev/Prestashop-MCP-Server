@@ -30,6 +30,10 @@ declare(strict_types=1);
  * The core loses, or stumbles on, the pages a module is hidden on (Design >
  * Positions, Exceptions) when it applies the hooks of a theme: the tool sets
  * them aside before and puts them back after, where the module kept its hook.
+ *
+ * An e-mail written in a child for an order status leaves with it: the status
+ * then sends nothing, and only a line in the logs says so. The answer names
+ * those statuses; the theme is put in place all the same, as asked.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -41,6 +45,7 @@ if (!defined('_PS_VERSION_')) {
 // assistant may work on are theirs.
 require_once __DIR__ . '/SomcpToolGetTheme.php';
 require_once __DIR__ . '/SomcpToolCreateChildTheme.php';
+require_once __DIR__ . '/SomcpToolCreateOrderStatus.php';
 
 class SomcpToolUseTheme
 {
@@ -56,8 +61,9 @@ class SomcpToolUseTheme
                 . 'storefront changes, and the modules, hooks and image sizes of the theme are applied. Only '
                 . 'Classic, Hummingbird and their child themes; name comes from somcp_get_theme. Name the theme '
                 . 'that leaves and the one that comes and ask before calling, then read the warning back. The pages '
-                . 'a module is hidden on are kept where the module stays on its hook (exceptions_lost names the '
-                . 'others). Replayable: the theme already in use answers changed false.',
+                . 'a module is hidden on are kept where it stays on its hook (exceptions_lost: the others). '
+                . 'statuses_without_email: the order statuses whose e-mail left with it. Replayable: the '
+                . 'theme already in use answers changed false.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -168,6 +174,7 @@ class SomcpToolUseTheme
             // TypeError (9.1 and later). Without the rows the core only sees
             // plain names.
             $aside = self::setAside($idShop);
+            $emails = self::emails($idShop);
             $pages = ['kept' => 0, 'lost' => []];
             try {
                 // build() takes the employee of the context, the token's, so
@@ -230,15 +237,93 @@ class SomcpToolUseTheme
                 $warnings[] = count($pages['lost']) . ' modules hidden on some pages are no longer on their hook: see exceptions_lost.';
             }
 
+            $silent = self::withoutEmail($emails, self::emails($idShop));
+            if ($silent !== []) {
+                $warnings[] = count($silent) . ' statuses send an e-mail this theme does not have: see statuses_without_email. '
+                    . 'Customers get nothing until they have one.';
+            }
+
             return SomcpTool::json([
                 'changed' => true,
                 'previous' => $previous !== null ? SomcpToolGetTheme::describe($previous) : null,
                 'theme' => SomcpToolGetTheme::describe($theme),
                 'exceptions_kept' => $pages['kept'],
                 'exceptions_lost' => $pages['lost'],
+            ] + ($silent === [] ? [] : ['statuses_without_email' => $silent]) + [
                 'warning' => implode(' ', $warnings),
             ]);
         });
+    }
+
+    /**
+     * The e-mails a status can send with the theme in use, by language: the
+     * active ones, and those Mail::send() goes on to when one has none.
+     *
+     * @param int $idShop
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function emails(int $idShop): array
+    {
+        $emails = [];
+        foreach (array_merge(array_values(SomcpTool::activeLanguages($idShop)), self::fallbacks()) as $iso) {
+            $emails[$iso] = $emails[$iso] ?? SomcpToolCreateOrderStatus::mailTemplates($iso);
+        }
+
+        return $emails;
+    }
+
+    /**
+     * The languages an e-mail is looked for in when the one of the customer
+     * has none: the default one, then English, as Mail::send().
+     *
+     * @return array<int, string>
+     */
+    private static function fallbacks(): array
+    {
+        return array_values(array_filter([(string) Language::getIsoById((int) Configuration::get('PS_LANG_DEFAULT')), 'en']));
+    }
+
+    /**
+     * The statuses left with nothing to send by the change of theme, each with
+     * the languages it is in. One whose e-mail the default language or English
+     * still has is not: its customers get that one.
+     *
+     * @param array<string, array<int, string>> $before emails() with the theme that left
+     * @param array<string, array<int, string>> $after emails() with the one that came
+     *
+     * @return array<int, array{id_order_state: int, name: string, languages: array<int, string>}>
+     */
+    private static function withoutEmail(array $before, array $after): array
+    {
+        $left = [];
+        foreach ($before as $iso => $names) {
+            $left = array_merge($left, array_diff($names, $after[$iso] ?? []));
+        }
+        $statuses = [];
+        // One name at a time: a status may have another e-mail by language.
+        foreach (array_unique($left) as $name) {
+            foreach (self::fallbacks() as $iso) {
+                if (in_array($name, $after[$iso] ?? [], true)) {
+                    continue 2;
+                }
+            }
+            foreach (SomcpToolCreateOrderStatus::statusesSending([$name]) as $status) {
+                $languages = array_values(array_filter($status['languages'], static function (string $iso) use ($name, $after): bool {
+                    // A language no longer active is in no list.
+                    return isset($after[$iso]) && !in_array($name, $after[$iso], true);
+                }));
+                if ($languages === []) {
+                    continue;
+                }
+                $id = $status['id_order_state'];
+                $statuses[$id] = $statuses[$id] ?? ['id_order_state' => $id, 'name' => $status['name'], 'languages' => []];
+                $statuses[$id]['languages'] = array_merge($statuses[$id]['languages'], $languages);
+            }
+        }
+        ksort($statuses);
+
+        return array_values($statuses);
     }
 
     /**

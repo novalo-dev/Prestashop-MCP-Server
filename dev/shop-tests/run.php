@@ -10328,6 +10328,115 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_email (a passage, one file alone, the version before, the read given back, the refusals)');
             }
         }
+        // A new e-mail of the child for an order status (#759): started from
+        // one of the shop, changed again, then what is refused. The child is
+        // not the theme of the shop, so no status takes it. No e-mail is sent.
+        $updateOrderStatus = $registry->get('somcp_update_order_status');
+        if ($updateThemeEmail !== null && $updateOrderStatus !== null) {
+            $calls += 14;
+            $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
+            $mailsDir = $childDir . 'mails/';
+            $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
+            $read = static function (string $file): ?string {
+                clearstatcache();
+
+                return is_file($file) ? (string) file_get_contents($file) : null;
+            };
+            $mismatch = [];
+            try {
+                $greeting = 'Hi {firstname} {lastname},';
+                $hello = [
+                    ['file' => 'html', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                    ['file' => 'txt', 'find' => $greeting, 'by' => 'Hello {firstname},'],
+                ];
+                $first = [];
+                foreach (['html', 'txt'] as $extension) {
+                    $first[$extension] = str_replace($greeting, 'Hello {firstname},', (string) $read($ofShop . 'preparation.' . $extension));
+                }
+                $ready = $child + ['email' => 'somcp_ready', 'start_from' => 'preparation', 'replace' => $hello];
+                [$result, , $answer] = $childCall($updateThemeEmail, $ready);
+                $warning = (string) ($answer['warning'] ?? '');
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['created'] ?? null) !== true
+                    || ($answer['state'] ?? null) !== 'new' || !array_key_exists('base', (array) $answer) || $answer['base'] !== null
+                    || strpos($warning, 'No status sends it yet: give its name in email_template') === false
+                    || strpos($warning, 'This theme is not in use: a status can only take it once it is.') === false
+                    || strpos($warning, 'The shop sends it now.') !== false
+                    || $read($mailsDir . 'en/somcp_ready.html') !== $first['html'] || $read($mailsDir . 'en/somcp_ready.txt') !== $first['txt']
+                    || $read($ofShop . 'somcp_ready.html') !== null) {
+                    $mismatch[] = 'a new e-mail: expected its two files in the child alone, and the sentences - ' . excerpt($result);
+                }
+                $others = array_values(array_diff(SomcpTool::activeLanguages((int) $context->shop->id), ['en']));
+                if ((strpos($warning, 'Not written in ' . implode(', ', $others) . ': ') !== false) !== ($others !== [])) {
+                    $mismatch[] = 'the languages without it: expected ' . json_encode($others) . ' - ' . $warning;
+                }
+                [$result, $text] = $childCall($updateThemeEmail, $ready);
+                if (empty($result['isError']) || strpos($text, 'email: the shop already has somcp_ready - choose another name') === false) {
+                    $mismatch[] = 'the same call again: expected refused - ' . excerpt($result);
+                }
+                // {total_paid} is in no text of preparation, and a status
+                // fills it.
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'somcp_ready', 'replace' => [
+                    ['file' => 'txt', 'find' => 'Hello {firstname},', 'by' => 'Dear {firstname}, {total_paid}'],
+                ]]);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['created'] ?? null) !== false
+                    || ($answer['state'] ?? null) !== 'new' || ($answer['previous_kept'] ?? null) !== true
+                    || $read($mailsDir . 'en/somcp_ready.txt.previous') !== $first['txt']) {
+                    $mismatch[] = 'changed again: expected written, the version before kept - ' . excerpt($result);
+                }
+                [$result, $text] = $childCall($updateOrderStatus, ['status_id' => 3, 'languages' => ['en'], 'email_template' => ['en' => 'somcp_ready']]);
+                if (empty($result['isError']) || strpos($text, 'email_template (en): ') === false) {
+                    $mismatch[] = 'given to a status while the child is not in use: expected refused - ' . excerpt($result);
+                }
+                // With nothing but its kept version left, it comes back, and
+                // is otherwise no e-mail.
+                foreach (['html', 'txt'] as $extension) {
+                    @unlink($mailsDir . 'en/somcp_ready.' . $extension);
+                }
+                [$result, $text] = $childCall($updateThemeEmail, $child + ['email' => 'somcp_ready', 'txt' => 'x']);
+                if (empty($result['isError']) || strpos($text, 'email: no e-mail of this shop has the emails[].email somcp_ready') === false) {
+                    $mismatch[] = 'only its kept version left: expected refused - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($updateThemeEmail, $child + ['email' => 'somcp_ready', 'restore_previous' => true]);
+                if (!empty($result['isError']) || ($answer['state'] ?? null) !== 'new' || $read($mailsDir . 'en/somcp_ready.txt') !== $first['txt']) {
+                    $mismatch[] = 'its kept version put back: expected the two texts - ' . excerpt($result);
+                }
+
+                Tools::deleteDirectory($mailsDir);
+                $new = $child + ['email' => 'somcp_ready', 'start_from' => 'preparation'];
+                $noChange = ['replace' => [['file' => 'txt', 'find' => $greeting, 'by' => $greeting]]];
+                foreach ([
+                    '{order_nam} is not filled in this e-mail' => array_merge($new, ['replace' => [['file' => 'txt', 'find' => $greeting, 'by' => '{order_nam}']]]),
+                    '{products} is not filled in this e-mail' => array_merge($new, ['start_from' => 'order_conf'], $noChange),
+                    'start_from: password cannot be the start of an e-mail of a status' => array_merge($new, ['start_from' => 'password'], $noChange),
+                    'email: the shop already has shipped' => array_merge($new, ['email' => 'shipped'], $noChange),
+                    'email: lowercase letters, digits and _, 62 at most' => array_merge($new, ['email' => 'Ready!'], $noChange),
+                    'html: required - give the text of the new e-mail, or the passages to replace' => $new,
+                    'restore_previous: give it alone, without start_from' => $new + ['restore_previous' => true],
+                ] as $reason => $arguments) {
+                    [$result, $text] = $childCall($updateThemeEmail, $arguments);
+                    if (empty($result['isError']) || strpos($text, 'Nothing was changed.') !== 0 || strpos($text, $reason) === false) {
+                        $mismatch[] = 'expected refused, ' . $reason . ' - ' . excerpt($result);
+                    }
+                }
+                clearstatcache();
+                if (file_exists($mailsDir)) {
+                    $mismatch[] = 'refused: expected nothing on the disk';
+                }
+                if (SomcpToolCreateOrderStatus::statusesSending(['somcp_ready']) !== []
+                    || !in_array(3, array_column(SomcpToolCreateOrderStatus::statusesSending(['preparation']), 'id_order_state'), true)) {
+                    $mismatch[] = 'the statuses that send an e-mail: expected none for somcp_ready, and 3 for preparation';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_theme_email (a new e-mail for a status): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_theme_email (a new e-mail for a status, changed again, put back, the refusals)');
+            }
+        }
         // An e-mail of the child given back (#736): its two files gone
         // together and kept, the shop's own sent again, then put back; one
         // with a file missing, whose one kept file cannot come back (#743), one

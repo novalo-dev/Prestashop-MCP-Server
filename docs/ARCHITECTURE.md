@@ -660,7 +660,11 @@ in `templates/` or in `modules/`, still names it
 given as it is sent today, and puts them in place by one list of renames
 (`SomcpToolUpdateThemeFile::steps()` then `moves()`): one that fails undoes both.
 Both are kept at each write, the one that did not change too, so the version put
-back is always that of one e-mail.
+back is always that of one e-mail. With `start_from` it writes an e-mail the shop
+has not, for an order status: the text it starts from is the measure of its
+elements, and the names between braces are those `OrderHistory::sendEmail()`
+fills (`SomcpThemeEmail::STATUS`). `SomcpToolCreateOrderStatus::statusesSending()`
+says whether a status sends one.
 `somcp_delete_theme_email` takes both out the same way
 (`SomcpToolUpdateThemeFile::keep()`), never one without the other, and the shop,
 or the module, sends its own again. The module itself is never written. A list

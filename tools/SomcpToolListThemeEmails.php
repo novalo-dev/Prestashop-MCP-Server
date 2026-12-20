@@ -489,6 +489,37 @@ class SomcpToolListThemeEmails
     }
 
     /**
+     * Whether a new e-mail cannot have this name: the shop, the parent theme
+     * or a module already has one, in any active language. One only the child
+     * has does not count, its other languages being written one by one.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $name as order_conf, in lowercase
+     *
+     * @return bool
+     */
+    public static function taken(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $name): bool
+    {
+        if (isset(self::PARTS[$name])) {
+            return true;
+        }
+        clearstatcache();
+        $languages = array_values(SomcpTool::activeLanguages(Somcp::currentShopId()));
+        foreach (array_merge([null], self::covered($languages)) as $module) {
+            foreach ($languages as $iso) {
+                foreach (self::emails($theme, $iso, $module)['emails'] as $entry) {
+                    $bare = self::ofModule($entry['email'])['email'] ?? $entry['email'];
+                    if ($entry['base'] !== null && strtolower($bare) === $name) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Where the files of an e-mail are: the folder of the child, then, for
      * each file, the folder of what is sent and of what is sent without the
      * child, each with its slash at the end. The two files of an e-mail are

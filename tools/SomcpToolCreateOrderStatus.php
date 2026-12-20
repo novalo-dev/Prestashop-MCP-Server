@@ -503,6 +503,39 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
     }
 
     /**
+     * The statuses that send one of these emails, each with its name in the
+     * default language and the languages it sends it in. One deleted, or whose
+     * email box is off, sends none. Public: the tools of the e-mails of a
+     * theme say whether one is sent.
+     *
+     * @param array<int, string> $templates
+     *
+     * @return array<int, array{id_order_state: int, name: string, languages: array<int, string>}>
+     */
+    public static function statusesSending(array $templates): array
+    {
+        if ($templates === []) {
+            return [];
+        }
+        $rows = Db::getInstance()->executeS('SELECT sl.`id_order_state`, sl.`id_lang`, d.`name`
+            FROM `' . _DB_PREFIX_ . 'order_state_lang` sl
+            INNER JOIN `' . _DB_PREFIX_ . 'order_state` s ON s.`id_order_state` = sl.`id_order_state`
+            LEFT JOIN `' . _DB_PREFIX_ . 'order_state_lang` d ON d.`id_order_state` = sl.`id_order_state`
+                AND d.`id_lang` = ' . (int) Configuration::get('PS_LANG_DEFAULT') . '
+            WHERE s.`deleted` = 0 AND s.`send_email` = 1
+                AND sl.`template` IN (\'' . implode('\', \'', array_map('pSQL', $templates)) . '\')
+            ORDER BY sl.`id_order_state`, sl.`id_lang`');
+        $statuses = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $id = (int) $row['id_order_state'];
+            $statuses[$id] = $statuses[$id] ?? ['id_order_state' => $id, 'name' => (string) $row['name'], 'languages' => []];
+            $statuses[$id]['languages'][] = (string) Language::getIsoById((int) $row['id_lang']);
+        }
+
+        return array_values($statuses);
+    }
+
+    /**
      * The mail templates of one language: the emails a status can send in it.
      *
      * OrderHistory::sendEmail() sends the status email with no module, and

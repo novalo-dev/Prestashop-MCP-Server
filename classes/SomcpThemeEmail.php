@@ -26,7 +26,8 @@ declare(strict_types=1);
  *
  * The base, the e-mail sent without the child, is the measure: the names it
  * uses are the ones known to be filled, and what it has already, be it a font of
- * another site, is taken as it has it.
+ * another site, is taken as it has it. A new e-mail for an order status starts
+ * from one that something else sends: the names are then those a status fills.
  *
  * The lists drawn inside an e-mail are Smarty templates, drawn while an order
  * is being recorded: one that stops, stops the order. They are checked apart,
@@ -45,6 +46,16 @@ class SomcpThemeEmail
     private const ALWAYS = [
         '{color}', '{guest_tracking_url}', '{history_url}', '{my_account_url}', '{order_slip_url}', '{shop_logo}',
         '{shop_name}', '{shop_url}',
+    ];
+
+    /**
+     * The names OrderHistory::sendEmail() fills in the e-mail of an order
+     * status, beside those of ALWAYS: all a new e-mail of a status may use.
+     *
+     * @var array<int, string>
+     */
+    public const STATUS = [
+        '{firstname}', '{followup}', '{id_order}', '{lastname}', '{order_name}', '{shipping_number}', '{total_paid}',
     ];
 
     /** @var array<int, string> Those of ALWAYS that say nothing in a plain text. */
@@ -107,18 +118,20 @@ class SomcpThemeEmail
      * @param string $baseHtml the .html sent without the child
      * @param string $baseTxt the .txt sent without the child
      * @param int $idShop the shop whose addresses a picture may have
+     * @param array<int, string> $filled the names filled beside those of the base
+     * @param bool $baseFills false when what sends the e-mail is not what sends the base, whose names then say nothing
      *
      * @return array<int, string>
      */
-    public static function problems(string $html, string $txt, string $baseHtml, string $baseTxt, int $idShop): array
+    public static function problems(string $html, string $txt, string $baseHtml, string $baseTxt, int $idShop, array $filled = [], bool $baseFills = true): array
     {
         // Loaded here rather than at the top: the names between braces, the
         // size and the hosts are the tools', which are loaded after the classes.
         require_once __DIR__ . '/../tools/SomcpToolGetThemeEmail.php';
         require_once __DIR__ . '/../tools/SomcpToolAuditPage.php';
 
-        $ofText = SomcpToolGetThemeEmail::variables($baseTxt);
-        $ofBoth = array_merge(SomcpToolGetThemeEmail::variables($baseHtml), $ofText);
+        $ofText = array_merge($filled, $baseFills ? SomcpToolGetThemeEmail::variables($baseTxt) : []);
+        $ofBoth = array_merge($ofText, $baseFills ? SomcpToolGetThemeEmail::variables($baseHtml) : []);
         $problems = [];
         foreach (['html' => $html, 'txt' => $txt] as $extension => $text) {
             $found = self::unreadable($text);

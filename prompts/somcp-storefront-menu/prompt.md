@@ -845,6 +845,10 @@ its own stylesheet is loaded over the parent's.
   templates** on, writes over it. The subject, or the same words in every
   e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
   version before back. A test order is the way to see the e-mail: say so.
+  A status the merchant added can have an e-mail of its own: `start_from` names
+  the e-mail of the shop it starts from, `preparation` for instance, and `email`
+  the new name. Write it in each language, then give its name to the status, in
+  `email_template` of `somcp_update_order_status`, once the theme is in use.
   The lines of an order are in `order_conf_product_list`, its discounts in
   `order_conf_cart_rules`, the links of a virtual product in
   `download_product_virtual_products`. Their `html` is a template, tried on

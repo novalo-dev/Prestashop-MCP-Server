@@ -71,7 +71,8 @@ merchant does it:
   added and given back too, but for those of the payment, the consent and the account, and
   the e-mails the shop sends are listed and read, language by language, with what
   the child changes in them, and one is changed, but for those of the sign-in and
-  the payment, with the one before kept and put back, or given back to the shop;
+  the payment, with the one before kept and put back, or given back to the shop,
+  and a new one is written for an order status the merchant added;
   the e-mails of the modules, such as the confirmation of the newsletter, are
   listed, read, changed and given back the same way, and so are the list of
   products and discounts inside the order confirmation and the download links

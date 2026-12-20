@@ -424,6 +424,9 @@ set to send or stop sending an email, change it with
   orders already past it: say so to the merchant before the call.
 - An email template is only taken with `sends_email` on; turning
   `sends_email` off empties the templates, as the back office does.
+- A status can have an email of its own, written first in the child theme
+  the shop uses with `somcp_update_theme_email` and `start_from`: give its
+  name in `email_template` after that.
 - A name another order status already has in the same language is
   refused, as at creation.
 - The statuses of PrestaShop and of modules can be changed too; only

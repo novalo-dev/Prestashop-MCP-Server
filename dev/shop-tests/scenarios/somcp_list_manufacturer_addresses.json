@@ -23,6 +23,9 @@
     {"why": "the ID filter of the list: the address of Studio Design alone", "arguments": {"id_address": 4}, "expect": "ok", "contains": ["\"id_address\": 4", "Studio Design", "\"count\": 1"]},
     {"why": "an address that is not a brand address of this shop: an empty list", "arguments": {"id_address": 999999}, "expect": "ok", "contains": ["\"addresses\": []", "\"count\": 0"]},
     {"why": "an address identifier of zero", "arguments": {"id_address": 0}, "expect": "error", "contains": ["Nothing was read", "- id_address: a whole number above 0"]},
-    {"why": "every problem of the call in one answer", "arguments": {"country": "ZZ", "id_manufacturer": 999999}, "expect": "error", "contains": ["- country: no country of this shop has the ISO code ZZ - find it with somcp_list_countries", "- id_manufacturer: no brand of this shop has the identifier 999999"]}
+    {"why": "every problem of the call in one answer", "arguments": {"country": "ZZ", "id_manufacturer": 999999}, "expect": "error", "contains": ["- country: no country of this shop has the ISO code ZZ - find it with somcp_list_countries", "- id_manufacturer: no brand of this shop has the identifier 999999"]},
+    {"why": "a lastname given by language is refused, not dropped while the whole list is answered", "arguments": {"lastname": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- lastname: a text"]},
+    {"why": "a postcode sent as a number is searched as a text", "arguments": {"postcode": 10154}, "expect": "ok", "contains": ["\"id_address\": 4", "\"postcode\": \"10154\""]},
+    {"why": "a list in place of the code of the country is refused", "arguments": {"country": ["US"]}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- country: an ISO code of 2 letters, for example US"]}
   ]
 }

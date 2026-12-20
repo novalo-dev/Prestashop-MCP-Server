@@ -124,6 +124,10 @@ class SomcpToolListAttachments
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
+        $fileName = SomcpTool::textFilter($arguments, 'file_name', $errors);
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -150,11 +154,9 @@ class SomcpToolListAttachments
         if (isset($arguments['file_size']) && is_int($arguments['file_size'])) {
             $query->where('a.`file_size` = ' . (int) $arguments['file_size']);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("al.`name` LIKE '%" . pSQL($name) . "%'");
         }
-        $fileName = isset($arguments['file_name']) && is_scalar($arguments['file_name']) ? trim((string) $arguments['file_name']) : '';
         if ($fileName !== '') {
             $query->where("a.`file_name` LIKE '%" . pSQL($fileName) . "%'");
         }

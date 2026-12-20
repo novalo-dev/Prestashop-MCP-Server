@@ -886,6 +886,37 @@ class SomcpTool
     }
 
     /**
+     * The text a list is filtered on, '' for no filter.
+     *
+     * One rule for the text filters of every list. A value that cannot be read
+     * as a text, such as a name by language as the write tools take it, is
+     * refused: dropped, it would answer the whole list as if it were the one
+     * asked for. A number is a text here, as a postcode, a reference or an
+     * EAN often comes as one; true is not, or it would be searched as 1.
+     *
+     * @param array<string, mixed> $arguments
+     * @param string $key
+     * @param array<int, string> $problems the refusals of the call, added to; left out
+     *                                     where the call was checked before
+     *
+     * @return string trimmed
+     */
+    public static function textFilter(array $arguments, string $key, array &$problems = []): string
+    {
+        $value = $arguments[$key] ?? null;
+        if ($value === null) {
+            return '';
+        }
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            $problems[] = $key . ': a text';
+
+            return '';
+        }
+
+        return trim((string) $value);
+    }
+
+    /**
      * A whole number of 0 or more, given as an integer or a string of digits,
      * or null for anything else. Public: a tool that takes a count reads it as
      * a page is read.

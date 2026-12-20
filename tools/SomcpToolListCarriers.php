@@ -129,6 +129,10 @@ class SomcpToolListCarriers
                 $errors[] = $flag . ': true or false';
             }
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $delay = SomcpTool::textFilter($arguments, 'delay', $errors);
+        $name = Tools::strtolower(SomcpTool::textFilter($arguments, 'name', $errors));
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -140,7 +144,6 @@ class SomcpToolListCarriers
         }
         // The delay is read in the language of the answer, as the list filter
         // matches it in the language of the employee.
-        $delay = isset($arguments['delay']) && is_scalar($arguments['delay']) ? trim((string) $arguments['delay']) : '';
         if ($delay !== '') {
             $query->where("cl.`delay` LIKE '%" . pSQL($delay) . "%'");
         }
@@ -154,14 +157,10 @@ class SomcpToolListCarriers
         // merchant sees it.
         $query->orderBy('c.`position` ASC, c.`id_carrier` ASC');
 
-        // Matched on the name as shown rather than in the query: the carrier
-        // the installer creates is stored as 0 and shown under the shop name.
-        $name = isset($arguments['name']) && is_scalar($arguments['name'])
-            ? Tools::strtolower(trim((string) $arguments['name']))
-            : '';
-
         $carriers = [];
         foreach (Db::getInstance()->executeS($query) ?: [] as $row) {
+            // Matched on the name as shown rather than in the query: the carrier
+            // the installer creates is stored as 0 and shown under the shop name.
             $shown = SomcpTool::carrierName((string) $row['name']);
             if ($name !== '' && strpos(Tools::strtolower($shown), $name) === false) {
                 continue;

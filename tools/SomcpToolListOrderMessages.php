@@ -100,6 +100,12 @@ class SomcpToolListOrderMessages
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $texts = [];
+        foreach (['name', 'message'] as $field) {
+            $texts[$field] = SomcpTool::textFilter($arguments, $field, $errors);
+        }
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -111,8 +117,7 @@ class SomcpToolListOrderMessages
         if (SomcpTool::id($arguments, 'id_order_message') > 0) {
             $query->where('om.`id_order_message` = ' . SomcpTool::id($arguments, 'id_order_message'));
         }
-        foreach (['name', 'message'] as $field) {
-            $text = isset($arguments[$field]) && is_scalar($arguments[$field]) ? trim((string) $arguments[$field]) : '';
+        foreach ($texts as $field => $text) {
             if ($text !== '') {
                 $query->where('oml.`' . $field . "` LIKE '%" . pSQL($text) . "%'");
             }

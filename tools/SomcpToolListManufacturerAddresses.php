@@ -141,7 +141,12 @@ class SomcpToolListManufacturerAddresses
         // is said, rather than answered with an empty list the assistant would
         // read as "no brand address in this country".
         $idCountry = 0;
-        $countryIso = isset($arguments['country']) && is_scalar($arguments['country']) ? trim((string) $arguments['country']) : '';
+        $wrongKind = [];
+        $countryIso = SomcpTool::textFilter($arguments, 'country', $wrongKind);
+        if ($wrongKind !== []) {
+            // The words of somcp_list_states: a code is asked for, not any text.
+            $errors[] = 'country: an ISO code of 2 letters, for example US';
+        }
         if ($countryIso !== '') {
             // Country::getByIso() stops the request on a malformed code
             // rather than answering false, so the code is checked first.
@@ -162,6 +167,12 @@ class SomcpToolListManufacturerAddresses
             } elseif (SomcpToolGetManufacturer::existingManufacturer($idManufacturer, $idShop) === null) {
                 $errors[] = SomcpTool::notFound('id_manufacturer', 'brand', $idManufacturer, 'somcp_list_manufacturers');
             }
+        }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $parts = [];
+        foreach (['lastname', 'firstname', 'postcode', 'city'] as $column) {
+            $parts[$column] = SomcpTool::textFilter($arguments, $column, $errors);
         }
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
@@ -195,8 +206,7 @@ class SomcpToolListManufacturerAddresses
             $query->where('a.`id_country` = ' . (int) $idCountry);
         }
         // The text filters of the list, which match a part of the column.
-        foreach (['lastname', 'firstname', 'postcode', 'city'] as $column) {
-            $part = isset($arguments[$column]) && is_scalar($arguments[$column]) ? trim((string) $arguments[$column]) : '';
+        foreach ($parts as $column => $part) {
             if ($part !== '') {
                 $query->where('a.`' . bqSQL($column) . "` LIKE '%" . pSQL($part) . "%'");
             }

@@ -157,6 +157,10 @@ class SomcpToolListCountries
         // A page out of range is refused with the other mistakes of the call:
         // read as another, it would answer a page the assistant did not ask for.
         [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
+        $code = strtoupper(SomcpTool::textFilter($arguments, 'iso_code', $errors));
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -165,9 +169,8 @@ class SomcpToolListCountries
         $filters = [
             'id_country' => $idCountry,
             'id_zone' => $idZone,
-            'name' => isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '',
-            'iso_code' => isset($arguments['iso_code']) && is_scalar($arguments['iso_code'])
-                ? strtoupper(trim((string) $arguments['iso_code'])) : '',
+            'name' => $name,
+            'iso_code' => $code,
             'active' => isset($arguments['active']) ? (int) $arguments['active'] : null,
         ];
 

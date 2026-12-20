@@ -166,6 +166,9 @@ class SomcpToolListLowStock
         // A page out of range is refused with the other mistakes of the call:
         // read as another, it would answer a page the assistant did not ask for.
         [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $search = SomcpTool::textFilter($arguments, 'search', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -179,9 +182,7 @@ class SomcpToolListLowStock
         $filters = [
             'id_category' => SomcpTool::id($arguments, 'id_category'),
             'id_supplier' => SomcpTool::id($arguments, 'id_supplier'),
-            'search' => isset($arguments['search']) && is_scalar($arguments['search'])
-                ? trim((string) $arguments['search'])
-                : '',
+            'search' => $search,
         ];
 
         // The level each line is compared with, worked out in SQL so the count,

@@ -98,6 +98,9 @@ class SomcpToolListManufacturers
         if (array_key_exists('id_manufacturer', $arguments) && SomcpTool::id($arguments, 'id_manufacturer') === 0) {
             $errors[] = SomcpTool::notAnIdentifier('id_manufacturer');
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -121,7 +124,6 @@ class SomcpToolListManufacturers
         if (isset($arguments['active'])) {
             $query->where('m.`active` = ' . (int) $arguments['active']);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("m.`name` LIKE '%" . pSQL($name) . "%'");
         }

@@ -20,6 +20,7 @@
     {"why": "every filter together, past the first page", "arguments": {"threshold": 1000000, "active": false, "id_category": 2, "id_supplier": 1, "search": "a", "limit": 2, "offset": 2}, "expect": "ok", "contains": ["\"offset\": 2"]},
     {"why": "a misspelt filter is named and nothing is read", "arguments": {"treshold": 5}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "treshold: not a field of this tool"]},
     {"why": "a threshold, an Active filter and a supplier of the wrong kind, reported together", "arguments": {"threshold": "low", "active": "no", "id_supplier": "abc"}, "expect": "error", "contains": ["threshold: a whole number", "active: true or false", "id_supplier: a whole number above 0"]},
-    {"why": "a negative offset is refused rather than read as the first page", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "offset: a whole number, 0 at least"]}
+    {"why": "a negative offset is refused rather than read as the first page", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "offset: a whole number, 0 at least"]},
+    {"why": "a search given by language is refused, not dropped while the whole list is answered", "arguments": {"search": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- search: a text"]}
   ]
 }

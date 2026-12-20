@@ -286,6 +286,37 @@ if ($stockTool !== null) {
     $asEndpoint(['id_product' => 7, 'delta' => -1]);
 }
 
+// The text filters of the lists, read by one function (#754): a number is a
+// text, as a postcode or an EAN often comes as one, and a value that is no
+// text is refused rather than dropped, which answered the whole list.
+++$calls;
+$mismatch = [];
+foreach ([
+    ['left out', [], '', []],
+    ['null', ['name' => null], '', []],
+    ['an empty text', ['name' => ''], '', []],
+    ['spaces', ['name' => '  '], '', []],
+    ['a text', ['name' => ' Europe '], 'Europe', []],
+    ['the text 0', ['name' => '0'], '0', []],
+    ['a whole number', ['name' => 10154], '10154', []],
+    ['a decimal number', ['name' => 5.5], '5.5', []],
+    ['a list', ['name' => ['Europe']], '', ['name: a text']],
+    ['an object', ['name' => ['en' => 'Europe']], '', ['name: a text']],
+    ['true', ['name' => true], '', ['name: a text']],
+    ['false', ['name' => false], '', ['name: a text']],
+] as [$what, $given, $wantText, $wantProblems]) {
+    $named = [];
+    $read = SomcpTool::textFilter($given, 'name', $named);
+    if ($read !== $wantText || $named !== $wantProblems) {
+        $mismatch[] = $what . ' is read as ' . json_encode([$read, $named]);
+    }
+}
+if ($mismatch !== []) {
+    $failures[] = 'SomcpTool::textFilter(): ' . implode('; ', $mismatch);
+} else {
+    printf("  %-6s %s\n", 'ok', 'SomcpTool::textFilter() (a text, a number, and what is refused)');
+}
+
 // Connected assistants > Settings holds for the connections already made: a
 // host taken off the return addresses, or a profile left out of the
 // employees allowed, ends them, and an assistant on the merchant's own

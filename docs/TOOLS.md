@@ -114,6 +114,12 @@ tool that takes `offset` without answering `returned`. A list read whole (no
 would send the assistant looking for an `offset` the tool does not take; the
 check refuses that too.
 
+**Text filters.** A text filter of a list is read by `SomcpTool::textFilter()`:
+trimmed, and no filter when left out, `null` or empty. A number is taken as a
+text, as a postcode, a reference or an EAN often comes as one. A list, an object,
+`true` or `false` is refused with the other mistakes of the call, `<field>: a text`:
+dropped, it would answer the whole list as if it were the one asked for.
+
 **Answer of a write.** A tool that changes something answers `changed: true`,
 or `changed: false` with a `reason` when nothing differed, so an assistant knows
 from one word whether anything was written. The Tools and prompts check refuses
@@ -861,7 +867,7 @@ write. Not replayable: a lost answer is checked with `somcp_get_order`, whose
 
 **Returns** - `order_messages`, each: `id_order_message`, `name`, `message` (in `language`, line breaks kept as stored), `date_add` (ISO 8601 with the shop's offset, `SomcpTool::isoDate()`); then `count` and `language` (the ISO code read), as `somcp_list_return_statuses`. Sorted by **ID**, as the screen. A message with no text in the language read is still listed, with empty texts (a left join), so the list of identifiers is whole. `SomcpToolListOrderMessages::row(int $id, int $idLang)` gives one row in this shape, for the tools that create and change a message.
 
-**Errors** - an unknown key; an unknown language (`SomcpTool::languageProblem()`); `id_order_message` not a whole number above 0. All at once, under `Nothing was read. Correct these and call again:`.
+**Errors** - an unknown key; an unknown language (`SomcpTool::languageProblem()`); `id_order_message` not a whole number above 0; a text filter that is not a text (`<field>: a text`). All at once, under `Nothing was read. Correct these and call again:`.
 
 **Differences between 8.0.1 and 9.0.0** - none in the list. The message is limited to 1 200 characters on both screens (8.0.1 `size` 1200 in `$definition`; 9.0.0 `OrderMessageConstraint::MAX_MESSAGE_LENGTH` 1200 in the form, the object allowing a mediumtext). Demo data: one message on both shops, 1 **Delay** (en, starting `Hi,`); 8.0.1 also holds it in French, **Délai**.
 
@@ -2843,7 +2849,7 @@ past order on either version.
 
 **Returns** - per carrier, in the order of the list (`position`, then `id_carrier`): `id_carrier` (**ID**, what `shipping.carriers` of the product tools takes), `id_reference`, `name` (**Name**; the carrier stored as `0` is shown under the shop name, as `somcp_get_product` names it, through one shared function), `delay` (**Delay** on the list, **Transit time** on the form, in `language` for the token's shop), `active` (**Status**), `is_free` (**Free shipping**), `position` (from 0; the list shows it from 1), `logo` (`img/s/<id_carrier>.jpg` as a `download_ref`, `null` when there is none), `tracking_url` (as stored, `@` where the tracking number goes, empty when none), `external_module` (the module that computes its costs when a module created it, `null` otherwise). Plus `count` and `language` (the ISO code `delay` was read in).
 
-**Errors** - in the envelope `Nothing was read. Correct these and call again:`, with the other problems of the call: `id_carrier: a whole number above 0`; a language the shop does not have, named by `SomcpTool::languageProblem()` with the ones it has. An empty list is `carriers: []`, `count: 0`.
+**Errors** - in the envelope `Nothing was read. Correct these and call again:`, with the other problems of the call: `id_carrier: a whole number above 0`; a text filter that is not a text (`<field>: a text`); a language the shop does not have, named by `SomcpTool::languageProblem()` with the ones it has. An empty list is `carriers: []`, `count: 0`.
 
 **Notes** - PrestaShop gives a carrier a new `id_carrier` each time it is edited and keeps the old row as deleted; `id_reference` does not change. Orders keep the `id_carrier` they were placed with, products are tied to the reference (the product tools turn the `id_carrier` they are given into it). Only the carriers of the token's shop (`carrier_shop`), not deleted; disabled ones are listed. Zones, groups, tax, handling costs, billing, sizes and weight of one carrier are read by `somcp_get_carrier`. In Configuration with `somcp_list_order_statuses`: an order uses a carrier without containing one, so the scope is `mcp.orders.read`.
 
@@ -3116,7 +3122,8 @@ every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_country` or `id_zone` that is not an identifier
 (`SomcpTool::notAnIdentifier()`), a zone the shop does not have, an `active`
 that is not a boolean (`active: true or false`, the line of
-`somcp_list_taxes`), a language the shop does not have
+`somcp_list_taxes`), a text filter that is not a text (`<field>: a text`), a
+language the shop does not have
 (`SomcpTool::languageProblem()`), a `limit` outside 1 to 300
 (`limit: a whole number from 1 to 300`), an `offset` below 0
 (`offset: a whole number, 0 at least`). An empty list is `countries: []`,
@@ -5994,7 +6001,7 @@ tell the merchant why.
 every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_lang` that is not an identifier (`SomcpTool::notAnIdentifier()`), an
 `active` that is not a boolean (`active: true or false`, the line of
-`somcp_list_taxes`). An empty list is `languages: []`, `count: 0`.
+`somcp_list_taxes`), a text filter that is not a text (`<field>: a text`). An empty list is `languages: []`, `count: 0`.
 
 **Notes**
 - Read through a query on `lang` joined to `lang_shop` on the shop of the token, rather than `Language::getLanguages()`, so every filter stays one `WHERE`; the default read as `somcp_ping` reads it.
@@ -6904,7 +6911,8 @@ why.
 every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_currency` that is not an identifier (`SomcpTool::notAnIdentifier()`), an
 `active` that is not a boolean (`active: true or false`, the line of
-`somcp_list_taxes`), a language the shop does not have
+`somcp_list_taxes`), a text filter that is not a text (`<field>: a text`), a
+language the shop does not have
 (`SomcpTool::languageProblem()`, as `somcp_list_taxes`). An empty list is
 `currencies: []`, `count: 0`.
 
@@ -8595,7 +8603,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 
 **Parameters** - all optional, the filters of the list:
 - `active` (boolean) - `true` for enabled brands only, `false` for disabled ones only; left out, all of them (**All**).
-- `name` (string) - part of the brand name, case-insensitive (the **Name** filter).
+- `name` (string) - part of the brand name, case-insensitive (the **Name** filter); a text filter that is not a text (`<field>: a text`) is refused, as an `active` that is not true or false.
 - `id_manufacturer` (integer) - only that brand, an equality as the **ID** filter; the value is the `id_manufacturer` the tool answers for each brand. A brand of another shop or one that does not exist gives `"manufacturers": []` and `"count": 0`, as the screen shows an empty list; 0, below 0 or not a whole number is refused (`id_manufacturer: a whole number above 0`). Reading one brand in full stays `somcp_get_manufacturer`.
 
 **Returns** - per brand: `id_manufacturer`, `name`, `active` (**Enabled**), `addresses_count` (**Addresses**), `products_count` (**Products**). Plus `count`. Every brand matching the filters is returned, with no paging: the list stays short.
@@ -8725,7 +8733,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 | `country` | string | no | ISO code of the **Country**, for example `FR` |
 | `language` | string | no | ISO code of one of the shop's active languages; a code the shop does not have is refused, among the other problems of the call with `SomcpTool::languageProblem()`. The shop default language when left out. |
 
-**Returns** - `addresses`, per address: `id_address`, `id_manufacturer`, `manufacturer_name`, `lastname`, `firstname`, `postcode`, `city`, `country` (ISO code, `null` when the country no longer exists), `country_name` (the name the **Country** column shows, in `language`, `null` when the country no longer exists). Plus `count` and `language`. An `id_manufacturer` that is not a brand of this shop, a `country` code no country has and a `language` the shop does not have are errors, not an empty list.
+**Returns** - `addresses`, per address: `id_address`, `id_manufacturer`, `manufacturer_name`, `lastname`, `firstname`, `postcode`, `city`, `country` (ISO code, `null` when the country no longer exists), `country_name` (the name the **Country** column shows, in `language`, `null` when the country no longer exists). Plus `count` and `language`. An `id_manufacturer` that is not a brand of this shop, a `country` code no country has and a `language` the shop does not have are errors, not an empty list; so are a text filter that is not a text (`<field>: a text`) and a `country` that is not one (`country: an ISO code of 2 letters, for example US`, the line of `somcp_list_states`).
 
 **Notes**
 - Rows of `address` with `id_manufacturer` set and not deleted. Brand addresses are managed under the brands page, so the permission is the one on `AdminManufacturers`, as in the back office.
@@ -9504,7 +9512,7 @@ The faceted search fields follow the rule given under `somcp_create_feature`. A 
 - Columns of `attachment` and `attachment_lang`; `products_count` from `product_attachment`. `file_name` is the name the file was uploaded under; the back office File column shows the name it is stored under on disk, which means nothing to a merchant.
 - Files have no shop of their own in PrestaShop: every shop sees the same list, as in the back office. `products_count` only counts products of the shop of the token (`product_shop`), so a count never reaches into another shop.
 - A file with no name in the language read is still listed, with an empty `name`, rather than missing from the only list of identifiers.
-- Filters as the back office list does: `id_attachment`, `name` on the translated name, `file_size` and `products_count` (the figure answered, products of the shop of the token). `file_name` is not a filter of the screen - its **File** column shows the name on disk and has no filter - but is kept, as the only name a merchant recognises. Left out, every file is listed. A `file_size` or `products_count` that is not a whole number of 0 or more is refused as `<field>: a whole number, 0 or more`, among the other problems of the call.
+- Filters as the back office list does: `id_attachment`, `name` on the translated name, `file_size` and `products_count` (the figure answered, products of the shop of the token). `file_name` is not a filter of the screen - its **File** column shows the name on disk and has no filter - but is kept, as the only name a merchant recognises. Left out, every file is listed. A `file_size` or `products_count` that is not a whole number of 0 or more is refused as `<field>: a whole number, 0 or more`, and a text filter that is not a text (`<field>: a text`), among the other problems of the call.
 - The language follows the shared rule: the shop default when left out (never the language of the client's browser), refused with the list of the shop's languages when unknown, inactive or not a string, as one line among the other problems of the call (`SomcpTool::languageProblem()`), and named in the answer so a text can be given back keyed by its ISO code.
 - Lists only, never uploads: files do not travel through the conversation.
 
@@ -9568,7 +9576,7 @@ The quantities the storefront sells against, per product and combination.
 - `reference` is the combination's own on a combination line; `name` is the product's, in the language read (the shop default when none is given). Attributes and the physical and reserved quantities are read with `somcp_get_stock`.
 - Lowest quantity first. A product still being created, or not in this shop, is left out.
 - The filters are those of the **Stock** tab of **Catalog > Stock**, the same on PrestaShop 8 and 9. `search` matches each line on its own: a combination is found by its own reference, without its other combinations. `total_count` counts with every filter applied.
-- A field the tool does not take, a `threshold` that is not a whole number, an `active` that is not true or false, an `id_category` or `id_supplier` that is not a whole number above 0, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`) or an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read, rather than dropped while the whole stock is listed or replaced by a page of another size.
+- A field the tool does not take, a `threshold` that is not a whole number, an `active` that is not true or false, an `id_category` or `id_supplier` that is not a whole number above 0, a text filter that is not a text (`<field>: a text`), a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`) or an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read, rather than dropped while the whole stock is listed or replaced by a page of another size.
 - An `id_category` or `id_supplier` the shop does not have is refused in the same answer, named with the tool that lists them (`id_category: no category of this shop has the identifier <n> - find it with somcp_list_categories`, `id_supplier: no supplier of this shop has the identifier <n> - find it with somcp_list_suppliers`), instead of answering an empty list.
 
 #### `somcp_set_stock_quantity`

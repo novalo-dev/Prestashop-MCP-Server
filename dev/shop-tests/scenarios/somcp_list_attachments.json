@@ -13,6 +13,7 @@
     {"why": "the Size filter, a size no file has: an empty list", "arguments": {"file_size": 987654321}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
     {"why": "the Products filter, a number of products no file has: an empty list", "arguments": {"products_count": 99999}, "expect": "ok", "contains": ["\"attachments\": []", "\"count\": 0"]},
     {"why": "the files no product carries, as 0 on screen", "arguments": {"products_count": 0}, "expect": "ok", "contains": ["\"attachments\"", "\"count\""]},
-    {"why": "an ID of 0, a negative size and a number of products that is not whole are named together", "arguments": {"id_attachment": 0, "file_size": -1, "products_count": 1.5}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_attachment: a whole number above 0", "file_size: a whole number", "products_count: a whole number"]}
+    {"why": "an ID of 0, a negative size and a number of products that is not whole are named together", "arguments": {"id_attachment": 0, "file_size": -1, "products_count": 1.5}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "id_attachment: a whole number above 0", "file_size: a whole number", "products_count: a whole number"]},
+    {"why": "a name given by language is refused, not dropped while the whole list is answered", "arguments": {"name": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- name: a text"]}
   ]
 }

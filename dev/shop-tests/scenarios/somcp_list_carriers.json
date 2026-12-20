@@ -13,6 +13,7 @@
     {"why": "a name no carrier carries gives an empty list", "arguments": {"name": "no such carrier"}, "expect": "ok", "contains": ["\"carriers\": []", "\"count\": 0"]},
     {"why": "a language the shop does not have is refused, naming the ones it has", "arguments": {"language": "zz"}, "expect": "error", "contains": ["- language: not one of the shop's languages, which are ", "en"]},
     {"why": "an Enabled or Free shipping that is not a boolean is refused, not ignored into the whole list", "arguments": {"active": "yes", "is_free": 1}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false", "- is_free: true or false"]},
-    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"free": true}, "expect": "error", "contains": ["- free: not a field of this tool"]}
+    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"free": true}, "expect": "error", "contains": ["- free: not a field of this tool"]},
+    {"why": "a name given by language is refused, not dropped while the whole list is answered", "arguments": {"name": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- name: a text"]}
   ]
 }

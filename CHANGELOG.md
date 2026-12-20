@@ -16,6 +16,8 @@ are:
 
 ## Unreleased
 
+## 2.1.3 - 2026-12-20
+
 ### Added
 
 - **Give a status you add to your shop an e-mail of its own from the conversation, such as an order ready at the counter.** It starts from one of your e-mails and is kept in your child theme: somcp_update_theme_email writes it, one language after the other, and tells you the languages still without it. Only the details a status gives, such as the order reference or the tracking number, can be used in it.

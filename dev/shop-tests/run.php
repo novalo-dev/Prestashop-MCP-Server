@@ -9568,6 +9568,122 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_list_theme_changes (nothing at first, one file of each kind, one taken out, one kind alone)');
             }
         }
+        // A child duplicated (#747): a stylesheet written twice so a version
+        // is kept, an image, a template, an e-mail, then a .php and a symbolic
+        // link put there by hand; every file the module writes in the copy,
+        // the rest named, the child and the theme of the shop as they were.
+        $duplicateTheme = $registry->get('somcp_duplicate_theme');
+        $deleteTheme = $registry->get('somcp_delete_theme');
+        if ($duplicateTheme !== null && $deleteTheme !== null && $listThemeChanges !== null && $updateThemeCss !== null) {
+            $calls += 8;
+            $child = ['theme' => 'somcp-test-child'];
+            $copyName = 'somcp-test-copy';
+            $copyDir = _PS_ALL_THEMES_DIR_ . $copyName . '/';
+            $ymlFile = $childDir . 'config/theme.yml';
+            $ymlKept = (string) file_get_contents($ymlFile);
+            $themeBefore = (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
+            // Every file under a theme with its content, a link as one.
+            $contents = static function (string $dir): array {
+                clearstatcache();
+                $files = [];
+                foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS)) as $file) {
+                    $path = $file->getPathname();
+                    $files[substr($path, strlen($dir))] = is_link($path) ? 'a link' : (string) file_get_contents($path);
+                }
+                ksort($files, SORT_STRING);
+
+                return $files;
+            };
+            $mismatch = [];
+            try {
+                foreach (['h2{color:#333}', 'h2{color:#444}'] as $css) {
+                    $childCall($updateThemeCss, $child + ['stylesheet' => 'home.css', 'css' => $css, 'pages' => [['page' => 'index']]]);
+                }
+                foreach (['assets/img', 'templates', 'mails/en'] as $folder) {
+                    if (!is_dir($childDir . $folder)) {
+                        mkdir($childDir . $folder, 0755, true);
+                    }
+                }
+                file_put_contents($childDir . 'assets/img/pin.png', 'somcp');
+                file_put_contents($childDir . 'templates/index.tpl', '<p>somcp</p>');
+                foreach (['shipped.html', 'shipped.txt'] as $file) {
+                    copy(rtrim(_PS_MAIL_DIR_, '/') . '/en/' . $file, $childDir . 'mails/en/' . $file);
+                }
+                file_put_contents($childDir . 'templates/note.php', '<?php');
+                symlink($childDir . 'templates/index.tpl', $childDir . 'templates/link.tpl');
+                $before = $contents($childDir);
+                [, , $ofChild] = $childCall($listThemeChanges, $child);
+
+                [$result, , $answer] = $childCall($duplicateTheme, $child + ['name' => $copyName]);
+                $expected = array_diff_key($before, ['templates/note.php' => 0, 'templates/link.tpl' => 0, 'assets/css/home.previous.css' => 0]);
+                $made = is_dir($copyDir) ? $contents($copyDir) : [];
+                if (!empty($result['isError']) || ($answer['created'] ?? null) !== true || ($answer['theme']['name'] ?? null) !== $copyName
+                    || ($answer['copied_from'] ?? null) !== 'somcp-test-child' || ($answer['in_use'] ?? null) !== false
+                    || ($answer['left_out'] ?? null) !== ['templates/link.tpl', 'templates/note.php'] || ($answer['left_out_count'] ?? null) !== 2
+                    || ($answer['previous_left_out'] ?? null) !== 1 || ($answer['files'] ?? null) !== count($expected)) {
+                    $mismatch[] = 'expected the copy, and the two files put by hand named - ' . excerpt($result);
+                }
+                if (array_diff_key($made, ['config/theme.yml' => 0]) !== array_diff_key($expected, ['config/theme.yml' => 0])) {
+                    $mismatch[] = 'the files of the copy: expected ' . json_encode(array_keys($expected)) . ' as they are in the child - ' . json_encode(array_keys($made));
+                }
+                $ofCopy = is_file($copyDir . 'config/theme.yml') ? (array) Symfony\Component\Yaml\Yaml::parseFile($copyDir . 'config/theme.yml') : [];
+                $source = (array) Symfony\Component\Yaml\Yaml::parse($before['config/theme.yml']);
+                if ($ofCopy !== array_merge($source, ['name' => $copyName, 'display_name' => $source['display_name'] . ' copy'])) {
+                    $mismatch[] = 'its theme.yml: expected the one of the child under its two names - ' . substr((string) json_encode($ofCopy), 0, 300);
+                }
+                [$result, , $listed] = $childCall($listThemeChanges, ['theme' => $copyName]);
+                if (!empty($result['isError']) || ($listed['counts'] ?? null) !== ($ofChild['counts'] ?? false) || ($listed['by_hand'] ?? null) !== []) {
+                    $mismatch[] = 'what the copy changes: expected the counts of the child - ' . excerpt($result);
+                }
+                if ($getThemeCss !== null) {
+                    ++$calls;
+                    [$result, , $read] = $childCall($getThemeCss, ['theme' => $copyName, 'stylesheet' => 'home.css']);
+                    if (!empty($result['isError']) || ($read['css'] ?? null) !== 'h2{color:#444}'
+                        || strpos((string) json_encode($read['stylesheets'] ?? null), '"index"') === false) {
+                        $mismatch[] = 'its stylesheet: expected read, with its page - ' . excerpt($result);
+                    }
+                }
+                [$result, $text] = $childCall($duplicateTheme, $child + ['name' => $copyName]);
+                if (empty($result['isError']) || strpos($text, 'name: a theme named ' . $copyName . ' already exists - pick another name') === false) {
+                    $mismatch[] = 'a second call: expected refused - ' . excerpt($result);
+                }
+                $left = array_filter(scandir(_PS_ALL_THEMES_DIR_) ?: [], static function (string $name): bool {
+                    return strpos($name, '.somcp') === 0;
+                });
+                $themeNow = (string) Db::getInstance()->getValue('SELECT `theme_name` FROM `' . _DB_PREFIX_ . 'shop` WHERE `id_shop` = ' . (int) $context->shop->id);
+                if ($contents($childDir) !== $before || $themeNow !== $themeBefore || $left !== []) {
+                    $mismatch[] = 'expected the child and the theme of the shop as they were, and no folder left - ' . json_encode([$themeNow, array_values($left)]);
+                }
+                [$result] = $childCall($deleteTheme, ['name' => $copyName]);
+                clearstatcache();
+                if (!empty($result['isError']) || is_dir($copyDir)) {
+                    $mismatch[] = 'the copy deleted: expected gone - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                file_put_contents($ymlFile, $ymlKept);
+                foreach (['assets/css/home.css', 'assets/css/home.previous.css', 'assets/img/pin.png', 'templates/link.tpl'] as $file) {
+                    @unlink($childDir . $file);
+                }
+                @rmdir($childDir . 'assets/img');
+                foreach ([$childDir . 'templates/', $childDir . 'mails/', $copyDir] as $folder) {
+                    if (is_dir($folder)) {
+                        Tools::deleteDirectory($folder);
+                    }
+                }
+                foreach (['somcp-test-child', $copyName] as $name) {
+                    foreach (glob(_PS_CONFIG_DIR_ . 'themes/' . $name . '/*.json') ?: [] as $json) {
+                        @unlink($json);
+                    }
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_duplicate_theme: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_duplicate_theme (every file the module writes, those put by hand named, the child left alone, the copy deleted)');
+            }
+        }
         // The check an e-mail passes before it is kept (#733): every e-mail of
         // the shop passes against itself, then one text per rule on shipped,
         // each with its file and its line. Nothing is written nor sent.

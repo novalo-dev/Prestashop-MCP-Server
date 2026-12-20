@@ -54,6 +54,7 @@
         "somcp_update_social_links": [{"arguments": {"links": {"facebook": "https://www.facebook.com/somcp-history"}, "language": "en"}}],
         "somcp_update_store": [{"arguments": {"id_store": 1, "phone": "0102030405"}}],
         "somcp_update_tax_rule": [{"arguments": {"id_tax_rules_group": 1, "name": "Somcp history tax rule"}}],
+        "somcp_duplicate_theme": [{"first": [{"tool": "somcp_create_child_theme", "arguments": {"parent": "classic", "name": "somcp-history-child"}}], "arguments": {"theme": "somcp-history-child", "name": "somcp-history-copy"}}],
         "somcp_update_theme_setting": [{"arguments": {"page": "contact", "layout": "layout-full-width"}}],
         "somcp_update_url_schema": [{"arguments": {"routes": {"category": {"pattern": "{id}-cat-{rewrite}"}}}}],
         "somcp_update_theme_modules": [{"first": [{"tool": "somcp_create_child_theme", "arguments": {"parent": "classic", "name": "somcp-history-child"}}], "arguments": {"theme": "somcp-history-child", "modules_disabled_on_leave": ["ps_banner"]}}],

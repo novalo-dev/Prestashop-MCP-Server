@@ -65,7 +65,7 @@ class SomcpToolCreateChildTheme
                 . 'parent, and its own stylesheet is loaded over the parent\'s. The child is created, not used: the '
                 . 'shop keeps its theme until somcp_use_theme puts it in place. parent comes from somcp_get_theme. Say which theme is copied and under which '
                 . 'name before calling. Not to be retried: a second call answers that the name exists, and '
-                . 'somcp_get_theme lists the child. No other theme is ever written.',
+                . 'somcp_get_theme lists the child. To copy a child: somcp_duplicate_theme. No other theme is ever written.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -146,25 +146,8 @@ class SomcpToolCreateChildTheme
             }
         }
 
-        $name = is_string($arguments['name'] ?? null) ? trim($arguments['name']) : '';
-        if ($name === '') {
-            $errors[] = 'name: required, lower-case letters, digits, - and _ only, 64 characters at most';
-        } elseif (!preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $name)) {
-            $errors[] = 'name: lower-case letters, digits, - and _ only, 64 characters at most';
-        } elseif (self::taken($themesDir, $name)) {
-            $errors[] = 'name: a theme named ' . $name . ' already exists - pick another name';
-        }
-        $name = basename($name);
-
-        $displayName = null;
-        if (array_key_exists('display_name', $arguments) && $arguments['display_name'] !== null) {
-            $given = is_string($arguments['display_name']) ? trim($arguments['display_name']) : '';
-            if ($given === '' || Tools::strlen($given) > 64 || preg_match('/[<>]/', $given)) {
-                $errors[] = 'display_name: 1 to 64 characters, without < or >';
-            } else {
-                $displayName = $given;
-            }
-        }
+        $name = basename(self::nameOf($arguments, $errors));
+        $displayName = self::displayNameOf($arguments, $errors);
 
         if ($errors !== [] || $parentConfig === null) {
             return SomcpTool::refused('created', $errors);
@@ -194,19 +177,7 @@ class SomcpToolCreateChildTheme
             return SomcpTool::text('The child theme could not be written on the server. Nothing was created.', true);
         }
 
-        try {
-            $theme = SomcpToolGetTheme::repository()->getInstanceByName($name);
-            $validator = new PrestaShop\PrestaShop\Core\Addon\Theme\ThemeValidator(
-                Somcp::legacyContext()->getTranslator(),
-                new PrestaShop\PrestaShop\Adapter\Configuration()
-            );
-            // getErrors() answers false for a valid theme.
-            $problems = $validator->isValid($theme) ? [] : (array) $validator->getErrors($name);
-        } catch (Exception $e) {
-            $theme = null;
-            $problems = ['the child theme cannot be read back'];
-        }
-
+        [$theme, $problems] = self::readBack($name);
         if ($theme === null || $problems !== []) {
             // Nothing half made is left in themes/: the back office would
             // list a theme it cannot enable.
@@ -223,6 +194,79 @@ class SomcpToolCreateChildTheme
             'in_use' => false,
             'next' => 'Use it with somcp_use_theme, then write its stylesheet with somcp_update_theme_css.',
         ]);
+    }
+
+    /**
+     * The name a call gives a new theme, which is its folder too, with what
+     * is wrong in $errors. Public: somcp_duplicate_theme names one the same way.
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<int, string> $errors
+     *
+     * @return string
+     */
+    public static function nameOf(array $arguments, array &$errors): string
+    {
+        $name = is_string($arguments['name'] ?? null) ? trim($arguments['name']) : '';
+        if ($name === '') {
+            $errors[] = 'name: required, lower-case letters, digits, - and _ only, 64 characters at most';
+        } elseif (!preg_match('/^[a-z0-9][a-z0-9_-]{0,63}$/', $name)) {
+            $errors[] = 'name: lower-case letters, digits, - and _ only, 64 characters at most';
+        } elseif (self::taken((string) _PS_ALL_THEMES_DIR_, $name)) {
+            $errors[] = 'name: a theme named ' . $name . ' already exists - pick another name';
+        }
+
+        return $name;
+    }
+
+    /**
+     * The name a call gives the card of a new theme, null when left out, with
+     * what is wrong in $errors. Public, as nameOf().
+     *
+     * @param array<string, mixed> $arguments
+     * @param array<int, string> $errors
+     *
+     * @return string|null
+     */
+    public static function displayNameOf(array $arguments, array &$errors): ?string
+    {
+        if (($arguments['display_name'] ?? null) === null) {
+            return null;
+        }
+        $given = is_string($arguments['display_name']) ? trim($arguments['display_name']) : '';
+        if ($given === '' || Tools::strlen($given) > 64 || preg_match('/[<>]/', $given)) {
+            $errors[] = 'display_name: 1 to 64 characters, without < or >';
+
+            return null;
+        }
+
+        return $given;
+    }
+
+    /**
+     * A theme just written, read by the repository and checked as the back
+     * office checks one added: null or the reasons when it cannot be used.
+     * Public, as nameOf().
+     *
+     * @param string $name
+     *
+     * @return array{0: PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null, 1: array<int, string>}
+     */
+    public static function readBack(string $name): array
+    {
+        try {
+            $theme = SomcpToolGetTheme::repository()->getInstanceByName($name);
+            $validator = new PrestaShop\PrestaShop\Core\Addon\Theme\ThemeValidator(
+                Somcp::legacyContext()->getTranslator(),
+                new PrestaShop\PrestaShop\Adapter\Configuration()
+            );
+            // getErrors() answers false for a valid theme.
+            $problems = $validator->isValid($theme) ? [] : (array) $validator->getErrors($name);
+        } catch (Exception $e) {
+            return [null, ['the child theme cannot be read back']];
+        }
+
+        return [$theme, array_values(array_map('strval', $problems))];
     }
 
     /**

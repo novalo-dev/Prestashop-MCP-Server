@@ -56,6 +56,7 @@ any time.
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
+- `somcp_duplicate_theme`
 - `somcp_use_theme`
 - `somcp_list_theme_changes`
 - `somcp_get_theme_css`
@@ -575,6 +576,14 @@ its own stylesheet is loaded over the parent's.
   `somcp_use_theme` puts it in place.
 - Do not call again if the answer is lost: read `somcp_get_theme`, the child
   is in `other_themes` with its `parent`.
+- `somcp_duplicate_theme` copies a child under another `name`, to prepare a
+  new look while the shop keeps its own: offer it before a big change to the
+  child in use, which shows at once. Say the name before calling, change the
+  copy with the same tools, then put it in place with `somcp_use_theme`.
+  `left_out` names the files put there by hand, which are not copied: tell the
+  merchant, and read the `warning` back. Do not call again if the answer is
+  lost: read `somcp_get_theme`. A copy no longer wanted goes with
+  `somcp_delete_theme`.
 - `somcp_list_theme_changes` names all a child changes, in one call: its
   stylesheets, scripts, images, fonts, templates and e-mails. Start there when
   the merchant asks what was changed in his theme, before an update of

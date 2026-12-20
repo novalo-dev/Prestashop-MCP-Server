@@ -3587,6 +3587,11 @@
       <source>Create a child theme</source>
       <target>Create a child theme</target>
     </trans-unit>
+    <!-- Duplicate a child theme -->
+    <trans-unit id="eaebd4f861e7d8d7a2b5220107484a1d" resname="Duplicate a child theme">
+      <source>Duplicate a child theme</source>
+      <target>Duplicate a child theme</target>
+    </trans-unit>
     <!-- Use a theme -->
     <trans-unit id="16764e1c254a8a6bf20eb15ba77da64c" resname="Use a theme">
       <source>Use a theme</source>

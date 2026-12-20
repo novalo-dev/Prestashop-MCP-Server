@@ -666,6 +666,12 @@ or the module, sends its own again. The module itself is never written. A list
 drawn inside an e-mail goes through the same two tools, with
 `listProblems()` for its check, and the compiled templates are emptied after.
 
+`somcp_duplicate_theme` copies a child under another name. `files()` says which
+files of a child the module writes, by their path: a file put there by hand is
+left out and named, a symbolic link is never followed, and the versions kept
+before a write are counted alone. The copy is made in a folder whose name starts
+with a dot, which the core does not list, then renamed.
+
 `somcp_list_theme_changes` names all a child changes and works nothing out: each
 kind comes from the function the tool of that kind lists it with -
 `stylesheets()`, `scripts()`, `files()`, `ofChildOnly()` for the templates and

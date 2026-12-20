@@ -1060,10 +1060,8 @@ then sends the core e-mail `contact` to that contact when it has an address
 only). A visitor gives an e-mail address in the chat, kept in `email` of the
 conversation; a logged customer is always answered at the address of his
 account, whatever the model passes. The thread is kept in
-`id_customer_thread` and the message written in `id_handover_message`: a
-second handover adds the messages since that one, whatever the customer wrote
-through the contact form in between, and opens the thread again, and a thread
-the merchant deleted makes a new one. A thread or a message the shop could not
+`id_customer_thread`: a second handover adds its own summary to it and opens
+it again, and a thread the merchant deleted makes a new one. A thread or a message the shop could not
 save is not a handover: the model is answered an error, no e-mail is sent, no
 empty thread is left, and `chatbot_handover_failed` is logged with the id of
 the conversation only.

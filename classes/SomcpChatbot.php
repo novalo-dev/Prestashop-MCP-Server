@@ -1232,8 +1232,6 @@ class SomcpChatbot
         // Waiting for the team again, as after a message of the contact form.
         $thread->status = 'open';
         $thread->update();
-        // A later handover only writes what was said after this message.
-        $db->update('somcp_chatbot_conversation', ['id_handover_message' => (int) $message->id], '`id_conversation` = ' . (int) $conversation['id_conversation']);
 
         $firstname = '';
         $lastname = '';
@@ -2034,9 +2032,9 @@ class SomcpChatbot
     /**
      * Passes a conversation to Customer Service, as the contact form of the
      * shop writes a message there: a thread of the chosen contact, one
-     * message holding the summary and the conversation, and the e-mail the
-     * contact form sends to that contact. Handed over again, the same thread
-     * gets the messages since, and is open again.
+     * message holding the summary alone, and the e-mail the contact form
+     * sends to that contact. Handed over again, the same thread gets the new
+     * summary, and is open again.
      *
      * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      * @param array<string, mixed> $arguments summary, email for a visitor, and request for a signed-in
@@ -2136,7 +2134,6 @@ class SomcpChatbot
         $joined = $joined && !$created;
         $db->update('somcp_chatbot_conversation', [
             'id_customer_thread' => (int) $thread->id,
-            'id_handover_message' => (int) $message->id,
             'date_handover' => date('Y-m-d H:i:s'),
             'email' => $conversation['id_customer'] > 0 ? '' : pSQL($email),
         ] + ($joined ? ['id_thread_from' => (int) $message->id] : []), '`id_conversation` = ' . (int) $conversation['id_conversation']);

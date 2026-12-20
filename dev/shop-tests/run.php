@@ -15166,9 +15166,9 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
 // The handover of the chatbot to Customer Service (#663): a visitor without
 // an address is asked for one and nothing is written; with one, a thread of
 // the contact of the page Chatbot, open, in the conversation's language and
-// address, with one message holding the summary and every message; a logged
-// customer is answered at the address of his account, whatever the model
-// passes; a second handover adds the messages since to the same thread,
+// address, with one message holding the summary alone; a logged customer is
+// answered at the address of his account, whatever the model passes; a second
+// handover writes one message more in the same thread, its own summary alone,
 // whatever the contact form wrote there in between (#683), and opens it again;
 // a handover the shop cannot save is an error. What the team answers in that thread comes back in the
 // conversation once, private notes left out (#673), and the model reads it
@@ -15249,8 +15249,8 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
             $mismatch[] = 'the message of the handover is ' . json_encode($written);
         }
 
-        // Handed over again: one message more in the same thread, with only
-        // what was said since, and the thread open again. The first handover
+        // Handed over again: one message more in the same thread, its
+        // summary alone, and the thread open again. The first handover
         // is moved a minute back, as a second one never comes in the same second.
         $thread->status = 'closed';
         $thread->update();
@@ -15378,8 +15378,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         $last = Db::getInstance()->getRow('SELECT `id_customer_message`, `message`, `id_employee` FROM `' . _DB_PREFIX_ . 'customer_message` WHERE `id_customer_thread` = '
             . $idThread . ' ORDER BY `id_customer_message` DESC', false);
         $reopened = new CustomerThread($idThread);
-        if (!$passed || !is_array($last) || strpos((string) $last['message'], 'Any news') !== 0 || (int) $last['id_employee'] !== 0 || $reopened->status !== 'open'
-            || (int) Db::getInstance()->getValue('SELECT `id_handover_message` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = ' . $idVisitor, false) !== (int) ($last['id_customer_message'] ?? 0)) {
+        if (!$passed || !is_array($last) || strpos((string) $last['message'], 'Any news') !== 0 || (int) $last['id_employee'] !== 0 || $reopened->status !== 'open') {
             $mismatch[] = 'a message of the customer reaches the thread as ' . json_encode([$passed, $last, $reopened->status]);
         }
         // The team answers: the chatbot stays silent, unless the message

@@ -9419,6 +9419,62 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_update_theme_layout (added, described, kept while it is needed, then taken out with its template)');
             }
         }
+        // The looks of the e-mails (#761): the default one is the one of the
+        // settings, then an e-mail of the shop is moved aside and named as
+        // missing in its language alone.
+        $listEmailThemes = $registry->get('somcp_list_email_themes');
+        if ($listEmailThemes !== null) {
+            $calls += 2;
+            $mismatch = [];
+            $file = rtrim(_PS_MAIL_DIR_, '/') . '/en/shipped.txt';
+            $aside = $file . '.somcp-test';
+            $missingIn = static function ($answer): array {
+                return array_map(static function (array $names): array {
+                    sort($names, SORT_STRING);
+
+                    return $names;
+                }, array_column($answer['languages'] ?? [], 'missing', 'language'));
+            };
+            try {
+                [$result, , $before] = $childCall($listEmailThemes, []);
+                $default = (string) Configuration::get('PS_MAIL_THEME');
+                $marked = array_column(array_filter($before['email_themes'] ?? [], static function (array $theme): bool {
+                    return $theme['is_default'];
+                }), 'name');
+                if (!empty($result['isError']) || ($before['default'] ?? null) !== $default || $marked !== [$default]
+                    || array_diff(['classic', 'modern'], array_column($before['email_themes'] ?? [], 'name')) !== []) {
+                    $mismatch[] = 'the themes: expected classic and modern, ' . $default . ' by default - ' . excerpt($result);
+                }
+                $states = SomcpModules::states((int) $context->shop->id);
+                foreach ($missingIn($before) as $names) {
+                    foreach ($names as $name) {
+                        if (preg_match('#^module:([^/]+)/#', $name, $of) === 1 && !isset($states[strtolower($of[1])])) {
+                            $mismatch[] = $name . ': expected no e-mail of a module that is not installed';
+                        }
+                    }
+                }
+                rename($file, $aside);
+                [$result, , $answer] = $childCall($listEmailThemes, []);
+                $expected = $missingIn($before);
+                $expected['en'][] = 'shipped';
+                sort($expected['en'], SORT_STRING);
+                if (!empty($result['isError']) || $missingIn($answer) !== $expected
+                    || strpos($answer['warning'] ?? '', 'In en, ' . count($expected['en']) . ' e-mails have no file and are sent in another language') === false) {
+                    $mismatch[] = 'an e-mail without its .txt: expected named in en alone, with the sentence - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if (is_file($aside)) {
+                    rename($aside, $file);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_email_themes: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_email_themes (the default one, an e-mail missing in one language)');
+            }
+        }
         // The e-mails of the child (#730): those of the shop at first, read
         // from its folder; then one copied, one changed, one with its .html
         // alone, one of its own, a kept version whose e-mail is gone and a

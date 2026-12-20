@@ -914,6 +914,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_theme_template` | ● Read a template of a child theme | Theme & Logo › view |
 | `somcp_update_theme_template` | ✎ Change a template of a child theme | Theme & Logo › edit |
 | `somcp_delete_theme_template` | ✎ Give a template back to the parent theme | Theme & Logo › delete |
+| `somcp_list_email_themes` | ● List the e-mail themes | Email Theme › view |
 | `somcp_list_theme_emails` | ● List the e-mails of a child theme | Theme & Logo › view |
 | `somcp_get_theme_email` | ● Read an e-mail of a child theme | Theme & Logo › view |
 | `somcp_update_theme_email` | ✎ Write an e-mail of a child theme | Theme & Logo › edit |

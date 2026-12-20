@@ -97,9 +97,10 @@ class SomcpToolListThemeEmails
 
     /**
      * @var array<int, string> the e-mails a module has a file for and never sends, as module:<module>/<email>:
-     *                         ps_emailalerts sends the order_changed of the shop
+     *                         ps_emailalerts sends the order_changed of the shop. Public: somcp_list_email_themes
+     *                         says none is missing
      */
-    private const NEVER_SENT = ['module:ps_emailalerts/order_changed'];
+    public const NEVER_SENT = ['module:ps_emailalerts/order_changed'];
 
     /** @var string this module: its e-mails belong to a sign-in, and are in no list */
     private const OWN_MODULE = 'somcp';

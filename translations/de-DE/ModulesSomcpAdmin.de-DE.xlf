@@ -6002,6 +6002,11 @@
       <source>List the templates of a child theme</source>
       <target>Die Templates eines Child-Themes auflisten</target>
     </trans-unit>
+    <!-- List the e-mail themes -->
+    <trans-unit id="35faee1e93b5658ee8e442f6bcf9d250" resname="List the e-mail themes">
+      <source>List the e-mail themes</source>
+      <target>Die E-Mail-Themes auflisten</target>
+    </trans-unit>
     <!-- List the e-mails of a child theme -->
     <trans-unit id="70b9ac8a4d9db89e08f2b13bf0f2c121" resname="List the e-mails of a child theme">
       <source>List the e-mails of a child theme</source>

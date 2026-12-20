@@ -316,6 +316,7 @@ class SomcpToolGetThemeEmail
     {
         // $smarty holds what Smarty gives, not a line.
         preg_match_all('/\$(?!smarty\b)\w+(?:\.|\[\s*["\'])(\w+)/', $text, $matches);
+
         return array_values(array_unique($matches[1]));
     }
 

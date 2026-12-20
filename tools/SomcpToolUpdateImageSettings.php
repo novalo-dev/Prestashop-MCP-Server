@@ -241,7 +241,7 @@ class SomcpToolUpdateImageSettings
         if ($field === 'base_format' || $field === 'generation_method') {
             $accepted = $field === 'base_format'
                 ? array_merge(['jpg', 'png', 'png_all'], $current['formats'] === null ? ['webp', 'webp_all'] : [])
-                : array_values(SomcpToolGetImageSettings::GENERATION_METHODS);
+                : SomcpToolGetImageSettings::GENERATION_METHODS;
             if ($given !== $current[$field] && !in_array($given, $accepted, true)) {
                 $errors[] = SomcpTool::oneOf($field, $accepted);
 

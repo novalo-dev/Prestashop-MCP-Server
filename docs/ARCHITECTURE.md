@@ -1089,7 +1089,17 @@ of the contact of the page Chatbot (`SomcpChatbot::contact()`), in the
 conversation's shop and language, and one `CustomerMessage` holding the
 summary the model wrote, signed `[name of the chatbot]`, and nothing else: on that thread a button opens the
 conversation itself, drawn as the customer saw it (`threadTalk()` in the main
-file, `_conversation.tpl`, also the window of the page Chatbot). It
+file, `_conversation.tpl`, also the window of the page Chatbot). The page of
+a thread has two forms, and the button is on both: the one behind the
+`customer_threads` feature flag names the thread in its route
+(`customerThreadId`), the other one, which 8.0 links to and a shop has while
+the flag is off, in its query (`id_customer_thread`); `conversation.js` puts
+the button beside the one that forwards the thread, under the name each form
+gives it. For a signed-in customer the thread is filed on the order the
+request is about (`SomcpChatbot::orderAbout()`): the reference the model
+gives as `order`, offered with `my_orders`, or else the one order of his the
+summary names, so the page of that order shows the request too. An order
+that is not his files nothing and never stops the handover. It
 then sends the core e-mail `contact` to that contact when it has an address
 (a failure is logged as `chatbot_handover_mail`, with the id of the thread
 only). A visitor gives an e-mail address in the chat, kept in `email` of the

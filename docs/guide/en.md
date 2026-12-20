@@ -409,7 +409,7 @@ your contact page.
 
 ### Read the conversations
 
-**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it.
+**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it. A request about an order of a signed-in customer is filed on that order: you find it in the messages of the order too.
 
 | Who writes | What he finds again |
 |---|---|

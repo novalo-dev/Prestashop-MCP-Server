@@ -2003,7 +2003,8 @@ class SomcpChatbot
         $links = self::actionLinks($idLang);
         if (($settings['services']['orders'] ?? false) && $idCustomer > 0) {
             $lines[] = 'The customer is signed in. Read his own orders with ' . self::ORDERS_TOOL . ' - their state, their parcel and what they hold - and answer from them, '
-                . 'with the link of the order. You only ever see his orders, and you cannot change one: for a change, a return or a refund, pass the conversation to the team.';
+                . 'with the link of the order. You only ever see his orders, and you cannot change one: for a change, a return or a refund, pass the conversation to the team. '
+                . 'When what you pass to the team is about one of his orders, give its reference as order to ' . self::HANDOVER_TOOL . ', so the team finds the request on that order.';
         } else {
             $lines[] = 'You cannot read orders' . ($idCustomer > 0 ? '.' : ': the customer is not signed in. For a question about an order, tell him to sign in ('
                 . $links['sign_in'] . ') and come back to this chat, or to follow it without an account (' . $links['guest_tracking'] . ').');
@@ -2049,6 +2050,13 @@ class SomcpChatbot
      */
     public static function tools(int $idShop, int $idLang, int $idCustomer = 0, bool $withTeam = false): array
     {
+        $services = self::settings($idShop)['services'];
+        // Offered with the tool that reads his orders, and to him alone: a
+        // model that cannot read an order has no reference to give.
+        $aboutOrder = ($services['orders'] ?? false) && $idCustomer > 0 ? [
+            'order' => ['type' => 'string', 'description' => 'For a signed-in customer only: the reference of the order of his this conversation is about, as '
+                . self::ORDERS_TOOL . ' gives it. The team then finds the request on that order. Left out when it is about no order, or about several.'],
+        ] : [];
         $handOver = new FrontendTool(
             self::HANDOVER_TOOL,
             'Pass the conversation to the team of the shop, in Customer Service, when you cannot help or the customer asks for a person. '
@@ -2063,11 +2071,10 @@ class SomcpChatbot
                     'request' => ['type' => 'integer', 'description' => 'For a signed-in customer only: the request number from ' . self::REQUESTS_TOOL
                         . ' when this is the very same problem as that earlier request, still unsettled. The team then gets it in the same thread. Left out for '
                         . 'another question and whenever unsure.'],
-                ],
+                ] + $aboutOrder,
                 'required' => ['summary'],
             ]
         );
-        $services = self::settings($idShop)['services'];
         $tools = [];
         if ($services['products'] ?? false) {
             $tools[] = new FrontendTool(
@@ -2173,7 +2180,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -2233,6 +2240,58 @@ class SomcpChatbot
     }
 
     /**
+     * The order a conversation passed to the team is about, 0 for none.
+     *
+     * A thread of Customer Service on an order is what PrestaShop shows on
+     * the page of that order, to the team and to the customer: without it a
+     * request that named its order was filed under the customer alone, and
+     * the team had to look the order up by hand.
+     *
+     * His own order on this shop only: the reference the model gives, or
+     * else the one order of his the summary names. A reference that is not
+     * his attaches nothing, and never stops the request from reaching the team.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     * @param array<string, mixed> $arguments
+     * @param string $summary
+     *
+     * @return int
+     */
+    private static function orderAbout(array $conversation, array $arguments, string $summary): int
+    {
+        if ($conversation['id_customer'] <= 0) {
+            return 0;
+        }
+        // One reference may cover several orders, one per warehouse or
+        // carrier: the first of them stands for the purchase.
+        $rows = Db::getInstance()->executeS(
+            'SELECT MIN(`id_order`) AS `id_order`, `reference` FROM `' . _DB_PREFIX_ . 'orders`
+             WHERE `id_customer` = ' . (int) $conversation['id_customer'] . ' AND `id_shop` = ' . (int) $conversation['id_shop'] . ' AND `reference` <> \'\'
+             GROUP BY `reference`',
+            true,
+            false
+        );
+        $orders = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $orders[Tools::strtoupper((string) $row['reference'])] = (int) $row['id_order'];
+        }
+        $given = Tools::strtoupper(trim(is_string($arguments['order'] ?? null) ? $arguments['order'] : ''));
+        if ($given !== '' && isset($orders[$given])) {
+            return $orders[$given];
+        }
+        // Named in the summary and not given: a model that wrote the
+        // reference for the team and left the argument out.
+        $named = [];
+        foreach ($orders as $reference => $idOrder) {
+            if (preg_match('/(?<![A-Z0-9])' . preg_quote((string) $reference, '/') . '(?![A-Z0-9])/', Tools::strtoupper($summary)) === 1) {
+                $named[] = $idOrder;
+            }
+        }
+
+        return count($named) === 1 ? $named[0] : 0;
+    }
+
+    /**
      * Passes a conversation to Customer Service, as the contact form of the
      * shop writes a message there: a thread of the chosen contact, one
      * message holding the summary alone, and the e-mail the contact form
@@ -2240,8 +2299,9 @@ class SomcpChatbot
      * summary, and is open again.
      *
      * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
-     * @param array<string, mixed> $arguments summary, email for a visitor, and request for a signed-in
-     *                                        customer whose earlier request is about the same thing
+     * @param array<string, mixed> $arguments summary, email for a visitor, and for a signed-in customer
+     *                                        request, when an earlier request of his is about the same
+     *                                        thing, and order, the reference of the order it is about
      *
      * @return array{handed_over: true, id_customer_thread: int, added_to_request?: int}|array{error: string}
      */
@@ -2289,6 +2349,7 @@ class SomcpChatbot
                 . ' AND c.`id_shop` = ' . (int) $conversation['id_shop'] . ' AND c.`id_customer` = ' . (int) $conversation['id_customer'], false);
             $joined = $idThread > 0;
         }
+        $idOrder = self::orderAbout($conversation, $arguments, $summary);
         $thread = $idThread > 0 ? new CustomerThread($idThread) : null;
         $created = false;
         if ($thread === null || !Validate::isLoadedObject($thread)) {
@@ -2298,7 +2359,7 @@ class SomcpChatbot
             $thread->id_lang = $conversation['id_lang'];
             $thread->id_contact = $idContact;
             $thread->id_customer = max(0, $conversation['id_customer']);
-            $thread->id_order = 0;
+            $thread->id_order = $idOrder;
             $thread->email = $email;
             $thread->status = 'open';
             $thread->token = Tools::passwdGen(12);
@@ -2331,6 +2392,11 @@ class SomcpChatbot
         }
         if (!$created) {
             $thread->status = 'open';
+            // A thread that had no order takes the one this summary is
+            // about; one already on an order stays there.
+            if ($idOrder > 0 && (int) $thread->id_order <= 0) {
+                $thread->id_order = $idOrder;
+            }
             $thread->update();
         }
 

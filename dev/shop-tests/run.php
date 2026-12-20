@@ -16188,6 +16188,89 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         if ((int) ($got['id_customer_thread'] ?? 0) <= 0 || (int) ($got['id_customer_thread'] ?? 0) === $idThread || isset($got['added_to_request'])) {
             $mismatch[] = 'a request joined to the number of somebody else is handed over as ' . json_encode($got);
         }
+
+        // The order a request is about: the thread is filed on it, so
+        // the page of the order shows the request. His own order alone, by
+        // the reference given or, left out, by the one order the summary
+        // names; a reference that is not his files nothing and stops nothing.
+        $bought = Db::getInstance()->executeS('SELECT `id_customer`, `reference`, MIN(`id_order`) AS `id_order` FROM `' . _DB_PREFIX_ . 'orders`
+            WHERE `id_shop` = ' . (int) $idShopHand . ' AND `reference` <> \'\' GROUP BY `id_customer`, `reference` ORDER BY `id_customer`, `id_order`', true, false) ?: [];
+        $idBuyerHand = (int) ($bought[0]['id_customer'] ?? 0);
+        $ownOrders = array_values(array_filter($bought, static function (array $row) use ($idBuyerHand): bool {
+            return (int) $row['id_customer'] === $idBuyerHand;
+        }));
+        if ($idBuyerHand <= 0) {
+            printf("  %-6s %s\n", 'note', 'no order in this shop: the order of a request is not tested');
+        } else {
+            $orderOfThread = static function (array $got): int {
+                return (int) Db::getInstance()->getValue('SELECT `id_order` FROM `' . _DB_PREFIX_ . 'customer_thread` WHERE `id_customer_thread` = ' . (int) ($got['id_customer_thread'] ?? 0), false);
+            };
+            $ask = static function (array $inputs) use ($hand, $idShopHand, $idBuyerHand, $idLangHand, &$handChats, &$handThreads): array {
+                $idChat = SomcpChatbot::startConversation($idShopHand, $idBuyerHand, '', $idLangHand);
+                // His last conversation is still empty when he never wrote in it.
+                if (SomcpChatbot::messages($idChat, 0) !== []) {
+                    $idChat = SomcpChatbot::newRequest($idShopHand, $idBuyerHand, $idLangHand);
+                }
+                $handChats[] = $idChat;
+                SomcpChatbot::addMessage($idChat, 'customer', 'About my order.');
+                $chat = SomcpChatbot::conversation($idChat);
+                $got = $chat !== null ? $hand($chat, $inputs) : [];
+                if ((int) ($got['id_customer_thread'] ?? 0) > 0) {
+                    $handThreads[] = (int) $got['id_customer_thread'];
+                }
+
+                return [$got, $chat];
+            };
+            $reference = (string) $ownOrders[0]['reference'];
+            $idOrderHand = (int) $ownOrders[0]['id_order'];
+            [$got] = $ask(['summary' => 'Paid, and nothing moved.', 'order' => Tools::strtolower($reference)]);
+            if (($got['handed_over'] ?? false) !== true || $orderOfThread($got) !== $idOrderHand) {
+                $mismatch[] = 'a request with its order is filed on order ' . $orderOfThread($got) . ', expected ' . $idOrderHand . ' - ' . json_encode($got);
+            }
+            [$got] = $ask(['summary' => 'His order ' . $reference . ' is still waiting for its payment.']);
+            if (($got['handed_over'] ?? false) !== true || $orderOfThread($got) !== $idOrderHand) {
+                $mismatch[] = 'a request whose summary names its order is filed on order ' . $orderOfThread($got) . ', expected ' . $idOrderHand;
+            }
+            // Not his: of another customer when the shop has one, and one no
+            // order has. The request reaches the team all the same.
+            $foreign = '';
+            foreach ($bought as $row) {
+                if ((int) $row['id_customer'] !== $idBuyerHand) {
+                    $foreign = (string) $row['reference'];
+                    break;
+                }
+            }
+            foreach (array_filter([$foreign, 'ZZZZZZZZZ']) as $notHis) {
+                [$got, $chat] = $ask(['summary' => 'A question about ' . $notHis . '.', 'order' => $notHis]);
+                if (($got['handed_over'] ?? false) !== true || $orderOfThread($got) !== 0) {
+                    $mismatch[] = 'a request with the order ' . $notHis . ', not his, is filed on order ' . $orderOfThread($got) . ' - ' . json_encode($got);
+                }
+            }
+            // The same request told again with its order: the thread that had
+            // none takes it.
+            $again = isset($chat) && $chat !== null ? $hand($chat, ['summary' => 'It is the order ' . $reference . '.', 'order' => $reference]) : [];
+            if ((int) ($again['id_customer_thread'] ?? 0) !== (int) ($got['id_customer_thread'] ?? -1) || $orderOfThread($again) !== $idOrderHand) {
+                $mismatch[] = 'a request told again with its order is filed on order ' . $orderOfThread($again) . ', expected ' . $idOrderHand;
+            }
+            // Two of his orders named and none given: the team chooses.
+            if (count($ownOrders) > 1) {
+                [$got] = $ask(['summary' => 'Asks about ' . $reference . ' and ' . (string) $ownOrders[1]['reference'] . '.']);
+                if (($got['handed_over'] ?? false) !== true || $orderOfThread($got) !== 0) {
+                    $mismatch[] = 'a request naming two orders is filed on order ' . $orderOfThread($got);
+                }
+            }
+            // A visitor names an order: nobody is signed in, nothing is filed.
+            $idGuest = SomcpChatbot::startConversation($idShopHand, 0, str_repeat('6b', 32), $idLangHand);
+            $handChats[] = $idGuest;
+            $guest = SomcpChatbot::conversation($idGuest);
+            $got = $guest !== null ? $hand($guest, ['summary' => 'Asks about ' . $reference . '.', 'email' => 'guest@example.com', 'order' => $reference]) : [];
+            if ((int) ($got['id_customer_thread'] ?? 0) > 0) {
+                $handThreads[] = (int) $got['id_customer_thread'];
+            }
+            if (($got['handed_over'] ?? false) !== true || $orderOfThread($got) !== 0) {
+                $mismatch[] = 'a visitor naming an order is filed on order ' . $orderOfThread($got) . ' - ' . json_encode($got);
+            }
+        }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {

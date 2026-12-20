@@ -21,6 +21,11 @@ are:
 - **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps, and the words it leaves out, in each language.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
 - **Build the search index of your shop again from the conversation, after a change of its settings or when products do not come up. Your visitors can search all along.** The new tool somcp_rebuild_search_index indexes your products one after the other, or only those missing from the index, and names any it could not index.
 
+### Fixed
+
+- **A request the chatbot hands over about an order is found on that order.** When a signed-in customer asked about one of his orders, the request reached Customer Service filed under the customer alone: you had to look the order up yourself. It is now filed on the order it is about, so the messages of that order show it, to you and to your customer in his account. A request about no order, or about several, stays under the customer.
+- **See the conversation with the chatbot is on the Customer Service page your shop has.** The button only showed on the new Customer Service page, which PrestaShop keeps switched off under New & Experimental Features: on the page most shops have, and on PrestaShop 8.0, a request handed over by the chatbot showed its summary and no way to read the conversation. The button is now beside Forward this discussion to another employee on both pages.
+
 ## 2.1.3 - 2026-12-20
 
 ### Added

@@ -66,12 +66,19 @@
             return;
         }
         // The button that forwards the thread is in the actions of the
-        // thread on PrestaShop 8 and 9; a page without it gets the button
-        // above its content, never left in the header bar it was printed in.
+        // thread on both forms of the page, under another name on each; a
+        // page without it gets the button above its content, never left in
+        // the header bar it was printed in.
         var forward = document.querySelector('button[data-target="#forwardThreadModal"]');
-        var content = document.querySelector('#main-div .content-div') || document.body;
+        var older = forward ? null : document.querySelector('#content button[data-target="#myModal"]');
+        var content = document.querySelector('#main-div .content-div') || document.getElementById('content') || document.body;
         if (forward) {
             forward.insertAdjacentElement('afterend', button);
+        } else if (older) {
+            // The older page draws its buttons its own way: this one takes
+            // the look of the one it stands beside.
+            button.className = older.className;
+            older.insertAdjacentElement('afterend', button);
         } else {
             content.insertBefore(button, content.firstChild);
         }

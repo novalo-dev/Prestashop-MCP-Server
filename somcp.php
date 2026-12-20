@@ -2123,6 +2123,13 @@ class Somcp extends Module
      * button is printed by the hooks every back office page has, and the
      * script puts it with the actions of the thread.
      *
+     * The page has two forms. The one PrestaShop 8.1 and later draws behind
+     * its Customer Service feature flag names the thread in its address; the
+     * other one, which the back office of 8.0 links to and which a shop has
+     * while that flag is off, as PrestaShop ships it, names it in the query.
+     * Read from the first alone, the button was missing on the page most
+     * shops have.
+     *
      * @return array{messages: array<int, array<string, mixed>>, accent: string}|null
      */
     private function threadTalk(): ?array
@@ -2142,6 +2149,9 @@ class Somcp extends Module
         $stack = SomcpBackOffice::coreService('request_stack');
         $request = $stack instanceof Symfony\Component\HttpFoundation\RequestStack ? $stack->getCurrentRequest() : null;
         $idThread = $request !== null ? (int) $request->attributes->get('customerThreadId') : 0;
+        if ($idThread <= 0 && Tools::getIsset('viewcustomer_thread')) {
+            $idThread = (int) Tools::getValue('id_customer_thread');
+        }
         $conversations = SomcpChatbot::conversationsOfThread($idThread);
         $first = $conversations !== [] ? SomcpChatbot::conversation($conversations[0]) : null;
         if ($first === null) {

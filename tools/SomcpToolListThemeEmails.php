@@ -644,7 +644,8 @@ class SomcpToolListThemeEmails
      * What the folder of a language holds: the files of each e-mail by
      * extension, the e-mails a kept version is there for, and anything else,
      * named only. A folder is named with a slash at its end. An e-mail the
-     * module never sends is one of the other files.
+     * module never sends is one of the other files, and so is one kept file
+     * without the other: an e-mail is put back by two files or not at all.
      *
      * @param string $dir with its slash at the end
      * @param string|null $module the one whose e-mails are there, null for those of the shop
@@ -654,6 +655,7 @@ class SomcpToolListThemeEmails
     private static function read(string $dir, ?string $module): array
     {
         $found = ['emails' => [], 'kept' => [], 'other' => []];
+        $kepts = [];
         foreach (self::names($dir) as $name) {
             $file = $dir . $name;
             if (is_link($file) || !is_file($file)) {
@@ -666,9 +668,16 @@ class SomcpToolListThemeEmails
             if (count($parts) !== 2 || $neverSent || preg_match(self::NAME_PATTERN, $parts[0]) !== 1 || !in_array($parts[1], self::EXTENSIONS, true)) {
                 $found['other'][] = self::readable($name);
             } elseif ($kept) {
-                $found['kept'][$parts[0]] = true;
+                $kepts[$parts[0]][] = $name;
             } else {
                 $found['emails'][$parts[0]][$parts[1]] = $file;
+            }
+        }
+        foreach ($kepts as $name => $files) {
+            if (count($files) === count(self::EXTENSIONS)) {
+                $found['kept'][$name] = true;
+            } else {
+                $found['other'] = array_merge($found['other'], $files);
             }
         }
 

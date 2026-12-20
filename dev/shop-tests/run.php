@@ -9159,7 +9159,7 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     copy($ofShop . $file, $mailsDir . 'en/' . $file);
                 }
                 file_put_contents($mailsDir . 'en/refund.txt', "\nsomcp", FILE_APPEND);
-                foreach (['somcp_own.html', 'somcp_own.txt', 'order_conf.html.previous', 'note.md'] as $file) {
+                foreach (['somcp_own.html', 'somcp_own.txt', 'order_conf.html.previous', 'order_conf.txt.previous', 'note.md'] as $file) {
                     file_put_contents($mailsDir . 'en/' . $file, 'somcp');
                 }
                 [$result, , $listed] = $childCall($listThemeEmails, $child + ['in_child' => true]);
@@ -9650,12 +9650,13 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         }
         // An e-mail of the child given back (#736): its two files gone
         // together and kept, the shop's own sent again, then put back; one
-        // with a file missing, one of the sign-in put there by hand, and what
-        // is refused. No e-mail is sent.
+        // with a file missing, whose one kept file cannot come back (#743), one
+        // of the sign-in put there by hand, and what is refused. No e-mail is
+        // sent.
         $deleteThemeEmail = $registry->get('somcp_delete_theme_email');
         $listThemeEmails = $registry->get('somcp_list_theme_emails');
         if ($deleteThemeEmail !== null && $listThemeEmails !== null && $updateThemeEmail !== null && $getThemeEmail !== null) {
-            $calls += 9;
+            $calls += 12;
             $child = ['theme' => 'somcp-test-child', 'language' => 'en'];
             $mailsDir = $childDir . 'mails/';
             $ofShop = rtrim(_PS_MAIL_DIR_, '/') . '/en/';
@@ -9713,6 +9714,31 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                     || ($answer['previous_kept'] ?? null) !== false
                     || $onDisk($mailsDir . 'en/', 'payment') !== ['.html' => null, '.txt' => null, '.html.previous' => '<p>somcp</p>', '.txt.previous' => null]) {
                     $mismatch[] = 'one file of the two: expected taken out, the older version of the other too - ' . excerpt($result);
+                }
+                // The one kept file cannot be put back alone: it is said to
+                // come back nowhere, and named among the other files.
+                [$result, , $answer] = $childCall($deleteThemeEmail, $child + ['email' => 'shipped']);
+                $kept = [['email' => 'shipped', 'language' => 'en']];
+                if (!empty($result['isError'])) {
+                    $mismatch[] = 'given back again: expected taken out - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($listThemeEmails, $child);
+                if (($answer['deleted_kept'] ?? null) !== $kept || ($answer['other_files'] ?? null) !== ['en/payment.html.previous']) {
+                    $mismatch[] = 'one kept file of the two: expected in other_files alone - '
+                        . json_encode([$answer['deleted_kept'] ?? null, $answer['other_files'] ?? null]);
+                }
+                $listThemeChanges = $registry->get('somcp_list_theme_changes');
+                if ($listThemeChanges !== null) {
+                    ++$calls;
+                    [$result, , $answer] = $childCall($listThemeChanges, ['theme' => 'somcp-test-child', 'kind' => 'email']);
+                    if (($answer['can_come_back'] ?? null) !== [['kind' => 'email', 'name' => 'shipped', 'language' => 'en']]
+                        || ($answer['by_hand'] ?? null) !== [['kind' => 'email', 'name' => 'en/payment.html.previous']]) {
+                        $mismatch[] = 'what can come back: expected shipped alone - ' . excerpt($result);
+                    }
+                }
+                [$result, $text] = $childCall($updateThemeEmail, $child + ['email' => 'payment', 'restore_previous' => true]);
+                if (empty($result['isError']) || strpos($text, 'restore_previous: no earlier version is kept for this e-mail') === false) {
+                    $mismatch[] = 'one kept file put back: expected refused - ' . excerpt($result);
                 }
                 foreach (['password', 'somcp_own'] as $email) {
                     file_put_contents($mailsDir . 'en/' . $email . '.html', '<p>somcp</p>');

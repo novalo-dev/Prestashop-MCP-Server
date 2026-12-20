@@ -13022,10 +13022,10 @@ Any other key through `SomcpTool::unknownFields()`; `null` is a value left out. 
 | `emails[].base` | what is sent without the child: `theme` (the folder of the parent theme), `shop` (`mails/` of the shop) or `module` (`mails/` of the module), `null` for a `new` one |
 | `emails[].html_bytes`, `txt_bytes` | of the e-mail sent, `null` for a file that is missing |
 | `emails[].parent_only` | `true` for those no tool of a child writes: `account`, `password`, `password_query`, `guest_to_customer` and `employee_password` (the sign-in), `bankwire` and `cheque` (the payment), and every e-mail of a payment module. One rule, `SomcpToolListThemeEmails::parentOnly()` |
-| `emails[].previous_kept` | only when true: a version is kept beside it |
+| `emails[].previous_kept` | only when true: a version is kept beside it, its two files |
 | `returned` | how many `emails` there are |
-| `deleted_kept` | `{email, language}`, in the languages read: a kept version whose e-mail is no longer in the child |
-| `other_files` | any other file of `mails/` of the child, by its path there, never opened (`index.php` left out); a symbolic link and a folder that is no active language too, a folder with a slash at its end. Of a module, with `module` or with `in_child: true` alone: `module:<module>/mails/en/note.md`, the files for a module that is not covered among them |
+| `deleted_kept` | `{email, language}`, in the languages read: a kept version, its two files, whose e-mail is no longer in the child. Each comes back with `restore_previous` of `somcp_update_theme_email`, but for a `parent_only` one |
+| `other_files` | any other file of `mails/` of the child, by its path there, never opened (`index.php` left out); a symbolic link and a folder that is no active language too, a folder with a slash at its end. One kept file without the other is there as well, `en/payment.html.previous`: it cannot be put back alone. Of a module, with `module` or with `in_child: true` alone: `module:<module>/mails/en/note.md`, the files for a module that is not covered among them |
 | `warning` | one sentence for each e-mail of the child, in the languages read, that has one file of the two: `order_conf (fr) has no .txt in the child: customers get this e-mail in another language, or none.` With **Both** in **Advanced Parameters > E-mail**, `Mail::send()` goes on to the default language of the shop, then to `en` |
 
 The kept version of a file is `<name>.html.previous` or `<name>.txt.previous` (`SomcpToolListThemeEmails::previousOf()`), not `<name>.previous.html` as elsewhere in a child: the form of an order status and `somcp_create_order_status` offer every file of `mails/<iso>/` that ends in `.html`.

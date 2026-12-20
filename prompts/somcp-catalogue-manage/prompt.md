@@ -377,7 +377,8 @@ words it leaves out and the weight of each field, 0 leaving it out. Read it
 when a product does not come up, and read the `warning` back: a product that
 is not in the index is never found. `somcp_update_search_settings` changes
 them, for the fields given only: read them first, show the merchant the
-change and ask. When it answers `rebuild_needed`, the products already
+change and ask. For the blacklisted words, give the whole list of a language:
+the read with the words added or taken out. When it answers `rebuild_needed`, the products already
 indexed are found as before until the index is built again, with **Re-build
 the entire index** on **Shop Parameters > Search**: say so, with each
 sentence of its `warning`.

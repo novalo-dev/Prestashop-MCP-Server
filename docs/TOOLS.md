@@ -4649,7 +4649,7 @@ difference** on 9.0.0 only.
 **Does** - changes **Shop Parameters > Search**, cards **Indexing**,
 **Search** and **Weight**, as their **Save**, for the fields given only:
 the indexing, the way words are matched, the misspellings accepted, the word
-lengths and the weights. Read, compared and answered with the reading of
+lengths, the weights and the blacklisted words of each language. Read, compared and answered with the reading of
 `somcp_get_search_settings`. Replayable.
 
 **Do not use for** - a misspelt word that should find a product (an alias,
@@ -4666,8 +4666,16 @@ change`. What is left out keeps its value; `null` is a value left out.
 | `fuzzy_max_difference` | integer | 0 or more; `SomcpTool::notOnThisVersion()` where the read answers `null` |
 | `max_word_length` | integer | 1 or more, and not under `min_word_length` once one of them changes: `max_word_length: <n> is under min_word_length <m>, so no approximate word would be found` |
 | `weights` | object | one or more of the nine names of the read, each an integer, 0 or more: `weights.<name>: a whole number, 0 or more`. A name left out keeps its weight |
-| `blacklisted_words`, `indexed_products`, `searchable_products`, `languages` | - | as `somcp_get_search_settings` answers them, accepted unchanged only |
+| `blacklisted_words` | object | by ISO code, each the **whole list** of that language as the read answers it, with words added or taken out ([#766](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/766)); a language left out keeps its list, `[]` empties it. The languages through `SomcpToolCreateProduct::languages()`, so an unknown one is refused as everywhere |
+| `indexed_products`, `searchable_products`, `languages` | - | as `somcp_get_search_settings` answers them, accepted unchanged only |
 
+- Each blacklisted word, named `blacklisted_words.<iso>[<i>]`: a text, trimmed,
+  put in lowercase (`Tools::strtolower()`), letters, digits and hyphens only:
+  `one word, letters, digits and hyphens only`. `Search::sanitize()` has put the
+  texts in lowercase and kept only these characters by the time it compares a
+  whole word, so any other word could never be met. A word already in the list
+  of the shop is accepted as it is, so the read can be given back. The same
+  word twice is kept once; `blacklisted_words.<iso>: 1000 words at most`.
 - All nine weights at 0 after the change: `weights: at least one above 0, or
   the search finds nothing`.
 - What the shop has now always passes, even out of these limits: the read
@@ -4678,27 +4686,35 @@ change`. What is left out keeps its value; `null` is a value left out.
 
 **Writing** - `Configuration::updateValue()` of what changes, the switches as
 1 or 0, for the group and the shop of the token alone, as
-`somcp_update_delivery_slip_settings`.
+`somcp_update_delivery_slip_settings`; the blacklisted words joined by a
+vertical bar through `SomcpToolUpdateInvoiceSettings::storeTexts()`, the other
+languages keeping theirs, then `Configuration::loadConfiguration()`.
 
 **Returns** - `changed`, `changes[]` (`{field, old, new}`, a weight as
-`weights.brand`), `settings` (the read, again, every active language),
+`weights.brand`; for the blacklisted words `{field: "blacklisted_words",
+language, added: [...], removed: [...]}`, the order alone being no change),
+`settings` (the read, again, every active language),
 `rebuild_needed` (boolean) and `warning`, each sentence when it applies:
 
-- a weight, `min_word_length`, `max_word_length` or `fuzzy_search` changed:
+- a weight, `min_word_length`, `max_word_length`, `fuzzy_search` or the
+  blacklisted words changed:
   `rebuild_needed: true` and `The products already in the index are found as
   before until it is built again: Re-build the entire index on Shop
   Parameters > Search.`;
 - `search_within_word` turned on: `On a large catalogue, each search takes
   longer.`;
 - `automatic_indexing` turned off: `A product added or changed from its page
-  is not indexed by itself any more.`
+  is not indexed by itself any more.`;
+- blacklisted words added: `A product whose name is made of these words alone
+  is no longer found by its name.`
 
 Nothing changes: `changed: false`, `changes: []`, `reason`, `settings`.
 Logged `search_settings_updated` with the names of the fields,
 `search_settings_update_failed` otherwise.
 
 **Notes** - the description says: read them first, show the change and ask;
-then build the index again when `rebuild_needed` is true; replayable. What
+then build the index again when `rebuild_needed` is true; give the whole list
+of a language, the read with the words added or taken out; replayable. What
 the index holds is fixed when a product is indexed (`Search::fillProductArray()`,
 `sanitize()`, `getMaximumWordLength()`): the sum of the weights is stored for
 each word, and the word lengths and the misspellings cut the words then.

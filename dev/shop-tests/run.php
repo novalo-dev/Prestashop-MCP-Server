@@ -18705,13 +18705,14 @@ if ($getSearchSettings !== null) {
     }
 }
 
-// Changing the search settings (#765): the read given back writes nothing, a
-// weight alone changes it and asks for the index again, a switch that does
-// not change the index does not, the word difference follows the version,
-// and lengths that cross are refused. Every setting put back whatever happens.
+// Changing the search settings (#765, #766): the read given back writes
+// nothing, a weight alone changes it and asks for the index again, a switch
+// that does not change the index does not, the word difference follows the
+// version, lengths that cross are refused, and a blacklisted word is added,
+// taken out or refused. Every setting put back whatever happens.
 $updateSearchSettings = $registry->get('somcp_update_search_settings');
 if ($updateSearchSettings !== null) {
-    $calls += 6;
+    $calls += 12;
     $mismatch = [];
     $idShopSearch = (int) $context->shop->id;
     $idShopGroupSearch = (int) Shop::getGroupFromShop($idShopSearch);
@@ -18719,6 +18720,11 @@ if ($updateSearchSettings !== null) {
     $searchWas = [];
     foreach ($searchKeys as $key) {
         $searchWas[$key] = Configuration::get($key, null, $idShopGroupSearch, $idShopSearch);
+    }
+    // The blacklisted words of every language (#766), put back as they were stored.
+    $blacklistWas = [];
+    foreach (Language::getIDs(false) as $idLangSearch) {
+        $blacklistWas[(int) $idLangSearch] = (string) Configuration::get('PS_SEARCH_BLACKLIST', (int) $idLangSearch, $idShopGroupSearch, $idShopSearch);
     }
     $searchUpdate = static function (array $arguments) use ($updateSearchSettings, $context, $employee): array {
         $result = SomcpToolRegistry::run($updateSearchSettings, $arguments, [
@@ -18775,6 +18781,34 @@ if ($updateSearchSettings !== null) {
         if ((int) Configuration::get('PS_SEARCH_MINWORDLEN', null, $idShopGroupSearch, $idShopSearch) !== $read['min_word_length']) {
             $mismatch[] = 'a refused call: expected nothing written';
         }
+
+        // The blacklisted words of the default language: one added, the
+        // other languages untouched, then the list given back as it was.
+        $idLangDefaultSearch = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShopSearch);
+        $isoDefaultSearch = strtolower((string) Language::getIsoById($idLangDefaultSearch));
+        $wordsWas = $read['blacklisted_words'][$isoDefaultSearch] ?? [];
+        [$result, $answer] = $searchUpdate(['blacklisted_words' => [$isoDefaultSearch => array_merge($wordsWas, ['somcpword'])]]);
+        $storedWords = (string) Configuration::get('PS_SEARCH_BLACKLIST', $idLangDefaultSearch, $idShopGroupSearch, $idShopSearch);
+        $othersKept = true;
+        foreach ($blacklistWas as $idLangSearch => $text) {
+            if ($idLangSearch !== $idLangDefaultSearch && (string) Configuration::get('PS_SEARCH_BLACKLIST', $idLangSearch, $idShopGroupSearch, $idShopSearch) !== $text) {
+                $othersKept = false;
+            }
+        }
+        if (!empty($result['isError']) || ($answer['changes'][0]['added'] ?? null) !== ['somcpword'] || ($answer['rebuild_needed'] ?? null) !== true
+            || substr($storedWords, -strlen('somcpword')) !== 'somcpword' || !$othersKept) {
+            $mismatch[] = 'a blacklisted word added: expected it named and stored last, the other languages as they were - ' . excerpt($result);
+        }
+        [$result, $answer] = $searchUpdate(['blacklisted_words' => [$isoDefaultSearch => $wordsWas]]);
+        if (!empty($result['isError']) || ($answer['changes'][0]['removed'] ?? null) !== ['somcpword']) {
+            $mismatch[] = 'the blacklisted words given back: expected the word named as removed - ' . excerpt($result);
+        }
+        foreach ([['two words'], ['a|b'], ['(x'], [3.5]] as $wrongWords) {
+            [$result] = $searchUpdate(['blacklisted_words' => [$isoDefaultSearch => $wrongWords]]);
+            if (empty($result['isError']) || strpos(excerpt($result), 'blacklisted_words.' . $isoDefaultSearch . '[0]: one word, letters, digits and hyphens only') === false) {
+                $mismatch[] = 'blacklisted word ' . json_encode($wrongWords[0]) . ': expected refused and named - ' . excerpt($result);
+            }
+        }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
     } finally {
@@ -18785,11 +18819,13 @@ if ($updateSearchSettings !== null) {
                 Configuration::updateValue($key, (int) $value, false, $idShopGroupSearch, $idShopSearch);
             }
         }
+        SomcpToolUpdateInvoiceSettings::storeTexts('PS_SEARCH_BLACKLIST', $blacklistWas, $idShopGroupSearch, $idShopSearch);
+        Configuration::loadConfiguration();
     }
     if ($mismatch !== []) {
         $failures[] = 'somcp_update_search_settings: ' . implode('; ', $mismatch);
     } else {
-        printf("  %-6s %s\n", 'ok', 'somcp_update_search_settings (the read given back, a weight, a switch, the word difference, crossed lengths)');
+        printf("  %-6s %s\n", 'ok', 'somcp_update_search_settings (the read given back, a weight, a switch, the word difference, crossed lengths, the blacklisted words)');
     }
 }
 

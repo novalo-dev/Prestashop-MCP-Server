@@ -25,6 +25,11 @@ declare(strict_types=1);
  * the core says more: the sum of the weights is stored for each word when a
  * product is indexed, and the word lengths and the misspellings cut the words
  * then. Every change that needs it is answered with rebuild_needed.
+ *
+ * The blacklisted words are taken out of a text after it is put in lowercase
+ * and stripped of everything but letters, digits and hyphens
+ * (Search::sanitize()): a word written otherwise could never be met, so it is
+ * refused rather than stored for nothing.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -32,17 +37,22 @@ if (!defined('_PS_VERSION_')) {
 }
 
 // Loaded here rather than left to the order the registry reads tools/ in: the
-// read compared with, its settings and the numbers are theirs.
+// read compared with, its settings, the languages and the texts per language
+// are theirs.
 require_once __DIR__ . '/SomcpToolGetSearchSettings.php';
 require_once __DIR__ . '/SomcpToolCreateProduct.php';
+require_once __DIR__ . '/SomcpToolUpdateInvoiceSettings.php';
 
 class SomcpToolUpdateSearchSettings
 {
     /** @var array<int, string> What the read answers and this tool does not write: accepted when given back unchanged. */
-    private const AS_READ = ['blacklisted_words', 'indexed_products', 'searchable_products', 'languages'];
+    private const AS_READ = ['indexed_products', 'searchable_products', 'languages'];
+
+    /** @var int The most words a language keeps, far above the lists PrestaShop ships. */
+    private const MAX_WORDS = 1000;
 
     /** @var array<int, string> The fields whose change only shows once the products are indexed again. */
-    private const REBUILD = ['min_word_length', 'max_word_length', 'fuzzy_search'];
+    private const REBUILD = ['min_word_length', 'max_word_length', 'fuzzy_search', 'blacklisted_words'];
 
     /**
      * @return SomcpTool
@@ -67,7 +77,7 @@ class SomcpToolUpdateSearchSettings
             'somcp_update_search_settings',
             Somcp::t('Change the search settings'),
             'Changes Shop Parameters > Search, for the fields given only: indexing, how words are matched, the '
-                . 'misspellings accepted, the word lengths and the weight of each field. Read somcp_get_search_settings '
+                . 'misspellings accepted, the word lengths, the weight of each field and the words left out. Read somcp_get_search_settings '
                 . 'first, show the merchant the change and ask before calling; its answer given back changes nothing. '
                 . 'When rebuild_needed is true, the index has to be built again (Re-build the entire index on Shop '
                 . 'Parameters > Search); tell him each sentence of warning. Replayable.',
@@ -92,7 +102,12 @@ class SomcpToolUpdateSearchSettings
                         'additionalProperties' => false,
                         'description' => 'The weights to change, by the names of the read; a name left out keeps its weight.',
                     ],
-                    'blacklisted_words' => $asRead(['object', 'null']),
+                    'blacklisted_words' => [
+                        'type' => ['object', 'null'],
+                        'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'string']],
+                        'description' => 'Blacklisted words by ISO code, each the whole list of that language as the read '
+                            . 'gives it, with words added or taken out; [] empties it. A language left out keeps its list.',
+                    ],
                     'indexed_products' => $asRead(['integer', 'null']),
                     'searchable_products' => $asRead(['integer', 'null']),
                     'languages' => $asRead(['array', 'null']) + ['items' => ['type' => 'string']],
@@ -119,7 +134,7 @@ class SomcpToolUpdateSearchSettings
         $writable = array_merge(
             array_keys(SomcpToolGetSearchSettings::SWITCHES),
             array_keys(SomcpToolGetSearchSettings::NUMBERS),
-            ['weights']
+            ['weights', 'blacklisted_words']
         );
 
         // Every mistake of the call in one refusal, so it is corrected in one go.
@@ -160,6 +175,13 @@ class SomcpToolUpdateSearchSettings
         if (isset($given['weights'])) {
             $changes = array_merge($changes, self::weights($given['weights'], $current['weights'], $errors));
         }
+        $words = [];
+        if (isset($given['blacklisted_words'])) {
+            $words = self::words($given['blacklisted_words'], (array) $current['blacklisted_words'], $idShop, $errors);
+            foreach ($words as $plan) {
+                $changes[] = $plan['change'];
+            }
+        }
         self::checkTogether($changes, $current, $errors);
 
         if ($errors !== []) {
@@ -175,9 +197,10 @@ class SomcpToolUpdateSearchSettings
         }
 
         $filled = $languages['filled'] ?? [];
+        $texts = array_column($words, 'text', 'id_lang');
 
-        return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($changes, $idShop, $idEmployee, $filled): array {
-            return self::apply($changes, $idShop, $idEmployee, $filled);
+        return SomcpToolCreateProduct::asEmployee($idEmployee, static function () use ($changes, $texts, $idShop, $idEmployee, $filled): array {
+            return self::apply($changes, $texts, $idShop, $idEmployee, $filled);
         });
     }
 
@@ -211,16 +234,72 @@ class SomcpToolUpdateSearchSettings
                 }
             }
         }
-        if (isset($given['blacklisted_words'])) {
-            $words = $given['blacklisted_words'];
-            $stored = (array) $current['blacklisted_words'];
-            foreach (is_array($words) ? $words : ['' => null] as $iso => $list) {
-                if (!isset($stored[$iso]) || !is_array($list) || array_values($list) !== $stored[$iso]) {
-                    $errors[] = 'blacklisted_words: ' . $unchanged;
-                    break;
-                }
-            }
+    }
+
+    /**
+     * The lists of blacklisted words that change, each with the text it is
+     * stored as and its change, what was added and taken out rather than two
+     * lists of a hundred words. The order alone is no change.
+     *
+     * @param mixed $given
+     * @param array<string, array<int, string>> $stored the lists of the read, by ISO code
+     * @param int $idShop
+     * @param array<int, string> $errors
+     *
+     * @return array<int, array{id_lang: int, text: string, change: array<string, mixed>}>
+     */
+    private static function words($given, array $stored, int $idShop, array &$errors): array
+    {
+        if (!is_array($given) || ($given !== [] && array_is_list($given))) {
+            $errors[] = 'blacklisted_words: an object of lists of words by ISO code, such as {"en": ["a", "the"]}';
+
+            return [];
         }
+        // The languages as every tool takes them, so an unknown one reads the same.
+        $languages = SomcpToolCreateProduct::languages(['languages' => array_map('strval', array_keys($given))], $idShop, $errors);
+        $plans = [];
+        foreach ($languages['filled'] ?? [] as $idLang => $iso) {
+            $list = $given[$iso] ?? null;
+            if (!is_array($list) || ($list !== [] && !array_is_list($list))) {
+                $errors[] = 'blacklisted_words.' . $iso . ': a list of words';
+                continue;
+            }
+            $old = $stored[$iso] ?? [];
+            $new = [];
+            foreach ($list as $i => $word) {
+                $path = 'blacklisted_words.' . $iso . '[' . $i . ']';
+                $word = is_string($word) ? trim($word) : null;
+                // A word the shop already has passes as it is, so the read can be given back.
+                if ($word !== null && !in_array($word, $old, true)) {
+                    $word = Tools::strtolower($word);
+                    if (!preg_match('/^[\p{L}\p{N}-]+$/u', $word)) {
+                        $word = null;
+                    }
+                }
+                if ($word === null) {
+                    $errors[] = $path . ': one word, letters, digits and hyphens only';
+                    continue;
+                }
+                $new[$word] = $word;
+            }
+            $new = array_values($new);
+            if (count($new) > self::MAX_WORDS) {
+                $errors[] = 'blacklisted_words.' . $iso . ': ' . self::MAX_WORDS . ' words at most';
+                continue;
+            }
+            $added = array_values(array_diff($new, $old));
+            $removed = array_values(array_diff($old, $new));
+            if ($added === [] && $removed === []) {
+                continue;
+            }
+            $plans[] = [
+                'id_lang' => (int) $idLang,
+                'text' => implode('|', $new),
+                'change' => ['field' => 'blacklisted_words', 'language' => $iso, 'added' => $added, 'removed' => $removed],
+            ];
+        }
+
+        return $plans;
     }
 
     /**
@@ -296,7 +375,7 @@ class SomcpToolUpdateSearchSettings
      * The rules that hold between fields, checked on the values the shop
      * would have after the change, only when the change touches them.
      *
-     * @param array<int, array{field: string, old: mixed, new: mixed}> $changes
+     * @param array<int, array<string, mixed>> $changes
      * @param array<string, mixed> $current the read
      * @param array<int, string> $errors
      *
@@ -326,17 +405,18 @@ class SomcpToolUpdateSearchSettings
      * Writes what changes for the token's shop only, as the page saves it,
      * and answers with what was stored.
      *
-     * @param array<int, array{field: string, old: mixed, new: mixed}> $changes
+     * @param array<int, array<string, mixed>> $changes
+     * @param array<int, string> $texts the lists of blacklisted words to store, by id_lang
      * @param int $idShop
      * @param int $idEmployee
      * @param array<int, string> $filled the languages of the read
      *
      * @return array<string, mixed>
      */
-    private static function apply(array $changes, int $idShop, int $idEmployee, array $filled): array
+    private static function apply(array $changes, array $texts, int $idShop, int $idEmployee, array $filled): array
     {
         $idShopGroup = (int) Shop::getGroupFromShop($idShop);
-        $fields = implode(', ', array_column($changes, 'field'));
+        $fields = implode(', ', array_unique(array_column($changes, 'field')));
         $keys = SomcpToolGetSearchSettings::SWITCHES + SomcpToolGetSearchSettings::NUMBERS;
         foreach (SomcpToolGetSearchSettings::WEIGHTS as $name => $key) {
             $keys['weights.' . $name] = $key;
@@ -345,9 +425,12 @@ class SomcpToolUpdateSearchSettings
         try {
             foreach ($changes as $change) {
                 // The switches as the page stores them, 1 or 0.
-                if (!Configuration::updateValue($keys[$change['field']], (int) $change['new'], false, $idShopGroup, $idShop)) {
+                if (isset($keys[$change['field']]) && !Configuration::updateValue($keys[$change['field']], (int) $change['new'], false, $idShopGroup, $idShop)) {
                     $done = false;
                 }
+            }
+            if ($done && $texts !== []) {
+                $done = SomcpToolUpdateInvoiceSettings::storeTexts(SomcpToolGetSearchSettings::BLACKLIST, $texts, $idShopGroup, $idShop);
             }
         } catch (Throwable $e) {
             $done = false;
@@ -361,6 +444,13 @@ class SomcpToolUpdateSearchSettings
                 true
             );
         }
+        // A shop with no row for the words never learnt they are kept per
+        // language: reloaded from the database, the answer reads as the next
+        // page will, as somcp_update_delivery_slip_settings does.
+        if ($texts !== []) {
+            Configuration::loadConfiguration();
+        }
+        // The field names only: the words stay out of the log.
         SomcpLogger::log('search_settings_updated', SomcpLogger::OUTCOME_SUCCESS, 'search settings: ' . $fields, '', $idEmployee);
 
         $rebuild = false;
@@ -385,14 +475,16 @@ class SomcpToolUpdateSearchSettings
     /**
      * What the merchant has to know of a change the page says little about.
      *
-     * @param array<int, array{field: string, old: mixed, new: mixed}> $changes
+     * @param array<int, array<string, mixed>> $changes
      * @param bool $rebuild
      *
      * @return array<int, string>
      */
     private static function warnings(array $changes, bool $rebuild): array
     {
-        $new = array_column($changes, 'new', 'field');
+        $new = array_column(array_filter($changes, static function (array $change): bool {
+            return array_key_exists('new', $change);
+        }), 'new', 'field');
         $warnings = [];
         if ($rebuild) {
             $warnings[] = 'The products already in the index are found as before until it is built again: '
@@ -403,6 +495,12 @@ class SomcpToolUpdateSearchSettings
         }
         if (($new['automatic_indexing'] ?? null) === false) {
             $warnings[] = 'A product added or changed from its page is not indexed by itself any more.';
+        }
+        foreach ($changes as $change) {
+            if (($change['added'] ?? []) !== []) {
+                $warnings[] = 'A product whose name is made of these words alone is no longer found by its name.';
+                break;
+            }
         }
 
         return $warnings;

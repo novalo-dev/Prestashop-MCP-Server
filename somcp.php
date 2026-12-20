@@ -1077,6 +1077,7 @@ class Somcp extends Module
                 'order' => $this->l10n('Order'),
                 'view' => $this->l10n('View product'),
                 'ask' => $this->l10n('Ask about it'),
+                'alert' => $this->l10n('Tell me when it is back'),
             ],
         ];
     }
@@ -1096,6 +1097,7 @@ class Somcp extends Module
             'add' => $this->trans('Add to cart', [], 'Modules.Somcp.Admin'),
             'view' => $this->trans('View product', [], 'Modules.Somcp.Admin'),
             'ask' => $this->trans('Ask about it', [], 'Modules.Somcp.Admin'),
+            'alert' => $this->trans('Tell me when it is back', [], 'Modules.Somcp.Admin'),
         ];
 
         return array_map(static function (string $code) use ($labels, $chosen): array {

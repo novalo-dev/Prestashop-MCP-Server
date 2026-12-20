@@ -437,6 +437,11 @@
       <source>Ask about it</source>
       <target>Ask about it</target>
     </trans-unit>
+    <!-- Tell me when it is back -->
+    <trans-unit id="ee2daf5721c5e571d4e85972bd498eea" resname="Tell me when it is back">
+      <source>Tell me when it is back</source>
+      <target>Tell me when it is back</target>
+    </trans-unit>
     <!-- Tell me more about %name%. -->
     <trans-unit id="24d10c4060bb31bf7dee52f7141ea897" resname="Tell me more about %name%.">
       <source>Tell me more about %name%.</source>

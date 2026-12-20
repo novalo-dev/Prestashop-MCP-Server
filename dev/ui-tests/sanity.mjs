@@ -202,11 +202,11 @@ if (signedIn) {
         await openPane(PAGES.chatbot);
         const boxes = page.locator('[data-somcp-card-buttons] input[type="checkbox"]');
         const state = () => boxes.evaluateAll((list) => list.map((box) => box.value + (box.checked ? '+' : '-')).join(' '));
-        if ((await state()) !== 'order+ add+ view- ask-') {
+        if ((await state()) !== 'order+ add+ view- ask- alert-') {
             throw new Error(`the buttons of a new install read ${await state()}`);
         }
         await page.locator('[data-somcp-card-buttons] tr').nth(2).locator('[data-somcp-move="up"]').click();
-        if ((await state()) !== 'order+ view- add+ ask-') {
+        if ((await state()) !== 'order+ view- add+ ask- alert-') {
             throw new Error(`View product moved up reads ${await state()}`);
         }
         await boxes.nth(0).uncheck();

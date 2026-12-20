@@ -690,7 +690,8 @@
   // The products an answer names, each as a card: the picture, the name and
   // the price the shop gave with the answer, which open the product, and the
   // buttons the merchant chose that work for that product: put it in the
-  // cart, order it, which goes from the card to the checkout, open it, or
+  // cart, order it, which goes from the card to the checkout, open it, its
+  // alert when it is out of stock being on that same page, or
   // ask about it, which sends the question as the customer's own message.
   function shelf(products) {
     if (!Array.isArray(products) || products.length === 0) {
@@ -746,8 +747,8 @@
       (Array.isArray(product.buttons) ? product.buttons : []).forEach(function (given) {
         var code = given && given.code;
         var button;
-        if (code === 'view') {
-          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-view', text.view || '');
+        if (code === 'view' || code === 'alert') {
+          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
           button.href = product.url;
           stay(button);
         } else if (code === 'ask' && typeof given.text === 'string' && given.text !== '') {

@@ -357,6 +357,10 @@ T = {
  "Poser une question",
  "Hacer una pregunta",
  "Frage stellen"),
+"Tell me when it is back": (
+ "Me prévenir du retour",
+ "Avisarme cuando vuelva",
+ "Bei Verfügbarkeit melden"),
 "Tell me more about %name%.": (
  "Dites-m'en plus sur %name%.",
  "Cuénteme más sobre %name%.",

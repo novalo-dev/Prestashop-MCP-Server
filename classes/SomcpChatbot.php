@@ -136,7 +136,7 @@ class SomcpChatbot
      * @var array<string, string> the buttons a product card may have, by code, with the English label the model is
      *                            told. The form, what is saved, the cards and what the model reads all take them here.
      */
-    public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product', 'ask' => 'Ask about it'];
+    public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product', 'ask' => 'Ask about it', 'alert' => 'Tell me when it is back'];
 
     /** @var array<int, string> The buttons of a card while the merchant never chose: those every card had before he could. */
     private const CARD_BUTTONS_DEFAULT = ['order', 'add'];
@@ -355,11 +355,12 @@ class SomcpChatbot
      *
      * @param array<int, string> $chosen
      * @param bool $buy whether the product can go in the cart from its card
+     * @param bool $alert whether its page offers to tell when it is back in stock
      * @param string $name the name on the card
      *
      * @return array<int, array{code: string, text?: string}>
      */
-    private static function buttonsOf(array $chosen, bool $buy, string $name): array
+    private static function buttonsOf(array $chosen, bool $buy, bool $alert, string $name): array
     {
         $buttons = [];
         foreach ($chosen as $code) {
@@ -369,7 +370,7 @@ class SomcpChatbot
                 if ($name !== '') {
                     $buttons[] = ['code' => $code, 'text' => Somcp::t('Tell me more about %name%.', ['%name%' => $name])];
                 }
-            } elseif ($buy || $code === 'view') {
+            } elseif ($code === 'alert' ? $alert : ($buy || $code === 'view')) {
                 // The page of the product always opens; the cart only takes
                 // what can be bought as it is.
                 $buttons[] = ['code' => $code];
@@ -377,6 +378,25 @@ class SomcpChatbot
         }
 
         return $buttons;
+    }
+
+    /**
+     * Whether the pages of the products out of stock offer to tell the
+     * customer when they are back: what ps_emailalerts asks before it draws
+     * its block, the product itself left aside.
+     *
+     * @return bool
+     */
+    private static function alertsWork(): bool
+    {
+        if (!Configuration::get('MA_CUSTOMER_QTY') || !Configuration::get('PS_STOCK_MANAGEMENT')) {
+            return false;
+        }
+        // The modules the page itself calls: enabled in this shop, still on
+        // the hook, and open to the group of the customer.
+        $called = Hook::getHookModuleExecList('displayProductAdditionalInfo');
+
+        return is_array($called) && in_array('ps_emailalerts', array_column($called, 'module'), true);
     }
 
     /** @var array<string, int> The texts of the welcome, written once per language, with their longest length. */
@@ -2470,6 +2490,7 @@ class SomcpChatbot
             $image = is_string($card['image'] ?? null) && preg_match('#^https?://#', $card['image']) === 1 ? $card['image'] : '';
             $buy = ($card['buy'] ?? false) === true && (int) ($card['id_product'] ?? 0) > 0;
             $name = (string) ($card['name'] ?? '');
+            $codes = is_array($card['buttons'] ?? null) ? self::knownButtons(array_column($card['buttons'], 'code')) : null;
             $cards[] = [
                 'id_product' => (int) ($card['id_product'] ?? 0),
                 'id_product_attribute' => max(0, (int) ($card['id_product_attribute'] ?? 0)),
@@ -2482,10 +2503,12 @@ class SomcpChatbot
                 'quantity' => max(1, (int) ($card['quantity'] ?? 1)),
                 // A card kept before the buttons were chosen on the server has
                 // none of its own: it gets those a new card would have. Only
-                // the codes are read back, a sentence is written again.
-                'buttons' => is_array($card['buttons'] ?? null)
-                    ? self::buttonsOf(self::knownButtons(array_column($card['buttons'], 'code')), $buy, $name)
-                    : self::buttonsOf($chosen, $buy, $name),
+                // the codes are read back, a sentence is written again. The
+                // alert is what it was when the card was made: nothing else
+                // kept says why a product could not be bought.
+                'buttons' => $codes !== null
+                    ? self::buttonsOf($codes, $buy, !$buy && in_array('alert', $codes, true), $name)
+                    : self::buttonsOf($chosen, $buy, false, $name),
             ];
         }
 
@@ -2769,6 +2792,7 @@ class SomcpChatbot
         $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
         $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
         $chosen = self::chosenButtons((int) $context->shop->id);
+        $alerts = in_array('alert', $chosen, true) && self::alertsWork();
         $products = [];
         foreach ($rows as $row) {
             $idProduct = is_array($row) ? (int) ($row['id_product'] ?? 0) : 0;
@@ -2796,13 +2820,14 @@ class SomcpChatbot
                 $image = (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idCover, self::cardImageType($idCover));
             }
             $name = (string) ($row['name'] ?? '');
-            $canBeOrdered = !empty($row['available_for_order'])
-                && (StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct)));
+            $forSale = !empty($row['available_for_order']);
+            $stocked = StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
+            $canBeOrdered = $forSale && $stocked;
             // Bought from the card only where the shop sells and shows its
             // prices; a product that asks for a text or a file is bought on
             // its page, where the customer gives it.
             $buy = $canBeOrdered && $prices && empty($row['customizable']);
-            $buttons = self::buttonsOf($chosen, $buy, $name);
+            $buttons = self::buttonsOf($chosen, $buy, $alerts && $forSale && !$stocked, $name);
             self::$found[$url] = [
                 'id_product' => $idProduct,
                 // The combination the product page opens on, 0 for a product without any.

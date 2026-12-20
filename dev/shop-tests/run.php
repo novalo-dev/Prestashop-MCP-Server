@@ -15000,6 +15000,62 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'Ask about it (ask)') === false) {
                 $mismatch[] = 'with Ask about it chosen, the model reads ' . json_encode(array_column($found, 'buttons'));
             }
+            // Tell me when it is back: on a product for sale without stock,
+            // where ps_emailalerts offers it, never with the cart. The stock
+            // is set by SQL, so no module hears of it and no e-mail leaves.
+            Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode(['alert', 'add']), false, null, $idShopPages);
+            $alertWas = Configuration::get('MA_CUSTOMER_QTY');
+            $buttonsFound = static function (int $idProduct) use ($run, $word): ?array {
+                Cache::clean('StockAvailable::*');
+                foreach ((array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []) as $product) {
+                    if ($product['id_product'] === $idProduct) {
+                        return $product['buttons'];
+                    }
+                }
+
+                return null;
+            };
+            $idEmptied = 0;
+            foreach ((array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []) as $product) {
+                if ($product['can_be_ordered']) {
+                    $idEmptied = (int) $product['id_product'];
+                    break;
+                }
+            }
+            $stockRows = Db::getInstance()->executeS('SELECT `id_stock_available`, `quantity`, `out_of_stock` FROM `' . _DB_PREFIX_ . 'stock_available` WHERE `id_product` = ' . $idEmptied) ?: [];
+            $stocked = $buttonsFound($idEmptied);
+            try {
+                Configuration::updateValue('MA_CUSTOMER_QTY', 1, false, null, $idShopPages);
+                Db::getInstance()->update('stock_available', ['quantity' => 0, 'out_of_stock' => 0], '`id_product` = ' . $idEmptied);
+                $alertsHere = Module::isEnabled('ps_emailalerts');
+                if (!$alertsHere) {
+                    printf("  %-6s %s\n", 'note', 'ps_emailalerts is not installed: no card has Tell me when it is back');
+                }
+                if (($got = $buttonsFound($idEmptied)) !== ($alertsHere ? ['alert'] : [])) {
+                    $mismatch[] = 'a product out of stock has the buttons ' . json_encode($got) . ', ps_emailalerts ' . ($alertsHere ? 'enabled' : 'absent');
+                }
+                Configuration::updateValue('MA_CUSTOMER_QTY', 0, false, null, $idShopPages);
+                if (($got = $buttonsFound($idEmptied)) !== []) {
+                    $mismatch[] = 'a product out of stock, the alerts switched off, has the buttons ' . json_encode($got);
+                }
+                Configuration::updateValue('MA_CUSTOMER_QTY', 1, false, null, $idShopPages);
+                Db::getInstance()->update('stock_available', ['out_of_stock' => 1], '`id_product` = ' . $idEmptied);
+                if (($got = $buttonsFound($idEmptied)) !== $stocked || in_array('alert', (array) $got, true)) {
+                    $mismatch[] = 'a product sold out of stock has the buttons ' . json_encode($got) . ', with stock ' . json_encode($stocked);
+                }
+            } finally {
+                foreach ($stockRows as $stockRow) {
+                    Db::getInstance()->update('stock_available', ['quantity' => (int) $stockRow['quantity'], 'out_of_stock' => (int) $stockRow['out_of_stock']], '`id_stock_available` = ' . (int) $stockRow['id_stock_available']);
+                }
+                if ($alertWas === false) {
+                    Configuration::deleteByName('MA_CUSTOMER_QTY');
+                } else {
+                    Configuration::updateValue('MA_CUSTOMER_QTY', $alertWas, false, null, $idShopPages);
+                }
+            }
+            if (($got = $buttonsFound($idEmptied)) !== $stocked || in_array('alert', (array) $got, true)) {
+                $mismatch[] = 'a product with its stock back has the buttons ' . json_encode($got) . ', before ' . json_encode($stocked);
+            }
             Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode([]), false, null, $idShopPages);
             $found = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word])['products'] ?? []);
             if (array_filter(array_column($found, 'buttons')) !== [] || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), 'The card has no button') === false) {
@@ -15176,6 +15232,24 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'Ask about the mug.', 0, 0, '', [['buttons' => $asks] + $card, ['buttons' => $asks, 'buy' => false] + $card, ['buttons' => $asks, 'name' => ''] + $card]);
             if (strpos($asked['text'], 'A mug') === false || array_column((array) ($kept['products'] ?? []), 'buttons') !== [[$asked, ['code' => 'add']], [$asked], [['code' => 'add']]]) {
                 $mismatch[] = 'the button Ask about it of a card reads ' . json_encode($kept['products'] ?? null);
+            }
+            // Tell me when it is back: kept as the card was made, never with
+            // the cart, and never guessed for a card without a list.
+            $buttonsKept = Configuration::get(SomcpChatbot::CARD_BUTTONS);
+            try {
+                Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, (string) json_encode(['alert']), false, null, $idShopPages);
+                $alerts = [['code' => 'alert'], ['code' => 'add']];
+                $unlisted = array_diff_key($card, ['buttons' => true]);
+                $kept = SomcpChatbot::addMessage($idPagesChat, 'chatbot', 'The mug is sold out.', 0, 0, '', [['buttons' => $alerts, 'buy' => false] + $card, ['buttons' => $alerts] + $card, ['buy' => false] + $unlisted]);
+                if (array_column((array) ($kept['products'] ?? []), 'buttons') !== [[['code' => 'alert']], [['code' => 'add']], []]) {
+                    $mismatch[] = 'the button Tell me when it is back of a card reads ' . json_encode($kept['products'] ?? null);
+                }
+            } finally {
+                if ($buttonsKept === false) {
+                    Configuration::deleteByName(SomcpChatbot::CARD_BUTTONS);
+                } else {
+                    Configuration::updateValue(SomcpChatbot::CARD_BUTTONS, $buttonsKept, false, null, $idShopPages);
+                }
             }
             $plain = SomcpChatbot::addMessage($idPagesChat, 'customer', 'Thanks.');
             if (($plain['products'] ?? null) !== []) {

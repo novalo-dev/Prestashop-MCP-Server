@@ -745,5 +745,5 @@ What helps the undo, and what it cannot see:
    line naming your module.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
-4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
-   names, or the `$somcpContext` parameter of a method with attributes.
+4. `grep -rni "somcp" --include=*.php` in your module only finds the hook names
+   this page gives, or the `$somcpContext` parameter of a method with attributes.

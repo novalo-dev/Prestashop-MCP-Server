@@ -50,7 +50,8 @@ once, in a few seconds, with your GitHub account.
 - **Lets any module publish tools and prompts** through two hooks, by returning
   arrays, or with the `#[PsMcpTool]` and `#[PsMcpPrompt]` PHP attributes. No
   dependency on somcp's classes, so those modules still pass the Addons
-  validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
+  validator. A third hook lets a module choose the buttons of a product in the
+  chat of the shop. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools and prompts to PrestaShop's own MCP server**
   (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the seven tools of
   compact mode, whose search and runners reach every other tool, and the

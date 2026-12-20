@@ -15439,10 +15439,25 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             }
             $stockRows = Db::getInstance()->executeS('SELECT `id_stock_available`, `quantity`, `out_of_stock` FROM `' . _DB_PREFIX_ . 'stock_available` WHERE `id_product` = ' . $idEmptied) ?: [];
             $stocked = $buttonsFound($idEmptied);
+            $alertsModule = false;
+            $alertsHooked = false;
             try {
                 Configuration::updateValue('MA_CUSTOMER_QTY', 1, false, null, $idShopPages);
                 Db::getInstance()->update('stock_available', ['quantity' => 0, 'out_of_stock' => 0], '`id_product` = ' . $idEmptied);
                 $alertsHere = Module::isEnabled('ps_emailalerts');
+                // The tests of the themes put a child theme in place before
+                // this one, and on PrestaShop 8.1 and 8.2 that takes
+                // ps_emailalerts off its display hooks (seen on 8.1.3): no
+                // card can then have the alert. The test passed all the same
+                // while the list of the hook was still the one read before the
+                // theme changed. The module is put back on its hook for the
+                // time of the check, and taken off again if it was put here.
+                $alertsModule = $alertsHere ? Module::getInstanceByName('ps_emailalerts') : false;
+                if ($alertsModule instanceof Module && !$alertsModule->isRegisteredInHook('displayProductAdditionalInfo')) {
+                    $alertsHooked = (bool) $alertsModule->registerHook('displayProductAdditionalInfo');
+                    // PrestaShop keeps the list it read, registered or not.
+                    Cache::clean('hook_module_exec_list_*');
+                }
                 if (!$alertsHere) {
                     printf("  %-6s %s\n", 'note', 'ps_emailalerts is not installed: no card has Tell me when it is back');
                 }
@@ -15459,6 +15474,10 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                     $mismatch[] = 'a product sold out of stock has the buttons ' . json_encode($got) . ', with stock ' . json_encode($stocked);
                 }
             } finally {
+                if ($alertsHooked && $alertsModule instanceof Module) {
+                    $alertsModule->unregisterHook('displayProductAdditionalInfo');
+                    Cache::clean('hook_module_exec_list_*');
+                }
                 foreach ($stockRows as $stockRow) {
                     Db::getInstance()->update('stock_available', ['quantity' => (int) $stockRow['quantity'], 'out_of_stock' => (int) $stockRow['out_of_stock']], '`id_stock_available` = ' . (int) $stockRow['id_stock_available']);
                 }

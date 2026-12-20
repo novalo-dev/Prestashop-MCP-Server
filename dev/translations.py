@@ -2954,6 +2954,10 @@ T = {
  "Lire les réglages des images",
  "Leer los ajustes de las imágenes",
  "Die Bildeinstellungen lesen"),
+"Change the image settings": (
+ "Modifier les réglages des images",
+ "Modificar los ajustes de las imágenes",
+ "Die Bildeinstellungen ändern"),
 "List the image sizes": (
  "Lister les tailles d'image",
  "Listar los tamaños de imagen",

@@ -78,7 +78,7 @@ merchant does it:
   of a virtual product, each change tried on sample orders first. The
   image sizes of the shop are listed, added, changed and
   deleted, and the formats and the compression its pictures are made with are
-  read.
+  read and changed.
   Of the native modules of the storefront those themes show, the custom text
   block of the home page, the social media links of the footer and the
   banner of the home page are read and changed, the slides of the home page

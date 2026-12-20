@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "nothing to change", "arguments": {}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- give at least one setting to change"]},
+    {"why": "two compressions out of their range, a side that does not exist, a picture with no size and a misspelt field, all named", "arguments": {"jpeg_compression": 101, "png_compression": 10, "generation_method": "side", "customization_width": 0, "x": 1}, "expect": "error", "contains": ["- jpeg_compression: a whole number from 0 to 100", "- png_compression: a whole number from 0 to 9", "- generation_method: one of automatic, width, height", "- customization_width: a whole number, 1 or more", "- x: not a field of this tool"]}
+  ]
+}

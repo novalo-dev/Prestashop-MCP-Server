@@ -8200,6 +8200,99 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_get_image_settings (each field of the card, the formats followed, no file left)');
             }
         }
+        // The image settings changed (#750): the read given back whole is no
+        // change; a number stored for all shops, and for this shop alone
+        // where it has a value of its own; the formats where the shop has
+        // them, the base format of 8.0 elsewhere, each refused on the other.
+        $updateImageSettings = $registry->get('somcp_update_image_settings');
+        if ($updateImageSettings !== null && $getImageSettings !== null) {
+            $calls += 7;
+            $mismatch = [];
+            $hasFormats = class_exists('PrestaShop\PrestaShop\Core\Image\ImageFormatConfiguration');
+            $kept = [];
+            foreach (['PS_IMAGE_FORMAT', 'PS_IMAGE_QUALITY', 'PS_JPEG_QUALITY', 'PS_PRODUCT_PICTURE_MAX_SIZE'] as $key) {
+                $kept[$key] = Configuration::getGlobalValue($key);
+            }
+            $idShopNow = (int) $context->shop->id;
+            $storedAt = static function (string $key, int $idShop): ?string {
+                $value = Db::getInstance()->getValue('SELECT `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'' . pSQL($key) . '\' AND '
+                    . ($idShop > 0 ? '`id_shop` = ' . $idShop : '`id_shop` IS NULL AND `id_shop_group` IS NULL'), false);
+
+                return $value === false || $value === null ? null : (string) $value;
+            };
+            $again = 'The pictures already on the shop stay as they are';
+            try {
+                Configuration::updateGlobalValue('PS_JPEG_QUALITY', 90);
+                [, , $read] = $childCall($getImageSettings, []);
+                [$result, , $changed] = $childCall($updateImageSettings, (array) $read);
+                if (!empty($result['isError']) || ($changed['changed'] ?? null) !== false || ($changed['settings'] ?? null) !== $read) {
+                    $mismatch[] = 'the read given back: expected no change - ' . excerpt($result);
+                }
+
+                [$result, , $changed] = $childCall($updateImageSettings, ['jpeg_compression' => 85]);
+                if (($changed['changes'] ?? null) !== [['field' => 'jpeg_compression', 'old' => 90, 'new' => 85]] || $storedAt('PS_JPEG_QUALITY', 0) !== '85'
+                    || $storedAt('PS_JPEG_QUALITY', $idShopNow) !== null || strpos((string) ($changed['warning'] ?? ''), $again) === false) {
+                    $mismatch[] = 'jpeg_compression: expected 85 for all shops - ' . excerpt($result);
+                }
+
+                $most = (int) Tools::getMaxUploadSize();
+                [$result, , $changed] = $childCall($updateImageSettings, ['customization_max_bytes' => $most + 1]);
+                if ($storedAt('PS_PRODUCT_PICTURE_MAX_SIZE', 0) !== (string) ($most + 1)
+                    || ($changed['warning'] ?? null) !== 'The server takes ' . $most . ' bytes at most in one upload.') {
+                    $mismatch[] = 'customization_max_bytes: expected stored with the limit of the server alone told - ' . excerpt($result);
+                }
+
+                if ($hasFormats) {
+                    Configuration::updateGlobalValue('PS_IMAGE_FORMAT', 'jpg');
+                    [$result, , $changed] = $childCall($updateImageSettings, ['formats' => ['webp']]);
+                    if ($storedAt('PS_IMAGE_FORMAT', 0) !== 'jpg,webp' || ($changed['settings']['formats'] ?? null) !== ['jpg', 'webp']
+                        || strpos((string) ($changed['warning'] ?? ''), $again) === false
+                        || strpos((string) ($changed['warning'] ?? ''), 'Each format adds a file') === false) {
+                        $mismatch[] = 'formats: expected jpg kept beside webp, and its two sentences - ' . excerpt($result);
+                    }
+                    [$result, $text] = $childCall($updateImageSettings, ['high_resolution' => true]);
+                    if (empty($result['isError']) || strpos($text, '- high_resolution: not on PrestaShop ') === false) {
+                        $mismatch[] = 'high_resolution: expected refused on this version - ' . excerpt($result);
+                    }
+                } else {
+                    [$result] = $childCall($updateImageSettings, ['base_format' => 'webp']);
+                    if (!empty($result['isError']) || $storedAt('PS_IMAGE_QUALITY', 0) !== 'webp') {
+                        $mismatch[] = 'base_format: expected webp taken on this version - ' . excerpt($result);
+                    }
+                    [$result, $text] = $childCall($updateImageSettings, ['formats' => ['webp']]);
+                    if (empty($result['isError']) || strpos($text, '- formats: not on PrestaShop ') === false) {
+                        $mismatch[] = 'formats: expected refused on this version - ' . excerpt($result);
+                    }
+                }
+
+                // A value of this shop alone only counts with multistore, which
+                // a fresh shop has off: taken as on for the length of the call.
+                $multistore = new ReflectionProperty(Shop::class, 'feature_active');
+                $multistore->setValue(null, true);
+                Configuration::updateValue('PS_JPEG_QUALITY', 70, false, (int) Shop::getGroupFromShop($idShopNow), $idShopNow);
+                [$result, , $changed] = $childCall($updateImageSettings, ['jpeg_compression' => 75]);
+                if (($changed['changes'] ?? null) !== [['field' => 'jpeg_compression', 'old' => 70, 'new' => 75]]
+                    || $storedAt('PS_JPEG_QUALITY', $idShopNow) !== '75' || $storedAt('PS_JPEG_QUALITY', 0) !== '85') {
+                    $mismatch[] = 'a value of this shop: expected that one changed, not the one of all shops - ' . excerpt($result);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Shop::resetStaticCache();
+                Db::getInstance()->delete('configuration', '`name` = \'PS_JPEG_QUALITY\' AND `id_shop` = ' . $idShopNow);
+                Configuration::loadConfiguration();
+                foreach ($kept as $key => $value) {
+                    if ($value !== false) {
+                        Configuration::updateGlobalValue($key, $value);
+                    }
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_update_image_settings (the card changed): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_update_image_settings (the read given back, a number, the formats, a value of this shop alone)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

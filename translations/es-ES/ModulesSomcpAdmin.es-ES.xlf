@@ -3702,6 +3702,11 @@
       <source>Read the image settings</source>
       <target>Leer los ajustes de las imágenes</target>
     </trans-unit>
+    <!-- Change the image settings -->
+    <trans-unit id="4939d3d2ba13984172d49de1ce993cb3" resname="Change the image settings">
+      <source>Change the image settings</source>
+      <target>Modificar los ajustes de las imágenes</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

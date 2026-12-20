@@ -105,7 +105,7 @@ class SomcpToolExportTheme
                 $errors[] = $large;
             }
         }
-        if ($errors !== [] || $theme === null || $found === null) {
+        if ($errors !== [] || $theme === null) {
             return SomcpTool::refused('exported', $errors);
         }
         if (!class_exists('ZipArchive')) {

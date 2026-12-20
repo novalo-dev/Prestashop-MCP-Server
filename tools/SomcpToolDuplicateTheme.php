@@ -157,7 +157,7 @@ class SomcpToolDuplicateTheme
                 $errors[] = $large;
             }
         }
-        if ($errors !== [] || $theme === null || $config === null || $found === null) {
+        if ($errors !== [] || $theme === null || $config === null) {
             return SomcpTool::refused('created', $errors);
         }
 

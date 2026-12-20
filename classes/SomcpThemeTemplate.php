@@ -27,7 +27,9 @@ declare(strict_types=1);
  * only as the parent theme writes it itself.
  *
  * Nothing is written, in the cache of Smarty either, and nothing is run: the
- * template is compiled, never drawn.
+ * template is compiled, never drawn. A list drawn inside an e-mail is the one
+ * exception, see SomcpThemeEmail::listProblems(): it is also drawn, on sample
+ * lines, with fewer tags.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -76,6 +78,18 @@ class SomcpThemeTemplate
 
     /** @var array<int, string> The modifiers of MODULE_MODIFIERS that are functions of PHP. */
     private const MODULE_PHP_MODIFIERS = ['is_array', 'number_format', 'strpos', 'urlencode'];
+
+    /**
+     * @var array<int, string> the tags a list drawn inside an e-mail may use, hook answering nothing when it is
+     *                         checked. No file, no function, no block: it is drawn while an order is recorded
+     */
+    private const LIST_TAGS = [
+        'assign', 'break', 'capture', 'captureclose', 'continue', 'else', 'elseif', 'foreach', 'foreachclose',
+        'foreachelse', 'hook', 'if', 'ifclose', 'literal', 'strip', 'stripclose',
+    ];
+
+    /** @var array<int, string> The modifiers of PrestaShop, which write the classes of a page. */
+    private const PAGE_MODIFIERS = ['classname', 'classnames'];
 
     /** @var array<int, string> The functions of PHP an expression may call. */
     private const PHP_FUNCTIONS = ['isset', 'empty', 'count', 'in_array', 'is_array', 'strpos', 'mt_rand'];
@@ -228,10 +242,6 @@ class SomcpThemeTemplate
     /**
      * What the compiler of Smarty says of the text.
      *
-     * A Smarty of its own: the one of the shop is not set up the same way in
-     * the back office and on the storefront, and a policy set on it would
-     * stay for the pages drawn after.
-     *
      * @param string $tpl
      * @param string $childDir
      * @param string $parentDir
@@ -241,24 +251,8 @@ class SomcpThemeTemplate
      */
     private static function compiled(string $tpl, string $childDir, string $parentDir, bool $ofModule): array
     {
-        if (!class_exists('Smarty') || !class_exists('Smarty_Security')) {
-            return ['this shop cannot check a template'];
-        }
-
-        // Smarty 4.6 writes a deprecation for a class not registered, and a
-        // class registered is out of the reach of the policy; an older one is
-        // not written for the PHP of the shop. Neither is about the text.
-        set_error_handler(static function (): bool {
-            return true;
-        }, E_USER_DEPRECATED | E_DEPRECATED);
-        // The compiler asks the policy about a tag once, then keeps its object
-        // for every Smarty of the request: a tag the shop compiled before this
-        // call would be taken whatever the policy says.
-        $kept = Smarty_Internal_TemplateCompilerBase::$_tag_objects;
-        Smarty_Internal_TemplateCompilerBase::$_tag_objects = [];
-        try {
-            $smarty = new Smarty();
-            $smarty->escape_html = true;
+        return self::told(static function () use ($tpl, $childDir, $parentDir, $ofModule): void {
+            $smarty = self::smarty();
             // A module draws its menus and its trees with a function its
             // template declares for itself.
             $functions = self::templateFunctions($smarty, $childDir, $parentDir, $ofModule ? $tpl : '');
@@ -278,10 +272,10 @@ class SomcpThemeTemplate
             // Smarty writes a deprecation for each.
             $phpModifiers = array_merge(self::PHP_MODIFIERS, $ofModule ? self::MODULE_PHP_MODIFIERS : []);
             $phpFunctions = array_merge(self::PHP_FUNCTIONS, $ofModule ? self::MODULE_PHP_FUNCTIONS : []);
-            foreach (array_unique(array_merge(['classname', 'classnames'], $phpModifiers, array_diff($phpFunctions, ['isset', 'empty']))) as $modifier) {
+            foreach (array_unique(array_merge(self::PAGE_MODIFIERS, $phpModifiers, array_diff($phpFunctions, ['isset', 'empty']))) as $modifier) {
                 $smarty->registerPlugin('modifier', $modifier, $standIn);
             }
-            $policy = self::policy($smarty, $functions);
+            $policy = self::policy($smarty, array_merge(self::TAGS, $functions));
             if ($ofModule) {
                 $policy->allowed_tags = array_merge($policy->allowed_tags, self::MODULE_TAGS);
                 $policy->allowed_modifiers = array_merge($policy->allowed_modifiers, self::MODULE_MODIFIERS);
@@ -292,10 +286,169 @@ class SomcpThemeTemplate
 
             // The page number _partials/pagination-seo.tpl reads is the one
             // value of the address taken: a plain variable to the compiler.
-            $text = (string) preg_replace('/\$smarty\.get\.page\b/', '\$somcp_page', $tpl);
-            $source = $smarty->createTemplate('string:' . $text);
-            $source->loadCompiler();
-            $source->compiler->compileTemplate($source);
+            self::compile($smarty, (string) preg_replace('/\$smarty\.get\.page\b/', '\$somcp_page', $tpl));
+        }, [$childDir, $parentDir]);
+    }
+
+    /**
+     * What the compiler of Smarty says of a list drawn inside an e-mail: the
+     * same compiler and the same policy, with LIST_TAGS alone.
+     *
+     * @param string $tpl
+     *
+     * @return array<int, string>
+     */
+    public static function listCompiled(string $tpl): array
+    {
+        return array_map(static function (string $problem): string {
+            return (string) preg_replace("/tag '(\w+)' .*$/s", '{$1} is not used in a list of an e-mail', $problem);
+        }, self::told(static function () use ($tpl): void {
+            self::compile(self::listSmarty(), $tpl);
+        }));
+    }
+
+    /**
+     * A list drawn inside an e-mail, drawn on lines given. Only for a text
+     * listCompiled() has nothing to say of.
+     *
+     * Any warning of PHP is thrown, as a key a line has not: it is how a list
+     * that would stop, or print nothing, is told from one that draws.
+     *
+     * @param string $tpl
+     * @param array<int, array<string, mixed>> $lines the value of $list
+     *
+     * @return string
+     *
+     * @throws Throwable
+     */
+    public static function drawList(string $tpl, array $lines): string
+    {
+        // A shop in production reports no warning, and would let one pass.
+        $level = error_reporting(E_ALL);
+        try {
+            return self::compiling(static function () use ($tpl, $lines): string {
+                $smarty = self::listSmarty();
+                $smarty->assign('list', $lines);
+
+                // eval: is compiled in memory, where string: writes a file.
+                return (string) $smarty->fetch('eval:' . $tpl);
+            }, static function (int $number, string $message): bool {
+                // What Smarty silences with @ is its own.
+                if ((error_reporting() & $number) === 0 || in_array($number, [E_DEPRECATED, E_USER_DEPRECATED], true)) {
+                    return true;
+                }
+                throw new ErrorException($message, 0, $number);
+            });
+        } finally {
+            error_reporting($level);
+        }
+    }
+
+    /**
+     * The Smarty a list is compiled and drawn with: the functions of PHP are
+     * the real ones, hook answers nothing. The two modifiers that write the
+     * classes of a page are left out, an e-mail has none.
+     *
+     * @return Smarty
+     */
+    private static function listSmarty(): Smarty
+    {
+        $smarty = self::smarty();
+        $smarty->registerPlugin('function', 'hook', [self::class, 'standIn']);
+        foreach (array_unique(array_merge(self::PHP_MODIFIERS, array_diff(self::PHP_FUNCTIONS, ['isset', 'empty']))) as $modifier) {
+            // One the server disabled stays unknown: a list that uses it is
+            // refused, as it would stop.
+            if (is_callable($modifier)) {
+                $smarty->registerPlugin('modifier', $modifier, $modifier);
+            }
+        }
+        $policy = self::policy($smarty, self::LIST_TAGS);
+        $policy->allowed_modifiers = array_values(array_diff(self::MODIFIERS, self::PAGE_MODIFIERS));
+        $smarty->enableSecurity($policy);
+
+        return $smarty;
+    }
+
+    /**
+     * A Smarty of its own: the one of the shop is not set up the same way in
+     * the back office and on the storefront, and a policy set on it would
+     * stay for the pages drawn after.
+     *
+     * @return Smarty
+     */
+    private static function smarty(): Smarty
+    {
+        $smarty = new Smarty();
+        $smarty->escape_html = true;
+
+        return $smarty;
+    }
+
+    /**
+     * Compiles a text in memory, and keeps nothing of it.
+     *
+     * @param Smarty $smarty
+     * @param string $tpl
+     *
+     * @return void
+     *
+     * @throws Throwable
+     */
+    private static function compile(Smarty $smarty, string $tpl): void
+    {
+        $source = $smarty->createTemplate('string:' . $tpl);
+        $source->loadCompiler();
+        $source->compiler->compileTemplate($source);
+    }
+
+    /**
+     * Runs what compiles a text, with a compiler that remembers no tag.
+     *
+     * @param callable(): mixed $work
+     * @param callable(int, string): bool $onError what a message of PHP becomes
+     *
+     * @return mixed what $work answers
+     *
+     * @throws Throwable
+     */
+    private static function compiling(callable $work, callable $onError)
+    {
+        set_error_handler($onError);
+        // The compiler asks the policy about a tag once, then keeps its object
+        // for every Smarty of the request: a tag the shop compiled before this
+        // call would be taken whatever the policy says.
+        $kept = Smarty_Internal_TemplateCompilerBase::$_tag_objects;
+        Smarty_Internal_TemplateCompilerBase::$_tag_objects = [];
+        try {
+            return $work();
+        } finally {
+            Smarty_Internal_TemplateCompilerBase::$_tag_objects = $kept;
+            restore_error_handler();
+        }
+    }
+
+    /**
+     * What stops the compiler, as a problem with its line, none when nothing
+     * does.
+     *
+     * @param callable(): void $work what compiles the text
+     * @param array<int, string> $hidden the folders taken out of the reason, besides the one of the shop
+     *
+     * @return array<int, string>
+     */
+    private static function told(callable $work, array $hidden = []): array
+    {
+        if (!class_exists('Smarty') || !class_exists('Smarty_Security')) {
+            return ['this shop cannot check a template'];
+        }
+
+        try {
+            // Smarty 4.6 writes a deprecation for a class not registered, and a
+            // class registered is out of the reach of the policy; an older one
+            // is not written for the PHP of the shop. Neither is about the text.
+            self::compiling($work, static function (int $number): bool {
+                return in_array($number, [E_USER_DEPRECATED, E_DEPRECATED], true);
+            });
         } catch (SmartyCompilerException $e) {
             $reason = is_string($e->desc) ? $e->desc : '';
             if ($reason === '') {
@@ -306,12 +459,9 @@ class SomcpThemeTemplate
 
             return ['line ' . (int) $e->getLine() . ' - ' . self::short($reason)];
         } catch (SmartyException $e) {
-            return [self::short(str_replace([$childDir, $parentDir, _PS_ROOT_DIR_], '', $e->getMessage()))];
+            return [self::short(str_replace(array_merge($hidden, [_PS_ROOT_DIR_]), '', $e->getMessage()))];
         } catch (Throwable $e) {
             return ['it does not compile'];
-        } finally {
-            Smarty_Internal_TemplateCompilerBase::$_tag_objects = $kept;
-            restore_error_handler();
         }
 
         return [];
@@ -333,14 +483,14 @@ class SomcpThemeTemplate
      * Smarty no longer has it.
      *
      * @param Smarty $smarty
-     * @param array<int, string> $functions the template functions of the theme
+     * @param array<int, string> $tags those taken, the template functions of the theme among them
      *
      * @return Smarty_Security
      */
-    private static function policy(Smarty $smarty, array $functions): Smarty_Security
+    private static function policy(Smarty $smarty, array $tags): Smarty_Security
     {
         $policy = new Smarty_Security($smarty);
-        $policy->allowed_tags = array_merge(self::TAGS, $functions);
+        $policy->allowed_tags = $tags;
         $policy->allowed_modifiers = self::MODIFIERS;
         $policy->php_functions = self::PHP_FUNCTIONS;
         $policy->php_modifiers = self::PHP_MODIFIERS;
@@ -488,13 +638,16 @@ class SomcpThemeTemplate
 
     /**
      * Every Smarty tag of a text by the place it starts at, the tags inside
-     * another one included.
+     * another one included. Public: the check of a list inside an e-mail
+     * compares its tags too.
      *
      * @param string $text
      *
      * @return array<int, string>
+     *
+     * @throws RangeException on a text too intricate to be read
      */
-    private static function tags(string $text): array
+    public static function tags(string $text): array
     {
         $tags = [];
         foreach (self::matches('(?=' . self::TAG . ')', 's', $text) as $match) {
@@ -612,13 +765,14 @@ class SomcpThemeTemplate
     }
 
     /**
-     * What a tag says, without its braces nor the spaces around.
+     * What a tag says, without its braces nor the spaces around. Public: two
+     * tags are compared this way, in a template and in a list of an e-mail.
      *
      * @param string $tag
      *
      * @return string
      */
-    private static function inside(string $tag): string
+    public static function inside(string $tag): string
     {
         return trim(substr($tag, 1, -1));
     }
@@ -933,13 +1087,14 @@ class SomcpThemeTemplate
     }
 
     /**
-     * A reason kept to one short line.
+     * A reason kept to one short line. Public: one a list of an e-mail stops
+     * on is told the same.
      *
      * @param string $reason
      *
      * @return string
      */
-    private static function short(string $reason): string
+    public static function short(string $reason): string
     {
         return Tools::substr(trim((string) preg_replace('/\s+/', ' ', $reason)), 0, 200);
     }

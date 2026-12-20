@@ -290,13 +290,22 @@ class SomcpToolGetThemeEmail
      */
     private static function variablesOf(string $email, array $texts): array
     {
-        $text = implode("\n", $texts);
+        if (!isset(SomcpToolListThemeEmails::PARTS[$email])) {
+            return self::variables(implode("\n", $texts));
+        }
+        $keys = [];
+        foreach (array_filter($texts, 'is_string') as $text) {
+            // One that does not draw, written by hand, is read by its tags.
+            $keys = array_merge($keys, SomcpThemeEmail::listVariables($email, $text) ?? self::lineKeys($text));
+        }
+        $keys = array_values(array_unique($keys));
+        sort($keys, SORT_STRING);
 
-        return isset(SomcpToolListThemeEmails::PARTS[$email]) ? self::lineKeys($text) : self::variables($text);
+        return $keys;
     }
 
     /**
-     * The keys a list reads of its lines, each once, sorted: reference for
+     * The keys a list names of its lines, each once: reference for
      * $product['reference'] and for $product.reference.
      *
      * @param string $text a Smarty template
@@ -307,10 +316,7 @@ class SomcpToolGetThemeEmail
     {
         // $smarty holds what Smarty gives, not a line.
         preg_match_all('/\$(?!smarty\b)\w+(?:\.|\[\s*["\'])(\w+)/', $text, $matches);
-        $keys = array_values(array_unique($matches[1]));
-        sort($keys, SORT_STRING);
-
-        return $keys;
+        return array_values(array_unique($matches[1]));
     }
 
     /**

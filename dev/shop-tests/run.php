@@ -9645,6 +9645,83 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
         } else {
             printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (one text per rule)');
         }
+        // The check a list drawn inside an e-mail passes (#745): those of
+        // PrestaShop pass against themselves, drawn on the sample lines, and
+        // what they read of a line is what they print; then the products
+        // without their reference, and one text per rule, each refused with
+        // its line or the order it stops on.
+        $calls += 2;
+        $wrong = [];
+        $partsDir = rtrim(_PS_MAIL_DIR_, '/') . '/_partials/';
+        $read = [
+            'download_product_virtual_products' => ['complementary_text', 'text', 'url'],
+            'order_conf_cart_rules' => ['voucher_name', 'voucher_reduction'],
+            'order_conf_product_list' => ['customization', 'customization_quantity', 'customization_text', 'name', 'price', 'quantity', 'reference'],
+        ];
+        foreach (array_keys(SomcpToolListThemeEmails::PARTS) as $part) {
+            $tpl = (string) file_get_contents($partsDir . $part . '.tpl');
+            $txt = (string) file_get_contents($partsDir . $part . '.txt');
+            foreach (SomcpThemeEmail::listProblems($part, $tpl, $txt, $tpl, $txt, $idShop) as $problem) {
+                $wrong[] = $part . ' ' . $problem;
+            }
+            if (SomcpThemeEmail::listVariables($part, $txt) !== $read[$part]) {
+                $wrong[] = $part . '.txt: expected to read ' . json_encode($read[$part]) . ', got ' . json_encode(SomcpThemeEmail::listVariables($part, $txt));
+            }
+        }
+        if ($wrong !== []) {
+            $failures[] = 'SomcpThemeEmail (the lists inside an e-mail): ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (the lists inside an e-mail of the shop, drawn on sample lines)');
+        }
+        $wrong = [];
+        $part = 'order_conf_product_list';
+        $tpl = (string) file_get_contents($partsDir . $part . '.tpl');
+        $txt = (string) file_get_contents($partsDir . $part . '.txt');
+        $without = str_replace("{\$product['reference']}", '', $tpl);
+        $problems = SomcpThemeEmail::listProblems($part, $without, $txt, $tpl, $txt, $idShop);
+        $keys = SomcpThemeEmail::listVariables($part, $without);
+        if ($without === $tpl || $problems !== [] || in_array('reference', $keys ?? ['reference'], true) || !in_array('name', $keys, true)) {
+            $wrong[] = 'without its reference: expected taken - ' . json_encode([$problems, $keys]);
+        }
+        $smartyBefore = glob(getcwd() . '/templates_c/*') ?: [];
+        $customized = 'it stops on an order with a product without customization - ';
+        foreach ([
+            "{\$product['ean13']}" => 'line 2 - ' . $customized . 'Undefined array key "ean13"',
+            "{\$product['customization']|trim}" => $customized,
+            "{\$product['customization'][0]['customization_text']}" => $customized,
+            "{if \$product['customization']}{\$product['customization'][1]['customization_text']}{/if}" => 'it stops on an order with a customized product - ',
+            "{include file='x.tpl'}" => 'line 2 - {include} is not used in a list of an e-mail',
+            "{\$product['name'] nofilter}" => 'line 2 - nofilter is only taken as the file of the shop writes it',
+            "{hook h='displayFooter'}" => 'line 2 - {hook} is only taken as the file of the shop writes it',
+            '{if $product.quantity > 99}{$product->delete()}{/if}' => 'line 2 - a call on an object (->) is not used in a list of an e-mail',
+            '{foreach $list as $other}' => 'line ',
+            '{foreach $list as $a}{foreach $list as $b}{foreach $list as $c}x{/foreach}{/foreach}{/foreach}' => 'more than 3 {foreach} inside one another',
+            '<script>x()</script>' => 'line 2 - a script element does not work in an e-mail',
+            '<img src="https://example.com/a.png">' => 'line 2 - src: only a picture of this shop',
+            '<a href="{$product.name=1}contact">x</a>' => 'line 2 - ',
+            '<?php' => 'line 2 - no <? in a list of an e-mail',
+            "<b>{\$product.name|truncate:3}</b> {\$product.quantity * 2}" => '',
+        ] as $line => $expected) {
+            $text = "{foreach \$list as \$product}\n" . $line . "\n{\$product.price}{/foreach}";
+            $problems = SomcpThemeEmail::listProblems($part, $text, $txt, $tpl, $txt, $idShop);
+            if ($expected === '' ? $problems !== [] : ($problems === [] || strpos($problems[0], 'html: ' . $expected) !== 0)) {
+                $wrong[] = $line . ' expected ' . ($expected === '' ? 'none' : $expected) . ', got ' . json_encode($problems);
+            }
+        }
+        foreach ([" \n " => 'txt: required', '{if $list}{/if}' => 'txt: it draws nothing for '] as $text => $expected) {
+            $problems = SomcpThemeEmail::listProblems($part, $tpl, $text, $tpl, $txt, $idShop);
+            if (count($problems) !== 1 || strpos($problems[0], $expected) !== 0) {
+                $wrong[] = json_encode($text) . ' in the .txt expected ' . $expected . ', got ' . json_encode($problems);
+            }
+        }
+        if ((glob(getcwd() . '/templates_c/*') ?: []) !== $smartyBefore) {
+            $wrong[] = 'expected nothing written by Smarty';
+        }
+        if ($wrong !== []) {
+            $failures[] = 'SomcpThemeEmail (a list inside an e-mail, one text per rule): ' . implode(' | ', $wrong);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'SomcpThemeEmail (a list inside an e-mail, one text per rule)');
+        }
         // An e-mail of the child written (#735): a passage in each file, one
         // in the .txt alone, the version before put back then back again, the
         // read given back, one file alone; then what is refused, with nothing

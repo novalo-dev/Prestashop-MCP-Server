@@ -601,6 +601,15 @@ whole, and the plain text holds nothing the core would take for a tag. Its HTML
 is read by the reader of the templates (`SomcpThemeTemplate::elements()`,
 `handlers()` and `addresses()`).
 
+A list drawn inside an e-mail is a Smarty template, drawn while an order is being
+recorded: one that stops, stops the order. `SomcpThemeEmail::listProblems()`
+compiles it with the compiler and the policy of the templates, and fewer tags
+(`SomcpThemeTemplate::LIST_TAGS`), takes a hook or a `nofilter` only as the file
+of the shop writes it, then draws it in memory on sample lines - a product with
+no customization, with one, with two, without a reference -, where a warning of
+PHP is a refusal that names the order it stops on. `listVariables()` says what a
+list reads of its lines: the keys whose value changes what is drawn.
+
 The templates of the storefront modules are named as Smarty names them,
 `module:<module>/<path>`, and looked for where the core looks: `modules/` of the
 child, of its parent, then the module itself.

@@ -106,6 +106,9 @@ class SomcpToolListSuppliers
         if (array_key_exists('products_count', $arguments) && (!is_int($productsCount) || $productsCount < 0)) {
             $errors[] = 'products_count: a whole number, 0 or more';
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -128,7 +131,6 @@ class SomcpToolListSuppliers
         if (isset($arguments['active'])) {
             $query->where('s.`active` = ' . (int) $arguments['active']);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("s.`name` LIKE '%" . pSQL($name) . "%'");
         }

@@ -558,7 +558,7 @@ a whole number above 0 or matches no order status, a `language` the shop does
 not have, or a `delivery_country` that is no country's ISO code
 (`delivery_country: no country of this shop has the ISO code ZZ - find it with somcp_list_countries`,
 the line of every country refused by its code, given by
-`SomcpToolSearchOrders::deliveryCountry()` to `somcp_get_sales_summary` too), a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`), is refused in one answer, `Nothing was read`, before anything is read:
+`SomcpToolSearchOrders::deliveryCountry()` to `somcp_get_sales_summary` too), a text filter that is not a text (`<field>: a text`), a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`), is refused in one answer, `Nothing was read`, before anything is read:
 never ignored, never replaced by the default order or a page of another size.
 
 #### `somcp_get_order`
@@ -2927,7 +2927,8 @@ carrier tools under the same names.
 every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_zone` that is not an identifier (`SomcpTool::notAnIdentifier()`), an
 `active` that is not a boolean (`active: true or false`, the line of
-`somcp_list_taxes`). An empty list is `zones: []`, `count: 0`.
+`somcp_list_taxes`), a text filter that is not a text (`<field>: a text`).
+An empty list is `zones: []`, `count: 0`.
 
 **Notes**
 - Read through a query on `zone` joined to `zone_shop` on the shop of the token, rather than `Zone::getZones()`, which reads every zone of the installation without the shop and has no name filter.
@@ -3389,7 +3390,8 @@ paging keys of `somcp_search_customers` and `somcp_list_countries`.
 **Errors** - in the envelope `Nothing was read. Correct these and call again:`,
 every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_state` or `id_zone` that is not an identifier
-(`SomcpTool::notAnIdentifier()`), a country or a zone the shop does not have,
+(`SomcpTool::notAnIdentifier()`), a `name` that is not a text (`name: a text`),
+a country or a zone the shop does not have,
 an `active` that is not a boolean (`active: true or false`, the line of
 `somcp_list_taxes`), a `limit` outside 1 to 300
 (`limit: a whole number from 1 to 300`), an `offset` below 0
@@ -5505,7 +5507,7 @@ contact details already hold every value given. Nothing was written.`
 | Name | Type | Required | Role |
 |---|---|---|---|
 | `active` | boolean | no | the **Enabled** filter: true by default, enabled rules only; false disabled rules only; anything else refused (`active: true or false`) |
-| `name` | string | no | part of the rule name (the **Name** filter of the list), case-insensitive; left out, every rule |
+| `name` | string | no | part of the rule name (the **Name** filter of the list), case-insensitive; left out, every rule; a text filter that is not a text (`<field>: a text`) is refused |
 
 **Returns** - per rule: `id_tax_rules_group`, `name`, `active`, `rate` in the default country, `country` (ISO code of that country). Plus `count`, and `taxes_enabled`: false when the shop has taxes switched off, so that no rule applies.
 
@@ -5947,7 +5949,8 @@ every problem at once: an unknown argument (`SomcpTool::unknownFields()`), an
 `id_tax` that is not an identifier (`SomcpTool::notAnIdentifier()`), a `rate`
 that is not a number (`rate: a number, for example 20 or 5.5`), an
 `active` that is not a boolean (`active: true or false`, the line of
-`somcp_list_tax_rules`), a language the shop does not have, named by
+`somcp_list_tax_rules`), a text filter that is not a text
+(`<field>: a text`), a language the shop does not have, named by
 `SomcpTool::languageProblem()` with the ones it has. An empty list is
 `taxes: []`, `count: 0`.
 
@@ -8157,7 +8160,7 @@ The products and the categories they are sorted into: texts, prices, combination
 - Prices are rounded to the precision of the shop default currency, which is the currency they are stored in. With both `reference` and `ean13` given, a combination is listed in `matched_combinations` when it matches either one.
 - `category_default` and `cover_image` are read for the page only, one query each (`category_lang` and `image_shop` of the shop of the token), never one per product. The cover is handed out by `SomcpDownload::offer()`, as the images of `somcp_get_product`.
 - A `language` the shop does not have is refused, like the other read tools, rather than read in the default language.
-- A field the tool does not take, a `sort` outside the list, an `active` that is not true or false, an `id_product` or `id_category` that is not a whole number above 0, a price bound that is not a number, a quantity bound that is not a whole number, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
+- A field the tool does not take, a `sort` outside the list, an `active` that is not true or false, an `id_product` or `id_category` that is not a whole number above 0, a price bound that is not a number, a quantity bound that is not a whole number, a text filter that is not a text (`<field>: a text`), a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
 - An `id_category` the shop does not have is refused in the same answer, `id_category: no category of this shop has the identifier <n> - find it with somcp_list_categories`, instead of answering an empty list.
 - `position` and the sorts `position_asc` / `position_desc` need `id_category`, as the **Position** column of the list only shows once a category is picked in the tree: without it, `position: give id_category, the place is the one of a category` (or `sort: ...`). A `position` that is not a whole number from 0: `position: a whole number, 0 or more`. Rearranging the products of a category is not in this tool.
 
@@ -8877,7 +8880,7 @@ Any other key is refused by `SomcpTool::unknownFields()`. Every mistake comes in
 
 **Parameters** - all optional, the filters of the list:
 - `active` (boolean) - `true` for enabled suppliers only, `false` for disabled ones only; left out, all of them (**All**).
-- `name` (string) - part of the supplier name, case-insensitive (the **Name** filter).
+- `name` (string) - part of the supplier name, case-insensitive (the **Name** filter); a text filter that is not a text (`<field>: a text`) is refused, as an `active` that is not true or false.
 - `id_supplier` (integer) - only that supplier, an equality as the **ID** filter; the value is the `id_supplier` the tool answers for each supplier. A supplier of another shop or one that does not exist gives `"suppliers": []` and `"count": 0`, as the screen shows an empty list; 0, below 0 or not a whole number is refused (`id_supplier: a whole number above 0`). Reading one supplier in full stays `somcp_get_supplier`.
 - `products_count` (integer) - only the suppliers whose `products_count`, as the tool answers it, equals this number, as the **Number of products** filter (an equality on the count, `SupplierQueryBuilder` on 8.0.1 and 9.0.0); applied to the rows once counted, since the list has no paging. Below 0 or not a whole number is refused (`products_count: a whole number, 0 or more`).
 
@@ -9679,7 +9682,7 @@ Customer accounts and what belongs to them: groups, addresses, a summary of thei
 - Shop: the customers of the token's shop (`c.id_shop`), as the grid, even in a multistore with **Share customers** on.
 - `sales_tax_incl` sums `total_paid_tax_incl / conversion_rate` of the customer's valid orders in this shop, `0` when none (the grid shows "--"). PrestaShop 8.0 sums `total_paid_real` on its **Sales** column instead, so the figure can differ from the 8.0 screen for an order not fully paid; 9.0 sums the same total as the tool.
 - `last_visit` is the latest `connections.date_add` of a visitor tied to the customer, as the **Last visit** column.
-- A field the tool does not take, an `ip_address` that is not an IPv4 address, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, an `id_customer`, `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
+- A field the tool does not take, an `ip_address` that is not an IPv4 address, a `sort` or `order` outside its list, a yes/no filter that is not true or false, a date that is not YYYY-MM-DD, a text filter that is not a text (`<field>: a text`), an `id_customer`, `id_default_group`, `id_group` or `id_gender` that is not a whole number above 0, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`) is refused in one answer, `Nothing was read`, before anything is read: never ignored, never replaced by the default order or a page of another size.
 - An `id_default_group` or an `id_group` the shop does not have is refused in the same answer (`SomcpToolListCatalogPriceRules::groupOfShop()`), `id_default_group: no customer group of this shop has the identifier <n> - find it with somcp_list_customer_groups`; an `id_gender` it does not have with the list of its social titles, worded as `somcp_create_customer` words it (`id_gender: not a social title of this shop, which has 1 Mr., 2 Mrs.`), named in the language asked. Neither is answered with an empty list.
 - A read: nothing written, nothing to retry.
 
@@ -10092,7 +10095,7 @@ Any other key through `SomcpTool::unknownFields()`. Every problem at once.
 
 Rows in the order of the screen (customers with `customer.newsletter` = 1, then visitors with `emailsubscription.active` = 1), each part by its identifier, so pages never overlap.
 
-**Errors** - an unknown key, an `email` that is not text, a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`): all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
+**Errors** - an unknown key, an `email` that is not a text (`email: a text`), a `kind` outside the two (`SomcpTool::oneOf()`), an unknown or inactive language, a `limit` outside 1 to 100 (`limit: a whole number from 1 to 100`), an `offset` below 0 (`offset: a whole number, 0 at least`): all in one refusal under `Nothing was read. Correct these and call again:`. `ps_emailsubscription` not installed or disabled: refused through `onModule()`, as the settings tools.
 
 **Notes** - read only. The module lists every shop together; the tool reads the token's shop only (`customer.id_shop`, `emailsubscription.id_shop`). The IP address and the referer of a visitor's row are not shown on the screen and are not answered. The export to CSV of the page (**Export customers' addresses**) is `somcp_export_newsletter_addresses`. A fresh shop of 8.x and 9.0 has one row: customer 2, John DOE, `pub@prestashop.com`; the demo data of 9.1 and later subscribe nobody, so a fresh shop there has none.
 

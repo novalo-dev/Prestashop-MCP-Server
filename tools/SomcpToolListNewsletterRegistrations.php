@@ -105,9 +105,7 @@ class SomcpToolListNewsletterRegistrations
     {
         $idShop = Somcp::currentShopId();
         $errors = SomcpTool::unknownFields($arguments, ['email', 'kind', 'language', 'limit', 'offset']);
-        if (array_key_exists('email', $arguments) && !is_string($arguments['email'])) {
-            $errors[] = 'email: text, part of an e-mail address';
-        }
+        $email = SomcpTool::textFilter($arguments, 'email', $errors);
         if (array_key_exists('kind', $arguments) && !in_array($arguments['kind'], self::KINDS, true)) {
             $errors[] = SomcpTool::oneOf('kind', self::KINDS);
         }
@@ -125,7 +123,6 @@ class SomcpToolListNewsletterRegistrations
         [$idLang, $iso] = $language;
 
         $kind = $arguments['kind'] ?? null;
-        $email = trim((string) ($arguments['email'] ?? ''));
         // The search of the page: the address contains the text.
         $like = $email === '' ? '' : " AND `email` LIKE '%" . pSQL($email) . "%'";
 

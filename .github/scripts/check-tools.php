@@ -298,6 +298,15 @@ foreach (glob($root . '/tools/Somcp*.php') ?: [] as $file) {
     }
 }
 
+// A text filter read by hand is dropped when it is not a text, and the whole
+// list answered as if it were the one asked for: SomcpTool::textFilter() reads
+// it and refuses it with the other mistakes of the call.
+foreach (array_merge(glob($root . '/tools/SomcpToolList*.php') ?: [], glob($root . '/tools/SomcpToolSearch*.php') ?: []) as $file) {
+    if (preg_match('/isset\(\$arguments\[[^\]]+\]\)\s*&&\s*is_scalar\(\$arguments\[/', (string) file_get_contents($file)) === 1) {
+        $errors[] = 'tools/' . basename($file) . ': read a text filter with SomcpTool::textFilter()';
+    }
+}
+
 // A tool that takes a file through SomcpUpload takes it by url too: given an
 // address, the shop fetches it from another site. The assistant is told so by
 // openWorldHint, which SomcpTool::reachesOutside() sets; acts() alone says the

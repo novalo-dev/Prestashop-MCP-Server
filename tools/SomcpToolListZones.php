@@ -101,6 +101,9 @@ class SomcpToolListZones
         if (array_key_exists('active', $arguments) && !is_bool($arguments['active'])) {
             $errors[] = 'active: true or false';
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -109,7 +112,6 @@ class SomcpToolListZones
         if (isset($arguments['active'])) {
             $filters['active'] = (bool) $arguments['active'];
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $filters['name'] = $name;
         }

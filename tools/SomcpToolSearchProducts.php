@@ -325,7 +325,7 @@ class SomcpToolSearchProducts
         // what the Category filter searches; joined only then, the other
         // calls do not pay for it.
         if (in_array($arguments['sort'] ?? null, ['category_asc', 'category_desc'], true)
-            || self::text($arguments, 'category_default') !== '') {
+            || SomcpTool::textFilter($arguments, 'category_default') !== '') {
             $query->leftJoin(
                 'category_lang',
                 'scl',
@@ -339,14 +339,14 @@ class SomcpToolSearchProducts
         if (SomcpTool::id($arguments, 'id_product') > 0) {
             $query->where('p.`id_product` = ' . SomcpTool::id($arguments, 'id_product'));
         }
-        if (self::text($arguments, 'name') !== '') {
-            $query->where("pl.`name` LIKE '%" . pSQL(self::text($arguments, 'name')) . "%'");
+        if (SomcpTool::textFilter($arguments, 'name') !== '') {
+            $query->where("pl.`name` LIKE '%" . pSQL(SomcpTool::textFilter($arguments, 'name')) . "%'");
         }
         foreach (['reference', 'ean13'] as $field) {
             // A merchant holding a size M shirt reads the reference of the
             // combination on the label, not the one of the product.
-            if (self::text($arguments, $field) !== '') {
-                $like = "LIKE '%" . pSQL(self::text($arguments, $field)) . "%'";
+            if (SomcpTool::textFilter($arguments, $field) !== '') {
+                $like = "LIKE '%" . pSQL(SomcpTool::textFilter($arguments, $field)) . "%'";
                 $query->where(
                     '(p.`' . $field . '` ' . $like . ' OR EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'product_attribute` pa'
                     . ' INNER JOIN `' . _DB_PREFIX_ . 'product_attribute_shop` pas'
@@ -356,12 +356,12 @@ class SomcpToolSearchProducts
             }
         }
         foreach (['mpn', 'upc', 'isbn'] as $field) {
-            if (self::text($arguments, $field) !== '') {
-                $query->where('p.`' . $field . "` LIKE '%" . pSQL(self::text($arguments, $field)) . "%'");
+            if (SomcpTool::textFilter($arguments, $field) !== '') {
+                $query->where('p.`' . $field . "` LIKE '%" . pSQL(SomcpTool::textFilter($arguments, $field)) . "%'");
             }
         }
-        if (self::text($arguments, 'category_default') !== '') {
-            $query->where("scl.`name` LIKE '%" . pSQL(self::text($arguments, 'category_default')) . "%'");
+        if (SomcpTool::textFilter($arguments, 'category_default') !== '') {
+            $query->where("scl.`name` LIKE '%" . pSQL(SomcpTool::textFilter($arguments, 'category_default')) . "%'");
         }
         $idCategory = SomcpTool::id($arguments, 'id_category');
         if ($idCategory > 0) {
@@ -466,8 +466,8 @@ class SomcpToolSearchProducts
     {
         $conditions = [];
         foreach (['reference', 'ean13'] as $field) {
-            if (self::text($arguments, $field) !== '') {
-                $conditions[] = 'pa.`' . $field . "` LIKE '%" . pSQL(self::text($arguments, $field)) . "%'";
+            if (SomcpTool::textFilter($arguments, $field) !== '') {
+                $conditions[] = 'pa.`' . $field . "` LIKE '%" . pSQL(SomcpTool::textFilter($arguments, $field)) . "%'";
             }
         }
         if ($conditions === [] || $ids === []) {
@@ -576,19 +576,6 @@ class SomcpToolSearchProducts
     }
 
     /**
-     * A text filter, trimmed, or an empty string when it was not given.
-     *
-     * @param array<string, mixed> $arguments
-     * @param string $key
-     *
-     * @return string
-     */
-    private static function text(array $arguments, string $key): string
-    {
-        return isset($arguments[$key]) && is_scalar($arguments[$key]) ? trim((string) $arguments[$key]) : '';
-    }
-
-    /**
      * @param array<string, mixed> $arguments
      * @param string $priceTaxExcl the price expression the filters use, so the
      *                             sort and the bounds agree
@@ -654,6 +641,11 @@ class SomcpToolSearchProducts
             'price_tax_incl_min', 'price_tax_incl_max', 'quantity_min', 'quantity_max', 'active', 'ean13',
             'mpn', 'upc', 'isbn', 'sort', 'language', 'limit', 'offset',
         ]);
+        // A filter that is not a text is named with the other mistakes instead
+        // of being dropped; the query reads the text again, checked by then.
+        foreach (['name', 'reference', 'ean13', 'mpn', 'upc', 'isbn', 'category_default'] as $key) {
+            SomcpTool::textFilter($arguments, $key, $errors);
+        }
         foreach (['id_product', 'id_category'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::id($arguments, $key) === 0) {
                 $errors[] = SomcpTool::notAnIdentifier($key);

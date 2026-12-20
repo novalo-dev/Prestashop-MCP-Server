@@ -32,6 +32,7 @@
     {"why": "a word is not an IP address", "arguments": {"ip_address": "x"}, "expect": "error", "contains": ["Nothing was read.", "- ip_address: an IPv4 address, for example 192.0.2.10 - PrestaShop stores visits by IPv4 only"]},
     {"why": "an IPv6 address is refused the same way, since visits are stored by IPv4 only", "arguments": {"ip_address": "2001:db8::1"}, "expect": "error", "contains": ["- ip_address: an IPv4 address, for example 192.0.2.10 - PrestaShop stores visits by IPv4 only"]},
     {"why": "an address of the documentation range, never a visit of the demo data", "arguments": {"ip_address": "192.0.2.10"}, "expect": "ok", "contains": ["\"customers\": []", "\"total_count\": 0"]},
-    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "- offset: a whole number, 0 at least"]}
+    {"why": "a negative offset is refused rather than read as 0", "arguments": {"offset": -1}, "expect": "error", "contains": ["Nothing was read.", "- offset: a whole number, 0 at least"]},
+    {"why": "a query given by language is refused, not dropped while the whole list is answered", "arguments": {"query": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- query: a text"]}
   ]
 }

@@ -90,6 +90,9 @@ class SomcpToolListTaxRules
         // The Enabled filter as every list reads it: false is the disabled
         // rules only, not every rule.
         $status = SomcpTool::statusFilter($arguments, true, $errors);
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -114,7 +117,6 @@ class SomcpToolListTaxRules
         }
         // The Name filter of the back office list: with some fifty rules from
         // a localization pack, reading them all to find one wastes the answer.
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("g.`name` LIKE '%" . pSQL($name) . "%'");
         }

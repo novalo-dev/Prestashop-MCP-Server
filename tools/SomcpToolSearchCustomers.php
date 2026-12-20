@@ -289,9 +289,7 @@ class SomcpToolSearchCustomers
         // the back office no longer lists them, and neither does this tool.
         $query->where('c.`deleted` = 0');
 
-        $words = isset($arguments['query']) && is_scalar($arguments['query'])
-            ? preg_split('/\s+/', trim((string) $arguments['query'])) ?: []
-            : [];
+        $words = preg_split('/\s+/', SomcpTool::textFilter($arguments, 'query')) ?: [];
         // The company is only searched when B2B mode shows it, as the core
         // search does.
         $columns = ['c.`firstname`', 'c.`lastname`', 'c.`email`'];
@@ -308,8 +306,9 @@ class SomcpToolSearchCustomers
             }, $columns)) . ')');
         }
 
-        if (isset($arguments['email']) && is_scalar($arguments['email']) && trim((string) $arguments['email']) !== '') {
-            $query->where("c.`email` = '" . pSQL(trim((string) $arguments['email'])) . "'");
+        $email = SomcpTool::textFilter($arguments, 'email');
+        if ($email !== '') {
+            $query->where("c.`email` = '" . pSQL($email) . "'");
         }
         // The visits of an account, as Customer::searchByIp() reads them for the
         // search box, but within this tool's shop, paging and deleted rule.
@@ -395,6 +394,11 @@ class SomcpToolSearchCustomers
             ['query', 'email', 'ip_address', 'id_customer', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
             self::FLAGS
         ));
+        // A filter that is not a text is named with the other mistakes instead
+        // of being dropped; the query reads the text again, checked by then.
+        foreach (['query', 'email'] as $key) {
+            SomcpTool::textFilter($arguments, $key, $errors);
+        }
         foreach (['id_customer', 'id_default_group', 'id_group', 'id_gender'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::id($arguments, $key) === 0) {
                 $errors[] = SomcpTool::notAnIdentifier($key);

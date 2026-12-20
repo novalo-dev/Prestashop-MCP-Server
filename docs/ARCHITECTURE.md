@@ -629,6 +629,12 @@ of that folder ending in `.html`. Those of a module are named
 of the module itself. `place()` says where the files of either kind are, and
 `mails/` of a module is never in the list of the templates.
 
+Three lists are drawn inside an e-mail by templates of their own (`PARTS`): the
+products and the discounts of `order_conf`, the links of `download_product`. The
+core looks for each of their files on its own, in the language, then in English,
+then in `mails/_partials/` of the shop, so `partFiles()` says what is sent where,
+and `fileOf()` gives the name of a file: their HTML is a `.tpl`.
+
 `somcp_update_theme_template` writes one, or puts back the version kept before,
 which passes the same check since the parent may have changed. The new text is
 written whole beside the template, then put in place by the renames an image of

@@ -782,15 +782,19 @@ its own stylesheet is loaded over the parent's.
   that send e-mails of their own: with `module`, the list is the one of theirs,
   such as the confirmation of the newsletter or the product back in stock,
   named `module:ps_emailsubscription/newsletter_conf`. Some are sent to the
-  merchant, not to a customer, such as `new_order`: say which.
+  merchant, not to a customer, such as `new_order`: say which. One with
+  `part_of` is a list drawn inside that e-mail, such as the products of the
+  order confirmation, `order_conf_product_list`: it is read, not changed yet.
+  With `sent_from: en`, the English one of the child is sent in that language.
 - `somcp_get_theme_email` reads one `email` of that list in one language, of the
   shop or of a module. Read it
   with `format: txt` first, which says what the e-mail says; `version: parent` is
   the one sent without the child. The names of `variables`, such as
   `{order_name}`, are filled when the e-mail is sent: tell the merchant what they
   stand for. One of `base_variables` is a detail the child's e-mail no longer
-  gives the customer: say so. The subject is not there, it is in the
-  translations.
+  gives the customer: say so. Of a list with `part_of`, `variables` are the
+  details each line can show, such as `reference` or `price`. The subject is
+  not there, it is in the translations.
 - `somcp_update_theme_email` changes one e-mail in one language, in the child
   alone: the e-mail of the shop, or of the module it is of, is never touched.
   Read it first, show the new

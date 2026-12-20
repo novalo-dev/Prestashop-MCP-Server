@@ -211,10 +211,11 @@ class SomcpToolUpdateThemeEmail
             }
         }
         $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
-        ['child' => $dir, 'name' => $file] = SomcpToolListThemeEmails::place($theme, $entry);
-        $path = substr($dir, strlen($root)) . $file;
+        $dir = substr(SomcpToolListThemeEmails::place($theme, $entry)['child'], strlen($root));
+        $paths = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $link = SomcpToolUpdateThemeFile::linkOn($root, $path . '.' . $extension);
+            $paths[$extension] = $dir . SomcpToolListThemeEmails::fileOf($entry['email'], $extension);
+            $link = SomcpToolUpdateThemeFile::linkOn($root, $paths[$extension]);
             if ($link !== null) {
                 $errors[] = 'email: ' . $link . ' is a symbolic link in the child theme, which the module never follows';
             }
@@ -232,7 +233,7 @@ class SomcpToolUpdateThemeEmail
                 'reason' => 'The e-mail already holds these texts.',
             ]);
         }
-        if (!self::write($root, $path, $asked['restore'] ? null : $texts)) {
+        if (!self::write($root, $paths, $asked['restore'] ? null : $texts)) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The e-mail', 'somcp_list_theme_emails', 'theme_email_update_failed');
         }
 
@@ -285,6 +286,12 @@ class SomcpToolUpdateThemeEmail
         // Before the lookup: the reason is the same when the shop has none.
         if (is_string($wanted) && SomcpToolListThemeEmails::parentOnly($wanted)) {
             $errors[] = 'email: ' . $wanted . ' belongs to the sign-in or the payment and stays as it is';
+
+            return null;
+        }
+        $refusal = SomcpToolListThemeEmails::partRefusal($wanted);
+        if ($refusal !== null) {
+            $errors[] = $refusal;
 
             return null;
         }
@@ -478,12 +485,12 @@ class SomcpToolUpdateThemeEmail
      * replace kept, or puts the kept ones back: both done, or nothing changed.
      *
      * @param string $root the folder of the child, with its slash at the end
-     * @param string $path the e-mail from there, without its extension
+     * @param array<string, string> $paths its two files from there, by extension
      * @param array{html: string, txt: string}|null $texts null to put the kept versions back
      *
      * @return bool
      */
-    private static function write(string $root, string $path, ?array $texts): bool
+    private static function write(string $root, array $paths, ?array $texts): bool
     {
         $made = [];
         $written = [];
@@ -491,9 +498,9 @@ class SomcpToolUpdateThemeEmail
         $steps = [];
         $files = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $files[$extension] = $root . $path . '.' . $extension;
+            $files[$extension] = $root . $paths[$extension];
         }
-        $ok = SomcpToolUpdateThemeFile::makeFolders($root, $path, $made);
+        $ok = SomcpToolUpdateThemeFile::makeFolders($root, $paths['html'], $made);
         // A file the child has alone, put there by hand: the version kept of
         // the one it has not is of another e-mail than the one kept now.
         $half = is_file($files['html']) !== is_file($files['txt']);

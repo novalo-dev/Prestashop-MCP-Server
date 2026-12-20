@@ -9137,7 +9137,8 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
             foreach (array_merge(glob($ofShop . '*.html') ?: [], glob($ofShop . '*.txt') ?: []) as $file) {
                 $expected[pathinfo($file, PATHINFO_FILENAME)] = true;
             }
-            $expected = array_map('strval', array_keys($expected));
+            // The lists drawn inside an e-mail (#744) are beside it.
+            $expected = array_map('strval', array_keys($expected + SomcpToolListThemeEmails::PARTS));
             sort($expected, SORT_STRING);
             $mismatch = [];
             $themeName = Somcp::currentShop()->theme_name;
@@ -9379,6 +9380,111 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 $failures[] = 'somcp_list_theme_emails and somcp_get_theme_email (the modules): ' . implode('; ', $mismatch);
             } else {
                 printf("  %-6s %s\n", 'ok', 'somcp_list_theme_emails and somcp_get_theme_email (the e-mails of the modules, with what the child changes)');
+            }
+        }
+        // The lists drawn inside an e-mail (#744): those PrestaShop has, no
+        // more and no less; the shop's at first, then one copied in English
+        // with its .txt changed, which the other languages send too; read,
+        // with what each line gives; its .txt missing; an .html, which nothing
+        // reads; and the two writes, refused.
+        if ($listThemeEmails !== null && $getThemeEmail !== null) {
+            $calls += 7;
+            $child = ['theme' => 'somcp-test-child'];
+            $mailsDir = $childDir . 'mails/';
+            $ofChild = $mailsDir . 'en/order_conf_product_list';
+            $partsDir = rtrim(_PS_MAIL_DIR_, '/') . '/_partials/';
+            $name = 'order_conf_product_list';
+            $mismatch = [];
+            try {
+                $onShop = array_map('basename', array_merge(glob($partsDir . '*.tpl') ?: [], glob($partsDir . '*.txt') ?: []));
+                $known = [];
+                foreach (['tpl', 'txt'] as $extension) {
+                    foreach (array_keys(SomcpToolListThemeEmails::PARTS) as $part) {
+                        $known[] = $part . '.' . $extension;
+                    }
+                }
+                if ($onShop !== $known) {
+                    $mismatch[] = 'the lists of PrestaShop: expected ' . json_encode($known) . ' - ' . json_encode($onShop);
+                }
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => 'en']);
+                $emails = array_column($listed['emails'] ?? [], null, 'email');
+                foreach (SomcpToolListThemeEmails::PARTS as $part => $of) {
+                    if (($emails[$part] ?? null) !== ['email' => $part, 'language' => 'en', 'state' => 'parent', 'base' => 'shop',
+                        'html_bytes' => filesize($partsDir . $part . '.tpl'), 'txt_bytes' => filesize($partsDir . $part . '.txt'),
+                        'parent_only' => false, 'part_of' => $of]) {
+                        $mismatch[] = $part . ' of the shop: expected parent, in ' . $of . ' - ' . json_encode($emails[$part] ?? null);
+                    }
+                }
+                $tpl = (string) file_get_contents($partsDir . $name . '.tpl');
+                $txt = (string) file_get_contents($partsDir . $name . '.txt');
+                mkdir($mailsDir . 'en', 0755, true);
+                file_put_contents($ofChild . '.tpl', $tpl);
+                file_put_contents($ofChild . '.txt', $txt . 'somcp');
+                foreach (SomcpTool::activeLanguages((int) $context->shop->id) as $iso) {
+                    if ($iso !== 'en' && $iso !== 'fr') {
+                        continue;
+                    }
+                    ++$calls;
+                    [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => $iso]);
+                    $entry = array_column($listed['emails'] ?? [], null, 'email')[$name] ?? [];
+                    if (($entry['state'] ?? null) !== ($iso === 'en' ? 'changed' : 'parent') || ($entry['sent_from'] ?? null) !== ($iso === 'en' ? null : 'en')
+                        || ($entry['txt_bytes'] ?? null) !== strlen($txt) + 5) {
+                        $mismatch[] = 'the one of the child in ' . $iso . ': expected what is sent - ' . json_encode($entry);
+                    }
+                    if ($iso === 'fr') {
+                        ++$calls;
+                        [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => $name, 'language' => 'fr', 'format' => 'txt']);
+                        if (($read['txt'] ?? null) !== $txt . 'somcp' || ($read['sent_from'] ?? null) !== 'en') {
+                            $mismatch[] = 'read in fr: expected the English one of the child - ' . excerpt($result);
+                        }
+                    }
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => $name, 'language' => 'en']);
+                if (!empty($result['isError']) || ($read['html'] ?? null) !== $tpl || ($read['txt'] ?? null) !== $txt . 'somcp'
+                    || ($read['part_of'] ?? null) !== 'order_conf' || ($read['base_variables'] ?? null) !== []
+                    || array_diff(['name', 'price', 'quantity', 'reference'], $read['variables'] ?? []) !== []) {
+                    $mismatch[] = 'read: expected its two texts and what a line gives - ' . json_encode($read['variables'] ?? null) . ' ' . excerpt($result);
+                }
+                [$result, , $read] = $childCall($getThemeEmail, $child + ['email' => $name, 'language' => 'en', 'version' => 'parent']);
+                if (!empty($result['isError']) || ($read['html'] ?? null) !== $tpl || ($read['txt'] ?? null) !== $txt) {
+                    $mismatch[] = 'read without the child: expected the ones of the shop - ' . excerpt($result);
+                }
+                $listThemeChanges = $registry->get('somcp_list_theme_changes');
+                if ($listThemeChanges !== null) {
+                    ++$calls;
+                    [$result, , $listed] = $childCall($listThemeChanges, $child + ['kind' => 'email']);
+                    if (($listed['changes'] ?? null) !== [['kind' => 'email', 'name' => $name, 'language' => 'en', 'state' => 'changed', 'bytes' => strlen($tpl) + strlen($txt) + 5]]) {
+                        $mismatch[] = 'what the child changes: expected that list alone - ' . excerpt($result);
+                    }
+                }
+                foreach (['somcp_update_theme_email' => ['txt' => 'x'], 'somcp_delete_theme_email' => []] as $write => $given) {
+                    $tool = $registry->get($write);
+                    if ($tool === null) {
+                        continue;
+                    }
+                    [$result, $text] = $childCall($tool, $child + ['email' => $name, 'language' => 'en'] + $given);
+                    if (empty($result['isError']) || strpos($text, 'email: ' . $name . ' is a list drawn inside order_conf - it is read only for now') === false
+                        || file_get_contents($ofChild . '.tpl') !== $tpl || file_get_contents($ofChild . '.txt') !== $txt . 'somcp') {
+                        $mismatch[] = $write . ': expected refused, the files as they were - ' . excerpt($result);
+                    }
+                }
+                unlink($ofChild . '.txt');
+                file_put_contents($ofChild . '.html', 'somcp');
+                [$result, , $listed] = $childCall($listThemeEmails, $child + ['language' => 'en']);
+                if (($listed['warning'] ?? null) !== $name . ' (en) has no .txt in the child: the one of the shop is sent in its place.'
+                    || ($listed['other_files'] ?? null) !== ['en/' . $name . '.html']) {
+                    $mismatch[] = 'its .txt missing: expected the sentence, and the .html among the other files - '
+                        . json_encode([$listed['warning'] ?? null, $listed['other_files'] ?? null]);
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                Tools::deleteDirectory($mailsDir);
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_list_theme_emails and somcp_get_theme_email (the lists inside an e-mail): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_list_theme_emails and somcp_get_theme_email (the lists inside an e-mail, the English one sent elsewhere, read only)');
             }
         }
         // All the child changes, in one call (#738): nothing as it was made,

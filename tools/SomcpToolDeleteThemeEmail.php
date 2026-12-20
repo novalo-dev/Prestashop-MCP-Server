@@ -123,7 +123,12 @@ class SomcpToolDeleteThemeEmail
         }
         $idShop = Somcp::currentShopId();
         $language = SomcpTool::readLanguage($arguments, $idShop);
-        $entry = SomcpToolGetThemeEmail::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, false, $errors);
+        $refusal = SomcpToolListThemeEmails::partRefusal($arguments['email'] ?? null);
+        if ($refusal !== null) {
+            $errors[] = $refusal;
+        }
+        $entry = $refusal !== null ? null
+            : SomcpToolGetThemeEmail::entryOf($arguments['email'] ?? null, $theme, $language[1] ?? null, false, $errors);
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
@@ -139,10 +144,11 @@ class SomcpToolDeleteThemeEmail
         }
 
         $root = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
-        ['child' => $dir, 'name' => $file] = SomcpToolListThemeEmails::place($theme, $entry);
-        $path = substr($dir, strlen($root)) . $file;
+        $dir = SomcpToolListThemeEmails::place($theme, $entry)['child'];
+        $files = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $link = SomcpToolUpdateThemeFile::linkOn($root, $path . '.' . $extension);
+            $files[$extension] = $dir . SomcpToolListThemeEmails::fileOf($entry['email'], $extension);
+            $link = SomcpToolUpdateThemeFile::linkOn($root, substr($files[$extension], strlen($root)));
             if ($link !== null) {
                 $errors[] = 'email: ' . $link . ' is a symbolic link in the child theme, which the module never follows';
             }
@@ -152,7 +158,7 @@ class SomcpToolDeleteThemeEmail
         }
 
         $texts = SomcpToolGetThemeEmail::texts($theme, $entry, 'used');
-        if (!self::takeOut($root . $path)) {
+        if (!self::takeOut($files)) {
             return SomcpToolUpdateThemeFile::failed($idEmployee, 'The e-mail', 'somcp_list_theme_emails', 'theme_email_delete_failed');
         }
 
@@ -190,16 +196,15 @@ class SomcpToolDeleteThemeEmail
      * Takes the files of an e-mail out, each kept as its previous version:
      * both done, or nothing changed.
      *
-     * @param string $path the e-mail in the folder of the child, without its extension
+     * @param array<string, string> $files its two files in the folder of the child, by extension
      *
      * @return bool
      */
-    private static function takeOut(string $path): bool
+    private static function takeOut(array $files): bool
     {
         $steps = [];
         $asides = [];
-        foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $file = $path . '.' . $extension;
+        foreach ($files as $file) {
             $previous = SomcpToolListThemeEmails::previousOf($file);
             $aside = SomcpToolUpdateThemeFile::beside($file, 'old');
             $asides[] = $aside;

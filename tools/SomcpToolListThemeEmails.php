@@ -35,7 +35,9 @@ declare(strict_types=1);
  *
  * The names are read on the disk, never from a list kept here, and the folders
  * are built from the themes and the languages of the shop, never from a value
- * given.
+ * given. Three are known by name all the same, PARTS: the lists drawn inside
+ * an e-mail are templates the core looks for elsewhere, each file on its own,
+ * and only the code that draws one says which e-mail it is in.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -61,6 +63,22 @@ class SomcpToolListThemeEmails
 
     /** @var array<int, string> The two files an e-mail is made of. */
     public const EXTENSIONS = ['html', 'txt'];
+
+    /**
+     * @var array<string, string> the lists drawn inside an e-mail, as the products of the order confirmation, each with
+     *                            the e-mail it is in. They are Smarty templates, with one variable, $list
+     */
+    public const PARTS = [
+        'download_product_virtual_products' => 'download_product',
+        'order_conf_cart_rules' => 'order_conf',
+        'order_conf_product_list' => 'order_conf',
+    ];
+
+    /** @var string the language whose files MailPartialTemplateRenderer sends in any other that has none */
+    private const PART_FALLBACK = 'en';
+
+    /** @var string the folder of the shop it looks in last */
+    private const PART_DIR = '_partials/';
 
     /** @var string the folder of the e-mails under a theme's folder */
     private const MAILS_DIR = 'mails/';
@@ -95,8 +113,8 @@ class SomcpToolListThemeEmails
             'somcp_list_theme_emails',
             Somcp::t('List the e-mails of a child theme'),
             'Lists the e-mails the shop sends with a child theme of Classic or Hummingbird, by '
-                . 'language; with module, those of one module (newsletter, stock alerts). state: parent (the child has '
-                . 'none), same, changed or new; base: whose is sent without it. One of the child no longer follows '
+                . 'language; with module, those of one module. state: parent (the child has '
+                . 'none), same, changed or new; base: whose is sent without it; part_of: a list drawn inside that e-mail. One of the child no longer follows '
                 . 'Design > Email Theme nor translations: take a same one out with somcp_delete_theme_email. warning '
                 . 'names one missing a file. Read only. Not for the logo (somcp_update_logos), the translations '
                 . '(somcp_list_translations, email_body) nor what was sent (somcp_list_email_logs). Text: '
@@ -355,6 +373,37 @@ class SomcpToolListThemeEmails
     }
 
     /**
+     * The name of one of the two files of an e-mail: order_conf.html. The html
+     * of one of PARTS is a template, order_conf_product_list.tpl. One rule,
+     * for the lists and for the writes.
+     *
+     * @param string $email as order_conf or module:<module>/<email>
+     * @param string $extension one of EXTENSIONS
+     *
+     * @return string
+     */
+    public static function fileOf(string $email, string $extension): string
+    {
+        $name = self::ofModule($email)['email'] ?? $email;
+
+        return $name . '.' . ($extension === 'html' && isset(self::PARTS[$email]) ? 'tpl' : $extension);
+    }
+
+    /**
+     * Why one of PARTS is not written, null for any other e-mail.
+     *
+     * @param mixed $email the value of a call
+     *
+     * @return string|null
+     */
+    public static function partRefusal($email): ?string
+    {
+        return is_string($email) && isset(self::PARTS[$email])
+            ? 'email: ' . $email . ' is a list drawn inside ' . self::PARTS[$email] . ' - it is read only for now'
+            : null;
+    }
+
+    /**
      * The file that keeps the previous version of one of an e-mail:
      * order_conf.html.previous for order_conf.html.
      *
@@ -432,32 +481,108 @@ class SomcpToolListThemeEmails
     }
 
     /**
-     * Where the files of an e-mail are: the folder of the child and the one of
-     * what is sent without it, each with its slash at the end, and their name
-     * in both, without the extension. With no base, the second folder is the
-     * shop's or the module's, which holds neither of its files. One answer,
-     * for the e-mails of the shop and for those of the modules.
+     * Where the files of an e-mail are: the folder of the child, then, for
+     * each file, the folder of what is sent and of what is sent without the
+     * child, each with its slash at the end. The two files of an e-mail are
+     * always in one folder, those of one of PARTS may not be. With no base, it
+     * is the shop's or the module's, which holds neither file. One answer, for
+     * the e-mails of the shop and for those of the modules.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
      * @param array<string, mixed> $entry one of entry()
      *
-     * @return array{child: string, base: string, name: string}
+     * @return array{child: string, sent: array<string, string>, base: array<string, string>}
      */
     public static function place(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry): array
     {
         $named = self::ofModule((string) $entry['email']);
         $dirs = self::directories($theme, (string) $entry['language'], $named['module'] ?? null);
 
+        $base = array_fill_keys(self::EXTENSIONS, $entry['base'] === 'theme' ? $dirs['theme'] : $dirs['own']);
+        $english = [];
+        if (isset(self::PARTS[$entry['email']])) {
+            $files = self::partFiles($theme, (string) $entry['language'], (string) $entry['email']);
+            $base = array_merge($base, array_map([self::class, 'folderOf'], $files['base']));
+            $english = array_map([self::class, 'folderOf'], $files['english']);
+        }
+
         return [
             'child' => $dirs['child'],
-            'base' => $entry['base'] === 'theme' ? $dirs['theme'] : $dirs['own'],
-            'name' => $named['email'] ?? (string) $entry['email'],
+            'sent' => $entry['state'] === 'parent' ? array_merge($base, $english) : array_fill_keys(self::EXTENSIONS, $dirs['child']),
+            'base' => $base,
         ];
     }
 
     /**
+     * The folder of a file, with its slash at the end.
+     *
+     * @param string $file
+     *
+     * @return string
+     */
+    private static function folderOf(string $file): string
+    {
+        return dirname($file) . '/';
+    }
+
+    /**
+     * The files of one of PARTS in one language: those of the child, the
+     * English ones of the child sent in their place, and those sent without
+     * the child.
+     *
+     * MailPartialTemplateRenderer::render() looks for each file on its own, in
+     * the language then in English, in the theme in use then in the shop each
+     * time, and in mails/_partials/ of the shop last. The parent theme is
+     * never looked in.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $iso
+     * @param string $name one of PARTS
+     *
+     * @return array{own: array<string, string>, english: array<string, string>, base: array<string, string>}
+     */
+    private static function partFiles(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, string $name): array
+    {
+        $dirs = self::directories($theme, $iso, null);
+        $english = self::directories($theme, self::PART_FALLBACK, null);
+        $ofLanguage = self::partIn($dirs['own'], $name);
+        $own = self::partIn($dirs['child'], $name);
+
+        return [
+            'own' => $own,
+            // None for English itself: those are its own.
+            'english' => array_diff_key(self::partIn($english['child'], $name), $own, $ofLanguage),
+            'base' => $ofLanguage + self::partIn($english['own'], $name)
+                + self::partIn(rtrim((string) _PS_MAIL_DIR_, '/') . '/' . self::PART_DIR, $name),
+        ];
+    }
+
+    /**
+     * The files of one of PARTS in one folder, by extension.
+     *
+     * @param string $dir with its slash at the end
+     * @param string $name one of PARTS
+     *
+     * @return array<string, string>
+     */
+    private static function partIn(string $dir, string $name): array
+    {
+        $files = [];
+        foreach (self::EXTENSIONS as $extension) {
+            $file = $dir . self::fileOf($name, $extension);
+            // A symbolic link is not followed, as in read().
+            if (is_file($file) && !is_link($file) && !is_link(rtrim($dir, '/'))) {
+                $files[$extension] = $file;
+            }
+        }
+
+        return $files;
+    }
+
+    /**
      * The sentence for each file an e-mail of the child has not, the other one
-     * being there.
+     * being there. One of PARTS is still sent whole: each of its files is
+     * looked for on its own.
      *
      * @param array<string, mixed> $entry one of entry() whose state is not parent
      *
@@ -468,8 +593,11 @@ class SomcpToolListThemeEmails
         $sentences = [];
         foreach (self::EXTENSIONS as $extension) {
             if ($entry[$extension . '_bytes'] === null) {
-                $sentences[] = $entry['email'] . ' (' . $entry['language'] . ') has no .' . $extension
-                    . ' in the child: customers get this e-mail in another language, or none.';
+                $sentences[] = $entry['email'] . ' (' . $entry['language'] . ') has no .'
+                    . pathinfo(self::fileOf($entry['email'], $extension), PATHINFO_EXTENSION) . ' in the child: '
+                    . (isset($entry['part_of'])
+                        ? 'the ' . (isset($entry['sent_from']) ? 'English one of the child' : 'one of the shop') . ' is sent in its place.'
+                        : 'customers get this e-mail in another language, or none.');
             }
         }
 
@@ -499,6 +627,9 @@ class SomcpToolListThemeEmails
         sort($names, SORT_STRING);
         $emails = [];
         foreach ($names as $name) {
+            if ($module === null && isset(self::PARTS[$name])) {
+                continue;
+            }
             $base = isset($bases['theme'][$name]) ? 'theme' : (isset($bases[$ownBase][$name]) ? $ownBase : null);
             $ofBase = $base === null ? [] : $bases[$base][$name];
             $own = isset($child['emails'][$name]);
@@ -521,6 +652,19 @@ class SomcpToolListThemeEmails
             }
             $emails[] = $entry;
         }
+        if ($module === null) {
+            foreach (array_keys(self::PARTS) as $name) {
+                $entry = self::part($theme, $iso, $name, isset($child['kept'][$name]));
+                if ($entry !== null) {
+                    $emails[] = $entry;
+                }
+            }
+            // Each name starts with the one of the e-mail it is in: sorted,
+            // it comes right after.
+            usort($emails, static function (array $first, array $second): int {
+                return strcmp($first['email'], $second['email']);
+            });
+        }
         $gone = array_map(static function ($name) use ($prefix): string {
             return $prefix . $name;
         }, array_keys(array_diff_key($child['kept'], $child['emails'])));
@@ -533,6 +677,47 @@ class SomcpToolListThemeEmails
                 return self::shown($module) . $iso . '/' . $name;
             }, $child['other']),
         ];
+    }
+
+    /**
+     * The entry of one of PARTS in one language, with the keys of any e-mail,
+     * part_of, and sent_from when a file sent is an English one of the child.
+     * Null when no folder has it.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme a child of Classic or Hummingbird
+     * @param string $iso
+     * @param string $name one of PARTS
+     * @param bool $kept whether a kept version of it is there
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function part(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, string $iso, string $name, bool $kept): ?array
+    {
+        $files = self::partFiles($theme, $iso, $name);
+        $own = $files['own'];
+        $sent = $own !== [] ? $own : $files['english'] + $files['base'];
+        if ($sent === []) {
+            return null;
+        }
+        $entry = [
+            'email' => $name,
+            'language' => $iso,
+            'state' => $own === [] ? 'parent' : (self::sameFiles($own, $files['base']) ? 'same' : 'changed'),
+            'base' => 'shop',
+        ];
+        foreach (self::EXTENSIONS as $extension) {
+            $entry[$extension . '_bytes'] = isset($sent[$extension]) ? (int) filesize($sent[$extension]) : null;
+        }
+        $entry['parent_only'] = false;
+        $entry['part_of'] = self::PARTS[$name];
+        if ($files['english'] !== []) {
+            $entry['sent_from'] = self::PART_FALLBACK;
+        }
+        if ($own !== [] && $kept) {
+            $entry['previous_kept'] = true;
+        }
+
+        return $entry;
     }
 
     /**
@@ -664,13 +849,19 @@ class SomcpToolListThemeEmails
             }
             $kept = substr($name, -strlen(self::KEPT)) === self::KEPT;
             $parts = explode('.', $kept ? substr($name, 0, -strlen(self::KEPT)) : $name);
-            $neverSent = $module !== null && in_array(SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/' . $parts[0], self::NEVER_SENT, true);
-            if (count($parts) !== 2 || $neverSent || preg_match(self::NAME_PATTERN, $parts[0]) !== 1 || !in_array($parts[1], self::EXTENSIONS, true)) {
+            $email = ($module === null ? '' : SomcpToolListThemeTemplates::MODULE_PREFIX . $module . '/') . $parts[0];
+            $of = null;
+            foreach (self::EXTENSIONS as $extension) {
+                if (count($parts) === 2 && self::wellNamed($email) && implode('.', $parts) === self::fileOf($email, $extension)) {
+                    $of = $extension;
+                }
+            }
+            if ($of === null || in_array($email, self::NEVER_SENT, true)) {
                 $found['other'][] = self::readable($name);
             } elseif ($kept) {
                 $kepts[$parts[0]][] = $name;
             } else {
-                $found['emails'][$parts[0]][$parts[1]] = $file;
+                $found['emails'][$parts[0]][$of] = $file;
             }
         }
         foreach ($kepts as $name => $files) {

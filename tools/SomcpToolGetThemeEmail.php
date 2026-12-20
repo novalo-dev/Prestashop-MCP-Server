@@ -25,7 +25,9 @@ declare(strict_types=1);
  *
  * They are not templates: Mail::send() replaces the names between braces by
  * their value and reads nothing else in them. Those names are answered,
- * since a value is only given to the ones the e-mail had already.
+ * since a value is only given to the ones the e-mail had already. The lists
+ * drawn inside an e-mail are templates: what they read of each line is
+ * answered in their place.
  *
  * No path is built from a value of the call: the e-mail given is compared with
  * those somcp_list_theme_emails finds on the disk, and the one found is the
@@ -70,7 +72,7 @@ class SomcpToolGetThemeEmail
             'Reads one e-mail of a child theme of Classic or Hummingbird in one language, as the shop sends it: html '
                 . 'and txt, its variables and its state. Read the txt first to know what it says, the html to change '
                 . 'it: the html is fifty times longer. The names between braces are filled when it is sent: kept as '
-                . 'they are. version parent is the one sent without the child. Read only. The subject is in the '
+                . 'they are. Of a part_of, html is a Smarty template. version parent is the one sent without the child. Read only. The subject is in the '
                 . 'translations (somcp_list_translations, email_subject). Not for what was sent '
                 . '(somcp_list_email_logs).',
             [
@@ -215,8 +217,9 @@ class SomcpToolGetThemeEmail
         $ofChild = $version === 'used' && $entry['state'] !== 'parent';
         $warnings = $ofChild ? SomcpToolListThemeEmails::missing($entry) : [];
         foreach ($texts as $extension => $text) {
+            $end = pathinfo(SomcpToolListThemeEmails::fileOf((string) $entry['email'], $extension), PATHINFO_EXTENSION);
             if ($text === null && !$ofChild) {
-                $warnings[] = 'This version has no .' . $extension . '.';
+                $warnings[] = 'This version has no .' . $end . '.';
             }
             if ($format !== 'both' && $format !== $extension) {
                 continue;
@@ -225,7 +228,7 @@ class SomcpToolGetThemeEmail
             // break the JSON of the answer, so its size is told, not its text.
             if ($text !== null && !mb_check_encoding($text, 'UTF-8')) {
                 $answer[$extension] = null;
-                $warnings[] = 'The .' . $extension . ' is not text the module can read.';
+                $warnings[] = 'The .' . $end . ' is not text the module can read.';
             } else {
                 $answer[$extension] = $text;
             }
@@ -234,10 +237,10 @@ class SomcpToolGetThemeEmail
             $answer[$extension . '_bytes'] = $text === null ? null : strlen($text);
         }
         $answer['max_bytes'] = self::MAX_BYTES;
-        $answer['variables'] = self::variables(implode("\n", $texts));
+        $answer['variables'] = self::variablesOf((string) $entry['email'], $texts);
         if ($version === 'used' && $entry['state'] === 'changed') {
             $answer['base_variables'] = array_values(array_diff(
-                self::variables(implode("\n", self::texts($theme, $entry, 'parent'))),
+                self::variablesOf((string) $entry['email'], self::texts($theme, $entry, 'parent')),
                 $answer['variables']
             ));
         }
@@ -245,6 +248,7 @@ class SomcpToolGetThemeEmail
             'state' => $entry['state'],
             'base' => $entry['base'],
             'parent_only' => $entry['parent_only'],
+        ] + array_intersect_key($entry, ['part_of' => true, 'sent_from' => true]) + [
             'previous_kept' => $entry['previous_kept'],
             'in_use' => $name === (string) Somcp::currentShop()->theme_name,
             'shops' => SomcpToolGetThemeCss::shops($name),
@@ -276,6 +280,40 @@ class SomcpToolGetThemeEmail
     }
 
     /**
+     * What an e-mail is filled with: the names between braces of its two
+     * files, or, for a list drawn inside one, what they read of each line.
+     *
+     * @param string $email
+     * @param array<string, string|null> $texts as texts() gives them
+     *
+     * @return array<int, string>
+     */
+    private static function variablesOf(string $email, array $texts): array
+    {
+        $text = implode("\n", $texts);
+
+        return isset(SomcpToolListThemeEmails::PARTS[$email]) ? self::lineKeys($text) : self::variables($text);
+    }
+
+    /**
+     * The keys a list reads of its lines, each once, sorted: reference for
+     * $product['reference'] and for $product.reference.
+     *
+     * @param string $text a Smarty template
+     *
+     * @return array<int, string>
+     */
+    private static function lineKeys(string $text): array
+    {
+        // $smarty holds what Smarty gives, not a line.
+        preg_match_all('/\$(?!smarty\b)\w+(?:\.|\[\s*["\'])(\w+)/', $text, $matches);
+        $keys = array_values(array_unique($matches[1]));
+        sort($keys, SORT_STRING);
+
+        return $keys;
+    }
+
+    /**
      * The text of each file of one version of an e-mail, null for one that is
      * not there. Public: the tool that writes one starts from them.
      *
@@ -287,11 +325,11 @@ class SomcpToolGetThemeEmail
      */
     public static function texts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array $entry, string $version): array
     {
-        ['child' => $child, 'base' => $base, 'name' => $name] = SomcpToolListThemeEmails::place($theme, $entry);
-        $dir = $version === 'parent' || ($version === 'used' && $entry['state'] === 'parent') ? $base : $child;
+        ['child' => $child, 'sent' => $sent, 'base' => $base] = SomcpToolListThemeEmails::place($theme, $entry);
         $texts = [];
         foreach (SomcpToolListThemeEmails::EXTENSIONS as $extension) {
-            $file = $name . '.' . $extension;
+            $dir = ['used' => $sent[$extension], 'parent' => $base[$extension]][$version] ?? $child;
+            $file = SomcpToolListThemeEmails::fileOf((string) $entry['email'], $extension);
             if ($version === 'previous') {
                 $file = SomcpToolListThemeEmails::previousOf($file);
             }

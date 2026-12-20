@@ -72,7 +72,9 @@ merchant does it:
   the child changes in them, and one is changed, but for those of the sign-in and
   the payment, with the one before kept and put back, or given back to the shop;
   the e-mails of the modules, such as the confirmation of the newsletter, are
-  listed, read, changed and given back the same way. The
+  listed, read, changed and given back the same way; the list of products and
+  discounts inside the order confirmation, and the download links of a virtual
+  product, are listed and read, changing them comes next. The
   image sizes of the shop are listed, added, changed and
   deleted.
   Of the native modules of the storefront those themes show, the custom text

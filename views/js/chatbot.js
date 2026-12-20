@@ -673,10 +673,20 @@
     });
   }
 
+  // The preview has no shop behind it: a link of its sample card would open
+  // the shop inside the frame, in place of the chat.
+  function stay(link) {
+    if (preview) {
+      link.addEventListener('click', function (event) {
+        event.preventDefault();
+      });
+    }
+  }
+
   // The products an answer names, each as a card: the picture, the name and
-  // the price the shop gave with the answer, which open the product, and,
-  // where it can be bought as it is, a button to put it in the cart and one
-  // to order it, which goes from the card to the checkout.
+  // the price the shop gave with the answer, which open the product, and the
+  // buttons the merchant chose that work for that product: put it in the
+  // cart, order it, which goes from the card to the checkout, or open it.
   function shelf(products) {
     if (!Array.isArray(products) || products.length === 0) {
       return null;
@@ -689,6 +699,7 @@
       var card = make('div', 'somcp-chatbot-card');
       var open = make('a', 'somcp-chatbot-card-open');
       open.href = product.url;
+      stay(open);
       var shot = make('span', 'somcp-chatbot-card-shot');
       if (typeof product.image === 'string' && /^https?:\/\//.test(product.image)) {
         var picture = make('img');
@@ -706,43 +717,53 @@
         open.appendChild(make('span', 'somcp-chatbot-card-price', product.price));
       }
       card.appendChild(open);
+      // The server says which buttons this card has, and their order.
+      var buyers = [];
+      var buy = function (then) {
+        buyers.forEach(function (button) {
+          button.disabled = true;
+        });
+        toCart(product).then(function (went) {
+          buyers.forEach(function (button) {
+            button.disabled = false;
+          });
+          if (!went) {
+            // What the cart refused is settled on the page of the product.
+            window.location.href = product.url;
+            return;
+          }
+          then();
+        });
+      };
       // Without the token of the page nothing can be put in a cart: the
       // card then only opens the product.
-      if (product.buy === true && (preview || (window.prestashop && typeof window.prestashop.static_token === 'string'))) {
-        var add = make('button', 'somcp-chatbot-card-add', text.add || '');
-        add.type = 'button';
-        var order = make('button', 'somcp-chatbot-card-order', text.order || '');
-        order.type = 'button';
-        var buy = function (then) {
-          add.disabled = true;
-          order.disabled = true;
-          toCart(product).then(function (went) {
-            add.disabled = false;
-            order.disabled = false;
-            if (!went) {
-              // What the cart refused is settled on the page of the product.
-              window.location.href = product.url;
-              return;
-            }
-            then();
+      var sells = product.buy === true && (preview || (window.prestashop && typeof window.prestashop.static_token === 'string'));
+      (Array.isArray(product.buttons) ? product.buttons : []).forEach(function (given) {
+        var code = given && given.code;
+        var button;
+        if (code === 'view') {
+          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-view', text.view || '');
+          button.href = product.url;
+          stay(button);
+        } else if (sells && (code === 'order' || code === 'add')) {
+          button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
+          button.type = 'button';
+          buyers.push(button);
+          button.addEventListener('click', function () {
+            buy(function () {
+              if (code === 'add') {
+                button.textContent = text.added || '';
+                button.classList.add('is-done');
+              } else if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
+                window.location.href = config.checkout;
+              }
+            });
           });
-        };
-        add.addEventListener('click', function () {
-          buy(function () {
-            add.textContent = text.added || '';
-            add.classList.add('is-done');
-          });
-        });
-        order.addEventListener('click', function () {
-          buy(function () {
-            if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
-              window.location.href = config.checkout;
-            }
-          });
-        });
-        card.appendChild(order);
-        card.appendChild(add);
-      }
+        } else {
+          return;
+        }
+        card.appendChild(button);
+      });
       cards.appendChild(card);
     });
     return cards.children.length > 0 ? cards : null;

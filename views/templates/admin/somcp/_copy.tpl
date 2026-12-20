@@ -543,6 +543,43 @@
             });
         });
 
+        // The buttons of a product card: the boxes are sent in the order of
+        // the rows, so moving a row is all it takes to order them.
+        document.querySelectorAll('[data-somcp-card-buttons]').forEach(function (list) {
+            var none = list.parentNode.querySelector('[data-somcp-card-none]');
+            var ends = function () {
+                var rows = list.querySelectorAll('tbody tr');
+                rows.forEach(function (row, at) {
+                    row.querySelector('[data-somcp-move="up"]').disabled = at === 0;
+                    row.querySelector('[data-somcp-move="down"]').disabled = at === rows.length - 1;
+                });
+            };
+            list.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-somcp-move]');
+                if (!button) {
+                    return;
+                }
+                var row = button.closest('tr');
+                if (button.getAttribute('data-somcp-move') === 'up') {
+                    if (row.previousElementSibling) {
+                        row.parentNode.insertBefore(row, row.previousElementSibling);
+                    }
+                } else if (row.nextElementSibling) {
+                    row.parentNode.insertBefore(row.nextElementSibling, row);
+                }
+                ends();
+                // Moved with the keyboard, the row keeps the focus, on its
+                // other arrow once it reached an end.
+                (button.disabled ? row.querySelector('[data-somcp-move]:not(:disabled)') : button).focus();
+            });
+            list.addEventListener('change', function () {
+                if (none) {
+                    none.hidden = list.querySelector('input:checked') !== null;
+                }
+            });
+            ends();
+        });
+
         // The preview of a model: the chat of the shop, drawn in its frame from
         // the files of the shop and from what the window holds at that moment.
         document.querySelectorAll('iframe[data-nv-chat-preview]').forEach(function (frame) {
@@ -574,6 +611,12 @@
                 config.design.side = value('SOMCP_CHATBOT_SIDE');
                 config.design.label = label !== '' ? label : base.label_default;
                 config.design.face = absolute(base.design.face);
+                // The buttons ticked on the page, saved or not.
+                (config.demo.products || []).forEach(function (product) {
+                    product.buttons = Array.prototype.map.call(document.querySelectorAll('[data-somcp-card-buttons] input:checked'), function (box) {
+                        return { code: box.value };
+                    });
+                });
                 // Written into a script: a closing tag in a word cannot end it.
                 var json = JSON.stringify(config).replace(/</g, '\\u003c');
                 frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="' + absolute(base.files.css) + '"></head>'

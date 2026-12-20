@@ -800,46 +800,50 @@
     text-decoration: none;
 }
 
-/* Order first, in the colour of the chat; the cart under it, quieter. */
-.somcp-chatbot .somcp-chatbot-card-order,
-.somcp-chatbot .somcp-chatbot-card-add {
+/* One button under the other, in the order the merchant gave them: the first
+   in the colour of the chat, the others quieter. A label stays on one line. */
+.somcp-chatbot .somcp-chatbot-card-button {
+    display: block;
+    overflow: hidden;
     margin: 0 10px 8px;
     padding: 8px 10px;
     border: 1px solid var(--somcp-chatbot-accent-text);
     border-radius: 10px;
+    background: var(--somcp-chatbot-paper);
+    color: var(--somcp-chatbot-accent-text);
     font-size: 13px;
     font-weight: 650;
     text-align: center;
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     transition: filter 0.15s ease, background-color 0.15s ease;
 }
 
-.somcp-chatbot .somcp-chatbot-card-order {
+.somcp-chatbot .somcp-chatbot-card-button:last-child {
+    margin-bottom: 10px;
+}
+
+.somcp-chatbot .somcp-chatbot-card-button:hover:not(:disabled) {
+    background: var(--somcp-chatbot-tint);
+}
+
+.somcp-chatbot .somcp-chatbot-card-button.is-done {
+    border-color: #16a34a;
+    color: #15803d;
+}
+
+.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done) {
     background: var(--somcp-chatbot-accent);
     box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-card-add {
-    margin-bottom: 10px;
-    background: var(--somcp-chatbot-paper);
-    color: var(--somcp-chatbot-accent-text);
-}
-
-.somcp-chatbot .somcp-chatbot-card-order:hover:not(:disabled) {
+.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done):hover:not(:disabled) {
     filter: brightness(1.08);
 }
 
-.somcp-chatbot .somcp-chatbot-card-add:hover:not(:disabled) {
-    background: var(--somcp-chatbot-tint);
-}
-
-.somcp-chatbot .somcp-chatbot-card-add.is-done {
-    border-color: #16a34a;
-    color: #15803d;
-}
-
-.somcp-chatbot .somcp-chatbot-card-order:disabled,
-.somcp-chatbot .somcp-chatbot-card-add:disabled {
+.somcp-chatbot .somcp-chatbot-card-button:disabled {
     opacity: 0.6;
 }
 

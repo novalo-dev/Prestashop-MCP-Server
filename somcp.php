@@ -1075,8 +1075,30 @@ class Somcp extends Module
                 'add' => $this->l10n('Add to cart'),
                 'added' => $this->l10n('Added'),
                 'order' => $this->l10n('Order'),
+                'view' => $this->l10n('View product'),
             ],
         ];
+    }
+
+    /**
+     * The buttons of a product card as the page Chatbot lists them: those
+     * chosen first, in their order, then the others.
+     *
+     * @param array<int, string> $chosen
+     *
+     * @return array<int, array{code: string, label: string, on: bool}>
+     */
+    private function chatbotCardButtons(array $chosen): array
+    {
+        $labels = [
+            'order' => $this->trans('Order', [], 'Modules.Somcp.Admin'),
+            'add' => $this->trans('Add to cart', [], 'Modules.Somcp.Admin'),
+            'view' => $this->trans('View product', [], 'Modules.Somcp.Admin'),
+        ];
+
+        return array_map(static function (string $code) use ($labels, $chosen): array {
+            return ['code' => $code, 'label' => $labels[$code] ?? $code, 'on' => in_array($code, $chosen, true)];
+        }, array_values(array_unique(array_merge($chosen, array_keys(SomcpChatbot::CARD_BUTTON_CODES)))));
     }
 
     /**
@@ -1435,6 +1457,9 @@ class Somcp extends Module
                 'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
                     return $on === '1';
                 })),
+                // The boxes ticked, in the order of the list; none ticked is
+                // sent as nothing, and is a choice too.
+                'card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, []),
                 'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
                 'relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY),
                 'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
@@ -1884,6 +1909,7 @@ class Somcp extends Module
         return [
             'settings' => $settings,
             'assistants' => SomcpChatbot::assistants($idShop),
+            'card_buttons' => $this->chatbotCardButtons($settings['card_buttons']),
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
             'offset_max' => SomcpChatbot::OFFSET_MAX,
@@ -1907,7 +1933,22 @@ class Somcp extends Module
             'preview' => $this->chatbotConfig($settings) + [
                 'preview' => true,
                 'label_default' => $this->l10n('Need help?'),
-                'demo' => ['answer' => $this->trans('This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.', [], 'Modules.Somcp.Admin')],
+                'demo' => [
+                    'answer' => $this->trans('This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.', [], 'Modules.Somcp.Admin'),
+                    // A card under it where the chatbot shows products, its
+                    // buttons those ticked on the page at that moment.
+                    'products' => $settings['services']['products'] ? [[
+                        'name' => $this->trans('Example product', [], 'Modules.Somcp.Admin'),
+                        'price' => $this->context->currency instanceof Currency
+                            ? (string) Tools::getContextLocale($this->context)->formatPrice(19.9, $this->context->currency->iso_code)
+                            : '',
+                        'url' => $this->context->link->getPageLink('index'),
+                        'buy' => true,
+                        'buttons' => array_map(static function (string $code): array {
+                            return ['code' => $code];
+                        }, $settings['card_buttons']),
+                    ]] : [],
+                ],
                 'files' => [
                     'css' => $this->viewUrl('css/chatbot.css'),
                     'text' => $this->viewUrl('js/chat-text.js'),

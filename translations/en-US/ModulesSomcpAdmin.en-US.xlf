@@ -427,6 +427,41 @@
       <source>Order</source>
       <target>Order</target>
     </trans-unit>
+    <!-- View product -->
+    <trans-unit id="28da79e11242b9b0b03bec24f21cbdf1" resname="View product">
+      <source>View product</source>
+      <target>View product</target>
+    </trans-unit>
+    <!-- Buttons of a product card -->
+    <trans-unit id="eeae5247d3fa9ddf4d756c9ce89ca44c" resname="Buttons of a product card">
+      <source>Buttons of a product card</source>
+      <target>Buttons of a product card</target>
+    </trans-unit>
+    <!-- The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card. -->
+    <trans-unit id="a5984637eaab15bca9c3dc3b45de1350" resname="The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.">
+      <source>The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.</source>
+      <target>The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.</target>
+    </trans-unit>
+    <!-- A card then only opens the product. -->
+    <trans-unit id="5e75153aad0d1fe9730cda674a2c4091" resname="A card then only opens the product.">
+      <source>A card then only opens the product.</source>
+      <target>A card then only opens the product.</target>
+    </trans-unit>
+    <!-- Move up -->
+    <trans-unit id="f77af7695f71323808f9b6e2795cde86" resname="Move up">
+      <source>Move up</source>
+      <target>Move up</target>
+    </trans-unit>
+    <!-- Move down -->
+    <trans-unit id="dd9f0c7e1bb3b749bd423e3544b4a8e3" resname="Move down">
+      <source>Move down</source>
+      <target>Move down</target>
+    </trans-unit>
+    <!-- Example product -->
+    <trans-unit id="47f66dd8858e6d7f26de63f3b04249e1" resname="Example product">
+      <source>Example product</source>
+      <target>Example product</target>
+    </trans-unit>
     <!-- Read the cart and change it when the customer asks -->
     <trans-unit id="7bc5fcb80b314380d3d3af3d876b3065" resname="Read the cart and change it when the customer asks">
       <source>Read the cart and change it when the customer asks</source>

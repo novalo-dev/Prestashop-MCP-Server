@@ -196,6 +196,24 @@ if (signedIn) {
         }
     });
 
+    // Order and Add to cart are ticked until the merchant chooses; a row moved
+    // up goes first, and nothing ticked says what a card then does.
+    await check('the buttons of a product card are chosen and ordered', async () => {
+        await openPane(PAGES.chatbot);
+        const boxes = page.locator('[data-somcp-card-buttons] input[type="checkbox"]');
+        const state = () => boxes.evaluateAll((list) => list.map((box) => box.value + (box.checked ? '+' : '-')).join(' '));
+        if ((await state()) !== 'order+ add+ view-') {
+            throw new Error(`the buttons of a new install read ${await state()}`);
+        }
+        await page.locator('[data-somcp-card-buttons] tr').nth(2).locator('[data-somcp-move="up"]').click();
+        if ((await state()) !== 'order+ view- add+') {
+            throw new Error(`View product moved up reads ${await state()}`);
+        }
+        await boxes.nth(0).uncheck();
+        await boxes.nth(2).uncheck();
+        await page.locator('[data-somcp-card-none]').waitFor({ state: 'visible', timeout: 15000 });
+    });
+
     await check('the settings open on one card per page', async () => {
         await follow(`a[href*="controller=${ITEM}"]`);
         // The cards of the pages only: other cards may share the page.

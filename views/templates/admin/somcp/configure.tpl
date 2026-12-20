@@ -1346,6 +1346,25 @@
                             {/foreach}
                         </div>
                     </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3">{l s='Buttons of a product card' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            <table class="table" data-somcp-card-buttons>
+                                <tbody>
+                                    {foreach from=$somcp_chatbot.card_buttons item=card_button}
+                                        <tr>
+                                            <td><div class="checkbox"><label><input type="checkbox" name="SOMCP_CHATBOT_CARD_BUTTONS[]" value="{$card_button.code|escape:'html':'UTF-8'}"{if $card_button.on} checked{/if}> {$card_button.label|escape:'html':'UTF-8'}</label></div></td>
+                                            <td class="text-right">
+                                                <button type="button" class="btn btn-default btn-sm" data-somcp-move="up" title="{l s='Move up' d='Modules.Somcp.Admin'}" aria-label="{l s='Move up' d='Modules.Somcp.Admin'}"><i class="icon-chevron-up" aria-hidden="true"></i></button>
+                                                <button type="button" class="btn btn-default btn-sm" data-somcp-move="down" title="{l s='Move down' d='Modules.Somcp.Admin'}" aria-label="{l s='Move down' d='Modules.Somcp.Admin'}"><i class="icon-chevron-down" aria-hidden="true"></i></button>
+                                            </td>
+                                        </tr>
+                                    {/foreach}
+                                </tbody>
+                            </table>
+                            <p class="help-block" data-somcp-card-none{if $somcp_chatbot.settings.card_buttons} hidden{/if}>{l s='A card then only opens the product.' d='Modules.Somcp.Admin'}</p>
+                        </div>
+                    </div>
                     <div class="panel-footer">
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>

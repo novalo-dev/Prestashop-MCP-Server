@@ -148,8 +148,9 @@ class SomcpModuleSettings
     /**
      * The page Chatbot: whether it shows on the shop, which assistant and
      * model answer the customers, its name, face and instructions, what it
-     * may do and its limits of tokens. Its look, its texts in each language
-     * and its customer groups stay on the page.
+     * may do and its limits of tokens. Its look, its texts in each language,
+     * the buttons of its product cards and its customer groups stay on the
+     * page.
      *
      * @return array<string, array{tab:string, label:string, kind:string}>
      */

@@ -349,6 +349,34 @@ T = {
  "Commander",
  "Pedir",
  "Bestellen"),
+"View product": (
+ "Voir le produit",
+ "Ver el producto",
+ "Produkt ansehen"),
+"Buttons of a product card": (
+ "Boutons d'une fiche produit",
+ "Botones de una ficha de producto",
+ "Schaltflächen einer Produktkarte"),
+"The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.": (
+ "Les boutons sous chaque produit que le chatbot montre, dans l'ordre de cette liste. Un bouton qui ne ferait rien pour un produit, comme Ajouter au panier pour un produit en rupture, n'apparaît pas sur sa fiche.",
+ "Los botones bajo cada producto que muestra el chatbot, en el orden de esta lista. Un botón que no haría nada para un producto, como Añadir al carrito para uno agotado, no aparece en su ficha.",
+ "Die Schaltflächen unter jedem Produkt, das der Chatbot zeigt, in der Reihenfolge dieser Liste. Eine Schaltfläche, die bei einem Produkt nichts bewirken würde, etwa In den Warenkorb bei einem ausverkauften, fehlt auf seiner Karte."),
+"A card then only opens the product.": (
+ "Une fiche ouvre alors seulement le produit.",
+ "Una ficha entonces solo abre el producto.",
+ "Eine Karte öffnet dann nur das Produkt."),
+"Move up": (
+ "Monter",
+ "Subir",
+ "Nach oben"),
+"Move down": (
+ "Descendre",
+ "Bajar",
+ "Nach unten"),
+"Example product": (
+ "Produit d'exemple",
+ "Producto de ejemplo",
+ "Beispielprodukt"),
 "Read the cart and change it when the customer asks": (
  "Lire le panier et le modifier quand le client le demande",
  "Leer el carrito y modificarlo cuando el cliente lo pida",

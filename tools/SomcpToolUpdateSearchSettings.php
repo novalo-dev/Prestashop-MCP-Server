@@ -79,8 +79,8 @@ class SomcpToolUpdateSearchSettings
             'Changes Shop Parameters > Search, for the fields given only: indexing, how words are matched, the '
                 . 'misspellings accepted, the word lengths, the weight of each field and the words left out. Read somcp_get_search_settings '
                 . 'first, show the merchant the change and ask before calling; its answer given back changes nothing. '
-                . 'When rebuild_needed is true, the index has to be built again (Re-build the entire index on Shop '
-                . 'Parameters > Search); tell him each sentence of warning. Replayable.',
+                . 'When rebuild_needed is true, build the index again with somcp_rebuild_search_index; tell him each '
+                . 'sentence of warning. Replayable.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -488,7 +488,7 @@ class SomcpToolUpdateSearchSettings
         $warnings = [];
         if ($rebuild) {
             $warnings[] = 'The products already in the index are found as before until it is built again: '
-                . 'Re-build the entire index on Shop Parameters > Search.';
+                . 'somcp_rebuild_search_index.';
         }
         if (($new['search_within_word'] ?? null) === true) {
             $warnings[] = 'On a large catalogue, each search takes longer.';

@@ -36,6 +36,7 @@
         "somcp_update_featured_products_block": [{"arguments": {"products_to_display": 6}}],
         "somcp_update_general_settings": [{"arguments": {"round_mode": "half_down"}}],
         "somcp_update_invoice_settings": [{"arguments": {"year_position": "before"}}],
+        "somcp_rebuild_search_index": [{"arguments": {}}],
         "somcp_update_search_settings": [{"arguments": {"min_word_length": 4, "weights": {"brand": 5}}}],
         "somcp_update_image_settings": [{"arguments": {"jpeg_compression": 84, "customization_width": 65}}],
         "somcp_regenerate_thumbnails": [{"first": [{"tool": "somcp_create_image_type", "arguments": {"name": "somcp_history_made", "width": 60, "height": 40, "scope": ["categories"]}, "take": {"id_image_type": "id_image_type"}}], "arguments": {"scope": "categories", "missing_only": true}}],

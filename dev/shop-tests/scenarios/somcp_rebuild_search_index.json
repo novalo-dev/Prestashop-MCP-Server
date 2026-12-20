@@ -1,0 +1,5 @@
+{
+  "calls": [
+    {"why": "a switch given as text, a negative position and a misspelt field, all named", "arguments": {"missing_only": "yes", "after": -1, "full": true}, "expect": "error", "contains": ["Nothing was indexed. Correct these and call again:", "- full: not a field of this tool", "- missing_only: true or false", "- after: a whole number, 0 or more - the after of the answer before"]}
+  ]
+}

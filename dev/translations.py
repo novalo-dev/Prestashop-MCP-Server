@@ -1966,6 +1966,10 @@ T = {
  "Lire les paramètres de la recherche",
  "Leer los parámetros de búsqueda",
  "Die Sucheinstellungen lesen"),
+"Rebuild the search index": (
+ "Reconstruire l'index de recherche",
+ "Reconstruir el índice de búsqueda",
+ "Den Suchindex neu aufbauen"),
 "Change the search settings": (
  "Modifier les paramètres de la recherche",
  "Cambiar los parámetros de búsqueda",

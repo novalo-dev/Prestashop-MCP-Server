@@ -124,8 +124,8 @@ class SomcpToolGetSearchSettings
         $warnings = [];
         $missing = $result['searchable_products'] - $result['indexed_products'];
         if ($missing > 0) {
-            $warnings[] = $missing . ' products are not in the index and never come up: Add missing products to the '
-                . 'index, on Shop Parameters > Search.';
+            $warnings[] = $missing . ' products are not in the index and never come up: '
+                . 'somcp_rebuild_search_index with missing_only adds them.';
         }
         if (!$result['automatic_indexing']) {
             $warnings[] = 'A product added or changed from its page is not indexed by itself.';

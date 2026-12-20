@@ -96,6 +96,7 @@ word, a reference prefix or a barcode fragment.
 - `somcp_update_product_settings`
 - `somcp_get_search_settings`
 - `somcp_update_search_settings`
+- `somcp_rebuild_search_index`
 - `somcp_get_customer_settings`
 - `somcp_update_customer_settings`
 - `somcp_list_titles`
@@ -375,13 +376,15 @@ say-so: visitors could no longer order, or could order what is not there.
 the products: the misspellings it accepts, the shortest word it keeps, the
 words it leaves out and the weight of each field, 0 leaving it out. Read it
 when a product does not come up, and read the `warning` back: a product that
-is not in the index is never found. `somcp_update_search_settings` changes
-them, for the fields given only: read them first, show the merchant the
-change and ask. For the blacklisted words, give the whole list of a language:
-the read with the words added or taken out. When it answers `rebuild_needed`, the products already
-indexed are found as before until the index is built again, with **Re-build
-the entire index** on **Shop Parameters > Search**: say so, with each
-sentence of its `warning`.
+is not in the index is never found, and `somcp_rebuild_search_index` with
+`missing_only` adds the missing ones. `somcp_update_search_settings` changes
+these settings, for the fields given only: read them first, show the
+merchant the change and ask. For the blacklisted words, give the whole list
+of a language: the read with the words added or taken out. When it answers
+`rebuild_needed`, the products already indexed are found as before until the
+index is built again: say so, with each sentence of its `warning`, and offer
+`somcp_rebuild_search_index`. Ask once, then call it again with the `after`
+of each answer until `done` is true; visitors can search all along.
 `somcp_get_customer_settings` gives Customer Settings: the cart shown again at
 login, the e-mail after registration, the password reset delay, B2B mode, the
 birth date field and partner offers. Read it to know whether the shop is B2B

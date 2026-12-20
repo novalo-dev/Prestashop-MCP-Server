@@ -19,6 +19,7 @@ are:
 ### Added
 
 - **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps, and the words it leaves out, in each language.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
+- **Build the search index of your shop again from the conversation, after a change of its settings or when products do not come up. Your visitors can search all along.** The new tool somcp_rebuild_search_index indexes your products one after the other, or only those missing from the index, and names any it could not index.
 
 ## 2.1.3 - 2026-12-20
 

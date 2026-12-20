@@ -18829,6 +18829,107 @@ if ($updateSearchSettings !== null) {
     }
 }
 
+// Building the search index again (#767): a product taken out of the index
+// comes back with missing_only, one product per call with no second until
+// done, each once and never an inactive one, and a weight changed reaches
+// the index once it is built. Refused where several shops share the index.
+// The product, its rows and the weight are put back whatever happens.
+$rebuildSearchIndex = $registry->get('somcp_rebuild_search_index');
+if ($rebuildSearchIndex !== null) {
+    $calls += 4;
+    $mismatch = [];
+    $idShopIndex = (int) $context->shop->id;
+    $idShopGroupIndex = (int) Shop::getGroupFromShop($idShopIndex);
+    // Read and written for the shop, where the test of the settings above left its own rows.
+    $weightNameWas = Configuration::get('PS_SEARCH_WEIGHT_PNAME', null, $idShopGroupIndex, $idShopIndex);
+    $idIndexed = 0;
+    $rowsOf = static function (int $idProduct): array {
+        return array_map('intval', array_column(Db::getInstance()->executeS(
+            'SELECT `id_word`, `weight` FROM `' . _DB_PREFIX_ . 'search_index` WHERE `id_product` = ' . $idProduct . ' ORDER BY `id_word`'
+        ) ?: [], 'weight', 'id_word'));
+    };
+    try {
+        $result = SomcpToolRegistry::run($rebuildSearchIndex, ['missing_only' => true], [
+            'id_shop' => $idShopIndex,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $rebuildSearchIndex->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => ['missing_only' => true],
+        ]);
+        if (Shop::isFeatureActive() && count(Shop::getShops(true, null, true)) > 1) {
+            if (empty($result['isError']) || strpos(excerpt($result), 'several shops share this index') === false) {
+                $mismatch[] = 'several shops: expected refused - ' . excerpt($result);
+            }
+        } elseif (!empty($result['isError'])) {
+            $mismatch[] = 'missing_only on the demo shop: expected an answer - ' . excerpt($result);
+        } else {
+            $idIndexed = (int) Db::getInstance()->getValue(
+                'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . $idShopIndex
+                . ' AND `active` = 1 AND `indexed` = 1 AND `visibility` IN (\'both\', \'search\') ORDER BY `id_product`'
+            );
+            $rowsWas = $idIndexed > 0 ? $rowsOf($idIndexed) : [];
+            if ($idIndexed === 0 || $rowsWas === []) {
+                $mismatch[] = 'expected an indexed product with its words on the demo shop';
+            } else {
+                // Taken out of the index, as a shop that stopped in the middle.
+                Db::getInstance()->update('product_shop', ['indexed' => 0], '`id_shop` = ' . $idShopIndex . ' AND `id_product` = ' . $idIndexed);
+                Db::getInstance()->update('product', ['indexed' => 0], '`id_product` = ' . $idIndexed);
+                Db::getInstance()->delete('search_index', '`id_product` = ' . $idIndexed);
+                $answer = SomcpToolRebuildSearchIndex::rebuild(0, true, 20, (int) $employee->id);
+                if (($answer['indexed'] ?? null) !== 1 || ($answer['done'] ?? null) !== true || $rowsOf($idIndexed) !== $rowsWas) {
+                    $mismatch[] = 'missing_only: expected the product alone indexed and its words back - ' . json_encode($answer);
+                }
+
+                // No second: one product per call, each once, never an inactive one.
+                $visited = [];
+                $after = 0;
+                for ($i = 0; $i < 1000; ++$i) {
+                    $answer = SomcpToolRebuildSearchIndex::rebuild($after, false, 0, (int) $employee->id);
+                    if (($answer['indexed'] ?? 0) + count($answer['failed'] ?? []) !== 1) {
+                        $mismatch[] = 'with 0 second: expected one product per call - ' . json_encode($answer);
+                        break;
+                    }
+                    if (!empty($answer['done'])) {
+                        break;
+                    }
+                    $after = (int) $answer['after'];
+                    $visited[] = $after;
+                }
+                $inactive = array_map('intval', array_column(Db::getInstance()->executeS(
+                    'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . $idShopIndex . ' AND `active` = 0'
+                ) ?: [], 'id_product'));
+                if (count(array_unique($visited)) !== count($visited) || array_intersect($visited, $inactive) !== []) {
+                    $mismatch[] = 'with 0 second: expected each product once and no inactive one - ' . json_encode($visited);
+                }
+
+                // A weight changed reaches the index once it is built again.
+                Configuration::updateValue('PS_SEARCH_WEIGHT_PNAME', (int) $weightNameWas + 3, false, $idShopGroupIndex, $idShopIndex);
+                Db::getInstance()->update('product_shop', ['indexed' => 0], '`id_shop` = ' . $idShopIndex . ' AND `id_product` = ' . $idIndexed);
+                SomcpToolRebuildSearchIndex::rebuild(0, true, 20, (int) $employee->id);
+                if (array_sum($rowsOf($idIndexed)) <= array_sum($rowsWas)) {
+                    $mismatch[] = 'a heavier product name: expected its words weigh more in the index';
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        Configuration::updateValue('PS_SEARCH_WEIGHT_PNAME', $weightNameWas === false ? 6 : (int) $weightNameWas, false, $idShopGroupIndex, $idShopIndex);
+        if ($idIndexed > 0) {
+            Search::indexation(false, $idIndexed);
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_rebuild_search_index: ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_rebuild_search_index (a missing product, one per call, a weight that reaches the index)');
+    }
+}
+
 // The customer settings (#411, #412): the read given back whole writes
 // nothing, then Re-display cart at login is turned to the other value, read
 // back, and put back whatever happens. B2B mode is never changed: the

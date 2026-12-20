@@ -18598,6 +18598,94 @@ if ($getProductSettings !== null && $updateProductSettings !== null) {
     }
 }
 
+// The search settings (#764): each field against the setting, then a product
+// taken out of the index, counted and said, and put back whatever happens.
+$getSearchSettings = $registry->get('somcp_get_search_settings');
+if ($getSearchSettings !== null) {
+    $calls += 2;
+    $mismatch = [];
+    $searchCall = static function () use ($getSearchSettings, $context, $employee): array {
+        $result = SomcpToolRegistry::run($getSearchSettings, [], [
+            'id_shop' => (int) $context->shop->id,
+            'id_employee' => (int) $employee->id,
+            'id_lang' => (int) $context->language->id,
+            'id_client' => 0,
+            'scopes' => implode(' ', $getSearchSettings->getRequiredScopes()),
+            'responses' => [],
+            'resumed' => [],
+            'capabilities' => [],
+            'arguments' => [],
+        ]);
+
+        return [$result, json_decode((string) ($result['content'][0]['text'] ?? ''), true)];
+    };
+    $idOutOfIndex = 0;
+    $outOfIndex = '';
+    try {
+        [$result, $before] = $searchCall();
+        $expected = [];
+        foreach (SomcpToolGetSearchSettings::SWITCHES as $name => $key) {
+            $expected[$name] = (bool) Configuration::get($key);
+        }
+        foreach (SomcpToolGetSearchSettings::NUMBERS as $name => $key) {
+            $expected[$name] = Configuration::get($key) === false && $name === 'fuzzy_max_difference' ? null : (int) Configuration::get($key);
+        }
+        $expected['weights'] = [];
+        foreach (SomcpToolGetSearchSettings::WEIGHTS as $name => $key) {
+            $expected['weights'][$name] = (int) Configuration::get($key);
+        }
+        if (!empty($result['isError']) || !is_array($before)) {
+            $mismatch[] = 'expected them read - ' . excerpt($result);
+        } else {
+            foreach ($expected as $name => $value) {
+                if (!array_key_exists($name, $before) || $before[$name] !== $value) {
+                    $mismatch[] = $name . ': expected ' . json_encode($value) . ', got ' . json_encode($before[$name] ?? null);
+                }
+            }
+            // The address of the scheduled task holds a key of the shop: a
+            // field that is none of these is how it would come out.
+            $fields = array_merge(array_keys($expected), ['blacklisted_words', 'indexed_products', 'searchable_products', 'languages', 'warning']);
+            if (array_diff(array_keys($before), $fields) !== []) {
+                $mismatch[] = 'fields not expected: ' . implode(', ', array_diff(array_keys($before), $fields));
+            }
+            $idDefaultLang = (int) Configuration::get('PS_LANG_DEFAULT');
+            $stored = array_values(array_unique(array_filter(array_map('trim', explode('|', (string) Configuration::get('PS_SEARCH_BLACKLIST', $idDefaultLang))), 'strlen')));
+            if (($before['blacklisted_words'][strtolower((string) Language::getIsoById($idDefaultLang))] ?? null) !== $stored) {
+                $mismatch[] = 'blacklisted_words: expected the stored words of the default language';
+            }
+
+            $outOfIndex = '`id_shop` = ' . (int) $context->shop->id . ' AND `id_product` = ';
+            $idOutOfIndex = (int) Db::getInstance()->getValue(
+                'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_shop` = ' . (int) $context->shop->id
+                . ' AND `active` = 1 AND `indexed` = 1 AND `visibility` IN (\'both\', \'search\') ORDER BY `id_product`'
+            );
+            if ($idOutOfIndex === 0) {
+                $mismatch[] = 'expected a product in the index of the demo shop';
+            } else {
+                Db::getInstance()->update('product_shop', ['indexed' => 0], $outOfIndex . $idOutOfIndex);
+                [$result, $after] = $searchCall();
+                $missing = $before['searchable_products'] - $before['indexed_products'] + 1;
+                if (!empty($result['isError']) || ($after['searchable_products'] ?? null) !== $before['searchable_products']
+                    || ($after['indexed_products'] ?? null) !== $before['indexed_products'] - 1
+                    || strpos($after['warning'] ?? '', $missing . ' products are not in the index and never come up') !== 0) {
+                    $mismatch[] = 'a product out of the index: expected it counted and said - ' . excerpt($result);
+                }
+            }
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+    } finally {
+        if ($idOutOfIndex > 0) {
+            Db::getInstance()->update('product_shop', ['indexed' => 1], $outOfIndex . $idOutOfIndex);
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'somcp_get_search_settings: ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'somcp_get_search_settings (each field, then a product out of the index)');
+    }
+}
+
 // The customer settings (#411, #412): the read given back whole writes
 // nothing, then Re-display cart at login is turned to the other value, read
 // back, and put back whatever happens. B2B mode is never changed: the

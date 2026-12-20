@@ -94,6 +94,7 @@ word, a reference prefix or a barcode fragment.
 - `somcp_update_order_settings`
 - `somcp_get_product_settings`
 - `somcp_update_product_settings`
+- `somcp_get_search_settings`
 - `somcp_get_customer_settings`
 - `somcp_update_customer_settings`
 - `somcp_list_titles`
@@ -369,6 +370,12 @@ why visitors cannot add a product to the cart.
 labels and delivery times included; give back the read with the change. Never
 turn catalog mode on, or stock management off, without the merchant's clear
 say-so: visitors could no longer order, or could order what is not there.
+`somcp_get_search_settings` gives how the search of the shop finds and ranks
+the products: the misspellings it accepts, the shortest word it keeps, the
+words it leaves out and the weight of each field, 0 leaving it out. Read it
+when a product does not come up, and read the `warning` back: a product that
+is not in the index is never found. These settings are changed on **Shop
+Parameters > Search**.
 `somcp_get_customer_settings` gives Customer Settings: the cart shown again at
 login, the e-mail after registration, the password reset delay, B2B mode, the
 birth date field and partner offers. Read it to know whether the shop is B2B

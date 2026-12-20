@@ -1962,6 +1962,10 @@ T = {
  "Lire les paramètres des produits",
  "Leer los parámetros de productos",
  "Die Produkteinstellungen lesen"),
+"Read the search settings": (
+ "Lire les paramètres de la recherche",
+ "Leer los parámetros de búsqueda",
+ "Die Sucheinstellungen lesen"),
 "Change the product settings": (
  "Modifier les paramètres des produits",
  "Cambiar los parámetros de productos",

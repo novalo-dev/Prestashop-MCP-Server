@@ -4583,6 +4583,64 @@ somcp_get_product_settings before calling again.`).
 `feature_values_order` and the `sales` order on 9.0.0 only;
 `disabled_product_behavior` from 8.1.0.
 
+#### `somcp_get_search_settings`
+**State**: written · [issue #764](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/764)
+**Nature**: `acts(VIEW, 'AdminSearchConf')` · **Scope**: `mcp.catalog.read`, as `somcp_get_product_settings`
+
+**Does** - reads **Shop Parameters > Search**: how the search of the shop
+finds the products, how it ranks them, the words it leaves out, and how many
+products its index holds. Read only.
+
+**Do not use for** - finding a product (→ `somcp_search_products`); what
+visitors searched for (→ `somcp_list_search_terms`); the search engines (→
+`somcp_list_search_engines`).
+
+**Parameters**
+
+| Name | Type | Rule |
+|---|---|---|
+| `languages` | array of strings | the languages of `blacklisted_words`, through `SomcpToolCreateProduct::languages()`; every active one when left out |
+
+Any other key through `SomcpTool::unknownFields()`, in the envelope `Nothing
+was read. Correct these and call again:`.
+
+**Returns** - in this order:
+
+| Field | On screen | Setting | Value |
+|---|---|---|---|
+| `automatic_indexing` | **Indexing** | `PS_SEARCH_INDEXATION` | boolean |
+| `search_within_word` | **Search within word** | `PS_SEARCH_START` | boolean |
+| `exact_end_match` | **Search exact end match** | `PS_SEARCH_END` | boolean |
+| `fuzzy_search` | **Fuzzy search** | `PS_SEARCH_FUZZY` | boolean |
+| `fuzzy_max_words` | **Maximum approximate words allowed by fuzzy search** | `PS_SEARCH_FUZZY_MAX_LOOP` | integer |
+| `fuzzy_max_difference` | **Maximum acceptable word difference** | `PS_SEARCH_FUZZY_MAX_DIFFERENCE` | integer, `null` where the shop has no row for it, the case of 8.0.1 |
+| `max_word_length` | **Maximum word length (in characters)** | `PS_SEARCH_MAX_WORD_LENGTH` | integer |
+| `min_word_length` | **Minimum word length (in characters)** | `PS_SEARCH_MINWORDLEN` | integer |
+| `blacklisted_words` | **Blacklisted words** | `PS_SEARCH_BLACKLIST` | a list of words per ISO code, the stored text cut at each vertical bar, each word once |
+| `weights.product_name` | **Product name weight** | `PS_SEARCH_WEIGHT_PNAME` | integer, as the eight below; 0 leaves the field out of the index |
+| `weights.reference` | **Reference weight** | `PS_SEARCH_WEIGHT_REF` | |
+| `weights.short_description` | **Short description weight** | `PS_SEARCH_WEIGHT_SHORTDESC` | |
+| `weights.description` | **Description weight** | `PS_SEARCH_WEIGHT_DESC` | |
+| `weights.category` | **Category weight** | `PS_SEARCH_WEIGHT_CNAME` | |
+| `weights.brand` | **Brand weight** | `PS_SEARCH_WEIGHT_MNAME` | |
+| `weights.tags` | **Tags weight** | `PS_SEARCH_WEIGHT_TAG` | |
+| `weights.attributes` | **Attributes weight** | `PS_SEARCH_WEIGHT_ATTRIBUTE` | |
+| `weights.features` | **Features weight** | `PS_SEARCH_WEIGHT_FEATURE` | |
+| `indexed_products`, `searchable_products` | **Indexed products** | - | the two numbers of the page: the active products visible everywhere or in the search, and those of them in the index (`SomcpToolGetSearchSettings::counts()`) |
+| `languages` | - | - | the ISO codes read |
+
+`warning`, each sentence when it applies: `<n> products are not in the index
+and never come up: Add missing products to the index, on Shop Parameters >
+Search.`; `automatic_indexing` off, `A product added or changed from its page
+is not indexed by itself.`
+
+**Notes** - read with the group and the shop of the token; a switch with no row
+is off. The page prints the address of its scheduled task, which holds a key
+of the shop: the answer never gives it. The aliases are not read.
+
+**Differences between 8.0.1 and 9.0.0** - **Maximum acceptable word
+difference** on 9.0.0 only.
+
 #### `somcp_get_customer_settings`
 **State**: written · [issue #411](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/411)
 **Nature**: `acts(VIEW, 'AdminCustomerPreferences')` · **Scope**: `mcp.customers.read`, as `somcp_search_customers`
@@ -15346,7 +15404,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `product` (name, reference or ean13 of a product).
 
-**Tools** - `somcp_ping`, `somcp_upload_file`, `somcp_download_file`, `somcp_search_products`, `somcp_get_product`, `somcp_list_categories`, `somcp_get_category`, `somcp_get_category_kpis`, `somcp_list_manufacturers`, `somcp_get_manufacturer`, `somcp_list_manufacturer_addresses`, `somcp_get_manufacturer_address`, `somcp_list_suppliers`, `somcp_get_supplier`, `somcp_list_attributes`, `somcp_get_attribute_group`, `somcp_get_attribute_value`, `somcp_list_features`, `somcp_get_feature`, `somcp_get_feature_value`, `somcp_list_attachments`, `somcp_list_tax_rules`, `somcp_get_tax_rule`, `somcp_list_taxes`, `somcp_list_languages`, `somcp_create_language`, `somcp_update_language`, `somcp_delete_language`, `somcp_install_language_pack`, `somcp_export_translations`, `somcp_list_translations`, `somcp_update_translation`, `somcp_get_localization_settings`, `somcp_update_localization_settings`, `somcp_import_localization_pack`, `somcp_get_general_settings`, `somcp_update_general_settings`, `somcp_get_maintenance_settings`, `somcp_update_maintenance_settings`, `somcp_list_currencies`, `somcp_get_currency`, `somcp_create_currency`, `somcp_update_currency`, `somcp_delete_currency`, `somcp_update_exchange_rates`, `somcp_create_tax`, `somcp_update_tax`, `somcp_delete_tax`, `somcp_get_tax_options`, `somcp_update_tax_options`, `somcp_create_tax_rule`, `somcp_update_tax_rule`, `somcp_delete_tax_rule`, `somcp_add_country_rule`, `somcp_update_country_rule`, `somcp_delete_country_rule`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_update_customer_group`, `somcp_update_default_groups`, `somcp_create_customer_group`, `somcp_delete_customer_group`, `somcp_list_carriers`, `somcp_get_carrier`, `somcp_get_shipping_preferences`, `somcp_update_shipping_preferences`, `somcp_get_payment_preferences`, `somcp_update_payment_restrictions`, `somcp_list_contacts`, `somcp_create_contact`, `somcp_update_contact`, `somcp_delete_contact`, `somcp_list_stores`, `somcp_create_store`, `somcp_update_store`, `somcp_delete_store`, `somcp_get_contact_details`, `somcp_update_contact_details`, `somcp_get_email_settings`, `somcp_update_email_settings`, `somcp_list_email_logs`, `somcp_delete_email_log`, `somcp_erase_email_logs`, `somcp_send_test_email`, `somcp_get_order_settings`, `somcp_update_order_settings`, `somcp_get_product_settings`, `somcp_update_product_settings`, `somcp_get_customer_settings`, `somcp_update_customer_settings`, `somcp_list_titles`, `somcp_create_title`, `somcp_update_title`, `somcp_delete_title`, `somcp_list_zones`, `somcp_create_zone`, `somcp_update_zone`, `somcp_delete_zone`, `somcp_list_countries`, `somcp_get_country`, `somcp_update_country`, `somcp_get_country_options`, `somcp_update_country_options`, `somcp_list_states`, `somcp_create_state`, `somcp_update_state`, `somcp_delete_state`, `somcp_create_carrier`, `somcp_update_carrier`, `somcp_delete_carrier`, `somcp_create_product`, `somcp_update_product`, `somcp_set_product_active`, `somcp_delete_product`, `somcp_create_category`, `somcp_update_category`, `somcp_set_category_active`, `somcp_delete_category`, `somcp_create_manufacturer`, `somcp_update_manufacturer`, `somcp_set_manufacturer_active`, `somcp_create_manufacturer_address`, `somcp_update_manufacturer_address`, `somcp_delete_manufacturer_address`, `somcp_create_supplier`, `somcp_update_supplier`, `somcp_set_supplier_active`, `somcp_create_attribute_group`, `somcp_update_attribute_group`, `somcp_delete_attribute_group`, `somcp_create_attribute_value`, `somcp_update_attribute_value`, `somcp_delete_attribute_value`, `somcp_create_feature`, `somcp_update_feature`, `somcp_delete_feature`, `somcp_create_feature_value`, `somcp_update_feature_value`, `somcp_delete_feature_value`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_upload_file`, `somcp_download_file`, `somcp_search_products`, `somcp_get_product`, `somcp_list_categories`, `somcp_get_category`, `somcp_get_category_kpis`, `somcp_list_manufacturers`, `somcp_get_manufacturer`, `somcp_list_manufacturer_addresses`, `somcp_get_manufacturer_address`, `somcp_list_suppliers`, `somcp_get_supplier`, `somcp_list_attributes`, `somcp_get_attribute_group`, `somcp_get_attribute_value`, `somcp_list_features`, `somcp_get_feature`, `somcp_get_feature_value`, `somcp_list_attachments`, `somcp_list_tax_rules`, `somcp_get_tax_rule`, `somcp_list_taxes`, `somcp_list_languages`, `somcp_create_language`, `somcp_update_language`, `somcp_delete_language`, `somcp_install_language_pack`, `somcp_export_translations`, `somcp_list_translations`, `somcp_update_translation`, `somcp_get_localization_settings`, `somcp_update_localization_settings`, `somcp_import_localization_pack`, `somcp_get_general_settings`, `somcp_update_general_settings`, `somcp_get_maintenance_settings`, `somcp_update_maintenance_settings`, `somcp_list_currencies`, `somcp_get_currency`, `somcp_create_currency`, `somcp_update_currency`, `somcp_delete_currency`, `somcp_update_exchange_rates`, `somcp_create_tax`, `somcp_update_tax`, `somcp_delete_tax`, `somcp_get_tax_options`, `somcp_update_tax_options`, `somcp_create_tax_rule`, `somcp_update_tax_rule`, `somcp_delete_tax_rule`, `somcp_add_country_rule`, `somcp_update_country_rule`, `somcp_delete_country_rule`, `somcp_list_customer_groups`, `somcp_get_customer_group`, `somcp_update_customer_group`, `somcp_update_default_groups`, `somcp_create_customer_group`, `somcp_delete_customer_group`, `somcp_list_carriers`, `somcp_get_carrier`, `somcp_get_shipping_preferences`, `somcp_update_shipping_preferences`, `somcp_get_payment_preferences`, `somcp_update_payment_restrictions`, `somcp_list_contacts`, `somcp_create_contact`, `somcp_update_contact`, `somcp_delete_contact`, `somcp_list_stores`, `somcp_create_store`, `somcp_update_store`, `somcp_delete_store`, `somcp_get_contact_details`, `somcp_update_contact_details`, `somcp_get_email_settings`, `somcp_update_email_settings`, `somcp_list_email_logs`, `somcp_delete_email_log`, `somcp_erase_email_logs`, `somcp_send_test_email`, `somcp_get_order_settings`, `somcp_update_order_settings`, `somcp_get_product_settings`, `somcp_update_product_settings`, `somcp_get_search_settings`, `somcp_get_customer_settings`, `somcp_update_customer_settings`, `somcp_list_titles`, `somcp_create_title`, `somcp_update_title`, `somcp_delete_title`, `somcp_list_zones`, `somcp_create_zone`, `somcp_update_zone`, `somcp_delete_zone`, `somcp_list_countries`, `somcp_get_country`, `somcp_update_country`, `somcp_get_country_options`, `somcp_update_country_options`, `somcp_list_states`, `somcp_create_state`, `somcp_update_state`, `somcp_delete_state`, `somcp_create_carrier`, `somcp_update_carrier`, `somcp_delete_carrier`, `somcp_create_product`, `somcp_update_product`, `somcp_set_product_active`, `somcp_delete_product`, `somcp_create_category`, `somcp_update_category`, `somcp_set_category_active`, `somcp_delete_category`, `somcp_create_manufacturer`, `somcp_update_manufacturer`, `somcp_set_manufacturer_active`, `somcp_create_manufacturer_address`, `somcp_update_manufacturer_address`, `somcp_delete_manufacturer_address`, `somcp_create_supplier`, `somcp_update_supplier`, `somcp_set_supplier_active`, `somcp_create_attribute_group`, `somcp_update_attribute_group`, `somcp_delete_attribute_group`, `somcp_create_attribute_value`, `somcp_update_attribute_value`, `somcp_delete_attribute_value`, `somcp_create_feature`, `somcp_update_feature`, `somcp_delete_feature`, `somcp_create_feature_value`, `somcp_update_feature_value`, `somcp_delete_feature_value`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - search before reading, and read before changing; take category identifiers from `somcp_list_categories`, never guess them; say whether a price is tax included or excluded; one product per write, never retried on a lost answer; switching a product off is reversible, deleting it is not, and the merchant is told which is happening.
 

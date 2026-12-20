@@ -12539,6 +12539,37 @@ Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal
 
 **Differences between 8.0.1, 9.0.0 and 9.2.2** - none in what the tool does. The page of 9.0 and later asks to confirm, with the switch **Delete the images linked to this image setting**, on No.
 
+#### `somcp_get_image_settings`
+**State**: written · [issue #749](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/749)
+**Nature**: `acts(VIEW, 'AdminImages')` · **Scope**: `mcp.appearance.read`
+
+**Does** - reads the card **Images generation options** of **Design > Image Settings**: the formats the shop makes its pictures in, their compression, and what a customer may send to customize a product.
+
+**Do not use for** - the sizes (→ `somcp_list_image_types`); the pictures of a product (→ `somcp_get_product`).
+
+**Parameters** - none. Any key through `SomcpTool::unknownFields()`, the envelope `Nothing was read. Correct these and call again:`.
+
+**Returns**
+
+| Field | On screen | Value |
+|---|---|---|
+| `formats` | **Image formats to generate** (PrestaShop 8.1 and later) | the list, `jpg` first, then `png`, `webp`, `avif` when switched on; `null` where the shop has no such setting |
+| `base_format` | **Image format** (8.0), **Base format** | `jpg`, `png` or `png_all`; also `webp` or `webp_all` on 8.0 |
+| `jpeg_compression` | **JPEG compression** | 0 to 100; 90 when never saved, as the shop then takes |
+| `png_compression` | **PNG compression** | 0 to 9; 7 when never saved |
+| `webp_compression` | **WebP compression** | 0 to 100; 80 when never saved |
+| `avif_compression` | **AVIF compression** | 0 to 100; 90 when never saved; `null` with `formats` |
+| `generation_method` | **Generate images based on one side of the source image** | `automatic` (the longest side), `width`, `height` |
+| `customization_max_bytes` | **Maximum file size of product customization pictures** | bytes |
+| `customization_width`, `customization_height` | **Product picture width**, **Product picture height** | pixels |
+| `high_resolution` | **Generate high resolution images** (8.0) | boolean; `null` where `formats` is not |
+| `avif_available` | - | whether this server makes AVIF pictures, tried on one pixel in memory; `null` with `formats` |
+| `shared_by_shops` | - | `true` with more than one shop: the pictures are the same files for all |
+
+**Notes** - read only, replayable. Whatever the format inside, the file of the base format is named `.jpg`.
+
+**Differences between 8.0.1 and 9.0.0** - 9.0.0 has the formats and the AVIF compression, 8.0.1 the high resolution pictures. Which page a shop has is asked of the class `ImageFormatConfiguration`, never of the version. With `png`, 9.0.0 makes a PNG of any picture that is not a JPEG, 8.0.1 of a PNG alone.
+
 #### `somcp_update_theme_configuration`
 **State**: written · [issue #688](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/688)
 **Nature**: `acts(EDIT, 'AdminThemes')` · **Scope**: `mcp.appearance.write`
@@ -15224,7 +15255,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_get_image_settings`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

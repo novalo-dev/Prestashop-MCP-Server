@@ -70,6 +70,7 @@
     "somcp_create_image_type",
     "somcp_update_image_type",
     "somcp_delete_image_type",
+    "somcp_get_image_settings",
     "somcp_update_theme_configuration",
     "somcp_update_theme_modules",
     "somcp_list_theme_files",

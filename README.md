@@ -892,6 +892,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_image_type` | ✎ Create an image size | Image Settings › add |
 | `somcp_update_image_type` | ✎ Change an image size | Image Settings › edit |
 | `somcp_delete_image_type` | ✎ Delete an image size | Image Settings › delete |
+| `somcp_get_image_settings` | ● Read the image settings | Image Settings › view |
 | `somcp_update_theme_configuration` | ✎ Set the display settings of a child theme | Theme & Logo › edit |
 | `somcp_update_theme_modules` | ✎ Set the modules a child theme enables | Theme & Logo › edit |
 | `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |

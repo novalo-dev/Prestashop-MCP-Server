@@ -3662,6 +3662,11 @@
       <source>Delete an image size</source>
       <target>Delete an image size</target>
     </trans-unit>
+    <!-- Read the image settings -->
+    <trans-unit id="679499d7b881dd1a1950f29566dcbf5f" resname="Read the image settings">
+      <source>Read the image settings</source>
+      <target>Read the image settings</target>
+    </trans-unit>
     <!-- List the image sizes -->
     <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
       <source>List the image sizes</source>

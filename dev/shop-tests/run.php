@@ -8139,6 +8139,67 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_delete_image_type (gone, its row answered, made again from it, the theme told)');
             }
         }
+        // The image settings (#749): each field against the setting the page
+        // writes, one shape of the page or the other and never both, the
+        // formats followed when they change, and no file left by the try of AVIF.
+        $getImageSettings = $registry->get('somcp_get_image_settings');
+        if ($getImageSettings !== null) {
+            $calls += 2;
+            $mismatch = [];
+            $formatsKept = Configuration::get('PS_IMAGE_FORMAT');
+            $hasFormats = class_exists('PrestaShop\PrestaShop\Core\Image\ImageFormatConfiguration');
+            $filesBefore = scandir((string) getcwd());
+            try {
+                [$result, , $read] = $childCall($getImageSettings, []);
+                $read = (array) $read;
+                $expected = [
+                    'base_format' => Configuration::get('PS_IMAGE_QUALITY'),
+                    'jpeg_compression' => Configuration::get('PS_JPEG_QUALITY'),
+                    'png_compression' => Configuration::get('PS_PNG_QUALITY'),
+                    'webp_compression' => Configuration::get('PS_WEBP_QUALITY'),
+                    'avif_compression' => $hasFormats ? Configuration::get('PS_AVIF_QUALITY') : false,
+                    'customization_max_bytes' => Configuration::get('PS_PRODUCT_PICTURE_MAX_SIZE'),
+                    'customization_width' => Configuration::get('PS_PRODUCT_PICTURE_WIDTH'),
+                    'customization_height' => Configuration::get('PS_PRODUCT_PICTURE_HEIGHT'),
+                ];
+                foreach ($expected as $field => $value) {
+                    if ($value !== false && (string) ($read[$field] ?? '') !== (string) $value) {
+                        $mismatch[] = $field . ': expected ' . $value . ', got ' . json_encode($read[$field] ?? null);
+                    }
+                }
+                $method = ['automatic', 'width', 'height'][(int) Configuration::get('PS_IMAGE_GENERATION_METHOD')] ?? '';
+                if (($read['generation_method'] ?? null) !== $method) {
+                    $mismatch[] = 'generation_method: expected ' . $method . ' - ' . excerpt($result);
+                }
+                foreach (['formats', 'avif_compression', 'avif_available', 'high_resolution'] as $field) {
+                    $given = $field === 'high_resolution' ? !$hasFormats : $hasFormats;
+                    if (!array_key_exists($field, $read) || ($read[$field] !== null) !== $given) {
+                        $mismatch[] = $field . ': expected ' . ($given ? 'a value' : 'null') . ' on this version - ' . excerpt($result);
+                    }
+                }
+                if ($hasFormats) {
+                    Configuration::updateValue('PS_IMAGE_FORMAT', 'jpg,webp');
+                    [$result, , $read] = $childCall($getImageSettings, []);
+                    if (($read['formats'] ?? null) !== ['jpg', 'webp']) {
+                        $mismatch[] = 'formats: expected jpg then webp - ' . excerpt($result);
+                    }
+                }
+                if (scandir((string) getcwd()) !== $filesBefore) {
+                    $mismatch[] = 'a file was left in the current folder';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                if ($formatsKept !== false) {
+                    Configuration::updateValue('PS_IMAGE_FORMAT', $formatsKept);
+                }
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_get_image_settings (each field of the card): ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_get_image_settings (each field of the card, the formats followed, no file left)');
+            }
+        }
         // The display settings of the child (#688): two written, read back in
         // settings and stored as the core's codes beside the parent's own
         // key; what differs from the shop named; the same again no change;

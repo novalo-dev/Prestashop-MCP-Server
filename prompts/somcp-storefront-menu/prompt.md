@@ -71,6 +71,7 @@ any time.
 - `somcp_create_image_type`
 - `somcp_update_image_type`
 - `somcp_delete_image_type`
+- `somcp_get_image_settings`
 - `somcp_update_theme_configuration`
 - `somcp_update_theme_modules`
 - `somcp_list_theme_files`
@@ -681,6 +682,11 @@ its own stylesheet is loaded over the parent's.
   `image_type` of the answer is what `somcp_create_image_type` takes to make
   it again, without `id_image_type`, `theme` and `in_theme`: the new one has
   another identifier.
+- `somcp_get_image_settings` reads the other card of Design > Image Settings:
+  the formats the shop makes its pictures in, the compression of each and
+  what a customer may send to customize a product. A field that is null does
+  not exist in this version of PrestaShop. When `avif_available` is false,
+  never advise AVIF: this server cannot make those pictures.
 - `somcp_update_theme_configuration` sets the display settings a child
   brings when it is enabled, such as `products_per_page` or
   `default_order_by`: read `settings` of `somcp_get_theme_config` first and

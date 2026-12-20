@@ -2922,6 +2922,10 @@ T = {
  "Supprimer une taille d'image",
  "Eliminar un tamaño de imagen",
  "Eine Bildgröße löschen"),
+"Read the image settings": (
+ "Lire les réglages des images",
+ "Leer los ajustes de las imágenes",
+ "Die Bildeinstellungen lesen"),
 "List the image sizes": (
  "Lister les tailles d'image",
  "Listar los tamaños de imagen",

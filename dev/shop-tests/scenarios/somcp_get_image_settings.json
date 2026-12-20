@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the formats and the compression of the pictures", "arguments": {}, "expect": "ok", "contains": ["\"jpeg_compression\"", "\"base_format\"", "\"customization_max_bytes\""]},
+    {"why": "a field the tool does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

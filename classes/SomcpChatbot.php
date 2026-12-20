@@ -843,8 +843,8 @@ class SomcpChatbot
 
     /**
      * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string}>}>
-     *                                                                                                                                                          the products the searches of the answer being written found, by their link: those
-     *                                                                                                                                                          the answer names are shown as cards (see cardsOf())
+     *                                                                                                                                                                                                    the products the searches of the answer being written found, by their link: those
+     *                                                                                                                                                                                                    the answer names are shown as cards (see cardsOf())
      */
     private static $found = [];
 

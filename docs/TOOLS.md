@@ -13185,6 +13185,30 @@ Any other key through `SomcpTool::unknownFields()`. Each refusal in the envelope
 
 **Differences between 8.0.1 and 9.0.0** - `classic` and `modern` on both; 8.0.1 also has e-mails for `followup`, `ps_reminder` and `referralprogram`, which are not on the shop.
 
+#### `somcp_use_email_theme`
+**State**: written · [issue #762](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/762)
+**Nature**: `acts(EDIT, 'AdminMailTheme')` · **Scope**: `mcp.appearance.write`
+
+**Does** - chooses the default e-mail theme of the token's shop, as **Save** of **Select your default email theme** on **Design > Email Theme**. The e-mails customers get do not change: the help of the field says it only sets the theme of future generation, when a language is installed for example.
+
+**Do not use for** - the theme of the storefront (→ `somcp_use_theme`); the colour and the logo of the e-mails (→ `somcp_update_logos`).
+
+**Parameters**
+
+| Name | Type | Rule |
+|---|---|---|
+| `name` | string | required, `name: required - find it with somcp_list_email_themes`; one of `SomcpToolListEmailThemes::themes()`, otherwise `SomcpTool::notFound('name', 'e-mail theme', <value>, 'somcp_list_email_themes', 'email_themes[].name')` (`SomcpToolListEmailThemes::named()`) |
+
+Any other key through `SomcpTool::unknownFields()`. Every mistake in one refusal, in the envelope `Nothing was changed. Correct these and call again:`.
+
+**Then** - `Configuration::updateValue('PS_MAIL_THEME', <the name the catalogue gave>, false, <group>, <shop>)`. Logged `email_theme_used` with the name, `email_theme_use_failed` when it could not be saved.
+
+**Returns** - `changed`, `previous`, `name` and `warning`: `The e-mails of the shop keep their look: write them again with Generate emails on Design > Email Theme, with Overwrite templates.`, followed with more than one shop by `The e-mails are the same files for every shop.` Already the default: `changed: false`, `name`, `reason`. The services of the back office not available: the sentence of `somcp_list_email_themes`.
+
+**Notes** - name both themes and ask before calling. Replayable.
+
+**Differences between 8.0.1 and 9.0.0** - none.
+
 #### `somcp_list_theme_emails`
 **State**: written · [issue #730](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/730)
 **Nature**: `acts(VIEW, 'AdminThemes')` · **Scope**: `mcp.appearance.read`
@@ -15369,7 +15393,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - none.
 
-**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_get_image_settings`, `somcp_update_image_settings`, `somcp_regenerate_thumbnails`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_email_themes`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_list_menu_links`, `somcp_add_menu_link`, `somcp_update_menu_link`, `somcp_list_link_blocks`, `somcp_create_link_block`, `somcp_update_link_block`, `somcp_move_link_block`, `somcp_delete_link_block`, `somcp_get_banner`, `somcp_update_banner`, `somcp_list_slides`, `somcp_create_slide`, `somcp_update_slide`, `somcp_update_slider_settings`, `somcp_set_slide_active`, `somcp_delete_slide`, `somcp_move_slide`, `somcp_get_custom_text`, `somcp_update_custom_text`, `somcp_get_social_links`, `somcp_update_social_links`, `somcp_list_reassurance_blocks`, `somcp_update_reassurance_settings`, `somcp_set_reassurance_block_active`, `somcp_delete_reassurance_block`, `somcp_move_reassurance_block`, `somcp_create_reassurance_block`, `somcp_update_reassurance_block`, `somcp_get_featured_products_block`, `somcp_update_featured_products_block`, `somcp_get_new_products_block`, `somcp_update_new_products_block`, `somcp_get_top_sellers_block`, `somcp_update_top_sellers_block`, `somcp_get_specials_block`, `somcp_update_specials_block`, `somcp_get_newsletter_settings`, `somcp_update_newsletter_settings`, `somcp_get_theme`, `somcp_get_pages_configuration`, `somcp_list_module_positions`, `somcp_move_module_position`, `somcp_hook_module`, `somcp_unhook_module`, `somcp_update_module_exceptions`, `somcp_update_theme_setting`, `somcp_update_logos`, `somcp_create_child_theme`, `somcp_duplicate_theme`, `somcp_export_theme`, `somcp_use_theme`, `somcp_list_theme_changes`, `somcp_get_theme_css`, `somcp_get_theme_config`, `somcp_update_theme_hooks`, `somcp_update_theme_custom_hook`, `somcp_update_theme_layout`, `somcp_update_theme_unhooked_modules`, `somcp_update_theme_image_type`, `somcp_list_image_types`, `somcp_create_image_type`, `somcp_update_image_type`, `somcp_delete_image_type`, `somcp_get_image_settings`, `somcp_update_image_settings`, `somcp_regenerate_thumbnails`, `somcp_update_theme_configuration`, `somcp_update_theme_modules`, `somcp_list_theme_files`, `somcp_update_theme_file`, `somcp_delete_theme_file`, `somcp_list_theme_templates`, `somcp_get_theme_template`, `somcp_update_theme_template`, `somcp_delete_theme_template`, `somcp_update_theme_css`, `somcp_delete_theme_css`, `somcp_get_theme_js`, `somcp_update_theme_js`, `somcp_delete_theme_js`, `somcp_list_email_themes`, `somcp_use_email_theme`, `somcp_list_theme_emails`, `somcp_get_theme_email`, `somcp_update_theme_email`, `somcp_delete_theme_email`, `somcp_delete_theme`, `somcp_list_categories`, `somcp_list_cms_pages`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - read the menu or the theme first; take category and page identifiers from their list tools; one change per call.
 

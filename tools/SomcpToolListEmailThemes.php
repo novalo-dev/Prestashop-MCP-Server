@@ -43,6 +43,9 @@ class SomcpToolListEmailThemes
     /** @var string the service that lists the themes of the e-mails, the same on PrestaShop 8 and 9 */
     private const CATALOG = 'prestashop.core.mail_template.theme_catalog';
 
+    /** @var string the answer of every tool of the e-mail themes when themes() has none to give */
+    public const UNAVAILABLE = 'The e-mail themes could not be read: the services of the back office are not available.';
+
     /**
      * @return SomcpTool
      */
@@ -81,7 +84,7 @@ class SomcpToolListEmailThemes
         }
         $themes = self::themes();
         if ($themes === null) {
-            return SomcpTool::text('The e-mail themes could not be read: the services of the back office are not available.', true);
+            return SomcpTool::text(self::UNAVAILABLE, true);
         }
 
         $idShop = Somcp::currentShopId();
@@ -171,6 +174,30 @@ class SomcpToolListEmailThemes
         } finally {
             $restore();
         }
+    }
+
+    /**
+     * The theme a call names, or null with its refusal added to $errors. One
+     * rule for the tools that choose a theme and write its e-mails. The name
+     * answered is the one of the catalogue, never the value given.
+     *
+     * @param string $path the parameter, for the refusal
+     * @param mixed $given
+     * @param array<int|string, mixed> $themes themes()
+     * @param array<int, string> $errors
+     *
+     * @return string|null
+     */
+    public static function named(string $path, $given, array $themes, array &$errors): ?string
+    {
+        foreach (array_keys($themes) as $name) {
+            if (is_string($given) && (string) $name === trim($given)) {
+                return (string) $name;
+            }
+        }
+        $errors[] = SomcpTool::notFound($path, 'e-mail theme', is_scalar($given) ? (string) $given : 'given', 'somcp_list_email_themes', 'email_themes[].name');
+
+        return null;
     }
 
     /**

@@ -89,6 +89,7 @@ any time.
 - `somcp_update_theme_js`
 - `somcp_delete_theme_js`
 - `somcp_list_email_themes`
+- `somcp_use_email_theme`
 - `somcp_list_theme_emails`
 - `somcp_get_theme_email`
 - `somcp_update_theme_email`
@@ -816,6 +817,11 @@ its own stylesheet is loaded over the parent's.
   shop has no file for. Read the `warning` back: customers get those in another
   language until they are written from that page, with **Generate emails**. The
   look of the e-mails is not the theme of the storefront: do not confuse them.
+- `somcp_use_email_theme` chooses the default one of those looks. Name the one
+  that leaves and the one that comes, and ask before calling. No e-mail changes
+  by that alone: tell the merchant that his keep their look until they are
+  written again from that page, with **Generate emails** and **Overwrite
+  templates**, which replaces the texts he changed by hand in them.
 - `somcp_list_theme_emails` lists the e-mails the shop sends with a child, such
   as the order confirmation, in one language, or with `in_child: true` those
   the child changes in every language. An e-mail of the child no longer follows

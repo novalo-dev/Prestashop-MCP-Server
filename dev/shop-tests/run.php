@@ -9475,6 +9475,63 @@ if ($createChild !== null && $getTheme !== null && is_file(_PS_ALL_THEMES_DIR_ .
                 printf("  %-6s %s\n", 'ok', 'somcp_list_email_themes (the default one, an e-mail missing in one language)');
             }
         }
+        // The default look (#762): the other theme chosen and read back by the
+        // list, the same again, and no e-mail touched. The rows of the setting
+        // are put back as they were: on a single shop PrestaShop deletes
+        // nothing "from the context".
+        $useEmailTheme = $registry->get('somcp_use_email_theme');
+        if ($listEmailThemes !== null && $useEmailTheme !== null) {
+            $calls += 3;
+            $mismatch = [];
+            $themeRows = 'SELECT `id_configuration`, `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'PS_MAIL_THEME\'';
+            $themeWas = array_column(Db::getInstance()->executeS($themeRows) ?: [], 'value', 'id_configuration');
+            $mailFiles = static function (): array {
+                clearstatcache();
+                $files = glob(rtrim(_PS_MAIL_DIR_, '/') . '/en/*') ?: [];
+
+                return array_combine($files, array_map(static function (string $file): string {
+                    return is_file($file) ? (string) sha1_file($file) : '';
+                }, $files));
+            };
+            try {
+                $filesBefore = $mailFiles();
+                $default = (string) Configuration::get('PS_MAIL_THEME');
+                $other = $default === 'classic' ? 'modern' : 'classic';
+                [$result, , $answer] = $childCall($useEmailTheme, ['name' => $other]);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== true || ($answer['previous'] ?? null) !== $default
+                    || ($answer['name'] ?? null) !== $other || strpos($answer['warning'] ?? '', 'The e-mails of the shop keep their look') !== 0) {
+                    $mismatch[] = $other . ' chosen: expected it changed, with the sentence - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($listEmailThemes, []);
+                if (!empty($result['isError']) || ($answer['default'] ?? null) !== $other) {
+                    $mismatch[] = 'the list after it: expected ' . $other . ' by default - ' . excerpt($result);
+                }
+                [$result, , $answer] = $childCall($useEmailTheme, ['name' => $other]);
+                if (!empty($result['isError']) || ($answer['changed'] ?? null) !== false || ($answer['name'] ?? null) !== $other) {
+                    $mismatch[] = 'the same again: expected no change - ' . excerpt($result);
+                }
+                if ($mailFiles() !== $filesBefore) {
+                    $mismatch[] = 'expected no e-mail of mails/en/ changed';
+                }
+            } catch (Throwable $e) {
+                $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+            } finally {
+                foreach (Db::getInstance()->executeS($themeRows) ?: [] as $row) {
+                    $idRow = (int) $row['id_configuration'];
+                    if (!isset($themeWas[$idRow])) {
+                        Db::getInstance()->delete('configuration', '`id_configuration` = ' . $idRow);
+                    } elseif ($row['value'] !== $themeWas[$idRow]) {
+                        Db::getInstance()->update('configuration', ['value' => pSQL((string) $themeWas[$idRow])], '`id_configuration` = ' . $idRow);
+                    }
+                }
+                Configuration::resetStaticCache();
+            }
+            if ($mismatch !== []) {
+                $failures[] = 'somcp_use_email_theme: ' . implode('; ', $mismatch);
+            } else {
+                printf("  %-6s %s\n", 'ok', 'somcp_use_email_theme (the other look chosen, then the same again)');
+            }
+        }
         // The e-mails of the child (#730): those of the shop at first, read
         // from its folder; then one copied, one changed, one with its .html
         // alone, one of its own, a kept version whose e-mail is gone and a

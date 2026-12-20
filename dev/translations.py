@@ -4701,6 +4701,10 @@ T = {
  "Lister les thèmes d'e-mails",
  "Listar los temas de los correos electrónicos",
  "Die E-Mail-Themes auflisten"),
+"Choose the e-mail theme": (
+ "Choisir le thème des e-mails",
+ "Elegir el tema de los correos electrónicos",
+ "Das E-Mail-Theme auswählen"),
 "List the e-mails of a child theme": (
  "Lister les e-mails d'un thème enfant",
  "Listar los correos electrónicos de un tema hijo",

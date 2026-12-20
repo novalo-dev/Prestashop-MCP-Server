@@ -6007,6 +6007,11 @@
       <source>List the e-mail themes</source>
       <target>Die E-Mail-Themes auflisten</target>
     </trans-unit>
+    <!-- Choose the e-mail theme -->
+    <trans-unit id="24583f3beb63090e8c8c6d1f888f2cc6" resname="Choose the e-mail theme">
+      <source>Choose the e-mail theme</source>
+      <target>Das E-Mail-Theme auswählen</target>
+    </trans-unit>
     <!-- List the e-mails of a child theme -->
     <trans-unit id="70b9ac8a4d9db89e08f2b13bf0f2c121" resname="List the e-mails of a child theme">
       <source>List the e-mails of a child theme</source>

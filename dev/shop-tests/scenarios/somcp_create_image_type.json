@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "a size of its own, for the products and the stores", "arguments": {"name": "somcp_scenario", "width": 300, "height": 200, "scope": ["products", "stores"]}, "expect": "ok", "contains": ["\"created\": true", "\"id_image_type\"", "\"name\": \"somcp_scenario\"", "\"in_theme\": false", "make them with somcp_regenerate_thumbnails"]},
+    {"why": "the same again: the name is taken, whatever its case", "arguments": {"name": "Somcp_Scenario", "width": 300, "height": 200, "scope": ["products"]}, "expect": "error", "contains": ["Nothing was created.", "- name: the shop already has the size Somcp_Scenario (id_image_type "]},
+    {"why": "nothing given: the four fields are required", "arguments": {}, "expect": "error", "contains": ["Nothing was created. Correct these and call again:", "- name: required", "- width: required", "- height: required", "- scope: required"]},
+    {"why": "a size the shop was installed with", "arguments": {"name": "home_default", "width": 250, "height": 250, "scope": ["products"]}, "expect": "error", "contains": ["- name: the shop already has the size home_default"]},
+    {"why": "a slash in the name, sizes out of bounds and pictures the shop does not make, all named", "arguments": {"name": "a/b", "width": 0, "height": 10000, "scope": ["logos"]}, "expect": "error", "contains": ["- name: letters, digits, spaces, - and _ only", "- width: a whole number from 1 to 9999", "- height: a whole number from 1 to 9999", "- scope[0]: one of products, categories, manufacturers, suppliers, stores"]},
+    {"why": "a row of the list given back: what the shop works out is named, and a misspelt field", "arguments": {"id_image_type": 4, "name": "somcp_other", "width": 10, "height": 10, "scope": [], "in_theme": false, "size": 3}, "expect": "error", "contains": ["- id_image_type: worked out by the shop", "- in_theme: worked out by the shop", "- size: not a field of this tool"]}
+  ]
+}

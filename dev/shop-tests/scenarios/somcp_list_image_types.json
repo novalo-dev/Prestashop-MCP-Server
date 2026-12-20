@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "every size of the shop, home_default among them", "arguments": {}, "expect": "ok", "contains": ["\"name\": \"home_default\"", "\"missing_from_shop\""]},
+    {"why": "the sizes made for the stores alone", "arguments": {"scope": "stores"}, "expect": "ok", "contains": ["\"stores\""]},
+    {"why": "pictures the shop does not make", "arguments": {"scope": "logos"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- scope: one of products, categories, manufacturers, suppliers, stores"]},
+    {"why": "a misspelt filter", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

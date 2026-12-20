@@ -28,9 +28,8 @@ declare(strict_types=1);
  *    counted: the objects PrestaShop saved and the rows written beside them.
  * 2. Undo. Inside a transaction of this script that is rolled back, the call
  *    is undone and each object and each row is read again: what the call
- *    moved must be back to what it was. A call of several changes is first
- *    undone one change alone: each of the others must then be as the call
- *    left it or taken back with it, never in between.
+ *    moved must be back to what it was. A call is undone whole: there is
+ *    no undoing one of its changes alone.
  *    A call that added an object is only checked as undoable, since deleting
  *    what it added could remove a file.
  *
@@ -204,6 +203,27 @@ $settle = static function () use (&$prepared, &$failures, $undoTool, $contextFor
     $prepared = [];
     $forget();
 };
+// Deposits a file for a call, as an assistant deposits one, and puts its
+// reference in the argument named. Answers why it could not, or nothing.
+$depositFor = static function (SomcpTool $for, array $deposit, array &$arguments) use ($employee): string {
+    $field = (string) ($deposit['field'] ?? '');
+    $reference = SomcpUpload::inviteFor((int) $employee->id, $for, $field);
+    $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
+    $archive = (string) ($deposit['module'] ?? '');
+    $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
+        $invitation,
+        'data',
+        $archive !== ''
+            ? 'data:application/zip;base64,' . base64_encode(somcpTestModuleArchive($archive, '1.0.0'))
+            : 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')),
+        $archive !== '' ? $archive . '.zip' : 'logo.png'
+    );
+    if ($entered === '') {
+        $arguments[$field] = $field === SomcpUpload::ARG_REF ? $reference : [SomcpUpload::ARG_REF => $reference];
+    }
+
+    return $entered;
+};
 // HISTORY_ONLY=<pattern> runs the tools whose name matches, to look at a few.
 $only = (string) getenv('HISTORY_ONLY');
 
@@ -240,7 +260,13 @@ foreach (array_keys($shipped) as $name) {
         // hand the call a value of its answer.
         foreach ((array) ($call['first'] ?? []) as $step) {
             $firstTool = $registry->get((string) ($step['tool'] ?? ''));
-            $stepAnswer = $firstTool === null ? ['outcome' => 'error', 'text' => 'no such tool'] : $request($firstTool->getName(), (array) ($step['arguments'] ?? []));
+            $stepArguments = (array) ($step['arguments'] ?? []);
+            if ($firstTool !== null && is_array($step['deposit'] ?? null)) {
+                // Refused by the tool when the deposit failed: the file is
+                // then missing, and the step says so.
+                $depositFor($firstTool, $step['deposit'], $stepArguments);
+            }
+            $stepAnswer = $firstTool === null ? ['outcome' => 'error', 'text' => 'no such tool'] : $request($firstTool->getName(), $stepArguments);
             if (($stepAnswer['outcome'] ?? '') !== 'ok') {
                 $failures[] = "$label: could not prepare the shop with " . (string) ($step['tool'] ?? '') . ' - ' . substr((string) ($stepAnswer['text'] ?? $stepAnswer['thrown'] ?? ''), 0, 160);
                 continue 2;
@@ -253,9 +279,15 @@ foreach (array_keys($shipped) as $name) {
                 // first result.
                 $said = json_decode((string) $said['results'][0]['content'][0]['text'], true);
             }
+            // A dotted path reaches into the answer, for a tool that gives
+            // the identifier inside what it created ("address.id_address").
             foreach ((array) ($step['take'] ?? []) as $argument => $from) {
-                if (is_array($said) && isset($said[$from])) {
-                    $arguments[(string) $argument] = $said[$from];
+                $value = $said;
+                foreach (explode('.', (string) $from) as $key) {
+                    $value = is_array($value) && isset($value[$key]) ? $value[$key] : null;
+                }
+                if ($value !== null) {
+                    $arguments[(string) $argument] = $value;
                 }
             }
             $prepared[] = [$firstTool, (int) $db->getValue('SELECT MAX(`id_call`) FROM `' . $prefix . 'somcp_call` WHERE `tool` = "' . pSQL($firstTool->getName()) . '"', false)];
@@ -264,26 +296,10 @@ foreach (array_keys($shipped) as $name) {
         // the archive of a module made for the test. Its reference goes in
         // the argument named.
         if (is_array($call['deposit'] ?? null)) {
-            $field = (string) ($call['deposit']['field'] ?? '');
-            $reference = SomcpUpload::inviteFor((int) $employee->id, $tool, $field);
-            $invitation = $reference === '' ? null : SomcpUpload::find($reference, (int) $employee->id);
-            $archive = (string) ($call['deposit']['module'] ?? '');
-            $entered = $invitation === null ? 'no deposit could be opened' : SomcpUpload::enter(
-                $invitation,
-                'data',
-                $archive !== ''
-                    ? 'data:application/zip;base64,' . base64_encode(somcpTestModuleArchive($archive, '1.0.0'))
-                    : 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png')),
-                $archive !== '' ? $archive . '.zip' : 'logo.png'
-            );
+            $entered = $depositFor($tool, $call['deposit'], $arguments);
             if ($entered !== '') {
                 $failures[] = "$label: the file could not be deposited - " . substr($entered, 0, 160);
                 continue;
-            }
-            if ($field === SomcpUpload::ARG_REF) {
-                $arguments[$field] = $reference;
-            } else {
-                $arguments[$field] = [SomcpUpload::ARG_REF => $reference];
             }
         }
 

@@ -255,6 +255,15 @@ A prompt, picked from the suggestions or the **+** of the field, starts a usual
 job. When it needs details, such as a period, its fields open above your
 message: fill them in, then send. The ones marked optional can stay empty.
 
+You can speak instead of typing: click the microphone beside the send button,
+speak, click it again to stop. What you say is written in the field, and you
+send it yourself. It shows where your browser can do it (Chrome, Edge, Safari,
+not Firefox); the module records nothing.
+
+A super administrator can ask the assistant to read the settings of the
+module, those of the page **Chatbot** included, and to change them, each
+change after his approval.
+
 > [!WARNING]
 > In development: may change or stop working, consumption can be high.
 
@@ -278,6 +287,137 @@ Where to get an API key:
 | Grok (xAI) | [console.x.ai](https://console.x.ai) |
 | Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
 | Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
+
+### Scheduled tasks <a id="tasks"></a>
+
+The built-in assistant runs its scheduled tasks when the host of your shop
+calls one address. One address for the shop, whatever the number of tasks.
+
+| Item | Path | What to do |
+|---|---|---|
+| Address to call | **Built-in assistant > Scheduled tasks > Address to call** | **Copy**, give it to your host or a cron service |
+| Line for a crontab | **Built-in assistant > Scheduled tasks > Line for a crontab** | **Copy**, paste it in the crontab of your server |
+| Call every | **Built-in assistant > Scheduled tasks > Call every** | 5, 10, 15, 30 or 60 minutes, as set at your host, then **Save** |
+| Last call | **Built-in assistant > Scheduled tasks > Last call** | Check the host calls: **Never** until it does |
+| New address | **Built-in assistant > Scheduled tasks > Regenerate the address** | The old address stops at once: give the new one to your host |
+
+Each task runs in a conversation of the employee it belongs to, with his
+rights only. A task that asks before a change waits for his approval in that
+conversation; a task that acts on its own makes the change.
+
+> [!NOTE]
+> A task is active and the host has not called for more than three times its
+> rhythm: the block and the diagnostic warn you. Check the line of the
+> crontab, or the cron service, at your host.
+
+In the chat, ask for the list of your scheduled tasks: you see your own, a
+super administrator sees every task of the shop. Ask the assistant to create,
+change, pause, resume or delete a task: each change waits on a card for your
+approval, with **Manual** or **Auto** to pick. A new task is **Manual** unless
+you pick **Auto** on its card.
+
+**Scheduled tasks**, under **New conversation** in the chat's menu, opens the
+list of your tasks without opening a conversation:
+
+| Item | What to do |
+|---|---|
+| **Pause** / **Resume** | Stop a task, or start it again at its next time |
+| **Edit** | Opens a new conversation with the request started: complete it and send |
+| **Delete** | Confirm, and the task is gone |
+| **New task** | Beside the title of the list: a new conversation with the request started |
+
+## Chatbot <a id="chatbot"></a>
+
+A chat on your shop that answers your customers with one of your built-in
+assistants.
+
+> [!WARNING]
+> Experimental: still being built, may change.
+
+![The chat on the shop](images/25-chatbot-shop.png)
+
+### Step 1 - Show the page
+
+**Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. PrestaShop's own warning for an experimental feature opens: **Enable**. The card and the page **Chatbot** appear.
+
+Back to **No**, the page and the chat go. The settings and the conversations are kept, and come back with the switch.
+
+### Step 2 - Turn it on
+
+![Shop Parameters > MCP server > Chatbot](images/23-chatbot.png)
+
+| Item | Path | What to do |
+|---|---|---|
+| Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
+| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work |
+| Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
+| Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
+| Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
+
+### Step 3 - Choose what it may do
+
+| Item, in **Chatbot > What it may do** ③ | On **Yes** |
+|---|---|
+| **Shop pages and contact details** | It answers from your own pages and contact details |
+| **Search the catalogue and show products** | It finds your products and shows them as cards, with the buttons you choose below |
+| **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
+| **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
+
+**Chatbot > Buttons of a product card**: tick the buttons you want, put them in your order with the arrows, then **Save**. Until you choose, a card has **Order** and **Add to cart**.
+
+| Button | What it does |
+|---|---|
+| **Order** | Puts the product in the cart and goes to the checkout |
+| **Add to cart** | Puts the product in the cart, the customer stays on the page |
+| **View product** | Opens the page of the product |
+| **Ask about it** | Asks the chatbot about this product |
+| **Tell me when it is back** | Opens the page of a product out of stock, where the customer leaves his e-mail. Needs the module **Mail alerts** |
+
+None ticked: a card only opens the product. A button that would do nothing for a product is left out of its card. Another module can give a product its own button, such as **Ask for a quote**.
+
+### Step 4 - Give it your look
+
+![Shop Parameters > MCP server > Chatbot > Appearance](images/24-chatbot-look.png)
+
+**Chatbot > Appearance** shows three models: **Apply** puts one on your shop, **Edit** opens its settings with the chat beside them. A new chatbot starts as the **Pill**.
+
+| Item | Path | What to do |
+|---|---|---|
+| Look of a model | **Chatbot > Appearance > Edit** | Its colour, its side of the screen and the words of its button |
+| Place of the button | **Chatbot > Appearance > Edit > Move up by**, **Move away from the edge by** | Pixels to add when another button of your shop still covers it |
+| Welcome | **Chatbot > Welcome** | The title, the sentence and up to four questions to start from |
+| Signed-in customer | **Chatbot > Welcome > Title for a signed-in customer**, **Birthday message** | `{firstname}` stands for his first name |
+
+Each text has the list of your languages beside it. Emptied, it shows the words of the module again.
+
+### Step 5 - Set who gets it, the limits and the messages
+
+| Item | Path | What to do |
+|---|---|---|
+| Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
+| Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, 0 = no limit. Until you change them: 50,000, 100,000 and 500,000 |
+| Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
+| When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
+| Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
+
+A customer can speak instead of typing: the microphone beside the send button writes what he says, until he clicks it again or says nothing for a minute, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the module records nothing.
+
+The chat never shows on the cart, the checkout or the customer account. Its
+tokens count in the monthly cap of the page **Built-in assistant**. Once a
+limit is reached, it tells your customer it cannot answer more today and links
+your contact page.
+
+### Read the conversations
+
+**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it.
+
+| Who writes | What he finds again |
+|---|---|
+| A signed-in customer | All his requests, under **My requests**. **New request** starts another |
+| A visitor | His conversation, until he closes his browser. What your team answers reaches him at the e-mail address he gave |
+
+> [!NOTE]
+> A conversation of the chatbot is kept twelve months after its last message, then deleted. A customer's conversations are erased with his account.
 
 ## PrestaShop's MCP server <a id="official"></a>
 

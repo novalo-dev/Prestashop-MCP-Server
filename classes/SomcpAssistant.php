@@ -1197,7 +1197,25 @@ class SomcpAssistant
      */
     public static function instructions(): string
     {
-        return (string) Configuration::get(self::INSTRUCTIONS, null, null, self::shop());
+        return self::typedText(Configuration::get(self::INSTRUCTIONS, null, null, self::shop()));
+    }
+
+    /**
+     * A text saved HTML-allowed, as the merchant typed it.
+     *
+     * Configuration::updateValue() with $html runs the text through
+     * HTMLPurifier, which stores a typed & as &amp;. Left as stored, the
+     * model would read the entity and the form would show it, then encode it
+     * again at the next save. Decoding gives back the text, also for the
+     * values shops saved before.
+     *
+     * @param mixed $stored what Configuration::get() answered
+     *
+     * @return string
+     */
+    public static function typedText($stored): string
+    {
+        return html_entity_decode((string) $stored, ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 
     /**
@@ -1238,8 +1256,9 @@ class SomcpAssistant
     public static function saveSetting(string $key, string $raw): void
     {
         if ($key === self::INSTRUCTIONS) {
-            // Stored as HTML-allowed so the merchant's punctuation survives:
-            // the value is only ever sent to the model and escaped wherever shown.
+            // Stored as HTML-allowed so the merchant's punctuation survives,
+            // and read back through typedText(): the value is only ever sent
+            // to the model and escaped wherever shown.
             Configuration::updateValue($key, (string) Tools::substr($raw, 0, 4000), true);
         } elseif ($key === self::PROFILE || $key === self::TOKEN_CAP) {
             // No shop given: PrestaShop writes at the level the back office is
@@ -1257,7 +1276,7 @@ class SomcpAssistant
     {
         return [
             'token_cap' => max(0, (int) Configuration::get(self::TOKEN_CAP)),
-            'instructions' => (string) Configuration::get(self::INSTRUCTIONS),
+            'instructions' => self::typedText(Configuration::get(self::INSTRUCTIONS)),
             'profile' => (int) Configuration::get(self::PROFILE),
             'search' => (string) Configuration::get(self::SEARCH),
         ];

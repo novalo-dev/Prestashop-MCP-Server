@@ -249,7 +249,13 @@ class SomcpToolSetCartRuleActive
             && (string) $cartRule->date_from > $now) {
             $warnings[] = 'The start of Valid (' . $cartRule->date_from . ') is still to come: the rule applies from then on.';
         }
-        if ((int) $cartRule->quantity <= 0) {
+        // Read from the row: a null column is no limit, and the property may
+        // have been brought to 0 on the way.
+        $quantity = SomcpToolListCartRules::limitOf(Db::getInstance()->getValue(
+            'SELECT `quantity` FROM `' . _DB_PREFIX_ . 'cart_rule` WHERE `id_cart_rule` = ' . (int) $cartRule->id,
+            false
+        ));
+        if ($quantity !== null && $quantity <= 0) {
             $warnings[] = 'Total available is 0: no cart can use the rule until it is raised.';
         }
         if (trim((string) $cartRule->code) === '') {

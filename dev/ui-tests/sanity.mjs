@@ -19,8 +19,8 @@
  *
  * The integration workflow calls every tool, but no browser ever opened the
  * pages a merchant works in, so a script error or a pane left empty went
- * unnoticed. This signs in, opens the seven settings pages and the chat, uses
- * the search, a tool switch and a group switch of the Tools and prompts tab,
+ * unnoticed. This signs in, opens the settings pages, the chat and its
+ * list of scheduled tasks, uses the search, a tool switch and a group switch of the Tools and prompts tab,
  * connects an assistant through the authorization page, and fails on the
  * first uncaught script error, page error or PHP message on screen.
  *
@@ -48,6 +48,7 @@ const PAGES = {
     tools: 'tools',
     assistants: 'assistants',
     assistant: 'assistant',
+    chatbot: 'chatbot',
     log: 'log',
     help: 'help',
 };
@@ -149,6 +150,69 @@ const signedIn = await check('sign in to the back office', async () => {
 
 if (signedIn) {
     await check('open Configuration', () => openPane(PAGES.config));
+
+    // A switch of Experimental features, saved as soon as it is moved, and
+    // whether the card of its page follows.
+    const switchFeature = async (key, pane, on) => {
+        await openPane(PAGES.config);
+        // Clicked as a whole, as the switch of the Security log page below.
+        const toggle = page.locator('span.prestashop-switch').filter({ has: page.locator(`#${key}_on`) });
+        if (on) {
+            // Switching an experimental feature on asks first, as PrestaShop
+            // does for its own: the page is only sent once that is answered.
+            // Clicked as a whole too: PrestaShop's switch covers its labels.
+            await toggle.click();
+            const ask = page.locator('#somcp-ask-experimental');
+            await ask.locator('[data-somcp-ask-yes]').waitFor({ state: 'visible', timeout: 15000 });
+            await submitted(ask.locator('[data-somcp-ask-yes]'));
+        } else {
+            await submitted(toggle);
+        }
+        await noPhpMessage();
+        await follow(`a[href*="controller=${ITEM}"]`);
+        const cards = await page.locator(`#somcp-card-${pane}`).count();
+        if (cards !== (on ? 1 : 0)) {
+            throw new Error(`${cards} card for the page ${pane} once its feature is switched ${on ? 'on' : 'off'}`);
+        }
+    };
+
+    // Off on a new install: its card shows once it is switched on, which the
+    // checks of the pages below need.
+    await check('the chatbot has no card until it is switched on', async () => {
+        await follow(`a[href*="controller=${ITEM}"]`);
+        if ((await page.locator('#somcp-card-chatbot').count()) !== 0) {
+            throw new Error('the card of the chatbot shows on a new install');
+        }
+        await switchFeature('SOMCP_EXPERIMENTAL_CHATBOT', PAGES.chatbot, true);
+    });
+
+    // A new install has no conversation: the panel says so, without a table.
+    await check('the page Chatbot lists the conversations, none yet', async () => {
+        await openPane(PAGES.chatbot);
+        await noPhpMessage();
+        await page.locator('#somcp-chatbot-conversations p.text-muted').waitFor({ state: 'visible', timeout: 15000 });
+        if ((await page.locator('#somcp-chatbot-conversations table').count()) !== 0) {
+            throw new Error('a list of conversations shows on a new install');
+        }
+    });
+
+    // Order and Add to cart are ticked until the merchant chooses; a row moved
+    // up goes first, and nothing ticked says what a card then does.
+    await check('the buttons of a product card are chosen and ordered', async () => {
+        await openPane(PAGES.chatbot);
+        const boxes = page.locator('[data-somcp-card-buttons] input[type="checkbox"]');
+        const state = () => boxes.evaluateAll((list) => list.map((box) => box.value + (box.checked ? '+' : '-')).join(' '));
+        if ((await state()) !== 'order+ add+ view- ask- alert-') {
+            throw new Error(`the buttons of a new install read ${await state()}`);
+        }
+        await page.locator('[data-somcp-card-buttons] tr').nth(2).locator('[data-somcp-move="up"]').click();
+        if ((await state()) !== 'order+ view- add+ ask- alert-') {
+            throw new Error(`View product moved up reads ${await state()}`);
+        }
+        await boxes.nth(0).uncheck();
+        await boxes.nth(2).uncheck();
+        await page.locator('[data-somcp-card-none]').waitFor({ state: 'visible', timeout: 15000 });
+    });
 
     await check('the settings open on one card per page', async () => {
         await follow(`a[href*="controller=${ITEM}"]`);
@@ -294,9 +358,74 @@ if (signedIn) {
         }
     });
 
+    await check('the block Scheduled tasks gives the address and makes a new one', async () => {
+        const address = () => page.locator('#somcp-task-address');
+        const keyed = /[?&]key=[a-f0-9]{64}$/;
+        await openPane(PAGES.assistant);
+        await address().waitFor({ state: 'visible', timeout: 15000 });
+        const was = await address().inputValue();
+        if (!keyed.test(was)) {
+            throw new Error(`the address carries no key: ${was}`);
+        }
+        if (!(await page.locator('#somcp-task-crontab').inputValue()).includes(was)) {
+            throw new Error('the line for a crontab does not call the address');
+        }
+        // Regenerating asks first: the old address stops at once.
+        page.once('dialog', (dialog) => dialog.accept());
+        await submitted(page.locator('button[name="submitSomcpTaskRegenerate"]'));
+        await noPhpMessage();
+        const now = await address().inputValue();
+        if (now === was || !keyed.test(now)) {
+            throw new Error('no new address after Regenerate the address');
+        }
+    });
+
     await check('open the built-in assistant', async () => {
         await page.locator('#somcp-chat-button').first().click();
         await page.locator('#somcp-chat').waitFor({ state: 'visible', timeout: 15000 });
+        await noPhpMessage();
+    });
+
+    // The list of scheduled tasks opens from the chat's menu without opening
+    // a conversation, and draws its tasks or says there is none.
+    await check('open the scheduled tasks of the chat', async () => {
+        await page.locator('#somcp-chat .somcp-chat-menu').click();
+        await page.locator('#somcp-chat .somcp-chat-tasks-entry').click();
+        await page.locator('#somcp-chat .somcp-chat-tasks').waitFor({ state: 'visible', timeout: 15000 });
+        await page.locator('#somcp-chat .somcp-tasks-rows .somcp-task, #somcp-chat .somcp-tasks-rows .somcp-task-none').first().waitFor({ timeout: 15000 });
+        if (await page.locator('#somcp-chat .somcp-tasks-rows .somcp-error').count() > 0) {
+            throw new Error('the list of scheduled tasks answered an error');
+        }
+        await noPhpMessage();
+    });
+
+    // New task only starts the request in a new conversation: the list
+    // closes, the field holds the start of the request, and nothing is sent.
+    await check('start a scheduled task from the list', async () => {
+        const sent = [];
+        const watch = (request) => {
+            if (request.method() === 'POST' && (request.postData() || '').includes('name="somcp_action"\r\n\r\nsend')) {
+                sent.push(request.url());
+            }
+        };
+        page.on('request', watch);
+        try {
+            const expected = await page.evaluate(() => JSON.parse(document.getElementById('somcp-assistant-js').getAttribute('data-config')).text.newTaskRequest);
+            await page.locator('#somcp-chat .somcp-task-new').click();
+            await page.locator('#somcp-chat .somcp-chat-tasks').waitFor({ state: 'hidden', timeout: 15000 });
+            const field = page.locator('#somcp-chat .somcp-composer textarea');
+            await page.waitForFunction((wanted) => {
+                const area = document.querySelector('#somcp-chat .somcp-composer textarea');
+                return area && area.value === wanted + ' ';
+            }, expected, { timeout: 15000 });
+            await page.waitForTimeout(1000);
+            if (sent.length > 0) {
+                throw new Error('New task sent a message');
+            }
+            await field.fill('');
+        } finally {
+            page.off('request', watch);
+        }
         await noPhpMessage();
     });
 }

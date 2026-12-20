@@ -58,6 +58,12 @@ class SomcpToolListManufacturerAddresses
             [
                 'type' => 'object',
                 'properties' => [
+                    'id_address' => [
+                        'type' => 'integer',
+                        'description' => 'Only this address, as the ID filter of the list (id_address of an earlier '
+                            . 'answer). Not a brand address of this shop: an empty list. To read one address in '
+                            . 'full, use somcp_get_manufacturer_address.',
+                    ],
                     'id_manufacturer' => [
                         'type' => 'integer',
                         'description' => 'Identifier of one brand, from somcp_list_manufacturers, to list '
@@ -117,8 +123,15 @@ class SomcpToolListManufacturerAddresses
         // ignored, it would widen the list without a word.
         $errors = SomcpTool::unknownFields(
             $arguments,
-            ['id_manufacturer', 'lastname', 'firstname', 'postcode', 'city', 'country', 'language']
+            ['id_address', 'id_manufacturer', 'lastname', 'firstname', 'postcode', 'city', 'country', 'language']
         );
+        // A filter, not a lookup: an address that is not a brand address of
+        // this shop matches nothing, as on screen, and only a value that is
+        // no identifier at all is a mistake of the call.
+        $idAddress = SomcpTool::id($arguments, 'id_address');
+        if (array_key_exists('id_address', $arguments) && $arguments['id_address'] !== null && $idAddress === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_address');
+        }
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
@@ -128,7 +141,12 @@ class SomcpToolListManufacturerAddresses
         // is said, rather than answered with an empty list the assistant would
         // read as "no brand address in this country".
         $idCountry = 0;
-        $countryIso = isset($arguments['country']) && is_scalar($arguments['country']) ? trim((string) $arguments['country']) : '';
+        $wrongKind = [];
+        $countryIso = SomcpTool::textFilter($arguments, 'country', $wrongKind);
+        if ($wrongKind !== []) {
+            // The words of somcp_list_states: a code is asked for, not any text.
+            $errors[] = 'country: an ISO code of 2 letters, for example US';
+        }
         if ($countryIso !== '') {
             // Country::getByIso() stops the request on a malformed code
             // rather than answering false, so the code is checked first.
@@ -149,6 +167,12 @@ class SomcpToolListManufacturerAddresses
             } elseif (SomcpToolGetManufacturer::existingManufacturer($idManufacturer, $idShop) === null) {
                 $errors[] = SomcpTool::notFound('id_manufacturer', 'brand', $idManufacturer, 'somcp_list_manufacturers');
             }
+        }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $parts = [];
+        foreach (['lastname', 'firstname', 'postcode', 'city'] as $column) {
+            $parts[$column] = SomcpTool::textFilter($arguments, $column, $errors);
         }
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
@@ -175,12 +199,14 @@ class SomcpToolListManufacturerAddresses
         if ($idManufacturer !== null) {
             $query->where('a.`id_manufacturer` = ' . (int) $idManufacturer);
         }
+        if ($idAddress > 0) {
+            $query->where('a.`id_address` = ' . (int) $idAddress);
+        }
         if ($idCountry > 0) {
             $query->where('a.`id_country` = ' . (int) $idCountry);
         }
         // The text filters of the list, which match a part of the column.
-        foreach (['lastname', 'firstname', 'postcode', 'city'] as $column) {
-            $part = isset($arguments[$column]) && is_scalar($arguments[$column]) ? trim((string) $arguments[$column]) : '';
+        foreach ($parts as $column => $part) {
             if ($part !== '') {
                 $query->where('a.`' . bqSQL($column) . "` LIKE '%" . pSQL($part) . "%'");
             }

@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme, the hook and what to take off are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "hook: required - the name somcp_list_module_positions answers", "modules: required - the list of modules, all_modules, or remove: true"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "hook": "displayHome", "modules": ["ps_banner"]}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, hook and module, and modules beside remove, are each named", "arguments": {"theme": "x", "hook": "displayNowhere", "modules": ["nosuchmodule"], "remove": true}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "hook: no hook of this shop has the name displayNowhere - find it with somcp_list_module_positions", "modules[0]: no module of this shop has the name nosuchmodule - find it with somcp_list_modules", "remove: give the modules or remove, not both"]},
+    {"why": "a module given twice, a flag given as text and a misspelt field are each named", "arguments": {"theme": "x", "hook": "displayHome", "modules": ["ps_banner", "ps_banner"], "all_modules": "yes", "y": 1}, "expect": "error", "contains": ["- y: not a field of this tool", "all_modules: true or false", "modules[1]: ps_banner is already in the list"]},
+    {"why": "an empty list takes nothing off", "arguments": {"theme": "x", "hook": "displayHome", "modules": []}, "expect": "error", "contains": ["modules: nothing would be taken off displayHome - give modules, all_modules: true, or remove: true"]}
+  ]
+}

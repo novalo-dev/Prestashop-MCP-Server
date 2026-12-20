@@ -118,6 +118,10 @@ class SomcpToolListCurrencies
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
+        $code = strtoupper(SomcpTool::textFilter($arguments, 'iso_code', $errors));
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -128,11 +132,9 @@ class SomcpToolListCurrencies
         if ($idCurrency > 0) {
             $query->where('c.`id_currency` = ' . (int) $idCurrency);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("cl.`name` LIKE '%" . pSQL($name) . "%'");
         }
-        $code = isset($arguments['iso_code']) && is_scalar($arguments['iso_code']) ? strtoupper(trim((string) $arguments['iso_code'])) : '';
         if ($code !== '') {
             $query->where("c.`iso_code` = '" . pSQL($code) . "'");
         }

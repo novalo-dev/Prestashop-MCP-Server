@@ -47,12 +47,13 @@ class SomcpToolListCartRules
     /** @var array<int, string> */
     private const FIELDS = [
         'active', 'name', 'code', 'has_code', 'current', 'priority', 'quantity_min', 'quantity_max',
-        'expiration_date_from', 'expiration_date_to', 'sort', 'language', 'limit', 'offset',
+        'expiration_date_from', 'expiration_date_to', 'for_one_customer', 'id_customer', 'sort', 'language', 'limit', 'offset',
     ];
 
     /**
      * @var array<string, string> The sortable columns of the back office list (Status is not), each way,
-     *                            as somcp_search_products names its orders
+     *                            as somcp_search_products names its orders. A null quantity or date_to is
+     *                            no limit or no end, above any other, where MySQL sorts null first
      */
     private const SORTS = [
         'id_desc' => 'cr.`id_cart_rule` DESC',
@@ -63,10 +64,10 @@ class SomcpToolListCartRules
         'priority_desc' => 'cr.`priority` DESC',
         'code_asc' => 'cr.`code` ASC',
         'code_desc' => 'cr.`code` DESC',
-        'quantity_asc' => 'cr.`quantity` ASC',
-        'quantity_desc' => 'cr.`quantity` DESC',
-        'expiration_date_asc' => 'cr.`date_to` ASC',
-        'expiration_date_desc' => 'cr.`date_to` DESC',
+        'quantity_asc' => 'cr.`quantity` IS NULL ASC, cr.`quantity` ASC',
+        'quantity_desc' => 'cr.`quantity` IS NULL DESC, cr.`quantity` DESC',
+        'expiration_date_asc' => 'cr.`date_to` IS NULL ASC, cr.`date_to` ASC',
+        'expiration_date_desc' => 'cr.`date_to` IS NULL DESC, cr.`date_to` DESC',
     ];
 
     /** @var array<string, string> The restriction columns, in the order has_restrictions reports them. */
@@ -93,7 +94,9 @@ class SomcpToolListCartRules
             'Lists the cart rules of this shop - vouchers the customer types a code for, and discounts applied on '
                 . 'their own - newest first unless sorted otherwise, as the list Catalog > Discounts > Cart Rules '
                 . 'shows them, with what each one gives in one line. Read only: this is the list, not one rule\'s '
-                . 'full conditions and restrictions. For the vouchers used on one order use somcp_get_order.',
+                . 'full conditions and restrictions. For the vouchers used on one order use somcp_get_order. To remind '
+                . 'customers of a voucher about to expire: for_one_customer, has_code, active and current true, with an '
+                . 'expiration period; times_used at quantity_per_user is spent for him, not to be reminded.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -117,8 +120,8 @@ class SomcpToolListCartRules
                     ],
                     'current' => [
                         'type' => 'boolean',
-                        'description' => 'True keeps only the rules valid right now: their Valid From/To period holds '
-                            . 'the shop\'s current time and they have uses left (Quantity above 0).',
+                        'description' => 'True keeps only the rules valid right now: in their Valid From/To period, with uses '
+                            . 'left (Quantity above 0). A date_to or quantity of null is no end, or no limit.',
                     ],
                     'priority' => [
                         'type' => 'integer',
@@ -128,7 +131,7 @@ class SomcpToolListCartRules
                     'quantity_min' => [
                         'type' => 'integer',
                         'minimum' => 0,
-                        'description' => 'Lowest Quantity, the uses left, included.',
+                        'description' => 'Lowest Quantity, the uses left, included. A rule without a limit matches.',
                     ],
                     'quantity_max' => [
                         'type' => 'integer',
@@ -144,6 +147,16 @@ class SomcpToolListCartRules
                         'type' => 'string',
                         'description' => 'Latest Expiration date, YYYY-MM-DD, that day included. Not before '
                             . 'expiration_date_from.',
+                    ],
+                    'for_one_customer' => [
+                        'type' => 'boolean',
+                        'description' => 'True for the rules limited to a single customer, false for the rules for '
+                            . 'everyone.',
+                    ],
+                    'id_customer' => [
+                        'type' => 'integer',
+                        'description' => 'Only the rules limited to this customer (somcp_search_customers), not those '
+                            . 'for everyone he can use too.',
                     ],
                     'sort' => [
                         'type' => 'string',
@@ -190,7 +203,7 @@ class SomcpToolListCartRules
         // one go (the shape of #169).
         $problems = SomcpTool::unknownFields($arguments, self::FIELDS);
 
-        foreach (['active', 'has_code', 'current'] as $field) {
+        foreach (['active', 'has_code', 'current', 'for_one_customer'] as $field) {
             if (array_key_exists($field, $arguments) && $arguments[$field] !== null && !is_bool($arguments[$field])) {
                 $problems[] = $field . ': true or false';
             }
@@ -207,6 +220,14 @@ class SomcpToolListCartRules
                 $problems[] = 'code: a text';
             } elseif (trim($arguments['code']) === '') {
                 $problems[] = 'code: a piece of a code to look for; for the rules with no code use has_code: false';
+            }
+        }
+
+        if (($arguments['id_customer'] ?? null) !== null) {
+            if (SomcpTool::id($arguments, 'id_customer') === 0) {
+                $problems[] = SomcpTool::notAnIdentifier('id_customer');
+            } elseif (($arguments['for_one_customer'] ?? null) === false) {
+                $problems[] = 'id_customer: a rule for everyone has no customer - leave for_one_customer out';
             }
         }
 
@@ -227,24 +248,9 @@ class SomcpToolListCartRules
             }
         }
 
-        $limit = self::DEFAULT_LIMIT;
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
-            if (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > self::MAX_LIMIT) {
-                $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-            } else {
-                // Cast although checked: the value goes into the LIMIT clause,
-                // where only a number may ever land.
-                $limit = (int) $arguments['limit'];
-            }
-        }
-        $offset = 0;
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
-            if (!is_int($arguments['offset']) || $arguments['offset'] < 0) {
-                $problems[] = 'offset: a whole number, 0 at least';
-            } else {
-                $offset = (int) $arguments['offset'];
-            }
-        }
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         $asked = array_key_exists('language', $arguments) && $arguments['language'] !== null && $arguments['language'] !== '';
         $language = SomcpTool::readLanguage($asked ? $arguments : [], $idShop);
@@ -268,12 +274,18 @@ class SomcpToolListCartRules
         $from = '`' . _DB_PREFIX_ . 'cart_rule` cr
              LEFT JOIN `' . _DB_PREFIX_ . 'cart_rule_lang` crl
                     ON crl.`id_cart_rule` = cr.`id_cart_rule` AND crl.`id_lang` = ' . (int) $idLang;
+        // Who a rule is limited to, read with the page rather than one query
+        // per rule. A deleted account is gone: nobody to name nor write to.
+        $customer = ' LEFT JOIN `' . _DB_PREFIX_ . 'customer` c
+                    ON c.`id_customer` = cr.`id_customer` AND c.`deleted` = 0';
+        $languages = SomcpTool::activeLanguages($idShop);
 
         $total = (int) $db->getValue('SELECT COUNT(*) FROM ' . $from . ' WHERE ' . $where);
 
         $rows = $db->executeS(
-            'SELECT cr.*, crl.`name`, ' . self::timesUsed() . ' AS `times_used`
-             FROM ' . $from . '
+            'SELECT cr.*, crl.`name`, c.`id_customer` AS `limited_to`, c.`firstname`, c.`lastname`,
+                    c.`id_lang` AS `customer_lang`, ' . self::timesUsed() . ' AS `times_used`
+             FROM ' . $from . $customer . '
              WHERE ' . $where . '
              ORDER BY ' . self::SORTS[$sort] . ($sort === 'id_desc' || $sort === 'id_asc' ? '' : ', cr.`id_cart_rule` DESC') . '
              LIMIT ' . $offset . ', ' . $limit
@@ -282,20 +294,26 @@ class SomcpToolListCartRules
         $cartRules = [];
         foreach ($rows as $row) {
             $built = self::describe($row);
+            $known = (int) $row['limited_to'] > 0;
             $cartRules[] = array_merge(
                 [
                     'id_cart_rule' => (int) $row['id_cart_rule'],
                     'name' => (string) ($row['name'] ?? ''),
                     'priority' => (int) $row['priority'],
                     'code' => (string) $row['code'],
-                    'quantity' => (int) $row['quantity'],
-                    'quantity_per_user' => (int) $row['quantity_per_user'],
+                    'quantity' => self::limitOf($row['quantity']),
+                    'quantity_per_user' => self::limitOf($row['quantity_per_user']),
                     'date_from' => SomcpTool::isoDate($row['date_from']),
                     'date_to' => SomcpTool::isoDate($row['date_to']),
                     'active' => (bool) $row['active'],
                     // null when the rule is for everyone, as somcp_get_customer
                     // expects the identifier only when there is one.
                     'id_customer' => (int) $row['id_customer'] > 0 ? (int) $row['id_customer'] : null,
+                    'customer_name' => $known ? trim((string) $row['firstname'] . ' ' . (string) $row['lastname']) : null,
+                    // The language somcp_send_marketing_email asks for.
+                    'customer_language' => $known
+                        ? SomcpToolListMarketingRecipients::iso(SomcpMailing::languageOf((int) $row['customer_lang'], $idShop), $languages)
+                        : null,
                 ],
                 $built,
                 [
@@ -343,14 +361,23 @@ class SomcpToolListCartRules
             // The same clock the rest of the module reads dates against.
             $now = date('Y-m-d H:i:s');
             $conditions[] = "cr.`date_from` <= '" . pSQL($now) . "'";
-            $conditions[] = "cr.`date_to` >= '" . pSQL($now) . "'";
-            $conditions[] = 'cr.`quantity` > 0';
+            // Null is no end, or no limit: every cart can use such a rule.
+            $conditions[] = "(cr.`date_to` IS NULL OR cr.`date_to` >= '" . pSQL($now) . "')";
+            $conditions[] = '(cr.`quantity` IS NULL OR cr.`quantity` > 0)';
+        }
+        if (isset($arguments['for_one_customer']) && is_bool($arguments['for_one_customer'])) {
+            $conditions[] = 'cr.`id_customer` ' . ($arguments['for_one_customer'] ? '> 0' : '= 0');
+        }
+        $idCustomer = SomcpTool::id($arguments, 'id_customer');
+        if ($idCustomer > 0) {
+            $conditions[] = 'cr.`id_customer` = ' . $idCustomer;
         }
         if (isset($arguments['priority']) && is_int($arguments['priority'])) {
             $conditions[] = 'cr.`priority` = ' . (int) $arguments['priority'];
         }
         if (isset($arguments['quantity_min']) && is_int($arguments['quantity_min'])) {
-            $conditions[] = 'cr.`quantity` >= ' . (int) $arguments['quantity_min'];
+            // No limit is more than any number; quantity_max leaves it out.
+            $conditions[] = '(cr.`quantity` IS NULL OR cr.`quantity` >= ' . (int) $arguments['quantity_min'] . ')';
         }
         if (isset($arguments['quantity_max']) && is_int($arguments['quantity_max'])) {
             $conditions[] = 'cr.`quantity` <= ' . (int) $arguments['quantity_max'];
@@ -366,6 +393,20 @@ class SomcpToolListCartRules
         }
 
         return implode(' AND ', $conditions);
+    }
+
+    /**
+     * Total available, or Total available for each user, as the reads answer
+     * it: null when the column holds null, which PrestaShop 9.2 writes for no
+     * limit. Read as 0, the rule would look spent. Shared with the detail get.
+     *
+     * @param mixed $value the column of the cart_rule row
+     *
+     * @return int|null
+     */
+    public static function limitOf($value): ?int
+    {
+        return $value === null ? null : (int) $value;
     }
 
     /**

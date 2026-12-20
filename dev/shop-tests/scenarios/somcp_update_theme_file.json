@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {"why": "the theme and the file are required, and the image, the font or restore_previous", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "file: required - the name of the file", "image: required - the image, the font, or restore_previous: true"]},
+    {"why": "an unknown theme and a path for a name are both refused and named", "arguments": {"theme": "x", "file": "../theme.yml", "image": {"url": "https://example.com/a.png"}}, "expect": "error", "contains": ["theme", "file: lowercase letters, digits, - and _, then .png, .jpg, .jpeg, .gif, .webp, .woff2, .woff, .ttf or .otf - never a path"]},
+    {"why": "Classic itself is not a child: none of its files is written", "arguments": {"theme": "classic", "file": "a.png", "restore_previous": true}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a font is given as font, never as image", "arguments": {"theme": "x", "file": "a.woff2", "image": {"url": "https://example.com/a.png"}}, "expect": "error", "contains": ["Nothing was changed.", "image: a.woff2 is a font - give it as font"]},
+    {"why": "an image is given as image, never as font", "arguments": {"theme": "classic", "file": "a.png", "font": {"url": "https://example.com/a.woff2"}}, "expect": "error", "contains": ["font: a.png is an image - give it as image"]},
+    {"why": "one file per call, and none with restore_previous", "arguments": {"theme": "classic", "file": "a.woff2", "image": {"url": "https://example.com/a.png"}, "font": {"url": "https://example.com/a.woff2"}, "restore_previous": true}, "expect": "error", "contains": ["font: give image or font, not both", "image: give image or restore_previous, not both", "font: give font or restore_previous, not both"]},
+    {"why": "the mistakes of the image are named with those of the theme and the file, in one refusal", "arguments": {"theme": "x", "file": "../theme.yml", "image": {}}, "expect": "error", "contains": ["theme", "file: lowercase letters, digits", "image: the public https address of the image (url), or the upload_ref of a file on the shop"]},
+    {"why": "the folder of the list is accepted for its own files only", "arguments": {"theme": "classic", "folder": "fonts", "file": "a.png", "restore_previous": true}, "expect": "error", "contains": ["folder: a.png goes in img"]},
+    {"why": "a misspelt field is named", "arguments": {"theme": "classic", "file": "a.png", "path": "x"}, "expect": "error", "contains": ["- path: not a field of this tool"]}
+  ]
+}

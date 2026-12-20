@@ -6,6 +6,7 @@
     {"why": "finds a rule by part of its name, whatever the case", "arguments": {"name": "fr taux standard"}, "expect": "ok", "contains": ["\"name\": \"FR Taux standard"]},
     {"why": "a name no rule carries gives an empty list", "arguments": {"name": "no such tax rule"}, "expect": "ok", "contains": ["\"rules\": []", "\"count\": 0"]},
     {"why": "an active that is not a boolean is refused, not read as the default", "arguments": {"active": "no"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false"]},
-    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"nmae": "FR"}, "expect": "error", "contains": ["- nmae: not a field of this tool"]}
+    {"why": "a misspelt filter is named, not ignored into a wider list", "arguments": {"nmae": "FR"}, "expect": "error", "contains": ["- nmae: not a field of this tool"]},
+    {"why": "a name given by language is refused, not dropped while the whole list is answered", "arguments": {"name": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- name: a text"]}
   ]
 }

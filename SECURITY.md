@@ -37,6 +37,9 @@ Include what you can of:
 - The MCP endpoint: authentication, scope and back office permission checks,
   the shop boundary on multistore installs, the sealed state used between the
   two halves of a call.
+- What the shop's visitors reach: the address the chat bubble calls, what the
+  chatbot reads for the customer who writes, and the page that unsubscribes
+  from the marketing e-mails.
 - File deposits: type checking, storage, access, the direct address an
   assistant posts a file to, and the files `somcp_download_file` hands over.
 - Anything that leaks a token, a code or a secret, including into the logs.

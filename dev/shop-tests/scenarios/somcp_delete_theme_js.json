@@ -1,0 +1,8 @@
+{
+  "calls": [
+    {"why": "the theme and the script are required, and nothing is deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "theme: required - find it with somcp_get_theme", "script: required - find it with somcp_get_theme_js (scripts[].file)"]},
+    {"why": "Classic itself is not a child: none of its files is removed", "arguments": {"theme": "classic", "script": "home.js"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, custom.js and a field of the write are each named", "arguments": {"theme": "x", "script": "custom.js", "pages": []}, "expect": "error", "contains": ["- pages: not a field of this tool", "- theme: no theme of this shop has the name x", "- script: no script of this shop has the scripts[].file custom.js - find it with somcp_get_theme_js"]},
+    {"why": "a script given as a path is refused, whatever the theme", "arguments": {"theme": "x", "script": "../config/theme.yml"}, "expect": "error", "contains": ["- script: no script of this shop has the scripts[].file ../config/theme.yml"]}
+  ]
+}

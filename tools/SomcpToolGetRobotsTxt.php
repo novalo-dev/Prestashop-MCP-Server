@@ -362,6 +362,28 @@ class SomcpToolGetRobotsTxt
     }
 
     /**
+     * The category whose page stands for every category: the first displayed
+     * one below Home, 0 when the shop has none. Public so
+     * somcp_audit_site_schema checks the same category page by default.
+     *
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function sampleCategory(int $idShop): int
+    {
+        // The root has no parent and a Home category is the front page: the
+        // same categories somcp_audit_category_seo leaves out.
+        return (int) Db::getInstance()->getValue(
+            'SELECT c.`id_category` FROM `' . _DB_PREFIX_ . 'category` c'
+            . ' INNER JOIN `' . _DB_PREFIX_ . 'category_shop` cs ON cs.`id_category` = c.`id_category`'
+            . ' WHERE cs.`id_shop` = ' . (int) $idShop . ' AND c.`active` = 1'
+            . ' AND c.`id_parent` > 0 AND c.`is_root_category` = 0'
+            . ' ORDER BY c.`level_depth` ASC, c.`id_category` ASC'
+        );
+    }
+
+    /**
      * The address of one displayed product and one displayed category of the
      * shop, in each of its active languages. Public so
      * somcp_check_ai_crawler_access checks the same pages this tool does.
@@ -380,15 +402,7 @@ class SomcpToolGetRobotsTxt
             . " AND ps.`visibility` <> 'none' AND p.`state` = 1"
             . ' ORDER BY ps.`id_product` ASC'
         );
-        // The root has no parent and a Home category is the front page: the
-        // same categories somcp_audit_category_seo leaves out.
-        $idCategory = (int) $db->getValue(
-            'SELECT c.`id_category` FROM `' . _DB_PREFIX_ . 'category` c'
-            . ' INNER JOIN `' . _DB_PREFIX_ . 'category_shop` cs ON cs.`id_category` = c.`id_category`'
-            . ' WHERE cs.`id_shop` = ' . (int) $idShop . ' AND c.`active` = 1'
-            . ' AND c.`id_parent` > 0 AND c.`is_root_category` = 0'
-            . ' ORDER BY c.`level_depth` ASC, c.`id_category` ASC'
-        );
+        $idCategory = self::sampleCategory($idShop);
 
         $link = Somcp::legacyContext()->link ?? new Link();
         $samples = [];

@@ -9,8 +9,10 @@ checked and why it matters.
 
 - `somcp_ping`
 - `somcp_audit_product_schema`
+- `somcp_audit_site_schema`
 - `somcp_audit_product_entities`
 - `somcp_check_ai_crawler_access`
+- `somcp_get_ai_referrals`
 - `somcp_audit_store_policies`
 - `somcp_get_llms_txt`
 - `somcp_generate_llms_txt` - after `somcp_get_llms_txt` shows no file, or a file to rebuild; never over a file somcp did not write without asking the merchant
@@ -53,6 +55,18 @@ installation has its own prices, stock and pages.
    same product: a value in the database is not proof of what the theme
    prints.
 
+## Check what the pages say about the shop
+
+Call `somcp_audit_site_schema` (with `language` for another language than the
+shop default): it reads the home page, a category, a brand and a CMS page as a
+visitor and checks the structured data that tells assistants who the shop is
+and how to search it. Each issue names the value on screen by its `on_screen` label
+(**Shop name**, **Header logo**, **Phone**...): a value the shop holds that
+differs or is not printed. A value the shop holds is changed on its screen,
+with the merchant's approval; what a page prints, or does not print at all
+(`missing_type`, `invalid_block`), comes from the theme or a module: say so,
+and do not propose to write it.
+
 ## Check that the crawlers can read the shop
 
 Complete data only helps if the crawlers are allowed in. Call
@@ -65,6 +79,19 @@ every crawler out, `no_robots_txt` a shop that allows all of them. Whether to
 open the shop to a crawler is the merchant's choice: report what is blocked and
 why it matters, and change the robots.txt only with `somcp_generate_robots_txt`
 and the merchant's approval, never by hand here.
+
+## See whether the assistants send visitors
+
+Call `somcp_get_ai_referrals` with a period (`date_from`, `date_to`, and
+`compare_previous` to set it against the period just before): it counts, for
+ChatGPT, Perplexity, Claude, Gemini, Copilot and Mistral, the visits they sent,
+the pages they landed on and the orders that followed, each `id_order` for
+`somcp_get_order`. Say plainly what a visit is: a click on a link an assistant
+gave. An assistant that reads a page for its answer leaves no visit, and a
+browser that hides where it comes from is only found by `utm_source`, so the
+figures are a floor, never every reading of the shop. When `recording` is
+false, **Data mining for statistics** is off and nothing is counted: say so
+rather than reporting that no assistant sent anyone.
 
 ## Check the pages buyers and assistants trust
 

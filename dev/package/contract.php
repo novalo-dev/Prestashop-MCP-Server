@@ -41,11 +41,15 @@ $methods = [
         'setTools', 'toolMaxRuns', 'chat', 'inspect', 'submitToolResults', 'submitApprovalDecisions',
         'resetConversation',
     ],
-    'NeuronAI\Agent\AgentState' => ['getSteps', 'getMessage'],
+    'NeuronAI\Agent\AgentState' => ['getSteps', 'getMessage', 'getInterruptRequest'],
+    // The chatbot of the storefront answers the calls of its tools in the same request.
+    'NeuronAI\Workflow\PendingExecution' => ['run'],
     'NeuronAI\Agent\Interrupt\ApprovalRequest' => ['getActions'],
     'NeuronAI\Agent\Interrupt\ToolResultsRequest' => ['getToolCalls', 'getResults'],
     'NeuronAI\Agent\Interrupt\Action' => ['isPending'],
     'NeuronAI\Chat\History\SQLMessageStore' => ['loadAll'],
+    // The chatbot of the storefront hands its history in memory, per call.
+    'NeuronAI\Chat\History\InMemoryMessageStore' => ['append'],
     'NeuronAI\Chat\Messages\ToolCallMessage' => ['getToolCalls'],
     'NeuronAI\Tools\FrontendTool' => ['requireApproval', 'getInputSchema'],
     'NeuronAI\Tools\ToolCall' => ['getName', 'getCallId', 'getInputs', 'getApprovalState', 'hasResult', 'getResult'],
@@ -235,6 +239,28 @@ if (method_exists('NeuronAI\Agent\Middleware\Summarization', 'generateSummary'))
     if ($names !== ['provider', 'messages'] || (string) $method->getReturnType() !== '?string' || !$method->isProtected()) {
         $problems[] = 'Summarization::generateSummary() changed shape: compare it with the override in classes/SomcpAssistantChat.php';
     }
+}
+
+// Claude's provider is extended to get past a thought Anthropic refuses
+// (src/Assistant/Claude.php): it must stay extendable, build its body and its
+// headers in methods a child can change, and keep its parameters within reach.
+$claude = new ReflectionClass('NeuronAI\Providers\Anthropic\Anthropic');
+foreach (['requestBody', 'requestHeaders'] as $method) {
+    if (!$claude->hasMethod($method) || $claude->getMethod($method)->isPrivate() || $claude->getMethod($method)->isFinal()) {
+        $problems[] = 'Anthropic::' . $method . '() can no longer be overridden: compare the provider with src/Assistant/Claude.php';
+    }
+}
+if ($claude->isFinal() || !$claude->hasProperty('parameters') || $claude->getProperty('parameters')->isPrivate()
+    || strpos((string) file_get_contents(dirname((string) $claude->getFileName()) . '/HandleChat.php'), '$this->requestBody($messages)') === false) {
+    $problems[] = 'The Anthropic provider changed shape: compare it with src/Assistant/Claude.php';
+}
+
+// The chat loads a tool the model called without loading it, and runs the
+// move again (SomcpAssistantChat::loadUncalled()). Neuron gives that refusal
+// no class of its own: it is read in the sentence, which must stay as it is.
+$refusal = (string) file_get_contents(dirname((string) (new ReflectionClass('NeuronAI\Providers\AIProviderInterface'))->getFileName()) . '/HandleWithTools.php');
+if (strpos($refusal, 'non-existing tool: {$name}. ') === false) {
+    $problems[] = 'Neuron no longer says "non-existing tool: <name>. " when a model calls a tool it was not offered: compare HandleWithTools::findTool() with SomcpAssistantChat::loadUncalled()';
 }
 
 // The message store is extended to hand it a quoted table name, whatever the

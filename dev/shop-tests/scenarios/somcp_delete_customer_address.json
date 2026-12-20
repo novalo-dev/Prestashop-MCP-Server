@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "nothing given: the address is required", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_address: required - find it in the addresses of somcp_get_customer"]},
+    {"why": "a word is not an identifier", "arguments": {"id_address": "x"}, "expect": "error", "contains": ["- id_address: a whole number above 0"]},
+    {"why": "an address that does not exist", "arguments": {"id_address": 999999}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 999999 - find it with somcp_get_customer"]},
+    {"why": "a brand address is refused as unknown", "arguments": {"id_address": 4}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 4 - find it with somcp_get_customer"]},
+    {"why": "a supplier address is refused as unknown", "arguments": {"id_address": 3}, "expect": "error", "contains": ["- id_address: no customer address of this shop has the identifier 3 - find it with somcp_get_customer"]},
+    {"why": "an unknown key refuses the call, so the demo address is never deleted", "arguments": {"id_address": 2, "x": 1}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- x: not a field of this tool"]}
+  ]
+}

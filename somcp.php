@@ -50,6 +50,16 @@ class Somcp extends Module
         'actionObjectAddAfter',
         'actionObjectUpdateBefore',
         'actionObjectDeleteBefore',
+        // The chat bubble of the storefront: see hookActionFrontControllerSetMedia().
+        'actionFrontControllerSetMedia',
+        // What the chatbot keeps of a customer, for the GDPR module.
+        'actionDeleteGDPRCustomer',
+        'actionExportGDPRData',
+        // The unsubscribe headers of a marketing e-mail: see SomcpMailing::alterMessage().
+        'actionMailAlterMessageBeforeSend',
+        // The marketing e-mail in the e-mail themes of the shop: see SomcpMailing::addToThemes().
+        'actionListMailThemes',
+        'actionBuildMailLayoutVariables',
     ];
 
     /** @var string Key the settings page leaves a message under, for the page after the redirect. */
@@ -103,6 +113,8 @@ class Somcp extends Module
         'SomcpStats',
         'SomcpCatalog',
         'SomcpModules',
+        'SomcpThemeTemplate',
+        'SomcpThemeEmail',
         'SomcpRows',
         'SomcpWatchedDb',
         'SomcpWatchedDoctrine',
@@ -126,6 +138,9 @@ class Somcp extends Module
         'SomcpAssistantMemory',
         'SomcpModuleSettings',
         'SomcpAssistantChat',
+        'SomcpAssistantTask',
+        'SomcpChatbot',
+        'SomcpMailing',
     ];
 
     /** @var array<int, string> */
@@ -141,7 +156,7 @@ class Somcp extends Module
     {
         $this->name = 'somcp';
         $this->tab = 'administration';
-        $this->version = '2.1.2';
+        $this->version = '2.1.3';
         $this->author = 'Novalo';
         $this->need_instance = 0;
         $this->bootstrap = true;
@@ -199,6 +214,29 @@ class Somcp extends Module
         if (is_file($autoload)) {
             require_once $autoload;
         }
+    }
+
+    /**
+     * The block Scheduled tasks of the built-in assistant's page, for the
+     * shop the page is on: the address the host calls holds that shop's key.
+     *
+     * @return array<string, mixed>
+     */
+    private function scheduledTasksBlock(): array
+    {
+        $idShop = self::currentShopId();
+        $rhythm = SomcpAssistantTask::rhythm($idShop);
+        $address = SomcpAssistantTask::address($idShop);
+        $last = SomcpAssistantTask::lastCall($idShop);
+
+        return [
+            'address' => $address,
+            'crontab' => ($rhythm === 60 ? '0 * * * *' : '*/' . $rhythm . ' * * * *') . ' curl -fsS "' . $address . '" >/dev/null',
+            'rhythm' => $rhythm,
+            'rhythms' => SomcpAssistantTask::RHYTHMS,
+            'last_call' => $last !== '' ? Tools::displayDate($last, true) : '',
+            'late' => SomcpAssistantTask::isLate($idShop),
+        ];
     }
 
     /**
@@ -396,14 +434,113 @@ class Somcp extends Module
         if (!$object instanceof ObjectModel) {
             return;
         }
-        if ($object instanceof Customer) {
-            // A customer deleted from anywhere takes what the history kept of
-            // them: the one case that loads the classes outside a tool.
+        if ($object instanceof Customer || $object instanceof Employee) {
+            // A customer deleted from anywhere takes what the history, the
+            // chatbot and the mailing kept of them, an employee pauses his
+            // scheduled tasks:
+            // the cases that load the classes outside a tool.
             self::bootClasses();
+        }
+        if ($object instanceof Customer) {
+            // Whether the GDPR module is installed or not.
+            SomcpChatbot::eraseCustomer((int) $object->id);
+            SomcpMailing::eraseCustomer((int) $object->id);
+        }
+        if ($object instanceof Employee) {
+            SomcpAssistantTask::employeeGone((int) $object->id);
         }
         if (class_exists('SomcpHistory', false)) {
             SomcpHistory::deleting($object);
         }
+    }
+
+    /**
+     * The GDPR module erases a customer: his conversations with the chatbot
+     * go, and those of a visitor who gave the same address.
+     *
+     * @param array<string, mixed> $customer the fields of the customer, or the e-mail or the phone alone without an account
+     *
+     * @return string JSON, as the GDPR module expects of every module
+     */
+    public function hookActionDeleteGDPRCustomer(array $customer): string
+    {
+        self::bootClasses();
+        SomcpChatbot::eraseCustomer((int) ($customer['id'] ?? 0));
+        SomcpChatbot::eraseEmail((string) ($customer['email'] ?? ''));
+        // The marketing messages sent to him: rows that name his account only.
+        SomcpMailing::eraseCustomer((int) ($customer['id'] ?? 0));
+
+        return (string) json_encode(true);
+    }
+
+    /**
+     * The GDPR module exports what the shop holds on a customer: his messages
+     * with the chatbot, then the marketing e-mails sent to him, or a sentence
+     * when there are none. It writes each row under its own names, so the two
+     * kinds follow one another in one answer.
+     *
+     * @param array<string, mixed> $customer see hookActionDeleteGDPRCustomer()
+     *
+     * @return string JSON, as the GDPR module expects of every module
+     */
+    public function hookActionExportGDPRData(array $customer): string
+    {
+        self::bootClasses();
+        // A marketing e-mail only ever goes to an account: an address alone
+        // has none.
+        $rows = array_merge(
+            SomcpChatbot::exportOf((int) ($customer['id'] ?? 0), (string) ($customer['email'] ?? '')),
+            SomcpMailing::exportOf((int) ($customer['id'] ?? 0))
+        );
+
+        // A message cut in the middle of a character must not cost the
+        // customer the rest of his export.
+        return (string) json_encode(
+            $rows !== [] ? $rows : $this->l10n('No conversation with the chatbot and no marketing e-mail kept for this customer.'),
+            JSON_INVALID_UTF8_SUBSTITUTE
+        );
+    }
+
+    /**
+     * Every e-mail of the shop passes here before it leaves. Only a marketing
+     * message the module is sending gets anything: its unsubscribe headers.
+     *
+     * @param array<string, mixed> $params message, by reference
+     */
+    public function hookActionMailAlterMessageBeforeSend(array $params): void
+    {
+        // Not loaded means no message of the module is being sent in this
+        // request: an order confirmation must not cost the load of a class.
+        if (!class_exists('SomcpMailing', false)) {
+            return;
+        }
+        SomcpMailing::alterMessage($params['message'] ?? null);
+    }
+
+    /**
+     * Design > Email Theme lists the e-mails it can generate: the marketing
+     * e-mail of the module is added to each theme.
+     *
+     * @param array<string, mixed> $params mailThemes
+     */
+    public function hookActionListMailThemes(array $params): void
+    {
+        self::bootClasses();
+        SomcpMailing::addToThemes($params['mailThemes'] ?? null, _PS_ROOT_DIR_ . '/mails/themes');
+    }
+
+    /**
+     * An e-mail is being generated from its layout: ours is told the layout
+     * of its theme and the sentences of its foot.
+     *
+     * @param array<string, mixed> $params mailLayout, and mailLayoutVariables by reference
+     */
+    public function hookActionBuildMailLayoutVariables(array $params): void
+    {
+        if (!class_exists('SomcpMailing', false) || !isset($params['mailLayoutVariables']) || !is_array($params['mailLayoutVariables'])) {
+            return;
+        }
+        SomcpMailing::layoutVariables($params['mailLayout'] ?? null, $params['mailLayoutVariables']);
     }
 
     /**
@@ -509,6 +646,9 @@ class Somcp extends Module
         SomcpModuleSearch::purge();
         SomcpAssistant::purge();
         SomcpAssistantMemory::purge();
+        SomcpAssistantTask::purge();
+        SomcpChatbot::purge();
+        SomcpMailing::purge();
         SomcpLogger::purge();
         SomcpHistory::purge();
 
@@ -566,14 +706,13 @@ class Somcp extends Module
         // A shop nothing calls any more still loses its old journal lines.
         SomcpLogger::purgeIfDue();
 
-        $employee = $this->context->employee;
-        // Shown when at least one shop of the back office context has an
-        // assistant: on all shops, a merchant may chat about any of them.
-        if (!$employee instanceof Employee || (int) $employee->id <= 0
-            || !SomcpAssistantChat::available()
-            || SomcpAssistantChat::shopsFor($employee) === []
-            || !SomcpAssistant::mayUse((int) $employee->id_profile)) {
-            return '';
+        $head = '';
+        if ($this->threadTalk() !== null) {
+            $this->context->smarty->assign('somcp_talk', $this->talkAssets());
+            $head = $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/chatbot_thread_head.tpl');
+        }
+        if (!$this->assistantShown()) {
+            return $head;
         }
 
         $config = [
@@ -598,6 +737,9 @@ class Somcp extends Module
                 'settings' => $this->l10n('Module settings'),
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
+                // The microphone, where the browser can write what is said.
+                'dictate' => $this->l10n('Dictate your message'),
+                'dictateStop' => $this->l10n('Stop dictating'),
                 // Several openings, one drawn at random for each empty
                 // conversation, none of them a greeting: a "good morning"
                 // shown at eleven at night read as broken.
@@ -677,6 +819,51 @@ class Somcp extends Module
                 'removeSwitch' => $this->l10n('Remove %name%'),
                 'thought' => $this->l10n('Thought it through'),
                 'sources' => $this->l10n('Sources'),
+                'tasks' => $this->l10n('Scheduled tasks'),
+                'noTask' => $this->l10n('No scheduled task yet. Ask the assistant to set one up.'),
+                'manual' => $this->l10n('Manual'),
+                'auto' => $this->l10n('Auto'),
+                'paused' => $this->l10n('Paused'),
+                'everyHour' => $this->l10n('Every hour at minute %minute%'),
+                'everyDay' => $this->l10n('Every day at %time%'),
+                'everyWeek' => $this->l10n('Every week on %days% at %time%'),
+                'everyMonth' => $this->l10n('Every month on day %day% at %time%'),
+                'runsAs' => $this->l10n('Runs with the rights of %name%'),
+                // The card of a scheduled task waiting for approval.
+                'seeContent' => $this->l10n('See the content'),
+                'cancel' => $this->l10n('Cancel'),
+                'create' => $this->l10n('Create'),
+                'update' => $this->l10n('Update'),
+                'taskName' => $this->l10n('Name'),
+                'taskInstruction' => $this->l10n('Instruction'),
+                'taskFrequency' => $this->l10n('Frequency'),
+                'taskRunsAs' => $this->l10n('Runs with the rights of'),
+                'taskMode' => $this->l10n('How it runs'),
+                'taskModeHint' => $this->l10n('Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.'),
+                'before' => $this->l10n('Before'),
+                'after' => $this->l10n('After'),
+                'noChange' => $this->l10n('Nothing changes.'),
+                'nextRun' => $this->l10n('Next run: %date%'),
+                'lastRun' => $this->l10n('Last run: %date%'),
+                'never' => $this->l10n('Never'),
+                'openConversation' => $this->l10n('Open the conversation'),
+                'pause' => $this->l10n('Pause'),
+                'resume' => $this->l10n('Resume'),
+                'editTask' => $this->l10n('Edit'),
+                'deleteTask' => $this->l10n('Delete'),
+                'newTask' => $this->l10n('New task'),
+                // Put in the message field, then completed and sent by the employee.
+                'newTaskRequest' => $this->l10n('Create a scheduled task:'),
+                'editTaskRequest' => $this->l10n('Change the scheduled task "%name%" (id_task %id%):'),
+                'deleteTaskConfirm' => $this->l10n('Delete the scheduled task %name%?'),
+                // By the status SomcpAssistantTask keeps of the last run.
+                'taskStatus' => [
+                    'done' => $this->l10n('Done'),
+                    'failed' => $this->l10n('Failed'),
+                    SomcpAssistantTask::WAITING_APPROVAL => $this->l10n('Waiting for your approval'),
+                    SomcpAssistantTask::CAP_REACHED => $this->l10n('Monthly cap of tokens reached'),
+                    SomcpAssistantTask::EMPLOYEE_UNAVAILABLE => $this->l10n('Paused: its employee can no longer run it'),
+                ],
             ],
         ];
 
@@ -685,9 +872,237 @@ class Somcp extends Module
             'somcp_assistant_config' => (string) json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
             'somcp_assistant_css' => $this->viewUrl('css/assistant.css'),
             'somcp_assistant_js' => $this->viewUrl('js/assistant.js'),
+            'somcp_chat_text_js' => $this->viewUrl('js/chat-text.js'),
         ]);
 
-        return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
+        return $head . $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_head.tpl');
+    }
+
+    /**
+     * The chat bubble of the storefront, on every page of the shop but those
+     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on and the
+     * feature itself is (SomcpChatbot::enabled()).
+     *
+     * The page only receives the addresses the bubble calls and loads, and
+     * its texts: nothing about the customer, whose conversation the script asks for
+     * once the bubble is opened. The style sheet is scoped under one class,
+     * so the theme is left as it is, Classic or Hummingbird.
+     */
+    public function hookActionFrontControllerSetMedia(): void
+    {
+        $controller = $this->context->controller;
+        // The module's own pages - the sign-in of an assistant, the address
+        // of the bubble - are not pages of the shop.
+        if (!$controller instanceof FrontController
+            || ($controller instanceof ModuleFrontController && $controller->module->name === $this->name)) {
+            return;
+        }
+        self::bootClasses();
+        if (!SomcpChatbot::enabled(self::currentShopId())) {
+            return;
+        }
+        $page = (string) $controller->php_self;
+        // Its texts in the language of the page.
+        $settings = SomcpChatbot::settings(self::currentShopId(), (int) $this->context->language->id);
+        if (!$settings['on'] || !SomcpChatbot::shownOn($page)) {
+            return;
+        }
+        // A customer group the merchant keeps the chat from gets no bubble.
+        $customer = $this->context->customer;
+        if (!SomcpChatbot::offeredTo(self::currentShopId(), $customer instanceof Customer && $customer->isLogged() ? (int) $customer->id : 0)) {
+            return;
+        }
+        // Each file under an address that carries the version of the module
+        // and the date the file was written, as the back office loads its
+        // own: a host that keeps a script a week (a CDN in front of the shop
+        // did) went on serving the chat of the version before, without the
+        // product cards or the microphone the server answered for. Declared
+        // as addresses rather than as files of the shop, the only way that
+        // holds everywhere: PrestaShop 8.0 looks for a file named with its
+        // version once scripts are combined, and finds none.
+        $controller->registerStylesheet('modules-somcp-chatbot', $this->viewUrl('css/chatbot.css'), [
+            'media' => 'all',
+            'priority' => 200,
+            'server' => 'remote',
+        ]);
+        // How an answer is read, shared with the built-in assistant of the
+        // back office: before the chat, which calls it.
+        $controller->registerJavascript('modules-somcp-chat-text', $this->viewUrl('js/chat-text.js'), [
+            'position' => 'bottom',
+            'priority' => 199,
+            'server' => 'remote',
+        ]);
+        $controller->registerJavascript('modules-somcp-chatbot', $this->viewUrl('js/chatbot.js'), [
+            'position' => 'bottom',
+            'priority' => 200,
+            'server' => 'remote',
+        ]);
+        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings)]);
+    }
+
+    /**
+     * What the fields of the texts of the chat hold, language by language:
+     * what the merchant wrote or, where he wrote nothing yet, the module's
+     * own words in that language, so the chat is ready in every language of
+     * the shop before he types a word, and he changes what he reads.
+     *
+     * The birthday message has no words of the module: none is shown until
+     * he writes one.
+     *
+     * @param array<string, mixed> $design SomcpChatbot::settings()['design']
+     * @param int $idShop
+     *
+     * @return array{texts: array<string, array<int, string>>, questions: array<int, string>, labels: array<string, array<int, string>>}
+     */
+    private function chatbotWords(array $design, int $idShop): array
+    {
+        $translator = self::legacyContext()->getTranslator();
+        // The same sources as chatbotConfig() and the address of the chat
+        // say to a visitor, each read in the catalogue of the language.
+        $own = SomcpChatbot::OWN_TEXTS;
+        $questions = SomcpChatbot::OWN_QUESTIONS;
+        $form = ['texts' => array_fill_keys(array_keys($design['texts']), []), 'questions' => [], 'labels' => []];
+        foreach (Language::getLanguages(false, $idShop) as $language) {
+            $idLang = (int) $language['id_lang'];
+            $locale = (string) $language['locale'];
+            $say = static function (string $source, array $with = []) use ($translator, $locale): string {
+                return $translator->trans($source, $with, 'Modules.Somcp.Admin', $locale);
+            };
+            foreach (array_keys($design['texts']) as $field) {
+                $form['texts'][$field][$idLang] = $design['texts'][$field][$idLang]
+                    ?? (isset($own[$field]) ? $say($own[$field], ['%firstname%' => SomcpChatbot::FIRSTNAME]) : '');
+            }
+            $form['questions'][$idLang] = implode("\n", $design['questions_in'][$idLang] ?? array_map($say, $questions));
+            foreach ($design['looks'] as $model => $look) {
+                $form['labels'][$model][$idLang] = $look['labels'][$idLang] ?? $say($own['label']);
+            }
+        }
+
+        return $form;
+    }
+
+    /**
+     * What the script of the chat is given to draw it: who answers, how the
+     * chat looks, its words. One place, for the page of the shop and for the
+     * preview of the page Chatbot, so the preview shows the chat as it is.
+     *
+     * @param array<string, mixed> $settings SomcpChatbot::settings()
+     *
+     * @return array<string, mixed>
+     */
+    private function chatbotConfig(array $settings): array
+    {
+        $design = $settings['design'];
+
+        return [
+            // Who answers and how the chat looks, known before the first
+            // call so the button and the welcome draw with the page.
+            'name' => $settings['name'],
+            'design' => [
+                'model' => $design['model'],
+                'colour' => $design['colour'],
+                'side' => $design['side'],
+                'label' => $design['label'] !== '' ? $design['label'] : $this->l10n('Need help?'),
+                'lift' => $design['lift'],
+                'inset' => $design['inset'],
+                'icon' => $design['icon'],
+                // The face of the chat while he gave none: the one he picked
+                // among the module's own.
+                'face' => $this->viewUrl(SomcpChatbot::faceFile($design['face'])),
+            ],
+            // What the merchant typed, else the module's own words in the
+            // language of the page.
+            'welcome' => [
+                'title' => $design['welcome_title'] !== '' ? $design['welcome_title'] : $this->l10n('Hello! How can I help you?'),
+                'text' => $design['welcome_text'] !== '' ? $design['welcome_text'] : $this->l10n('Ask me about our products, the delivery or your order.'),
+                'suggestions' => $design['questions'] !== [] ? $design['questions'] : [
+                    $this->l10n('Where is my order?'),
+                    $this->l10n('What are the delivery times?'),
+                    $this->l10n('How do I return a product?'),
+                ],
+            ],
+            // The pages the chatbot sends a customer to: an answer that gives
+            // the link of one gets a button under it, in these words.
+            'actions' => array_map(null, array_values(SomcpChatbot::actionLinks((int) $this->context->language->id)), [
+                $this->l10n('Sign in'),
+                $this->l10n('Create my account'),
+                $this->l10n('Follow my order'),
+                $this->l10n('See my cart'),
+                $this->l10n('Order'),
+            ]),
+            // Where a product card puts a product in the cart, and where its
+            // Order button goes once it is in: straight to the checkout.
+            'cart' => $this->context->link->getPageLink('cart'),
+            'checkout' => $this->context->link->getPageLink('order'),
+            'endpoint' => $this->context->link->getModuleLink($this->name, 'chatbot'),
+            // The robot check widget, loaded by the script when a new
+            // conversation needs it: its own address, as combining the
+            // theme's scripts renames the bubble's.
+            'widget' => $this->viewUrl('js/altcha/altcha.i18n.min.js'),
+            // Where the bubble sends a customer once the chat stops answering
+            // for the month.
+            'contact' => $this->context->link->getPageLink('contact'),
+            'text' => [
+                'open' => $this->l10n('Open the chat'),
+                'close' => $this->l10n('Close'),
+                'subtitle' => $this->l10n('Automatic assistant'),
+                'privacy' => $this->l10n('Privacy policy'),
+                'placeholder' => $this->l10n('Write your message...'),
+                'send' => $this->l10n('Send'),
+                // The microphone, where the browser can write what is said.
+                'dictate' => $this->l10n('Dictate your message'),
+                'dictate_stop' => $this->l10n('Stop dictating'),
+                'typing' => $this->l10n('%name% is writing...', ['%name%' => $settings['name']]),
+                'notice' => $this->l10n('Answers are written by an automatic assistant.'),
+                'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
+                'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
+                'contact' => $this->l10n('Contact page'),
+                'team' => $this->l10n('Answer of the team'),
+                // Under a message the team received while it has the conversation.
+                'relay' => $this->l10n('Our team has your message and answers you here.'),
+                // The requests of a signed-in customer.
+                'requests' => $this->l10n('My requests'),
+                'new_request' => $this->l10n('New request'),
+                'back' => $this->l10n('Back to the chat'),
+                'no_request' => $this->l10n('You have no request yet.'),
+                'request_sent' => $this->l10n('With our team'),
+                'request_answered' => $this->l10n('Our team answered'),
+                // Under a message that did not go through, or got no answer.
+                'unsent' => $this->l10n('Not sent.'),
+                'unanswered' => $this->l10n('No answer.'),
+                'retry' => $this->l10n('Retry'),
+                // On a product card.
+                'add' => $this->l10n('Add to cart'),
+                'added' => $this->l10n('Added'),
+                'order' => $this->l10n('Order'),
+                'view' => $this->l10n('View product'),
+                'ask' => $this->l10n('Ask about it'),
+                'alert' => $this->l10n('Tell me when it is back'),
+            ],
+        ];
+    }
+
+    /**
+     * The buttons of a product card as the page Chatbot lists them: those
+     * chosen first, in their order, then the others.
+     *
+     * @param array<int, string> $chosen
+     *
+     * @return array<int, array{code: string, label: string, on: bool}>
+     */
+    private function chatbotCardButtons(array $chosen): array
+    {
+        $labels = [
+            'order' => $this->trans('Order', [], 'Modules.Somcp.Admin'),
+            'add' => $this->trans('Add to cart', [], 'Modules.Somcp.Admin'),
+            'view' => $this->trans('View product', [], 'Modules.Somcp.Admin'),
+            'ask' => $this->trans('Ask about it', [], 'Modules.Somcp.Admin'),
+            'alert' => $this->trans('Tell me when it is back', [], 'Modules.Somcp.Admin'),
+        ];
+
+        return array_map(static function (string $code) use ($labels, $chosen): array {
+            return ['code' => $code, 'label' => $labels[$code] ?? $code, 'on' => in_array($code, $chosen, true)];
+        }, array_values(array_unique(array_merge($chosen, array_keys(SomcpChatbot::CARD_BUTTON_CODES)))));
     }
 
     /**
@@ -737,15 +1152,16 @@ class Somcp extends Module
     {
         self::bootClasses();
 
-        $employee = $this->context->employee;
-        if (!$employee instanceof Employee || (int) $employee->id <= 0
-            || !SomcpAssistantChat::available()
-            || SomcpAssistantChat::shopsFor($employee) === []
-            || !SomcpAssistant::mayUse((int) $employee->id_profile)) {
-            return '';
+        $top = '';
+        $talk = $this->threadTalk();
+        if ($talk !== null) {
+            $this->context->smarty->assign('somcp_talk', $talk);
+            $top = $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/chatbot_thread.tpl');
         }
 
-        return $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_button.tpl');
+        return $this->assistantShown()
+            ? $top . $this->context->smarty->fetch(_PS_MODULE_DIR_ . 'somcp/views/templates/hook/assistant_button.tpl')
+            : $top;
     }
 
     /**
@@ -780,6 +1196,8 @@ class Somcp extends Module
      * shown in the menu, in the order of the tabs.
      *
      * A method rather than a constant for the reason given on hiddenTabs().
+     * Every page is here, switched off or not, since the install creates them
+     * all: offeredPages() holds those the settings show.
      *
      * @return array<string, array{0: string, 1: string}>
      */
@@ -790,9 +1208,27 @@ class Somcp extends Module
             'tools' => ['AdminSomcpTools', 'Tools and prompts'],
             'assistants' => ['AdminSomcpConnected', 'Connected assistants'],
             'assistant' => ['AdminSomcpBuiltin', 'Built-in assistant'],
+            'chatbot' => ['AdminSomcpChatbot', 'Chatbot'],
             'log' => ['AdminSomcpLog', 'Security log'],
             'help' => ['AdminSomcpHelp', 'Help and updates'],
         ];
+    }
+
+    /**
+     * The settings pages shown at the level the back office edits: all of
+     * them but the one of a feature switched off in Configuration >
+     * Experimental features.
+     *
+     * @return array<string, array{0: string, 1: string}>
+     */
+    private static function offeredPages(): array
+    {
+        $pages = self::settingsPages();
+        if (!SomcpChatbot::enabled()) {
+            unset($pages['chatbot']);
+        }
+
+        return $pages;
     }
 
     /**
@@ -808,11 +1244,12 @@ class Somcp extends Module
             'tools' => ['icon-wrench', $this->l10n('The tools and prompts an assistant may use on this shop.')],
             'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, who may connect one and how they sign in.')],
             'assistant' => ['icon-comments', $this->l10n('The assistant inside your back office and the models it uses.')],
+            'chatbot' => ['icon-comment', $this->l10n('The chat bubble that answers your customers on the shop, and where its messages go.')],
             'log' => ['icon-list-alt', $this->l10n('What the assistants did on this shop, and when.')],
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
         ];
         $cards = [];
-        foreach (self::settingsPages() as $pane => [, $label]) {
+        foreach (self::offeredPages() as $pane => [, $label]) {
             $cards[] = [
                 'id' => $pane,
                 'name' => $this->l10n($label),
@@ -857,6 +1294,13 @@ class Somcp extends Module
         // open to the profiles the administrator allowed.
         if (!$this->context->employee->isSuperAdmin()) {
             return $this->renderRestrictedNotice();
+        }
+
+        // The page of a feature switched off, reached by its address or by a
+        // link kept from before: the switch is on the page it is sent to.
+        if ($this->settingsPane !== self::HOME_PANE && !isset(self::offeredPages()[$this->settingsPane])) {
+            $this->flash($this->trans('%feature% is switched off. Switch it on here, under Experimental features, to open its page.', ['%feature%' => $this->l10n(self::settingsPages()[$this->settingsPane][1])], 'Modules.Somcp.Admin'), true);
+            SomcpHttp::redirect($this->paneUrl('config'));
         }
 
         $diagnostic = [];
@@ -989,6 +1433,136 @@ class Somcp extends Module
             }
             $this->redirectToSelf();
         }
+        if (Tools::isSubmit('submitSomcpChatbotSettings')) {
+            // This page is only open while the feature is on. A shop that has
+            // it from before the switch existed gets it written here: left to
+            // follow Chatbot on the shop, saving that as No would take the
+            // page away from the merchant who is on it.
+            if (Configuration::get(SomcpChatbot::EXPERIMENTAL) === false && SomcpChatbot::enabled()) {
+                SomcpConfig::set(SomcpChatbot::EXPERIMENTAL, '1');
+            }
+            $refused = SomcpChatbot::saveSettings([
+                'on' => Tools::getValue(SomcpChatbot::ON) === '1',
+                'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
+                'model' => (string) Tools::getValue(SomcpChatbot::MODEL),
+                'name' => (string) Tools::getValue(SomcpChatbot::NAME),
+                // The model and its look have their own forms, below.
+                'design' => [
+                    // One text per language, by id_lang.
+                    'welcome_title' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
+                    'welcome_text' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
+                    'welcome_customer' => Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
+                    'birthday_text' => Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
+                    'questions' => Tools::getValue('SOMCP_CHATBOT_QUESTIONS'),
+                    'face' => (string) Tools::getValue('SOMCP_CHATBOT_FACE'),
+                    'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
+                ],
+                'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
+                'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
+                    return $on === '1';
+                })),
+                // The boxes ticked, in the order of the list; none ticked is
+                // sent as nothing, and is a choice too.
+                'card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, []),
+                'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
+                'relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY),
+                'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
+                'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
+                'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
+                'tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP),
+            ]);
+            $errors = [];
+            // The icon, when one was chosen: moved to a path of the module's
+            // own making before anything reads it, then checked as a picture.
+            $icon = $_FILES['SOMCP_CHATBOT_ICON'] ?? null;
+            if (is_array($icon) && (int) ($icon['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $moved = tempnam(_PS_TMP_IMG_DIR_, 'somcp');
+                $kept = 'not received';
+                if ($moved !== false && (int) $icon['error'] === UPLOAD_ERR_OK && move_uploaded_file((string) $icon['tmp_name'], $moved)) {
+                    $kept = SomcpChatbot::keepIcon($moved, (int) ($icon['size'] ?? 0));
+                }
+                if ($moved !== false) {
+                    @unlink($moved);
+                }
+                if ($kept !== '') {
+                    $errors[] = $this->trans('This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+                }
+            }
+            if (in_array('design', $refused, true)) {
+                $errors[] = $this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin');
+            }
+            if (in_array('id_assistant', $refused, true)) {
+                $errors[] = $this->trans('This assistant does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if (in_array('model', $refused, true)) {
+                $errors[] = $this->trans('This assistant does not list this model: the chatbot answers with the model of the assistant.', [], 'Modules.Somcp.Admin');
+            }
+            if (in_array('name', $refused, true)) {
+                $errors[] = $this->trans('This name cannot be used: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if (array_intersect(array_keys(SomcpChatbot::LIMITS), $refused) !== []) {
+                $errors[] = $this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            }
+            if ($errors !== []) {
+                $this->flash(implode(' ', $errors) . ' ' . $this->trans('The other settings were saved.', [], 'Modules.Somcp.Admin'), true);
+            } else {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            }
+            $this->redirectToSelf();
+        }
+        // Apply, on the card of a model: that model is the one of the shop,
+        // with the look it kept.
+        if (Tools::isSubmit('submitSomcpChatbotModel')) {
+            $model = (string) Tools::getValue('SOMCP_CHATBOT_MODEL');
+            if (SomcpChatbot::saveDesign(['model' => $model])) {
+                $this->flash($this->trans('%model% is now the model of the chat on your shop.', ['%model%' => $this->chatbotModels()[$model]['name']], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('This model does not exist: the chat keeps the first one.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        // The window of a model: its colour, its side and its words, saved
+        // for that model whether it is the one in use or not.
+        if (Tools::isSubmit('submitSomcpChatbotLook')) {
+            $look = ['look_of' => (string) Tools::getValue('SOMCP_CHATBOT_LOOK_OF'), 'colour' => (string) Tools::getValue('SOMCP_CHATBOT_COLOUR'), 'side' => (string) Tools::getValue('SOMCP_CHATBOT_SIDE')];
+            if (Tools::getIsset('SOMCP_CHATBOT_LABEL')) {
+                $look['label'] = Tools::getValue('SOMCP_CHATBOT_LABEL');
+            }
+            foreach (['lift' => 'SOMCP_CHATBOT_LIFT', 'inset' => 'SOMCP_CHATBOT_INSET'] as $offset => $field) {
+                if (Tools::getIsset($field)) {
+                    $look[$offset] = (string) Tools::getValue($field);
+                }
+            }
+            if (SomcpChatbot::saveDesign($look)) {
+                $this->flash($this->trans('The look of the model is saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        // The window of a customer group: the chat or not, and its own limit.
+        if (Tools::isSubmit('submitSomcpChatbotGroup')) {
+            if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'))) {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        if (Tools::isSubmit('submitSomcpTaskRhythm')) {
+            if (SomcpAssistantTask::setRhythm(self::currentShopId(), (int) Tools::getValue('SOMCP_TASK_RHYTHM'))) {
+                $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('Choose how often the host calls among the values offered.', [], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
+        }
+        if (Tools::isSubmit('submitSomcpTaskRegenerate')) {
+            SomcpAssistantTask::regenerate(self::currentShopId());
+            SomcpLogger::log('settings_changed', SomcpLogger::OUTCOME_SUCCESS, 'scheduled tasks: address regenerated', '', (int) $this->context->employee->id);
+            $this->flash($this->trans('A new address was made: the old one no longer works. Give the new one to the host.', [], 'Modules.Somcp.Admin'));
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpDiscover')) {
             $search = SomcpModuleSearch::run();
             $found = array_unique(array_merge($search[SomcpModuleSearch::HOOK], $search[SomcpModuleSearch::ATTRIBUTES]));
@@ -1034,6 +1608,12 @@ class Somcp extends Module
             $this->redirectToSelf([
                 'somcp_diag' => $asked > 0 ? $asked : Somcp::currentShopId(),
             ]);
+        }
+
+        // Old conversations go once someone opens the page, even on a shop
+        // where nobody talks to the chatbot any more.
+        if ($this->settingsPane === 'chatbot') {
+            SomcpChatbot::purgeIfDue();
         }
 
         $diagnosticShop = (int) Tools::getValue('somcp_diag');
@@ -1115,6 +1695,11 @@ class Somcp extends Module
             'somcp_assistant_spent' => array_sum(SomcpAssistant::monthCosts($contextShops)),
             'somcp_assistant_cached' => SomcpAssistant::monthCachedTokens($contextShops) > 0 ? self::formatTokens(SomcpAssistant::monthCachedTokens($contextShops)) : '',
             'somcp_assistant_token_cap' => $assistantSettings['token_cap'],
+            // Only on the page that shows it: reading the address mints the
+            // shop's key the first time.
+            'somcp_tasks' => $this->settingsPane === 'assistant' ? $this->scheduledTasksBlock() : [],
+            // Only on the page that shows it, as the scheduled tasks.
+            'somcp_chatbot' => $this->settingsPane === 'chatbot' ? $this->chatbotBlock() : [],
             'somcp_assistant_instructions' => $assistantSettings['instructions'],
             'somcp_assistant_profile' => $assistantSettings['profile'],
             'somcp_assistant_providers' => SomcpAssistant::providers(),
@@ -1142,6 +1727,19 @@ class Somcp extends Module
                 : '',
             'somcp_compatible' => $this->compatibleModules(),
             'somcp_settings' => $this->currentSettings(),
+            'somcp_experimental' => [
+                'chatbot' => SomcpChatbot::enabled(),
+                // The question PrestaShop itself asks before it switches one
+                // of its own experimental features on (Advanced Parameters >
+                // New & Experimental Features), in its own words and its own
+                // catalogues: the merchant already knows it, in his language.
+                'confirm' => [
+                    'title' => $this->trans('Are you sure you want to enable this experimental feature?', [], 'Admin.Advparameters.Notification'),
+                    'text' => $this->trans('You are about to enable a feature that is not stable yet. This should only be done in a test environment or in full knowledge of the potential risks.', [], 'Admin.Advparameters.Notification'),
+                    'enable' => $this->trans('Enable', [], 'Admin.Actions'),
+                    'cancel' => $this->trans('Cancel', [], 'Admin.Actions'),
+                ],
+            ],
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
             'somcp_ps_mcp_accounts' => SomcpPsMcpServer::accounts(),
@@ -1302,6 +1900,280 @@ class Somcp extends Module
     }
 
     /**
+     * What the page Chatbot shows: its settings and the lists its fields
+     * pick from, all for the shop being edited.
+     *
+     * @return array<string, mixed>
+     */
+    private function chatbotBlock(): array
+    {
+        $idShop = (int) self::currentShopId();
+        $settings = SomcpChatbot::settings($idShop);
+
+        return [
+            'settings' => $settings,
+            'assistants' => SomcpChatbot::assistants($idShop),
+            'card_buttons' => $this->chatbotCardButtons($settings['card_buttons']),
+            'contacts' => SomcpChatbot::contacts($idShop),
+            'relay_hours' => SomcpChatbot::RELAY_HOURS,
+            'offset_max' => SomcpChatbot::OFFSET_MAX,
+            // The texts of the chat are written once per language: the
+            // languages of the shop, the default one shown first, as in
+            // PrestaShop's own forms.
+            'languages' => array_map(static function (array $language): array {
+                return ['id_lang' => (int) $language['id_lang'], 'iso_code' => (string) $language['iso_code'], 'name' => (string) $language['name']];
+            }, Language::getLanguages(false, $idShop)),
+            'language_default' => (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop),
+            'form' => $this->chatbotWords($settings['design'], $idShop),
+            'cms' => SomcpChatbot::cmsPages($idShop),
+            // The creation form of the built-in assistant, so a key is never
+            // typed twice.
+            'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
+            'name_max' => SomcpChatbot::NAME_MAX,
+            'models' => $this->chatbotModels(),
+            // What the preview of a model draws the chat from: the very
+            // config of the shop, marked as a preview, with an example of
+            // answer and the addresses of the files of the chat.
+            'preview' => $this->chatbotConfig($settings) + [
+                'preview' => true,
+                'label_default' => $this->l10n('Need help?'),
+                'demo' => [
+                    'answer' => $this->trans('This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.', [], 'Modules.Somcp.Admin'),
+                    // A card under it where the chatbot shows products, its
+                    // buttons those ticked on the page at that moment.
+                    'products' => $settings['services']['products'] ? [[
+                        'name' => $this->trans('Example product', [], 'Modules.Somcp.Admin'),
+                        'price' => $this->context->currency instanceof Currency
+                            ? (string) Tools::getContextLocale($this->context)->formatPrice(19.9, $this->context->currency->iso_code)
+                            : '',
+                        'url' => $this->context->link->getPageLink('index'),
+                        'buy' => true,
+                        'buttons' => array_map(static function (string $code): array {
+                            return ['code' => $code];
+                        }, $settings['card_buttons']),
+                    ]] : [],
+                    // What Ask about it sends from that card: a box ticked on
+                    // the page gives a code alone.
+                    'ask' => $this->l10n('Tell me more about %name%.', ['%name%' => $this->trans('Example product', [], 'Modules.Somcp.Admin')]),
+                ],
+                'files' => [
+                    'css' => $this->viewUrl('css/chatbot.css'),
+                    'text' => $this->viewUrl('js/chat-text.js'),
+                    'chat' => $this->viewUrl('js/chatbot.js'),
+                ],
+            ],
+            'groups' => SomcpChatbot::groups($idShop, (int) $this->context->language->id),
+            // Said here, not in the template: the marker is in braces, which
+            // a template reads as a tag.
+            'customer_tip' => $this->trans('What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
+            'birthday_tip' => $this->trans('Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.', ['%marker%' => SomcpChatbot::FIRSTNAME], 'Modules.Somcp.Admin'),
+            // The faces the merchant picks among while he gave no icon, by
+            // name, with the words that say each to a screen reader.
+            'faces' => array_map(function (string $face, string $label): array {
+                return ['name' => $face, 'label' => $label, 'url' => $this->viewUrl(SomcpChatbot::faceFile($face))];
+            }, SomcpChatbot::FACES, array_merge([
+                $this->trans('Circle of dots', [], 'Modules.Somcp.Admin'),
+                $this->trans('Robot', [], 'Modules.Somcp.Admin'),
+                $this->trans('Adviser', [], 'Modules.Somcp.Admin'),
+                $this->trans('Speech bubble', [], 'Modules.Somcp.Admin'),
+                // The marks of the providers carry their own names, which no
+                // language changes.
+            ], array_map(static function (string $provider): string {
+                return (string) (SomcpAssistant::providers()[$provider]['label'] ?? $provider);
+            }, SomcpChatbot::LOGOS))),
+            'label_max' => SomcpChatbot::LABEL_MAX,
+            'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
+            'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,
+            'questions_max' => SomcpChatbot::QUESTIONS_MAX,
+            'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
+            // What the chatbot of the shop spent over the last 24 hours, shown
+            // under each limit so the merchant sets them from what he sees.
+            'used' => SomcpChatbot::tokensSince($idShop),
+            'conversations' => $this->chatbotConversations($idShop),
+            'conversations_total' => SomcpChatbot::conversationCount($idShop),
+            'conversations_max' => SomcpChatbot::LIST_MAX,
+            'used_month' => SomcpChatbot::tokensSince($idShop, '', SomcpChatbot::USAGE_WINDOW),
+            'conversation' => $this->chatbotConversation((int) Tools::getValue('somcp_chatbot_conversation'), $idShop, $settings['name']),
+            'talk' => $this->talkAssets(),
+            'talk_accent' => (string) $settings['design']['colour'],
+            'close_url' => $this->paneUrl('chatbot'),
+        ];
+    }
+
+    /**
+     * The models of the chat as the page Chatbot names them, in the order of
+     * SomcpChatbot::MODELS.
+     *
+     * @return array<string, array{name: string, text: string}>
+     */
+    private function chatbotModels(): array
+    {
+        return [
+            'window' => ['name' => $this->trans('Window', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A card above a round button.', [], 'Modules.Somcp.Admin')],
+            'tab' => ['name' => $this->trans('Tab', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A tab on the edge of the screen that unfolds.', [], 'Modules.Somcp.Admin')],
+            'pill' => ['name' => $this->trans('Pill', [], 'Modules.Somcp.Admin'), 'text' => $this->trans('A light card under a button with words.', [], 'Modules.Somcp.Admin')],
+        ];
+    }
+
+    /**
+     * The list of the conversations of the page Chatbot, each with the
+     * address that opens it and, when it went to Customer Service, the one of
+     * its thread. That address is only given to an employee who may open the
+     * page it leads to: to another it would be a refusal.
+     *
+     * @param int $idShop
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function chatbotConversations(int $idShop): array
+    {
+        $mayRead = SomcpPermission::employeeCan((int) $this->context->employee->id, 'AdminCustomerThreads', SomcpPermission::VIEW);
+
+        return array_map(function (array $row) use ($mayRead): array {
+            $row['thread_url'] = $mayRead && $row['id_customer_thread'] > 0
+                ? $this->context->link->getAdminLink('AdminCustomerThreads', true, [], [
+                    'id_customer_thread' => $row['id_customer_thread'],
+                    'viewcustomer_thread' => 1,
+                ])
+                : '';
+            $row['read_url'] = $this->paneUrl('chatbot', ['somcp_chatbot_conversation' => $row['id_conversation']]);
+
+            return $row;
+        }, SomcpChatbot::recentConversations($idShop));
+    }
+
+    /**
+     * One conversation of the chatbot, for the window over the list.
+     *
+     * @param int $idConversation
+     * @param int $idShop
+     * @param string $name the name the chatbot answers under
+     *
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>|null null when none is asked for or it is not of this shop
+     */
+    private function chatbotConversation(int $idConversation, int $idShop, string $name): ?array
+    {
+        $conversation = $idConversation > 0 ? SomcpChatbot::conversation($idConversation) : null;
+        if ($conversation === null || $conversation['id_shop'] !== $idShop) {
+            return null;
+        }
+
+        return $this->talk([$idConversation], $name);
+    }
+
+    /**
+     * Conversations of the chatbot as _conversation.tpl draws them: each
+     * message with who wrote it, when, and the product cards the customer
+     * was shown under it.
+     *
+     * @param array<int, int> $conversations their ids, in the order to read them
+     * @param string $name the name the chatbot answers under
+     *
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>
+     */
+    private function talk(array $conversations, string $name): array
+    {
+        $from = [
+            'customer' => $this->trans('Customer', [], 'Modules.Somcp.Admin'),
+            'merchant' => $this->trans('Answer of the team', [], 'Modules.Somcp.Admin'),
+        ];
+        // The employee's own way of writing a date, not the offset the
+        // bubble of the shop reads.
+        $format = (string) $this->context->language->date_format_full;
+        $said = [];
+        foreach ($conversations as $idConversation) {
+            foreach (SomcpChatbot::messages((int) $idConversation, 0, SomcpChatbot::READ_MAX) as $message) {
+                $said[] = [
+                    'role' => $message['role'],
+                    'from' => $from[$message['role']] ?? $name,
+                    'date' => $message['date_add'] !== null ? date($format, (int) strtotime($message['date_add'])) : '',
+                    'content' => $message['content'],
+                    'products' => $message['products'],
+                ];
+            }
+        }
+
+        return $said;
+    }
+
+    /**
+     * The files that draw a conversation of the chatbot in the back office.
+     *
+     * The Markdown of an answer is read by the script the built-in
+     * assistant already loads on every page: it is only named here when
+     * that assistant is not shown to this employee.
+     *
+     * @return array{css: string, js: string, text_js: string}
+     */
+    private function talkAssets(): array
+    {
+        return [
+            'css' => $this->viewUrl('css/conversation.css'),
+            'js' => $this->viewUrl('js/conversation.js'),
+            'text_js' => $this->assistantShown() ? '' : $this->viewUrl('js/chat-text.js'),
+        ];
+    }
+
+    /**
+     * The conversation of the chatbot behind the thread of Customer Service
+     * the employee is reading, null on any other page and for a thread no
+     * conversation was handed over to.
+     *
+     * PrestaShop gives a module no place on that page, on 8 or on 9: the
+     * button is printed by the hooks every back office page has, and the
+     * script puts it with the actions of the thread.
+     *
+     * @return array{messages: array<int, array<string, mixed>>, accent: string}|null
+     */
+    private function threadTalk(): ?array
+    {
+        static $talk = false;
+        if ($talk !== false) {
+            return $talk;
+        }
+        $talk = null;
+        $employee = $this->context->employee;
+        $controller = $this->context->controller;
+        if (!$employee instanceof Employee || (int) $employee->id <= 0
+            || !isset($controller->controller_name) || $controller->controller_name !== 'AdminCustomerThreads'
+            || !SomcpPermission::employeeCan((int) $employee->id, 'AdminCustomerThreads', SomcpPermission::VIEW)) {
+            return null;
+        }
+        $stack = SomcpBackOffice::coreService('request_stack');
+        $request = $stack instanceof Symfony\Component\HttpFoundation\RequestStack ? $stack->getCurrentRequest() : null;
+        $idThread = $request !== null ? (int) $request->attributes->get('customerThreadId') : 0;
+        $conversations = SomcpChatbot::conversationsOfThread($idThread);
+        $first = $conversations !== [] ? SomcpChatbot::conversation($conversations[0]) : null;
+        if ($first === null) {
+            return null;
+        }
+        $settings = SomcpChatbot::settings($first['id_shop'], (int) $this->context->language->id);
+        $messages = $this->talk($conversations, $settings['name']);
+        if ($messages !== []) {
+            $talk = ['messages' => $messages, 'accent' => (string) $settings['design']['colour']];
+        }
+
+        return $talk;
+    }
+
+    /**
+     * Whether the built-in assistant is shown to the employee of the page:
+     * when at least one shop of the back office context has an assistant,
+     * since on all shops a merchant may chat about any of them.
+     *
+     * @return bool
+     */
+    private function assistantShown(): bool
+    {
+        $employee = $this->context->employee;
+
+        return $employee instanceof Employee && (int) $employee->id > 0
+            && SomcpAssistantChat::available()
+            && SomcpAssistantChat::shopsFor($employee) !== []
+            && SomcpAssistant::mayUse((int) $employee->id_profile);
+    }
+
+    /**
      * The assistant open in the form: an existing one when the merchant clicked
      * Edit, a blank one when they clicked Add, null when the form is closed.
      *
@@ -1367,9 +2239,11 @@ class Somcp extends Module
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
-        // The settings of the Built-in assistant tab follow the same levels.
+        // The settings of the Built-in assistant tab and the switch of
+        // Experimental features follow the same levels.
         // The memory's switch stands for its provider and key too.
-        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON] as $key) {
+        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON,
+            SomcpChatbot::EXPERIMENTAL] as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
 
@@ -1458,6 +2332,8 @@ class Somcp extends Module
             }
         }
 
+        $this->saveExperimental($inheritable);
+
         if (isset($ownFields[SomcpConfig::TOOLS_OFF])) {
             SomcpConfig::set(SomcpConfig::TOOLS_OFF, $this->readToolSwitches());
             SomcpConfig::set(SomcpConfig::TOOLS_OFF_CHAT, $this->readToolSwitches(true));
@@ -1491,6 +2367,30 @@ class Somcp extends Module
             return;
         }
         $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin') . $endedLine);
+    }
+
+    /**
+     * Saves the switch of Experimental features.
+     *
+     * The form posts it whatever page was saved, so a switch nobody moved is
+     * left as it was: writing it would end, at that save, the rule that a
+     * switch never saved keeps what a shop already uses, and from all shops
+     * would switch the chatbot of one of them off.
+     *
+     * @param bool $inheritable whether the level edited has one above it
+     */
+    private function saveExperimental(bool $inheritable): void
+    {
+        $key = SomcpChatbot::EXPERIMENTAL;
+        $posted = Tools::getValue($key);
+        if ($posted === false) {
+            return;
+        }
+        if ($inheritable && Tools::getValue('somcp_own_' . $key) !== '1') {
+            SomcpConfig::inherit($key);
+        } elseif (($posted === '1') !== SomcpChatbot::enabled() || ($inheritable && !SomcpConfig::level($key)['own'])) {
+            SomcpConfig::set($key, $posted === '1' ? '1' : '0');
+        }
     }
 
     /**
@@ -2660,25 +3560,30 @@ class Somcp extends Module
     }
 
     /**
-     * Creates the hook other modules use to publish their own MCP tools.
+     * Creates the hooks other modules use to publish their own MCP tools and
+     * prompts, and to give a product its buttons in the chat of the shop.
+     * Public for the upgrade scripts, a shop updated in place having no new
+     * install.
      *
      * A hook a module dispatches has to exist in the shop before another module
      * can attach to it from its own settings, so it is declared here rather
      * than left to appear by accident.
      */
-    private function declareToolHook(): void
+    public function declareToolHook(): void
     {
         self::declareHook(SomcpToolRegistry::HOOK_REGISTER, 'Register MCP tools',
             'Lets a module publish its own tools to O\'So MCP Server.');
         self::declareHook(SomcpPromptRegistry::HOOK_REGISTER, 'Register MCP prompts',
             'Lets a module publish its own prompts to O\'So MCP Server.');
+        self::declareHook(SomcpChatbot::HOOK_CARD_BUTTONS, 'Buttons of a product card of the chatbot',
+            'Lets a module choose the buttons of a product in the chat of the shop.');
     }
 
     /**
      * Creates one of the hooks other modules attach to.
      *
      * A hook a module dispatches has to exist in the shop before another
-     * module can attach to it from its own install, so both are declared
+     * module can attach to it from its own install, so all are declared
      * here rather than left to appear by accident.
      *
      * @param string $name
@@ -2689,8 +3594,8 @@ class Somcp extends Module
      * Takes back the hooks install() created, when nothing else needs them.
      *
      * parent::uninstall() unregisters this module from the hooks it listens
-     * to. It knows nothing of the two this module declares for other modules
-     * to publish through, so they stayed in the hook table after the module
+     * to. It knows nothing of those this module declares for other modules to
+     * attach to, so they stayed in the hook table after the module
      * that created them was gone.
      *
      * A hook another module is still attached to is left alone: deleting it
@@ -2702,6 +3607,7 @@ class Somcp extends Module
     {
         self::undeclareHook(SomcpToolRegistry::HOOK_REGISTER);
         self::undeclareHook(SomcpPromptRegistry::HOOK_REGISTER);
+        self::undeclareHook(SomcpChatbot::HOOK_CARD_BUTTONS);
     }
 
     /**

@@ -11,11 +11,17 @@ Never answer from memory or from an earlier answer: accounts change.
 - `somcp_get_customer_required_fields`
 - `somcp_update_customer_required_fields`
 - `somcp_get_address_required_fields`
+- `somcp_update_address_required_fields`
+- `somcp_create_customer_address`
+- `somcp_update_customer_address`
+- `somcp_delete_customer_address`
 - `somcp_list_customer_groups`
 - `somcp_get_customer_group`
 - `somcp_search_orders`
 - `somcp_create_customer`
 - `somcp_update_customer`
+- `somcp_delete_customer`
+- `somcp_transform_guest_to_customer`
 - `somcp_list_newsletter_registrations`
 - `somcp_unsubscribe_newsletter_visitor`
 - `somcp_export_newsletter_addresses`
@@ -37,7 +43,10 @@ customers between shops.
    name or email (and the company when B2B mode is on). For the members of a
    group, pass its `id_group` from `somcp_list_customer_groups`: every customer
    who belongs to it, as its View page; `id_default_group` finds only those
-   whose default group it is.
+   whose default group it is. For the accounts behind an IP address (one of
+   the last connections of a customer, or one the merchant gives from a
+   suspicious order), pass it as `ip_address`, IPv4 only; an address shared by
+   a company or a mobile network can match several people, so say so.
 2. **Pick the one the merchant means.** Several matches: show them in one line
    each (name, email, registration date) and let the merchant pick. Never
    choose one for them. Read the next page while `total_count` says there is
@@ -80,6 +89,31 @@ answer's `changes`, old and new value. The password is never changed here: the
 customer uses "Forgot your password?" on the shop. If the answer is lost, read
 `somcp_get_customer` again before calling a second time.
 
+## Deleting an account
+
+`somcp_delete_customer` deletes one customer, as the Delete of the list does.
+Read him first with `somcp_get_customer` and name him to the merchant with his
+e-mail and his number of orders, then put the two methods of the dialog to the
+merchant, in these words, and let them choose - there is no default:
+`allow_registration_after` removes all his data and lets the e-mail register
+again; `deny_registration_after` hides him from the list and keeps his data,
+and the e-mail cannot register again. His orders are never deleted. Delete only
+once they confirm, and give them the answer's `warning`. To switch an account
+off and keep it, use `somcp_update_customer` (`active` false) instead. If the
+answer is lost, read `somcp_search_customers` before calling a second time.
+
+## Turning a guest into an account
+
+`somcp_transform_guest_to_customer` turns a guest (`is_guest` true in
+`somcp_get_customer`) into a registered account, as the button Transform to a
+customer account of his page. Read him first and name him to the merchant with
+the e-mail address the message will go to: he joins the default customer group
+and receives, in his language, a link to set his password. No password ever
+goes through the conversation. When another registered account already uses
+his e-mail, the call is refused with that account's id_customer: read it with
+`somcp_get_customer`. Give the merchant the answer's `warning` when there is
+one. A second call is refused as already registered.
+
 ## Addresses
 
 When the merchant asks which fields an address must hold, or before you check
@@ -89,7 +123,34 @@ an address read with `somcp_get_customer`, read
 shop requires, under the names `somcp_get_customer` gives them. The setting is
 shared by every shop of the installation. A country can still require the
 postcode or the dni on its own: say so, never claim a field is optional for
-every country.
+every country. Make a field required or optional with
+`somcp_update_address_required_fields` only when the merchant asks: the
+setting reaches every shop of the installation, and an existing address
+without the field has to be completed at its next edit.
+
+`somcp_create_customer_address` adds an address to a customer, as Add new
+address of Customers > Addresses. Every field is the customer's: ask the
+merchant for each, never invent one, and give the country and the state as
+ISO codes. The fields the merchant made required, and the postcode or dni a
+country asks for, are refused when missing, all in one answer. The answer
+gives the address as `somcp_get_customer` reads it. If the answer is lost,
+read `somcp_get_customer` before calling a second time, or the address is
+created twice.
+
+`somcp_update_customer_address` changes one address, with its `id_address`
+from `somcp_get_customer`: give only the fields that change. An address used
+by an order is never changed under that order: it is replaced by a new
+address (`replaced` true), the old one stays with the orders, and the answer
+gives the new `id_address` to use from then on. Tell the merchant. An address
+cannot move to another customer.
+
+`somcp_delete_customer_address` deletes one address, with its `id_address`
+from `somcp_get_customer`. Read the address first and have the merchant
+confirm it by its alias and city. An
+address used by orders is kept for them and hidden from the customer, and
+the carts not yet ordered that pointed to it lose their address: the answer
+says both. If the answer is lost, read `somcp_get_customer` before calling
+again.
 
 ## The newsletter
 

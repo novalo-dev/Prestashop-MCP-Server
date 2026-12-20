@@ -105,9 +105,7 @@ class SomcpToolListNewsletterRegistrations
     {
         $idShop = Somcp::currentShopId();
         $errors = SomcpTool::unknownFields($arguments, ['email', 'kind', 'language', 'limit', 'offset']);
-        if (array_key_exists('email', $arguments) && !is_string($arguments['email'])) {
-            $errors[] = 'email: text, part of an e-mail address';
-        }
+        $email = SomcpTool::textFilter($arguments, 'email', $errors);
         if (array_key_exists('kind', $arguments) && !in_array($arguments['kind'], self::KINDS, true)) {
             $errors[] = SomcpTool::oneOf('kind', self::KINDS);
         }
@@ -116,17 +114,17 @@ class SomcpToolListNewsletterRegistrations
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
         [$idLang, $iso] = $language;
 
         $kind = $arguments['kind'] ?? null;
-        $email = trim((string) ($arguments['email'] ?? ''));
         // The search of the page: the address contains the text.
         $like = $email === '' ? '' : " AND `email` LIKE '%" . pSQL($email) . "%'";
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         // The module lists every shop together; the token's shop only here,
         // as every tool reads one shop.
@@ -204,17 +202,5 @@ class SomcpToolListNewsletterRegistrations
                 . 'somcp_unsubscribe_newsletter_visitor (id_registration). The whole list as a CSV file: '
                 . 'somcp_export_newsletter_addresses.',
         ]);
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = isset($arguments['limit']) && is_numeric($arguments['limit']) ? (int) $arguments['limit'] : self::DEFAULT_LIMIT;
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

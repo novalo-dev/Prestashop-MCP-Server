@@ -132,14 +132,28 @@
     color: #fff;
 }
 
-/* On a phone the header has no room for a word: the button is its icon,
-   centred in a square, and the word stays for screen readers. */
+/* On a phone the header has no room for a word: the button is its icon
+   alone, as the other icons of that bar are - no tint and no edge around
+   it - and the word stays for screen readers. Open, it keeps its blue: the
+   bar is dark on PrestaShop 9 and light on 8, and the chat that covers the
+   screen says well enough that it is open. */
 @media (max-width: 767px) {
-    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link {
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:hover,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link:focus-visible,
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"],
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
         gap: 0 !important;
         width: 38px !important;
         height: 38px !important;
         padding: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
+    }
+
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"],
+    #header_infos #somcp-chat-component #somcp-chat-button.somcp-header-link[aria-expanded="true"]:hover {
+        color: #2f5bea !important;
     }
 
     #somcp-chat-button.somcp-header-link .somcp-chat-icon,
@@ -399,7 +413,10 @@
 }
 
 /* All header buttons share one exact square so they line up to the pixel. */
-#somcp-chat .somcp-chat-head button {
+/* The cross that closes the list of tasks is one of them: without a class
+   it was the bare button of the browser, a grey box with a dark edge. */
+#somcp-chat .somcp-chat-head button,
+#somcp-chat .somcp-tasks-close {
     position: relative;
     display: inline-flex;
     flex: 0 0 auto;
@@ -415,7 +432,8 @@
     cursor: pointer;
 }
 
-#somcp-chat .somcp-chat-head button:hover {
+#somcp-chat .somcp-chat-head button:hover,
+#somcp-chat .somcp-tasks-close:hover {
     background: var(--somcp-soft);
     color: var(--somcp-ink);
 }
@@ -504,6 +522,138 @@
 #somcp-chat .somcp-thread-none {
     padding: 12px 8px;
     color: var(--somcp-muted);
+}
+
+/* The entry of the scheduled tasks, under New conversation, with the number
+   of active ones. */
+#somcp-chat .somcp-chat-tasks-entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--somcp-ink);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-chat-tasks-entry:hover {
+    background: var(--somcp-soft);
+}
+
+#somcp-chat .somcp-tasks-count {
+    margin-left: auto;
+    min-width: 22px;
+    padding: 1px 7px;
+    border-radius: 11px;
+    background: var(--somcp-accent);
+    color: #fff;
+    font-size: 12px;
+    text-align: center;
+}
+
+#somcp-chat .somcp-tasks-count[hidden],
+#somcp-chat .somcp-chat-body[hidden],
+#somcp-chat .somcp-chat-tasks[hidden] {
+    display: none;
+}
+
+/* The list of tasks takes the place of the conversation. */
+#somcp-chat .somcp-chat-tasks {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    background: #fff;
+}
+
+#somcp-chat .somcp-tasks-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--somcp-line);
+}
+
+#somcp-chat .somcp-tasks-rows {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    overflow-y: auto;
+}
+
+#somcp-chat .somcp-task {
+    flex: 0 0 auto;
+    padding: 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 12px;
+}
+
+#somcp-chat .somcp-task-paused {
+    background: var(--somcp-soft);
+}
+
+#somcp-chat .somcp-task-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+}
+
+#somcp-chat .somcp-task-mode {
+    padding: 1px 8px;
+    border-radius: 10px;
+    background: var(--somcp-soft);
+    color: var(--somcp-muted);
+    font-size: 12px;
+}
+
+#somcp-chat .somcp-task-line,
+#somcp-chat .somcp-task-none,
+#somcp-chat .somcp-task-loading {
+    color: var(--somcp-muted);
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-task-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--somcp-accent);
+    font-size: 13px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-task-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+#somcp-chat .somcp-task-button {
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--somcp-line);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--somcp-ink);
+    cursor: pointer;
+}
+
+/* Beside the title, the close button kept at the far end. */
+#somcp-chat .somcp-task-new {
+    margin: 0 8px 0 auto;
+}
+
+#somcp-chat .somcp-task-delete:hover {
+    color: #b42318;
 }
 
 #somcp-chat .somcp-thread {
@@ -982,6 +1132,57 @@
     white-space: pre-line;
 }
 
+#somcp-chat .somcp-task-modes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    margin-top: 10px;
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-task-modes-label {
+    color: var(--somcp-muted);
+}
+
+#somcp-chat .somcp-task-mode-pick {
+    margin: 0;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-task-modes-hint {
+    flex-basis: 100%;
+    color: var(--somcp-muted);
+    font-size: 12px;
+}
+
+#somcp-chat .somcp-approval-task-name {
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+
+#somcp-chat .somcp-approval-compare {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-approval-compare th,
+#somcp-chat .somcp-approval-compare td {
+    padding: 4px 6px;
+    vertical-align: top;
+    text-align: left;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+
+#somcp-chat .somcp-approval-compare th {
+    color: var(--somcp-muted);
+    font-weight: 400;
+}
+
 #somcp-chat .somcp-approval-raw {
     color: var(--somcp-muted);
     font-size: 12px;
@@ -1159,6 +1360,107 @@
     padding: 0;
     border-radius: 999px;
     cursor: pointer;
+}
+
+/* The microphone: quiet beside the send button, in the colour of the chat
+   while it listens. */
+#somcp-chat .somcp-mic {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    margin-right: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: var(--somcp-muted);
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-mic[hidden] {
+    display: none;
+}
+
+#somcp-chat .somcp-mic:hover {
+    background: var(--somcp-soft);
+    color: var(--somcp-ink);
+}
+
+#somcp-chat .somcp-mic.is-listening {
+    background: color-mix(in srgb, var(--somcp-accent) 14%, transparent);
+    color: var(--somcp-accent);
+    animation: somcp-chat-listening 1.4s ease-in-out infinite;
+}
+
+@keyframes somcp-chat-listening {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--somcp-accent) 30%, transparent); }
+    50% { box-shadow: 0 0 0 6px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #somcp-chat .somcp-mic.is-listening {
+        animation: none;
+    }
+}
+
+/* The bars of a microphone that listens, in place of its drawing: they move
+   slowly while nothing is said and quicken when words come in. */
+#somcp-chat .somcp-mic .somcp-hearing {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    height: 16px;
+}
+
+#somcp-chat .somcp-mic.is-listening > svg,
+#somcp-chat .somcp-mic.is-listening > .somcp-icon {
+    display: none;
+}
+
+#somcp-chat .somcp-mic.is-listening .somcp-hearing {
+    display: inline-flex;
+}
+
+#somcp-chat .somcp-mic .somcp-hearing i {
+    width: 3px;
+    height: 7px;
+    border-radius: 2px;
+    background: currentColor;
+    animation: somcp-chat-hearing 1.2s ease-in-out infinite;
+}
+
+#somcp-chat .somcp-mic .somcp-hearing i:nth-child(2) {
+    animation-delay: -0.9s;
+}
+
+#somcp-chat .somcp-mic .somcp-hearing i:nth-child(3) {
+    animation-delay: -0.45s;
+}
+
+#somcp-chat .somcp-mic .somcp-hearing i:nth-child(4) {
+    animation-delay: -0.7s;
+}
+
+#somcp-chat .somcp-mic.is-hearing .somcp-hearing i {
+    animation-duration: 0.42s;
+}
+
+@keyframes somcp-chat-hearing {
+    0%, 100% { transform: scaleY(0.55); }
+    50% { transform: scaleY(2.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #somcp-chat .somcp-mic .somcp-hearing i {
+        animation: none;
+    }
+
+    #somcp-chat .somcp-mic .somcp-hearing i:nth-child(2n) {
+        transform: scaleY(1.8);
+    }
 }
 
 #somcp-chat .somcp-attach {

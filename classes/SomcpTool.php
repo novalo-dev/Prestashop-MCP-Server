@@ -647,6 +647,43 @@ class SomcpTool
     }
 
     /**
+     * The start of the answer of a creation: `created`, then the identifier
+     * of the object created under the name its get, update and delete take,
+     * then the rest of the answer. An assistant reads the identifier there
+     * to pass it to the next tool, so every creation puts it in the same
+     * place rather than inside the object it reads back.
+     *
+     * @param string $field the identifier, as `id_address`
+     * @param int $id
+     * @param array<string, mixed> $rest what the tool answers besides
+     *
+     * @return array<string, mixed>
+     */
+    public static function created(string $field, int $id, array $rest = []): array
+    {
+        unset($rest['created'], $rest[$field]);
+
+        return ['created' => true, $field => $id] + $rest;
+    }
+
+    /**
+     * One line of `changes` for a text kept per language.
+     *
+     * The language goes in a field of its own rather than glued to the name
+     * of the field, so an assistant reads `field` the same in every tool and
+     * finds the language where every other tool gives it.
+     *
+     * @param mixed $old
+     * @param mixed $new
+     *
+     * @return array{field: string, language: string, old: mixed, new: mixed}
+     */
+    public static function translatedChange(string $field, string $language, $old, $new): array
+    {
+        return ['field' => $field, 'language' => $language, 'old' => $old, 'new' => $new];
+    }
+
+    /**
      * Wraps plain text into the content shape a tool result must have.
      *
      * @param string $text
@@ -806,6 +843,98 @@ class SomcpTool
     public static function notAnIdentifier(string $path): string
     {
         return $path . ': a whole number above 0';
+    }
+
+    /**
+     * The limit and the offset of one page of a list.
+     *
+     * One rule for the page of every list, so the assistant reads the same
+     * refusal whichever list it pages through, and a value out of range is
+     * refused rather than quietly read as another, which would hand back a
+     * page the assistant did not ask for. A number sent as a string of digits
+     * is taken, as SomcpTool::id() takes one: some clients send them so.
+     *
+     * @param array<string, mixed> $arguments
+     * @param int $default the limit when none is given
+     * @param int $max the most a page holds
+     * @param array<int, string> $problems the refusals of the call, added to
+     *
+     * @return array{0: int, 1: int} the limit and the offset
+     */
+    public static function page(array $arguments, int $default, int $max, array &$problems): array
+    {
+        $limit = $default;
+        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
+            $given = self::wholeNumber($arguments['limit']);
+            if ($given === null || $given < 1 || $given > $max) {
+                $problems[] = 'limit: a whole number from 1 to ' . $max;
+            } else {
+                $limit = $given;
+            }
+        }
+        $offset = 0;
+        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
+            $given = self::wholeNumber($arguments['offset']);
+            if ($given === null) {
+                $problems[] = 'offset: a whole number, 0 at least';
+            } else {
+                $offset = $given;
+            }
+        }
+
+        return [$limit, $offset];
+    }
+
+    /**
+     * The text a list is filtered on, '' for no filter.
+     *
+     * One rule for the text filters of every list. A value that cannot be read
+     * as a text, such as a name by language as the write tools take it, is
+     * refused: dropped, it would answer the whole list as if it were the one
+     * asked for. A number is a text here, as a postcode, a reference or an
+     * EAN often comes as one; true is not, or it would be searched as 1.
+     *
+     * @param array<string, mixed> $arguments
+     * @param string $key
+     * @param array<int, string> $problems the refusals of the call, added to; left out
+     *                                     where the call was checked before
+     *
+     * @return string trimmed
+     */
+    public static function textFilter(array $arguments, string $key, array &$problems = []): string
+    {
+        $value = $arguments[$key] ?? null;
+        if ($value === null) {
+            return '';
+        }
+        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+            $problems[] = $key . ': a text';
+
+            return '';
+        }
+
+        return trim((string) $value);
+    }
+
+    /**
+     * A whole number of 0 or more, given as an integer or a string of digits,
+     * or null for anything else. Public: a tool that takes a count reads it as
+     * a page is read.
+     *
+     * @param mixed $value
+     *
+     * @return int|null
+     */
+    public static function wholeNumber($value): ?int
+    {
+        if (is_int($value)) {
+            return $value >= 0 ? $value : null;
+        }
+        if (is_string($value) && preg_match('/^\d{1,10}$/', trim($value))) {
+            return (int) trim($value);
+        }
+
+        return null;
     }
 
     /**
@@ -1050,14 +1179,16 @@ class SomcpTool
      * @param int $idShop
      * @param bool $everyLanguage true for a tool that reads all the shop's
      *                            languages when language is left out
+     * @param bool $required true for a tool that needs a language: leaving it
+     *                       out is then no way out
      *
      * @return string
      */
-    public static function languageProblem(int $idShop, bool $everyLanguage = false): string
+    public static function languageProblem(int $idShop, bool $everyLanguage = false, bool $required = false): string
     {
-        return 'language: not one of the shop\'s languages, which are '
-            . implode(', ', self::activeLanguages($idShop))
-            . ' - leave language out for '
+        $problem = 'language: not one of the shop\'s languages, which are ' . implode(', ', self::activeLanguages($idShop));
+
+        return $required ? $problem : $problem . ' - leave language out for '
             . ($everyLanguage ? 'all of them' : 'the shop default');
     }
 
@@ -1075,6 +1206,45 @@ class SomcpTool
     public static function carrierName(string $name): string
     {
         return $name === '0' ? (string) Configuration::get('PS_SHOP_NAME') : $name;
+    }
+
+    /**
+     * A translated text of an object in the default language of the token's
+     * shop, as [text, iso].
+     *
+     * Shared by the tools that name what they deleted: read before the
+     * delete, since afterwards there is nothing left to read it from. A text
+     * from another language is taken when the default one has none, rather
+     * than answering with an empty name, and the iso then says which - read
+     * from the language itself, so one turned off since still has its code.
+     * The shop default rather than the context language, which on an MCP
+     * call follows the client's browser header (#149), and the default of
+     * the token's shop rather than the global one, which differs on a
+     * multistore.
+     *
+     * @param ObjectModel $object loaded in every language
+     * @param string $field
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function defaultText(ObjectModel $object, string $field): array
+    {
+        [$idLang, $iso] = self::readLanguage([], Somcp::currentShopId()) ?? [0, ''];
+        $texts = $object->{$field} ?? '';
+        if (!is_array($texts)) {
+            return [trim((string) $texts), $iso];
+        }
+
+        if ((string) ($texts[$idLang] ?? '') !== '') {
+            return [trim((string) $texts[$idLang]), $iso];
+        }
+        foreach ($texts as $idOther => $text) {
+            if ((string) $text !== '') {
+                return [trim((string) $text), (string) Language::getIsoById((int) $idOther)];
+            }
+        }
+
+        return ['', $iso];
     }
 
     /**

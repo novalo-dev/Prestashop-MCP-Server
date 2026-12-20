@@ -1,0 +1,13 @@
+{
+  "calls": [
+    {"why": "the figures of every message, and the totals", "arguments": {}, "expect": "ok", "contains": ["\"messages\"", "\"total_count\"", "\"offset\": 0", "\"totals\"", "\"sales_currency\"", "\"order_days\": 7", "\"hourly_cap\"", "\"left_this_hour\""]},
+    {"why": "a message never sent is an empty list, not an error", "arguments": {"event_key": "campaign:shop-test-never", "group_by": "event", "status": "sent", "date_from": "2000-01-01", "date_to": "2000-01-31", "limit": 5, "offset": 0}, "expect": "ok", "contains": ["\"messages\": []", "\"total_count\": 0", "\"sent\": 0", "\"orders\": 0"]},
+    {"why": "by kind, one kind", "arguments": {"group_by": "kind", "kind": "shop-test-never"}, "expect": "ok", "contains": ["\"messages\": []", "\"total_count\": 0"]},
+    {"why": "a customer without a message is an empty list", "arguments": {"group_by": "customer", "id_customer": 999999}, "expect": "ok", "contains": ["\"messages\": []", "\"total_count\": 0"]},
+    {"why": "a filter left null is left out", "arguments": {"kind": null, "event_key": null}, "expect": "ok", "contains": ["\"messages\""]},
+    {"why": "a grouping that is none and a key of another shape are both named", "arguments": {"group_by": "day", "event_key": "X"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "group_by: one of event, kind, customer", "event_key: <kind>:<name or id>"]},
+    {"why": "a kind and a message at once", "arguments": {"kind": "campaign", "event_key": "campaign:x"}, "expect": "error", "contains": ["kind: give kind or event_key, not both"]},
+    {"why": "values that are not ones, a period that ends before it starts, too long a page", "arguments": {"kind": "Spring sale", "id_customer": "x", "status": "opened", "date_from": "2026-02-01", "date_to": "2026-01-01", "limit": 101}, "expect": "error", "contains": ["kind: the part of an event_key before the colon", "id_customer: ", "status: one of sent, failed", "date_to: a date not before date_from", "limit: a whole number from 1 to 100"]},
+    {"why": "a misspelt field is refused, not ignored", "arguments": {"x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]}
+  ]
+}

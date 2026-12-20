@@ -76,7 +76,7 @@ class SomcpToolUpdateSlide
                         'type' => 'integer',
                         'description' => 'The slide, the id_slide of somcp_list_slides.',
                     ],
-                    'image' => SomcpUpload::schema('Merchant. The Image, for every language written.', 'the slide picture'),
+                    'image' => SomcpUpload::schema('Merchant. The Image, for every language written.', 'the slide picture', SomcpToolCreateSlide::imageRule()),
                     'title' => $text('The Title, plain text of 255 characters at most,'),
                     'url' => $text('The Target URL, 255 characters at most,'),
                     'legend' => $text('The Caption, plain text of 255 characters at most,'),
@@ -100,7 +100,7 @@ class SomcpToolUpdateSlide
             // Save on the module's configuration page, opened from Module
             // Manager, takes the edit right there, as the other slide writes.
             SomcpTool::acts(SomcpPermission::EDIT, 'AdminModulesSf'),
-            files: ['image' => SomcpUpload::rule(['jpg', 'jpeg', 'png', 'gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['image' => SomcpToolCreateSlide::imageRule()]
         ))->onModule(SomcpNativeModules::PS_IMAGESLIDER)->reachesOutside();
     }
 

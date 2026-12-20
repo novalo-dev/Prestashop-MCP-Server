@@ -61,6 +61,12 @@ class SomcpToolListManufacturers
                         'type' => 'string',
                         'description' => 'Part of the brand name, case-insensitive.',
                     ],
+                    'id_manufacturer' => [
+                        'type' => 'integer',
+                        'description' => 'Only this brand, as the ID filter of the list (id_manufacturer of an earlier '
+                            . 'answer). A brand of another shop or unknown gives an empty list. To read one brand in '
+                            . 'full, use somcp_get_manufacturer.',
+                    ],
                 ],
                 'additionalProperties' => false,
             ],
@@ -85,10 +91,16 @@ class SomcpToolListManufacturers
         // A misspelt filter, or an Enabled that is not a boolean, would widen
         // the list without a word, and the assistant would describe every
         // brand as one of those asked for: both are refused instead.
-        $errors = SomcpTool::unknownFields($arguments, ['active', 'name']);
+        $errors = SomcpTool::unknownFields($arguments, ['active', 'name', 'id_manufacturer']);
         if (array_key_exists('active', $arguments) && !is_bool($arguments['active'])) {
             $errors[] = 'active: true or false';
         }
+        if (array_key_exists('id_manufacturer', $arguments) && SomcpTool::id($arguments, 'id_manufacturer') === 0) {
+            $errors[] = SomcpTool::notAnIdentifier('id_manufacturer');
+        }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -104,11 +116,14 @@ class SomcpToolListManufacturers
             . ' WHERE a.`id_manufacturer` = m.`id_manufacturer` AND a.`deleted` = 0) AS addresses_count');
         $query->from('manufacturer', 'm');
         $query->innerJoin('manufacturer_shop', 'ms', 'ms.`id_manufacturer` = m.`id_manufacturer` AND ms.`id_shop` = ' . $idShop);
-        // The same two filters as the list: Enabled (All / Yes / No) and Name.
+        // The same filters as the list: ID, Enabled (All / Yes / No) and Name.
+        // An ID that matches no brand of the shop lists nothing, as the screen.
+        if (SomcpTool::id($arguments, 'id_manufacturer') > 0) {
+            $query->where('m.`id_manufacturer` = ' . SomcpTool::id($arguments, 'id_manufacturer'));
+        }
         if (isset($arguments['active'])) {
             $query->where('m.`active` = ' . (int) $arguments['active']);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("m.`name` LIKE '%" . pSQL($name) . "%'");
         }

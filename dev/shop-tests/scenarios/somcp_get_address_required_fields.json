@@ -1,6 +1,6 @@
 {
   "calls": [
-    {"why": "the eight boxes of the screen, under the names somcp_get_customer gives the fields of an address, and the setting shared by every shop", "arguments": {}, "expect": "ok", "contains": ["\"required_fields\": {", "\"company\": ", "\"address2\": ", "\"postcode\": ", "\"other\": ", "\"phone\": ", "\"phone_mobile\": ", "\"vat_number\": ", "\"dni\": ", "\"also_required\": [", "\"shared_by_all_shops\": true"]},
+    {"why": "the eight boxes of the screen, under the names somcp_get_customer gives the fields of an address, and the setting shared by every shop", "arguments": {}, "expect": "ok", "contains": ["\"required_fields\": {", "\"company\": ", "\"address2\": ", "\"postcode\": ", "\"other\": ", "\"phone\": ", "\"phone_mobile\": ", "\"vat_number\": ", "\"dni\": ", "\"also_required\": [", "\"shared_by_all_shops\": true", "\"next\": \"Change them with somcp_update_address_required_fields.\""]},
     {"why": "the read takes no field", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "x: not a field of this tool"]}
   ]
 }

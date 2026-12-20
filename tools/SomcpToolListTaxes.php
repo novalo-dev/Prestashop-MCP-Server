@@ -124,6 +124,9 @@ class SomcpToolListTaxes
         if ($language === null) {
             $errors[] = SomcpTool::languageProblem($idShop);
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
         if ($errors !== [] || $language === null) {
             return SomcpTool::refused('read', $errors);
         }
@@ -154,7 +157,6 @@ class SomcpToolListTaxes
         if (isset($arguments['active'])) {
             $query->where('t.`active` = ' . (int) $arguments['active']);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("tl.`name` LIKE '%" . pSQL($name) . "%'");
         }

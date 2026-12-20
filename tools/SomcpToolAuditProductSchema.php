@@ -183,12 +183,7 @@ class SomcpToolAuditProductSchema
         }
         $response = $fetched['response'];
         if ($response === null || $response['status'] === 0) {
-            return SomcpTool::text(
-                'The product page could not be fetched: the shop did not answer'
-                    . ($response !== null && $response['error'] !== '' ? ' (' . $response['error'] . ')' : '')
-                    . '. Check that ' . $fetched['final_url'] . ' opens in a browser.',
-                true
-            );
+            return SomcpTool::text(SomcpToolAuditPage::notAnswered('product page', $response, $fetched['final_url']), true);
         }
         if ($response['status'] !== 200) {
             return SomcpTool::text(

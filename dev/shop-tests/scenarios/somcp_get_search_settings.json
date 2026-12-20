@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the search settings of the shop", "arguments": {}, "expect": "ok", "contains": ["\"automatic_indexing\":", "\"fuzzy_max_difference\":", "\"blacklisted_words\":", "\"weights\":", "\"searchable_products\":"], "lacks": ["searchCron"]},
+    {"why": "a language the shop does not have and an unknown field, both named", "arguments": {"x": 1, "languages": ["xx"]}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool", "\"xx\" is not an active language of this shop"]}
+  ]
+}

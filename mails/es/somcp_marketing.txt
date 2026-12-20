@@ -1,0 +1,8 @@
+{content_txt}
+
+--
+{shop_name} - {shop_url}
+{address_txt}
+
+Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.
+Darse de baja: {unsubscribe_txt}

@@ -515,23 +515,7 @@ class SomcpToolAuditProductSeo
         // Active only when left out: hidden pages rank for nothing.
         $status = SomcpTool::statusFilter($arguments, true, $problems) ?? true;
 
-        $limit = $defaultLimit;
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
-            if (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > $maxLimit) {
-                $problems[] = 'limit: a whole number from 1 to ' . $maxLimit;
-            } else {
-                $limit = $arguments['limit'];
-            }
-        }
-
-        $offset = 0;
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
-            if (!is_int($arguments['offset']) || $arguments['offset'] < 0) {
-                $problems[] = 'offset: a whole number, 0 or more';
-            } else {
-                $offset = $arguments['offset'];
-            }
-        }
+        [$limit, $offset] = SomcpTool::page($arguments, $defaultLimit, $maxLimit, $problems);
 
         return ['problems' => $problems, 'checks' => $checks, 'status' => $status, 'limit' => $limit, 'offset' => $offset];
     }

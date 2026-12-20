@@ -18,7 +18,13 @@
     "somcp_set_cart_rule_active",
     "somcp_delete_cart_rule",
     "somcp_list_catalog_price_rules",
-    "somcp_create_catalog_price_rule"
+    "somcp_create_catalog_price_rule",
+    "somcp_list_marketing_recipients",
+    "somcp_list_orders_to_follow_up",
+    "somcp_list_wishlist_price_drops",
+    "somcp_send_marketing_email",
+    "somcp_list_marketing_sends",
+    "somcp_upload_marketing_image"
   ],
   "controller": "AdminStats",
   "action": "view",

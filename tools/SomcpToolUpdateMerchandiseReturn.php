@@ -70,8 +70,7 @@ class SomcpToolUpdateMerchandiseReturn
                     ],
                     'status_id' => [
                         'type' => 'integer',
-                        'description' => 'Status: the id_order_return_state of a status of '
-                            . 'somcp_list_return_statuses.',
+                        'description' => 'Status: the status_id of a status of somcp_list_return_statuses.',
                     ],
                     'id_order' => self::givenBack(),
                     'order_reference' => self::givenBack(),

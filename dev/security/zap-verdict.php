@@ -23,7 +23,8 @@ declare(strict_types=1);
  * ones are shown as warnings: ZAP rates there things like a missing header on
  * a JSON answer no browser renders, which deserve a look but not a red build.
  * Findings on addresses outside the module are left out: they are
- * PrestaShop's, and the core is not what is being tested.
+ * PrestaShop's, and the core is not what is being tested. So is a template
+ * injection the encoding of the address explains by itself (see $echoed).
  *
  * Usage: php dev/security/zap-verdict.php <traditional-json report>
  * Exit code 0 when nothing high was found, 1 otherwise.
@@ -39,12 +40,40 @@ $annotation = static function (string $text): string {
     return str_replace(["\r", "\n", '%'], [' ', ' ', '%25'], $text);
 };
 
+/*
+ * The template check sends print "A" "B", A and B drawn at random, and takes
+ * AB in the page as the proof that a template ran. A page of the shop prints
+ * its own address inside the link to sign in, encoded twice, where a quote
+ * reads %2522: when A is drawn 2522, %2522 followed by B holds AB although
+ * nothing ran. Only that draw is left out: the text sent, encoded twice, has
+ * to hold the proof already, and every other draw and engine still counts.
+ */
+$echoed = static function (array $instance): bool {
+    parse_str((string) parse_url((string) ($instance['uri'] ?? ''), PHP_URL_QUERY), $query);
+    $sent = $query[(string) ($instance['param'] ?? '')] ?? '';
+    if (!is_string($sent) || preg_match('/print "(\d+)" "(\d+)"/', $sent, $drawn) !== 1) {
+        return false;
+    }
+
+    return strpos(urlencode(urlencode($sent)), $drawn[1] . $drawn[2]) !== false;
+};
+
 $high = 0;
 $medium = 0;
 foreach ($report['site'] as $site) {
     foreach ($site['alerts'] ?? [] as $alert) {
-        $ours = array_values(array_filter($alert['instances'] ?? [], static function (array $instance): bool {
-            return strpos((string) ($instance['uri'] ?? ''), 'module=somcp') !== false;
+        $template = strpos((string) ($alert['alert'] ?? ''), 'Server Side Template Injection') === 0;
+        $ours = array_values(array_filter($alert['instances'] ?? [], static function (array $instance) use ($template, $echoed): bool {
+            if (strpos((string) ($instance['uri'] ?? ''), 'module=somcp') === false) {
+                return false;
+            }
+            if ($template && $echoed($instance)) {
+                echo 'Left out, the encoding of the address explains it: ' . $instance['uri'] . "\n";
+
+                return false;
+            }
+
+            return true;
         }));
         if ($ours === []) {
             continue;

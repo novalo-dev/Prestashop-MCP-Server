@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "Classic itself is not a child: none of its files is read", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird are read and written by the module - make one with somcp_create_child_theme"]},
+    {"why": "left out, the theme of the shop, Classic on a fresh shop, refused the same way", "arguments": {}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a kind that is not one and a field of another list are all named in one refusal", "arguments": {"theme": "x", "kind": "css", "in_child": true}, "expect": "error", "contains": ["- theme: no theme of this shop has the name x - find it with somcp_get_theme", "- kind: one of stylesheet, script, image, font, template, email", "- in_child: not a field of this tool"]}
+  ]
+}

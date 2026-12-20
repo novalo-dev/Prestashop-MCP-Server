@@ -142,7 +142,7 @@ class SomcpToolUpdateContact
             foreach ($plan[$field] as $idLang => $text) {
                 $old = $texts[$idLang] ?? '';
                 if ($text !== $old) {
-                    $changes[] = ['field' => $field . ' (' . $plan['languages']['filled'][$idLang] . ')', 'old' => $old, 'new' => $text];
+                    $changes[] = SomcpTool::translatedChange($field, $plan['languages']['filled'][$idLang], $old, $text);
                     $merged[$idLang] = $text;
                 }
             }

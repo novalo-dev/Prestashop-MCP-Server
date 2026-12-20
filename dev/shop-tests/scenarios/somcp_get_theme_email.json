@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "Classic itself is not a child: none of its files is read", "arguments": {"theme": "classic", "email": "order_conf"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird are read and written by the module - make one with somcp_create_child_theme"]},
+    {"why": "the e-mail is required", "arguments": {}, "expect": "error", "contains": ["email: required - find it with somcp_list_theme_emails (emails[].email)"]},
+    {"why": "each wrong value is named in one refusal", "arguments": {"theme": "x", "email": 1, "language": "zz", "version": "old", "format": "pdf"}, "expect": "error", "contains": ["- theme: no theme of this shop has the name x - find it with somcp_get_theme", "- email: no e-mail of this shop has the emails[].email 1 - find it with somcp_list_theme_emails", "- language: not one of the shop's languages", "- version: one of used, parent, previous", "- format: one of both, html, txt"]},
+    {"why": "an e-mail given as a path is refused, whatever the theme", "arguments": {"theme": "x", "email": "../en/order_conf"}, "expect": "error", "contains": ["- email: no e-mail of this shop has the emails[].email ../en/order_conf"]},
+    {"why": "a misspelt field is named", "arguments": {"theme": "x", "email": "order_conf", "name": "order_conf"}, "expect": "error", "contains": ["- name: not a field of this tool"]},
+    {"why": "a path behind the name of a module is refused, whatever the theme", "arguments": {"theme": "x", "email": "module:x/../y"}, "expect": "error", "contains": ["- email: no e-mail of this shop has the emails[].email module:x/../y - find it with somcp_list_theme_emails"]}
+  ]
+}

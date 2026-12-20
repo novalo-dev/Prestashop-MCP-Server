@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the theme is required, and nothing is exported", "arguments": {}, "expect": "error", "contains": ["Nothing was exported.", "theme: required - find it with somcp_get_theme"]},
+    {"why": "Classic itself is not a child, and the folders of the modules are never exported: both named", "arguments": {"theme": "classic", "modules": true}, "expect": "error", "contains": ["- modules: not a field of this tool", "- theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a theme the shop has not", "arguments": {"theme": "../classic"}, "expect": "error", "contains": ["- theme: no theme of this shop has the name ../classic - find it with somcp_get_theme"]}
+  ]
+}

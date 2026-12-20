@@ -117,6 +117,382 @@ T = {
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",
  "Ihr Code zum Verbinden eines Assistenten"),
+"You receive this e-mail because you ticked Newsletter in your account at {shop_name}.": (
+ "Vous recevez cet e-mail car vous avez coché Newsletter dans votre compte chez {shop_name}.",
+ "Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.",
+ "Sie erhalten diese E-Mail, weil Sie in Ihrem Konto bei {shop_name} Newsletter angekreuzt haben."),
+"Put a picture on the shop for the marketing e-mails": (
+ "Mettre une image sur la boutique pour les e-mails marketing",
+ "Poner una imagen en la tienda para los correos de marketing",
+ "Ein Bild für die Marketing-E-Mails im Shop ablegen"),
+"List the customers a marketing e-mail can go to": (
+ "Lister les clients à qui un e-mail marketing peut être envoyé",
+ "Listar los clientes a los que puede enviarse un correo de marketing",
+ "Kunden auflisten, an die eine Marketing-E-Mail gehen kann"),
+"List the orders to follow up after delivery": (
+ "Lister les commandes à relancer après la livraison",
+ "Listar los pedidos que seguir tras la entrega",
+ "Bestellungen auflisten, denen nach der Lieferung nachgegangen wird"),
+"List the wished products on promotion": (
+ "Lister les produits des listes d'envies en promotion",
+ "Listar los productos de las listas de deseos en promoción",
+ "Reduzierte Artikel der Wunschlisten auflisten"),
+"Read the results of the marketing e-mails": (
+ "Lire les résultats des e-mails marketing",
+ "Leer los resultados de los correos de marketing",
+ "Die Ergebnisse der Marketing-E-Mails lesen"),
+"Send a marketing e-mail to a customer": (
+ "Envoyer un e-mail marketing à un client",
+ "Enviar un correo de marketing a un cliente",
+ "Eine Marketing-E-Mail an einen Kunden senden"),
+"Hello! How can I help you?": (
+ "Bonjour ! Comment puis-je vous aider ?",
+ "¡Hola! ¿En qué puedo ayudarle?",
+ "Hallo! Wie kann ich Ihnen helfen?"),
+"Ask me about our products, the delivery or your order.": (
+ "Posez-moi vos questions sur nos produits, la livraison ou votre commande.",
+ "Pregúnteme sobre nuestros productos, la entrega o su pedido.",
+ "Fragen Sie mich zu unseren Produkten, zur Lieferung oder zu Ihrer Bestellung."),
+"Where is my order?": (
+ "Où est ma commande ?",
+ "¿Dónde está mi pedido?",
+ "Wo ist meine Bestellung?"),
+"What are the delivery times?": (
+ "Quels sont les délais de livraison ?",
+ "¿Cuáles son los plazos de entrega?",
+ "Wie lange dauert die Lieferung?"),
+"How do I return a product?": (
+ "Comment retourner un produit ?",
+ "¿Cómo devuelvo un producto?",
+ "Wie sende ich ein Produkt zurück?"),
+"%name% is writing...": (
+ "%name% écrit...",
+ "%name% está escribiendo...",
+ "%name% schreibt..."),
+"Answers are written by an automatic assistant.": (
+ "Les réponses sont rédigées par un assistant automatique.",
+ "Las respuestas las redacta un asistente automático.",
+ "Die Antworten werden von einem automatischen Assistenten verfasst."),
+"This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.": (
+ "Cette icône ne peut pas être utilisée : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus. Le chatbot garde celle qu'il avait.",
+ "Este icono no se puede usar: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo. El chatbot conserva el que tenía.",
+ "Dieses Symbol kann nicht verwendet werden: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB. Der Chatbot behält das bisherige."),
+"A value of the look of the chat could not be used and was put right.": (
+ "Une valeur de l'apparence du chat n'a pas pu être utilisée et a été corrigée.",
+ "Un valor de la apariencia del chat no se pudo usar y se ha corregido.",
+ "Ein Wert des Aussehens des Chats konnte nicht verwendet werden und wurde korrigiert."),
+"Window": (
+ "Fenêtre",
+ "Ventana",
+ "Fenster"),
+"Tab": (
+ "Onglet",
+ "Pestaña",
+ "Reiter"),
+"Pill": (
+ "Pastille",
+ "Pastilla",
+ "Pille"),
+"A card above a round button.": (
+ "Une carte au-dessus d'un bouton rond.",
+ "Una tarjeta sobre un botón redondo.",
+ "Eine Karte über einem runden Button."),
+"A tab on the edge of the screen that unfolds.": (
+ "Un onglet au bord de l'écran, qui se déplie.",
+ "Una pestaña en el borde de la pantalla, que se despliega.",
+ "Ein Reiter am Bildschirmrand, der sich aufklappt."),
+"A light card under a button with words.": (
+ "Une carte claire sous un bouton avec du texte.",
+ "Una tarjeta clara bajo un botón con texto.",
+ "Eine helle Karte unter einem Button mit Text."),
+"Appearance": (
+ "Apparence",
+ "Apariencia",
+ "Aussehen"),
+"How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.": (
+ "L'aspect du chat sur votre boutique, quel que soit son thème. Les trois modèles se comportent de la même façon et chacun garde sa couleur, son côté et son texte : essayez-en un, revenez à un autre.",
+ "El aspecto del chat en su tienda, sea cual sea su tema. Los tres modelos se comportan igual y cada uno conserva su color, su lado y su texto: pruebe uno, vuelva a otro.",
+ "Das Aussehen des Chats in Ihrem Shop, unabhängig vom Theme. Die drei Modelle verhalten sich gleich und jedes behält seine Farbe, seine Seite und seinen Text: Probieren Sie eines aus, kehren Sie zu einem anderen zurück."),
+"In use": (
+ "Actif",
+ "En uso",
+ "Aktiv"),
+"Apply": (
+ "Appliquer",
+ "Aplicar",
+ "Anwenden"),
+"Look of the model %model%": (
+ "Aspect du modèle %model%",
+ "Aspecto del modelo %model%",
+ "Aussehen des Modells %model%"),
+"Written once per language, each already holding the words of the module. Empty: those words again.": (
+ "À écrire une fois par langue, chacune contenant déjà le texte du module. Vide : ce texte de nouveau.",
+ "Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.",
+ "Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text."),
+"Title and sentence": (
+ "Titre et phrase",
+ "Título y frase",
+ "Titel und Satz"),
+"Messages and privacy": (
+ "Messages et confidentialité",
+ "Mensajes y privacidad",
+ "Nachrichten und Datenschutz"),
+"No file chosen": (
+ "Aucun fichier choisi",
+ "Ningún archivo elegido",
+ "Keine Datei ausgewählt"),
+"Browse": (
+ "Parcourir",
+ "Examinar",
+ "Durchsuchen"),
+"%model% is now the model of the chat on your shop.": (
+ "%model% est maintenant le modèle du chat sur votre boutique.",
+ "%model% es ahora el modelo del chat en su tienda.",
+ "%model% ist jetzt das Modell des Chats in Ihrem Shop."),
+"This model does not exist: the chat keeps the first one.": (
+ "Ce modèle n'existe pas : le chat garde le premier.",
+ "Este modelo no existe: el chat conserva el primero.",
+ "Dieses Modell existiert nicht: Der Chat behält das erste."),
+"The look of the model is saved.": (
+ "L'aspect du modèle est enregistré.",
+ "El aspecto del modelo se ha guardado.",
+ "Das Aussehen des Modells wurde gespeichert."),
+"Customers": (
+ "Clients",
+ "Clientes",
+ "Kunden"),
+"Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.": (
+ "Qui a le chat, par groupe de clients. Un client est compté dans son groupe par défaut, un visiteur non connecté dans le groupe des visiteurs. Un groupe sans limite propre suit Tokens par client du bloc Limites.",
+ "Quién tiene el chat, por grupo de clientes. Un cliente cuenta en su grupo predeterminado, un visitante sin iniciar sesión en el grupo de visitantes. Un grupo sin límite propio sigue Tokens por cliente del bloque Límites.",
+ "Wer den Chat bekommt, nach Kundengruppe. Ein Kunde zählt zu seiner Standardgruppe, ein nicht angemeldeter Besucher zur Gruppe der Besucher. Eine Gruppe ohne eigenes Limit folgt Tokens pro Kunde im Block Limits."),
+"Customer group": (
+ "Groupe de clients",
+ "Grupo de clientes",
+ "Kundengruppe"),
+"No limit": (
+ "Aucune limite",
+ "Sin límite",
+ "Kein Limit"),
+"The limit of the page": (
+ "La limite de la page",
+ "El límite de la página",
+ "Das Limit der Seite"),
+"On No, the customers of this group see no chat on the shop and cannot write to it.": (
+ "Sur Non, les clients de ce groupe ne voient pas le chat sur la boutique et ne peuvent pas y écrire.",
+ "En No, los clientes de este grupo no ven el chat en la tienda y no pueden escribir en él.",
+ "Bei Nein sehen die Kunden dieser Gruppe keinen Chat im Shop und können nicht darin schreiben."),
+"Empty: the limit of the block Limits. 0: no limit for this group.": (
+ "Vide : la limite du bloc Limites. 0 : aucune limite pour ce groupe.",
+ "Vacío: el límite del bloque Límites. 0: sin límite para este grupo.",
+ "Leer: das Limit des Blocks Limits. 0: kein Limit für diese Gruppe."),
+"Hello %firstname%! How can I help you?": (
+ "Bonjour %firstname% ! Comment puis-je vous aider ?",
+ "¡Hola %firstname%! ¿En qué puedo ayudarle?",
+ "Hallo %firstname%! Wie kann ich Ihnen helfen?"),
+"Title for a signed-in customer": (
+ "Titre pour un client connecté",
+ "Título para un cliente conectado",
+ "Titel für einen angemeldeten Kunden"),
+"What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.": (
+ "Ce qu'un client connecté lit comme titre à l'ouverture du chat. Écrivez %marker% à l'endroit de son prénom. Vide : le texte du module, avec son prénom, dans sa langue.",
+ "Lo que un cliente conectado lee como título al abrir el chat. Escriba %marker% donde va su nombre. Vacío: el texto del módulo, con su nombre, en su idioma.",
+ "Was ein angemeldeter Kunde beim Öffnen des Chats als Titel liest. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: der Text des Moduls mit seinem Vornamen in seiner Sprache."),
+"Birthday message": (
+ "Message d'anniversaire",
+ "Mensaje de cumpleaños",
+ "Geburtstagsnachricht"),
+"Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.": (
+ "Affiché sous le titre le jour de son anniversaire, à un client connecté qui a donné sa date de naissance. Écrivez %marker% à l'endroit de son prénom. Vide : aucun message ce jour-là.",
+ "Se muestra bajo el título el día de su cumpleaños, a un cliente conectado que indicó su fecha de nacimiento. Escriba %marker% donde va su nombre. Vacío: ningún mensaje ese día.",
+ "Wird am Tag seines Geburtstags unter dem Titel angezeigt, für einen angemeldeten Kunden, der sein Geburtsdatum angegeben hat. Schreiben Sie %marker% an die Stelle seines Vornamens. Leer: keine Nachricht an diesem Tag."),
+"Search the catalogue and show products": (
+ "Chercher dans le catalogue et montrer des produits",
+ "Buscar en el catálogo y mostrar productos",
+ "Im Katalog suchen und Produkte zeigen"),
+"This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.": (
+ "Ceci est un exemple de réponse, pour montrer l'aspect de votre chat. Sur votre boutique, le chatbot répond à partir de vos pages et de votre catalogue.",
+ "Este es un ejemplo de respuesta, para mostrar el aspecto de su chat. En su tienda, el chatbot responde a partir de sus páginas y de su catálogo.",
+ "Dies ist eine Beispielantwort, die zeigt, wie Ihr Chat aussieht. In Ihrem Shop antwortet der Chatbot anhand Ihrer Seiten und Ihres Katalogs."),
+"Not sent.": (
+ "Non envoyé.",
+ "No enviado.",
+ "Nicht gesendet."),
+"No answer.": (
+ "Pas de réponse.",
+ "Sin respuesta.",
+ "Keine Antwort."),
+"Create my account": (
+ "Créer mon compte",
+ "Crear mi cuenta",
+ "Mein Konto erstellen"),
+"Follow my order": (
+ "Suivre ma commande",
+ "Seguir mi pedido",
+ "Meine Bestellung verfolgen"),
+"See my cart": (
+ "Voir mon panier",
+ "Ver mi carrito",
+ "Meinen Warenkorb ansehen"),
+"Read the orders of a signed-in customer": (
+ "Lire les commandes d'un client connecté",
+ "Leer los pedidos de un cliente conectado",
+ "Die Bestellungen eines angemeldeten Kunden lesen"),
+"A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.": (
+ "Un client connecté peut demander où en est sa commande : le chatbot lit ses propres commandes, jamais celles de quelqu'un d'autre, et n'en modifie aucune. Leur état, leurs produits et leur colis sont alors envoyés au fournisseur de votre assistant, comme ce qu'il écrit. Un visiteur est renvoyé vers la page de connexion.",
+ "Un cliente conectado puede preguntar dónde está su pedido: el chatbot lee sus propios pedidos, nunca los de otra persona, y no modifica ninguno. Su estado, sus productos y su paquete se envían entonces al proveedor de su asistente, igual que lo que él escribe. A un visitante se le envía a la página de inicio de sesión.",
+ "Ein angemeldeter Kunde kann fragen, wo seine Bestellung ist: Der Chatbot liest seine eigenen Bestellungen, nie die einer anderen Person, und ändert keine. Ihr Status, ihre Produkte und ihr Paket werden dann an den Anbieter Ihres Assistenten gesendet, wie das, was er schreibt. Ein Besucher wird zur Anmeldeseite geschickt."),
+"Add to cart": (
+ "Ajouter au panier",
+ "Añadir al carrito",
+ "In den Warenkorb"),
+"Order": (
+ "Commander",
+ "Pedir",
+ "Bestellen"),
+"View product": (
+ "Voir le produit",
+ "Ver el producto",
+ "Produkt ansehen"),
+"Ask about it": (
+ "Poser une question",
+ "Hacer una pregunta",
+ "Frage stellen"),
+"Tell me when it is back": (
+ "Me prévenir du retour",
+ "Avisarme cuando vuelva",
+ "Bei Verfügbarkeit melden"),
+"Tell me more about %name%.": (
+ "Dites-m'en plus sur %name%.",
+ "Cuénteme más sobre %name%.",
+ "Erzählen Sie mir mehr über %name%."),
+"Buttons of a product card": (
+ "Boutons d'une fiche produit",
+ "Botones de una ficha de producto",
+ "Schaltflächen einer Produktkarte"),
+"The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.": (
+ "Les boutons sous chaque produit que le chatbot montre, dans l'ordre de cette liste. Un bouton qui ne ferait rien pour un produit, comme Ajouter au panier pour un produit en rupture, n'apparaît pas sur sa fiche.",
+ "Los botones bajo cada producto que muestra el chatbot, en el orden de esta lista. Un botón que no haría nada para un producto, como Añadir al carrito para uno agotado, no aparece en su ficha.",
+ "Die Schaltflächen unter jedem Produkt, das der Chatbot zeigt, in der Reihenfolge dieser Liste. Eine Schaltfläche, die bei einem Produkt nichts bewirken würde, etwa In den Warenkorb bei einem ausverkauften, fehlt auf seiner Karte."),
+"A card then only opens the product.": (
+ "Une fiche ouvre alors seulement le produit.",
+ "Una ficha entonces solo abre el producto.",
+ "Eine Karte öffnet dann nur das Produkt."),
+"Move up": (
+ "Monter",
+ "Subir",
+ "Nach oben"),
+"Move down": (
+ "Descendre",
+ "Bajar",
+ "Nach unten"),
+"Example product": (
+ "Produit d'exemple",
+ "Producto de ejemplo",
+ "Beispielprodukt"),
+"Read the cart and change it when the customer asks": (
+ "Lire le panier et le modifier quand le client le demande",
+ "Leer el carrito y modificarlo cuando el cliente lo pida",
+ "Den Warenkorb lesen und ändern, wenn der Kunde darum bittet"),
+"Colour": (
+ "Couleur",
+ "Color",
+ "Farbe"),
+"The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.": (
+ "La couleur du bouton, des messages du client et des liens. Le texte posé dessus passe en blanc ou en foncé tout seul.",
+ "El color del botón, de los mensajes del cliente y de los enlaces. El texto sobre él pasa a blanco u oscuro por sí solo.",
+ "Die Farbe des Buttons, der Nachrichten des Kunden und der Links. Der Text darauf wird von selbst weiß oder dunkel."),
+"Side of the screen": (
+ "Côté de l'écran",
+ "Lado de la pantalla",
+ "Seite des Bildschirms"),
+"Right": (
+ "À droite",
+ "A la derecha",
+ "Rechts"),
+"Left": (
+ "À gauche",
+ "A la izquierda",
+ "Links"),
+"Icon": (
+ "Icône",
+ "Icono",
+ "Symbol"),
+"The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.": (
+ "L'image du bouton et à côté de chaque réponse. Choisissez un dessin ou le logo de l'assistant qui répond, ou envoyez la vôtre : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. La vôtre est affichée tant que vous la gardez.",
+ "La imagen del botón y junto a cada respuesta. Elija un dibujo o el logotipo del asistente que responde, o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.",
+ "Das Bild auf dem Button und neben jeder Antwort. Wählen Sie eine Zeichnung oder das Logo des Assistenten, der antwortet, oder senden Sie Ihr eigenes: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ihres wird angezeigt, solange Sie es behalten."),
+"The model of the assistant (%model%)": (
+ "Le modèle de l'assistant (%model%)",
+ "El modelo del asistente (%model%)",
+ "Das Modell des Assistenten (%model%)"),
+"The model of the assistant": (
+ "Le modèle de l'assistant",
+ "El modelo del asistente",
+ "Das Modell des Assistenten"),
+"This assistant does not list this model: the chatbot answers with the model of the assistant.": (
+ "Cet assistant ne propose pas ce modèle : le chatbot répond avec le modèle de l'assistant.",
+ "Este asistente no ofrece este modelo: el chatbot responde con el modelo del asistente.",
+ "Dieser Assistent bietet dieses Modell nicht an: Der Chatbot antwortet mit dem Modell des Assistenten."),
+"Your picture, shown instead of the one chosen above.": (
+ "Votre image, affichée à la place de celle choisie ci-dessus.",
+ "Su imagen, mostrada en lugar de la elegida arriba.",
+ "Ihr Bild, das anstelle des oben gewählten angezeigt wird."),
+"Robot": (
+ "Robot",
+ "Robot",
+ "Roboter"),
+"Adviser": (
+ "Conseiller",
+ "Asesor",
+ "Berater"),
+"Circle of dots": (
+ "Cercle de points",
+ "Círculo de puntos",
+ "Kreis aus Punkten"),
+"Speech bubble": (
+ "Bulle de dialogue",
+ "Bocadillo de diálogo",
+ "Sprechblase"),
+"Remove this icon": (
+ "Retirer cette icône",
+ "Quitar este icono",
+ "Dieses Symbol entfernen"),
+"Words of the button": (
+ "Texte du bouton",
+ "Texto del botón",
+ "Text des Buttons"),
+"Welcome": (
+ "Accueil",
+ "Bienvenida",
+ "Begrüßung"),
+"What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.": (
+ "Ce que lit un client à l'ouverture du chat, avant le premier message : un titre, puis une phrase. À écrire une fois par langue, chacune contenant déjà le texte du module. Vide : ce texte de nouveau.",
+ "Lo que lee un cliente al abrir el chat, antes del primer mensaje: un título y una frase. Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.",
+ "Was ein Kunde beim Öffnen des Chats vor der ersten Nachricht liest: ein Titel, dann ein Satz. Einmal pro Sprache zu schreiben, jede enthält bereits den Text des Moduls. Leer: wieder dieser Text."),
+"Questions to start from": (
+ "Questions pour commencer",
+ "Preguntas para empezar",
+ "Fragen zum Einstieg"),
+"The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.": (
+ "Les questions qu'un client peut choisir à l'ouverture du chat, une par ligne, quatre au plus. Vide : les questions du module, dans la langue du visiteur.",
+ "Las preguntas que un cliente puede elegir al abrir el chat, una por línea, cuatro como máximo. Vacío: las preguntas del módulo, en el idioma del visitante.",
+ "Die Fragen, die ein Kunde beim Öffnen des Chats wählen kann, eine pro Zeile, höchstens vier. Leer: die Fragen des Moduls in der Sprache des Besuchers."),
+"Unsubscribe": (
+ "Se désabonner",
+ "Darse de baja",
+ "Abmelden"),
+"Stop receiving the news and offers of %shop% by e-mail?": (
+ "Ne plus recevoir les nouveautés et les offres de %shop% par e-mail ?",
+ "¿Dejar de recibir las novedades y las ofertas de %shop% por correo?",
+ "Keine Neuigkeiten und Angebote von %shop% mehr per E-Mail erhalten?"),
+"You are unsubscribed": (
+ "Vous êtes désabonné",
+ "Se ha dado de baja",
+ "Sie sind abgemeldet"),
+"You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.": (
+ "Vous ne recevrez plus les nouveautés et les offres de %shop% par e-mail. Les messages concernant vos commandes continuent de vous parvenir.",
+ "Ya no recibirá las novedades y las ofertas de %shop% por correo. Los mensajes sobre sus pedidos le seguirán llegando.",
+ "Sie erhalten keine Neuigkeiten und Angebote von %shop% mehr per E-Mail. Die Nachrichten zu Ihren Bestellungen erreichen Sie weiterhin."),
 "Check your e-mail": (
  "Vérifiez votre e-mail",
  "Revise su correo",
@@ -1238,6 +1614,10 @@ T = {
  "Supprimer une adresse de marque",
  "Eliminar una dirección de marca",
  "Markenadresse löschen"),
+"Delete a brand": (
+ "Supprimer une marque",
+ "Eliminar una marca",
+ "Marke löschen"),
 "Get a brand": (
  "Lire une marque",
  "Leer una marca",
@@ -1258,6 +1638,18 @@ T = {
  "Lister les fournisseurs",
  "Listar los proveedores",
  "Lieferanten auflisten"),
+"Delete a supplier": (
+ "Supprimer un fournisseur",
+ "Eliminar un proveedor",
+ "Lieferanten löschen"),
+"Delete a customer": (
+ "Supprimer un client",
+ "Eliminar un cliente",
+ "Kunden löschen"),
+"Transform a guest into a customer account": (
+ "Transformer un invité en compte client",
+ "Convertir un invitado en cuenta de cliente",
+ "Gast in ein Kundenkonto umwandeln"),
 "Get a supplier": (
  "Lire un fournisseur",
  "Leer un proveedor",
@@ -1426,6 +1818,14 @@ T = {
  "Modifier les paramètres généraux",
  "Modificar los parámetros generales",
  "Die allgemeinen Einstellungen ändern"),
+"Change the credit slip options": (
+ "Modifier les options des avoirs",
+ "Modificar las opciones de las facturas por abono",
+ "Die Optionen der Gutschriften ändern"),
+"Change the delivery slip options": (
+ "Modifier les options des bons de livraison",
+ "Modificar las opciones de los albaranes de entrega",
+ "Die Optionen der Lieferscheine ändern"),
 "Change the invoice options": (
  "Modifier les options de facturation",
  "Modificar las opciones de facturación",
@@ -1458,10 +1858,34 @@ T = {
  "Lire un retour produit",
  "Leer una devolución de mercancía",
  "Eine Warenrücksendung lesen"),
+"Change an order message": (
+ "Modifier un message de commande",
+ "Modificar un mensaje de pedido",
+ "Eine Bestellnachricht ändern"),
+"Delete an order message": (
+ "Supprimer un message de commande",
+ "Eliminar un mensaje de pedido",
+ "Eine Bestellnachricht löschen"),
+"Create an order message": (
+ "Créer un message de commande",
+ "Crear un mensaje de pedido",
+ "Eine Bestellnachricht erstellen"),
+"List the order messages": (
+ "Lister les messages de commande",
+ "Listar los mensajes de pedido",
+ "Die Bestellnachrichten auflisten"),
 "List the merchandise returns": (
  "Lister les retours produits",
  "Listar las devoluciones de mercancía",
  "Die Warenrücksendungen auflisten"),
+"Read the credit slip options": (
+ "Lire les options des avoirs",
+ "Leer las opciones de las facturas por abono",
+ "Die Optionen der Gutschriften lesen"),
+"Read the delivery slip options": (
+ "Lire les options des bons de livraison",
+ "Leer las opciones de los albaranes de entrega",
+ "Die Optionen der Lieferscheine lesen"),
 "Read the invoice options": (
  "Lire les options de facturation",
  "Leer las opciones de facturación",
@@ -1538,6 +1962,10 @@ T = {
  "Lire les paramètres des produits",
  "Leer los parámetros de productos",
  "Die Produkteinstellungen lesen"),
+"Read the search settings": (
+ "Lire les paramètres de la recherche",
+ "Leer los parámetros de búsqueda",
+ "Die Sucheinstellungen lesen"),
 "Change the product settings": (
  "Modifier les paramètres des produits",
  "Cambiar los parámetros de productos",
@@ -1550,6 +1978,22 @@ T = {
  "Lire les champs clients obligatoires",
  "Leer los campos de cliente obligatorios",
  "Die Pflichtfelder der Kunden lesen"),
+"Change the required address fields": (
+ "Modifier les champs d'adresse obligatoires",
+ "Modificar los campos de dirección obligatorios",
+ "Die Pflichtfelder der Adressen ändern"),
+"Create a customer address": (
+ "Créer une adresse client",
+ "Crear una dirección de cliente",
+ "Kundenadresse anlegen"),
+"Change a customer address": (
+ "Modifier une adresse client",
+ "Modificar una dirección de cliente",
+ "Kundenadresse ändern"),
+"Delete a customer address": (
+ "Supprimer une adresse client",
+ "Eliminar una dirección de cliente",
+ "Kundenadresse löschen"),
 "Read the required address fields": (
  "Lire les champs d'adresse obligatoires",
  "Leer los campos de dirección obligatorios",
@@ -1962,6 +2406,14 @@ T = {
  "Vérifier si les robots d'IA peuvent lire la boutique",
  "Comprobar si los rastreadores de IA pueden leer la tienda",
  "Prüfen, ob KI-Crawler den Shop lesen können"),
+"Check the structured data of the shop's pages": (
+ "Vérifier les données structurées des pages de la boutique",
+ "Comprobar los datos estructurados de las páginas de la tienda",
+ "Strukturierte Daten der Shopseiten prüfen"),
+"Count the visits sent by AI assistants": (
+ "Compter les visites envoyées par les assistants IA",
+ "Contar las visitas enviadas por los asistentes de IA",
+ "Von KI-Assistenten gesendete Besuche zählen"),
 "Audit the store policy pages": (
  "Auditer les pages de conditions de la boutique",
  "Auditar las páginas de políticas de la tienda",
@@ -2454,10 +2906,22 @@ T = {
  "Créer un thème enfant",
  "Crear un tema hijo",
  "Ein Child-Theme erstellen"),
+"Duplicate a child theme": (
+ "Dupliquer un thème enfant",
+ "Duplicar un tema hijo",
+ "Ein Child-Theme duplizieren"),
+"Export a child theme": (
+ "Exporter un thème enfant",
+ "Exportar un tema hijo",
+ "Ein Child-Theme exportieren"),
 "Use a theme": (
  "Utiliser un thème",
  "Usar un tema",
  "Ein Theme verwenden"),
+"Change a script of a child theme": (
+ "Modifier un script d'un thème enfant",
+ "Cambiar un script de un tema hijo",
+ "Ein Skript eines Child-Themes ändern"),
 "Change the stylesheet of a child theme": (
  "Modifier la feuille de style d'un thème enfant",
  "Cambiar la hoja de estilo de un tema hijo",
@@ -2466,6 +2930,70 @@ T = {
  "Supprimer un thème enfant",
  "Eliminar un tema hijo",
  "Ein Child-Theme löschen"),
+"Read the configuration of a child theme": (
+ "Lire la configuration d'un thème enfant",
+ "Leer la configuración de un tema hijo",
+ "Die Konfiguration eines Child-Themes lesen"),
+"Set the modules a child theme hooks": (
+ "Définir les modules qu'un thème enfant greffe",
+ "Definir los módulos que un tema hijo engancha",
+ "Die Module festlegen, die ein Child-Theme einhängt"),
+"Set the modules a child theme takes off a hook": (
+ "Définir les modules qu'un thème enfant retire d'un hook",
+ "Definir los módulos que un tema hijo quita de un hook",
+ "Die Module festlegen, die ein Child-Theme von einem Hook entfernt"),
+"Set a hook a child theme creates": (
+ "Définir un hook créé par un thème enfant",
+ "Definir un hook que crea un tema hijo",
+ "Einen Hook festlegen, den ein Child-Theme erstellt"),
+"Set a layout a child theme offers": (
+ "Définir une mise en page proposée par un thème enfant",
+ "Definir un diseño de página que ofrece un tema hijo",
+ "Ein Seitenlayout festlegen, das ein Child-Theme anbietet"),
+"Set an image size of a child theme": (
+ "Définir une taille d'image d'un thème enfant",
+ "Definir un tamaño de imagen de un tema hijo",
+ "Eine Bildgröße eines Child-Themes festlegen"),
+"Create an image size": (
+ "Créer une taille d'image",
+ "Crear un tamaño de imagen",
+ "Eine Bildgröße erstellen"),
+"Change an image size": (
+ "Modifier une taille d'image",
+ "Modificar un tamaño de imagen",
+ "Eine Bildgröße ändern"),
+"Delete an image size": (
+ "Supprimer une taille d'image",
+ "Eliminar un tamaño de imagen",
+ "Eine Bildgröße löschen"),
+"Read the image settings": (
+ "Lire les réglages des images",
+ "Leer los ajustes de las imágenes",
+ "Die Bildeinstellungen lesen"),
+"Change the image settings": (
+ "Modifier les réglages des images",
+ "Modificar los ajustes de las imágenes",
+ "Die Bildeinstellungen ändern"),
+"Regenerate the thumbnails": (
+ "Régénérer les miniatures",
+ "Regenerar las miniaturas",
+ "Die Miniaturansichten neu erzeugen"),
+"List the image sizes": (
+ "Lister les tailles d'image",
+ "Listar los tamaños de imagen",
+ "Die Bildgrößen auflisten"),
+"Set the display settings of a child theme": (
+ "Définir les réglages d'affichage d'un thème enfant",
+ "Definir los ajustes de visualización de un tema hijo",
+ "Die Anzeigeeinstellungen eines Child-Themes festlegen"),
+"Set the modules a child theme enables": (
+ "Définir les modules qu'un thème enfant active",
+ "Definir los módulos que un tema hijo activa",
+ "Die Module festlegen, die ein Child-Theme aktiviert"),
+"Read the scripts of a child theme": (
+ "Lire les scripts d'un thème enfant",
+ "Leer los scripts de un tema hijo",
+ "Die Skripte eines Child-Themes lesen"),
 "Read the stylesheet of a child theme": (
  "Lire la feuille de style d'un thème enfant",
  "Leer la hoja de estilo de un tema hijo",
@@ -2890,6 +3418,14 @@ T = {
  "Enregistrez d'abord cet assistant avec une clé valide, puis modifiez-le pour choisir un modèle ici.",
  "Guarde primero este asistente con una clave válida y luego edítelo para elegir un modelo aquí.",
  "Speichern Sie diesen Assistenten zuerst mit einem gültigen Schlüssel und bearbeiten Sie ihn dann, um hier ein Modell zu wählen."),
+"Dictate your message": (
+ "Dicter votre message",
+ "Dictar su mensaje",
+ "Nachricht diktieren"),
+"Stop dictating": (
+ "Arrêter la dictée",
+ "Detener el dictado",
+ "Diktat beenden"),
 "Write your message...": (
  "Écrivez votre message…",
  "Escriba su mensaje…",
@@ -3472,6 +4008,214 @@ T = {
  "Lire les réglages du module",
  "Leer los ajustes del módulo",
  "Moduleinstellungen lesen"),
+"List the scheduled tasks": (
+ "Lister les tâches planifiées",
+ "Listar las tareas programadas",
+ "Geplante Aufgaben auflisten"),
+"Create a scheduled task": (
+ "Créer une tâche planifiée",
+ "Crear una tarea programada",
+ "Geplante Aufgabe erstellen"),
+"Change a scheduled task": (
+ "Modifier une tâche planifiée",
+ "Cambiar una tarea programada",
+ "Geplante Aufgabe ändern"),
+"Pause or resume a scheduled task": (
+ "Mettre en pause ou reprendre une tâche planifiée",
+ "Pausar o reanudar una tarea programada",
+ "Geplante Aufgabe pausieren oder fortsetzen"),
+"Delete a scheduled task": (
+ "Supprimer une tâche planifiée",
+ "Eliminar una tarea programada",
+ "Geplante Aufgabe löschen"),
+"Scheduled tasks": (
+ "Tâches planifiées",
+ "Tareas programadas",
+ "Geplante Aufgaben"),
+"No scheduled task yet. Ask the assistant to set one up.": (
+ "Aucune tâche planifiée pour l'instant. Demandez à l'assistant d'en créer une.",
+ "Todavía no hay ninguna tarea programada. Pide al asistente que cree una.",
+ "Noch keine geplante Aufgabe. Bitten Sie den Assistenten, eine einzurichten."),
+"Manual": (
+ "Manuel",
+ "Manual",
+ "Manuell"),
+"Auto": (
+ "Auto",
+ "Auto",
+ "Auto"),
+"Paused": (
+ "En pause",
+ "En pausa",
+ "Pausiert"),
+"Every hour at minute %minute%": (
+ "Toutes les heures à la minute %minute%",
+ "Cada hora en el minuto %minute%",
+ "Stündlich zur Minute %minute%"),
+"Every day at %time%": (
+ "Tous les jours à %time%",
+ "Todos los días a las %time%",
+ "Täglich um %time%"),
+"Every week on %days% at %time%": (
+ "Chaque semaine le %days% à %time%",
+ "Cada semana el %days% a las %time%",
+ "Wöchentlich am %days% um %time%"),
+"Every month on day %day% at %time%": (
+ "Chaque mois le %day% à %time%",
+ "Cada mes el día %day% a las %time%",
+ "Monatlich am %day%. um %time%"),
+"Runs with the rights of %name%": (
+ "S'exécute avec les droits de %name%",
+ "Se ejecuta con los permisos de %name%",
+ "Läuft mit den Rechten von %name%"),
+"See the content": (
+ "Voir le contenu",
+ "Ver el contenido",
+ "Inhalt anzeigen"),
+"Create": (
+ "Créer",
+ "Crear",
+ "Erstellen"),
+"Update": (
+ "Mettre à jour",
+ "Actualizar",
+ "Aktualisieren"),
+"Name": (
+ "Nom",
+ "Nombre",
+ "Name"),
+"Instruction": (
+ "Instruction",
+ "Instrucción",
+ "Anweisung"),
+"Frequency": (
+ "Fréquence",
+ "Frecuencia",
+ "Häufigkeit"),
+"Runs with the rights of": (
+ "S'exécute avec les droits de",
+ "Se ejecuta con los permisos de",
+ "Läuft mit den Rechten von"),
+"How it runs": (
+ "Mode d'exécution",
+ "Modo de ejecución",
+ "Ausführungsmodus"),
+"Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.": (
+ "Manuel : chaque modification demandée par la tâche attend votre accord. Auto : la tâche fait ses modifications sans demander.",
+ "Manual: cada cambio que pide la tarea espera su aprobación. Auto: la tarea hace sus cambios sin preguntar.",
+ "Manuell: Jede Änderung, die die Aufgabe anfordert, wartet auf Ihre Freigabe. Auto: Die Aufgabe nimmt ihre Änderungen ohne Rückfrage vor."),
+"Nothing changes.": (
+ "Rien ne change.",
+ "No cambia nada.",
+ "Es ändert sich nichts."),
+"Next run: %date%": (
+ "Prochaine exécution : %date%",
+ "Próxima ejecución: %date%",
+ "Nächste Ausführung: %date%"),
+"Last run: %date%": (
+ "Dernière exécution : %date%",
+ "Última ejecución: %date%",
+ "Letzte Ausführung: %date%"),
+"Open the conversation": (
+ "Ouvrir la conversation",
+ "Abrir la conversación",
+ "Unterhaltung öffnen"),
+"Pause": (
+ "Mettre en pause",
+ "Pausar",
+ "Pausieren"),
+"Resume": (
+ "Reprendre",
+ "Reanudar",
+ "Fortsetzen"),
+"Delete": (
+ "Supprimer",
+ "Eliminar",
+ "Löschen"),
+"New task": (
+ "Nouvelle tâche",
+ "Nueva tarea",
+ "Neue Aufgabe"),
+"Create a scheduled task:": (
+ "Créer une tâche planifiée :",
+ "Crear una tarea programada:",
+ "Geplante Aufgabe erstellen:"),
+"Change the scheduled task \"%name%\" (id_task %id%):": (
+ "Modifier la tâche planifiée « %name% » (id_task %id%) :",
+ "Modificar la tarea programada \"%name%\" (id_task %id%):",
+ "Die geplante Aufgabe „%name%“ ändern (id_task %id%):"),
+"Delete the scheduled task %name%?": (
+ "Supprimer la tâche planifiée %name% ?",
+ "¿Eliminar la tarea programada %name%?",
+ "Die geplante Aufgabe %name% löschen?"),
+"Failed": (
+ "Échec",
+ "Error",
+ "Fehlgeschlagen"),
+"Waiting for your approval": (
+ "En attente de votre accord",
+ "Esperando tu aprobación",
+ "Wartet auf Ihre Freigabe"),
+"Monthly cap of tokens reached": (
+ "Plafond mensuel de tokens atteint",
+ "Límite mensual de tokens alcanzado",
+ "Monatliches Token-Limit erreicht"),
+"Paused: its employee can no longer run it": (
+ "En pause : son employé ne peut plus l'exécuter",
+ "En pausa: su empleado ya no puede ejecutarla",
+ "Pausiert: sein Mitarbeiter kann sie nicht mehr ausführen"),
+"The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.": (
+ "L'assistant intégré exécute ses tâches planifiées quand l'hébergeur de la boutique appelle cette adresse. Réglez votre hébergeur pour l'appeler avec la ligne pour une crontab, ou avec un service de cron : une seule adresse pour la boutique, quel que soit le nombre de tâches.",
+ "El asistente integrado ejecuta sus tareas programadas cuando el alojamiento de la tienda llama a esta dirección. Configure su alojamiento para que la llame con la línea para un crontab, o con un servicio de cron: una sola dirección para la tienda, sea cual sea el número de tareas.",
+ "Der integrierte Assistent führt seine geplanten Aufgaben aus, wenn der Hoster des Shops diese Adresse aufruft. Lassen Sie Ihren Hoster sie mit der Zeile für eine Crontab oder mit einem Cron-Dienst aufrufen: eine Adresse für den Shop, unabhängig von der Anzahl der Aufgaben."),
+"The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.": (
+ "L'adresse n'a pas été appelée depuis plus de trois rythmes alors qu'une tâche est active : les tâches ne s'exécutent pas. Vérifiez la ligne de la crontab, ou le service de cron, chez votre hébergeur.",
+ "La dirección no se ha llamado desde hace más de tres ritmos mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.",
+ "Die Adresse wurde seit mehr als drei Intervallen nicht aufgerufen, obwohl eine Aufgabe aktiv ist: Die Aufgaben laufen nicht. Prüfen Sie die Zeile der Crontab oder den Cron-Dienst bei Ihrem Hoster."),
+"Address to call": (
+ "Adresse à appeler",
+ "Dirección que llamar",
+ "Aufzurufende Adresse"),
+"Line for a crontab": (
+ "Ligne pour une crontab",
+ "Línea para un crontab",
+ "Zeile für eine Crontab"),
+"Call every": (
+ "Appeler toutes les",
+ "Llamar cada",
+ "Aufrufen alle"),
+"%minutes% minutes": (
+ "%minutes% minutes",
+ "%minutes% minutos",
+ "%minutes% Minuten"),
+"Last call": (
+ "Dernier appel",
+ "Última llamada",
+ "Letzter Aufruf"),
+"Never": (
+ "Jamais",
+ "Nunca",
+ "Nie"),
+"The current address stops working at once, and the host will have to call the new one. Continue?": (
+ "L'adresse actuelle cesse de fonctionner aussitôt, et l'hébergeur devra appeler la nouvelle. Continuer ?",
+ "La dirección actual deja de funcionar de inmediato, y el alojamiento tendrá que llamar a la nueva. ¿Continuar?",
+ "Die aktuelle Adresse funktioniert sofort nicht mehr, und der Hoster muss die neue aufrufen. Fortfahren?"),
+"Regenerate the address": (
+ "Régénérer l'adresse",
+ "Regenerar la dirección",
+ "Adresse neu erzeugen"),
+"Choose how often the host calls among the values offered.": (
+ "Choisissez la fréquence d'appel de l'hébergeur parmi les valeurs proposées.",
+ "Elija la frecuencia de llamada del alojamiento entre los valores propuestos.",
+ "Wählen Sie unter den angebotenen Werten, wie oft der Hoster aufruft."),
+"A new address was made: the old one no longer works. Give the new one to the host.": (
+ "Une nouvelle adresse a été créée : l'ancienne ne fonctionne plus. Donnez la nouvelle à l'hébergeur.",
+ "Se ha creado una nueva dirección: la antigua ya no funciona. Dé la nueva al alojamiento.",
+ "Eine neue Adresse wurde erstellt: Die alte funktioniert nicht mehr. Geben Sie dem Hoster die neue."),
+"The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.": (
+ "L'adresse des tâches planifiées n'a pas été appelée depuis longtemps alors qu'une tâche est active : les tâches ne s'exécutent pas. Vérifiez la ligne de la crontab, ou le service de cron, chez votre hébergeur.",
+ "La dirección de las tareas programadas no se ha llamado desde hace tiempo mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.",
+ "Die Adresse der geplanten Aufgaben wurde lange nicht aufgerufen, obwohl eine Aufgabe aktiv ist: Die Aufgaben laufen nicht. Prüfen Sie die Zeile der Crontab oder den Cron-Dienst bei Ihrem Hoster."),
 "Change a module setting": (
  "Modifier un réglage du module",
  "Cambiar un ajuste del módulo",
@@ -3784,6 +4528,359 @@ T = {
  "Le guide, les mises à jour du module et comment nous joindre.",
  "La guía, las actualizaciones del módulo y cómo contactarnos.",
  "Die Anleitung, die Updates des Moduls und wie Sie uns erreichen."),
+"Chatbot": (
+ "Chatbot",
+ "Chatbot",
+ "Chatbot"),
+"The chat bubble that answers your customers on the shop, and where its messages go.": (
+ "La bulle de discussion qui répond à vos clients sur la boutique, et où vont ses messages.",
+ "La burbuja de chat que responde a sus clientes en la tienda, y adónde van sus mensajes.",
+ "Die Chat-Blase, die Ihren Kunden im Shop antwortet, und wohin ihre Nachrichten gehen."),
+"This assistant does not exist: the chatbot keeps the one it had.": (
+ "Cet assistant n'existe pas : le chatbot garde celui qu'il avait.",
+ "Este asistente no existe: el chatbot conserva el que tenía.",
+ "Dieser Assistent existiert nicht: Der Chatbot behält den bisherigen."),
+"This name cannot be used: the chatbot keeps the one it had.": (
+ "Ce nom ne peut pas être utilisé : le chatbot garde celui qu'il avait.",
+ "Este nombre no se puede usar: el chatbot conserva el que tenía.",
+ "Dieser Name kann nicht verwendet werden: Der Chatbot behält den bisherigen."),
+"Customer": (
+ "Client",
+ "Cliente",
+ "Kunde"),
+"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.": (
+ "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré.",
+ "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado.",
+ "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet."),
+"Open the chat": (
+ "Ouvrir la discussion",
+ "Abrir el chat",
+ "Chat öffnen"),
+"Automatic assistant": (
+ "Assistant automatique",
+ "Asistente automático",
+ "Automatischer Assistent"),
+"The chat cannot answer more today. You can write to us through the contact page.": (
+ "La discussion ne peut plus répondre aujourd'hui. Vous pouvez nous écrire depuis la page de contact.",
+ "El chat no puede responder más hoy. Puede escribirnos desde la página de contacto.",
+ "Der Chat kann heute nicht mehr antworten. Sie können uns über die Kontaktseite schreiben."),
+"See the conversation with the chatbot": (
+        "Voir la conversation avec le chatbot",
+        "Ver la conversación con el chatbot",
+        "Unterhaltung mit dem Chatbot ansehen",
+    ),
+    "Answer of the team": (
+ "Réponse de l'équipe",
+ "Respuesta del equipo",
+ "Antwort des Teams"),
+"Contact page": (
+ "Page de contact",
+ "Página de contacto",
+ "Kontaktseite"),
+"Sorry, a problem occurred, please excuse the inconvenience.": (
+ "Désolé, un problème est survenu, veuillez nous excuser pour la gêne occasionnée.",
+ "Lo sentimos, se ha producido un problema, disculpe las molestias.",
+ "Entschuldigung, es ist ein Problem aufgetreten. Bitte entschuldigen Sie die Unannehmlichkeiten."),
+"Chatbot on the shop": (
+ "Chatbot sur la boutique",
+ "Chatbot en la tienda",
+ "Chatbot im Shop"),
+"The assistant whose key and model answer your customers. An image model cannot be chosen.": (
+ "L'assistant dont la clé et le modèle répondent à vos clients. Un modèle d'images ne peut pas être choisi.",
+ "El asistente cuya clave y modelo responden a sus clientes. No se puede elegir un modelo de imágenes.",
+ "Der Assistent, dessen Schlüssel und Modell Ihren Kunden antworten. Ein Bildmodell kann nicht gewählt werden."),
+"None": (
+ "Aucun",
+ "Ninguno",
+ "Keiner"),
+"Add a chatbot": (
+ "Ajouter un chatbot",
+ "Añadir un chatbot",
+ "Chatbot hinzufügen"),
+"The name your customers see at the top of the bubble.": (
+ "Le nom que vos clients voient en haut de la bulle.",
+ "El nombre que sus clientes ven en la parte superior de la burbuja.",
+ "Der Name, den Ihre Kunden oben in der Blase sehen."),
+"Instructions": (
+ "Consignes",
+ "Instrucciones",
+ "Anweisungen"),
+"What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.": (
+ "Ce que le chatbot doit savoir ou comment il doit répondre, avec vos mots. Envoyé au modèle à chaque conversation.",
+ "Lo que el chatbot debe saber o cómo debe responder, con sus palabras. Se envía al modelo en cada conversación.",
+ "Was der Chatbot wissen oder wie er antworten soll, in Ihren Worten. Wird bei jeder Unterhaltung an das Modell gesendet."),
+"What it may do": (
+ "Ce qu'il peut faire",
+ "Lo que puede hacer",
+ "Was er tun darf"),
+"Limits": (
+ "Limites",
+ "Límites",
+ "Grenzen"),
+"Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.": (
+ "Une fois une limite atteinte, le chatbot ne répond plus et la bulle envoie vos clients vers la page de contact. Les plafonds mensuels de la page Assistant intégré s'appliquent toujours.",
+ "Una vez alcanzado un límite, el chatbot deja de responder y la burbuja envía a sus clientes a la página de contacto. Los topes mensuales de la página Asistente integrado siguen aplicándose.",
+ "Sobald eine Grenze erreicht ist, antwortet der Chatbot nicht mehr und die Blase schickt Ihre Kunden zur Kontaktseite. Die monatlichen Obergrenzen der Seite Integrierter Assistent gelten weiterhin."),
+"Tokens per conversation": (
+ "Tokens par conversation",
+ "Tokens por conversación",
+ "Tokens pro Unterhaltung"),
+"The most one conversation may spend, whatever its length. 0 for no limit.": (
+ "Le maximum qu'une conversation peut dépenser, quelle que soit sa longueur. 0 pour aucune limite.",
+ "El máximo que puede gastar una conversación, sea cual sea su longitud. 0 para ningún límite.",
+ "Das Höchste, was eine Unterhaltung verbrauchen darf, unabhängig von ihrer Länge. 0 für keine Grenze."),
+"Tokens per customer, over 24 hours": (
+ "Tokens par client, sur 24 heures",
+ "Tokens por cliente, en 24 horas",
+ "Tokens pro Kunde, über 24 Stunden"),
+"The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.": (
+ "Le maximum qu'un client, ou un visiteur par son navigateur, peut dépenser sur les dernières 24 heures, toutes ses conversations ensemble. 0 pour aucune limite.",
+ "El máximo que puede gastar un cliente, o un visitante por su navegador, en las últimas 24 horas, todas sus conversaciones juntas. 0 para ningún límite.",
+ "Das Höchste, was ein Kunde oder ein Besucher über seinen Browser in den letzten 24 Stunden verbrauchen darf, alle seine Unterhaltungen zusammen. 0 für keine Grenze."),
+"Tokens per day for the shop": (
+ "Tokens par jour pour la boutique",
+ "Tokens por día para la tienda",
+ "Tokens pro Tag für den Shop"),
+"The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.": (
+ "Le maximum que le chatbot peut dépenser sur les dernières 24 heures, toutes les conversations ensemble. 0 pour aucune limite.",
+ "El máximo que puede gastar el chatbot en las últimas 24 horas, todas las conversaciones juntas. 0 para ningún límite.",
+ "Das Höchste, was der Chatbot in den letzten 24 Stunden verbrauchen darf, alle Unterhaltungen zusammen. 0 für keine Grenze."),
+"Used over the last 24 hours: %count% tokens": (
+ "Utilisé sur les dernières 24 heures : %count% tokens",
+ "Usado en las últimas 24 horas: %count% tokens",
+ "In den letzten 24 Stunden verbraucht: %count% Tokens"),
+"A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.": (
+ "Une limite de tokens est un nombre entier, 0 pour aucune limite : le chatbot garde celle qu'il avait.",
+ "Un límite de tokens es un número entero, 0 para ningún límite: el chatbot conserva el que tenía.",
+ "Eine Token-Grenze ist eine ganze Zahl, 0 für keine Grenze: Der Chatbot behält die bisherige."),
+"Shop pages and contact details": (
+ "Pages de la boutique et coordonnées",
+ "Páginas de la tienda y datos de contacto",
+ "Shop-Seiten und Kontaktdaten"),
+"Where the messages go": (
+ "Où vont les messages",
+ "Adónde van los mensajes",
+ "Wohin die Nachrichten gehen"),
+"The contact of Customer Service that receives what the chatbot hands over to a person.": (
+ "Le contact du SAV qui reçoit ce que le chatbot transmet à une personne.",
+ "El contacto del Servicio al cliente que recibe lo que el chatbot transmite a una persona.",
+ "Der Kontakt des Kundenservice, der erhält, was der Chatbot an eine Person weitergibt."),
+"The first contact of the shop": (
+ "Le premier contact de la boutique",
+ "El primer contacto de la tienda",
+ "Der erste Kontakt des Shops"),
+"Privacy policy": (
+ "Politique de confidentialité",
+ "Política de privacidad",
+ "Datenschutzerklärung"),
+"The page the bubble links to so your customers know what is kept of their messages.": (
+ "La page vers laquelle la bulle renvoie pour que vos clients sachent ce qui est gardé de leurs messages.",
+ "La página a la que enlaza la burbuja para que sus clientes sepan qué se conserva de sus mensajes.",
+ "Die Seite, auf die die Blase verlinkt, damit Ihre Kunden wissen, was von ihren Nachrichten aufbewahrt wird."),
+"No link": (
+ "Aucun lien",
+ "Ningún enlace",
+ "Kein Link"),
+"Delete a script of a child theme": (
+ "Supprimer un script d'un thème enfant",
+ "Eliminar un script de un tema hijo",
+ "Ein Skript eines Child-Themes löschen"),
+"Delete a stylesheet of a child theme": (
+ "Supprimer une feuille de style d'un thème enfant",
+ "Eliminar una hoja de estilo de un tema hijo",
+ "Ein Stylesheet eines Child-Themes löschen"),
+"List what a child theme changes": (
+ "Lister ce que change un thème enfant",
+ "Listar lo que cambia un tema hijo",
+ "Auflisten, was ein Child-Theme ändert"),
+"List the files of a child theme": (
+ "Lister les fichiers d'un thème enfant",
+ "Listar los archivos de un tema hijo",
+ "Die Dateien eines Child-Themes auflisten"),
+"List the templates of a child theme": (
+ "Lister les modèles d'un thème enfant",
+ "Listar las plantillas de un tema hijo",
+ "Die Templates eines Child-Themes auflisten"),
+"List the e-mail themes": (
+ "Lister les thèmes d'e-mails",
+ "Listar los temas de los correos electrónicos",
+ "Die E-Mail-Themes auflisten"),
+"Choose the e-mail theme": (
+ "Choisir le thème des e-mails",
+ "Elegir el tema de los correos electrónicos",
+ "Das E-Mail-Theme auswählen"),
+"Generate the e-mails": (
+ "Générer les e-mails",
+ "Generar los correos electrónicos",
+ "Die E-Mails generieren"),
+"List the e-mails of a child theme": (
+ "Lister les e-mails d'un thème enfant",
+ "Listar los correos electrónicos de un tema hijo",
+ "Die E-Mails eines Child-Themes auflisten"),
+"Write an e-mail of a child theme": (
+ "Modifier un e-mail d'un thème enfant",
+ "Cambiar un correo electrónico de un tema hijo",
+ "Eine E-Mail eines Child-Themes ändern"),
+"Give an e-mail back to the shop": (
+ "Rendre un e-mail à la boutique",
+ "Devolver un correo electrónico a la tienda",
+ "Eine E-Mail an den Shop zurückgeben"),
+"Read an e-mail of a child theme": (
+ "Lire un e-mail d'un thème enfant",
+ "Leer un correo electrónico de un tema hijo",
+ "Eine E-Mail eines Child-Themes lesen"),
+"Read a template of a child theme": (
+ "Lire un modèle d'un thème enfant",
+ "Leer una plantilla de un tema hijo",
+ "Ein Template eines Child-Themes lesen"),
+"Give a template back to the parent theme": (
+ "Rendre un modèle au thème parent",
+ "Devolver una plantilla al tema padre",
+ "Ein Template an das Parent-Theme zurückgeben"),
+"Change a template of a child theme": (
+ "Modifier un modèle d'un thème enfant",
+ "Modificar una plantilla de un tema hijo",
+ "Ein Template eines Child-Themes ändern"),
+"Write an image or a font of a child theme": (
+ "Écrire une image ou une police d'un thème enfant",
+ "Escribir una imagen o una fuente de un tema hijo",
+ "Ein Bild oder eine Schriftart eines Child-Themes schreiben"),
+"Delete a file of a child theme": (
+ "Supprimer un fichier d'un thème enfant",
+ "Eliminar un archivo de un tema hijo",
+ "Eine Datei eines Child-Themes löschen"),
+"Experimental features": (
+ "Fonctions expérimentales",
+ "Funciones experimentales",
+ "Experimentelle Funktionen"),
+"Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.": (
+ "Désactivée, une fonction n'a plus de page dans ces réglages et rien n'en est affiché. Ses réglages et ses conversations sont conservés, et reviennent quand elle est réactivée.",
+ "Desactivada, una función no tiene página en estos ajustes y no se muestra nada de ella. Sus ajustes y sus conversaciones se conservan, y vuelven cuando se activa de nuevo.",
+ "Ausgeschaltet hat eine Funktion keine Seite in diesen Einstellungen, und nichts davon wird angezeigt. Ihre Einstellungen und Unterhaltungen bleiben erhalten und kommen zurück, wenn sie wieder eingeschaltet wird."),
+"The chat bubble that answers your customers on the shop. This feature is still being built and may change.": (
+ "La bulle de discussion qui répond à vos clients sur la boutique. Cette fonction est encore en construction et peut changer.",
+ "La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.",
+ "Die Chat-Blase, die Ihren Kunden im Shop antwortet. Diese Funktion ist noch im Aufbau und kann sich ändern."),
+"The chatbot answers again after": (
+ "Le chatbot répond de nouveau après",
+ "El chatbot vuelve a responder después de",
+ "Der Chatbot antwortet wieder nach"),
+"Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.": (
+ "Dès que votre équipe a répondu à un client dans le Service client, le chatbot se tait dans cette conversation et chaque message du client part vers votre équipe. Il répond de nouveau quand votre équipe n'a rien écrit pendant cette durée.",
+ "En cuanto su equipo responde a un cliente en el Servicio al cliente, el chatbot guarda silencio en esa conversación y cada mensaje del cliente llega a su equipo. Vuelve a responder cuando su equipo no ha escrito nada durante este tiempo.",
+ "Sobald Ihr Team einem Kunden im Kundenservice geantwortet hat, schweigt der Chatbot in dieser Unterhaltung, und jede Nachricht des Kunden geht an Ihr Team. Er antwortet wieder, wenn Ihr Team so lange nichts geschrieben hat."),
+"1 hour": (
+ "1 heure",
+ "1 hora",
+ "1 Stunde"),
+"%hours% hours": (
+ "%hours% heures",
+ "%hours% horas",
+ "%hours% Stunden"),
+"Our team has your message and answers you here.": (
+ "Notre équipe a bien reçu votre message et vous répond ici.",
+ "Nuestro equipo ha recibido su mensaje y le responde aquí.",
+ "Unser Team hat Ihre Nachricht erhalten und antwortet Ihnen hier."),
+"My requests": (
+ "Mes demandes",
+ "Mis solicitudes",
+ "Meine Anfragen"),
+"New request": (
+ "Nouvelle demande",
+ "Nueva solicitud",
+ "Neue Anfrage"),
+"Back to the chat": (
+ "Retour au chat",
+ "Volver al chat",
+ "Zurück zum Chat"),
+"You have no request yet.": (
+ "Vous n'avez pas encore de demande.",
+ "Todavía no tiene ninguna solicitud.",
+ "Sie haben noch keine Anfrage."),
+"With our team": (
+ "Chez notre équipe",
+ "Con nuestro equipo",
+ "Bei unserem Team"),
+"Our team answered": (
+ "Notre équipe a répondu",
+ "Nuestro equipo ha respondido",
+ "Unser Team hat geantwortet"),
+"Move up by": (
+ "Remonter de",
+ "Subir",
+ "Nach oben verschieben um"),
+"The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.": (
+ "Le chat se place déjà au-dessus d'un autre bouton de votre boutique qui occupe son coin, comme une icône de cookies ou une flèche de retour en haut. Ajoutez des pixels ici quand l'un d'eux reste dessous.",
+ "El chat ya se coloca encima de otro botón de su tienda que ocupa su esquina, como un icono de cookies o una flecha para volver arriba. Añada píxeles aquí cuando alguno siga quedando debajo.",
+ "Der Chat rückt bereits über eine andere Schaltfläche Ihres Shops, die seine Ecke belegt, etwa ein Cookie-Symbol oder einen Pfeil nach oben. Fügen Sie hier Pixel hinzu, wenn eine noch darunter liegt."),
+"Move away from the edge by": (
+ "Écarter du bord de",
+ "Separar del borde",
+ "Vom Rand abrücken um"),
+"%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
+ "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
+ "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",
+ "%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen."),
+"The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.": (
+ "Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée 12 mois après son dernier message.",
+ "Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva 12 meses después de su último mensaje.",
+ "Die Unterhaltungen Ihrer Kunden mit dem Chatbot, die neuesten zuerst. Eine Unterhaltung wird 12 Monate nach ihrer letzten Nachricht aufbewahrt."),
+"Tokens used in the last 30 days: %count%": (
+ "Tokens utilisés sur les 30 derniers jours : %count%",
+ "Tokens usados en los últimos 30 días: %count%",
+ "In den letzten 30 Tagen verbrauchte Tokens: %count%"),
+"The 100 most recent of %total% conversations.": (
+ "Les 100 plus récentes sur %total% conversations.",
+ "Las 100 más recientes de %total% conversaciones.",
+ "Die 100 neuesten von %total% Unterhaltungen."),
+"No conversation with the chatbot and no marketing e-mail kept for this customer.": (
+ "Aucune conversation avec le chatbot et aucun e-mail marketing conservés pour ce client.",
+ "Ninguna conversación con el chatbot ni ningún correo de marketing conservados para este cliente.",
+ "Keine Unterhaltung mit dem Chatbot und keine Marketing-E-Mail für diesen Kunden gespeichert."),
+"No conversation yet.": (
+ "Aucune conversation pour l'instant.",
+ "Ninguna conversación por ahora.",
+ "Noch keine Unterhaltung."),
+"Conversation": (
+ "Conversation",
+ "Conversación",
+ "Unterhaltung"),
+"Last message": (
+ "Dernier message",
+ "Último mensaje",
+ "Letzte Nachricht"),
+"Language": (
+ "Langue",
+ "Idioma",
+ "Sprache"),
+"Messages": (
+ "Messages",
+ "Mensajes",
+ "Nachrichten"),
+"Message": (
+ "Message",
+ "Mensaje",
+ "Nachricht"),
+"Tokens": (
+ "Tokens",
+ "Tokens",
+ "Tokens"),
+"From": (
+ "De",
+ "De",
+ "Von"),
+"Visitor": (
+ "Visiteur",
+ "Visitante",
+ "Besucher"),
+"Customer Service": (
+ "SAV",
+ "Servicio al cliente",
+ "Kundenservice"),
+"See the thread": (
+ "Voir le fil de discussion",
+ "Ver el hilo",
+ "Verlauf anzeigen"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

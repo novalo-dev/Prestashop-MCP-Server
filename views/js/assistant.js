@@ -71,6 +71,7 @@
         close: ['M6 6l12 12', 'M18 6L6 18'],
         plus: ['M12 5v14', 'M5 12h14'],
         up: ['M12 19V5', 'M5 12l7-7 7 7'],
+        mic: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3'],
         clip: ['M21 12.5l-8.5 8.5a5 5 0 0 1-7-7L14 5.5a3.3 3.3 0 0 1 4.7 4.7L10.2 18.7a1.7 1.7 0 0 1-2.4-2.4L15.5 8.6'],
         check: ['M20 6L9 17l-5-5'],
         warn: ['M12 9v4', 'M12 17h.01', 'M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z'],
@@ -116,6 +117,8 @@
     var body;
     var input;
     var sendButton;
+    var micButton = null;
+    var hearing = null;
     // The assistant and the model picked for a conversation not started
     // yet; an open conversation keeps its own on the server. 0 and '' stand
     // for the default assistant and its default model.
@@ -136,6 +139,11 @@
     var addButton;
     var promptList;
     var threadRows;
+    // The scheduled tasks: the entry under New conversation with the number
+    // of active ones, and the list it opens in place of the conversation.
+    var tasksCount;
+    var tasksPane;
+    var tasksRows;
     var shopBadge;
     var spendBar;
     var spendText;
@@ -194,144 +202,14 @@
         return button;
     }
 
+    // Escaping and Markdown are the module's own file, shared with the chat
+    // bubble of the storefront: views/js/chat-text.js, loaded before this one.
     function escapeHtml(value) {
-        return String(value)
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#39;');
+        return window.somcpChatText.escapeHtml(value);
     }
 
-    // The Markdown assistants write in an answer, on text already escaped:
-    // titles, lists, tables, quotes, rules and code. Nothing in it becomes
-    // HTML of its own - a <p> the model wrote shows as text - and links are
-    // kept only when they are http or https.
     function markdown(value) {
-        var lines = escapeHtml(value).split(/\r?\n/);
-        var html = '';
-        var list = '';
-        var i = 0;
-        var closeList = function () {
-            if (list) {
-                html += '</' + list + '>';
-                list = '';
-            }
-        };
-
-        while (i < lines.length) {
-            var line = lines[i];
-            if (/^\s*```/.test(line)) {
-                closeList();
-                var code = [];
-                i += 1;
-                while (i < lines.length && !/^\s*```/.test(lines[i])) {
-                    code.push(lines[i]);
-                    i += 1;
-                }
-                html += '<pre><code>' + code.join('\n') + '</code></pre>';
-                i += 1;
-                continue;
-            }
-            if (isRow(line) && i + 1 < lines.length && isSeparator(lines[i + 1])) {
-                closeList();
-                html += table(lines, i);
-                i += 2;
-                while (i < lines.length && isRow(lines[i])) {
-                    i += 1;
-                }
-                continue;
-            }
-            var heading = /^\s*(#{1,6})\s+(.*?)\s*#*\s*$/.exec(line);
-            if (heading) {
-                closeList();
-                var level = heading[1].length <= 2 ? 'h3' : 'h4';
-                html += '<' + level + '>' + inline(heading[2]) + '</' + level + '>';
-                i += 1;
-                continue;
-            }
-            if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
-                closeList();
-                html += '<hr>';
-                i += 1;
-                continue;
-            }
-            var quote = /^\s*&gt;\s?(.*)$/.exec(line);
-            if (quote) {
-                closeList();
-                html += '<blockquote>' + inline(quote[1]) + '</blockquote>';
-                i += 1;
-                continue;
-            }
-            var bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
-            var number = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-            if (bullet || number) {
-                var kind = bullet ? 'ul' : 'ol';
-                if (list !== kind) {
-                    closeList();
-                    html += '<' + kind + '>';
-                    list = kind;
-                }
-                html += '<li>' + inline((bullet || number)[1]) + '</li>';
-                i += 1;
-                continue;
-            }
-            closeList();
-            if (line.trim() !== '') {
-                html += '<p>' + inline(line) + '</p>';
-            }
-            i += 1;
-        }
-        closeList();
-
-        return html;
-    }
-
-    function isRow(line) {
-        return /^\s*\|.*\|\s*$/.test(line);
-    }
-
-    function isSeparator(line) {
-        return isRow(line) && cells(line).every(function (cell) {
-            return /^:?-+:?$/.test(cell);
-        });
-    }
-
-    function cells(line) {
-        return line.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(function (cell) {
-            return cell.trim();
-        });
-    }
-
-    // A table from its header row at start, its separator, and every row
-    // after them. Wrapped in a box that scrolls sideways, so a wide table
-    // never widens the chat.
-    function table(lines, start) {
-        var aligns = cells(lines[start + 1]).map(function (cell) {
-            if (/^:-+:$/.test(cell)) {
-                return 'center';
-            }
-            return /-:$/.test(cell) ? 'right' : '';
-        });
-        var row = function (line, tag) {
-            return '<tr>' + cells(line).map(function (cell, index) {
-                var align = aligns[index] ? ' style="text-align:' + aligns[index] + '"' : '';
-                return '<' + tag + align + '>' + inline(cell) + '</' + tag + '>';
-            }).join('') + '</tr>';
-        };
-        var out = '<div class="somcp-table"><table><thead>' + row(lines[start], 'th') + '</thead><tbody>';
-        for (var i = start + 2; i < lines.length && isRow(lines[i]); i += 1) {
-            out += row(lines[i], 'td');
-        }
-        return out + '</tbody></table></div>';
-    }
-
-    function inline(value) {
-        return value
-            .replace(/`([^`]+)`/g, '<code>$1</code>')
-            .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-            .replace(/(^|[\s(])\*([^*\s][^*]*?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>')
-            .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        return window.somcpChatText.markdown(value);
     }
 
     function remember(threadId) {
@@ -427,6 +305,149 @@
         state.shops = json.shops || [];
         state.pickShop = !!json.pick_shop;
         state.memory = !!json.memory;
+        state.tasksActive = Number(json.tasks_active || 0);
+        drawTasksCount();
+    }
+
+    function drawTasksCount() {
+        if (!tasksCount) {
+            return;
+        }
+        tasksCount.textContent = String(state.tasksActive || 0);
+        tasksCount.hidden = !state.tasksActive;
+    }
+
+    // A task's schedule in words, the days in the employee's language.
+    function frequencyOf(task) {
+        var lang = document.documentElement.lang || undefined;
+        if (task.frequency === 'hourly') {
+            return text.everyHour.replace('%minute%', String(task.minute));
+        }
+        if (task.frequency === 'weekly') {
+            var days = (task.weekdays || []).map(function (day) {
+                try {
+                    // 1 January 2024 was a Monday, ISO day 1.
+                    return new Intl.DateTimeFormat(lang, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, Number(day))));
+                } catch (e) {
+                    return String(day);
+                }
+            }).join(', ');
+            return text.everyWeek.replace('%days%', days).replace('%time%', task.time);
+        }
+        if (task.frequency === 'monthly') {
+            return text.everyMonth.replace('%day%', String(task.day)).replace('%time%', task.time);
+        }
+        return text.everyDay.replace('%time%', task.time);
+    }
+
+    function dateOf(iso) {
+        if (!iso) {
+            return text.never;
+        }
+        try {
+            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+        } catch (e) {
+            return String(iso);
+        }
+    }
+
+    function shopOnScreen() {
+        return state.view && state.view.id_shop ? state.view.id_shop : '';
+    }
+
+    // Asks for the list, after a pause, a resume or a deletion when given.
+    function loadTasks(action, data) {
+        var payload = data || {};
+        payload.id_shop = shopOnScreen();
+        tasksRows.innerHTML = '';
+        tasksRows.appendChild(el('div', 'somcp-task-loading', text.working));
+        return request(action, payload).then(function (json) {
+            var tasks = json.tasks || [];
+            state.tasksActive = tasks.filter(function (task) {
+                return task.active;
+            }).length;
+            drawTasksCount();
+            drawTasks(tasks, !!json.failed);
+        }).catch(function () {
+            drawTasks([], true);
+        });
+    }
+
+    function openTasks() {
+        leaveThreads();
+        body.hidden = true;
+        tasksPane.hidden = false;
+        loadTasks('tasks');
+    }
+
+    function closeTasks() {
+        if (tasksPane && !tasksPane.hidden) {
+            tasksPane.hidden = true;
+            body.hidden = false;
+        }
+    }
+
+    // Every text a task holds was written by someone: set as text, never as
+    // markup.
+    function drawTasks(tasks, failed) {
+        tasksRows.innerHTML = '';
+        if (failed) {
+            tasksRows.appendChild(el('div', 'somcp-error', text.failed));
+        }
+        if (!tasks.length) {
+            tasksRows.appendChild(el('div', 'somcp-task-none', text.noTask));
+            return;
+        }
+        tasks.forEach(function (task) {
+            var card = el('div', 'somcp-task' + (task.active ? '' : ' somcp-task-paused'));
+            var top = el('div', 'somcp-task-top');
+            top.appendChild(el('b', 'somcp-task-name', task.name));
+            top.appendChild(el('span', 'somcp-task-mode', task.mode === 'auto' ? text.auto : text.manual));
+            if (!task.active) {
+                top.appendChild(el('span', 'somcp-task-mode', text.paused));
+            }
+            card.appendChild(top);
+            card.appendChild(el('div', 'somcp-task-line', frequencyOf(task)));
+            if (!task.mine && task.employee) {
+                card.appendChild(el('div', 'somcp-task-line', text.runsAs.replace('%name%', task.employee.name)));
+            }
+            card.appendChild(el('div', 'somcp-task-line', text.nextRun.replace('%date%', task.active ? dateOf(task.next_run) : text.never)));
+            var last = el('div', 'somcp-task-line', text.lastRun.replace('%date%', dateOf(task.last_run))
+                + (task.last_status && text.taskStatus[task.last_status] ? ' - ' + text.taskStatus[task.last_status] : ''));
+            if (task.mine && task.last_thread_id) {
+                var see = el('button', 'somcp-task-link', text.openConversation);
+                see.type = 'button';
+                see.addEventListener('click', function () {
+                    run('load', { thread_id: task.last_thread_id });
+                });
+                last.appendChild(document.createTextNode(' '));
+                last.appendChild(see);
+            }
+            card.appendChild(last);
+            var actions = el('div', 'somcp-task-actions');
+            var pause = el('button', 'somcp-task-button', task.active ? text.pause : text.resume);
+            pause.type = 'button';
+            pause.addEventListener('click', function () {
+                loadTasks('task_pause', { id_task: task.id_task, active: task.active ? '0' : '1' });
+            });
+            var remove = el('button', 'somcp-task-button somcp-task-delete', text.deleteTask);
+            remove.type = 'button';
+            remove.addEventListener('click', function () {
+                if (window.confirm(text.deleteTaskConfirm.replace('%name%', task.name))) {
+                    loadTasks('task_delete', { id_task: task.id_task });
+                }
+            });
+            var edit = el('button', 'somcp-task-button', text.editTask);
+            edit.type = 'button';
+            edit.addEventListener('click', function () {
+                startTaskRequest(text.editTaskRequest.replace('%name%', task.name).replace('%id%', String(task.id_task)));
+            });
+            actions.appendChild(pause);
+            actions.appendChild(edit);
+            actions.appendChild(remove);
+            card.appendChild(actions);
+            tasksRows.appendChild(card);
+        });
     }
 
     // What the assistant of the conversation on screen can honour: the
@@ -760,6 +781,9 @@
     }
 
     function run(action, data) {
+        // Any move on a conversation brings it back on screen in place of the
+        // list of tasks.
+        closeTasks();
         // Opening, starting or deleting a conversation is never held up by a
         // reply still on its way: that reply goes on on the server, and when
         // it comes back it no longer replaces the conversation on screen.
@@ -1013,6 +1037,90 @@
         return out.length > 400 ? out.slice(0, 400) + '...' : out;
     }
 
+    // The card of a scheduled task: what will run, when and with whose
+    // rights for a new one, the value before and after of each field that
+    // changes for a change, and Manual or Auto for both. Everything the model
+    // wrote is set as text.
+    function drawTaskCard(action, modes) {
+        var task = action.task;
+        var fields = el('dl', 'somcp-approval-task');
+        var row = function (label, value) {
+            fields.appendChild(el('dt', '', label));
+            fields.appendChild(el('dd', '', value));
+        };
+        if (task.kind === 'create') {
+            row(text.taskName, task.task.name);
+            row(text.taskInstruction, task.task.instruction);
+            row(text.taskFrequency, frequencyOf(task.task));
+            row(text.taskRunsAs, task.runs_as);
+            var box = el('div');
+            box.appendChild(fields);
+            // Manual until the employee picks Auto: a task never makes its
+            // changes alone unless someone chose it here.
+            box.appendChild(drawTaskModes(action, modes, 'manual'));
+            return box;
+        }
+        var changed = task.changed || [];
+        var schedule = ['frequency', 'minute', 'time', 'weekdays', 'day'].some(function (field) {
+            return changed.indexOf(field) !== -1;
+        });
+        var table = el('table', 'somcp-approval-compare');
+        var headRow = el('tr');
+        headRow.appendChild(el('th', '', ''));
+        headRow.appendChild(el('th', '', text.before));
+        headRow.appendChild(el('th', '', text.after));
+        table.appendChild(headRow);
+        var line = function (label, before, after) {
+            var tr = el('tr');
+            tr.appendChild(el('th', '', label));
+            tr.appendChild(el('td', '', before));
+            tr.appendChild(el('td', '', after));
+            table.appendChild(tr);
+        };
+        if (changed.indexOf('name') !== -1) {
+            line(text.taskName, task.before.name, task.after.name);
+        }
+        if (changed.indexOf('instruction') !== -1) {
+            line(text.taskInstruction, task.before.instruction, task.after.instruction);
+        }
+        if (schedule) {
+            line(text.taskFrequency, frequencyOf(task.before), frequencyOf(task.after));
+        }
+        var box2 = el('div');
+        box2.appendChild(el('div', 'somcp-approval-task-name', task.before.name));
+        box2.appendChild(changed.length ? table : el('div', '', text.noChange));
+        // The mode the task has now, so approving a change of its schedule
+        // never switches it by surprise; picking the other one switches it.
+        box2.appendChild(drawTaskModes(action, modes, task.mode === 'auto' ? 'auto' : 'manual'));
+        return box2;
+    }
+
+    // Manual or Auto for one call, preselected on current; the pick travels
+    // with the approval, by call.
+    function drawTaskModes(action, modes, current) {
+        var wrap = el('div', 'somcp-task-modes');
+        wrap.appendChild(el('span', 'somcp-task-modes-label', text.taskMode));
+        modes[action.id] = current;
+        ['manual', 'auto'].forEach(function (mode) {
+            var label = el('label', 'somcp-task-mode-pick');
+            var radio = el('input');
+            radio.type = 'radio';
+            radio.name = 'somcp-mode-' + action.id;
+            radio.value = mode;
+            radio.checked = mode === current;
+            radio.addEventListener('change', function () {
+                if (radio.checked) {
+                    modes[action.id] = mode;
+                }
+            });
+            label.appendChild(radio);
+            label.appendChild(document.createTextNode(' ' + (mode === 'auto' ? text.auto : text.manual)));
+            wrap.appendChild(label);
+        });
+        wrap.appendChild(el('div', 'somcp-task-modes-hint', text.taskModeHint));
+        return wrap;
+    }
+
     function drawApproval(actions) {
         var card = el('section', 'somcp-approval');
         var head = el('div', 'somcp-approval-head');
@@ -1023,13 +1131,18 @@
 
         var content = el('div', 'somcp-approval-body');
         var raw = {};
+        // Manual or Auto, by call: picked here by the employee for a new task
+        // or a change of one.
+        var modes = {};
         actions.forEach(function (action) {
             var block = el('div', 'somcp-approval-action');
             block.appendChild(el('div', 'somcp-approval-title', action.title));
             var inputs = action.inputs || {};
             raw[action.title] = inputs;
             var keys = Object.keys(inputs);
-            if (keys.length) {
+            if (action.task) {
+                block.appendChild(drawTaskCard(action, modes));
+            } else if (keys.length) {
                 var fields = el('dl');
                 keys.forEach(function (key) {
                     fields.appendChild(el('dt', '', fieldLabel(key)));
@@ -1041,8 +1154,10 @@
         });
         // The exact call stays one click away, for whoever wants to check
         // what the labels above stand for.
+        // One scheduled task alone names its buttons after what they do.
+        var kind = actions.length === 1 && actions[0].task ? actions[0].task.kind : '';
         var details = el('details', 'somcp-approval-raw');
-        details.appendChild(el('summary', '', text.technical));
+        details.appendChild(el('summary', '', kind ? text.seeContent : text.technical));
         details.appendChild(el('pre', '', JSON.stringify(raw, null, 2)));
         content.appendChild(details);
         card.appendChild(content);
@@ -1052,16 +1167,16 @@
             actions.forEach(function (action) {
                 decisions[action.id] = verdict;
             });
-            run('decide', threadData({ decisions: JSON.stringify(decisions) }));
+            run('decide', threadData({ decisions: JSON.stringify(decisions), modes: JSON.stringify(modes) }));
         };
         var foot = el('div', 'somcp-approval-foot');
-        var refuse = el('button', 'somcp-refuse', text.refuse);
+        var refuse = el('button', 'somcp-refuse', kind ? text.cancel : text.refuse);
         refuse.type = 'button';
         refuse.disabled = state.busy;
         refuse.addEventListener('click', function () {
             decide('reject');
         });
-        var approve = el('button', 'somcp-approve', text.approve);
+        var approve = el('button', 'somcp-approve', kind === 'create' ? text.create : (kind === 'update' ? text.update : text.approve));
         approve.type = 'button';
         approve.disabled = state.busy;
         approve.addEventListener('click', function () {
@@ -1404,6 +1519,41 @@
             && !!window.matchMedia && window.matchMedia('(min-width: 1192px)').matches;
     }
 
+    // Starts a new conversation, as the button of the list of conversations
+    // does; the promise settles once it is on screen.
+    function newConversation() {
+        leaveThreads();
+        // On several shops, the conversation is created once its shop is
+        // picked on the cards; until then nothing is asked of the server.
+        if (state.pickShop) {
+            leave();
+            state.view = null;
+            state.shown = '';
+            state.switchesOf = '';
+            state.switches = startSwitches();
+            remember('');
+            render();
+            return Promise.resolve();
+        }
+        return run('new', choice({}));
+    }
+
+    // A task is created or changed by asking the model, whose call waits on
+    // its card for the approval like any other: the buttons of the list only
+    // start that request in a new conversation, and the employee says what
+    // to do and sends it himself.
+    function startTaskRequest(request) {
+        closeTasks();
+        newConversation().then(function () {
+            input.value = request + ' ';
+            grow();
+            if (!input.disabled) {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }
+        });
+    }
+
     function leaveThreads() {
         if (!docked()) {
             closeThreads();
@@ -1488,22 +1638,31 @@
         fresh.type = 'button';
         fresh.appendChild(icon('plus', 16));
         fresh.appendChild(el('span', '', text.newThread));
-        fresh.addEventListener('click', function () {
-            leaveThreads();
-            // On several shops, the conversation is created once its shop is
-            // picked on the cards; until then nothing is asked of the server.
-            if (state.pickShop) {
-                leave();
-                state.view = null;
-                state.shown = '';
-                state.switchesOf = '';
-                state.switches = startSwitches();
-                remember('');
-                render();
-                return;
-            }
-            run('new', choice({}));
+        fresh.addEventListener('click', newConversation);
+        var tasksEntry = el('button', 'somcp-chat-tasks-entry');
+        tasksEntry.type = 'button';
+        tasksEntry.appendChild(icon('clock', 16));
+        tasksEntry.appendChild(el('span', '', text.tasks));
+        tasksCount = el('span', 'somcp-tasks-count', '');
+        tasksCount.hidden = true;
+        tasksEntry.appendChild(tasksCount);
+        tasksEntry.addEventListener('click', openTasks);
+        tasksPane = el('div', 'somcp-chat-tasks');
+        tasksPane.hidden = true;
+        var tasksHead = el('div', 'somcp-tasks-head');
+        tasksHead.appendChild(el('b', '', text.tasks));
+        var tasksNew = el('button', 'somcp-task-button somcp-task-new', text.newTask);
+        tasksNew.type = 'button';
+        tasksNew.addEventListener('click', function () {
+            startTaskRequest(text.newTaskRequest);
         });
+        tasksHead.appendChild(tasksNew);
+        var tasksClose = iconButton('close', text.close, 'somcp-tasks-close');
+        tasksClose.addEventListener('click', closeTasks);
+        tasksHead.appendChild(tasksClose);
+        tasksRows = el('div', 'somcp-tasks-rows');
+        tasksPane.appendChild(tasksHead);
+        tasksPane.appendChild(tasksRows);
         var search = el('input', 'somcp-thread-search');
         search.type = 'search';
         search.placeholder = text.search;
@@ -1528,6 +1687,7 @@
         spend.appendChild(track);
         spend.appendChild(credit);
         threadList.appendChild(fresh);
+        threadList.appendChild(tasksEntry);
         threadList.appendChild(search);
         threadList.appendChild(threadRows);
         threadList.appendChild(spend);
@@ -1649,6 +1809,15 @@
         actions.appendChild(pickButton);
         actions.appendChild(el('span', 'somcp-composer-gap'));
         actions.appendChild(fileInput);
+        // The microphone, beside the send button as in the chat of the shop,
+        // where the browser can write what is said: elsewhere no button, a
+        // microphone that does nothing is worse than none. The hearing is
+        // views/js/chat-text.js, the same for both chats.
+        if (typeof window.somcpChatText.canDictate === 'function' && window.somcpChatText.canDictate()) {
+            micButton = iconButton('mic', text.dictate, 'somcp-mic');
+            hearing = window.somcpChatText.dictation(input, micButton, { start: text.dictate, stop: text.dictateStop }, grow);
+            actions.appendChild(micButton);
+        }
         actions.appendChild(sendButton);
         switchList = el('div', 'somcp-chat-switches');
         switchList.hidden = true;
@@ -1700,6 +1869,7 @@
         panel.appendChild(shade);
         panel.appendChild(threadList);
         panel.appendChild(body);
+        panel.appendChild(tasksPane);
         panel.appendChild(form);
         panel.appendChild(foot);
         document.body.appendChild(panel);
@@ -1819,6 +1989,11 @@
         }
         var files = pending;
         pending = [];
+        // A message that left is no longer listened to: what comes after
+        // would be written into an empty field.
+        if (hearing) {
+            hearing.stop();
+        }
         input.value = '';
         grow();
         state.view = state.view || { thread_id: '', id_assistant: picker.id, model: picker.model, messages: [], status: 'idle', actions: [], tokens: 0, token_cap: 0, spent: 0 };

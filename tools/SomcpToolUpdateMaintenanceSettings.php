@@ -158,11 +158,7 @@ class SomcpToolUpdateMaintenanceSettings
         $byIso = array_flip($languages['filled']);
         $textChanges = [];
         foreach ($texts as $iso => $text) {
-            $textChanges[] = [
-                'field' => 'maintenance_text (' . $iso . ')',
-                'old' => $stored['maintenance_text'][$iso] ?? '',
-                'new' => $text,
-            ];
+            $textChanges[] = SomcpTool::translatedChange('maintenance_text', $iso, $stored['maintenance_text'][$iso] ?? '', $text);
         }
 
         if ($plan === [] && $textChanges === []) {

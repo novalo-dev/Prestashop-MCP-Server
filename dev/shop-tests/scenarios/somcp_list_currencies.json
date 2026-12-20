@@ -9,6 +9,7 @@
     {"why": "an ISO code no currency has lists nothing", "arguments": {"iso_code": "zzz"}, "expect": "ok", "contains": ["\"currencies\": []", "\"count\": 0"]},
     {"why": "an identifier of the wrong kind is refused", "arguments": {"id_currency": [1]}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- id_currency: a whole number above 0"]},
     {"why": "a language the shop does not have is refused", "arguments": {"language": "zz"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- language: not one of the shop's languages"]},
-    {"why": "an active that is not a boolean and a misspelt filter are refused at once", "arguments": {"active": "yes", "nmae": "x"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false", "- nmae: not a field of this tool"]}
+    {"why": "an active that is not a boolean and a misspelt filter are refused at once", "arguments": {"active": "yes", "nmae": "x"}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- active: true or false", "- nmae: not a field of this tool"]},
+    {"why": "a name given by language is refused, not dropped while the whole list is answered", "arguments": {"name": {"en": "x"}}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "- name: a text"]}
   ]
 }

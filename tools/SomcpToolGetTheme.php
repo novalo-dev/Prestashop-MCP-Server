@@ -110,15 +110,6 @@ class SomcpToolGetTheme
             $otherThemes = [];
         }
 
-        $available = [];
-        foreach ((array) $theme->getAvailableLayouts() as $key => $layout) {
-            $available[] = [
-                'layout' => (string) $key,
-                'name' => (string) ($layout['name'] ?? $key),
-                'description' => (string) ($layout['description'] ?? ''),
-            ];
-        }
-
         $defaultLayout = (string) $theme->get('theme_settings.default_layout');
         $ownLayouts = (array) $theme->getPageLayouts();
 
@@ -143,10 +134,45 @@ class SomcpToolGetTheme
             'other_themes' => $otherThemes,
             'logos' => self::logos($idShop),
             'default_layout' => $defaultLayout,
-            'available_layouts' => $available,
+            'available_layouts' => self::layouts($theme),
             'pages' => $pages,
             'language' => $iso,
         ]);
+    }
+
+    /**
+     * The layouts a theme offers its pages, as Choose layouts lists them.
+     * Shared with somcp_update_theme_layout, which changes that list.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return array<int, array{layout: string, name: string, description: string}>
+     */
+    public static function layouts(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    {
+        $available = [];
+        foreach ((array) $theme->getAvailableLayouts() as $key => $layout) {
+            $available[] = self::layout((string) $key, (array) $layout);
+        }
+
+        return $available;
+    }
+
+    /**
+     * One entry of layouts().
+     *
+     * @param string $key
+     * @param array<int|string, mixed> $layout what the configuration holds for it
+     *
+     * @return array{layout: string, name: string, description: string}
+     */
+    public static function layout(string $key, array $layout): array
+    {
+        return [
+            'layout' => $key,
+            'name' => (string) ($layout['name'] ?? $key),
+            'description' => (string) ($layout['description'] ?? ''),
+        ];
     }
 
     /**

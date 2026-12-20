@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the name is required, naming the tool that lists the themes", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "- name: required - find it with somcp_list_email_themes"]},
+    {"why": "a theme the shop does not have and an argument the tool does not take, both named", "arguments": {"name": "../modern", "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "- name: no e-mail theme of this shop has the email_themes[].name ../modern - find it with somcp_list_email_themes", "- x: not a field of this tool"]}
+  ]
+}

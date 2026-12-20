@@ -80,7 +80,7 @@ class SomcpToolUpdateLogos
                     'header' => SomcpUpload::schema('Merchant. The header logo of the shop, at the top of every page.', 'the header logo'),
                     'mail' => SomcpUpload::schema('Merchant. The logo of the e-mails.', 'the mail logo'),
                     'invoice' => SomcpUpload::schema('Merchant. The logo of the invoices.', 'the invoice logo'),
-                    'favicon' => SomcpUpload::schema('Merchant. The favicon of the browser tabs: an .ico file.', 'the favicon'),
+                    'favicon' => SomcpUpload::schema('Merchant. The favicon of the browser tabs: an .ico file.', 'the favicon', SomcpUpload::favicon()),
                     'mail_uses_header' => [
                         'type' => 'boolean',
                         'description' => 'Comes with the logos of somcp_get_theme: worked out by the shop, passes given back as read.',

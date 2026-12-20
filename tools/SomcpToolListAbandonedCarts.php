@@ -27,9 +27,13 @@ declare(strict_types=1);
  *
  * The rows are found with one query; the amounts are then asked of each cart
  * itself, because no table stores a cart's total and only the cart knows its
- * prices, specific prices and taxes. Nothing is written, and the Share this
- * cart link of 9.0, which opens the cart to whoever holds it, never leaves
- * the shop.
+ * prices, specific prices and taxes. Nothing is written.
+ *
+ * Each cart comes with the link of Share this cart, built as the back
+ * office builds it: the address that puts the cart back in front of whoever
+ * opens it. It signs nobody in and shows no more than the cart the tool
+ * already lists, and a follow-up without it left the customer to fill his
+ * cart again.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -74,11 +78,11 @@ class SomcpToolListAbandonedCarts
             'somcp_list_abandoned_carts',
             Somcp::t('List abandoned carts'),
             'Lists the carts of this shop that hold products and never became an order, newest first, as the '
-                . 'Abandoned cart rows of Orders > Shopping Carts: a cart counts as abandoned when it has no order '
-                . 'and was created more than 24 hours ago. Gives the customer, whether they are online, the carrier, '
-                . 'the products total tax excluded and included, and the three most expensive lines. Read only: '
-                . 'nobody is contacted. For placed orders use somcp_search_orders, for one customer\'s history '
-                . 'somcp_get_customer, for sales figures somcp_get_sales_summary.',
+                . 'Abandoned cart rows of Orders > Shopping Carts: no order, created more than 24 hours ago. Gives the '
+                . 'customer, whether they are online, the carrier, the products total, the three most expensive lines '
+                . 'and recover_url, the Share this cart link that opens the shop on that cart: for a message to its '
+                . 'customer alone. Read only: nobody is contacted. For placed orders use somcp_search_orders, for one '
+                . 'customer\'s history somcp_get_customer, for sales figures somcp_get_sales_summary.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -204,24 +208,9 @@ class SomcpToolListAbandonedCarts
             }
         }
 
-        $limit = self::DEFAULT_LIMIT;
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
-            if (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > self::MAX_LIMIT) {
-                $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-            } else {
-                // Cast although checked: the value goes into the LIMIT clause,
-                // where only a number may ever land.
-                $limit = (int) $arguments['limit'];
-            }
-        }
-        $offset = 0;
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
-            if (!is_int($arguments['offset']) || $arguments['offset'] < 0) {
-                $problems[] = 'offset: a whole number, 0 at least';
-            } else {
-                $offset = (int) $arguments['offset'];
-            }
-        }
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         $asked = array_key_exists('language', $arguments) && $arguments['language'] !== null && $arguments['language'] !== '';
         $language = SomcpTool::readLanguage($asked ? $arguments : [], $idShop);
@@ -245,9 +234,11 @@ class SomcpToolListAbandonedCarts
         $total = (int) $db->getValue('SELECT COUNT(*) FROM ' . $from . ' WHERE ' . $where);
 
         $rows = $db->executeS(
-            'SELECT a.`id_cart`, a.`date_add`, a.`date_upd`, a.`id_customer`,
+            'SELECT a.`id_cart`, a.`date_add`, a.`date_upd`, a.`id_customer`, a.`id_lang`,
                     c.`firstname`, c.`lastname`, c.`is_guest`,
                     ca.`name` AS `carrier`, cu.`iso_code` AS `currency`,
+                    (SELECT MAX(c2.`id_carrier`) FROM `' . _DB_PREFIX_ . 'carrier` c2
+                     WHERE c2.`id_reference` = ca.`id_reference` AND c2.`deleted` = 0) AS `current_carrier`,
                     ' . self::onlineSql() . ' AS `online`,
                     (SELECT SUM(cp.`quantity`) FROM `' . _DB_PREFIX_ . 'cart_product` cp
                      WHERE cp.`id_cart` = a.`id_cart`) AS `products_count`
@@ -280,6 +271,12 @@ class SomcpToolListAbandonedCarts
                 'is_guest' => (bool) $row['is_guest'],
                 // A visitor still on the site is not one to chase yet.
                 'online' => (bool) $row['online'],
+                // The version of the carrier not deleted, not the one stored
+                // in the cart: an edit of a carrier flags the old version
+                // deleted, and the cart keeps that old identifier, which
+                // id_carrier and every carrier tool would refuse. null with
+                // no carrier, or when every version of it is deleted.
+                'id_carrier' => $row['current_carrier'] === null ? null : (int) $row['current_carrier'],
                 'carrier' => $row['carrier'] === null ? '' : SomcpTool::carrierName((string) $row['carrier']),
                 'products_count' => (int) $row['products_count'],
                 // The Total column, products only: named both ways so the
@@ -288,6 +285,12 @@ class SomcpToolListAbandonedCarts
                 'total_products_tax_incl' => $totalIncl,
                 'currency' => (string) $row['currency'],
                 'products' => $products,
+                // As the cart page of the back office writes it, in the
+                // language the cart was filled in.
+                'recover_url' => (string) Somcp::legacyContext()->link->getPageLink('cart', null, (int) $row['id_lang'], [
+                    'recover_cart' => $idCart,
+                    'token_cart' => md5(_COOKIE_KEY_ . 'recover_cart_' . $idCart),
+                ], false, $idShop),
             ];
         }
 

@@ -37,6 +37,9 @@ class SomcpOAuthClient
     public const ORIGIN_DCR = 'dcr';
     public const ORIGIN_STATIC = 'static';
 
+    /** @var int Characters a client's name is kept at (see cleanName()). */
+    public const NAME_MAX = 80;
+
     /**
      * Return-address hosts of the clients the module is known to work with.
      * They are the default list of allowed return addresses on a new shop, and
@@ -587,7 +590,10 @@ class SomcpOAuthClient
             'id_shop' => $idShop,
             'client_id' => pSQL((string) $data['client_id']),
             'origin' => pSQL($origin),
-            'client_name' => pSQL(Tools::substr((string) $data['client_name'], 0, 255)),
+            // Kept on one line and short: the name a client gives itself is
+            // shown on the consent screen and written into the e-mails of the
+            // shop, and nobody checked it when it was registered.
+            'client_name' => pSQL(self::cleanName((string) $data['client_name'])),
             'client_uri' => pSQL(Tools::substr((string) $data['client_uri'], 0, 255)),
             'logo_uri' => pSQL(Tools::substr((string) $data['logo_uri'], 0, 255)),
             'redirect_uris' => pSQL((string) json_encode($data['redirect_uris'])),
@@ -657,8 +663,27 @@ class SomcpOAuthClient
      */
     public static function displayName(array $client): string
     {
-        $name = trim((string) ($client['client_name'] ?? ''));
+        // Cleaned again on the way out: a row stored before names were
+        // cleaned at registration may still hold several lines.
+        $name = self::cleanName((string) ($client['client_name'] ?? ''));
 
         return $name !== '' ? $name : (string) $client['client_id'];
+    }
+
+    /**
+     * A client's name on one line: every control character, line or
+     * paragraph separator and invisible format mark becomes a space, and so
+     * do the fillers Unicode draws as nothing though it files them as letters
+     * or symbols (the Hangul fillers, the blank Braille pattern), so that a
+     * name cannot hold a gap no one sees. Spaces are collapsed and the name
+     * is cut to NAME_MAX characters. The name of a real application fits;
+     * anything longer or on several lines would read, in a message of the
+     * shop, as text the shop wrote itself.
+     */
+    public static function cleanName(string $name): string
+    {
+        $name = (string) preg_replace('/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\s\x{115F}\x{1160}\x{3164}\x{FFA0}\x{2800}]+/u', ' ', $name);
+
+        return trim(Tools::substr(trim($name), 0, self::NAME_MAX));
     }
 }

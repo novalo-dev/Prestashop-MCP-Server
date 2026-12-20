@@ -397,7 +397,7 @@ class SomcpToolUpdateCmsSeo
                 }
                 $plan['texts'][$column][$idLang] = $new;
                 $plan['isos'][$idLang] = $iso;
-                $plan['changes'][] = ['field' => $where, 'old' => $previous, 'new' => $new];
+                $plan['changes'][] = SomcpTool::translatedChange($field, (string) $iso, $previous, $new);
                 if ($field === 'link_rewrite') {
                     $plan['moved'][$idLang] = $iso;
                 }

@@ -199,7 +199,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
         $properties['shipping']['properties']['carriers']['description'] .= $kept;
         $properties['customization']['properties']['fields']['description'] .= $kept;
         $properties['suppliers']['properties']['id_supplier_default']['description'] = 'Merchant, from the shop: '
-            . 'default supplier, one already associated or given in suppliers.';
+            . 'default supplier, as somcp_list_suppliers answers id_supplier, one already associated or given in suppliers.';
         $properties['suppliers']['properties']['suppliers']['description'] = 'Merchant: per supplier, and per '
             . 'combination when it differs. A row already there has the values given replaced, the others kept.';
 
@@ -255,7 +255,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
             'remove_combinations' => 'Merchant: combinations to delete, with their stock, by id_product_attribute.',
             'remove_images' => 'Merchant: images to delete, by id_image.',
             'remove_specific_prices' => 'Merchant: specific prices to delete, by id_specific_price.',
-            'remove_suppliers' => 'Merchant: suppliers to dissociate from the product and its combinations, by id_supplier.',
+            'remove_suppliers' => 'Merchant: suppliers to dissociate from the product and its combinations, as somcp_list_suppliers answers id_supplier.',
         ];
         foreach ($removals as $name => $description) {
             $properties[$name] = ['type' => 'array', 'description' => $description, 'items' => ['type' => 'integer']];
@@ -592,7 +592,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                     continue;
                 }
                 $merged[$idLang] = $text;
-                self::record($plan, (self::PATHS[$field] ?? $field) . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                $plan['changes'][] = SomcpTool::translatedChange(self::PATHS[$field] ?? $field, $languages['filled'][$idLang], $old, $text);
                 $plan['touched'][$idLang] = true;
             }
             if ($merged !== $current) {
@@ -634,7 +634,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                     unset($plan['tags'][$idLang]);
                     continue;
                 }
-                self::record($plan, 'seo.tags (' . $languages['filled'][$idLang] . ')', implode(', ', $old), implode(', ', $tags));
+                $plan['changes'][] = SomcpTool::translatedChange('seo.tags', $languages['filled'][$idLang], implode(', ', $old), implode(', ', $tags));
             }
         }
 
@@ -1170,7 +1170,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 $old = (string) ($current[$idLang] ?? '');
                 if ($old !== $text) {
                     $merged[$idLang] = $text;
-                    self::record($plan, $where . '.' . $field . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                    $plan['changes'][] = SomcpTool::translatedChange($where . '.' . $field, $languages['filled'][$idLang], $old, $text);
                 }
             }
             if ($merged === $current) {
@@ -1552,9 +1552,10 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 continue;
             }
             $changed = false;
-            foreach (['product_supplier_reference', 'product_supplier_price_te', 'id_currency'] as $field) {
+            // The changes name the price as the call gives it, not the column.
+            foreach (['product_supplier_reference' => 'product_supplier_reference', 'product_supplier_price_te' => 'wholesale_price', 'id_currency' => 'id_currency'] as $field => $name) {
                 if (!self::same($base[$field], $row[$field])) {
-                    self::record($plan, $path . '.' . $field, $base[$field], $row[$field]);
+                    self::record($plan, $path . '.' . $name, $base[$field], $row[$field]);
                     $changed = true;
                 }
             }
@@ -1741,7 +1742,7 @@ class SomcpToolUpdateProduct extends SomcpToolCreateProduct
                 foreach ($fields['legend'] as $idLang => $text) {
                     if ((string) ($old[$idLang] ?? '') !== $text) {
                         $legend[$idLang] = $text;
-                        self::record($plan, $where . '.legend (' . $languages['filled'][$idLang] . ')', (string) ($old[$idLang] ?? ''), $text);
+                        $plan['changes'][] = SomcpTool::translatedChange($where . '.legend', $languages['filled'][$idLang], (string) ($old[$idLang] ?? ''), $text);
                     }
                 }
                 if ($legend !== $old) {

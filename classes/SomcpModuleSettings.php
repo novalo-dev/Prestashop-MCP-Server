@@ -62,6 +62,51 @@ class SomcpModuleSettings
     public const BUILTIN_SCOPE_PREFIX = 'builtin-scope:';
 
     /**
+     * The face of the chatbot: it is one value of the look the page keeps
+     * whole, so it has a key of its own here.
+     *
+     * @var string
+     */
+    public const CHATBOT_FACE = 'chatbot:face';
+
+    /**
+     * Prefix of what the chatbot may do, one switch per service of
+     * SomcpChatbot::SERVICES, kept together by the page.
+     *
+     * @var string
+     */
+    public const CHATBOT_SERVICE_PREFIX = 'chatbot-service:';
+
+    /**
+     * The settings of the page Chatbot the chat reads and changes, with the
+     * name SomcpChatbot::saveSettings() gives each: one function saves that
+     * page, so a change here goes through it with every other value as it is.
+     *
+     * @return array<string, string> key => name in saveSettings()
+     */
+    private static function chatbotFields(): array
+    {
+        return [
+            SomcpChatbot::ON => 'on',
+            SomcpChatbot::ASSISTANT => 'id_assistant',
+            SomcpChatbot::MODEL => 'model',
+            SomcpChatbot::NAME => 'name',
+            SomcpChatbot::INSTRUCTIONS => 'instructions',
+            SomcpChatbot::TOKENS_CONVERSATION => 'tokens_conversation',
+            SomcpChatbot::TOKENS_CUSTOMER => 'tokens_customer',
+            SomcpChatbot::TOKENS_SHOP => 'tokens_shop',
+        ];
+    }
+
+    /** @var array<string, string> What the chatbot may do, as the page names each. */
+    private const CHATBOT_SERVICES = [
+        'pages' => 'Shop pages and contact details',
+        'products' => 'Search the catalogue and show products',
+        'orders' => 'Read the orders of a signed-in customer',
+        'cart' => 'Read the cart and change it when the customer asks',
+    ];
+
+    /**
      * The settings the chat may read and change: key => tab, label as the
      * page shows them, and the kind of value.
      *
@@ -97,7 +142,133 @@ class SomcpModuleSettings
             SomcpAssistant::SEARCH => ['tab' => $builtin, 'label' => 'Web search', 'kind' => 'choice'],
             SomcpAssistantMemory::ON => ['tab' => $builtin, 'label' => 'Memory', 'kind' => 'switch'],
             SomcpAssistantMemory::PROVIDER => ['tab' => $builtin, 'label' => 'Embeddings provider', 'kind' => 'choice'],
+        ] + self::chatbotCatalogue();
+    }
+
+    /**
+     * The page Chatbot: whether it shows on the shop, which assistant and
+     * model answer the customers, its name, face and instructions, what it
+     * may do and its limits of tokens. Its look, its texts in each language,
+     * the buttons of its product cards and its customer groups stay on the
+     * page.
+     *
+     * @return array<string, array{tab:string, label:string, kind:string}>
+     */
+    private static function chatbotCatalogue(): array
+    {
+        $chatbot = 'Chatbot';
+        $entries = [
+            SomcpChatbot::ON => ['tab' => $chatbot, 'label' => 'Chatbot on the shop', 'kind' => 'switch'],
+            SomcpChatbot::ASSISTANT => ['tab' => $chatbot, 'label' => 'Assistant', 'kind' => 'choice'],
+            SomcpChatbot::MODEL => ['tab' => $chatbot, 'label' => 'Model', 'kind' => 'choice'],
+            SomcpChatbot::NAME => ['tab' => $chatbot, 'label' => 'Name', 'kind' => 'text'],
+            self::CHATBOT_FACE => ['tab' => $chatbot, 'label' => 'Icon', 'kind' => 'choice'],
+            SomcpChatbot::INSTRUCTIONS => ['tab' => $chatbot, 'label' => 'Instructions', 'kind' => 'text'],
         ];
+        foreach (self::CHATBOT_SERVICES as $service => $label) {
+            $entries[self::CHATBOT_SERVICE_PREFIX . $service] = ['tab' => $chatbot, 'label' => $label, 'kind' => 'switch'];
+        }
+
+        return $entries + [
+            SomcpChatbot::TOKENS_CONVERSATION => ['tab' => $chatbot, 'label' => 'Tokens per conversation', 'kind' => 'tokens'],
+            SomcpChatbot::TOKENS_CUSTOMER => ['tab' => $chatbot, 'label' => 'Tokens per customer, over 24 hours', 'kind' => 'tokens'],
+            SomcpChatbot::TOKENS_SHOP => ['tab' => $chatbot, 'label' => 'Tokens per day for the shop', 'kind' => 'tokens'],
+        ];
+    }
+
+    /**
+     * Whether a key is one of the page Chatbot.
+     */
+    private static function ofChatbot(string $key): bool
+    {
+        return isset(self::chatbotCatalogue()[$key]);
+    }
+
+    /**
+     * A setting of the page Chatbot as it stands, for the model.
+     */
+    private static function chatbotValue(string $key, string $kind, int $idShop): string
+    {
+        $settings = SomcpChatbot::settings($idShop);
+        if ($key === self::CHATBOT_FACE) {
+            return (string) $settings['design']['face'] . ($settings['design']['icon'] !== '' ? ' (a picture of the merchant is shown instead while it is kept)' : '');
+        }
+        if (strpos($key, self::CHATBOT_SERVICE_PREFIX) === 0) {
+            return !empty($settings['services'][substr($key, strlen(self::CHATBOT_SERVICE_PREFIX))]) ? 'on' : 'off';
+        }
+        $value = $settings[self::chatbotFields()[$key]];
+        if ($kind === 'switch') {
+            return $value ? 'on' : 'off';
+        }
+        if ($key === SomcpChatbot::ASSISTANT) {
+            return (int) $value > 0 ? (string) (int) $value : '0 (none)';
+        }
+        if ($key === SomcpChatbot::MODEL) {
+            return (string) $value !== '' ? (string) $value : '(the model of the assistant)';
+        }
+        if ($kind === 'tokens') {
+            return (int) $value > 0 ? (string) (int) $value : '0 (no limit)';
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * Changes one setting of the page Chatbot through the function that
+     * saves that page, every other value given back as it stands: the same
+     * checks, and nothing else moves.
+     *
+     * @return string an error for the model, '' when written
+     */
+    private static function writeChatbot(string $key, string $raw, int $idShop): string
+    {
+        if ($key === self::CHATBOT_FACE) {
+            if (!in_array($raw, SomcpChatbot::FACES, true)) {
+                return 'Pick one of the choices.';
+            }
+
+            return SomcpChatbot::saveDesign(['face' => $raw]) ? '' : 'This icon could not be used. Nothing was changed.';
+        }
+        $settings = SomcpChatbot::settings($idShop);
+        $values = [
+            'on' => $settings['on'],
+            'id_assistant' => $settings['id_assistant'],
+            'model' => $settings['model'],
+            'name' => $settings['name'],
+            'instructions' => $settings['instructions'],
+            'services' => array_keys(array_filter($settings['services'])),
+            'id_contact' => $settings['id_contact'],
+            'id_cms' => $settings['id_cms'],
+        ];
+        if (strpos($key, self::CHATBOT_SERVICE_PREFIX) === 0) {
+            $service = substr($key, strlen(self::CHATBOT_SERVICE_PREFIX));
+            $values['services'] = $raw === '1'
+                ? array_values(array_unique(array_merge($values['services'], [$service])))
+                : array_values(array_diff($values['services'], [$service]));
+        } else {
+            $field = self::chatbotFields()[$key];
+            $values[$field] = $field === 'on' ? $raw === '1' : $raw;
+            if ($field === 'id_assistant') {
+                // Another assistant starts on its own model: the model of the
+                // one before is not one of its own.
+                $values['model'] = '';
+            }
+            if ($field === 'model' && (int) $settings['id_assistant'] === 0) {
+                return 'The chatbot has no assistant: choose its assistant first.';
+            }
+            // Checked here too: the page puts a model its assistant does not
+            // list back to the assistant's own, and a wrong word of the
+            // model must not undo the choice of the merchant.
+            if ($field === 'model' && $raw !== '' && !isset(self::choices($key, $idShop)[$raw])) {
+                return 'This assistant does not list this model: pick one of the choices. Nothing was changed.';
+            }
+        }
+        $refused = SomcpChatbot::saveSettings($values);
+        if ($refused !== []) {
+            return 'This value cannot be used (' . implode(', ', $refused) . '): read the settings for the choices. The chatbot keeps what it had.';
+        }
+
+        return '';
     }
 
     /**
@@ -130,6 +301,11 @@ class SomcpModuleSettings
             // never tells the employee a feature runs when it cannot.
             if ($key === SomcpAssistantMemory::ON) {
                 $setting['works'] = SomcpAssistantMemory::enabled($idShop);
+            }
+            // On is not the same as shown: the chatbot is an experimental
+            // feature, and answers nobody without an assistant.
+            if ($key === SomcpChatbot::ON) {
+                $setting['works'] = SomcpChatbot::enabled($idShop) && SomcpChatbot::settings($idShop)['on'] && SomcpChatbot::settings($idShop)['id_assistant'] > 0;
             }
             if ($key === SomcpAssistant::SEARCH && !SomcpAssistant::searchUseful()) {
                 $setting['greyed'] = 'needs a Claude or Gemini assistant and an assistant of another provider';
@@ -238,6 +414,10 @@ class SomcpModuleSettings
             if (!SomcpConfig::lifetimesHold($access, $refresh)) {
                 return 'The refresh token must last longer than the access token (now ' . $access . ' and ' . $refresh . ' seconds). Nothing was changed.';
             }
+        }
+
+        if (self::ofChatbot($key)) {
+            return self::writeChatbot($key, $raw, $idShop);
         }
 
         switch ($key) {
@@ -380,6 +560,17 @@ class SomcpModuleSettings
             case SomcpAssistantMemory::PROVIDER:
                 $line .= SomcpAssistantMemory::enabled($idShop) ? ' The memory works.' : ' The memory does not work: it is off, or has no provider or key.';
                 break;
+            case SomcpChatbot::ON:
+            case SomcpChatbot::ASSISTANT:
+                $settings = SomcpChatbot::settings($idShop);
+                if (!SomcpChatbot::enabled($idShop)) {
+                    $line .= ' The chatbot is an experimental feature, switched off in Configuration > Experimental features: nothing shows on the shop until it is switched on there.';
+                } elseif ($settings['on'] && $settings['id_assistant'] === 0) {
+                    $line .= ' It has no assistant, so it answers nobody: choose its assistant.';
+                } elseif ($settings['on']) {
+                    $line .= ' The bubble shows on the shop.';
+                }
+                break;
             case SomcpAssistant::SEARCH:
                 $line .= SomcpAssistant::searchProvider() !== '' ? ' The other assistants can search the web.' : ' The other assistants cannot search the web.';
                 break;
@@ -477,10 +668,17 @@ class SomcpModuleSettings
      */
     private static function value(string $key, string $kind, int $idShop): string
     {
+        if (self::ofChatbot($key)) {
+            return self::chatbotValue($key, $kind, $idShop);
+        }
         if (isset(SomcpConfig::defaults()[$key])) {
             $value = SomcpConfig::get($key, $idShop);
         } else {
             $value = (string) Configuration::get($key, null, null, $idShop);
+        }
+        if ($key === SomcpAssistant::INSTRUCTIONS) {
+            // Saved HTML-allowed: read as the merchant typed it.
+            $value = SomcpAssistant::typedText($value);
         }
         if ($kind === 'switch') {
             return $value === '1' ? 'on' : 'off';
@@ -529,6 +727,24 @@ class SomcpModuleSettings
     {
         if ($key === SomcpAssistant::SEARCH) {
             return ['' => self::t('Off')] + SomcpAssistant::searchLenders();
+        }
+        if ($key === SomcpChatbot::ASSISTANT || $key === SomcpChatbot::MODEL) {
+            $choices = $key === SomcpChatbot::ASSISTANT ? ['0' => self::t('None')] : ['' => self::t('The model of the assistant')];
+            $chosen = SomcpChatbot::settings($idShop)['id_assistant'];
+            foreach (SomcpChatbot::assistants($idShop) as $assistant) {
+                if ($key === SomcpChatbot::ASSISTANT) {
+                    $choices[(string) $assistant['id_assistant']] = $assistant['label'] . ($assistant['model'] !== '' ? ' - ' . $assistant['model'] : '');
+                } elseif ($assistant['id_assistant'] === $chosen) {
+                    foreach ($assistant['models'] as $model) {
+                        $choices[$model] = $model;
+                    }
+                }
+            }
+
+            return $choices;
+        }
+        if ($key === self::CHATBOT_FACE) {
+            return array_combine(SomcpChatbot::FACES, SomcpChatbot::FACES);
         }
         if ($key === SomcpAssistantMemory::PROVIDER) {
             return array_map(static function (array $provider): string {

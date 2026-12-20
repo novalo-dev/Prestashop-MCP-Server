@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "a negative delivery number is refused, naming the field", "arguments": {"delivery_number": -1}, "expect": "error", "contains": ["Nothing was changed.", "delivery_number: a whole number, 0 or more"]},
+    {"why": "a switch given as a word is refused, naming the field", "arguments": {"product_images": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "product_images: true or false"]},
+    {"why": "a line break is refused, the page offering a single-line field", "arguments": {"languages": ["en"], "delivery_prefix": {"en": "one\ntwo"}}, "expect": "error", "contains": ["Nothing was changed.", "delivery_prefix (en): one line - the page offers a single-line field"]},
+    {"why": "a tag is refused in the prefix, naming the language", "arguments": {"languages": ["en"], "delivery_prefix": {"en": "<b>DE</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "delivery_prefix (en): plain text without tags - the shop removes tags when it saves"]},
+    {"why": "a number worked out by the shop is not written", "arguments": {"next_delivery_number": 999999}, "expect": "error", "contains": ["Nothing was changed.", "next_delivery_number: worked out by the shop"]},
+    {"why": "a field the block does not have", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
+  ]
+}

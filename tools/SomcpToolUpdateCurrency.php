@@ -291,7 +291,7 @@ class SomcpToolUpdateCurrency
                         continue;
                     }
                     $iso = (string) Language::getIsoById((int) $idLang);
-                    self::record($changes, $field . ' (' . $iso . ')', $old !== '' ? $old : null, $value !== '' ? $value : null);
+                    $changes[] = SomcpTool::translatedChange($field, $iso, $old !== '' ? $old : null, $value !== '' ? $value : null);
                 }
             }
         }

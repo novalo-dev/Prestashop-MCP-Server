@@ -56,9 +56,45 @@ any time.
 - `somcp_update_theme_setting`
 - `somcp_update_logos`
 - `somcp_create_child_theme`
+- `somcp_duplicate_theme`
+- `somcp_export_theme`
 - `somcp_use_theme`
+- `somcp_list_theme_changes`
 - `somcp_get_theme_css`
+- `somcp_get_theme_config`
+- `somcp_update_theme_hooks`
+- `somcp_update_theme_custom_hook`
+- `somcp_update_theme_layout`
+- `somcp_update_theme_unhooked_modules`
+- `somcp_update_theme_image_type`
+- `somcp_list_image_types`
+- `somcp_create_image_type`
+- `somcp_update_image_type`
+- `somcp_delete_image_type`
+- `somcp_get_image_settings`
+- `somcp_update_image_settings`
+- `somcp_regenerate_thumbnails`
+- `somcp_update_theme_configuration`
+- `somcp_update_theme_modules`
+- `somcp_list_theme_files`
+- `somcp_update_theme_file`
+- `somcp_delete_theme_file`
+- `somcp_list_theme_templates`
+- `somcp_get_theme_template`
+- `somcp_update_theme_template`
+- `somcp_delete_theme_template`
 - `somcp_update_theme_css`
+- `somcp_delete_theme_css`
+- `somcp_get_theme_js`
+- `somcp_update_theme_js`
+- `somcp_delete_theme_js`
+- `somcp_list_email_themes`
+- `somcp_use_email_theme`
+- `somcp_generate_emails`
+- `somcp_list_theme_emails`
+- `somcp_get_theme_email`
+- `somcp_update_theme_email`
+- `somcp_delete_theme_email`
 - `somcp_delete_theme`
 - `somcp_list_categories`
 - `somcp_list_cms_pages`
@@ -257,17 +293,23 @@ module, the free text Classic and Hummingbird show on the home page.
 links** module, the network icons of the footer.
 
 - `links` has one address per network the installed module offers, `''` when
-  empty; `shown` lists the networks the footer shows in `language`.
+  empty; `order` is the order the footer shows the networks in; `shown` lists
+  the networks the footer shows in `language`, in that order.
 - Name the networks as the page does (**Facebook URL**, **Instagram URL:**...).
   `module_active: false` means the footer shows none of them.
 
-`somcp_update_social_links` changes those addresses, as **Save** on the
-module's page, for the networks given only.
+`somcp_update_social_links` changes those addresses, for the networks given
+only, and the order of the networks, as **Save** on the module's page.
 
 - Give `links` with one key per network to change, each the full address per
   ISO code, or the read back with its `language`; `''` hides the network in
   that language. The other networks and languages keep their address.
-- Show the merchant the addresses and ask before calling. `changed: false`
+- Give `order`, the networks in the order the footer should show them, as
+  the drag handles of the page; the networks left out follow in the module's
+  own order. The module keeps an order from Social media follow links 3.0.0
+  only: before, a different order is refused, so say the module needs an
+  upgrade.
+- Show the merchant the addresses and the order and ask before calling. `changed: false`
   means the links already held them: say so rather than calling again.
 
 It changes the link only, never its place in the menu. Moving or removing an
@@ -541,16 +583,309 @@ its own stylesheet is loaded over the parent's.
   `somcp_use_theme` puts it in place.
 - Do not call again if the answer is lost: read `somcp_get_theme`, the child
   is in `other_themes` with its `parent`.
+- `somcp_duplicate_theme` copies a child under another `name`, to prepare a
+  new look while the shop keeps its own: offer it before a big change to the
+  child in use, which shows at once. Say the name before calling, change the
+  copy with the same tools, then put it in place with `somcp_use_theme`.
+  `left_out` names the files put there by hand, which are not copied: tell the
+  merchant, and read the `warning` back. Do not call again if the answer is
+  lost: read `somcp_get_theme`. A copy no longer wanted goes with
+  `somcp_delete_theme`.
+- `somcp_export_theme` makes a zip of a child, to keep before a big change, to
+  hand to someone or to install on another shop with **Add new theme** of
+  **Design > Theme & Logo**. Hand its `file` to `somcp_download_file`: it is
+  kept 15 minutes. Say that the other shop needs the same parent theme, and
+  what `left_out` names.
+- `somcp_list_theme_changes` names all a child changes, in one call: its
+  stylesheets, scripts, images, fonts, templates and e-mails. Start there when
+  the merchant asks what was changed in his theme, before an update of
+  PrestaShop for example, then read one with the tool of its kind. A `same`
+  one changes nothing and no longer follows PrestaShop: offer to give it back.
+  What `can_come_back` names is put back by the write tool of its kind with
+  `restore_previous: true`; what `by_hand` names was put there by hand, and
+  the module leaves it alone.
 - `somcp_get_theme_css` reads the stylesheet of a child, `custom.css`, loaded
   over its parent's. `css` is its text, empty for a child just made; `shops`
   lists every shop using the theme, which all show the same stylesheet. Only
   a child of Classic or Hummingbird is read: for any other theme, say so.
-- `somcp_update_theme_css` writes that stylesheet, the whole file each time:
+  `stylesheets` lists every stylesheet of the child with the pages it is
+  loaded on; read another one with `stylesheet` set to its `file`.
+  `deleted_kept` names the stylesheets taken out that can come back: put one
+  back with `restore_previous` of `somcp_update_theme_css` and its pages.
+- `somcp_get_theme_config` reads what a child sets when `somcp_use_theme`
+  enables it: the modules it hooks and in which order, its image sizes, its
+  settings. It is not what the shop has now: for that, read
+  `somcp_list_module_positions`. `differs_from_parent` names what was changed
+  in the child; a key in `missing_required` keeps it from being enabled.
+- `somcp_update_theme_hooks` sets the modules a child puts on one hook when
+  it is enabled, in their order: read the list first with
+  `somcp_get_theme_config` and give back its `modules`, changed. The list
+  replaces the modules of that hook, and a module named there leaves the
+  other places it is on unless the theme lists it there too: tell the
+  merchant what `unhooked_elsewhere` names. `keeps_other_modules: true`
+  keeps his other blocks on the hook. Nothing changes on the shop until
+  `somcp_use_theme`; to move a module on the shop now, use
+  `somcp_hook_module` and `somcp_move_module_position`. Have the merchant
+  confirm before emptying a hook; `previous` given back undoes the change.
+- `somcp_update_theme_custom_hook` gives a child a place of its own: a hook
+  it creates when it is enabled, with the `title` Design > Positions shows.
+  Three steps make it useful, so tell the merchant about each: declare it
+  here, put modules on it with `somcp_update_theme_hooks`, and have a template
+  of the child draw it with the line of `in_template`, written with
+  `somcp_update_theme_template`: without it nothing shows. `remove: true` takes it out of the theme, not out
+  of a shop that already has it; `previous` given back undoes a change.
+- `somcp_update_theme_layout` gives a child a layout of its own, such as a
+  page without the menu or with a wider column. Three steps, so tell the
+  merchant about each: write its template, `layouts/layout-landing.tpl`, with
+  `somcp_update_theme_template` - one that extends
+  `layouts/layout-full-width.tpl` and changes a block follows the parent -,
+  offer it here with the `name` **Choose layouts** shows, then, once the theme
+  is the one of the shop, give it to a page with
+  `somcp_update_theme_setting`. The layouts of the parent stay as they are.
+  Give the pages named in a refusal another layout before `remove: true`, and
+  take the layout out here before its template.
+- `somcp_update_theme_unhooked_modules` sets the modules a child takes off one
+  hook when it is enabled, from PrestaShop 9.1. It is for a block of the shop
+  the theme does not place: one the theme puts there itself is first taken out
+  of the list of that hook with `somcp_update_theme_hooks`. `on_hook_now` names
+  the blocks of the shop that would leave: show them to the merchant and have
+  him confirm, above all for `all_modules: true`, which takes his own blocks
+  too. Leaving the theme does not put them back. `previous` given back undoes
+  the change of the theme, `remove: true` when it was `null`. On an older
+  PrestaShop the tool refuses: once the theme is in place, use
+  `somcp_unhook_module`.
+- `somcp_update_theme_image_type` sets one image size a child brings when it
+  is enabled: `width`, `height` and `scope`, the pictures it is made for.
+  Read `image_types` of `somcp_get_theme_config` first. The sizes of the shop
+  change only when the theme is enabled, and the pictures are then made again
+  with `somcp_regenerate_thumbnails`. When `replaces_shop_sizes` is
+  true, enabling replaces every size of the shop by the theme's: say that a
+  size he added himself and the theme does not declare will be lost. The six
+  sizes PrestaShop requires cannot be removed; ask before removing another.
+- `somcp_list_image_types` lists the sizes the shop makes its pictures in now,
+  those of Design > Image Settings: `scope` says the pictures each is made
+  for. `in_theme` true means the templates of the theme draw it: never advise
+  renaming or deleting that one. Tell the merchant when `missing_from_shop`
+  names a size: the theme draws it and the shop does not make it.
+- `somcp_create_image_type` adds a size to the shop. Read
+  `somcp_list_image_types` first, take the name the theme asks for, never an
+  invented one, and show the merchant the name, the width, the height and the
+  pictures before calling. Tell him each sentence of `warning`: the pictures
+  he already has get the size once `somcp_regenerate_thumbnails` makes them
+  again, with `missing_only` true.
+- `somcp_update_image_type` changes a size of the shop: its width, its height,
+  the pictures it is made for, or its name, the rest kept. Read
+  `somcp_list_image_types` first, show the merchant the old and the new
+  values and wait for his yes. Never rename a size that is `in_theme`: the
+  theme draws it by that name, and its pictures would be missing. Tell him
+  each sentence of `warning`: the pictures he already has change once
+  `somcp_regenerate_thumbnails` makes them again.
+- `somcp_delete_image_type` deletes a size of the shop. Read
+  `somcp_list_image_types` first, name the size and wait for his yes. Never
+  one that is `in_theme`, unless he asks for it knowing its pictures go
+  missing on the storefront. The pictures already made stay on the server.
+  `image_type` of the answer is what `somcp_create_image_type` takes to make
+  it again, without `id_image_type`, `theme` and `in_theme`: the new one has
+  another identifier.
+- `somcp_get_image_settings` reads the other card of Design > Image Settings:
+  the formats the shop makes its pictures in, the compression of each and
+  what a customer may send to customize a product. A field that is null does
+  not exist in this version of PrestaShop. When `avif_available` is false,
+  never advise AVIF: this server cannot make those pictures.
+- `somcp_update_image_settings` changes that card: only what is given. Read
+  `somcp_get_image_settings` first, show the merchant the old and the new
+  values and wait for his yes. `formats` is the whole list: give WebP beside
+  what is there rather than alone. Tell him each sentence of `warning`: the
+  pictures he already has change once `somcp_regenerate_thumbnails` makes
+  them again.
+- `somcp_regenerate_thumbnails` makes the pictures of the shop again after a
+  change of size, format or theme, one kind at a time (`scope`). Offer it when
+  the `warning` of another tool names it. Name the kind, ask once, then call
+  again by yourself with the `after` of each answer until `done` is true. Give
+  `id_image_type` when one size changed, and `missing_only` true when a size or
+  a format was only added. After a change of theme, `products` first: they are
+  what customers see. The old pictures stay until the new ones are ready. Tell
+  him the pictures named in `failed`, and that his browser may show the old
+  ones until its cache is emptied.
+- `somcp_update_theme_configuration` sets the display settings a child
+  brings when it is enabled, such as `products_per_page` or
+  `default_order_by`: read `settings` of `somcp_get_theme_config` first and
+  give back the ones to change; `null` takes a setting out of the theme.
+  They replace the shop's own when the theme is enabled and stay after
+  another theme is enabled: show the merchant `differs_from_shop` before
+  `somcp_use_theme`. To change a setting of the shop now, use
+  `somcp_update_product_settings`.
+- `somcp_update_theme_modules` sets the modules a child enables, disables
+  and resets when it is enabled, and those it disables when the shop leaves
+  it: read the four lists of `somcp_get_theme_config` first and give back a
+  whole list, changed. A reset uninstalls a module and installs it again,
+  so its settings and what it stored are lost: put a module in
+  `modules_to_reset` only when the merchant asks for a reset in so many
+  words. Show him `on_this_shop`, what enabling the theme would install,
+  enable, disable and reset on his shop, before `somcp_use_theme`. To
+  change a module of the shop now, use `somcp_set_module_active`.
+- `somcp_list_theme_files` lists the images and fonts of a child, its own
+  only. To use one, write its `in_stylesheet` in a stylesheet of the child or
+  its `in_template` in a template of the child, as given; `download_ref`
+  shows it. A file in `other_files` has a name the module does not read.
+- `somcp_update_theme_file` adds or replaces one `image` or one `font` of a
+  child, by `url` or `upload_ref`: list the files first, and ask the merchant
+  before replacing one. The file replaced is kept; `restore_previous: true`
+  puts it back. Use the `in_stylesheet` or `in_template` it answers, as given:
+  a font goes in the `src` of an `@font-face` of a stylesheet of the child,
+  written with `somcp_update_theme_css`.
+- `somcp_delete_theme_file` removes an image or a font of a child and keeps
+  it: list the files, name the one to remove and ask before calling. Change
+  the stylesheets it names in `still_used_in`. To put it back,
+  `somcp_update_theme_file` with the same `file` and `restore_previous: true`;
+  `deleted_kept` of the list names the files that can come back.
+- `somcp_list_theme_templates` lists the templates a child shows the shop
+  with: `state` says whether each is its `parent`'s, a copy that says the
+  `same`, one that was `changed`, or a `new` one. Narrow it with `folder` and
+  `in_child`: the whole list is long. A copy no longer follows the updates of the parent, so tell the merchant that a `same`
+  one is better taken out, with `somcp_delete_theme_template`. One marked `parent_only`, of the checkout or the
+  account, stays the parent's: restyle those pages with
+  `somcp_update_theme_css`. With `module`, one of `modules`, it lists the
+  templates of that storefront module instead, named `module:ps_banner/...`:
+  how a banner, a menu or a list of products is drawn. `base` says whose the
+  shop draws without the child, the theme's or the module's. `in_child: true`
+  alone gives all the child changes, its modules included. A text, a picture or a link of a
+  storefront module is changed with the tools of that module, not in a
+  template.
+- `somcp_get_theme_template` reads one `template` of that list: the text the
+  shop uses, with the `blocks` it holds and what it `extends`. For a `changed`
+  one, read it with `version: parent` too and tell the merchant what differs;
+  `version: previous` reads the one kept before a change, of a template in
+  `deleted_kept` too. Read only.
+- `somcp_update_theme_template` writes one template of a child, the whole text
+  each time: read it first, show the merchant what changes and ask before
+  calling. Change one block and leave the rest to the parent,
+  `{extends file='parent:index.tpl'}` then the `{block}` changed, with
+  `{$smarty.block.parent}` where what the parent draws stays: the page keeps
+  following the updates of PrestaShop, where a whole copy does not. A new
+  template shows once another one includes it, and one of `layouts/` once
+  `somcp_update_theme_layout` offers it and a page has it. The answer of the read can be
+  given back as it is, with `tpl` changed. One of a storefront module, named
+  `module:ps_banner/ps_banner.tpl` as the list gives it, is written the same
+  way but whole, since `parent:` does not reach it; those of the payment, the
+  consent and the account stay as they are. A template that would break a page
+  is refused, each problem with its line: correct it, never look for another
+  way. Tell the merchant each sentence of `warning`. The version replaced is
+  kept: `restore_previous: true` puts it back, and a second time undoes that.
+- `somcp_delete_theme_template` gives a template of a child back to its
+  parent: the page follows the theme of PrestaShop again. One of a storefront
+  module goes back to the theme's, or to the module's own: `base` says which,
+  tell the merchant. Read it first, name
+  the template and what comes back, and ask before calling. One only the child
+  has is removed: change the templates named in the refusal first when others
+  still draw it, and take a layout the theme offers out with
+  `somcp_update_theme_layout`. To put it back, `somcp_update_theme_template` with the same
+  `template` and `restore_previous: true`.
+- `somcp_update_theme_css` writes a stylesheet, the whole file each time:
   read it first, change the rules, show them and ask before calling. The
   answer of the read can be given back as it is, with `css` changed. No
-  `@import`, no address outside the theme. The version replaced is kept:
-  `restore_previous: true` puts it back. A child not in use shows the change
-  once `somcp_use_theme` puts it in place.
+  `@import`, no address outside the theme. `stylesheet` names the file,
+  `custom.css` when left out, which every page loads. A style meant for some
+  pages goes in a stylesheet of its own, with `pages` listing where it is
+  loaded (`{page, media, priority}`): required for a new file, left out to
+  keep the pages of an existing one, never with `custom.css`. The version
+  replaced is kept: `restore_previous: true` puts it back. A child not in use
+  shows the change once `somcp_use_theme` puts it in place.
+- `somcp_delete_theme_css` removes a stylesheet of a child other than
+  `custom.css`: it stops loading on its pages and its text is kept. Name the
+  file and its pages and ask before calling; to put it back, give the
+  `stylesheet`, `css` and `pages` of its answer to `somcp_update_theme_css`.
+- `somcp_get_theme_js` lists the scripts of a child with the pages each is
+  loaded on, and reads the one `script` names. None is loaded on the cart, the
+  order, the sign-in nor the account: those pages stay the parent's. What
+  `foreign_declarations` and `other_files` name was put in the theme by hand:
+  tell the merchant, the module leaves it alone.
+- `somcp_update_theme_js` writes a script of a child, such as a countdown on
+  the home page, and the pages it is loaded on (`{page, priority}`, or `all`
+  alone for every page allowed): required for a new one, left out to keep
+  those of a listed one. A look is a matter of `somcp_update_theme_css`, not
+  of a script. Read it first, say in plain words what the script does and
+  where, and ask before calling. It runs once the page is read, with jQuery
+  and `prestashop`; no address of another site, so not the tag of an outside
+  service. The module does not run it: have the merchant open the page.
+  `restore_previous: true` puts the version before back.
+- `somcp_delete_theme_js` takes a script out of a child: its pages stop
+  loading it and its text is kept. Name the script and its pages and ask
+  before calling; to put it back, give the `script`, `js` and `pages` of its
+  answer to `somcp_update_theme_js`.
+- `somcp_list_email_themes` reads **Design > Email Theme**: the looks PrestaShop
+  has for its e-mails, the default one, and, for each language, the e-mails the
+  shop has no file for. Read the `warning` back: customers get those in another
+  language until they are written with `somcp_generate_emails`. The
+  look of the e-mails is not the theme of the storefront: do not confuse them.
+- `somcp_use_email_theme` chooses the default one of those looks. Name the one
+  that leaves and the one that comes, and ask before calling. No e-mail changes
+  by that alone: tell the merchant that his keep their look until
+  `somcp_generate_emails` writes them again, with `overwrite: true`.
+- `somcp_generate_emails` writes the e-mails of the shop and of its modules in
+  one language, in the default look or in `email_theme`: without `overwrite`,
+  only the files that are missing; with it, all of them. Name the language and
+  the look, say that `overwrite: true` replaces the texts the merchant changed by
+  hand in those files, and ask before calling. Then once per language. Read the
+  `warning` back: an e-mail of `sent_from_theme` is still sent as the theme in
+  use has it, so its look is changed with `somcp_update_theme_email`.
+- `somcp_list_theme_emails` lists the e-mails the shop sends with a child, such
+  as the order confirmation, in one language, or with `in_child: true` those
+  the child changes in every language. An e-mail of the child no longer follows
+  **Design > Email Theme** nor the translations of the shop: say so, and that a
+  `same` one is better taken out, with `somcp_delete_theme_email`. Read the `warning` back first: customers get
+  the e-mail it names in another language, or none. Those marked `parent_only`,
+  of the sign-in and the payment, stay as they are. `modules` names the modules
+  that send e-mails of their own: with `module`, the list is the one of theirs,
+  such as the confirmation of the newsletter or the product back in stock,
+  named `module:ps_emailsubscription/newsletter_conf`. Some are sent to the
+  merchant, not to a customer, such as `new_order`: say which. One with
+  `part_of` is a list drawn inside that e-mail, such as the products of the
+  order confirmation, `order_conf_product_list`: it is read, changed and given
+  back as an e-mail is.
+  With `sent_from: en`, the English one of the child is sent in that language.
+- `somcp_get_theme_email` reads one `email` of that list in one language, of the
+  shop or of a module. Read it
+  with `format: txt` first, which says what the e-mail says; `version: parent` is
+  the one sent without the child. The names of `variables`, such as
+  `{order_name}`, are filled when the e-mail is sent: tell the merchant what they
+  stand for. One of `base_variables` is a detail the child's e-mail no longer
+  gives the customer: say so. Of a list with `part_of`, `variables` are the
+  details each line can show, such as `reference` or `price`. The subject is
+  not there, it is in the translations.
+- `somcp_update_theme_email` changes one e-mail in one language, in the child
+  alone: the e-mail of the shop, or of the module it is of, is never touched.
+  Read it first, show the new
+  text and ask before calling. A sentence is changed with `replace`, in the
+  `html` and in the `txt` so that both say the same; the names between braces
+  stay as they are. Do it again for each language. Read the `warning` back:
+  tell the merchant what the e-mail no longer gives, and that **Generate
+  emails** of **Design > Email Theme**, with this theme chosen and **Overwrite
+  templates** on, writes over it (`somcp_generate_emails` never does). The subject, or the same words in every
+  e-mail, is `somcp_update_translation`. `restore_previous: true` puts the
+  version before back. A test order is the way to see the e-mail: say so.
+  A status the merchant added can have an e-mail of its own: `start_from` names
+  the e-mail of the shop it starts from, `preparation` for instance, and `email`
+  the new name. Write it in each language, then give its name to the status, in
+  `email_template` of `somcp_update_order_status`, once the theme is in use.
+  The lines of an order are in `order_conf_product_list`, its discounts in
+  `order_conf_cart_rules`, the links of a virtual product in
+  `download_product_virtual_products`. Their `html` is a template, tried on
+  sample orders before it is kept: a detail of a line is taken out or moved,
+  never invented. The head of the table of the products is in `order_conf`: a
+  column taken out of one is taken out of both. Written in English, a list is
+  sent in the other languages too until they have their own: the `warning`
+  names them, tell the merchant.
+- `somcp_delete_theme_email` gives one e-mail of a child back, in one language:
+  the shop, or the module it is of, sends its own again, and it follows **Design > Email Theme** and the
+  translations. Read it first with `version: parent`, tell the merchant what the
+  customer reads again, and ask before calling. The other languages stay: do it
+  again for each. A list with `sent_from: en` is given back in English, which
+  takes it out of every language without its own. To put it back, `somcp_update_theme_email` with the same
+  `email` and `language` and `restore_previous: true`, when `previous_kept` is
+  true. One written for an order status is refused while that status would have
+  nothing left to send: give the status another e-mail first, with
+  `somcp_update_order_status`.
 - `somcp_delete_theme` deletes a child of Classic or Hummingbird that no shop
   uses, its whole folder and stylesheet with it. It cannot be undone: name the
   theme, say its stylesheet goes too, and ask before calling. A theme a shop
@@ -566,7 +901,11 @@ its own stylesheet is loaded over the parent's.
   child themes are put in place: for any other theme, point to the back office.
 - Name the theme that leaves and the one that comes, and ask before calling.
 - Read the `warning` back: the modules and hooks of the theme were applied,
-  and the thumbnails may need to be regenerated on **Design > Image Settings**.
+  and the pictures may need to be made again with `somcp_regenerate_thumbnails`,
+  `products` first.
+- `statuses_without_email` names the order statuses whose e-mail left with the
+  theme: their customers get nothing. Name them to the merchant, and offer to
+  give each another e-mail with `somcp_update_order_status`.
 - `changed: false` means the theme was already in use: nothing was written.
 
 ## Changing the layout of a page

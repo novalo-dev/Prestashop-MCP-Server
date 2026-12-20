@@ -40,6 +40,81 @@ In the back office the module is called **O'So MCP Server**.
 
 ## News
 
+**Write to your customers.** An assistant finds who a marketing e-mail is
+for - by what they bought or spent, their group, country or language, a
+birthday, an order delivered some days ago, a product of their wishlist on
+promotion - and sends it from your shop's own mail, in the look of your
+e-mails, with your texts, pictures and buttons. You see it before it leaves.
+Only customers who ticked **Newsletter** receive one, each has a link to
+unsubscribe in one click, and you read what became of each message: sent,
+refused, the customers who unsubscribed and the orders that followed. For an
+abandoned cart, the message can carry the link that brings the customer back to
+it. [Sales](#-sales).
+
+**The pictures of your shop, from the conversation.** An assistant adds, changes
+and deletes the image sizes, chooses the formats and the compression, such as
+WebP beside JPEG, and makes the pictures again afterwards: the old ones stay
+until the new ones are ready. [See the tools](#tools).
+
+**Your theme, changed from the conversation.** In a child theme of Classic or
+Hummingbird, an assistant now changes the templates of the home page, the
+lists, the product page, the header and the footer, those of the modules it
+shows such as the banner, the menu or the slider, gives the theme a layout of
+its own such as a page without the menu, adds images, fonts and scripts such as
+a countdown on the home page, and sets what the theme brings when you put it in
+place: its modules and where they go, its image sizes and its display settings.
+It also changes the e-mails your shop and its modules send, such as the order
+confirmation or the one of the newsletter, in each language, and gives a status
+you add an e-mail of its own. A child theme can be duplicated to prepare a new
+look, or exported as an archive. The theme and the
+e-mails of PrestaShop are never touched, what would break a page or an e-mail
+is refused, and the version before is kept. The checkout, the customer account
+and the e-mails of the sign-in and the payment stay as they are. [See the
+tools](#tools).
+
+**A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
+on your shop that answers your customers with one of your built-in assistants,
+from your own pages and contact details, within the limits of tokens you set
+per conversation, per customer and per day. It finds your products and shows
+them with their picture and price, adds them to the cart at the customer's
+word and, once you allow it, tells a signed-in customer where his order is.
+You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
+its provider or a picture of your own, the model that answers among those of
+the assistant, its welcome in each language and the customer groups that
+get it. A customer can speak instead of typing, where his browser can write
+what he says. It stays away from the cart, the
+checkout and the customer account. When it passes a conversation to Customer
+Service, what your team answers there shows in the bubble too. You read every
+conversation on the page **Chatbot**, with what it cost in tokens. A
+customer's conversations are in the data export of PrestaShop's GDPR module
+and are erased with his account. It is still
+being built, so it is off until you switch it on in **Configuration >
+Experimental features**.
+[Chatbot](docs/guide/en.md#chatbot).
+
+**The built-in assistant runs tasks on a schedule.** Your host calls one
+address of the shop every few minutes, and the tasks that are due run in a
+conversation of their employee, with his rights only. The address, a line
+ready for a crontab and the last call are in **Built-in assistant >
+Scheduled tasks**; from the chat, each employee lists, creates, changes,
+pauses and deletes his tasks, every change once he approves it, and the
+chat's menu opens the list of his tasks, each paused, resumed or deleted
+with a click, or created and edited from a request started in a new
+conversation. You can also dictate your message to the assistant, where your
+browser can write what you say.
+[Built-in assistant](docs/guide/en.md#tasks).
+
+**Get recommended by AI assistants.** Two new AEO tools: one counts the visits
+ChatGPT, Perplexity, Claude, Gemini, Copilot and Mistral send to the shop and
+the orders that follow, the other checks the structured data your pages print
+about who the shop is.
+[AEO](#-aeo).
+
+**Customers from A to Z.** An assistant now creates, changes and deletes a
+customer's addresses, turns a guest into a customer account and deletes a
+customer with the choice of the back office's own dialog.
+[Customers](#-customers).
+
 **Tools and prompts declared with PHP attributes.** O'So MCP Server now reads
 the tools and prompts a module declares with the `#[PsMcpTool]` and
 `#[PsMcpPrompt]` PHP attributes, on PrestaShop 8 as on 9, with no change to the
@@ -50,9 +125,9 @@ and out, titles in the merchant's language, the shop and employee of the call.
 
 **A history of every change, and a way back.** What a tool changes is kept
 thirty days with the values it replaced: objects, and every row written beside
-them, by this module's tools or another module's. One change or a whole call is
-undone from the **Security log** page or by asking the assistant, and an undo
-is undone the same way. In compact mode, one more tool runs any change on up to
+them, by this module's tools or another module's. A call is undone
+with every change it made, from the **Security log** page or by asking the
+assistant, and an undo is undone the same way. In compact mode, one more tool runs any change on up to
 30 items in one call.
 [History and undo](#history-and-undo).
 
@@ -233,7 +308,11 @@ checks as the others.
 - **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
   PrestaShop's own MCP server reads them, and published as they are.
 
-Either way, a module is only read once **Find compatible modules** (Tools and
+A module can also choose the buttons of a product in the chat of the shop, such
+as **Ask for a quote**
+([how](docs/EXTENDING.md#the-buttons-of-a-product-in-the-chat)).
+
+For its tools and prompts, a module is only read once **Find compatible modules** (Tools and
 prompts > Settings) has found it: the shop is never searched on its own.
 Search again after installing or updating such a module; the diagnostic names
 any module waiting for a search. A module is left out on a version of
@@ -341,6 +420,19 @@ signed in, and asks for your approval before any change.
 - Or run an AI on your own computer, such as Ollama or LM Studio, with
   [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay): no key, and
   nothing opened on your network.
+- Scheduled tasks run while nobody is in the back office, when your host
+  calls the address of **Built-in assistant > Scheduled tasks**: each in a
+  conversation of its employee, with his rights only. **Scheduled tasks**,
+  under **New conversation** in the chat's menu, lists them with their next
+  and last run.
+- A chat bubble on your shop answers your customers with one of these
+  assistants, set up on the page **Chatbot**: its name, its look, your
+  instructions, what it may do - answer from your pages, show your products,
+  fill the cart, read the orders of a signed-in customer -, who gets it and
+  how many tokens it may spend. The same page
+  lists the conversations and opens each one to read it. It is an
+  experimental feature, switched on in **Configuration > Experimental
+  features**.
 
 ### Switches of each conversation
 
@@ -382,6 +474,11 @@ not offered over MCP, so no connected assistant sees them.
 | `somcp_web_search` | ● Web search | web search switched on in the **+** menu |
 | `somcp_get_module_settings` | ● Read the module settings | super administrator |
 | `somcp_update_module_setting` | ✎ Change a module setting | super administrator |
+| `somcp_list_scheduled_tasks` | ● List the scheduled tasks | nothing: an employee reads his own tasks, a super administrator every task of the shop |
+| `somcp_create_scheduled_task` | ✎ Create a scheduled task | nothing: an employee creates his own tasks, a super administrator also for another employee; a new task is manual unless the employee picks Auto on its card |
+| `somcp_update_scheduled_task` | ✎ Change a scheduled task | the tasks read first in the conversation; an employee changes his own tasks, a super administrator any task of the shop; Manual or Auto switched by the employee on its card |
+| `somcp_pause_scheduled_task` | ✎ Pause or resume a scheduled task | the same |
+| `somcp_delete_scheduled_task` | ✎ Delete a scheduled task | the same |
 
 More in the guide: [Built-in assistant](docs/guide/en.md#builtin).
 
@@ -482,6 +579,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_order_settings` | ✎ Change the order settings | Order settings › edit |
 | `somcp_get_product_settings` | ● Read the product settings | Product settings › view |
 | `somcp_update_product_settings` | ✎ Change the product settings | Product settings › edit |
+| `somcp_get_search_settings` | ● Read the search settings | Search › view |
 | `somcp_get_customer_settings` | ● Read the customer settings | Customer settings › view |
 | `somcp_update_customer_settings` | ✎ Change the customer settings | Customer settings › edit |
 | `somcp_list_titles` | ● List the social titles | Titles › view |
@@ -514,6 +612,10 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_set_order_status` | ✎ Change the status of an order | Orders › edit |
 | `somcp_set_order_tracking` | ✎ Set the tracking number of an order | Orders › edit |
 | `somcp_add_order_message` | ✎ Add a message to an order | Orders › edit |
+| `somcp_list_order_messages` | ● List the order messages | Order Messages › view |
+| `somcp_create_order_message` | ✎ Create an order message | Order Messages › add |
+| `somcp_update_order_message` | ✎ Change an order message | Order Messages › edit |
+| `somcp_delete_order_message` | ✎ Delete an order message | Order Messages › delete |
 | `somcp_set_order_note` | ✎ Set the private note of an order | Orders › edit |
 | `somcp_add_order_payment` | ✎ Record a payment for an order | Orders › edit |
 | `somcp_issue_partial_refund` | ✎ Issue a partial refund on an order | Orders › edit |
@@ -525,6 +627,10 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_delete_order_product` | ✎ Remove a product line from an order | Orders › edit |
 | `somcp_get_invoice_settings` | ● Read the invoice options | Invoices › view |
 | `somcp_update_invoice_settings` | ✎ Change the invoice options | Invoices › edit |
+| `somcp_get_credit_slip_settings` | ● Read the credit slip options | Credit Slips › view |
+| `somcp_update_credit_slip_settings` | ✎ Change the credit slip options | Credit Slips › edit |
+| `somcp_get_delivery_slip_settings` | ● Read the delivery slip options | Delivery Slips › view |
+| `somcp_update_delivery_slip_settings` | ✎ Change the delivery slip options | Delivery Slips › edit |
 | `somcp_generate_order_invoice` | ✎ Generate the invoice of an order | Orders › edit |
 | `somcp_set_invoice_note` | ✎ Set the note on an invoice | Orders › edit |
 | `somcp_get_order_document` | ● Get a document of an order | Orders › view |
@@ -585,6 +691,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_manufacturer_address` | ✎ Add a brand address | Brands › edit |
 | `somcp_update_manufacturer_address` | ✎ Change a brand address | Brands › edit |
 | `somcp_delete_manufacturer_address` | ✎ Delete a brand address | Brands › delete |
+| `somcp_delete_manufacturer` | ✎ Delete a brand | Brands › delete |
 
 ### 🚚 Catalog - Suppliers
 
@@ -595,6 +702,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_create_supplier` | ✎ Create a supplier | Suppliers › add |
 | `somcp_update_supplier` | ✎ Change a supplier | Suppliers › edit |
 | `somcp_set_supplier_active` | ✎ Enable or disable a supplier | Suppliers › edit |
+| `somcp_delete_supplier` | ✎ Delete a supplier | Suppliers › delete |
 
 ### 🎨 Catalog - Attributes
 
@@ -684,8 +792,14 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_customer_required_fields` | ● Read the required customer fields | Customers › view |
 | `somcp_update_customer_required_fields` | ✎ Change the required customer fields | Customers › edit |
 | `somcp_get_address_required_fields` | ● Read the required address fields | Addresses › view |
+| `somcp_update_address_required_fields` | ✎ Change the required address fields | Addresses › edit |
+| `somcp_create_customer_address` | ✎ Create a customer address | Addresses › add |
+| `somcp_update_customer_address` | ✎ Change a customer address | Addresses › edit |
+| `somcp_delete_customer_address` | ✎ Delete a customer address | Addresses › delete |
 | `somcp_create_customer` | ✎ Create a customer | Customers › add |
 | `somcp_update_customer` | ✎ Change a customer | Customers › edit |
+| `somcp_delete_customer` | ✎ Delete a customer | Customers › delete |
+| `somcp_transform_guest_to_customer` | ✎ Transform a guest into a customer account | Customers › edit |
 | `somcp_list_newsletter_registrations` | ● List the newsletter registrations | Module Manager › view |
 | `somcp_unsubscribe_newsletter_visitor` | ✎ Unsubscribe a newsletter visitor | Module Manager › edit |
 | `somcp_export_newsletter_addresses` | ● Export newsletter addresses | Module Manager › view |
@@ -766,7 +880,7 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_get_specials_block` | ● Get the specials block | Module Manager › view |
 | `somcp_update_specials_block` | ✎ Change the specials block | Module Manager › edit |
 | `somcp_get_newsletter_settings` | ● Read the newsletter settings | Module Manager › view |
-| `somcp_update_newsletter_settings` | ● Change the newsletter settings | Module Manager › edit |
+| `somcp_update_newsletter_settings` | ✎ Change the newsletter settings | Module Manager › edit |
 | `somcp_get_theme` | ● Get the theme and page layouts | Theme & Logo › view |
 | `somcp_get_pages_configuration` | ● Get the pages configuration | Theme & Logo › view |
 | `somcp_list_module_positions` | ● List module positions | Positions › view |
@@ -777,9 +891,45 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_update_theme_setting` | ✎ Change the layout of a page | Theme & Logo › edit |
 | `somcp_update_logos` | ✎ Change the shop logos | Theme & Logo › edit |
 | `somcp_create_child_theme` | ✎ Create a child theme | Theme & Logo › add |
+| `somcp_duplicate_theme` | ✎ Duplicate a child theme | Theme & Logo › add |
+| `somcp_export_theme` | ✎ Export a child theme | Theme & Logo › add |
+| `somcp_list_theme_changes` | ● List what a child theme changes | Theme & Logo › view |
 | `somcp_use_theme` | ✎ Use a theme | Theme & Logo › edit |
 | `somcp_get_theme_css` | ● Read the stylesheet of a child theme | Theme & Logo › view |
+| `somcp_get_theme_config` | ● Read the configuration of a child theme | Theme & Logo › view |
+| `somcp_update_theme_hooks` | ✎ Set the modules a child theme hooks | Theme & Logo › edit |
+| `somcp_update_theme_custom_hook` | ✎ Set a hook a child theme creates | Theme & Logo › edit |
+| `somcp_update_theme_layout` | ✎ Set a layout a child theme offers | Theme & Logo › edit |
+| `somcp_update_theme_unhooked_modules` | ✎ Set the modules a child theme takes off a hook | Theme & Logo › edit |
+| `somcp_update_theme_image_type` | ✎ Set an image size of a child theme | Theme & Logo › edit |
+| `somcp_list_image_types` | ● List the image sizes | Image Settings › view |
+| `somcp_create_image_type` | ✎ Create an image size | Image Settings › add |
+| `somcp_update_image_type` | ✎ Change an image size | Image Settings › edit |
+| `somcp_delete_image_type` | ✎ Delete an image size | Image Settings › delete |
+| `somcp_get_image_settings` | ● Read the image settings | Image Settings › view |
+| `somcp_update_image_settings` | ✎ Change the image settings | Image Settings › edit |
+| `somcp_regenerate_thumbnails` | ✎ Regenerate the thumbnails | Image Settings › edit |
+| `somcp_update_theme_configuration` | ✎ Set the display settings of a child theme | Theme & Logo › edit |
+| `somcp_update_theme_modules` | ✎ Set the modules a child theme enables | Theme & Logo › edit |
 | `somcp_update_theme_css` | ✎ Change the stylesheet of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_css` | ✎ Delete a stylesheet of a child theme | Theme & Logo › delete |
+| `somcp_get_theme_js` | ● Read the scripts of a child theme | Theme & Logo › view |
+| `somcp_update_theme_js` | ✎ Change a script of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_js` | ✎ Delete a script of a child theme | Theme & Logo › delete |
+| `somcp_list_theme_files` | ● List the files of a child theme | Theme & Logo › view |
+| `somcp_update_theme_file` | ✎ Write an image or a font of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_file` | ✎ Delete a file of a child theme | Theme & Logo › delete |
+| `somcp_list_theme_templates` | ● List the templates of a child theme | Theme & Logo › view |
+| `somcp_get_theme_template` | ● Read a template of a child theme | Theme & Logo › view |
+| `somcp_update_theme_template` | ✎ Change a template of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_template` | ✎ Give a template back to the parent theme | Theme & Logo › delete |
+| `somcp_list_email_themes` | ● List the e-mail themes | Email Theme › view |
+| `somcp_use_email_theme` | ✎ Choose the e-mail theme | Email Theme › edit |
+| `somcp_generate_emails` | ✎ Generate the e-mails | Email Theme › add |
+| `somcp_list_theme_emails` | ● List the e-mails of a child theme | Theme & Logo › view |
+| `somcp_get_theme_email` | ● Read an e-mail of a child theme | Theme & Logo › view |
+| `somcp_update_theme_email` | ✎ Write an e-mail of a child theme | Theme & Logo › edit |
+| `somcp_delete_theme_email` | ✎ Give an e-mail back to the shop | Theme & Logo › delete |
 | `somcp_delete_theme` | ✎ Delete a child theme | Theme & Logo › delete |
 
 ### ⚙️ System
@@ -823,8 +973,10 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | Tool | What it does | Needs, in Team › Permissions |
 |---|---|---|
 | `somcp_audit_product_schema` | ● Compare a product page with its structured data | Products › view |
+| `somcp_audit_site_schema` | ● Check the structured data of the shop's pages | SEO & URLs › view |
 | `somcp_audit_product_entities` | ● Audit how complete products are for answer engines | Products › view |
 | `somcp_check_ai_crawler_access` | ● Check whether AI crawlers can read the shop | SEO & URLs › view |
+| `somcp_get_ai_referrals` | ● Count the visits sent by AI assistants | Stats › view |
 | `somcp_audit_store_policies` | ● Audit the store policy pages | Pages › view |
 | `somcp_get_llms_txt` | ● Read the llms.txt file | SEO & URLs › view |
 | `somcp_generate_llms_txt` | ✎ Generate the llms.txt file | SEO & URLs › add, edit, delete |
@@ -845,6 +997,12 @@ Details of every tool are in [docs/TOOLS.md](docs/TOOLS.md).
 | `somcp_delete_cart_rule` | ✎ Delete a cart rule | Cart Rules › delete |
 | `somcp_list_catalog_price_rules` | ● List catalogue price rules | Catalog Price Rules › view |
 | `somcp_create_catalog_price_rule` | ✎ Create a catalogue price rule | Catalog Price Rules › add |
+| `somcp_list_marketing_recipients` | ● List the customers a marketing e-mail can go to | Customers › view |
+| `somcp_list_orders_to_follow_up` | ● List the orders to follow up after delivery | Orders › view |
+| `somcp_list_wishlist_price_drops` | ● List the wished products on promotion | Customers › view |
+| `somcp_send_marketing_email` | ✎ Send a marketing e-mail to a customer | Customers › edit |
+| `somcp_list_marketing_sends` | ● Read the results of the marketing e-mails | Customers › view |
+| `somcp_upload_marketing_image` | ✎ Put a picture on the shop for the marketing e-mails | Customers › edit |
 
 `somcp_ping` needs no right: it only tells the assistant which shop, account,
 language and currency it is connected to. `somcp_upload_file` and

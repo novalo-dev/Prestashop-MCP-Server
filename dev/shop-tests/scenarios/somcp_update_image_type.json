@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the width the first size of Classic has already: nothing to write there", "arguments": {"id_image_type": 1, "width": 125}, "expect": "ok", "contains": ["\"id_image_type\": 1", "\"width\": 125"]},
+    {"why": "a size the shop does not have", "arguments": {"id_image_type": 999999, "width": 10}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_image_type: no image size of this shop has the identifier 999999 - find it with somcp_list_image_types"]},
+    {"why": "nothing to change", "arguments": {"id_image_type": 1}, "expect": "error", "contains": ["- give at least one of name, width, height, scope, image_fitment"]},
+    {"why": "no size, a width that is not a number and a misspelt field, all named", "arguments": {"id_image_type": 0, "width": "wide", "x": 1}, "expect": "error", "contains": ["- id_image_type: a whole number above 0", "- width: a whole number from 1 to 9999", "- x: not a field of this tool"]},
+    {"why": "a value the shop works out, not as the list answers it", "arguments": {"id_image_type": 1, "width": 125, "theme": "somcp_none"}, "expect": "error", "contains": ["- theme: worked out by the shop, so it is not written here"]}
+  ]
+}

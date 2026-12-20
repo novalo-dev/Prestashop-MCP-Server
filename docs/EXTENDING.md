@@ -246,6 +246,68 @@ publishing something that reads as one of somcp's own tools.
 
 ---
 
+## The buttons of a product in the chat
+
+The chatbot of the shop shows the products it names as cards, with the buttons
+the merchant chose. A booking, a subscription or a quote is not bought with
+**Add to cart**: the hook `actionSomcpChatbotCardButtons` lets your module say
+which buttons such a product has. **Find compatible modules** has no part in
+it: subscribing is enough.
+
+| `$params` | |
+|---|---|
+| `id_product`, `id_product_attribute` | the product, and the combination its page opens on (0 without any) |
+| `id_shop`, `id_lang` | the shop, and the language the customer reads |
+| `buttons` | the buttons chosen for this product, in their order: a text for one of the chat, an array for one of a module called before yours |
+
+| Your method returns | The card |
+|---|---|
+| nothing, `null`, or anything that is not a list | stays as it is |
+| a list | has the buttons of that list, in its order, instead of those it had |
+| an empty list | has no button |
+
+An entry of the list is one of:
+
+- a button of the chat, by its code: `order`, `add`, `view`, `ask` or `alert`.
+  One that does nothing for this product is left out: `add` on a product that
+  cannot be bought, `alert` on one in stock;
+- an array of `buttons`, given back to keep the button of another module;
+- a button of yours: `['code' => 'quote', 'label' => 'Ask for a quote',
+  'url' => 'https://...']`. Its `code` is 1 to 32 characters among `a-z`,
+  `0-9` and `_`, and is kept as `mymodule-quote`. Its `label` is a text of 40
+  characters at most, markup taken out, in the language of `id_lang`. Its
+  `url` is an `http` or `https` address on a domain of the shop.
+
+An entry that breaks one of these rules is left out, the others stay. A card
+keeps three buttons at most, and a code given twice counts once: put yours
+first. Modules are called in the order of the hook, so the last one has the
+last word. One that throws leaves the buttons as they were, and the security
+log names it (`chatbot_buttons_failed`).
+
+```php
+public function hookActionSomcpChatbotCardButtons(array $params): ?array
+{
+    if (!$this->isSoldOnQuote((int) $params['id_product'])) {
+        return null;
+    }
+
+    return [
+        [
+            'code' => 'quote',
+            'label' => $this->trans('Ask for a quote', [], 'Modules.Mymodule.Shop'),
+            'url' => $this->context->link->getModuleLink('mymodule', 'quote', ['id_product' => (int) $params['id_product']]),
+        ],
+        'view',
+    ];
+}
+```
+
+The chatbot reads the label of your button with the product, and may send the
+customer to it: name what it does. The method runs for each product of a
+search, while the customer waits: keep it fast.
+
+---
+
 ## Scopes: declare your own
 
 ```php
@@ -636,8 +698,8 @@ Your tools are in the history without declaring anything. While one of them
 runs, somcp reads what it changes: the objects it saves through PrestaShop's
 `ObjectModel`, and the rows of every `INSERT`, `UPDATE` and `DELETE` it sends
 through `Db`, on your own tables as on PrestaShop's. The merchant then reads
-the call on the **Security log** page and undoes it, one change or all of
-them, and an assistant does the same with `somcp_list_history` and
+the call on the **Security log** page and undoes it, with every change it
+made, and an assistant does the same with `somcp_list_history` and
 `somcp_undo_call`.
 
 What helps the undo, and what it cannot see:
@@ -683,5 +745,5 @@ What helps the undo, and what it cannot see:
    line naming your module.
 3. In your assistant, start a new conversation: your tools are listed, and your
    prompts appear in the prompt menu.
-4. `grep -rni "somcp" --include=*.php` in your module only finds the two hook
-   names, or the `$somcpContext` parameter of a method with attributes.
+4. `grep -rni "somcp" --include=*.php` in your module only finds the hook names
+   this page gives, or the `$somcpContext` parameter of a method with attributes.

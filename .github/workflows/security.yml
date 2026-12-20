@@ -51,13 +51,16 @@ jobs:
             somcp.php classes controllers src tools views config prompts
       - name: Psalm taint analysis
         run: |
-          curl -fsSL -o /tmp/psalm.phar "https://github.com/vimeo/psalm/releases/download/$PSALM_VERSION/psalm.phar"
+          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 -o /tmp/psalm.phar "https://github.com/vimeo/psalm/releases/download/$PSALM_VERSION/psalm.phar"
           php dev/security/make-entry.php
           cd dev/security
           php /tmp/psalm.phar --no-cache --no-progress --taint-analysis --output-format=github
       - name: Gitleaks
         run: |
-          curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" | tar -xz -C /tmp gitleaks
+          # Into a file, not a pipe: a try made again would add its bytes to
+          # those of the one that failed.
+          curl -fsSL --retry 3 --retry-all-errors --connect-timeout 20 -o /tmp/gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
           /tmp/gitleaks git --no-banner --redact --exit-code 1 .
 
   dependencies:

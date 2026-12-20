@@ -1,0 +1,6 @@
+{
+  "calls": [
+    {"why": "the looks of Design > Email Theme, the default one and the languages", "arguments": {}, "expect": "ok", "contains": ["\"name\": \"modern\"", "\"name\": \"classic\"", "\"default_found\": true", "\"missing\""]},
+    {"why": "an argument the tool does not take", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was read.", "- x: not a field of this tool"]}
+  ]
+}

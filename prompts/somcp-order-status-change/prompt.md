@@ -43,6 +43,10 @@ of it can be undone by calling again.
 - `somcp_set_order_status`
 - `somcp_set_order_tracking`
 - `somcp_add_order_message`
+- `somcp_list_order_messages`
+- `somcp_create_order_message`
+- `somcp_update_order_message`
+- `somcp_delete_order_message`
 - `somcp_set_order_note`
 - `somcp_add_order_payment`
 - `somcp_issue_partial_refund`
@@ -54,6 +58,10 @@ of it can be undone by calling again.
 - `somcp_delete_order_product`
 - `somcp_get_invoice_settings`
 - `somcp_update_invoice_settings`
+- `somcp_get_credit_slip_settings`
+- `somcp_update_credit_slip_settings`
+- `somcp_get_delivery_slip_settings`
+- `somcp_update_delivery_slip_settings`
 - `somcp_generate_order_invoice`
 - `somcp_add_order_discount`
 - `somcp_delete_order_discount`
@@ -160,6 +168,15 @@ call `somcp_add_order_message` with the order, `message` and
   should see it, ask.
 - Plain text, 1200 characters at most. A status email the shop already sends
   does not need a message repeating it.
+- The shop may already have the words: `somcp_list_order_messages` gives the
+  predefined messages of **Customer Service > Order Messages** (a delay, for
+  example), the texts the order page offers in **Choose your order message**.
+  Start from one when it fits, and show the merchant the text before sending.
+  When the merchant wants a wording kept for next time,
+  `somcp_create_order_message` adds it to that list, with a name the shop
+  does not use yet and its text in each language; `somcp_update_order_message`
+  corrects one already there, and `somcp_delete_order_message` removes one the
+  merchant no longer wants, once he has confirmed it by name.
 
 ## A note for the shop only
 
@@ -203,6 +220,21 @@ invoice emails nobody, and only a status that attaches the invoice sends it.
   nothing was made twice.
 - A shop with invoices turned off is refused: say where the merchant turns
   them on, never work around it.
+
+`somcp_get_credit_slip_settings` gives the **Credit slip prefix** of **Orders >
+Credit Slips** in each language, the text every credit slip number starts
+with: read it when the merchant asks what a refund's slip will carry.
+`somcp_update_credit_slip_settings` changes that prefix in the languages given,
+only when the merchant asks: the slips already issued print the new prefix
+too, so say it before the change.
+`somcp_get_delivery_slip_settings` gives the options of **Orders > Delivery
+Slips**: the **Delivery prefix** in each language, the **Delivery number** to
+start from (0 when none is set), `next_delivery_number`, the number the next
+delivery slip takes, and **Enable product image**.
+`somcp_update_delivery_slip_settings` changes them, only the fields given and
+only when the merchant asks: a **Delivery number** is a one-time start above
+every number already used, and the slips already issued print a new prefix
+too, so say it before the change.
 
 ## A note on an invoice
 
@@ -392,6 +424,9 @@ set to send or stop sending an email, change it with
   orders already past it: say so to the merchant before the call.
 - An email template is only taken with `sends_email` on; turning
   `sends_email` off empties the templates, as the back office does.
+- A status can have an email of its own, written first in the child theme
+  the shop uses with `somcp_update_theme_email` and `start_from`: give its
+  name in `email_template` after that.
 - A name another order status already has in the same language is
   refused, as at creation.
 - The statuses of PrestaShop and of modules can be changed too; only

@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "nothing given: the customer and the method are both required, in one answer", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_customer: required - find it with somcp_search_customers", "- delete_method: required - allow_registration_after (all data removed, the e-mail can register again) or deny_registration_after (kept in the database, the e-mail cannot register again)"]},
+    {"why": "a word is not an identifier", "arguments": {"id_customer": "x", "delete_method": "allow_registration_after"}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_customer: a whole number above 0"]},
+    {"why": "an identifier given as a list", "arguments": {"id_customer": [2], "delete_method": "deny_registration_after"}, "expect": "error", "contains": ["- id_customer: a whole number above 0"]},
+    {"why": "a customer that does not exist", "arguments": {"id_customer": 999999, "delete_method": "deny_registration_after"}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_customer: no customer of this shop has the identifier 999999 - find it with somcp_search_customers"]},
+    {"why": "a method the dialog does not offer, so the demo customer is never deleted", "arguments": {"id_customer": 2, "delete_method": "x"}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- delete_method: one of allow_registration_after, deny_registration_after"]},
+    {"why": "an unknown key refuses the call, so the demo customer is never deleted", "arguments": {"id_customer": 2, "delete_method": "deny_registration_after", "x": 1}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- x: not a field of this tool"]}
+  ]
+}

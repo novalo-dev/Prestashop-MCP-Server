@@ -74,10 +74,10 @@ class SomcpToolUpdateInvoiceSettings
         $switch = static function (string $label, string $role): array {
             return ['type' => 'boolean', 'description' => $label . ': ' . $role . ' true or false.'];
         };
-        $text = static function (string $label, string $example): array {
+        $text = static function (string $label, string $example, string $kind = 'one line of plain text'): array {
             return [
                 'type' => ['object', 'string'],
-                'description' => $label . ', one line of plain text per ISO code, for example {"en": "'
+                'description' => $label . ', ' . $kind . ' per ISO code, for example {"en": "'
                     . $example . '"}, or one text with one language; empty is accepted. A language left out '
                     . 'keeps its text.',
             ];
@@ -112,7 +112,7 @@ class SomcpToolUpdateInvoiceSettings
                         'description' => 'Invoice number: the number the next invoice starts from, above '
                             . 'next_invoice_number of the read; 0 keeps the current numbering.',
                     ],
-                    'legal_free_text' => $text('Legal free text', 'VAT 12345'),
+                    'legal_free_text' => $text('Legal free text', 'VAT 12345', 'plain text, line breaks kept,'),
                     'footer_text' => $text('Footer text', 'Thank you'),
                     'invoice_model' => [
                         'type' => 'string',
@@ -270,14 +270,18 @@ class SomcpToolUpdateInvoiceSettings
             foreach ($texts ?? [] as $idLang => $text) {
                 $iso = $languages['filled'][$idLang];
                 $old = $stored[$iso] ?? '';
+                if ($field === 'legal_free_text') {
+                    // The page's Save stores its lines with \n alone: any other
+                    // break is brought to it, so the text read back compares
+                    // equal whatever the client sent.
+                    $text = str_replace(["\r\n", "\r"], "\n", $text);
+                }
                 if ($text === $old) {
                     continue;
                 }
-                // Saved without HTML, as the form saves it, the core strips
-                // tags and joins lines: refused rather than stored otherwise
-                // than given.
-                if (strpbrk($text, "<>\r\n") !== false) {
-                    $errors[] = $field . ' (' . $iso . '): one line of plain text - the shop removes tags and line breaks when it saves';
+                $problem = self::textProblem($field, $iso, $text, $field === 'legal_free_text');
+                if ($problem !== null) {
+                    $errors[] = $problem;
                     continue;
                 }
                 $plan['texts'][$key][$idLang] = $text;
@@ -286,6 +290,62 @@ class SomcpToolUpdateInvoiceSettings
         }
 
         return $plan;
+    }
+
+    /**
+     * Why a text of a settings block cannot be stored as given, or null.
+     *
+     * Public so every block of PDF options with texts per language (the
+     * credit slip and delivery slip prefixes) refuses what its Save would
+     * alter by the same rule, rather than a copy that could drift.
+     *
+     * @param string $field the field as the tool names it
+     * @param string $iso the language of the text
+     * @param string $text
+     * @param bool $multiline whether the page offers a field of several lines
+     *
+     * @return string|null
+     */
+    public static function textProblem(string $field, string $iso, string $text, bool $multiline): ?string
+    {
+        // Saved without HTML, as the form saves it, pSQL() strips the tags:
+        // refused rather than stored otherwise than given. It keeps a line
+        // break, since Db::escape() escapes it before nl2br() could see it,
+        // so only the single-line fields of the page refuse one.
+        if (strpbrk($text, '<>') !== false) {
+            return $field . ' (' . $iso . '): plain text without tags - the shop removes tags when it saves';
+        }
+        if (!$multiline && strpbrk($text, "\r\n") !== false) {
+            return $field . ' (' . $iso . '): one line - the page offers a single-line field';
+        }
+
+        return null;
+    }
+
+    /**
+     * Writes texts of a configuration key kept per language for one shop,
+     * the languages not written keeping their stored values.
+     *
+     * Public so every settings block with texts per language writes them the
+     * same way, for the shop of the token only.
+     *
+     * @param string $key the configuration key
+     * @param array<int, string> $written the texts to write, by id_lang
+     * @param int $idShopGroup
+     * @param int $idShop
+     *
+     * @return bool
+     */
+    public static function storeTexts(string $key, array $written, int $idShopGroup, int $idShop): bool
+    {
+        // Every language with its stored value, the ones written replaced,
+        // so a language left out keeps its text.
+        $all = [];
+        foreach (Language::getIDs(false) as $id) {
+            $all[(int) $id] = (string) Configuration::get($key, (int) $id, $idShopGroup, $idShop);
+        }
+
+        return (bool) Configuration::updateValue($key, array_replace($all, $written), false, $idShopGroup, $idShop);
     }
 
     /**
@@ -315,13 +375,7 @@ class SomcpToolUpdateInvoiceSettings
                 if (!$done) {
                     break;
                 }
-                // Every language with its stored value, the ones written
-                // replaced, so a language left out keeps its text.
-                $all = [];
-                foreach (Language::getIDs(false) as $id) {
-                    $all[(int) $id] = (string) Configuration::get($key, (int) $id, $idShopGroup, $idShop);
-                }
-                $done = (bool) Configuration::updateValue($key, array_replace($all, $written), false, $idShopGroup, $idShop);
+                $done = self::storeTexts($key, $written, $idShopGroup, $idShop);
             }
         } catch (Throwable $e) {
             $done = false;

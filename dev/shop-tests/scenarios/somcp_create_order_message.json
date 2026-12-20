@@ -1,0 +1,14 @@
+{
+  "calls": [
+    {"why": "the name of the demo message is refused, the order page offers the messages by name alone", "arguments": {"languages": ["en"], "name": {"en": "Delay"}, "message": {"en": "x"}}, "expect": "error", "contains": ["Nothing was created.", "name (en): another order message is already named \"Delay\" - find it with somcp_list_order_messages"]},
+    {"why": "the same name in another case is the same name", "arguments": {"languages": ["en"], "name": "delay", "message": "x"}, "expect": "error", "contains": ["Nothing was created.", "another order message is already named"]},
+    {"why": "no message", "arguments": {"languages": ["en"], "name": {"en": "x"}}, "expect": "error", "contains": ["Nothing was created.", "message: required"]},
+    {"why": "an empty message", "arguments": {"languages": ["en"], "name": {"en": "x"}, "message": {"en": "  "}}, "expect": "error", "contains": ["message: missing in en"]},
+    {"why": "no name", "arguments": {"languages": ["en"], "message": {"en": "x"}}, "expect": "error", "contains": ["Nothing was created.", "name: required"]},
+    {"why": "a character PrestaShop refuses in a name", "arguments": {"languages": ["en"], "name": {"en": "a<b"}, "message": {"en": "x"}}, "expect": "error", "contains": ["Nothing was created.", "name (en): a character PrestaShop refuses in a name"]},
+    {"why": "a character PrestaShop refuses in a message", "arguments": {"languages": ["en"], "name": {"en": "x"}, "message": {"en": "a{b}"}}, "expect": "error", "contains": ["message (en): a character PrestaShop refuses in a message"]},
+    {"why": "a name too long", "arguments": {"languages": ["en"], "name": {"en": "Somcp order message whose name goes on and on past the one hundred and twenty eight characters that the name of a predefined message allows"}, "message": {"en": "x"}}, "expect": "error", "contains": ["name (en): 128 characters at most"]},
+    {"why": "a language the shop does not have", "arguments": {"languages": ["xx"], "name": {"xx": "x"}, "message": {"xx": "x"}}, "expect": "error", "contains": ["Nothing was created.", "not an active language"]},
+    {"why": "a computed field and a field this tool does not know", "arguments": {"languages": ["en"], "name": {"en": "x"}, "message": {"en": "x"}, "date_add": "2026-01-01", "y": 1}, "expect": "error", "contains": ["Nothing was created.", "date_add: worked out by the shop", "y: not a field of this tool"]}
+  ]
+}

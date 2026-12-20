@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the child to copy and the name of the copy are required, and nothing is created", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "theme: required - find it with somcp_get_theme", "name: required, lower-case letters, digits, - and _ only, 64 characters at most"]},
+    {"why": "Classic itself is not a child, and a name with a capital is refused, both in one answer", "arguments": {"theme": "classic", "name": "Classic"}, "expect": "error", "contains": ["- theme: only the child themes of Classic and Hummingbird", "- name: lower-case letters, digits, - and _ only, 64 characters at most"]},
+    {"why": "a name already taken, a display name with a tag and a misspelt field are named too", "arguments": {"theme": "x", "name": "classic", "display_name": "<b>", "parent": "classic"}, "expect": "error", "contains": ["- parent: not a field of this tool", "- theme: no theme of this shop has the name x", "- name: a theme named classic already exists - pick another name", "- display_name: 1 to 64 characters, without < or >"]}
+  ]
+}

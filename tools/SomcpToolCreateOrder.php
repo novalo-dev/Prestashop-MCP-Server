@@ -135,8 +135,9 @@ class SomcpToolCreateOrder
                     ],
                     'id_carrier' => [
                         'type' => 'integer',
-                        'description' => 'Delivery option, required unless every product is virtual. A carrier '
-                            . 'the address is not offered is refused with those it is.',
+                        'description' => 'The carrier, as somcp_list_carriers answers id_carrier: required unless '
+                            . 'every product is virtual. A carrier the address is not offered is refused with '
+                            . 'those it is.',
                     ],
                     'free_shipping' => [
                         'type' => 'boolean',
@@ -255,16 +256,17 @@ class SomcpToolCreateOrder
         $status = new OrderState($idStatus, $idLang);
         // A deleted status still loads: Delete only flags it. The Order status
         // select never offers one, so neither does this tool.
-        if ($idStatus <= 0 || !Validate::isLoadedObject($status) || (bool) $status->deleted) {
-            $problems[] = 'status_id: no status of this shop has this identifier - read them with '
-                . 'somcp_list_order_statuses';
+        if ($idStatus <= 0) {
+            $problems[] = SomcpTool::notAnIdentifier('status_id');
+        } elseif (!Validate::isLoadedObject($status) || (bool) $status->deleted) {
+            $problems[] = SomcpTool::notFound('status_id', 'order status', $idStatus, 'somcp_list_order_statuses');
         }
 
         $idCarrier = 0;
         if (array_key_exists('id_carrier', $arguments)) {
             $idCarrier = SomcpTool::id($arguments, 'id_carrier');
             if ($idCarrier <= 0) {
-                $problems[] = 'id_carrier: must be a positive identifier';
+                $problems[] = SomcpTool::notAnIdentifier('id_carrier');
             }
         }
 
@@ -454,8 +456,8 @@ class SomcpToolCreateOrder
     }
 
     /**
-     * The language of the order, read and refused as every tool reads one:
-     * the refusal is languageRefused()'s own text, under the field's name.
+     * The language of the order, read as every tool reads one and refused in
+     * the same words, as one line among the other problems of the call.
      *
      * @param array<string, mixed> $arguments
      * @param int $idShop
@@ -467,7 +469,7 @@ class SomcpToolCreateOrder
     {
         $language = SomcpTool::readLanguage($arguments, $idShop);
         if ($language === null) {
-            $problems[] = 'language: ' . (string) (SomcpTool::languageRefused($idShop)['content'][0]['text'] ?? '');
+            $problems[] = SomcpTool::languageProblem($idShop);
         }
 
         return $language;

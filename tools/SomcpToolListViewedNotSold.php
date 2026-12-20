@@ -46,11 +46,8 @@ class SomcpToolListViewedNotSold
     /** @var int A product nobody opened is list_unsold_products territory, not this one. */
     private const DEFAULT_MIN_PAGE_VIEWS = 1;
 
-    /** @var string The module that records page views. */
-    private const MODULE = SomcpNativeModules::STATSDATA;
-
     /** @var array<int, string> */
-    private const FIELDS = ['date_from', 'date_to', 'id_category', 'min_page_views', 'language', 'limit', 'offset'];
+    private const FIELDS = ['date_from', 'date_to', 'id_category', 'id_product', 'min_page_views', 'language', 'limit', 'offset'];
 
     /**
      * @return SomcpTool
@@ -83,10 +80,17 @@ class SomcpToolListViewedNotSold
                         'description' => 'Only the products of that category (Choose a category), from '
                             . 'somcp_list_categories. Every category when left out.',
                     ],
+                    'id_product' => [
+                        'type' => 'integer',
+                        'description' => 'Only that product, the one clicked in Products available, from '
+                            . 'somcp_search_products: its Details over the period, even with no view. Every '
+                            . 'product when left out.',
+                    ],
                     'min_page_views' => [
                         'type' => 'integer',
                         'description' => 'Fewest page views a product needs to be listed: 1 by default, so a '
-                            . 'product nobody opened is left out; 0 lists every product.',
+                            . 'product nobody opened is left out, and 0 by default with id_product; 0 lists '
+                            . 'every product.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -142,7 +146,11 @@ class SomcpToolListViewedNotSold
             $problems[] = 'date_to: a date not before date_from';
         }
 
-        $minPageViews = self::DEFAULT_MIN_PAGE_VIEWS;
+        // The page of one product shows its Details even when nobody viewed
+        // it, so asked for one product the tool answers it rather than nothing.
+        $minPageViews = array_key_exists('id_product', $arguments) && $arguments['id_product'] !== null
+            ? 0
+            : self::DEFAULT_MIN_PAGE_VIEWS;
         if (array_key_exists('min_page_views', $arguments) && $arguments['min_page_views'] !== null) {
             if (!is_int($arguments['min_page_views']) || $arguments['min_page_views'] < 0) {
                 $problems[] = 'min_page_views: a whole number, 0 at least';
@@ -166,28 +174,29 @@ class SomcpToolListViewedNotSold
             }
         }
 
-        $limit = self::DEFAULT_LIMIT;
-        if (array_key_exists('limit', $arguments) && $arguments['limit'] !== null) {
-            if (!is_int($arguments['limit']) || $arguments['limit'] < 1 || $arguments['limit'] > self::MAX_LIMIT) {
-                $problems[] = 'limit: a whole number from 1 to ' . self::MAX_LIMIT;
-            } else {
-                // Cast although checked: the value goes into the LIMIT clause.
-                $limit = (int) $arguments['limit'];
+        $idProduct = 0;
+        if (array_key_exists('id_product', $arguments) && $arguments['id_product'] !== null) {
+            $idProduct = SomcpTool::id($arguments, 'id_product');
+            if ($idProduct <= 0) {
+                $problems[] = SomcpTool::notAnIdentifier('id_product');
             }
         }
-        $offset = 0;
-        if (array_key_exists('offset', $arguments) && $arguments['offset'] !== null) {
-            if (!is_int($arguments['offset']) || $arguments['offset'] < 0) {
-                $problems[] = 'offset: a whole number, 0 at least';
-            } else {
-                $offset = (int) $arguments['offset'];
-            }
-        }
+
+        // A page out of range is refused with the other mistakes of the call,
+        // in the words of every list; digits in quotes are read as the number.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $problems);
 
         $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
             $problems[] = SomcpTool::languageProblem($idShop);
+        }
+
+        // Found as somcp_audit_product_schema finds it: a product of another
+        // shop, or one the back office is still creating, is not this shop's.
+        $idLangFound = $language !== null ? (int) $language[0] : (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
+        if ($idProduct > 0 && SomcpToolGetProduct::locate($idProduct, $idLangFound, $idShop) === null) {
+            $problems[] = SomcpTool::notFound('id_product', 'product', $idProduct, 'somcp_search_products');
         }
 
         if ($problems !== [] || $dateFrom === null || $dateTo === null || $language === null) {
@@ -196,10 +205,7 @@ class SomcpToolListViewedNotSold
 
         [$idLang, $iso] = $language;
 
-        // Save global page views (PS_STATSDATA_PAGESVIEWS) is off by default:
-        // without it page_viewed stays empty and every count is a true 0.
-        $pageViewsRecorded = Module::isInstalled(self::MODULE) && Module::isEnabled(self::MODULE)
-            && (bool) Configuration::get('PS_STATSDATA_PAGESVIEWS', null, null, $idShop);
+        $pageViewsRecorded = SomcpStats::pageViewsRecorded($idShop);
 
         $db = Db::getInstance();
         // Whole days: an order placed at 18:00 on the last day counts.
@@ -237,7 +243,8 @@ class SomcpToolListViewedNotSold
                 WHERE p.`state` = ' . (int) Product::STATE_SAVED
                 . ($idCategory > 0
                     ? ' AND p.`id_product` IN (SELECT cp.`id_product` FROM `' . _DB_PREFIX_ . 'category_product` cp WHERE cp.`id_category` = ' . $idCategory . ')'
-                    : '');
+                    : '')
+                . ($idProduct > 0 ? ' AND p.`id_product` = ' . (int) $idProduct : '');
 
         // The page-view filter is on a computed column, so it is applied
         // around the computed rows rather than in a HAVING without a group.

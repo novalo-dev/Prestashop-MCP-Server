@@ -188,6 +188,9 @@ class SomcpToolSearchOrders
         // or the whole list returned in date order, and the assistant reported
         // it as the orders asked for: refused instead, every problem at once.
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
 
         $idShop = Somcp::currentShopId();
         // The shop default rather than the context language, which on an MCP
@@ -221,9 +224,6 @@ class SomcpToolSearchOrders
             'SELECT COUNT(*) FROM ' . $from . '
              WHERE ' . $where
         );
-
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $rows = Db::getInstance()->executeS(
             'SELECT o.`id_order`, o.`reference`, o.`date_add`, o.`payment`,
@@ -310,6 +310,11 @@ class SomcpToolSearchOrders
             'status_id', 'total_min', 'total_max', 'payment_method', 'new_client', 'delivery_country',
             'company', 'only_valid', 'sort', 'language', 'limit', 'offset',
         ]);
+        // A filter that is not a text is named with the other mistakes instead
+        // of being dropped; the query reads the text again, checked by then.
+        foreach (['reference', 'customer_email', 'customer_name', 'company', 'payment_method'] as $key) {
+            SomcpTool::textFilter($arguments, $key, $errors);
+        }
         foreach (['date_from', 'date_to'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::day($arguments[$key]) === null) {
                 $errors[] = $key . ': a date, YYYY-MM-DD';
@@ -410,22 +415,22 @@ class SomcpToolSearchOrders
             // filter of the back office list does.
             $conditions[] = 'o.`id_order` = ' . SomcpTool::id($arguments, 'id_order');
         }
-        if (!empty($arguments['reference'])) {
-            $conditions[] = "o.`reference` LIKE '%" . pSQL((string) $arguments['reference']) . "%'";
+        $reference = SomcpTool::textFilter($arguments, 'reference');
+        if ($reference !== '') {
+            $conditions[] = "o.`reference` LIKE '%" . pSQL($reference) . "%'";
         }
-        if (!empty($arguments['customer_email'])) {
-            $conditions[] = "c.`email` = '" . pSQL((string) $arguments['customer_email']) . "'";
+        $email = SomcpTool::textFilter($arguments, 'customer_email');
+        if ($email !== '') {
+            $conditions[] = "c.`email` = '" . pSQL($email) . "'";
         }
-        if (!empty($arguments['customer_name'])) {
-            // Each word has to appear somewhere in the name, so "Jean Dupont"
-            // finds the customer whichever way round the caller typed it.
-            foreach (preg_split('/\s+/', trim((string) $arguments['customer_name'])) ?: [] as $word) {
-                if ($word === '') {
-                    continue;
-                }
-                $escaped = pSQL($word);
-                $conditions[] = "(c.`firstname` LIKE '%" . $escaped . "%' OR c.`lastname` LIKE '%" . $escaped . "%')";
+        // Each word has to appear somewhere in the name, so "Jean Dupont"
+        // finds the customer whichever way round the caller typed it.
+        foreach (preg_split('/\s+/', SomcpTool::textFilter($arguments, 'customer_name')) ?: [] as $word) {
+            if ($word === '') {
+                continue;
             }
+            $escaped = pSQL($word);
+            $conditions[] = "(c.`firstname` LIKE '%" . $escaped . "%' OR c.`lastname` LIKE '%" . $escaped . "%')";
         }
         // Read as a day only, as the other tools that take a period do: a date
         // with a time would otherwise be glued to the bound's own time.
@@ -453,11 +458,13 @@ class SomcpToolSearchOrders
         if ($idCountry > 0) {
             $conditions[] = 'a.`id_country` = ' . $idCountry;
         }
-        if (!empty($arguments['company'])) {
-            $conditions[] = "c.`company` LIKE '%" . pSQL((string) $arguments['company']) . "%'";
+        $company = SomcpTool::textFilter($arguments, 'company');
+        if ($company !== '') {
+            $conditions[] = "c.`company` LIKE '%" . pSQL($company) . "%'";
         }
-        if (!empty($arguments['payment_method'])) {
-            $conditions[] = "o.`payment` LIKE '%" . pSQL((string) $arguments['payment_method']) . "%'";
+        $payment = SomcpTool::textFilter($arguments, 'payment_method');
+        if ($payment !== '') {
+            $conditions[] = "o.`payment` LIKE '%" . pSQL($payment) . "%'";
         }
         if (!empty($arguments['only_valid'])) {
             $conditions[] = 'o.`valid` = 1';
@@ -499,17 +506,5 @@ class SomcpToolSearchOrders
         $way = substr($sort, -4) === 'desc' ? 'DESC' : 'ASC';
 
         return self::SORTS[$sort] . ', o.`id_order` ' . $way;
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = (int) ($arguments['limit'] ?? self::DEFAULT_LIMIT);
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

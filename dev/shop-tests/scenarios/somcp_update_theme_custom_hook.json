@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme, the hook and its title are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "name: required - the hook, as somcp_get_theme_config answers custom_hooks[].name", "title: required - give title, description or remove"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "name": "displayMine", "title": "Mine"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a hook that is no place of the storefront and a title with a tag are all refused, each named", "arguments": {"theme": "x", "name": "actionMine", "title": "<b>"}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "name: letters, digits, - and _ only, starting with display, 191 characters at most", "title: plain text on one line, 255 characters at most, without < nor >"]},
+    {"why": "the hook and remove are not given together", "arguments": {"theme": "x", "name": "displayMine", "title": "Mine", "remove": true}, "expect": "error", "contains": ["remove: give the hook or remove, not both"]},
+    {"why": "a description with a tag, a flag given as text and a misspelt field are each named", "arguments": {"theme": "x", "name": "displayMine", "title": "Mine", "description": "<i>here</i>", "remove": "yes", "position": 1}, "expect": "error", "contains": ["- position: not a field of this tool", "remove: true or false", "description: plain text, 1000 characters at most, without < nor >"]}
+  ]
+}

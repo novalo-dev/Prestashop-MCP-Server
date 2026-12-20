@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4 2 56 56" width="64" height="64" role="img" aria-hidden="true">
+  <!-- A face the merchant may give the chat instead of the first one. Drawn for this module. -->
+  <circle cx="32" cy="30" r="24" fill="#eef2ff"/>
+  <path d="M14 54c2-10 9-15 18-15s16 5 18 15z" fill="#2563eb"/>
+  <circle cx="32" cy="25" r="10.5" fill="#fcd9b6"/>
+  <path d="M21 25a11 11 0 0 1 22 0c-3-1-5-3-6-5-3 3-9 5-16 5z" fill="#1e293b"/>
+  <path d="M19.5 27v-3a12.5 12.5 0 0 1 25 0v3" fill="none" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>
+  <rect x="16.5" y="24" width="5.5" height="9" rx="2.75" fill="#f97316"/>
+  <rect x="42" y="24" width="5.5" height="9" rx="2.75" fill="#f97316"/>
+  <path d="M44.5 33v1.5a5 5 0 0 1-5 5H36" fill="none" stroke="#f97316" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="34.5" cy="39.5" r="2.4" fill="#22c55e"/>
+</svg>

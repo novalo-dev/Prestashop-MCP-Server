@@ -71,8 +71,8 @@ class SomcpToolGetSalesSummary
                     ],
                     'delivery_country' => [
                         'type' => 'string',
-                        'description' => 'ISO code of a country, for example FR: only the orders delivered there, as the '
-                            . 'All countries filter of Sales and orders. Every country when left out.',
+                        'description' => 'Country, as somcp_list_countries answers iso_code (for example FR): only the '
+                            . 'orders delivered there, as the All countries filter of Sales and orders. Every country when left out.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -142,25 +142,15 @@ class SomcpToolGetSalesSummary
             + ['orders_by_status' => self::statuses($dateFrom, $dateTo, $idShop, $idLang, $idCountry)];
 
         if ($compare === true) {
-            // Same number of days, ending the day before the period asked,
-            // so a month is compared with the days just before it.
-            $days = (int) (new DateTime($dateFrom))->diff(new DateTime($dateTo))->days;
-            $previousTo = (new DateTime($dateFrom))->modify('-1 day');
-            $previousFrom = (clone $previousTo)->modify('-' . $days . ' day');
+            [$previousFrom, $previousTo] = SomcpStats::previousPeriod($dateFrom, $dateTo);
             $summary['previous'] = [
-                'date_from' => $previousFrom->format('Y-m-d'),
-                'date_to' => $previousTo->format('Y-m-d'),
+                'date_from' => $previousFrom,
+                'date_to' => $previousTo,
             ] + $country + [
                 'currency' => (string) $currency->iso_code,
                 'language' => $iso,
-            ] + self::figures($previousFrom->format('Y-m-d'), $previousTo->format('Y-m-d'), $idShop, $idCountry) + [
-                'orders_by_status' => self::statuses(
-                    $previousFrom->format('Y-m-d'),
-                    $previousTo->format('Y-m-d'),
-                    $idShop,
-                    $idLang,
-                    $idCountry
-                ),
+            ] + self::figures($previousFrom, $previousTo, $idShop, $idCountry) + [
+                'orders_by_status' => self::statuses($previousFrom, $previousTo, $idShop, $idLang, $idCountry),
             ];
         }
 

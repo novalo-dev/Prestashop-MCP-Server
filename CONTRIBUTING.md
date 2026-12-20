@@ -50,7 +50,8 @@ once, in a few seconds, with your GitHub account.
 - **Lets any module publish tools and prompts** through two hooks, by returning
   arrays, or with the `#[PsMcpTool]` and `#[PsMcpPrompt]` PHP attributes. No
   dependency on somcp's classes, so those modules still pass the Addons
-  validator. See [docs/EXTENDING.md](docs/EXTENDING.md).
+  validator. A third hook lets a module choose the buttons of a product in the
+  chat of the shop. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools and prompts to PrestaShop's own MCP server**
   (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the seven tools of
   compact mode, whose search and runners reach every other tool, and the
@@ -88,7 +89,7 @@ once, in a few seconds, with your GitHub account.
 - **Scopes** say what an assistant may do: `mcp.access` to connect,
   `mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`, `mcp.catalog.write`,
   `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`, `mcp.customers.write`,
-  `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`,
+  `mcp.seo.read`, `mcp.seo.write`, `mcp.stats.read`, `mcp.content.read`, `mcp.content.write`,
   `mcp.modules.read`, `mcp.modules.write`, `mcp.modules.upload`,
   `mcp.appearance.read`,
   `mcp.appearance.write`, `mcp.system.read`, `mcp.system.write`,
@@ -203,9 +204,10 @@ _PS_ROOT_DIR_=/path/to/prestashop dev/tools/vendor/bin/phpstan analyse -c phpsta
 dev/tools/vendor/bin/phpcs -p -s --standard=dev/tools/phpcompatibility.xml
 
 # The archive as it ships, held to the Addons rules: index.php in every
-# folder, no hidden file but .htaccess, no forbidden file type, no eval or
-# process call, the request read through Tools::getValue(), config.xml
-# matching somcp.php, the logo
+# folder, no hidden file but .htaccess, no file at the root that ROOT_FILES
+# does not list, no forbidden file type, no eval or process call,
+# the request read through Tools::getValue(), config.xml matching somcp.php,
+# the logo
 dev/package/build.sh /tmp/pack && php dev/package/addons-check.php /tmp/pack/somcp
 
 # Every visible string in the four languages
@@ -213,7 +215,8 @@ php .github/scripts/check-translations.php .
 
 # Every tool in the README, its entry, its scope, the CHANGELOG and a prompt,
 # linked only to tools that exist, every list read page by page answering
-# returned and every list read whole answering count, every refusal built by
+# returned and every list read whole answering count, every text filter of a
+# list read by SomcpTool::textFilter(), every refusal built by
 # SomcpTool::refused(), and the counts of llms.txt up to date
 # (add --write to put the counts in; the README badges count by themselves)
 php .github/scripts/check-tools.php .
@@ -288,8 +291,8 @@ its own calls and undo one with the rights of the tool that made it.
 On the three releases that are attacked, the workflow then plays the
 scenarios twice more with `dev/shop-tests/history.php`, on the database as the
 install left it. Each tool that changes the shop is called, its line read in
-the journal with the changes the history kept, and undone: the whole call,
-then one change alone. The second pass adds `--batch` and sends each call
+the journal with the changes the history kept, and undone as a whole. The
+second pass adds `--batch` and sends each call
 through `somcp_run_write_batch`, the runner of compact mode, which must leave
 the same line and come back the same way. A new tool needs nothing more than
 its scenario to be covered by both.
@@ -308,6 +311,14 @@ saw nothing. `run.php` checks that last rule too, on every pair of the
 matrix: each of its calls goes through the history. When your tool writes a
 file, write it with PHP's own file functions and it is kept and put back
 with nothing to declare.
+
+Shops update in place, so once the module is uninstalled the workflow
+installs the last release, replaces its files with those of the commit and
+plays the files of `upgrade/` newer than that release, as PrestaShop does.
+`dev/shop-tests/upgraded.php` then compares the shop with what the fresh
+install left: the same hooks, tables, columns, keys, menu entries and access
+rights. A hook, a table or a page added without its upgrade fails here; say
+so in your pull request, and the maintainer writes the upgrade.
 
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version
 that release accepts, runs PHPStan against that release on that PHP, and
@@ -374,7 +385,8 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
 - **Everything belongs to a shop.** Every table the module creates carries an
   `id_shop`, unless it is the child of one that does and is reached only through
   its parent's id (`somcp_upload_file`, `somcp_assistant_message`,
-  `somcp_assistant_run`). Every read and write is scoped to the shop in context.
+  `somcp_assistant_run`, `somcp_relay_job`, `somcp_chatbot_message`,
+  `somcp_file`). Every read and write is scoped to the shop in context.
   A merchant setting is stored per shop with `Configuration::updateValue(...,
   $idShop)` and read with `Configuration::get($key, null, null, $idShop)` -
   never `getGlobalValue` / `updateGlobalValue`, which are for the module's own
@@ -387,7 +399,8 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
   address the shop downloads itself** (`SomcpUpload::fromUrl()`, address guard
   on). A tool that takes a file declares its fields with `files:` in its
   `SomcpTool` (`SomcpUpload::rule()`, `SomcpUpload::images()`), describes each
-  with `SomcpUpload::schema()` and reads it with `SomcpUpload::source()`; it
+  with `SomcpUpload::schema()`, given that same rule so it says the formats and
+  the size the field takes, and reads it with `SomcpUpload::source()`; it
   never opens a deposit or downloads anything itself, and `somcp_upload_file`
   then opens deposits for it with those rules. It works the same for an
   assistant connected over MCP and for the built-in assistant, where a file the
@@ -624,8 +637,8 @@ request, and the CI stays the judge of the rest.
 **Welcome:** tools from the roadmap, tests, fixes with a way to reproduce them,
 client reports, translations, documentation that was wrong or missing.
 
-**Probably declined:** a dependency added to the module (it ships with none, on
-purpose), a tool that does several unrelated things, a write that acts on many
+**Probably declined:** a dependency added to the module (each one
+ships in the archive and has to be watched), a tool that does several unrelated things, a write that acts on many
 objects at once, tools specific to one third-party module (publish those from
 that module), reformatting unrelated code.
 

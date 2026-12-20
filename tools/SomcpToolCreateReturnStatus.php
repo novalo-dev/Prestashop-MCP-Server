@@ -56,7 +56,14 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
      * @var array<int, string> What somcp_list_return_statuses returns and this tool refuses, because the shop
      *                         works it out. Named, so the assistant learns why rather than meeting an "unknown field".
      */
-    protected const RETURN_STATUS_COMPUTED = ['id_order_return_state', 'removable'];
+    protected const RETURN_STATUS_COMPUTED = ['status_id', 'removable'];
+
+    /**
+     * @var array<string, string> The name a return status had in these tools before it took status_id, the name
+     *                            the merchandise return tools and the order status tools use: refused with the new
+     *                            one, so an assistant that kept the old name learns which to send
+     */
+    public const RETURN_STATUS_RENAMED = ['id_order_return_state' => 'status_id'];
 
     /** @var int The size of the name column (OrderReturnStateSettings::NAME_MAX_LENGTH). */
     protected const RETURN_STATUS_NAME_MAX = 64;
@@ -155,7 +162,7 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
      */
     private static function planReturnStatus(array $arguments, int $idShop, array &$errors): ?array
     {
-        $errors = array_merge($errors, SomcpTool::unknownFields($arguments, self::RETURN_STATUS_ARGUMENTS, self::RETURN_STATUS_COMPUTED));
+        $errors = array_merge($errors, SomcpTool::unknownFields($arguments, self::RETURN_STATUS_ARGUMENTS, self::RETURN_STATUS_COMPUTED, '', self::RETURN_STATUS_RENAMED));
 
         $languages = self::languages($arguments, $idShop, $errors);
         if ($languages === null) {
@@ -238,7 +245,7 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
                 // OrderReturnState::$name is checked with isGenericName.
                 $errors[] = $where . ': a character PrestaShop refuses in a return status name (< > = { }) - ' . self::reason($check);
             } elseif (isset($taken[$idLang][Tools::strtolower($name)])) {
-                $errors[] = $where . ': a return status already has this name, id_order_return_state '
+                $errors[] = $where . ': a return status already has this name, status_id '
                     . $taken[$idLang][Tools::strtolower($name)] . ' - the merchant could not tell the two steps apart';
             }
         }
@@ -305,7 +312,7 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
         // shows the merchant is what the shop stored.
         return SomcpTool::json([
             'created' => true,
-            'id_order_return_state' => $idReturnState,
+            'status_id' => $idReturnState,
             'status' => self::status($idReturnState, (int) $plan['languages']['fallback']),
         ]);
     }
@@ -326,7 +333,7 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
         foreach (OrderReturnState::getOrderReturnStates($idLang) as $state) {
             if ((int) $state['id_order_return_state'] === $idReturnState) {
                 return [
-                    'id_order_return_state' => $idReturnState,
+                    'status_id' => $idReturnState,
                     'name' => (string) $state['name'],
                     'color' => (string) $state['color'],
                     'removable' => self::removable($idReturnState),
@@ -340,7 +347,7 @@ class SomcpToolCreateReturnStatus extends SomcpToolCreateFeature
         $stored = new OrderReturnState($idReturnState, $idLang);
 
         return [
-            'id_order_return_state' => $idReturnState,
+            'status_id' => $idReturnState,
             'name' => (string) $stored->name,
             'color' => (string) $stored->color,
             'removable' => self::removable($idReturnState),

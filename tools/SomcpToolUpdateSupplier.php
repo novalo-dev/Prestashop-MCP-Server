@@ -106,8 +106,8 @@ class SomcpToolUpdateSupplier extends SomcpToolCreateSupplier
         $properties['name']['description'] = 'Merchant. One text for every language: a supplier name is not '
             . 'translated. 64 characters at most, never empty, without < > { } (nor ; = # before PrestaShop 9.1).' . $kept;
         $properties['active']['description'] = 'Merchant. Enabled on the storefront.' . $kept;
-        $properties['country']['description'] = 'Merchant. ISO code of the country, for example FR, among the '
-            . 'countries of this shop. A new country takes the state given with it, none otherwise.' . $kept;
+        $properties['country']['description'] = 'Merchant. Country, its ISO code of 2 letters (for example US), '
+            . 'as somcp_list_countries gives it. A new country takes the state given with it, none otherwise.' . $kept;
         $properties['logo'] = SomcpUpload::schema('Merchant. A new logo, which replaces the current one.', 'the logo');
         $properties['remove_logo'] = [
             'type' => 'boolean',
@@ -368,7 +368,7 @@ class SomcpToolUpdateSupplier extends SomcpToolCreateSupplier
                     continue;
                 }
                 $merged[$idLang] = $text;
-                self::record($plan, $field . ' (' . $languages['filled'][$idLang] . ')', $old, $text);
+                $plan['changes'][] = SomcpTool::translatedChange($field, $languages['filled'][$idLang], $old, $text);
                 $plan['touched'][$idLang] = true;
             }
             if ($merged !== $current) {

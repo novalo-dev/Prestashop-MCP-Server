@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme and one of the four lists are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "modules_to_enable: required - give at least one of the four lists"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "modules_to_enable": ["ps_linklist"]}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, this module disabled and a name that is no module are all refused, each named", "arguments": {"theme": "x", "modules_to_disable": ["somcp"], "modules_to_enable": ["../x"]}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "modules_to_disable[0]: every connected assistant would lose its access", "modules_to_enable[0]: no module of this shop has the name ../x - find it with somcp_list_modules"]},
+    {"why": "a payment module is never a theme's to decide, and a module is named once in a list", "arguments": {"theme": "x", "modules_to_reset": ["ps_wirepayment"], "modules_disabled_on_leave": ["ps_banner", "ps_banner"]}, "expect": "error", "contains": ["modules_to_reset[0]: a theme does not decide how the shop is paid - ps_wirepayment is managed on Modules > Module Manager", "modules_disabled_on_leave[1]: ps_banner is already in the list"]},
+    {"why": "a list given as text and a misspelt field are each named", "arguments": {"theme": "x", "modules_to_enable": "ps_banner", "modules": []}, "expect": "error", "contains": ["- modules: not a field of this tool", "modules_to_enable: a list of module names"]}
+  ]
+}

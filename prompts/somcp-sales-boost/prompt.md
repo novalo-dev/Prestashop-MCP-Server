@@ -19,6 +19,12 @@ identifier, so the merchant can find it in the back office.
 - `somcp_delete_cart_rule`
 - `somcp_list_catalog_price_rules`
 - `somcp_create_catalog_price_rule`
+- `somcp_list_marketing_recipients`
+- `somcp_list_orders_to_follow_up`
+- `somcp_list_wishlist_price_drops`
+- `somcp_send_marketing_email`
+- `somcp_list_marketing_sends`
+- `somcp_upload_marketing_image`
 
 ## Know which shop you are in
 
@@ -55,6 +61,12 @@ dates you used.
    promotion.
 4. **Read the next page** with `offset` when `total_count` is larger than
    what came back, rather than concluding from one page.
+5. **A follow-up leads back to the cart.** `recover_url` is the link of
+   **Share this cart**: it opens the shop on that cart, so the customer has
+   nothing to fill again. When the merchant asks to write to the customer of
+   a cart, offer it as the `button` of the message. It opens the cart to
+   whoever holds it: it goes to the customer of that cart only, never in a
+   message to several customers.
 
 ## Searches on the shop
 
@@ -108,7 +120,11 @@ dates you used.
    now (their period holds and they have uses left); `active`, `name`,
    `code`, `priority`, `quantity_min` / `quantity_max` (the uses left) and
    `expiration_date_from` / `expiration_date_to` filter as the list does, and
-   `sort` orders it as its columns do.
+   `sort` orders it as its columns do. A `date_to` of `null` is a rule without
+   an end, a `quantity` or `quantity_per_user` of `null` one without a limit:
+   never spent. `for_one_customer` splits the rules given to one person from
+   those for everyone, and `id_customer` keeps the vouchers of one customer:
+   each then names him in `customer_name`.
 2. **Read what each one gives from `summary`**, the one line built from
    `reduction`, `free_shipping` and `gift`. `reduction` is `null`, a percent,
    or an amount with its `currency` and whether tax is in it; `reduction_applies_to`
@@ -214,10 +230,102 @@ in the shop, unlike cart rules which act in the cart.
    it reaches. If an answer is lost, look for the rule with
    `somcp_list_catalog_price_rules` before calling again.
 
+## Writing to customers
+
+`somcp_send_marketing_email` sends one marketing message to one customer, from
+the shop's own mail, in the look of its e-mails. It leaves for good, so:
+
+1. **Only when the merchant asks for it.** A list of abandoned carts is a
+   report, not a reason to write to anyone.
+2. **Find who it is for first**, with `somcp_list_marketing_recipients`: the
+   customers who ticked Newsletter, by what they bought or spent, their last
+   order, group, country or language. Give the merchant `total_count` and
+   `by_language` before writing: one text per language of `by_language`.
+3. **The merchant decides what the message says.** Write it with him, in the
+   language of the customer (`language`; a refusal names it): a subject, then
+   `blocks` top to bottom - `heading`, `text`, `image`, `button`, `divider` -
+   as many as he wants, in the order he wants. Never choose a button, a
+   picture or a link he did not ask for. Words and addresses only: never HTML.
+   `{firstname}` and `{lastname}` are filled in a heading and a text.
+4. **A picture is one of the shop.** The image of a product is given by its
+   address. A banner or a photo of the merchant's is put on the shop once with
+   `somcp_upload_marketing_image`, and the `url` it answers goes in the image
+   block of every customer's message. Every image needs its `alt`: mail
+   software hides pictures until the reader asks for them.
+5. **Show one `preview`** - the subject, the text and every link, those that
+   leave the shop marked `external` - and wait for the merchant's approval of
+   that message before the first send. A change of a block is a new preview.
+6. **One `event_key` per message**, the same for every customer who gets it
+   (`campaign:spring-sale`, `abandoned_cart:42`). Never a new key to send a
+   message again: the key is what keeps a customer from getting it twice.
+7. **Go on after `sent: false`**: `already_sent`, `not_allowed` (the customer
+   did not tick Newsletter, unsubscribed, or his account is disabled) and
+   `hourly_cap` are normal answers. Count them and tell the merchant; after
+   `hourly_cap`, stop and say when to go on (`retry_after`, in minutes).
+
+A campaign goes by batches of 30 (`somcp_run_write_batch`), each customer in
+the `language` the list gives for him. Give the list the `event_key` of the
+message: those served leave it, so read it again from the start after each
+batch, without `offset`, until it is empty. Stop before that at `hourly_cap`,
+or when a batch sends nothing: the mail server refuses, and those customers
+would come back in the list for ever.
+
+To ask for a review, or propose what goes with an order, some days after its
+delivery, the list is `somcp_list_orders_to_follow_up`: one line per customer,
+his latest delivered order, with its products and those he has not `reviewed`.
+One preview approved by the merchant, then one send per line, with the
+`event_key` and the `language` of that line and a button to the `url` of a
+product he has not reviewed. Never a button for a product without a `url`, and
+ask the merchant before writing about an order with `has_return`. Another
+message about the same orders takes another `kind`. Those served leave the
+list: read it again from the start after each batch, and stop as for a
+campaign.
+
+To wish customers a happy birthday, only when the merchant asks for it, the
+list is `somcp_list_marketing_recipients` with `birthday_within`: 0 for today,
+7 for the week. One preview approved by the merchant, then one send per line,
+with the `event_key` and the `language` of that line. Never mention the age nor
+the year of birth. A voucher for one person is made with
+`somcp_create_cart_rule` if he wants one. Those served leave the list, once a
+year each: read it again from the start after each batch, and stop as for a
+campaign.
+
+To tell customers that a product of their wishlist is on promotion, only when
+the merchant asks for it, the list is `somcp_list_wishlist_price_drops`: one
+line per customer, with his `products` on promotion, the one the message is
+about first. One preview approved by the merchant, then one send per line, with
+the `event_key` and the `language` of that line and a button to the `url` of
+the first product. Quote a price only as answered, and leave out a product
+whose `price_tax_incl` is not below its `regular_price_tax_incl`, or is `null`:
+another price rule of the shop wins there. A customer gets one such message in
+30 days, whatever the product. Those served leave the list: read it again from
+the start after each batch, and stop as for a campaign.
+
+To remind customers of a voucher about to expire, only when the merchant asks
+for it, the list is `somcp_list_cart_rules` with `for_one_customer`,
+`has_code`, `active` and `current` true, `expiration_date_from` today,
+`expiration_date_to` the last day he wants (7 days away for a week) and `sort`
+`expiration_date_asc`. Leave out a rule whose `times_used` has reached
+`quantity_per_user`: that customer has spent it. One preview approved by the
+merchant, then one send per rule, to its `id_customer`, in its
+`customer_language`, with its `code` and its `date_to` in the text and the
+`event_key` `voucher_expiring:<id_cart_rule>`. `already_sent` and
+`not_allowed` are normal answers, as for a campaign. This list does not empty
+as messages leave: page it with `offset`.
+
+What became of a message is read with `somcp_list_marketing_sends`: sent,
+refused, unsubscribed, and the orders of the 7 days that followed. Say that
+these orders came after the message, never that it brought them, and that
+nothing records who opened it. Before a new campaign, read the last ones: one
+that made many customers unsubscribe is a reason to write less.
+
+A customer who unsubscribed is never written to, whatever the merchant asks.
+The e-mails about an order are PrestaShop's: this tool does not replace them.
+
 ## Never
 
-- Never email, call or contact a customer, and never suggest that a tool
-  will: report the carts, the merchant decides what to do with them.
+- Never write to a customer without the merchant asking for that message and
+  approving its preview, and never call or contact one any other way.
 - Never give a customer's email, phone or address from this list: it holds a
   name only.
 

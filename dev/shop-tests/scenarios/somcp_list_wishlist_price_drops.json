@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the wished products on promotion, or the refusal of a shop without the module of the wishlists", "arguments": {}, "expect": "any"},
+    {"why": "every value together", "arguments": {"days_max": 365, "language": "en", "limit": 5, "offset": 0}, "expect": "any"},
+    {"why": "a promotion started more than a year ago", "arguments": {"days_max": 400}, "expect": "error", "contains": ["Nothing was read. Correct these and call again:", "days_max: a whole number from 0 to 365"]},
+    {"why": "values of another type, too long a page", "arguments": {"days_max": "soon", "language": "zz", "limit": 101}, "expect": "error", "contains": ["days_max: a whole number from 0 to 365", "language: not one of the shop's languages", "limit: a whole number from 1 to 100"]},
+    {"why": "a misspelt field is refused, not ignored", "arguments": {"x": 1}, "expect": "error", "contains": ["- x: not a field of this tool"]}
+  ]
+}

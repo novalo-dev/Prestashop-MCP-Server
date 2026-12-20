@@ -76,6 +76,17 @@ class SomcpToolSearchCustomers
                         'type' => 'string',
                         'description' => 'Exact email address of the customer.',
                     ],
+                    'ip_address' => [
+                        'type' => 'string',
+                        'description' => 'An IPv4 address, as last_connections[].ip_address of somcp_get_customer: the accounts that visited '
+                            . 'from it, as Customers by IP address. A shared address can match several people.',
+                    ],
+                    'id_customer' => [
+                        'type' => 'integer',
+                        'description' => 'Only this customer, as the ID filter of the list (id_customer of an earlier '
+                            . 'answer); another shop\'s, deleted or unknown gives an empty list. To read one in full, '
+                            . 'use somcp_get_customer.',
+                    ],
                     'id_default_group' => [
                         'type' => 'integer',
                         'description' => 'Default group of the customer, as the Group filter of the list '
@@ -88,7 +99,8 @@ class SomcpToolSearchCustomers
                     ],
                     'id_gender' => [
                         'type' => 'integer',
-                        'description' => 'Social title, as the Social title filter of the list.',
+                        'description' => 'Social title, by its id_gender from somcp_list_titles, as the Social title '
+                            . 'filter of the list.',
                     ],
                     'active' => [
                         'type' => 'boolean',
@@ -166,6 +178,9 @@ class SomcpToolSearchCustomers
         // or replaced by the default order, and the assistant described the
         // whole list as the customers asked for: refused instead.
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
 
         $idShop = (int) Somcp::currentShop()->id;
         $language = SomcpTool::readLanguage($arguments, $idShop);
@@ -204,9 +219,6 @@ class SomcpToolSearchCustomers
         $count->select('COUNT(*)');
         $total = (int) Db::getInstance()->getValue($count);
 
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
-
         $page = self::query($arguments, $idShop);
         $page->select('c.`id_customer`, c.`firstname`, c.`lastname`, c.`email`, c.`company`');
         $page->select('c.`id_gender`, gl.`name` AS `social_title`, c.`id_default_group`, grl.`name` AS `default_group`');
@@ -225,6 +237,9 @@ class SomcpToolSearchCustomers
         foreach (Db::getInstance()->executeS($page) ?: [] as $row) {
             $customers[] = [
                 'id_customer' => (int) $row['id_customer'],
+                // What the id_gender filter takes, as somcp_get_customer
+                // answers it: 0 when the customer has no title.
+                'id_gender' => (int) $row['id_gender'],
                 'social_title' => (string) ($row['social_title'] ?? ''),
                 'firstname' => (string) $row['firstname'],
                 'lastname' => (string) $row['lastname'],
@@ -274,9 +289,7 @@ class SomcpToolSearchCustomers
         // the back office no longer lists them, and neither does this tool.
         $query->where('c.`deleted` = 0');
 
-        $words = isset($arguments['query']) && is_scalar($arguments['query'])
-            ? preg_split('/\s+/', trim((string) $arguments['query'])) ?: []
-            : [];
+        $words = preg_split('/\s+/', SomcpTool::textFilter($arguments, 'query')) ?: [];
         // The company is only searched when B2B mode shows it, as the core
         // search does.
         $columns = ['c.`firstname`', 'c.`lastname`', 'c.`email`'];
@@ -293,10 +306,18 @@ class SomcpToolSearchCustomers
             }, $columns)) . ')');
         }
 
-        if (isset($arguments['email']) && is_scalar($arguments['email']) && trim((string) $arguments['email']) !== '') {
-            $query->where("c.`email` = '" . pSQL(trim((string) $arguments['email'])) . "'");
+        $email = SomcpTool::textFilter($arguments, 'email');
+        if ($email !== '') {
+            $query->where("c.`email` = '" . pSQL($email) . "'");
         }
-        foreach (['id_default_group', 'id_gender'] as $key) {
+        // The visits of an account, as Customer::searchByIp() reads them for the
+        // search box, but within this tool's shop, paging and deleted rule.
+        if (($ip = self::ipv4($arguments['ip_address'] ?? null)) !== null) {
+            $query->where('EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'guest` gi'
+                . ' INNER JOIN `' . _DB_PREFIX_ . 'connections` ci ON ci.`id_guest` = gi.`id_guest`'
+                . ' WHERE gi.`id_customer` = c.`id_customer` AND ci.`ip_address` = ' . $ip . ')');
+        }
+        foreach (['id_customer', 'id_default_group', 'id_gender'] as $key) {
             if (SomcpTool::id($arguments, $key) > 0) {
                 $query->where('c.`' . $key . '` = ' . SomcpTool::id($arguments, $key));
             }
@@ -334,13 +355,14 @@ class SomcpToolSearchCustomers
      * PrestaShop 8.0 sums the amount paid on its Sales column and 9.0 the tax
      * included total; one figure is returned on both so the answer does not
      * depend on the version, at the cost of differing from the 8.0 screen for
-     * an order not fully paid.
+     * an order not fully paid. Public: the list of the customers a marketing
+     * e-mail can go to gives and filters on the same figure.
      *
      * @param int $idShop
      *
      * @return string
      */
-    private static function salesExpression(int $idShop): string
+    public static function salesExpression(int $idShop): string
     {
         return 'IFNULL((SELECT SUM(o.`total_paid_tax_incl` / o.`conversion_rate`) FROM `' . _DB_PREFIX_ . 'orders` o'
             . ' WHERE o.`id_customer` = c.`id_customer` AND o.`valid` = 1 AND o.`id_shop` = ' . $idShop . '), 0)';
@@ -369,13 +391,21 @@ class SomcpToolSearchCustomers
     private static function problems(array $arguments): array
     {
         $errors = SomcpTool::unknownFields($arguments, array_merge(
-            ['query', 'email', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
+            ['query', 'email', 'ip_address', 'id_customer', 'id_default_group', 'id_group', 'id_gender', 'date_from', 'date_to', 'sort', 'order', 'language', 'limit', 'offset'],
             self::FLAGS
         ));
-        foreach (['id_default_group', 'id_group', 'id_gender'] as $key) {
+        // A filter that is not a text is named with the other mistakes instead
+        // of being dropped; the query reads the text again, checked by then.
+        foreach (['query', 'email'] as $key) {
+            SomcpTool::textFilter($arguments, $key, $errors);
+        }
+        foreach (['id_customer', 'id_default_group', 'id_group', 'id_gender'] as $key) {
             if (array_key_exists($key, $arguments) && SomcpTool::id($arguments, $key) === 0) {
                 $errors[] = SomcpTool::notAnIdentifier($key);
             }
+        }
+        if (array_key_exists('ip_address', $arguments) && self::ipv4($arguments['ip_address']) === null) {
+            $errors[] = 'ip_address: an IPv4 address, for example 192.0.2.10 - PrestaShop stores visits by IPv4 only';
         }
         foreach (self::FLAGS as $key) {
             if (array_key_exists($key, $arguments) && !is_bool($arguments[$key])) {
@@ -395,6 +425,27 @@ class SomcpToolSearchCustomers
         }
 
         return $errors;
+    }
+
+    /**
+     * An IPv4 address as PrestaShop stores it in connections, or null.
+     *
+     * Connection::setNewConnection() keeps ip2long() of the visitor's address,
+     * so an IPv6 address was never stored and could only match the 0 it is
+     * read as: refused rather than answered with the wrong visitors.
+     *
+     * @param mixed $value
+     *
+     * @return int|null
+     */
+    private static function ipv4($value): ?int
+    {
+        if (!is_string($value) || filter_var(trim($value), FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+            return null;
+        }
+        $long = ip2long(trim($value));
+
+        return $long === false ? null : (int) $long;
     }
 
     /**
@@ -422,19 +473,5 @@ class SomcpToolSearchCustomers
             default:
                 return 'c.`date_add` ' . $direction . ', c.`id_customer` ' . $direction;
         }
-    }
-
-    /**
-     * How many customers to return, within the limits every list follows.
-     *
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = isset($arguments['limit']) && is_numeric($arguments['limit']) ? (int) $arguments['limit'] : self::DEFAULT_LIMIT;
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

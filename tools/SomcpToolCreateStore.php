@@ -215,13 +215,12 @@ class SomcpToolCreateStore extends SomcpToolCreateSupplier
                 . (isset($plan['image']) ? ' with its picture' : ''), '', $idEmployee);
 
             $idLang = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop);
-            $result = [
-                'created' => true,
+            $result = SomcpTool::created('id_store', $idStore, [
                 // Read back rather than echoed: what the assistant shows is what
                 // the shop stored.
                 'store' => SomcpToolListStores::read($idStore, $idLang, $idShop),
                 'language' => (string) Language::getIsoById($idLang),
-            ];
+            ]);
             if (Shop::isFeatureActive() && count(Shop::getShops(false, null, true)) > 1) {
                 $result['warning'] = 'The store was created for this shop only.';
             }

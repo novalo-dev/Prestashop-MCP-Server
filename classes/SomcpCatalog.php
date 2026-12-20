@@ -109,8 +109,9 @@ class SomcpCatalog
      * caller names those request values and they are set for the call only:
      * the request of this module never carries them, and without them the core
      * would move another row or refuse. Every tool that reorders a catalogue
-     * list is meant to come through here, so they agree on how a place is
-     * written.
+     * list is meant to come through here, or through moveInParent() for a
+     * table whose class has no updatePosition(), so they agree on how a place
+     * is written.
      *
      * @param ObjectModel $object loaded, with an updatePosition($direction, $position) method
      * @param int $current where it stands now
@@ -163,5 +164,55 @@ class SomcpCatalog
         Cache::clean('objectmodel_' . get_class($object) . '_' . (int) $object->id . '_*');
 
         return $failure;
+    }
+
+    /**
+     * Moves a row to a new place among the rows of its parent, as the grid's drag and drop writes it.
+     *
+     * For a table whose class has no updatePosition(), where the back office
+     * list reorders through the core's DoctrinePositionUpdateHandler and its
+     * position definition (table, id field, parent field, first position 0):
+     * every row of the parent gets its index in the new order, one UPDATE
+     * each, nothing else. Written the same way here, row by row, so the
+     * history of calls sees each change and can undo it.
+     *
+     * @param string $table without the prefix
+     * @param string $idField
+     * @param string $parentField
+     * @param int $id the row to move
+     * @param int $idParent the parent it stands under
+     * @param int $position where it goes, from 0
+     *
+     * @return string empty on success, the reason otherwise
+     */
+    public static function moveInParent(string $table, string $idField, string $parentField, int $id, int $idParent, int $position): string
+    {
+        $db = Db::getInstance();
+        try {
+            $rows = $db->executeS(
+                'SELECT `' . bqSQL($idField) . '` AS `id` FROM `' . _DB_PREFIX_ . bqSQL($table) . '`'
+                . ' WHERE `' . bqSQL($parentField) . '` = ' . (int) $idParent
+                . ' ORDER BY `position` ASC, `' . bqSQL($idField) . '` ASC'
+            );
+            $order = [];
+            foreach (is_array($rows) ? $rows : [] as $row) {
+                $order[] = (int) $row['id'];
+            }
+            if (!in_array($id, $order, true)) {
+                return 'the row is not in the list of its parent';
+            }
+            $order = array_values(array_diff($order, [$id]));
+            array_splice($order, max(0, min($position, count($order))), 0, [$id]);
+            foreach ($order as $index => $idRow) {
+                $where = '`' . bqSQL($idField) . '` = ' . (int) $idRow . ' AND `' . bqSQL($parentField) . '` = ' . (int) $idParent;
+                if (!$db->update(bqSQL($table), ['position' => (int) $index], $where)) {
+                    return 'PrestaShop refused to save the new order';
+                }
+            }
+        } catch (Throwable $e) {
+            return $e->getMessage();
+        }
+
+        return '';
     }
 }

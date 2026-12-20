@@ -109,6 +109,10 @@ class SomcpToolListLanguages
         if (array_key_exists('active', $arguments) && !is_bool($arguments['active'])) {
             $errors[] = 'active: true or false';
         }
+        // Read before the refusal is answered, so a filter that is not a text
+        // is named with the other mistakes instead of listing everything.
+        $name = SomcpTool::textFilter($arguments, 'name', $errors);
+        $iso = strtolower(SomcpTool::textFilter($arguments, 'iso_code', $errors));
         if ($errors !== []) {
             return SomcpTool::refused('read', $errors);
         }
@@ -118,11 +122,9 @@ class SomcpToolListLanguages
         if ($idLang > 0) {
             $query->where('l.`id_lang` = ' . (int) $idLang);
         }
-        $name = isset($arguments['name']) && is_scalar($arguments['name']) ? trim((string) $arguments['name']) : '';
         if ($name !== '') {
             $query->where("l.`name` LIKE '%" . pSQL($name) . "%'");
         }
-        $iso = isset($arguments['iso_code']) && is_scalar($arguments['iso_code']) ? strtolower(trim((string) $arguments['iso_code'])) : '';
         if ($iso !== '') {
             $query->where("l.`iso_code` = '" . pSQL($iso) . "'");
         }

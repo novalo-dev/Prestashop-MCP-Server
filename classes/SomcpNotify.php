@@ -93,10 +93,7 @@ class SomcpNotify
                 self::TEMPLATE,
                 Somcp::legacyContext()->getTranslator()->trans('A new assistant is connected to your shop', [], 'Modules.Somcp.Admin', $locale),
                 [
-                    // The name is the one the application gave itself: the
-                    // characters that could open markup in the HTML version
-                    // are dropped, since the same value fills the text one.
-                    '{client_name}' => (string) preg_replace('/[<>&"\'`]/', '', SomcpOAuthClient::displayName($client)),
+                    '{client_name}' => self::clientName($client),
                     '{return_host}' => Tools::strtolower((string) parse_url($redirectUri, PHP_URL_HOST)),
                     '{employee_email}' => (string) $employee->email,
                     '{connected_shop}' => Validate::isLoadedObject($shop) ? (string) $shop->name : (string) Configuration::get('PS_SHOP_NAME'),
@@ -124,6 +121,40 @@ class SomcpNotify
         }
 
         return (bool) $sent;
+    }
+
+    /**
+     * The name of the application as the e-mail shows it. It is the name the
+     * application gave itself, not one the shop checked: on one line
+     * (SomcpOAuthClient::displayName()), without the characters that could
+     * open markup in the HTML version, since the same value fills the text
+     * one, and with nothing a mail reader would turn into an address to open.
+     * Readers link a host written without its scheme ("www.shop-help.com",
+     * "shop-help.com/login") as readily as a full address, and read the
+     * full-width and look-alike forms of ":", "/" and "." as the plain ones:
+     * those are brought back to the plain characters first, then the scheme
+     * separator is dropped, a leading "www." goes and every dot before a
+     * letter, or inside a numeric address, is followed by a space. A real
+     * application's name keeps its words; only an address stops being one.
+     *
+     * @param array<string, mixed> $client the client row
+     */
+    public static function clientName(array $client): string
+    {
+        $name = (string) preg_replace('/[<>&"\'`]/', '', SomcpOAuthClient::displayName($client));
+        $name = (string) preg_replace(
+            ['/[\x{FF1A}\x{FE13}\x{FE55}\x{A789}\x{2236}\x{02D0}]/u', '/[\x{FF0F}\x{2044}\x{2215}\x{29F8}\x{2571}\x{FF3C}\x{29F9}]/u', '/[\x{FF0E}\x{3002}\x{FF61}\x{2024}\x{FE52}]/u'],
+            [':', '/', '.'],
+            $name
+        );
+        $name = (string) preg_replace('#\s*:\s*[/\\\\]\s*[/\\\\]#', ' ', $name);
+        $name = (string) preg_replace('/(?<![\p{L}\p{N}])www\s*\./iu', '', $name);
+        $name = (string) preg_replace('/(?<=[\p{L}\p{N}_-])\.(?=\p{L})/u', '. ', $name);
+        $name = (string) preg_replace_callback('/(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/', static function (array $address): string {
+            return str_replace('.', '. ', $address[0]);
+        }, $name);
+
+        return trim((string) preg_replace('/\s+/u', ' ', $name));
     }
 
     /**

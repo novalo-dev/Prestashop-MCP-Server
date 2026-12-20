@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the identifier left out, and nothing deleted", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted.", "- id_image_type: required - find it with somcp_list_image_types"]},
+    {"why": "a size the shop does not have, and nothing deleted", "arguments": {"id_image_type": 999999}, "expect": "error", "contains": ["Nothing was deleted.", "- id_image_type: no image size of this shop has the identifier 999999 - find it with somcp_list_image_types"]},
+    {"why": "not an identifier and a field the tool does not have, both named", "arguments": {"id_image_type": "x", "delete_images": true}, "expect": "error", "contains": ["Nothing was deleted.", "- id_image_type: a whole number above 0", "- delete_images: not a field of this tool"]}
+  ]
+}

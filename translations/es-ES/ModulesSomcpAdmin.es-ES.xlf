@@ -137,6 +137,476 @@
       <source>Your code to connect an assistant</source>
       <target>Su código para conectar un asistente</target>
     </trans-unit>
+    <!-- You receive this e-mail because you ticked Newsletter in your account at {shop_name}. -->
+    <trans-unit id="47f6c606ba9ec69ed78e78bc16c1cc81" resname="You receive this e-mail because you ticked Newsletter in your account at {shop_name}.">
+      <source>You receive this e-mail because you ticked Newsletter in your account at {shop_name}.</source>
+      <target>Recibe este correo electrónico porque marcó Boletín de noticias en su cuenta de {shop_name}.</target>
+    </trans-unit>
+    <!-- Put a picture on the shop for the marketing e-mails -->
+    <trans-unit id="0d676cc42ed067d4ce1d09aaf94da500" resname="Put a picture on the shop for the marketing e-mails">
+      <source>Put a picture on the shop for the marketing e-mails</source>
+      <target>Poner una imagen en la tienda para los correos de marketing</target>
+    </trans-unit>
+    <!-- List the customers a marketing e-mail can go to -->
+    <trans-unit id="91ed085b2a169470811dfae550b39df0" resname="List the customers a marketing e-mail can go to">
+      <source>List the customers a marketing e-mail can go to</source>
+      <target>Listar los clientes a los que puede enviarse un correo de marketing</target>
+    </trans-unit>
+    <!-- List the orders to follow up after delivery -->
+    <trans-unit id="32c847d47c460bfd90a26501878e66b5" resname="List the orders to follow up after delivery">
+      <source>List the orders to follow up after delivery</source>
+      <target>Listar los pedidos que seguir tras la entrega</target>
+    </trans-unit>
+    <!-- List the wished products on promotion -->
+    <trans-unit id="7f5eadf7cdf80cbe07f6334c43f3725e" resname="List the wished products on promotion">
+      <source>List the wished products on promotion</source>
+      <target>Listar los productos de las listas de deseos en promoción</target>
+    </trans-unit>
+    <!-- Read the results of the marketing e-mails -->
+    <trans-unit id="15f201e52627c7b115eb658575650c3c" resname="Read the results of the marketing e-mails">
+      <source>Read the results of the marketing e-mails</source>
+      <target>Leer los resultados de los correos de marketing</target>
+    </trans-unit>
+    <!-- Send a marketing e-mail to a customer -->
+    <trans-unit id="6a8e7156efcebe512539e438ec79d8b6" resname="Send a marketing e-mail to a customer">
+      <source>Send a marketing e-mail to a customer</source>
+      <target>Enviar un correo de marketing a un cliente</target>
+    </trans-unit>
+    <!-- Hello! How can I help you? -->
+    <trans-unit id="22b40e204a570bca5f36e02dbff28a0a" resname="Hello! How can I help you?">
+      <source>Hello! How can I help you?</source>
+      <target>¡Hola! ¿En qué puedo ayudarle?</target>
+    </trans-unit>
+    <!-- Ask me about our products, the delivery or your order. -->
+    <trans-unit id="9175558ac287f1755432dfe62cf912a0" resname="Ask me about our products, the delivery or your order.">
+      <source>Ask me about our products, the delivery or your order.</source>
+      <target>Pregúnteme sobre nuestros productos, la entrega o su pedido.</target>
+    </trans-unit>
+    <!-- Where is my order? -->
+    <trans-unit id="1a66c22b399c3d604c71033ab8d7f7a4" resname="Where is my order?">
+      <source>Where is my order?</source>
+      <target>¿Dónde está mi pedido?</target>
+    </trans-unit>
+    <!-- What are the delivery times? -->
+    <trans-unit id="2c83290555183ad1f0fbf3b336806169" resname="What are the delivery times?">
+      <source>What are the delivery times?</source>
+      <target>¿Cuáles son los plazos de entrega?</target>
+    </trans-unit>
+    <!-- How do I return a product? -->
+    <trans-unit id="58198e821521191f44a0ccd573ff048e" resname="How do I return a product?">
+      <source>How do I return a product?</source>
+      <target>¿Cómo devuelvo un producto?</target>
+    </trans-unit>
+    <!-- %name% is writing... -->
+    <trans-unit id="11e308a63977b57160564204ce2a2d71" resname="%name% is writing...">
+      <source>%name% is writing...</source>
+      <target>%name% está escribiendo...</target>
+    </trans-unit>
+    <!-- Answers are written by an automatic assistant. -->
+    <trans-unit id="45a1eeaed0994b526ded79fb9d95eb96" resname="Answers are written by an automatic assistant.">
+      <source>Answers are written by an automatic assistant.</source>
+      <target>Las respuestas las redacta un asistente automático.</target>
+    </trans-unit>
+    <!-- This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had. -->
+    <trans-unit id="d3c1ba2c4d6de3b10c419494cd09fce3" resname="This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.">
+      <source>This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.</source>
+      <target>Este icono no se puede usar: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo. El chatbot conserva el que tenía.</target>
+    </trans-unit>
+    <!-- A value of the look of the chat could not be used and was put right. -->
+    <trans-unit id="ccac01dba780af5856654aca0d82be1b" resname="A value of the look of the chat could not be used and was put right.">
+      <source>A value of the look of the chat could not be used and was put right.</source>
+      <target>Un valor de la apariencia del chat no se pudo usar y se ha corregido.</target>
+    </trans-unit>
+    <!-- Window -->
+    <trans-unit id="c89686a387d2b12b3c729ce35a0bcb5b" resname="Window">
+      <source>Window</source>
+      <target>Ventana</target>
+    </trans-unit>
+    <!-- Tab -->
+    <trans-unit id="5c6ba25104401c9ee0650230fc6ba413" resname="Tab">
+      <source>Tab</source>
+      <target>Pestaña</target>
+    </trans-unit>
+    <!-- Pill -->
+    <trans-unit id="5579726f3f99842c8bd6aa672b0ba1df" resname="Pill">
+      <source>Pill</source>
+      <target>Pastilla</target>
+    </trans-unit>
+    <!-- A card above a round button. -->
+    <trans-unit id="540bd0d2920d70dbc43ecea7d9b332ff" resname="A card above a round button.">
+      <source>A card above a round button.</source>
+      <target>Una tarjeta sobre un botón redondo.</target>
+    </trans-unit>
+    <!-- A tab on the edge of the screen that unfolds. -->
+    <trans-unit id="c2784430ffdbef3494eb7c3c7fc6f937" resname="A tab on the edge of the screen that unfolds.">
+      <source>A tab on the edge of the screen that unfolds.</source>
+      <target>Una pestaña en el borde de la pantalla, que se despliega.</target>
+    </trans-unit>
+    <!-- A light card under a button with words. -->
+    <trans-unit id="31037119309cfe42ca580bf53e1b4cf3" resname="A light card under a button with words.">
+      <source>A light card under a button with words.</source>
+      <target>Una tarjeta clara bajo un botón con texto.</target>
+    </trans-unit>
+    <!-- Appearance -->
+    <trans-unit id="a1c58e94227389415de133efdf78ea6e" resname="Appearance">
+      <source>Appearance</source>
+      <target>Apariencia</target>
+    </trans-unit>
+    <!-- How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another. -->
+    <trans-unit id="dc13b3dc55a86637614587a2a564a950" resname="How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.">
+      <source>How the chat looks on your shop, whatever its theme. The three models behave the same and each keeps its own colour, side and words: try one, come back to another.</source>
+      <target>El aspecto del chat en su tienda, sea cual sea su tema. Los tres modelos se comportan igual y cada uno conserva su color, su lado y su texto: pruebe uno, vuelva a otro.</target>
+    </trans-unit>
+    <!-- In use -->
+    <trans-unit id="fb13b06128391d01035d684dfb9b511b" resname="In use">
+      <source>In use</source>
+      <target>En uso</target>
+    </trans-unit>
+    <!-- Apply -->
+    <trans-unit id="9639e32cab248434a17ab32237cb3b71" resname="Apply">
+      <source>Apply</source>
+      <target>Aplicar</target>
+    </trans-unit>
+    <!-- Look of the model %model% -->
+    <trans-unit id="c049d3de15ad2b99fb9571a94146ed5d" resname="Look of the model %model%">
+      <source>Look of the model %model%</source>
+      <target>Aspecto del modelo %model%</target>
+    </trans-unit>
+    <!-- Written once per language, each already holding the words of the module. Empty: those words again. -->
+    <trans-unit id="d14bd3dea9c2fb2e4c5000823e5603b4" resname="Written once per language, each already holding the words of the module. Empty: those words again.">
+      <source>Written once per language, each already holding the words of the module. Empty: those words again.</source>
+      <target>Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.</target>
+    </trans-unit>
+    <!-- Title and sentence -->
+    <trans-unit id="09501510f13fc749f7bce86069c758e5" resname="Title and sentence">
+      <source>Title and sentence</source>
+      <target>Título y frase</target>
+    </trans-unit>
+    <!-- Messages and privacy -->
+    <trans-unit id="887e6fe46f14a0340afdac0d236791a1" resname="Messages and privacy">
+      <source>Messages and privacy</source>
+      <target>Mensajes y privacidad</target>
+    </trans-unit>
+    <!-- No file chosen -->
+    <trans-unit id="8b0ac7ced332ce1d87925d657baabc94" resname="No file chosen">
+      <source>No file chosen</source>
+      <target>Ningún archivo elegido</target>
+    </trans-unit>
+    <!-- Browse -->
+    <trans-unit id="1b9abf135ccb7ed2f2cd9c155137c351" resname="Browse">
+      <source>Browse</source>
+      <target>Examinar</target>
+    </trans-unit>
+    <!-- %model% is now the model of the chat on your shop. -->
+    <trans-unit id="88615393090e1212ebad5d7d2174dce0" resname="%model% is now the model of the chat on your shop.">
+      <source>%model% is now the model of the chat on your shop.</source>
+      <target>%model% es ahora el modelo del chat en su tienda.</target>
+    </trans-unit>
+    <!-- This model does not exist: the chat keeps the first one. -->
+    <trans-unit id="3ecf7d229e02bc14e6c5715878da77e0" resname="This model does not exist: the chat keeps the first one.">
+      <source>This model does not exist: the chat keeps the first one.</source>
+      <target>Este modelo no existe: el chat conserva el primero.</target>
+    </trans-unit>
+    <!-- The look of the model is saved. -->
+    <trans-unit id="ecde94dd5891662270058f97a12df60b" resname="The look of the model is saved.">
+      <source>The look of the model is saved.</source>
+      <target>El aspecto del modelo se ha guardado.</target>
+    </trans-unit>
+    <!-- Customers -->
+    <trans-unit id="e6d0e1c8fc6a4fcf47869df87e04cd88" resname="Customers">
+      <source>Customers</source>
+      <target>Clientes</target>
+    </trans-unit>
+    <!-- Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits. -->
+    <trans-unit id="decf2a3418e634b6578a204050e444e7" resname="Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.">
+      <source>Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.</source>
+      <target>Quién tiene el chat, por grupo de clientes. Un cliente cuenta en su grupo predeterminado, un visitante sin iniciar sesión en el grupo de visitantes. Un grupo sin límite propio sigue Tokens por cliente del bloque Límites.</target>
+    </trans-unit>
+    <!-- Customer group -->
+    <trans-unit id="c38266740494aa4980d05c606fccac10" resname="Customer group">
+      <source>Customer group</source>
+      <target>Grupo de clientes</target>
+    </trans-unit>
+    <!-- No limit -->
+    <trans-unit id="af605ea55ee39e54c444f217e346048f" resname="No limit">
+      <source>No limit</source>
+      <target>Sin límite</target>
+    </trans-unit>
+    <!-- The limit of the page -->
+    <trans-unit id="4ccea9f7d1c045cfe0d43af9ca2304e8" resname="The limit of the page">
+      <source>The limit of the page</source>
+      <target>El límite de la página</target>
+    </trans-unit>
+    <!-- On No, the customers of this group see no chat on the shop and cannot write to it. -->
+    <trans-unit id="4f03f57085f3cc369d94fae92517e4c4" resname="On No, the customers of this group see no chat on the shop and cannot write to it.">
+      <source>On No, the customers of this group see no chat on the shop and cannot write to it.</source>
+      <target>En No, los clientes de este grupo no ven el chat en la tienda y no pueden escribir en él.</target>
+    </trans-unit>
+    <!-- Empty: the limit of the block Limits. 0: no limit for this group. -->
+    <trans-unit id="ba7cd8654cebe140fde8469c32dc8b2c" resname="Empty: the limit of the block Limits. 0: no limit for this group.">
+      <source>Empty: the limit of the block Limits. 0: no limit for this group.</source>
+      <target>Vacío: el límite del bloque Límites. 0: sin límite para este grupo.</target>
+    </trans-unit>
+    <!-- Hello %firstname%! How can I help you? -->
+    <trans-unit id="48e5b8a0d1f15c1eaa0477b60f152066" resname="Hello %firstname%! How can I help you?">
+      <source>Hello %firstname%! How can I help you?</source>
+      <target>¡Hola %firstname%! ¿En qué puedo ayudarle?</target>
+    </trans-unit>
+    <!-- Title for a signed-in customer -->
+    <trans-unit id="a8e99c856e90baf5dd0906d75e19ff27" resname="Title for a signed-in customer">
+      <source>Title for a signed-in customer</source>
+      <target>Título para un cliente conectado</target>
+    </trans-unit>
+    <!-- What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language. -->
+    <trans-unit id="1d49c3cf75f58bf24425f4cb2800a48c" resname="What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.">
+      <source>What a signed-in customer reads as title when the chat opens. Write %marker% where his first name goes. Empty: the words of the module, with his first name, in his language.</source>
+      <target>Lo que un cliente conectado lee como título al abrir el chat. Escriba %marker% donde va su nombre. Vacío: el texto del módulo, con su nombre, en su idioma.</target>
+    </trans-unit>
+    <!-- Birthday message -->
+    <trans-unit id="e4b083f157eb322adfc110bfebee80ce" resname="Birthday message">
+      <source>Birthday message</source>
+      <target>Mensaje de cumpleaños</target>
+    </trans-unit>
+    <!-- Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day. -->
+    <trans-unit id="80a25b7df177409401b40334feff5a53" resname="Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.">
+      <source>Shown under the title on the day of his birthday, to a signed-in customer who gave his date of birth. Write %marker% where his first name goes. Empty: no message that day.</source>
+      <target>Se muestra bajo el título el día de su cumpleaños, a un cliente conectado que indicó su fecha de nacimiento. Escriba %marker% donde va su nombre. Vacío: ningún mensaje ese día.</target>
+    </trans-unit>
+    <!-- Search the catalogue and show products -->
+    <trans-unit id="73cf1f6c9c2e568f193ecd951a40bdb8" resname="Search the catalogue and show products">
+      <source>Search the catalogue and show products</source>
+      <target>Buscar en el catálogo y mostrar productos</target>
+    </trans-unit>
+    <!-- This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue. -->
+    <trans-unit id="c1d93f563896da33f5aad12072fbfc6a" resname="This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.">
+      <source>This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.</source>
+      <target>Este es un ejemplo de respuesta, para mostrar el aspecto de su chat. En su tienda, el chatbot responde a partir de sus páginas y de su catálogo.</target>
+    </trans-unit>
+    <!-- Not sent. -->
+    <trans-unit id="f2643bd4f28048670cf715cd4945be4a" resname="Not sent.">
+      <source>Not sent.</source>
+      <target>No enviado.</target>
+    </trans-unit>
+    <!-- No answer. -->
+    <trans-unit id="8836794aa3d56785734ac30e8837cb42" resname="No answer.">
+      <source>No answer.</source>
+      <target>Sin respuesta.</target>
+    </trans-unit>
+    <!-- Create my account -->
+    <trans-unit id="5590cfd487df6596ea544073c2f14255" resname="Create my account">
+      <source>Create my account</source>
+      <target>Crear mi cuenta</target>
+    </trans-unit>
+    <!-- Follow my order -->
+    <trans-unit id="4082ea29b4f196c4f60533500139725a" resname="Follow my order">
+      <source>Follow my order</source>
+      <target>Seguir mi pedido</target>
+    </trans-unit>
+    <!-- See my cart -->
+    <trans-unit id="b2b02b42bc9dcb79e373119094d9f5e4" resname="See my cart">
+      <source>See my cart</source>
+      <target>Ver mi carrito</target>
+    </trans-unit>
+    <!-- Read the orders of a signed-in customer -->
+    <trans-unit id="36c9a1bc2f8208fa8cb051043641eb98" resname="Read the orders of a signed-in customer">
+      <source>Read the orders of a signed-in customer</source>
+      <target>Leer los pedidos de un cliente conectado</target>
+    </trans-unit>
+    <!-- A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page. -->
+    <trans-unit id="0d95f7c205231a8f81aeb1df7c189c8b" resname="A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.">
+      <source>A customer who is signed in can ask where his order is: the chatbot reads his own orders, never those of somebody else, and changes none. Their state, their products and their parcel are then sent to the provider of your assistant, as what he writes is. A visitor is sent to the sign-in page.</source>
+      <target>Un cliente conectado puede preguntar dónde está su pedido: el chatbot lee sus propios pedidos, nunca los de otra persona, y no modifica ninguno. Su estado, sus productos y su paquete se envían entonces al proveedor de su asistente, igual que lo que él escribe. A un visitante se le envía a la página de inicio de sesión.</target>
+    </trans-unit>
+    <!-- Add to cart -->
+    <trans-unit id="2d0f6b8300be19cf35e89e66f0677f95" resname="Add to cart">
+      <source>Add to cart</source>
+      <target>Añadir al carrito</target>
+    </trans-unit>
+    <!-- Order -->
+    <trans-unit id="a240fa27925a635b08dc28c9e4f9216d" resname="Order">
+      <source>Order</source>
+      <target>Pedir</target>
+    </trans-unit>
+    <!-- View product -->
+    <trans-unit id="28da79e11242b9b0b03bec24f21cbdf1" resname="View product">
+      <source>View product</source>
+      <target>Ver el producto</target>
+    </trans-unit>
+    <!-- Ask about it -->
+    <trans-unit id="16eaa5cd51ad9b934de76ea5c9a13f41" resname="Ask about it">
+      <source>Ask about it</source>
+      <target>Hacer una pregunta</target>
+    </trans-unit>
+    <!-- Tell me when it is back -->
+    <trans-unit id="ee2daf5721c5e571d4e85972bd498eea" resname="Tell me when it is back">
+      <source>Tell me when it is back</source>
+      <target>Avisarme cuando vuelva</target>
+    </trans-unit>
+    <!-- Tell me more about %name%. -->
+    <trans-unit id="24d10c4060bb31bf7dee52f7141ea897" resname="Tell me more about %name%.">
+      <source>Tell me more about %name%.</source>
+      <target>Cuénteme más sobre %name%.</target>
+    </trans-unit>
+    <!-- Buttons of a product card -->
+    <trans-unit id="eeae5247d3fa9ddf4d756c9ce89ca44c" resname="Buttons of a product card">
+      <source>Buttons of a product card</source>
+      <target>Botones de una ficha de producto</target>
+    </trans-unit>
+    <!-- The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card. -->
+    <trans-unit id="a5984637eaab15bca9c3dc3b45de1350" resname="The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.">
+      <source>The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.</source>
+      <target>Los botones bajo cada producto que muestra el chatbot, en el orden de esta lista. Un botón que no haría nada para un producto, como Añadir al carrito para uno agotado, no aparece en su ficha.</target>
+    </trans-unit>
+    <!-- A card then only opens the product. -->
+    <trans-unit id="5e75153aad0d1fe9730cda674a2c4091" resname="A card then only opens the product.">
+      <source>A card then only opens the product.</source>
+      <target>Una ficha entonces solo abre el producto.</target>
+    </trans-unit>
+    <!-- Move up -->
+    <trans-unit id="f77af7695f71323808f9b6e2795cde86" resname="Move up">
+      <source>Move up</source>
+      <target>Subir</target>
+    </trans-unit>
+    <!-- Move down -->
+    <trans-unit id="dd9f0c7e1bb3b749bd423e3544b4a8e3" resname="Move down">
+      <source>Move down</source>
+      <target>Bajar</target>
+    </trans-unit>
+    <!-- Example product -->
+    <trans-unit id="47f66dd8858e6d7f26de63f3b04249e1" resname="Example product">
+      <source>Example product</source>
+      <target>Producto de ejemplo</target>
+    </trans-unit>
+    <!-- Read the cart and change it when the customer asks -->
+    <trans-unit id="7bc5fcb80b314380d3d3af3d876b3065" resname="Read the cart and change it when the customer asks">
+      <source>Read the cart and change it when the customer asks</source>
+      <target>Leer el carrito y modificarlo cuando el cliente lo pida</target>
+    </trans-unit>
+    <!-- Colour -->
+    <trans-unit id="dfe6076e1d429c24edcbb2686bb39567" resname="Colour">
+      <source>Colour</source>
+      <target>Color</target>
+    </trans-unit>
+    <!-- The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves. -->
+    <trans-unit id="f373bcce0a3dffedcf2d14e3ea2086f8" resname="The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.">
+      <source>The colour of the button, of the messages of the customer and of the links. The words on it turn white or dark by themselves.</source>
+      <target>El color del botón, de los mensajes del cliente y de los enlaces. El texto sobre él pasa a blanco u oscuro por sí solo.</target>
+    </trans-unit>
+    <!-- Side of the screen -->
+    <trans-unit id="18a095b8389d821222030de372ec0626" resname="Side of the screen">
+      <source>Side of the screen</source>
+      <target>Lado de la pantalla</target>
+    </trans-unit>
+    <!-- Right -->
+    <trans-unit id="92b09c7c48c520c3c55e497875da437c" resname="Right">
+      <source>Right</source>
+      <target>A la derecha</target>
+    </trans-unit>
+    <!-- Left -->
+    <trans-unit id="945d5e233cf7d6240f6b783b36a374ff" resname="Left">
+      <source>Left</source>
+      <target>A la izquierda</target>
+    </trans-unit>
+    <!-- Icon -->
+    <trans-unit id="817434295a673aed431435658b65d9a7" resname="Icon">
+      <source>Icon</source>
+      <target>Icono</target>
+    </trans-unit>
+    <!-- The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it. -->
+    <trans-unit id="bb620fd0d05ca7760f31af45f1784c42" resname="The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.">
+      <source>The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</source>
+      <target>La imagen del botón y junto a cada respuesta. Elija un dibujo o el logotipo del asistente que responde, o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.</target>
+    </trans-unit>
+    <!-- The model of the assistant (%model%) -->
+    <trans-unit id="74c92f4f638be9de5cec3b5ebf98c53e" resname="The model of the assistant (%model%)">
+      <source>The model of the assistant (%model%)</source>
+      <target>El modelo del asistente (%model%)</target>
+    </trans-unit>
+    <!-- The model of the assistant -->
+    <trans-unit id="2dadcba70bd41612d6e13f262a9e86a8" resname="The model of the assistant">
+      <source>The model of the assistant</source>
+      <target>El modelo del asistente</target>
+    </trans-unit>
+    <!-- This assistant does not list this model: the chatbot answers with the model of the assistant. -->
+    <trans-unit id="8661097f5223aff3aff44a56904a672b" resname="This assistant does not list this model: the chatbot answers with the model of the assistant.">
+      <source>This assistant does not list this model: the chatbot answers with the model of the assistant.</source>
+      <target>Este asistente no ofrece este modelo: el chatbot responde con el modelo del asistente.</target>
+    </trans-unit>
+    <!-- Your picture, shown instead of the one chosen above. -->
+    <trans-unit id="5d06bd69a9b38ced7a38b0f65b957530" resname="Your picture, shown instead of the one chosen above.">
+      <source>Your picture, shown instead of the one chosen above.</source>
+      <target>Su imagen, mostrada en lugar de la elegida arriba.</target>
+    </trans-unit>
+    <!-- Robot -->
+    <trans-unit id="5d1eca158c00250d9c4c32d947b7c433" resname="Robot">
+      <source>Robot</source>
+      <target>Robot</target>
+    </trans-unit>
+    <!-- Adviser -->
+    <trans-unit id="64d963996df9c82373802395d7504d93" resname="Adviser">
+      <source>Adviser</source>
+      <target>Asesor</target>
+    </trans-unit>
+    <!-- Circle of dots -->
+    <trans-unit id="dbd8c2c9c101aec654b5c1c06b6e30c0" resname="Circle of dots">
+      <source>Circle of dots</source>
+      <target>Círculo de puntos</target>
+    </trans-unit>
+    <!-- Speech bubble -->
+    <trans-unit id="7d20f64b783f57787daf965663038c1f" resname="Speech bubble">
+      <source>Speech bubble</source>
+      <target>Bocadillo de diálogo</target>
+    </trans-unit>
+    <!-- Remove this icon -->
+    <trans-unit id="aa794767691b32a35d6a9cd88b4a9ec2" resname="Remove this icon">
+      <source>Remove this icon</source>
+      <target>Quitar este icono</target>
+    </trans-unit>
+    <!-- Words of the button -->
+    <trans-unit id="56fb789763dce038749a78df59abb499" resname="Words of the button">
+      <source>Words of the button</source>
+      <target>Texto del botón</target>
+    </trans-unit>
+    <!-- Welcome -->
+    <trans-unit id="83218ac34c1834c26781fe4bde918ee4" resname="Welcome">
+      <source>Welcome</source>
+      <target>Bienvenida</target>
+    </trans-unit>
+    <!-- What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again. -->
+    <trans-unit id="a51f0a8d4d73e3f96e99b5494b1cb3a0" resname="What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.">
+      <source>What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.</source>
+      <target>Lo que lee un cliente al abrir el chat, antes del primer mensaje: un título y una frase. Se escribe una vez por idioma, cada uno con el texto del módulo ya puesto. Vacío: ese texto de nuevo.</target>
+    </trans-unit>
+    <!-- Questions to start from -->
+    <trans-unit id="adbf13fbe87968a5f0ffd6cf6b1da88e" resname="Questions to start from">
+      <source>Questions to start from</source>
+      <target>Preguntas para empezar</target>
+    </trans-unit>
+    <!-- The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor. -->
+    <trans-unit id="8ccec651abc55e97f01b4df31ae568e6" resname="The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.">
+      <source>The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.</source>
+      <target>Las preguntas que un cliente puede elegir al abrir el chat, una por línea, cuatro como máximo. Vacío: las preguntas del módulo, en el idioma del visitante.</target>
+    </trans-unit>
+    <!-- Unsubscribe -->
+    <trans-unit id="4182c8f19d40c7ca236a5f4f83faeb6b" resname="Unsubscribe">
+      <source>Unsubscribe</source>
+      <target>Darse de baja</target>
+    </trans-unit>
+    <!-- Stop receiving the news and offers of %shop% by e-mail? -->
+    <trans-unit id="4452a062089d1c887161f646c1256978" resname="Stop receiving the news and offers of %shop% by e-mail?">
+      <source>Stop receiving the news and offers of %shop% by e-mail?</source>
+      <target>¿Dejar de recibir las novedades y las ofertas de %shop% por correo?</target>
+    </trans-unit>
+    <!-- You are unsubscribed -->
+    <trans-unit id="f2ab5e9ffa7a88b3ee47a6bd994e07d0" resname="You are unsubscribed">
+      <source>You are unsubscribed</source>
+      <target>Se ha dado de baja</target>
+    </trans-unit>
+    <!-- You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you. -->
+    <trans-unit id="4ae942dd74c5052ed8c8b482b9001fce" resname="You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.">
+      <source>You will no longer receive the news and offers of %shop% by e-mail. The messages about your orders still reach you.</source>
+      <target>Ya no recibirá las novedades y las ofertas de %shop% por correo. Los mensajes sobre sus pedidos le seguirán llegando.</target>
+    </trans-unit>
     <!-- Check your e-mail -->
     <trans-unit id="7f27317e84e28bf5a0ae9e4f52bf254d" resname="Check your e-mail">
       <source>Check your e-mail</source>
@@ -1557,6 +2027,11 @@
       <source>Delete a brand address</source>
       <target>Eliminar una dirección de marca</target>
     </trans-unit>
+    <!-- Delete a brand -->
+    <trans-unit id="0c7a4e10b17a3f3558c42fff1fd03595" resname="Delete a brand">
+      <source>Delete a brand</source>
+      <target>Eliminar una marca</target>
+    </trans-unit>
     <!-- Get a brand -->
     <trans-unit id="9f43ab513afa1940c0b205bd0400e292" resname="Get a brand">
       <source>Get a brand</source>
@@ -1581,6 +2056,21 @@
     <trans-unit id="9612da082bad7b857b8bedea2743be00" resname="List suppliers">
       <source>List suppliers</source>
       <target>Listar los proveedores</target>
+    </trans-unit>
+    <!-- Delete a supplier -->
+    <trans-unit id="f98f30edbd188954d14769bf81cbf8e7" resname="Delete a supplier">
+      <source>Delete a supplier</source>
+      <target>Eliminar un proveedor</target>
+    </trans-unit>
+    <!-- Delete a customer -->
+    <trans-unit id="625d7536f7f37edbe36ac157416d331a" resname="Delete a customer">
+      <source>Delete a customer</source>
+      <target>Eliminar un cliente</target>
+    </trans-unit>
+    <!-- Transform a guest into a customer account -->
+    <trans-unit id="18b3f486f6fed615e712b92a36c1de20" resname="Transform a guest into a customer account">
+      <source>Transform a guest into a customer account</source>
+      <target>Convertir un invitado en cuenta de cliente</target>
     </trans-unit>
     <!-- Get a supplier -->
     <trans-unit id="2125627ab97ff410637f507da9323cb6" resname="Get a supplier">
@@ -1792,6 +2282,16 @@
       <source>Change the general settings</source>
       <target>Modificar los parámetros generales</target>
     </trans-unit>
+    <!-- Change the credit slip options -->
+    <trans-unit id="6921f4daff809242d2dddf9144ecd52c" resname="Change the credit slip options">
+      <source>Change the credit slip options</source>
+      <target>Modificar las opciones de las facturas por abono</target>
+    </trans-unit>
+    <!-- Change the delivery slip options -->
+    <trans-unit id="c69e1ebef6bcb36f4aefeb1e391e8fdb" resname="Change the delivery slip options">
+      <source>Change the delivery slip options</source>
+      <target>Modificar las opciones de los albaranes de entrega</target>
+    </trans-unit>
     <!-- Change the invoice options -->
     <trans-unit id="96a01941eb5c6e07af1c0d4d6f6e4055" resname="Change the invoice options">
       <source>Change the invoice options</source>
@@ -1832,10 +2332,40 @@
       <source>Read a merchandise return</source>
       <target>Leer una devolución de mercancía</target>
     </trans-unit>
+    <!-- Change an order message -->
+    <trans-unit id="1f7999142ae7036bbb9189eb8fdc0ebb" resname="Change an order message">
+      <source>Change an order message</source>
+      <target>Modificar un mensaje de pedido</target>
+    </trans-unit>
+    <!-- Delete an order message -->
+    <trans-unit id="0b84b2961e925877536c9f4b1e9ed4aa" resname="Delete an order message">
+      <source>Delete an order message</source>
+      <target>Eliminar un mensaje de pedido</target>
+    </trans-unit>
+    <!-- Create an order message -->
+    <trans-unit id="b873b5c528ddf7eb172abe4b30b41b20" resname="Create an order message">
+      <source>Create an order message</source>
+      <target>Crear un mensaje de pedido</target>
+    </trans-unit>
+    <!-- List the order messages -->
+    <trans-unit id="31d1ac65ce2c46e7626a1aab2d71730a" resname="List the order messages">
+      <source>List the order messages</source>
+      <target>Listar los mensajes de pedido</target>
+    </trans-unit>
     <!-- List the merchandise returns -->
     <trans-unit id="fd88ca7262486213ea83565d81fd8a27" resname="List the merchandise returns">
       <source>List the merchandise returns</source>
       <target>Listar las devoluciones de mercancía</target>
+    </trans-unit>
+    <!-- Read the credit slip options -->
+    <trans-unit id="c7ff09e99bcf5fb950ddbf7401d32692" resname="Read the credit slip options">
+      <source>Read the credit slip options</source>
+      <target>Leer las opciones de las facturas por abono</target>
+    </trans-unit>
+    <!-- Read the delivery slip options -->
+    <trans-unit id="e6aa546aef8dd3a935c9b819533ac513" resname="Read the delivery slip options">
+      <source>Read the delivery slip options</source>
+      <target>Leer las opciones de los albaranes de entrega</target>
     </trans-unit>
     <!-- Read the invoice options -->
     <trans-unit id="018f61ef2d8ad3e36fc3ac79bf565be2" resname="Read the invoice options">
@@ -1932,6 +2462,11 @@
       <source>Read the product settings</source>
       <target>Leer los parámetros de productos</target>
     </trans-unit>
+    <!-- Read the search settings -->
+    <trans-unit id="d3ef3c656a766c5b9abc1be5d971750c" resname="Read the search settings">
+      <source>Read the search settings</source>
+      <target>Leer los parámetros de búsqueda</target>
+    </trans-unit>
     <!-- Change the product settings -->
     <trans-unit id="6a282665fd476920712ddfc0d2baa341" resname="Change the product settings">
       <source>Change the product settings</source>
@@ -1946,6 +2481,26 @@
     <trans-unit id="1fb39e68c87d39ea570a52622c06d135" resname="Read the required customer fields">
       <source>Read the required customer fields</source>
       <target>Leer los campos de cliente obligatorios</target>
+    </trans-unit>
+    <!-- Change the required address fields -->
+    <trans-unit id="6b8a176d36bd154ea927c26288298bcb" resname="Change the required address fields">
+      <source>Change the required address fields</source>
+      <target>Modificar los campos de dirección obligatorios</target>
+    </trans-unit>
+    <!-- Create a customer address -->
+    <trans-unit id="3cba2783f4f4aad49f16d6a502b0c8ff" resname="Create a customer address">
+      <source>Create a customer address</source>
+      <target>Crear una dirección de cliente</target>
+    </trans-unit>
+    <!-- Change a customer address -->
+    <trans-unit id="f4d44936e7a839113e92205d45827900" resname="Change a customer address">
+      <source>Change a customer address</source>
+      <target>Modificar una dirección de cliente</target>
+    </trans-unit>
+    <!-- Delete a customer address -->
+    <trans-unit id="64c6011119239b876083a800919be19a" resname="Delete a customer address">
+      <source>Delete a customer address</source>
+      <target>Eliminar una dirección de cliente</target>
     </trans-unit>
     <!-- Read the required address fields -->
     <trans-unit id="a42c76cd06a2e35dd22b3200e9aa2a50" resname="Read the required address fields">
@@ -2461,6 +3016,16 @@
     <trans-unit id="4a5502662025b7b362c5503f1be7adf1" resname="Check whether AI crawlers can read the shop">
       <source>Check whether AI crawlers can read the shop</source>
       <target>Comprobar si los rastreadores de IA pueden leer la tienda</target>
+    </trans-unit>
+    <!-- Check the structured data of the shop's pages -->
+    <trans-unit id="a3d8d4985b2f21c3c5311f43d8e220de" resname="Check the structured data of the shop&#x27;s pages">
+      <source>Check the structured data of the shop's pages</source>
+      <target>Comprobar los datos estructurados de las páginas de la tienda</target>
+    </trans-unit>
+    <!-- Count the visits sent by AI assistants -->
+    <trans-unit id="6f1761f92879b4d4ebfe0aa9594620be" resname="Count the visits sent by AI assistants">
+      <source>Count the visits sent by AI assistants</source>
+      <target>Contar las visitas enviadas por los asistentes de IA</target>
     </trans-unit>
     <!-- Audit the store policy pages -->
     <trans-unit id="b36bac51cf6ae27c3103d0ec1671e656" resname="Audit the store policy pages">
@@ -3077,10 +3642,25 @@
       <source>Create a child theme</source>
       <target>Crear un tema hijo</target>
     </trans-unit>
+    <!-- Duplicate a child theme -->
+    <trans-unit id="eaebd4f861e7d8d7a2b5220107484a1d" resname="Duplicate a child theme">
+      <source>Duplicate a child theme</source>
+      <target>Duplicar un tema hijo</target>
+    </trans-unit>
+    <!-- Export a child theme -->
+    <trans-unit id="df1e3b3f5d55a739cf16209689707847" resname="Export a child theme">
+      <source>Export a child theme</source>
+      <target>Exportar un tema hijo</target>
+    </trans-unit>
     <!-- Use a theme -->
     <trans-unit id="16764e1c254a8a6bf20eb15ba77da64c" resname="Use a theme">
       <source>Use a theme</source>
       <target>Usar un tema</target>
+    </trans-unit>
+    <!-- Change a script of a child theme -->
+    <trans-unit id="1bda4bd10e235a6a5dcd63e9bc22b28a" resname="Change a script of a child theme">
+      <source>Change a script of a child theme</source>
+      <target>Cambiar un script de un tema hijo</target>
     </trans-unit>
     <!-- Change the stylesheet of a child theme -->
     <trans-unit id="83a6cab826406cd9e29435b3f2834699" resname="Change the stylesheet of a child theme">
@@ -3091,6 +3671,86 @@
     <trans-unit id="c17454676eba0a929dd42be8534d5e21" resname="Delete a child theme">
       <source>Delete a child theme</source>
       <target>Eliminar un tema hijo</target>
+    </trans-unit>
+    <!-- Read the configuration of a child theme -->
+    <trans-unit id="03a41523b9f1290232e2477bb7a840c3" resname="Read the configuration of a child theme">
+      <source>Read the configuration of a child theme</source>
+      <target>Leer la configuración de un tema hijo</target>
+    </trans-unit>
+    <!-- Set the modules a child theme hooks -->
+    <trans-unit id="478e512531b7d49efd8be1b35ee0c455" resname="Set the modules a child theme hooks">
+      <source>Set the modules a child theme hooks</source>
+      <target>Definir los módulos que un tema hijo engancha</target>
+    </trans-unit>
+    <!-- Set the modules a child theme takes off a hook -->
+    <trans-unit id="79f6270cef74d1d79c0274ab55fbb687" resname="Set the modules a child theme takes off a hook">
+      <source>Set the modules a child theme takes off a hook</source>
+      <target>Definir los módulos que un tema hijo quita de un hook</target>
+    </trans-unit>
+    <!-- Set a hook a child theme creates -->
+    <trans-unit id="949bc7285b1cbafe93b825b9f87d69c9" resname="Set a hook a child theme creates">
+      <source>Set a hook a child theme creates</source>
+      <target>Definir un hook que crea un tema hijo</target>
+    </trans-unit>
+    <!-- Set a layout a child theme offers -->
+    <trans-unit id="b850b35421c2b940730d47dcc5bd5e86" resname="Set a layout a child theme offers">
+      <source>Set a layout a child theme offers</source>
+      <target>Definir un diseño de página que ofrece un tema hijo</target>
+    </trans-unit>
+    <!-- Set an image size of a child theme -->
+    <trans-unit id="a4fe6250d9b61b4bff2a69265129047a" resname="Set an image size of a child theme">
+      <source>Set an image size of a child theme</source>
+      <target>Definir un tamaño de imagen de un tema hijo</target>
+    </trans-unit>
+    <!-- Create an image size -->
+    <trans-unit id="0304414cad03ff44c3dc504c3de812f3" resname="Create an image size">
+      <source>Create an image size</source>
+      <target>Crear un tamaño de imagen</target>
+    </trans-unit>
+    <!-- Change an image size -->
+    <trans-unit id="cdda637153dbb69d9190df7b5cc45036" resname="Change an image size">
+      <source>Change an image size</source>
+      <target>Modificar un tamaño de imagen</target>
+    </trans-unit>
+    <!-- Delete an image size -->
+    <trans-unit id="813641d7c44a95bfd66f6e1ec9861f89" resname="Delete an image size">
+      <source>Delete an image size</source>
+      <target>Eliminar un tamaño de imagen</target>
+    </trans-unit>
+    <!-- Read the image settings -->
+    <trans-unit id="679499d7b881dd1a1950f29566dcbf5f" resname="Read the image settings">
+      <source>Read the image settings</source>
+      <target>Leer los ajustes de las imágenes</target>
+    </trans-unit>
+    <!-- Change the image settings -->
+    <trans-unit id="4939d3d2ba13984172d49de1ce993cb3" resname="Change the image settings">
+      <source>Change the image settings</source>
+      <target>Modificar los ajustes de las imágenes</target>
+    </trans-unit>
+    <!-- Regenerate the thumbnails -->
+    <trans-unit id="0eccbb8149eba55cd4357bb2fd5c2d90" resname="Regenerate the thumbnails">
+      <source>Regenerate the thumbnails</source>
+      <target>Regenerar las miniaturas</target>
+    </trans-unit>
+    <!-- List the image sizes -->
+    <trans-unit id="ee4f0f73794d082f626dc07f4bc41b74" resname="List the image sizes">
+      <source>List the image sizes</source>
+      <target>Listar los tamaños de imagen</target>
+    </trans-unit>
+    <!-- Set the display settings of a child theme -->
+    <trans-unit id="ccd9d8239dbb5ecc0bfb63c974014d47" resname="Set the display settings of a child theme">
+      <source>Set the display settings of a child theme</source>
+      <target>Definir los ajustes de visualización de un tema hijo</target>
+    </trans-unit>
+    <!-- Set the modules a child theme enables -->
+    <trans-unit id="4bca0cf80245d719066e9d318faa3067" resname="Set the modules a child theme enables">
+      <source>Set the modules a child theme enables</source>
+      <target>Definir los módulos que un tema hijo activa</target>
+    </trans-unit>
+    <!-- Read the scripts of a child theme -->
+    <trans-unit id="76082025611eedaeaf3ebe6f9cc4eef6" resname="Read the scripts of a child theme">
+      <source>Read the scripts of a child theme</source>
+      <target>Leer los scripts de un tema hijo</target>
     </trans-unit>
     <!-- Read the stylesheet of a child theme -->
     <trans-unit id="0efe8f89cb2edc4070699845c00cec6d" resname="Read the stylesheet of a child theme">
@@ -3661,6 +4321,16 @@
     <trans-unit id="bd1281829938c96b41346fb580e4794e" resname="Save this assistant with a working key first, then edit it to choose a model here.">
       <source>Save this assistant with a working key first, then edit it to choose a model here.</source>
       <target>Guarde primero este asistente con una clave válida y luego edítelo para elegir un modelo aquí.</target>
+    </trans-unit>
+    <!-- Dictate your message -->
+    <trans-unit id="d990ca7be7b38d8fba668bef960d8359" resname="Dictate your message">
+      <source>Dictate your message</source>
+      <target>Dictar su mensaje</target>
+    </trans-unit>
+    <!-- Stop dictating -->
+    <trans-unit id="48fd0a852865135c95aff8fce1da0c8c" resname="Stop dictating">
+      <source>Stop dictating</source>
+      <target>Detener el dictado</target>
     </trans-unit>
     <!-- Write your message... -->
     <trans-unit id="869a3d44483465d3f21681c6bcf47ebd" resname="Write your message...">
@@ -4472,6 +5142,266 @@
       <source>Read the module settings</source>
       <target>Leer los ajustes del módulo</target>
     </trans-unit>
+    <!-- List the scheduled tasks -->
+    <trans-unit id="24667128eb8ec0bdd0bebe0ea742c1d5" resname="List the scheduled tasks">
+      <source>List the scheduled tasks</source>
+      <target>Listar las tareas programadas</target>
+    </trans-unit>
+    <!-- Create a scheduled task -->
+    <trans-unit id="5d20474318f4a30c3057106c9d8f347c" resname="Create a scheduled task">
+      <source>Create a scheduled task</source>
+      <target>Crear una tarea programada</target>
+    </trans-unit>
+    <!-- Change a scheduled task -->
+    <trans-unit id="9e12dfe7a5f73fbdd35e19b0b436cdd4" resname="Change a scheduled task">
+      <source>Change a scheduled task</source>
+      <target>Cambiar una tarea programada</target>
+    </trans-unit>
+    <!-- Pause or resume a scheduled task -->
+    <trans-unit id="bdbdd9d04483c201c608f317fed42fc2" resname="Pause or resume a scheduled task">
+      <source>Pause or resume a scheduled task</source>
+      <target>Pausar o reanudar una tarea programada</target>
+    </trans-unit>
+    <!-- Delete a scheduled task -->
+    <trans-unit id="f204b9f9258296c7629c7429e1e988e4" resname="Delete a scheduled task">
+      <source>Delete a scheduled task</source>
+      <target>Eliminar una tarea programada</target>
+    </trans-unit>
+    <!-- Scheduled tasks -->
+    <trans-unit id="dd4a0c589aa7bab3faae4615e4b955bc" resname="Scheduled tasks">
+      <source>Scheduled tasks</source>
+      <target>Tareas programadas</target>
+    </trans-unit>
+    <!-- No scheduled task yet. Ask the assistant to set one up. -->
+    <trans-unit id="7eb09c84259d1900dbb744530794e04f" resname="No scheduled task yet. Ask the assistant to set one up.">
+      <source>No scheduled task yet. Ask the assistant to set one up.</source>
+      <target>Todavía no hay ninguna tarea programada. Pide al asistente que cree una.</target>
+    </trans-unit>
+    <!-- Manual -->
+    <trans-unit id="e1ba155a9f2e8c3be94020eef32a0301" resname="Manual">
+      <source>Manual</source>
+      <target>Manual</target>
+    </trans-unit>
+    <!-- Auto -->
+    <trans-unit id="06b9281e396db002010bde1de57262eb" resname="Auto">
+      <source>Auto</source>
+      <target>Auto</target>
+    </trans-unit>
+    <!-- Paused -->
+    <trans-unit id="e99180abf47a8b3a856e0bcb2656990a" resname="Paused">
+      <source>Paused</source>
+      <target>En pausa</target>
+    </trans-unit>
+    <!-- Every hour at minute %minute% -->
+    <trans-unit id="1d657dcd4c4f7a86847113ee39600688" resname="Every hour at minute %minute%">
+      <source>Every hour at minute %minute%</source>
+      <target>Cada hora en el minuto %minute%</target>
+    </trans-unit>
+    <!-- Every day at %time% -->
+    <trans-unit id="7e21ce81a7ca618b1a1107a49d33c02f" resname="Every day at %time%">
+      <source>Every day at %time%</source>
+      <target>Todos los días a las %time%</target>
+    </trans-unit>
+    <!-- Every week on %days% at %time% -->
+    <trans-unit id="ecd6d08cba73f751012eb7901984e087" resname="Every week on %days% at %time%">
+      <source>Every week on %days% at %time%</source>
+      <target>Cada semana el %days% a las %time%</target>
+    </trans-unit>
+    <!-- Every month on day %day% at %time% -->
+    <trans-unit id="9f5a5bf6012a61d6aa926c1511cb86ea" resname="Every month on day %day% at %time%">
+      <source>Every month on day %day% at %time%</source>
+      <target>Cada mes el día %day% a las %time%</target>
+    </trans-unit>
+    <!-- Runs with the rights of %name% -->
+    <trans-unit id="4174faed586ca86d653b2e09d5e09169" resname="Runs with the rights of %name%">
+      <source>Runs with the rights of %name%</source>
+      <target>Se ejecuta con los permisos de %name%</target>
+    </trans-unit>
+    <!-- See the content -->
+    <trans-unit id="4a7fa78e4b6ad59b565fd952389bcc0d" resname="See the content">
+      <source>See the content</source>
+      <target>Ver el contenido</target>
+    </trans-unit>
+    <!-- Create -->
+    <trans-unit id="686e697538050e4664636337cc3b834f" resname="Create">
+      <source>Create</source>
+      <target>Crear</target>
+    </trans-unit>
+    <!-- Update -->
+    <trans-unit id="06933067aafd48425d67bcb01bba5cb6" resname="Update">
+      <source>Update</source>
+      <target>Actualizar</target>
+    </trans-unit>
+    <!-- Name -->
+    <trans-unit id="49ee3087348e8d44e1feda1917443987" resname="Name">
+      <source>Name</source>
+      <target>Nombre</target>
+    </trans-unit>
+    <!-- Instruction -->
+    <trans-unit id="c742c5a36b6307267bb709355feb2c41" resname="Instruction">
+      <source>Instruction</source>
+      <target>Instrucción</target>
+    </trans-unit>
+    <!-- Frequency -->
+    <trans-unit id="7cf395303ce3665a9834721d4b748e4b" resname="Frequency">
+      <source>Frequency</source>
+      <target>Frecuencia</target>
+    </trans-unit>
+    <!-- Runs with the rights of -->
+    <trans-unit id="93aa06b4a8bfe610cfbcd677a4ee07ac" resname="Runs with the rights of">
+      <source>Runs with the rights of</source>
+      <target>Se ejecuta con los permisos de</target>
+    </trans-unit>
+    <!-- How it runs -->
+    <trans-unit id="07ca99f949f794dba90a986ed2597084" resname="How it runs">
+      <source>How it runs</source>
+      <target>Modo de ejecución</target>
+    </trans-unit>
+    <!-- Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking. -->
+    <trans-unit id="93770b540337d56ad58db3a032b403da" resname="Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.">
+      <source>Manual: each change the task asks for waits for your approval. Auto: the task makes its changes without asking.</source>
+      <target>Manual: cada cambio que pide la tarea espera su aprobación. Auto: la tarea hace sus cambios sin preguntar.</target>
+    </trans-unit>
+    <!-- Nothing changes. -->
+    <trans-unit id="3d97445975bdb24bbb0333c84d21e655" resname="Nothing changes.">
+      <source>Nothing changes.</source>
+      <target>No cambia nada.</target>
+    </trans-unit>
+    <!-- Next run: %date% -->
+    <trans-unit id="aeb8d8331fc3d9aff79715f5bc9b4f39" resname="Next run: %date%">
+      <source>Next run: %date%</source>
+      <target>Próxima ejecución: %date%</target>
+    </trans-unit>
+    <!-- Last run: %date% -->
+    <trans-unit id="c2a084ed2d62a04c667ba4c5fe2b0595" resname="Last run: %date%">
+      <source>Last run: %date%</source>
+      <target>Última ejecución: %date%</target>
+    </trans-unit>
+    <!-- Open the conversation -->
+    <trans-unit id="bc0015c5cdc421b570447d2a3571b66f" resname="Open the conversation">
+      <source>Open the conversation</source>
+      <target>Abrir la conversación</target>
+    </trans-unit>
+    <!-- Pause -->
+    <trans-unit id="105b296a83f9c105355403f3332af50f" resname="Pause">
+      <source>Pause</source>
+      <target>Pausar</target>
+    </trans-unit>
+    <!-- Resume -->
+    <trans-unit id="f1cefec9e2196c672a622347f1fbc325" resname="Resume">
+      <source>Resume</source>
+      <target>Reanudar</target>
+    </trans-unit>
+    <!-- Delete -->
+    <trans-unit id="f2a6c498fb90ee345d997f888fce3b18" resname="Delete">
+      <source>Delete</source>
+      <target>Eliminar</target>
+    </trans-unit>
+    <!-- New task -->
+    <trans-unit id="fbd6d26c25684a7b3daf684953d522da" resname="New task">
+      <source>New task</source>
+      <target>Nueva tarea</target>
+    </trans-unit>
+    <!-- Create a scheduled task: -->
+    <trans-unit id="16c6777d17dbdaebb229731bf9a5013a" resname="Create a scheduled task:">
+      <source>Create a scheduled task:</source>
+      <target>Crear una tarea programada:</target>
+    </trans-unit>
+    <!-- Change the scheduled task "%name%" (id_task %id%): -->
+    <trans-unit id="731ebfb188866132d105244bb15184b0" resname="Change the scheduled task &quot;%name%&quot; (id_task %id%):">
+      <source>Change the scheduled task "%name%" (id_task %id%):</source>
+      <target>Modificar la tarea programada "%name%" (id_task %id%):</target>
+    </trans-unit>
+    <!-- Delete the scheduled task %name%? -->
+    <trans-unit id="ff4250c338ceff2bed64ebd2afe917b9" resname="Delete the scheduled task %name%?">
+      <source>Delete the scheduled task %name%?</source>
+      <target>¿Eliminar la tarea programada %name%?</target>
+    </trans-unit>
+    <!-- Failed -->
+    <trans-unit id="d7c8c85bf79bbe1b7188497c32c3b0ca" resname="Failed">
+      <source>Failed</source>
+      <target>Error</target>
+    </trans-unit>
+    <!-- Waiting for your approval -->
+    <trans-unit id="d4a78934809f5f2c7311fa57ff843769" resname="Waiting for your approval">
+      <source>Waiting for your approval</source>
+      <target>Esperando tu aprobación</target>
+    </trans-unit>
+    <!-- Monthly cap of tokens reached -->
+    <trans-unit id="feb3926ca3b6254ceadbfd728710d82f" resname="Monthly cap of tokens reached">
+      <source>Monthly cap of tokens reached</source>
+      <target>Límite mensual de tokens alcanzado</target>
+    </trans-unit>
+    <!-- Paused: its employee can no longer run it -->
+    <trans-unit id="976731b7c06b60c6a3ee7f45656718cb" resname="Paused: its employee can no longer run it">
+      <source>Paused: its employee can no longer run it</source>
+      <target>En pausa: su empleado ya no puede ejecutarla</target>
+    </trans-unit>
+    <!-- The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks. -->
+    <trans-unit id="91b58cb4331ff40230e29d47524dc056" resname="The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.">
+      <source>The built-in assistant runs its scheduled tasks when the host of the shop calls this address. Set your host to call it with the line for a crontab, or with a cron service: one address for the shop, whatever the number of tasks.</source>
+      <target>El asistente integrado ejecuta sus tareas programadas cuando el alojamiento de la tienda llama a esta dirección. Configure su alojamiento para que la llame con la línea para un crontab, o con un servicio de cron: una sola dirección para la tienda, sea cual sea el número de tareas.</target>
+    </trans-unit>
+    <!-- The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host. -->
+    <trans-unit id="2f24d7ce4ceaf7142dafd928354ad53e" resname="The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.">
+      <source>The address has not been called for more than three rhythms while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.</source>
+      <target>La dirección no se ha llamado desde hace más de tres ritmos mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.</target>
+    </trans-unit>
+    <!-- Address to call -->
+    <trans-unit id="6154ff002e8527923ea5733869038732" resname="Address to call">
+      <source>Address to call</source>
+      <target>Dirección que llamar</target>
+    </trans-unit>
+    <!-- Line for a crontab -->
+    <trans-unit id="576ed9a3a8fb21bc0c6eaaf3d29c5979" resname="Line for a crontab">
+      <source>Line for a crontab</source>
+      <target>Línea para un crontab</target>
+    </trans-unit>
+    <!-- Call every -->
+    <trans-unit id="81c6afa7cb6502acac1cb5f07d922324" resname="Call every">
+      <source>Call every</source>
+      <target>Llamar cada</target>
+    </trans-unit>
+    <!-- %minutes% minutes -->
+    <trans-unit id="faae79cfcd7b9e1f1b5bde36033c061d" resname="%minutes% minutes">
+      <source>%minutes% minutes</source>
+      <target>%minutes% minutos</target>
+    </trans-unit>
+    <!-- Last call -->
+    <trans-unit id="d5bc72f0af5ab1ea3a3dea46c085236d" resname="Last call">
+      <source>Last call</source>
+      <target>Última llamada</target>
+    </trans-unit>
+    <!-- Never -->
+    <trans-unit id="6e7b34fa59e1bd229b207892956dc41c" resname="Never">
+      <source>Never</source>
+      <target>Nunca</target>
+    </trans-unit>
+    <!-- The current address stops working at once, and the host will have to call the new one. Continue? -->
+    <trans-unit id="dede01ed0786ff56c5c358286e5707d1" resname="The current address stops working at once, and the host will have to call the new one. Continue?">
+      <source>The current address stops working at once, and the host will have to call the new one. Continue?</source>
+      <target>La dirección actual deja de funcionar de inmediato, y el alojamiento tendrá que llamar a la nueva. ¿Continuar?</target>
+    </trans-unit>
+    <!-- Regenerate the address -->
+    <trans-unit id="1cedcc80f7cea5fd1a829ec31ae0d620" resname="Regenerate the address">
+      <source>Regenerate the address</source>
+      <target>Regenerar la dirección</target>
+    </trans-unit>
+    <!-- Choose how often the host calls among the values offered. -->
+    <trans-unit id="679dfeedc38f2f2a4d420e892129843c" resname="Choose how often the host calls among the values offered.">
+      <source>Choose how often the host calls among the values offered.</source>
+      <target>Elija la frecuencia de llamada del alojamiento entre los valores propuestos.</target>
+    </trans-unit>
+    <!-- A new address was made: the old one no longer works. Give the new one to the host. -->
+    <trans-unit id="51e9b3c0ff7b9c901548d60727d4644b" resname="A new address was made: the old one no longer works. Give the new one to the host.">
+      <source>A new address was made: the old one no longer works. Give the new one to the host.</source>
+      <target>Se ha creado una nueva dirección: la antigua ya no funciona. Dé la nueva al alojamiento.</target>
+    </trans-unit>
+    <!-- The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host. -->
+    <trans-unit id="0da9bd4a1db0b179811f6d46d5f31b5e" resname="The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.">
+      <source>The address of the scheduled tasks has not been called for a long time while a task is active: the tasks do not run. Check the line of the crontab, or the cron service, at your host.</source>
+      <target>La dirección de las tareas programadas no se ha llamado desde hace tiempo mientras una tarea está activa: las tareas no se ejecutan. Compruebe la línea del crontab, o el servicio de cron, en su alojamiento.</target>
+    </trans-unit>
     <!-- Change a module setting -->
     <trans-unit id="6a3523bc564b559e4926c02a13a8ce46" resname="Change a module setting">
       <source>Change a module setting</source>
@@ -4861,6 +5791,446 @@
     <trans-unit id="2e5fe3ad7c4580a152af2fb50368d2e6" resname="The guide, the updates of the module and how to reach us.">
       <source>The guide, the updates of the module and how to reach us.</source>
       <target>La guía, las actualizaciones del módulo y cómo contactarnos.</target>
+    </trans-unit>
+    <!-- Chatbot -->
+    <trans-unit id="60b4e96f874a81a7bc9fd8e1cfbac2f2" resname="Chatbot">
+      <source>Chatbot</source>
+      <target>Chatbot</target>
+    </trans-unit>
+    <!-- The chat bubble that answers your customers on the shop, and where its messages go. -->
+    <trans-unit id="2edc4f0001e5703785d0818600ada6a3" resname="The chat bubble that answers your customers on the shop, and where its messages go.">
+      <source>The chat bubble that answers your customers on the shop, and where its messages go.</source>
+      <target>La burbuja de chat que responde a sus clientes en la tienda, y adónde van sus mensajes.</target>
+    </trans-unit>
+    <!-- This assistant does not exist: the chatbot keeps the one it had. -->
+    <trans-unit id="480299b98d447cb4b4b39f80d35c6629" resname="This assistant does not exist: the chatbot keeps the one it had.">
+      <source>This assistant does not exist: the chatbot keeps the one it had.</source>
+      <target>Este asistente no existe: el chatbot conserva el que tenía.</target>
+    </trans-unit>
+    <!-- This name cannot be used: the chatbot keeps the one it had. -->
+    <trans-unit id="7f900275bda96cd3b63de2fe53f17236" resname="This name cannot be used: the chatbot keeps the one it had.">
+      <source>This name cannot be used: the chatbot keeps the one it had.</source>
+      <target>Este nombre no se puede usar: el chatbot conserva el que tenía.</target>
+    </trans-unit>
+    <!-- Customer -->
+    <trans-unit id="ce26601dac0dea138b7295f02b7620a7" resname="Customer">
+      <source>Customer</source>
+      <target>Cliente</target>
+    </trans-unit>
+    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. -->
+    <trans-unit id="93f9dacefd96be056de4291de81c8110" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.">
+      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</source>
+      <target>Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado.</target>
+    </trans-unit>
+    <!-- Open the chat -->
+    <trans-unit id="165661edfc0b22a5113f64ff69f9bfff" resname="Open the chat">
+      <source>Open the chat</source>
+      <target>Abrir el chat</target>
+    </trans-unit>
+    <!-- Automatic assistant -->
+    <trans-unit id="1580b53c30c1ba1fd994b0fd0e0a64ae" resname="Automatic assistant">
+      <source>Automatic assistant</source>
+      <target>Asistente automático</target>
+    </trans-unit>
+    <!-- The chat cannot answer more today. You can write to us through the contact page. -->
+    <trans-unit id="5629bd93a7154291365c58f76a9e9489" resname="The chat cannot answer more today. You can write to us through the contact page.">
+      <source>The chat cannot answer more today. You can write to us through the contact page.</source>
+      <target>El chat no puede responder más hoy. Puede escribirnos desde la página de contacto.</target>
+    </trans-unit>
+    <!-- See the conversation with the chatbot -->
+    <trans-unit id="cf61605002654c1bb7e0196b8402e8b7" resname="See the conversation with the chatbot">
+      <source>See the conversation with the chatbot</source>
+      <target>Ver la conversación con el chatbot</target>
+    </trans-unit>
+    <!-- Answer of the team -->
+    <trans-unit id="dfd86cb5abf0ecec5d785df1cb2164c7" resname="Answer of the team">
+      <source>Answer of the team</source>
+      <target>Respuesta del equipo</target>
+    </trans-unit>
+    <!-- Contact page -->
+    <trans-unit id="2c5a9165c71e696b699b2c3d462ca039" resname="Contact page">
+      <source>Contact page</source>
+      <target>Página de contacto</target>
+    </trans-unit>
+    <!-- Sorry, a problem occurred, please excuse the inconvenience. -->
+    <trans-unit id="624cb51bef7da7bb0b4261492a34adac" resname="Sorry, a problem occurred, please excuse the inconvenience.">
+      <source>Sorry, a problem occurred, please excuse the inconvenience.</source>
+      <target>Lo sentimos, se ha producido un problema, disculpe las molestias.</target>
+    </trans-unit>
+    <!-- Chatbot on the shop -->
+    <trans-unit id="172ebc6245d2a4e99cd5fc53e7dbd287" resname="Chatbot on the shop">
+      <source>Chatbot on the shop</source>
+      <target>Chatbot en la tienda</target>
+    </trans-unit>
+    <!-- The assistant whose key and model answer your customers. An image model cannot be chosen. -->
+    <trans-unit id="fd112d9b339e15eea16725bcb3c27351" resname="The assistant whose key and model answer your customers. An image model cannot be chosen.">
+      <source>The assistant whose key and model answer your customers. An image model cannot be chosen.</source>
+      <target>El asistente cuya clave y modelo responden a sus clientes. No se puede elegir un modelo de imágenes.</target>
+    </trans-unit>
+    <!-- None -->
+    <trans-unit id="6adf97f83acf6453d4a6a4b1070f3754" resname="None">
+      <source>None</source>
+      <target>Ninguno</target>
+    </trans-unit>
+    <!-- Add a chatbot -->
+    <trans-unit id="c70aabd085fe28cda008f3bef917b28e" resname="Add a chatbot">
+      <source>Add a chatbot</source>
+      <target>Añadir un chatbot</target>
+    </trans-unit>
+    <!-- The name your customers see at the top of the bubble. -->
+    <trans-unit id="341eb1fd1d5e27d30a76391e9e878f56" resname="The name your customers see at the top of the bubble.">
+      <source>The name your customers see at the top of the bubble.</source>
+      <target>El nombre que sus clientes ven en la parte superior de la burbuja.</target>
+    </trans-unit>
+    <!-- Instructions -->
+    <trans-unit id="49cc8e6220245b65cd7d20fc6ccc74f5" resname="Instructions">
+      <source>Instructions</source>
+      <target>Instrucciones</target>
+    </trans-unit>
+    <!-- What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation. -->
+    <trans-unit id="39ed8d39b8fe7e9beb497457ecccfbe8" resname="What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.">
+      <source>What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.</source>
+      <target>Lo que el chatbot debe saber o cómo debe responder, con sus palabras. Se envía al modelo en cada conversación.</target>
+    </trans-unit>
+    <!-- What it may do -->
+    <trans-unit id="ec09a402ff80f8a6c31d1a1bc590f60e" resname="What it may do">
+      <source>What it may do</source>
+      <target>Lo que puede hacer</target>
+    </trans-unit>
+    <!-- Limits -->
+    <trans-unit id="b7a95c6586d57b909e3a9973bf21cccf" resname="Limits">
+      <source>Limits</source>
+      <target>Límites</target>
+    </trans-unit>
+    <!-- Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply. -->
+    <trans-unit id="3f569184bde23c8345f40b60a59bb3cc" resname="Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.">
+      <source>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.</source>
+      <target>Una vez alcanzado un límite, el chatbot deja de responder y la burbuja envía a sus clientes a la página de contacto. Los topes mensuales de la página Asistente integrado siguen aplicándose.</target>
+    </trans-unit>
+    <!-- Tokens per conversation -->
+    <trans-unit id="f9667cde7f9ac2185115dd7c055c3b5d" resname="Tokens per conversation">
+      <source>Tokens per conversation</source>
+      <target>Tokens por conversación</target>
+    </trans-unit>
+    <!-- The most one conversation may spend, whatever its length. 0 for no limit. -->
+    <trans-unit id="df0ca91da21337e3a790b24e22e479eb" resname="The most one conversation may spend, whatever its length. 0 for no limit.">
+      <source>The most one conversation may spend, whatever its length. 0 for no limit.</source>
+      <target>El máximo que puede gastar una conversación, sea cual sea su longitud. 0 para ningún límite.</target>
+    </trans-unit>
+    <!-- Tokens per customer, over 24 hours -->
+    <trans-unit id="22e766866c20755828c29b4f842d79ae" resname="Tokens per customer, over 24 hours">
+      <source>Tokens per customer, over 24 hours</source>
+      <target>Tokens por cliente, en 24 horas</target>
+    </trans-unit>
+    <!-- The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit. -->
+    <trans-unit id="de8e1c5de916cced5eec311e069fa1a8" resname="The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.">
+      <source>The most one customer, or one visitor by his browser, may spend over the last 24 hours, all his conversations together. 0 for no limit.</source>
+      <target>El máximo que puede gastar un cliente, o un visitante por su navegador, en las últimas 24 horas, todas sus conversaciones juntas. 0 para ningún límite.</target>
+    </trans-unit>
+    <!-- Tokens per day for the shop -->
+    <trans-unit id="fe3b05ba8b1986774132824309a6dfcf" resname="Tokens per day for the shop">
+      <source>Tokens per day for the shop</source>
+      <target>Tokens por día para la tienda</target>
+    </trans-unit>
+    <!-- The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit. -->
+    <trans-unit id="95f209c3698c51851c894efc24cff5ca" resname="The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.">
+      <source>The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.</source>
+      <target>El máximo que puede gastar el chatbot en las últimas 24 horas, todas las conversaciones juntas. 0 para ningún límite.</target>
+    </trans-unit>
+    <!-- Used over the last 24 hours: %count% tokens -->
+    <trans-unit id="130f439216fc2d87b3f5ed63fb816199" resname="Used over the last 24 hours: %count% tokens">
+      <source>Used over the last 24 hours: %count% tokens</source>
+      <target>Usado en las últimas 24 horas: %count% tokens</target>
+    </trans-unit>
+    <!-- A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had. -->
+    <trans-unit id="7e528fcc7167e636ba8986947799a3cc" resname="A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.">
+      <source>A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.</source>
+      <target>Un límite de tokens es un número entero, 0 para ningún límite: el chatbot conserva el que tenía.</target>
+    </trans-unit>
+    <!-- Shop pages and contact details -->
+    <trans-unit id="e3839b7db79780f0b70678d2906324ad" resname="Shop pages and contact details">
+      <source>Shop pages and contact details</source>
+      <target>Páginas de la tienda y datos de contacto</target>
+    </trans-unit>
+    <!-- Where the messages go -->
+    <trans-unit id="3e8131e29a585a1cdf8178d395cc3af8" resname="Where the messages go">
+      <source>Where the messages go</source>
+      <target>Adónde van los mensajes</target>
+    </trans-unit>
+    <!-- The contact of Customer Service that receives what the chatbot hands over to a person. -->
+    <trans-unit id="96dda0cde26bb438e873ca154eeb2861" resname="The contact of Customer Service that receives what the chatbot hands over to a person.">
+      <source>The contact of Customer Service that receives what the chatbot hands over to a person.</source>
+      <target>El contacto del Servicio al cliente que recibe lo que el chatbot transmite a una persona.</target>
+    </trans-unit>
+    <!-- The first contact of the shop -->
+    <trans-unit id="8587243cb6f3c7604f02725502392993" resname="The first contact of the shop">
+      <source>The first contact of the shop</source>
+      <target>El primer contacto de la tienda</target>
+    </trans-unit>
+    <!-- Privacy policy -->
+    <trans-unit id="56c34c6410dd45c5cec44149ad0ce037" resname="Privacy policy">
+      <source>Privacy policy</source>
+      <target>Política de privacidad</target>
+    </trans-unit>
+    <!-- The page the bubble links to so your customers know what is kept of their messages. -->
+    <trans-unit id="8a8acb6fee2eb567a0a944a28570f7dc" resname="The page the bubble links to so your customers know what is kept of their messages.">
+      <source>The page the bubble links to so your customers know what is kept of their messages.</source>
+      <target>La página a la que enlaza la burbuja para que sus clientes sepan qué se conserva de sus mensajes.</target>
+    </trans-unit>
+    <!-- No link -->
+    <trans-unit id="5e71a8f17341dac06da15ad46a988123" resname="No link">
+      <source>No link</source>
+      <target>Ningún enlace</target>
+    </trans-unit>
+    <!-- Delete a script of a child theme -->
+    <trans-unit id="e90e4b817ebf11d5864d7d288ea21f58" resname="Delete a script of a child theme">
+      <source>Delete a script of a child theme</source>
+      <target>Eliminar un script de un tema hijo</target>
+    </trans-unit>
+    <!-- Delete a stylesheet of a child theme -->
+    <trans-unit id="1a339623e049e43369d063ef660bfbc0" resname="Delete a stylesheet of a child theme">
+      <source>Delete a stylesheet of a child theme</source>
+      <target>Eliminar una hoja de estilo de un tema hijo</target>
+    </trans-unit>
+    <!-- List what a child theme changes -->
+    <trans-unit id="7003fe608b98a4db3ba09e7231a3ccea" resname="List what a child theme changes">
+      <source>List what a child theme changes</source>
+      <target>Listar lo que cambia un tema hijo</target>
+    </trans-unit>
+    <!-- List the files of a child theme -->
+    <trans-unit id="8f961fd0d46412fe64cb7666f7b153e5" resname="List the files of a child theme">
+      <source>List the files of a child theme</source>
+      <target>Listar los archivos de un tema hijo</target>
+    </trans-unit>
+    <!-- List the templates of a child theme -->
+    <trans-unit id="8d63c135fdaa6477f7c6886e7d0cfd36" resname="List the templates of a child theme">
+      <source>List the templates of a child theme</source>
+      <target>Listar las plantillas de un tema hijo</target>
+    </trans-unit>
+    <!-- List the e-mail themes -->
+    <trans-unit id="35faee1e93b5658ee8e442f6bcf9d250" resname="List the e-mail themes">
+      <source>List the e-mail themes</source>
+      <target>Listar los temas de los correos electrónicos</target>
+    </trans-unit>
+    <!-- Choose the e-mail theme -->
+    <trans-unit id="24583f3beb63090e8c8c6d1f888f2cc6" resname="Choose the e-mail theme">
+      <source>Choose the e-mail theme</source>
+      <target>Elegir el tema de los correos electrónicos</target>
+    </trans-unit>
+    <!-- Generate the e-mails -->
+    <trans-unit id="4394d31cb2b240d6b4d23e9c3a119876" resname="Generate the e-mails">
+      <source>Generate the e-mails</source>
+      <target>Generar los correos electrónicos</target>
+    </trans-unit>
+    <!-- List the e-mails of a child theme -->
+    <trans-unit id="70b9ac8a4d9db89e08f2b13bf0f2c121" resname="List the e-mails of a child theme">
+      <source>List the e-mails of a child theme</source>
+      <target>Listar los correos electrónicos de un tema hijo</target>
+    </trans-unit>
+    <!-- Write an e-mail of a child theme -->
+    <trans-unit id="32a9b76c73fab876a8a6cc218cda3d1a" resname="Write an e-mail of a child theme">
+      <source>Write an e-mail of a child theme</source>
+      <target>Cambiar un correo electrónico de un tema hijo</target>
+    </trans-unit>
+    <!-- Give an e-mail back to the shop -->
+    <trans-unit id="95c83937d15903f4cce994e135322ea0" resname="Give an e-mail back to the shop">
+      <source>Give an e-mail back to the shop</source>
+      <target>Devolver un correo electrónico a la tienda</target>
+    </trans-unit>
+    <!-- Read an e-mail of a child theme -->
+    <trans-unit id="1343282928647a434c6676cf1eb81988" resname="Read an e-mail of a child theme">
+      <source>Read an e-mail of a child theme</source>
+      <target>Leer un correo electrónico de un tema hijo</target>
+    </trans-unit>
+    <!-- Read a template of a child theme -->
+    <trans-unit id="6a9fd686b24d156c9ab4b9197ec11f9f" resname="Read a template of a child theme">
+      <source>Read a template of a child theme</source>
+      <target>Leer una plantilla de un tema hijo</target>
+    </trans-unit>
+    <!-- Give a template back to the parent theme -->
+    <trans-unit id="5c704c3df7226172a62d3b766d361367" resname="Give a template back to the parent theme">
+      <source>Give a template back to the parent theme</source>
+      <target>Devolver una plantilla al tema padre</target>
+    </trans-unit>
+    <!-- Change a template of a child theme -->
+    <trans-unit id="b42ed2a329d9db07f7490da81cf17847" resname="Change a template of a child theme">
+      <source>Change a template of a child theme</source>
+      <target>Modificar una plantilla de un tema hijo</target>
+    </trans-unit>
+    <!-- Write an image or a font of a child theme -->
+    <trans-unit id="fcda14285f8c040e19121c35b7e8e2a3" resname="Write an image or a font of a child theme">
+      <source>Write an image or a font of a child theme</source>
+      <target>Escribir una imagen o una fuente de un tema hijo</target>
+    </trans-unit>
+    <!-- Delete a file of a child theme -->
+    <trans-unit id="8a48aa6c385d97922ad44de12fad928a" resname="Delete a file of a child theme">
+      <source>Delete a file of a child theme</source>
+      <target>Eliminar un archivo de un tema hijo</target>
+    </trans-unit>
+    <!-- Experimental features -->
+    <trans-unit id="59c5b60130df8c2d91ce4e20f5a622bf" resname="Experimental features">
+      <source>Experimental features</source>
+      <target>Funciones experimentales</target>
+    </trans-unit>
+    <!-- Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again. -->
+    <trans-unit id="54aaab8794887426fe0d2f63e2207273" resname="Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.">
+      <source>Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.</source>
+      <target>Desactivada, una función no tiene página en estos ajustes y no se muestra nada de ella. Sus ajustes y sus conversaciones se conservan, y vuelven cuando se activa de nuevo.</target>
+    </trans-unit>
+    <!-- The chat bubble that answers your customers on the shop. This feature is still being built and may change. -->
+    <trans-unit id="f9db3d6f02b0645a976cf2bf0a8df125" resname="The chat bubble that answers your customers on the shop. This feature is still being built and may change.">
+      <source>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</source>
+      <target>La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.</target>
+    </trans-unit>
+    <!-- The chatbot answers again after -->
+    <trans-unit id="4a38e1c38dab86bd5ac8331b327d27d2" resname="The chatbot answers again after">
+      <source>The chatbot answers again after</source>
+      <target>El chatbot vuelve a responder después de</target>
+    </trans-unit>
+    <!-- Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long. -->
+    <trans-unit id="495ad4936d6c169e4a0de0162943b185" resname="Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.">
+      <source>Once your team has answered a customer in Customer Service, the chatbot stays silent in that conversation and each message of the customer goes to your team. It answers again when your team has written nothing for this long.</source>
+      <target>En cuanto su equipo responde a un cliente en el Servicio al cliente, el chatbot guarda silencio en esa conversación y cada mensaje del cliente llega a su equipo. Vuelve a responder cuando su equipo no ha escrito nada durante este tiempo.</target>
+    </trans-unit>
+    <!-- 1 hour -->
+    <trans-unit id="72ab9d0304d3e84c6aa2dd15eda282f2" resname="1 hour">
+      <source>1 hour</source>
+      <target>1 hora</target>
+    </trans-unit>
+    <!-- %hours% hours -->
+    <trans-unit id="feaf58d0ebbba867a35fd368a4d94cf5" resname="%hours% hours">
+      <source>%hours% hours</source>
+      <target>%hours% horas</target>
+    </trans-unit>
+    <!-- Our team has your message and answers you here. -->
+    <trans-unit id="c040e769f7503e210775228f3a86844e" resname="Our team has your message and answers you here.">
+      <source>Our team has your message and answers you here.</source>
+      <target>Nuestro equipo ha recibido su mensaje y le responde aquí.</target>
+    </trans-unit>
+    <!-- My requests -->
+    <trans-unit id="5f77292b751352f57a53533c9d96e07b" resname="My requests">
+      <source>My requests</source>
+      <target>Mis solicitudes</target>
+    </trans-unit>
+    <!-- New request -->
+    <trans-unit id="194a7ef3d0cb25aa5de864b9ed6804de" resname="New request">
+      <source>New request</source>
+      <target>Nueva solicitud</target>
+    </trans-unit>
+    <!-- Back to the chat -->
+    <trans-unit id="a37a71bb8e43609873b0130f9c40f897" resname="Back to the chat">
+      <source>Back to the chat</source>
+      <target>Volver al chat</target>
+    </trans-unit>
+    <!-- You have no request yet. -->
+    <trans-unit id="8f893c9e307b3bbb1109ef59b59f0228" resname="You have no request yet.">
+      <source>You have no request yet.</source>
+      <target>Todavía no tiene ninguna solicitud.</target>
+    </trans-unit>
+    <!-- With our team -->
+    <trans-unit id="d705df514fbf118ae202bed513ec046f" resname="With our team">
+      <source>With our team</source>
+      <target>Con nuestro equipo</target>
+    </trans-unit>
+    <!-- Our team answered -->
+    <trans-unit id="60104e84484f8dc83d97b135aee9fd8a" resname="Our team answered">
+      <source>Our team answered</source>
+      <target>Nuestro equipo ha respondido</target>
+    </trans-unit>
+    <!-- Move up by -->
+    <trans-unit id="8489eacbc4d3d0f525c6187720a0a7a5" resname="Move up by">
+      <source>Move up by</source>
+      <target>Subir</target>
+    </trans-unit>
+    <!-- The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it. -->
+    <trans-unit id="7f875bccd0b54d0b66403be43c00949c" resname="The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.">
+      <source>The chat already moves above another button of your shop that takes its corner, such as a cookie icon or a back to top arrow. Add pixels here when one still sits under it.</source>
+      <target>El chat ya se coloca encima de otro botón de su tienda que ocupa su esquina, como un icono de cookies o una flecha para volver arriba. Añada píxeles aquí cuando alguno siga quedando debajo.</target>
+    </trans-unit>
+    <!-- Move away from the edge by -->
+    <trans-unit id="d7495e658d446332430e07cfa733ae7d" resname="Move away from the edge by">
+      <source>Move away from the edge by</source>
+      <target>Separar del borde</target>
+    </trans-unit>
+    <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
+    <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
+      <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>
+      <target>%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.</target>
+    </trans-unit>
+    <!-- The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message. -->
+    <trans-unit id="e7fe7b4c805b4d4ea0eea6c77d158418" resname="The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.">
+      <source>The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.</source>
+      <target>Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva 12 meses después de su último mensaje.</target>
+    </trans-unit>
+    <!-- Tokens used in the last 30 days: %count% -->
+    <trans-unit id="8d49b97ff4bc6c66af54f46b8c4a4f32" resname="Tokens used in the last 30 days: %count%">
+      <source>Tokens used in the last 30 days: %count%</source>
+      <target>Tokens usados en los últimos 30 días: %count%</target>
+    </trans-unit>
+    <!-- The 100 most recent of %total% conversations. -->
+    <trans-unit id="5b3f1d46163a6dcca5f6711398f99b14" resname="The 100 most recent of %total% conversations.">
+      <source>The 100 most recent of %total% conversations.</source>
+      <target>Las 100 más recientes de %total% conversaciones.</target>
+    </trans-unit>
+    <!-- No conversation with the chatbot and no marketing e-mail kept for this customer. -->
+    <trans-unit id="3cb569cc7cf126c4bd4b6a7c4dc68993" resname="No conversation with the chatbot and no marketing e-mail kept for this customer.">
+      <source>No conversation with the chatbot and no marketing e-mail kept for this customer.</source>
+      <target>Ninguna conversación con el chatbot ni ningún correo de marketing conservados para este cliente.</target>
+    </trans-unit>
+    <!-- No conversation yet. -->
+    <trans-unit id="73a4d31c0c8f43707b4e3fed7881bf58" resname="No conversation yet.">
+      <source>No conversation yet.</source>
+      <target>Ninguna conversación por ahora.</target>
+    </trans-unit>
+    <!-- Conversation -->
+    <trans-unit id="9c84e2b9302627e683f348e57fd14e6b" resname="Conversation">
+      <source>Conversation</source>
+      <target>Conversación</target>
+    </trans-unit>
+    <!-- Last message -->
+    <trans-unit id="cf090b8fa4a136ed6058aaf84d5d2538" resname="Last message">
+      <source>Last message</source>
+      <target>Último mensaje</target>
+    </trans-unit>
+    <!-- Language -->
+    <trans-unit id="4994a8ffeba4ac3140beb89e8d41f174" resname="Language">
+      <source>Language</source>
+      <target>Idioma</target>
+    </trans-unit>
+    <!-- Messages -->
+    <trans-unit id="41de6d6cfb8953c021bbe4ba0701c8a1" resname="Messages">
+      <source>Messages</source>
+      <target>Mensajes</target>
+    </trans-unit>
+    <!-- Message -->
+    <trans-unit id="4c2a8fe7eaf24721cc7a9f0175115bd4" resname="Message">
+      <source>Message</source>
+      <target>Mensaje</target>
+    </trans-unit>
+    <!-- Tokens -->
+    <trans-unit id="f6861770bdf2fb702a665f1b34e4f9ed" resname="Tokens">
+      <source>Tokens</source>
+      <target>Tokens</target>
+    </trans-unit>
+    <!-- From -->
+    <trans-unit id="5da618e8e4b89c66fe86e32cdafde142" resname="From">
+      <source>From</source>
+      <target>De</target>
+    </trans-unit>
+    <!-- Visitor -->
+    <trans-unit id="c9fb01bb38360f1f3f595b7ccf3d3abe" resname="Visitor">
+      <source>Visitor</source>
+      <target>Visitante</target>
+    </trans-unit>
+    <!-- Customer Service -->
+    <trans-unit id="d5552e0564007d93ff5937a9cb3bc491" resname="Customer Service">
+      <source>Customer Service</source>
+      <target>Servicio al cliente</target>
+    </trans-unit>
+    <!-- See the thread -->
+    <trans-unit id="5ac7798c2a98a7011e78afbcb5f36537" resname="See the thread">
+      <source>See the thread</source>
+      <target>Ver el hilo</target>
     </trans-unit>
     </body>
   </file>

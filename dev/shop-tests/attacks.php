@@ -194,6 +194,50 @@ foreach (['A', 'B'] as $name) {
     }
     $clients[$name] = $client;
 }
+// The name a client gives itself is shown on the consent screen and in the
+// e-mail of a new connection: it is kept on one line, short, and the e-mail
+// does not turn it into an address to open, even for a row stored earlier.
+$several = "Test helper\r\n\r\nSecond line at https://example.test/page\u{2028}\tend";
+$named = SomcpOAuthClient::register([
+    'client_name' => $several . str_repeat(' x', 100),
+    'redirect_uris' => ['http://127.0.0.1:9/callback'],
+]);
+$storedName = $named === null ? null : (string) $db->getValue('SELECT `client_name` FROM `' . $prefix . 'somcp_oauth_client` WHERE `id_client` = ' . (int) $named['id_client']);
+$mailName = SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => $several]);
+// A host needs no scheme, nor plain characters, for a mail reader to link it.
+$hostNames = array_map(static function (string $name): string {
+    return SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => $name]);
+}, [
+    'Test helper www.example-reset.test/login',
+    'Test helper example-reset.test',
+    "Test helper https\u{FF1A}//example.test",
+    "Test helper https:\u{2044}\u{2044}example.test",
+    "Test helper example\u{3002}test\u{FF0F}page",
+    'Test helper 192.0.2.10/login',
+]);
+$filler = SomcpOAuthClient::register([
+    'client_name' => "Test helper\u{3164}\u{115F}\u{2800}end",
+    'redirect_uris' => ['http://127.0.0.1:9/callback'],
+]);
+$storedFiller = $filler === null ? null : (string) $db->getValue('SELECT `client_name` FROM `' . $prefix . 'somcp_oauth_client` WHERE `id_client` = ' . (int) $filler['id_client']);
+foreach ([
+    'a client name is stored on one line' => $storedName !== null && preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $storedName) === 0 && strpos($storedName, 'Second line') !== false,
+    'a client name is stored short' => $storedName !== null && Tools::strlen($storedName) <= SomcpOAuthClient::NAME_MAX,
+    'the e-mail shows a client name on one line, with no address to open' => preg_match('/[\p{Cc}\p{Zl}\p{Zp}]/u', $mailName) === 0 && strpos($mailName, '://') === false && strpos($mailName, 'Test helper') === 0,
+    'the e-mail shows no host of a client name as an address, written in any form' => $hostNames === array_values(array_filter($hostNames, static function (string $name): bool {
+        return preg_match('/[\p{L}\p{N}-]\.\p{L}|www\.|\d\.\d+\.\d+\.\d|:\s*\/|[\x{FF1A}\x{2044}\x{FF0F}\x{FF0E}\x{3002}]/iu', $name) === 0 && strpos($name, 'Test helper') === 0;
+    })),
+    'a client name holds no blank filler' => $storedFiller !== null && preg_match('/[\x{115F}\x{1160}\x{3164}\x{FFA0}\x{2800}]/u', $storedFiller) === 0 && strpos($storedFiller, 'Test helper') === 0,
+    'the name of a real application is shown as it was given' => SomcpNotify::clientName(['client_id' => 'somcp-test', 'client_name' => 'Claude 3.5 - Desktop']) === 'Claude 3.5 - Desktop',
+] as $label => $kept) {
+    ++$checks;
+    if (!$kept) {
+        $failures[] = $label . ': ' . json_encode([$storedName, $mailName]);
+        echo "  FAIL  $label\n";
+    } else {
+        echo "  ok    $label\n";
+    }
+}
 $all = SomcpScope::toString(SomcpScope::supported());
 $readOnly = SomcpScope::ACCESS . ' ' . SomcpScope::CATALOG_READ;
 
@@ -253,6 +297,253 @@ foreach (['oauth' => 'a=token', 'relay' => 'action=next', 'prm' => '', 'wellknow
 $expect('a program still reads the resource document', $http('GET', $endpoint('prm'), ['Accept: application/json']), 200);
 $expect('a program still reads the authorization server document', $http('GET', $endpoint('wellknown'), ['Accept: application/json']), 200);
 $expect('a program sending GET to the token address', $http('GET', $endpoint('oauth', 'a=token'), ['Accept: application/json']), 405);
+// The address the host calls for the tasks of the assistant (#641): the
+// shop's own key opens it, with an empty answer and the call noted; without
+// it, or with another one, it is the page not found.
+$idTaskShop = (int) Configuration::get('PS_SHOP_DEFAULT');
+$taskKey = SomcpAssistantTask::token($idTaskShop);
+// Read where PrestaShop writes it: with multistore off, Configuration
+// ignores the shop it is given and keeps one row with no shop, which
+// Configuration::get() of the shop then falls back on. The shop's own row,
+// when there is one, comes first.
+$taskCalled = static function () use ($db, $prefix, $idTaskShop): string {
+    return (string) $db->getValue('SELECT `value` FROM `' . $prefix . "configuration` WHERE `name` = 'SOMCP_TASK_LAST_CALL'"
+        . ' AND (`id_shop` = ' . $idTaskShop . ' OR `id_shop` IS NULL) ORDER BY `id_shop` IS NULL');
+};
+$db->delete('configuration', "`name` = 'SOMCP_TASK_LAST_CALL'");
+$expect('the task address without its key', $http('GET', $endpoint('cron')), 404);
+$expect('the task address with another key', $http('GET', $endpoint('cron', 'key=' . SomcpRandom::token(32))), 404);
+$expect('the task address with the key of another length', $http('GET', $endpoint('cron', 'key=' . substr($taskKey, 0, 63))), 404);
+if ($taskCalled() !== '') {
+    $failures[] = 'the task address noted a call made without its key';
+}
+$taskAnswer = $http('GET', $endpoint('cron', 'key=' . $taskKey));
+$expect('the task address with the shop key', $taskAnswer, 200);
+if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
+    $failures[] = 'the task address with the shop key: expected an empty answer and the call noted, read "'
+        . substr($taskAnswer['body'], 0, 120) . '" and last call "' . $taskCalled() . '"';
+}
+// The address the chat bubble calls (#652): unknown while the chatbot is
+// off; on, a conversation is only started behind a solved robot check, is
+// found again by the visitor's cookie, keeps what he writes and gives it
+// back, and nothing it answers is cached.
+$section('Chatbot of the storefront');
+$chatbotWas = Configuration::get(SomcpChatbot::ON);
+$chatbotSwitchWas = Configuration::get(SomcpChatbot::EXPERIMENTAL);
+Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
+$chatbotMade = [];
+// What the bubble check reads is whether the module adds its files to a
+// page, not how the shop serves it. The canonical redirect sends a page to
+// its friendly address, which the PHP server of the CI cannot rewrite (a
+// 404 of its own), or, in debug mode, answers a notice instead of the page;
+// combined files hide chatbot.js and chatbot.css inside the theme's bundle.
+// Both are turned off for these checks and put back after.
+$pageSettings = ['PS_CANONICAL_REDIRECT' => '0', 'PS_CSS_THEME_CACHE' => '0', 'PS_JS_THEME_CACHE' => '0'];
+$pageSettingsWere = [];
+foreach ($pageSettings as $name => $value) {
+    $pageSettingsWere[$name] = Configuration::get($name);
+    Configuration::updateValue($name, $value);
+}
+$db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
+try {
+    Configuration::updateValue(SomcpChatbot::ON, '0');
+    $expect('the chatbot address while the chatbot is off', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
+    $expect('opening a conversation while the chatbot is off', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 404);
+    // The bubble on the pages of the shop (#653): a page is followed through
+    // the shop's own redirects to the address it settles on.
+    $shopPage = static function (string $query) use ($http, $shopUrl): array {
+        $url = $shopUrl . '/index.php' . ($query !== '' ? '?' . $query : '');
+        $hops = [];
+        for ($hop = 0; $hop < 4; ++$hop) {
+            $page = $http('GET', $url, ['Accept: text/html']);
+            $hops[] = $page['status'] . ' ' . $url;
+            $page['hops'] = $hops;
+            $next = $page['headers']['location'] ?? '';
+            if ($page['status'] < 300 || $page['status'] >= 400 || $next === '') {
+                return $page;
+            }
+            $url = preg_match('#^https?://#', $next) ? $next : $shopUrl . '/' . ltrim($next, '/');
+        }
+
+        return $page;
+    };
+    $bubbleOn = static function (array $page): array {
+        return [strpos($page['body'], 'views/js/chatbot.js') !== false, strpos($page['body'], 'views/css/chatbot.css') !== false];
+    };
+    // A page without the bubble says nothing of why: what the shop holds
+    // for the hook, and what the page itself is, go with the failure, as
+    // the storefront of the CI cannot be looked at once the run is over.
+    $bubbleWhy = static function (array $page) use ($db, $prefix): string {
+        $idShop = Somcp::currentShopId();
+        $hook = $db->getRow('SELECT h.`id_hook`, h.`active`, hm.`id_shop` FROM `' . $prefix . 'hook` h'
+            . ' LEFT JOIN `' . $prefix . 'hook_module` hm ON hm.`id_hook` = h.`id_hook` AND hm.`id_module` = ' . (int) Module::getModuleIdByName('somcp')
+            . " WHERE h.`name` = 'actionFrontControllerSetMedia'");
+        $idModule = (int) Module::getModuleIdByName('somcp');
+        $facts = [
+            'hook' => $hook,
+            'exceptions' => (int) $db->getValue('SELECT COUNT(*) FROM `' . $prefix . 'hook_module_exceptions` WHERE `id_module` = ' . $idModule),
+            'module_shop' => $db->getRow('SELECT `enable_device` FROM `' . $prefix . 'module_shop` WHERE `id_module` = ' . $idModule . ' AND `id_shop` = ' . $idShop),
+            'visitor_group' => (int) $db->getValue('SELECT COUNT(*) FROM `' . $prefix . 'module_group` WHERE `id_module` = ' . $idModule
+                . ' AND `id_shop` = ' . $idShop . ' AND `id_group` = ' . (int) Configuration::get('PS_UNIDENTIFIED_GROUP')),
+            'non_native_off' => Configuration::get('PS_DISABLE_NON_NATIVE_MODULE'),
+            'ccc' => [Configuration::get('PS_CSS_THEME_CACHE'), Configuration::get('PS_JS_THEME_CACHE')],
+            'on' => SomcpChatbot::settings($idShop)['on'],
+            'title' => preg_match('#<title>(.*?)</title>#s', $page['body'], $title) ? trim($title[1]) : null,
+            'bytes' => strlen($page['body']),
+            'scripts' => preg_match_all('#<script[^>]+src="([^"]+)"#', $page['body'], $sources) ? array_slice($sources[1], 0, 12) : [],
+            // A page of a hundred bytes is not a page of the theme: the
+            // addresses it went through, the headers that say what it is and
+            // its first bytes tell what answered instead.
+            'hops' => $page['hops'] ?? [],
+            'headers' => array_intersect_key($page['headers'], array_flip(['content-type', 'content-length', 'content-encoding', 'location', 'refresh', 'cache-control'])),
+            'body' => substr($page['body'], 0, 400),
+        ];
+
+        return json_encode($facts, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE) ?: '';
+    };
+    ++$checks;
+    $homeOff = $shopPage('');
+    if ($homeOff['status'] !== 200 || $bubbleOn($homeOff) !== [false, false]) {
+        $failures[] = 'the home page while the chatbot is off: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP ' . $homeOff['status']
+            . ' and ' . json_encode($bubbleOn($homeOff));
+    }
+    Configuration::updateValue(SomcpChatbot::ON, '1');
+    foreach (['the home page' => '', 'a product page' => 'controller=product&id_product=1'] as $what => $query) {
+        ++$checks;
+        $withBubble = $shopPage($query);
+        if ($withBubble['status'] !== 200 || $bubbleOn($withBubble) !== [true, true]) {
+            $failures[] = $what . ' while the chatbot is on: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP ' . $withBubble['status']
+                . ' and ' . json_encode($bubbleOn($withBubble)) . ' - ' . $bubbleWhy($withBubble);
+        }
+        // Each file of the chat under an address that names its version: a
+        // host that keeps a script for days served the chat of the version
+        // before after an update.
+        ++$checks;
+        foreach (['views/js/chatbot.js', 'views/js/chat-text.js', 'views/css/chatbot.css'] as $file) {
+            if (preg_match('#' . preg_quote($file, '#') . '\?v=[0-9.]+-[0-9]{9,}#', $withBubble['body']) !== 1) {
+                $failures[] = $what . ' while the chatbot is on: ' . $file . ' is loaded without its version and the date it was written';
+            }
+        }
+        // Nothing is kept in the browser before the customer opens the bubble.
+        if (strpos($withBubble['headers']['set-cookie'] ?? '', 'chat_session=') !== false) {
+            $failures[] = $what . ' sets the chat_session cookie before the bubble is opened';
+        }
+    }
+    ++$checks;
+    $cartPage = $shopPage('controller=cart&action=show');
+    if ($cartPage['status'] !== 200 || $bubbleOn($cartPage) !== [false, false]) {
+        $failures[] = 'the cart page while the chatbot is on: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP ' . $cartPage['status']
+            . ' and ' . json_encode($bubbleOn($cartPage));
+    }
+
+    // The switch of Experimental features (#676), off while Chatbot on the
+    // shop stays on: no bubble and an address the shop does not know.
+    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '0');
+    ++$checks;
+    $switchedOff = $shopPage('');
+    if ($switchedOff['status'] !== 200 || $bubbleOn($switchedOff) !== [false, false]) {
+        $failures[] = 'the home page while the chatbot is switched off in Experimental features: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP '
+            . $switchedOff['status'] . ' and ' . json_encode($bubbleOn($switchedOff));
+    }
+    $expect('the chatbot address while it is switched off in Experimental features', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
+    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '1');
+    ++$checks;
+    $switchedOn = $shopPage('');
+    if ($switchedOn['status'] !== 200 || $bubbleOn($switchedOn) !== [true, true]) {
+        $failures[] = 'the home page once the chatbot is switched on again: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP '
+            . $switchedOn['status'] . ' and ' . json_encode($bubbleOn($switchedOn));
+    }
+
+    $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
+    $expect('the robot check of the chatbot', $chatChallenge, 200);
+    if (stripos($chatChallenge['headers']['cache-control'] ?? '', 'no-store') === false) {
+        $failures[] = 'the chatbot address: an answer without Cache-Control: no-store';
+    }
+    $chatSolved = '';
+    if (is_array($chatChallenge['json'])) {
+        // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
+        $chatAltcha = AltchaOrg\Altcha\Challenge::fromArray($chatChallenge['json']);
+        $solution = (new AltchaOrg\Altcha\Altcha())->solveChallenge(new AltchaOrg\Altcha\SolveChallengeOptions(
+            algorithm: new AltchaOrg\Altcha\Algorithm\Pbkdf2(),
+            challenge: $chatAltcha,
+            timeout: 120.0,
+        ));
+        $chatSolved = $solution === null ? '' : (new AltchaOrg\Altcha\Payload($chatAltcha, $solution))->toBase64();
+    }
+
+    $expect('opening a conversation without the robot check', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 403);
+    $opened = $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'open', 'altcha' => $chatSolved]));
+    $expect('opening a conversation with the robot check solved', $opened, 200);
+    $idChat = (int) ($opened['json']['id_conversation'] ?? 0);
+    if ($idChat > 0) {
+        $chatbotMade[] = $idChat;
+    }
+    $chatCookie = preg_match('/(?:^|\n)chat_session=([A-Za-z0-9_-]+);([^\n]*)/', $opened['headers']['set-cookie'] ?? '', $m) ? $m[1] : '';
+    if ($idChat <= 0 || $chatCookie === '' || stripos($m[2] ?? '', 'httponly') === false
+        || !array_key_exists('privacy_url', (array) $opened['json']) || ($opened['json']['messages'] ?? null) !== []) {
+        $failures[] = 'opening a conversation: expected an id, an HttpOnly chat_session cookie, privacy_url and no message, read '
+            . substr($opened['body'], 0, 200) . ' and the cookie "' . substr($opened['headers']['set-cookie'] ?? '', 0, 200) . '"';
+    }
+    $visitor = array_merge($form, ['Cookie: chat_session=' . $chatCookie]);
+    $again = $http('POST', $endpoint('chatbot'), $visitor, 'action=open');
+    $expect('opening the conversation again with its cookie', $again, 200);
+    if ((int) ($again['json']['id_conversation'] ?? 0) !== $idChat) {
+        $failures[] = 'opening the conversation again with its cookie gave another one: ' . substr($again['body'], 0, 200);
+    }
+
+    $sent = $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  Is the \"blue\" mug & its lid in stock?\n "]));
+    $expect('a message of the visitor', $sent, 200);
+    $keptMessage = is_array($sent['json']['message'] ?? null) ? $sent['json']['message'] : [];
+    // A message of a customer never has a product card: only an answer does.
+    if (array_keys($keptMessage) !== ['id_message', 'role', 'content', 'products', 'date_add'] || $keptMessage['role'] !== 'customer'
+        || $keptMessage['content'] !== 'Is the "blue" mug & its lid in stock?' || $keptMessage['products'] !== [] || !is_string($keptMessage['date_add'])) {
+        $failures[] = 'a message of the visitor: expected id_message, role customer, the text trimmed, no product and date_add, read ' . substr($sent['body'], 0, 300);
+    }
+    // No assistant is chosen on this shop: the message is kept and the
+    // bubble learns that no answer comes, without any model called.
+    if (($sent['json']['error'] ?? null) !== 'failed' || isset($sent['json']['answer'])) {
+        $failures[] = 'a message while no assistant is chosen: expected the message kept and error failed, read ' . substr($sent['body'], 0, 300);
+    }
+    $polled = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    $expect('reading the conversation', $polled, 200);
+    if (($polled['json']['messages'] ?? null) !== [$keptMessage]) {
+        $failures[] = 'reading the conversation does not give back the message kept: ' . substr($polled['body'], 0, 300);
+    }
+    $later = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=' . (int) ($keptMessage['id_message'] ?? 0));
+    if (($later['json']['messages'] ?? null) !== []) {
+        $failures[] = 'reading the conversation after its last message gives something: ' . substr($later['body'], 0, 300);
+    }
+    $expect('an empty message', $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'send', 'text' => "  \n "])), 400);
+    $expect('a message without a conversation', $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'send', 'text' => 'Hello'])), 400);
+    // Asking again for an answer that did not come writes no message: the
+    // conversation holds what it held, and without one there is nothing to ask.
+    $before = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    $asked = $http('POST', $endpoint('chatbot'), $visitor, 'action=again');
+    $expect('asking again for an answer', $asked, 200);
+    $after = $http('POST', $endpoint('chatbot'), $visitor, 'action=poll&after=0');
+    if (isset($asked['json']['message']) || count((array) ($after['json']['messages'] ?? [])) !== count((array) ($before['json']['messages'] ?? [null]))) {
+        $failures[] = 'asking again for an answer wrote a message: ' . substr($asked['body'], 0, 200) . ' then ' . substr($after['body'], 0, 200);
+    }
+    $expect('asking again without a conversation', $http('POST', $endpoint('chatbot'), $form, 'action=again'), 400);
+} finally {
+    foreach ($chatbotMade as $idMade) {
+        $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
+        $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
+    }
+    Configuration::deleteByName(SomcpChatbot::ON);
+    if ($chatbotWas !== false && $chatbotWas !== null) {
+        Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
+    }
+    Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
+    if ($chatbotSwitchWas !== false && $chatbotSwitchWas !== null) {
+        Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, $chatbotSwitchWas);
+    }
+    foreach ($pageSettingsWere as $name => $was) {
+        Configuration::updateValue($name, $was === false || $was === null ? '0' : $was);
+    }
+    $db->execute('DELETE FROM `' . $prefix . 'somcp_rate_limit`');
+}
+
 $missing = $http('POST', $mcpUrl, $json, $ping);
 $expect('no token', $missing, 401);
 if (stripos($missing['headers']['www-authenticate'] ?? '', 'Bearer') !== 0) {
@@ -740,14 +1031,35 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
 
         return $times[(int) (count($times) / 2)];
     };
-    $hashStart = microtime(true);
-    password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10)]);
-    $hashTime = microtime(true) - $hashStart;
+    $cost = (int) (password_get_info((string) $signinEmployee->passwd)['options']['cost'] ?? 10);
     $nobody = 'nobody-' . bin2hex(random_bytes(4)) . '@example.com';
-    $known = $unknown = $off = [];
-    // One of each in turn: a server that warms up or slows down between two
-    // series would otherwise read as a difference between them.
-    for ($round = 0; $round < 5; ++$round) {
+    $hashTimes = $known = $unknown = $off = [];
+    // Compared round by round, the median of the differences kept, never the
+    // difference of the medians: a shared runner is slow for seconds at a
+    // time, and the median of one series then falls in a slow round and that
+    // of another in a fast one, which failed runs where nothing had changed.
+    // A refusal that skips the comparison differs by it in every round.
+    $gap = static function (array $one, array $other) use ($median): float {
+        return abs($median(array_map(static function (float $a, float $b): float {
+            return $a - $b;
+        }, $one, $other)));
+    };
+    $apart = static function () use (&$known, &$unknown, &$off, &$hashTimes, $gap, $median): bool {
+        $margin = $median($hashTimes) / 2;
+
+        return $gap($known, $unknown) > $margin || $gap($known, $off) > $margin;
+    };
+    // One of each in turn, the comparison measured among them: a server that
+    // warms up or slows down between two series would otherwise read as a
+    // difference between them.
+    // Nine rounds settle it on a quiet machine. Found apart, they are judged
+    // again with eighteen more, all twenty-seven counted and the margin the
+    // same: what a busy runner adds to a request evens out over more rounds,
+    // where a comparison that is skipped is still missing from each.
+    for ($round = 0; $round < 9 || ($round < 27 && ($round > 9 || $apart())); ++$round) {
+        $hashStart = microtime(true);
+        password_hash('not-the-password', PASSWORD_BCRYPT, ['cost' => $cost]);
+        $hashTimes[] = microtime(true) - $hashStart;
         $known[] = $timed((string) $signinEmployee->email);
         $unknown[] = $timed($nobody);
         $signinEmployee->active = false;
@@ -759,14 +1071,18 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
     $knownTime = $median($known);
     $unknownTime = $median($unknown);
     $offTime = $median($off);
+    $hashTime = $median($hashTimes);
     ++$checks;
-    if (abs($knownTime - $unknownTime) > $hashTime / 2 || abs($knownTime - $offTime) > $hashTime / 2) {
+    if ($apart()) {
         $failures[] = sprintf(
-            'a refused sign-in does not take the same time whatever the e-mail: %d ms for an active employee, %d ms for an unknown e-mail, %d ms for an account switched off (a comparison costs %d ms)',
+            'a refused sign-in does not take the same time whatever the e-mail: %d ms for an active employee, %d ms for an unknown e-mail (%d ms apart in a round), %d ms for an account switched off (%d ms apart; a comparison costs %d ms; %d rounds)',
             $knownTime * 1000,
             $unknownTime * 1000,
+            $gap($known, $unknown) * 1000,
             $offTime * 1000,
-            $hashTime * 1000
+            $gap($known, $off) * 1000,
+            $hashTime * 1000,
+            count($known)
         );
         echo "  FAIL  same time for a wrong password, an unknown email and an account switched off\n";
     } else {
@@ -1156,6 +1472,68 @@ $expect('expired link', $http('GET', $endpoint('file', http_build_query([
     'e' => time() - 60,
     's' => SomcpAssistantChat::signature($hash, time() - 60),
 ]))), 404);
+
+// ---------------------------------------------------------------------------
+$section('Unsubscribing from the marketing e-mails');
+// The address at the bottom of a marketing message (#689), opened as the
+// customer or his mail service would: no session, the token alone. Opening
+// it must change nothing, since mail software opens links to check them.
+$reader = new Customer();
+$reader->firstname = 'Shop';
+$reader->lastname = 'Test';
+$reader->email = 'somcp-unsubscribe@example.com';
+$reader->passwd = Tools::hash(Tools::passwdGen(16));
+$reader->newsletter = true;
+$reader->add();
+$idReader = (int) $reader->id;
+try {
+    $ticked = static function () use ($db, $prefix, $idReader): int {
+        return (int) $db->getValue('SELECT `newsletter` FROM `' . $prefix . 'customer` WHERE `id_customer` = ' . $idReader);
+    };
+    parse_str((string) parse_url(SomcpMailing::unsubscribeUrl($idReader, (int) Context::getContext()->shop->id, (int) Configuration::get('PS_LANG_DEFAULT')), PHP_URL_QUERY), $linkQuery);
+    $linkToken = (string) ($linkQuery['c'] ?? '');
+    // The same token with its last character changed: a signature of the
+    // right shape that is not this customer's.
+    $changed = substr($linkToken, 0, -1) . (substr($linkToken, -1) === '0' ? '1' : '0');
+    $door = $endpoint('unsubscribe', 'c=' . $linkToken);
+    $wrongDoor = $endpoint('unsubscribe', 'c=' . $changed);
+    $oneClick = 'List-Unsubscribe=One-Click';
+
+    $expect('a changed token opens the page not found', $http('GET', $wrongDoor, ['Accept: text/html']), 404);
+    $expect('a changed token posts to the page not found', $http('POST', $wrongDoor, $form, $oneClick), 404);
+    $expect('no token opens the page not found', $http('GET', $endpoint('unsubscribe')), 404);
+    $see('a changed token leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+
+    $page = $http('GET', $door, ['Accept: text/html']);
+    $expect('the address of a message opens', $page, 200);
+    $see('its page has the button and no script', strpos($page['body'], '<button type="submit">') !== false
+        && stripos($page['body'], '<script') === false && strpos($page['body'], $reader->email) === false, $page);
+    $see('opening the address leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+    $expect('the one-click words in the address of a GET', $http('GET', $door . '&confirm=1&' . $oneClick), 200);
+    $see('a GET that says to unsubscribe leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+    $expect('a POST that says nothing gets the page', $http('POST', $door, $form, 'x=1'), 200);
+    $see('a POST that says nothing leaves Newsletter on', $ticked() === 1, ['body' => 'newsletter ' . $ticked()]);
+
+    $answer = $http('POST', $door, $form, $oneClick);
+    $expect('the one-click request of a mail service', $answer, 200);
+    $see('it answers with an empty body and unticks Newsletter', $answer['body'] === '' && $ticked() === 0, ['body' => 'newsletter ' . $ticked() . ', body of ' . strlen($answer['body'])]);
+    $expect('the same request again', $http('POST', $door, $form, $oneClick), 200);
+
+    $db->update('customer', ['newsletter' => 1], '`id_customer` = ' . $idReader);
+    $answer = $http('POST', $door, $form, 'confirm=1');
+    $expect('the button of the page', $answer, 200);
+    $see('it unticks Newsletter and shows no form again', $ticked() === 0 && strpos($answer['body'], '<form') === false, $answer);
+
+    $reader->delete();
+    $expect('the address of a deleted account', $http('GET', $door, ['Accept: text/html']), 404);
+} finally {
+    $left = new Customer($idReader);
+    if (Validate::isLoadedObject($left)) {
+        $left->delete();
+    }
+    $db->delete('somcp_mailing_send', '`id_customer` = ' . $idReader);
+    $db->delete('somcp_log', '`event` = \'mailing_unsubscribed\' AND `message` = \'customer ' . $idReader . '\'');
+}
 
 // ---------------------------------------------------------------------------
 $section('Files sent by an assistant');

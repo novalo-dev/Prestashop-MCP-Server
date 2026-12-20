@@ -326,6 +326,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_thread` (
     `tools`          TEXT         NULL COMMENT 'shop tools the model loaded in this conversation, JSON list of names',
     `busy_until`     DATETIME     NULL DEFAULT NULL COMMENT 'set while a move runs on the conversation, so a reload or a second tab does not start it twice',
     `pending`        TEXT         NULL COMMENT 'the message being answered, JSON: text, file names and the signed links of the photos, shown until the framework has stored it',
+    `task_modes`     TEXT         NULL COMMENT 'mode picked on the card of each approved call creating or changing a scheduled task, JSON object call id => manual or auto, read when the call runs',
     `date_add`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `date_upd`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_thread`),
@@ -361,6 +362,36 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_run` (
     `updated_at`     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`partition`, `key`)
 ) ENGINE=InnoDB;
+
+-- somcp_assistant_task - the tasks the built-in assistant runs on its own,
+-- hourly, daily, weekly or monthly, with the rights of the employee named. The
+-- schedule is read in the shop's time zone; `next_run` is kept in the time of
+-- the database, as every other date, so the due tasks are one indexed read.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_task` (
+    `id_task`             INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`             INT(11)      NOT NULL DEFAULT 1,
+    `id_employee`         INT(11)      NOT NULL COMMENT 'whose rights the task runs with',
+    `id_employee_creator` INT(11)      NOT NULL DEFAULT 0,
+    `name`                VARCHAR(128) NOT NULL DEFAULT '',
+    `instruction`         TEXT         NOT NULL,
+    `frequency`           VARCHAR(16)  NOT NULL DEFAULT 'daily' COMMENT 'hourly, daily, weekly or monthly',
+    `minute`              TINYINT      NOT NULL DEFAULT 0 COMMENT 'minute of the hour, for hourly',
+    `time`                CHAR(5)      NOT NULL DEFAULT '00:00' COMMENT 'HH:MM in the time zone of the shop',
+    `weekdays`            VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'ISO days 1 to 7, comma-separated, for weekly',
+    `day`                 TINYINT      NOT NULL DEFAULT 1 COMMENT '1 to 31, the last day of a shorter month, for monthly',
+    `mode`                VARCHAR(8)   NOT NULL DEFAULT 'manual' COMMENT 'manual or auto',
+    `active`              TINYINT(1)   NOT NULL DEFAULT 1,
+    `id_assistant`        INT(11)      NOT NULL DEFAULT 0 COMMENT '0 for the default one',
+    `next_run`            DATETIME     NULL DEFAULT NULL,
+    `last_run`            DATETIME     NULL DEFAULT NULL,
+    `last_status`         VARCHAR(32)  NOT NULL DEFAULT '',
+    `last_thread_id`      VARCHAR(64)  NOT NULL DEFAULT '' COMMENT 'thread_id of somcp_assistant_thread',
+    `busy_until`          DATETIME     NULL DEFAULT NULL COMMENT 'set while the task runs, so a second call does not start it twice',
+    `date_add`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_upd`            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_task`),
+    KEY `idx_due` (`id_shop`, `active`, `next_run`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- somcp_rate_limit - the counters of the public addresses and of the
 -- authorization page (SomcpGuard), one row per shop, thing counted and visitor
@@ -441,4 +472,64 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_file` (
     PRIMARY KEY (`id_file`),
     UNIQUE KEY `idx_sha1` (`sha1`),
     KEY `idx_date` (`date_upd`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_chatbot_conversation - one row per conversation of the chatbot of the
+-- storefront, with a customer or a visitor. A visitor is known by the hash of
+-- his chat_session cookie, never by the cookie itself, and gives an e-mail
+-- only to be handed over to Customer Service. Kept SomcpChatbot::KEEP_MONTHS
+-- after its last message, and erased with the customer it belongs to.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_conversation` (
+    `id_conversation`    INT(11)          NOT NULL AUTO_INCREMENT,
+    `id_shop`            INT(11)          NOT NULL DEFAULT 1,
+    `id_lang`            INT(11)          NOT NULL DEFAULT 0 COMMENT 'the language the customer writes in, as last detected',
+    `id_customer`        INT(11)          NOT NULL DEFAULT 0 COMMENT '0 for a visitor',
+    `session_hash`       CHAR(64)         NOT NULL DEFAULT '' COMMENT 'SHA-256 of the chat_session cookie of a visitor',
+    `email`              VARCHAR(255)     NOT NULL DEFAULT '' COMMENT 'given by a visitor for a handover only',
+    `id_customer_thread` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the thread of Customer Service once handed over',
+    `date_handover`      DATETIME         NULL COMMENT 'when the chatbot last passed the conversation to the team',
+    `id_thread_from`     INT(11)          NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service a request added to an earlier thread reads the answers from',
+    `subject`            VARCHAR(255)     NOT NULL DEFAULT '' COMMENT 'what the team was first told the request is about',
+    `tokens`             INT(11) UNSIGNED NOT NULL DEFAULT 0,
+    `date_add`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_upd`           DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_conversation`),
+    KEY `idx_customer` (`id_shop`, `id_customer`),
+    KEY `idx_session` (`session_hash`),
+    KEY `idx_date` (`date_upd`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_chatbot_message - the messages of a conversation of the chatbot: what
+-- the customer wrote, what the chatbot answered and what the merchant wrote
+-- from Customer Service, which is shown once thanks to id_customer_message.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_message` (
+    `id_message`          INT(11)          NOT NULL AUTO_INCREMENT,
+    `id_conversation`     INT(11)          NOT NULL,
+    `role`                VARCHAR(16)      NOT NULL COMMENT 'customer, chatbot or merchant',
+    `content`             LONGTEXT         NOT NULL,
+    `tokens`              INT(11) UNSIGNED NOT NULL DEFAULT 0,
+    `id_customer_message` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service an answer of the merchant comes from',
+    `products`            TEXT             NULL COMMENT 'the product cards shown under an answer, as JSON',
+    `date_add`            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_message`),
+    KEY `idx_conversation` (`id_conversation`, `id_message`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- somcp_mailing_send - one row per marketing e-mail the assistant sent or
+-- tried for the shop, one customer per row: what says an event was already
+-- sent to a customer, and how many messages left in the last hour. It holds
+-- no name and no address, which are read from the account at each send.
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_mailing_send` (
+    `id_send`           INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_shop`           INT(11)      NOT NULL DEFAULT 1,
+    `id_customer`       INT(11)      NOT NULL COMMENT 'never 0',
+    `event_key`         VARCHAR(128) NOT NULL COMMENT '<kind>:<id or name>, such as abandoned_cart:42 or campaign:spring-sale',
+    `subject`           VARCHAR(255) NOT NULL DEFAULT '' COMMENT 'as sent',
+    `id_lang`           INT(11)      NOT NULL DEFAULT 0 COMMENT 'the language of the customer',
+    `status`            VARCHAR(16)  NOT NULL DEFAULT 'sent' COMMENT 'sent, or failed when the mail server refused it',
+    `date_add`          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_unsubscribed` DATETIME     NULL DEFAULT NULL COMMENT 'set on the last message sent to a customer before he unsubscribed',
+    PRIMARY KEY (`id_send`),
+    UNIQUE KEY `uniq_event` (`id_shop`, `id_customer`, `event_key`),
+    KEY `idx_date` (`id_shop`, `date_add`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

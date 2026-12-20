@@ -14,6 +14,7 @@
 
 # Python
 __pycache__/
+*.whl
 
 # Editors and systems
 .idea/

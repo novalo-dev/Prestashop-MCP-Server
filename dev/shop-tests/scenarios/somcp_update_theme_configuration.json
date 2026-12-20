@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme and the settings are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "settings: required - at least one display setting"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "settings": {"products_per_page": 24}}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a number of products below 1, a format the shop does not offer and a configuration key by its name are all named", "arguments": {"theme": "x", "settings": {"products_per_page": 0, "image_base_format": "bmp", "PS_SHOP_ENABLE": 0}}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "settings.products_per_page: a number of products, 1 or more", "settings.image_base_format: one of jpg, png, png_all", "settings.PS_SHOP_ENABLE: not a field of this tool"]},
+    {"why": "a setting that decides how the shop sells is not one a theme sets", "arguments": {"theme": "x", "settings": {"catalog_mode": true, "default_order_way": "up", "display_available_quantities": "yes"}}, "expect": "error", "contains": ["settings.catalog_mode: not a field of this tool", "settings.default_order_way: one of asc, desc", "settings.display_available_quantities: true or false"]},
+    {"why": "settings given as a list, and a misspelt field, are each named", "arguments": {"theme": "x", "settings": ["products_per_page"], "setting": 1}, "expect": "error", "contains": ["- setting: not a field of this tool", "settings: required - at least one display setting"]}
+  ]
+}

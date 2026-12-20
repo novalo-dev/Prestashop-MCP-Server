@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "the prefix is the field of the block, so a call without it is refused", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "credit_slip_prefix: required"]},
+    {"why": "a tag is refused in the prefix, naming the language", "arguments": {"languages": ["en"], "credit_slip_prefix": {"en": "<b>CS</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "credit_slip_prefix (en): plain text without tags - the shop removes tags when it saves"]},
+    {"why": "a line break is refused, the page offering a single-line field", "arguments": {"languages": ["en"], "credit_slip_prefix": {"en": "one\ntwo"}}, "expect": "error", "contains": ["Nothing was changed.", "credit_slip_prefix (en): one line - the page offers a single-line field"]},
+    {"why": "a language the shop does not have is refused, naming the field", "arguments": {"credit_slip_prefix": {"xx": "CS"}}, "expect": "error", "contains": ["Nothing was changed.", "credit_slip_prefix: \"xx\" is not among the languages being filled"]},
+    {"why": "the next step of the read is not written when it differs", "arguments": {"languages": ["en"], "credit_slip_prefix": {"en": "CS"}, "next": "x"}, "expect": "error", "contains": ["Nothing was changed.", "next: worked out by the shop"]},
+    {"why": "a field the block does not have", "arguments": {"credit_slip_prefix": "CS", "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
+  ]
+}

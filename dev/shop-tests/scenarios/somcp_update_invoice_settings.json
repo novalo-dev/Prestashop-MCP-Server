@@ -6,7 +6,8 @@
     {"why": "a number already used is refused as the form refuses it", "arguments": {"invoice_number": 1}, "expect": "error", "contains": ["Nothing was changed.", "invoice_number: must be 0 or above", "(Invalid invoice number.)"]},
     {"why": "a model the shop does not have is refused, naming the field", "arguments": {"invoice_model": "x"}, "expect": "error", "contains": ["Nothing was changed.", "invoice_model: one of invoice"]},
     {"why": "a switch given as a word is refused, naming the field", "arguments": {"invoices_enabled": "yes"}, "expect": "error", "contains": ["Nothing was changed.", "invoices_enabled: true or false"]},
-    {"why": "a text with a line break is refused, naming the language", "arguments": {"languages": ["en"], "footer_text": {"en": "one\ntwo"}}, "expect": "error", "contains": ["Nothing was changed.", "footer_text (en): one line of plain text"]},
+    {"why": "a text with a line break is refused, naming the language", "arguments": {"languages": ["en"], "footer_text": {"en": "one\ntwo"}}, "expect": "error", "contains": ["Nothing was changed.", "footer_text (en): one line - the page offers a single-line field"]},
+    {"why": "a tag is refused in a text, naming the language", "arguments": {"languages": ["en"], "invoice_prefix": {"en": "<b>IN</b>"}}, "expect": "error", "contains": ["Nothing was changed.", "invoice_prefix (en): plain text without tags - the shop removes tags when it saves"]},
     {"why": "a number worked out by the shop is not written", "arguments": {"next_invoice_number": 999999}, "expect": "error", "contains": ["Nothing was changed.", "next_invoice_number: worked out by the shop"]},
     {"why": "a field the block does not have", "arguments": {"x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
   ]

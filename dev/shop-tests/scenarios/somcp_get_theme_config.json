@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "Classic itself is not a child: the module reads the configuration of a child only", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird", "somcp_create_child_theme"]},
+    {"why": "left out, the theme of the shop, refused the same way on a fresh shop", "arguments": {}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "a theme the shop does not have is unknown, naming the tool that lists them", "arguments": {"theme": "nope"}, "expect": "error", "contains": ["theme: no theme of this shop has the name nope - find it with somcp_get_theme"]},
+    {"why": "a theme given as a number is refused, naming the field", "arguments": {"theme": 12}, "expect": "error", "contains": ["theme: the technical name of a theme"]},
+    {"why": "a field this tool does not take is named with the other mistakes", "arguments": {"theme": "nope", "file": "x"}, "expect": "error", "contains": ["- file: not a field of this tool", "- theme: no theme of this shop"]}
+  ]
+}

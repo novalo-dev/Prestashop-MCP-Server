@@ -134,9 +134,14 @@ jobs:
           - { prestashop: '9.2.0', php: '8.5' }
           - { prestashop: '9.2.1', php: '8.1' }
           - { prestashop: '9.2.1', php: '8.2' }
-          - { prestashop: '9.2.1', php: '8.3', native: true }
-          - { prestashop: '9.2.1', php: '8.4', composer: true }
-          - { prestashop: '9.2.1', php: '8.5', attack: true }
+          - { prestashop: '9.2.1', php: '8.3' }
+          - { prestashop: '9.2.1', php: '8.4' }
+          - { prestashop: '9.2.1', php: '8.5' }
+          - { prestashop: '9.2.2', php: '8.1' }
+          - { prestashop: '9.2.2', php: '8.2' }
+          - { prestashop: '9.2.2', php: '8.3', native: true }
+          - { prestashop: '9.2.2', php: '8.4', composer: true }
+          - { prestashop: '9.2.2', php: '8.5', attack: true }
     services:
       mysql:
         image: mysql:8.0
@@ -164,7 +169,7 @@ jobs:
       # prestashop.com, so every version is built the same way from its tag:
       # the sources, then the dependencies from the tag's own composer.lock.
       - name: PrestaShop ${{ matrix.prestashop }} sources
-        run: git clone --quiet --depth 1 --branch "${{ matrix.prestashop }}" https://github.com/PrestaShop/PrestaShop.git shop
+        run: module/.github/scripts/retry.sh 180 git clone --quiet --depth 1 --branch "${{ matrix.prestashop }}" https://github.com/PrestaShop/PrestaShop.git shop
       # One cache per PrestaShop version, shared by its PHP versions: the
       # packages downloaded depend on the lock file only, and a key per PHP
       # version stored the same files up to five times, past GitHub's 10 GB.
@@ -254,6 +259,11 @@ jobs:
           fi
           php shop/bin/console prestashop:module install somcp 2>&1 | tee module.log \
             || { echo "::error title=Module install failed::$(tail -n 40 module.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
+      # What a fresh install leaves in the shop, before any tool runs: the
+      # shop updated from the last release is compared with it at the end.
+      - name: Keep what a fresh install leaves
+        if: ${{ !matrix.composer }}
+        run: php module/dev/shop-tests/upgraded.php shop --save fresh-state.json
       # The database as the install left it, for the steps that play the
       # scenarios a second and a third time.
       - name: Keep the fresh database
@@ -365,12 +375,51 @@ jobs:
       # creates while it is used: a merchant who removes it must get the shop
       # back as it was. Runs even when a tool call failed above.
       - name: Uninstall leaves nothing behind
+        id: uninstall
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: |
           set -o pipefail
           php shop/bin/console prestashop:module uninstall somcp 2>&1 | tee uninstall.log \
             || { echo "::error title=Module uninstall failed::$(tail -n 40 uninstall.log | sed -e 's/%/%25/g' -e ':a;N;$!ba;s/\n/%0A/g')"; exit 1; }
           php module/dev/shop-tests/uninstalled.php shop
+      # Shops update in place: the last release installed, its files replaced
+      # by these, and the upgrade scripts played must give what a fresh
+      # install gives - the same hooks, tables, columns, keys and pages. A
+      # release that does not install on this PrestaShop cannot be on a shop
+      # to update, so it only warns.
+      # The last release is the newest tag published, asked of the
+      # repository: read from the number the module carries, the step looked
+      # for a tag that does not exist yet as soon as that number was raised,
+      # which is how a release is prepared.
+      - name: Update from the last release matches a fresh install
+        if: ${{ !cancelled() && steps.uninstall.outcome == 'success' && !matrix.composer }}
+        run: |
+          set -o pipefail
+          LAST=$(module/.github/scripts/retry.sh 60 git -C module ls-remote --tags --refs origin 'v*' \
+            | sed -n 's#.*refs/tags/v\([0-9][0-9.]*\)$#\1#p' | sort -V | tail -n 1)
+          if [ -z "$LAST" ]; then
+            echo "::error title=No release found::the repository has no tag vX.Y.Z to update from"
+            exit 1
+          fi
+          module/.github/scripts/retry.sh 60 git -C module fetch --quiet --depth 1 origin tag "v$LAST"
+          rm -rf shop/modules/somcp && mkdir shop/modules/somcp
+          git -C module archive "v$LAST" | tar -x -C shop/modules/somcp
+          # A published release is never changed, so a library it pins stays
+          # pinned after an advisory is published against it, and Composer
+          # then refuses to install it. This step has to rebuild the shops
+          # merchants run, as they are: the refusal is lifted for this copy
+          # of the last release alone, in a shop thrown away with the job.
+          # The code under test is installed below with the refusal on.
+          php -r '$f = "shop/modules/somcp/composer.json"; $c = json_decode(file_get_contents($f), true, 512, JSON_THROW_ON_ERROR); $c["config"]["policy"]["advisories"]["block"] = false; file_put_contents($f, json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
+          if ! php shop/bin/console prestashop:module install somcp > last.log 2>&1; then
+            echo "::warning title=Last release not installed::$LAST does not install on this PrestaShop, so no shop updates from it here"
+            exit 0
+          fi
+          rm -rf shop/modules/somcp && mkdir shop/modules/somcp
+          git -C module archive HEAD | tar -x -C shop/modules/somcp
+          composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
+          php module/dev/shop-tests/upgraded.php shop --compare fresh-state.json
       # The same PrestaShop sources, so each release is analysed against its
       # own classes; PHPStan targets the PHP it runs on, so each pair is a
       # different analysis. It runs even when a tool call failed above, so a

@@ -1,0 +1,10 @@
+{
+  "calls": [
+    {"why": "nothing given: the customer is required", "arguments": {}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_customer: required - find it with somcp_search_customers"]},
+    {"why": "a word is not an identifier", "arguments": {"id_customer": "x"}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_customer: a whole number above 0"]},
+    {"why": "an identifier given as a list", "arguments": {"id_customer": [2]}, "expect": "error", "contains": ["- id_customer: a whole number above 0"]},
+    {"why": "a customer that does not exist", "arguments": {"id_customer": 999999}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_customer: no customer of this shop has the identifier 999999 - find it with somcp_search_customers"]},
+    {"why": "the demo customer already has an account, so he is never touched", "arguments": {"id_customer": 2}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- id_customer: this customer already has an account - nothing to transform"]},
+    {"why": "an unknown key refuses the call", "arguments": {"id_customer": 2, "x": 1}, "expect": "error", "contains": ["Nothing was changed. Correct these and call again:", "- x: not a field of this tool"]}
+  ]
+}

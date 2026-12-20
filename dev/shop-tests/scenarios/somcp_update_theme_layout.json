@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the theme, the layout and its name are required, and nothing is written", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "theme: required - find it with somcp_get_theme", "layout: required - the name of its template in layouts/, without .tpl", "name: required - give name, description or remove"]},
+    {"why": "Classic itself is not a child: its configuration is never written", "arguments": {"theme": "classic", "layout": "layout-mine", "name": "Mine"}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a layout that is a path and a name with a tag are all refused, each named", "arguments": {"theme": "x", "layout": "a/b", "name": "<b>"}, "expect": "error", "contains": ["theme: no theme of this shop has the name x", "layout: letters, digits, - and _ only, 128 at most - the name of its template in layouts/, without .tpl", "name: plain text on one line, 255 characters at most, without < nor >"]},
+    {"why": "the layout of the error pages is for no page, and a layout and remove are not given together", "arguments": {"theme": "x", "layout": "layout-error", "name": "Mine", "remove": true}, "expect": "error", "contains": ["layout: layout-error is for the error pages, no page can take it", "remove: give the layout or remove, not both"]},
+    {"why": "a description on two lines, a flag given as text and a misspelt field are each named", "arguments": {"theme": "x", "layout": "layout-mine", "name": "Mine", "description": "one\ntwo", "remove": "yes", "position": 1}, "expect": "error", "contains": ["- position: not a field of this tool", "remove: true or false", "description: plain text on one line, 255 characters at most, without < nor >"]}
+  ]
+}

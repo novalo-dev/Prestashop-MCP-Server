@@ -116,7 +116,7 @@ class SomcpToolUpdateTitle
         foreach ($plan['name'] ?? [] as $idLang => $name) {
             $old = $stored['names'][$idLang] ?? '';
             if ($name !== $old) {
-                $changes[] = ['field' => 'name (' . $plan['languages']['filled'][$idLang] . ')', 'old' => $old, 'new' => $name];
+                $changes[] = SomcpTool::translatedChange('name', $plan['languages']['filled'][$idLang], $old, $name);
                 $names[$idLang] = $name;
             }
         }

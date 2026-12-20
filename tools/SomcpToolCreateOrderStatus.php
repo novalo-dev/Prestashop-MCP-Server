@@ -123,8 +123,18 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
             // Adding an order status is what the statuses page asks for in
             // Team, Permissions; the same page as the return statuses.
             SomcpTool::acts(SomcpPermission::ADD, 'AdminStatuses'),
-            files: ['icon' => SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES)]
+            files: ['icon' => self::iconRule()]
         ))->reachesOutside();
+    }
+
+    /**
+     * What the icon of a status takes, said by its schema and checked when a file comes in.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    protected static function iconRule(): array
+    {
+        return SomcpUpload::rule(['gif'], SomcpUpload::IMAGE_MAX_BYTES);
     }
 
     /**
@@ -163,7 +173,7 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
                         . '#RRGGBB, for example #E84C3D. Optional, as in the form: left out, the status is '
                         . 'stored without one.',
                 ],
-                'icon' => SomcpUpload::schema('Merchant. A 16x16 GIF; one refused leaves no icon.', 'the icon'),
+                'icon' => SomcpUpload::schema('Merchant. A 16x16 GIF; one refused leaves no icon.', 'the icon', self::iconRule()),
                 'counts_as_valid' => $box('Consider the associated order as validated.'),
                 'invoice' => $box('Allow a customer to download and view PDF versions of their invoices.'),
                 'hidden_from_customer' => $box('Hide this status in all customer orders.'),
@@ -493,6 +503,39 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
     }
 
     /**
+     * The statuses that send one of these emails, each with its name in the
+     * default language and the languages it sends it in. One deleted, or whose
+     * email box is off, sends none. Public: the tools of the e-mails of a
+     * theme say whether one is sent.
+     *
+     * @param array<int, string> $templates
+     *
+     * @return array<int, array{id_order_state: int, name: string, languages: array<int, string>}>
+     */
+    public static function statusesSending(array $templates): array
+    {
+        if ($templates === []) {
+            return [];
+        }
+        $rows = Db::getInstance()->executeS('SELECT sl.`id_order_state`, sl.`id_lang`, d.`name`
+            FROM `' . _DB_PREFIX_ . 'order_state_lang` sl
+            INNER JOIN `' . _DB_PREFIX_ . 'order_state` s ON s.`id_order_state` = sl.`id_order_state`
+            LEFT JOIN `' . _DB_PREFIX_ . 'order_state_lang` d ON d.`id_order_state` = sl.`id_order_state`
+                AND d.`id_lang` = ' . (int) Configuration::get('PS_LANG_DEFAULT') . '
+            WHERE s.`deleted` = 0 AND s.`send_email` = 1
+                AND sl.`template` IN (\'' . implode('\', \'', array_map('pSQL', $templates)) . '\')
+            ORDER BY sl.`id_order_state`, sl.`id_lang`');
+        $statuses = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            $id = (int) $row['id_order_state'];
+            $statuses[$id] = $statuses[$id] ?? ['id_order_state' => $id, 'name' => (string) $row['name'], 'languages' => []];
+            $statuses[$id]['languages'][] = (string) Language::getIsoById((int) $row['id_lang']);
+        }
+
+        return array_values($statuses);
+    }
+
+    /**
      * The mail templates of one language: the emails a status can send in it.
      *
      * OrderHistory::sendEmail() sends the status email with no module, and
@@ -501,13 +544,14 @@ class SomcpToolCreateOrderStatus extends SomcpToolCreateFeature
      * same three folders on 8.0.1 and 9.0.0. A template found in none of them
      * is logged as missing and no email leaves, so these folders are the list,
      * not the one either form offers: 8.0.1 forgets the parent theme, 9.0.0
-     * adds the layouts of modules.
+     * adds the layouts of modules. Public: somcp_use_theme reads it before and
+     * after, for the e-mails a theme takes away with it.
      *
      * @param string $iso
      *
      * @return array<int, string>
      */
-    protected static function mailTemplates(string $iso): array
+    public static function mailTemplates(string $iso): array
     {
         $bases = [];
         // The theme read the way somcp_get_theme reads it; a shop whose theme

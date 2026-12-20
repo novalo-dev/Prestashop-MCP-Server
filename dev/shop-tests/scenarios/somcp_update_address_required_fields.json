@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "the boxes are required, naming the field", "arguments": {}, "expect": "error", "contains": ["Nothing was changed.", "required_fields: required, an object such as {\"phone\": true}"]},
+    {"why": "a field the screen does not offer is refused, naming the ones it offers", "arguments": {"required_fields": {"city": true}}, "expect": "error", "contains": ["Nothing was changed.", "required_fields.city: not a field of this section - the screen offers company, address2, postcode, other, phone, phone_mobile, vat_number, dni only"]},
+    {"why": "a box given as a number is refused, naming the field", "arguments": {"required_fields": {"phone": 1}}, "expect": "error", "contains": ["Nothing was changed.", "required_fields.phone: true or false"]},
+    {"why": "a computed field that differs from the read is refused", "arguments": {"required_fields": {"phone": false}, "shared_by_all_shops": false}, "expect": "error", "contains": ["Nothing was changed.", "shared_by_all_shops: worked out by the shop, so it is not written here"]},
+    {"why": "a field the tool does not take", "arguments": {"required_fields": {"phone": false}, "x": 1}, "expect": "error", "contains": ["Nothing was changed.", "x: not a field of this tool"]}
+  ]
+}

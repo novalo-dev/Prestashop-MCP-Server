@@ -76,6 +76,11 @@ class SomcpGuard
         'authorize' => [30, 900],
         // An application registers once; a script registering in a loop does not.
         'register' => [10, 3600],
+        // The chatbot of the storefront: a customer opens a conversation a
+        // few times an hour and writes a message every few seconds at most,
+        // and each message will cost the merchant a call to the model.
+        'chatbot_open' => [20, 3600],
+        'chatbot_send' => [30, 300],
     ];
 
     /** @var int Seconds a diagnostic visit of the authorization page stays valid. */

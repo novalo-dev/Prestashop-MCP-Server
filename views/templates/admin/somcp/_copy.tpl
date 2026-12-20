@@ -123,7 +123,7 @@
         });
 
         document.querySelectorAll('[data-somcp-autosave]').forEach(function (field) {
-            field.addEventListener('change', function () {
+            var save = function () {
                 var form = field.form;
                 if (!form) {
                     return;
@@ -134,6 +134,52 @@
                 marker.value = '1';
                 form.appendChild(marker);
                 form.submit();
+            };
+            field.addEventListener('change', function () {
+                // A switch that asks first names its window in data-somcp-ask:
+                // saved once the window is answered yes, put back as it was
+                // on any other way out of it. Any switch may name any such
+                // window. Without a browser that has them, it saves as the
+                // others do.
+                var asked = document.getElementById(field.getAttribute('data-somcp-ask') || '');
+                if (!asked || !field.checked || typeof asked.showModal !== 'function') {
+                    save();
+                    return;
+                }
+                var agreed = false;
+                var back = function () {
+                    asked.removeEventListener('close', back);
+                    var others = !agreed && field.form ? field.form.elements[field.name] : null;
+                    Array.prototype.forEach.call(others && others.length ? others : [], function (other) {
+                        if (other !== field) {
+                            other.checked = true;
+                        }
+                    });
+                };
+                asked.addEventListener('close', back);
+                if (!asked.somcpAsked) {
+                    asked.somcpAsked = true;
+                    asked.querySelectorAll('[data-somcp-ask-no]').forEach(function (button) {
+                        button.addEventListener('click', function () {
+                            asked.close();
+                        });
+                    });
+                    asked.addEventListener('click', function (event) {
+                        if (event.target === asked) {
+                            asked.close();
+                        }
+                    });
+                }
+                // The yes of the window is this switch's, until the next asks.
+                var yes = asked.querySelector('[data-somcp-ask-yes]');
+                if (yes) {
+                    yes.onclick = function () {
+                        agreed = true;
+                        asked.close();
+                        save();
+                    };
+                }
+                asked.showModal();
             });
         });
 
@@ -406,12 +452,16 @@
             });
         });
 
-        // The preview of a call of the log. Its link leads to the same page
-        // with the window filled: the window is taken from that page and
-        // opened here, so the list stays where it is. Close, Escape and a
-        // click on the backdrop close it; a link that fails is followed.
-        (function () {
-            var callDialog = document.getElementById('somcp-call-dialog');
+        // The preview of a call of the log, and of a conversation of the
+        // chatbot. Its link leads to the same page with the window filled:
+        // the window is taken from that page and opened here, so the list
+        // stays where it is. Close, Escape and a click on the backdrop close
+        // it; a link that fails is followed.
+        [
+            ['somcp-call-dialog', '[data-somcp-call-preview]'],
+            ['somcp-chat-dialog', '[data-somcp-chat-preview]']
+        ].forEach(function (preview) {
+            var callDialog = document.getElementById(preview[0]);
             if (!callDialog || typeof callDialog.showModal !== 'function') {
                 return;
             }
@@ -432,7 +482,7 @@
             if (callDialog.hasAttribute('data-somcp-call-open')) {
                 callDialog.showModal();
             }
-            document.querySelectorAll('[data-somcp-call-preview]').forEach(function (link) {
+            document.querySelectorAll(preview[1]).forEach(function (link) {
                 link.addEventListener('click', function (event) {
                     if (typeof window.fetch !== 'function' || typeof window.DOMParser !== 'function') {
                         return;
@@ -441,7 +491,7 @@
                     window.fetch(link.href, { credentials: 'same-origin' }).then(function (response) {
                         return response.ok ? response.text() : Promise.reject(new Error('refused'));
                     }).then(function (html) {
-                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#somcp-call-dialog [data-somcp-call-content]');
+                        var fetched = new DOMParser().parseFromString(html, 'text/html').querySelector('#' + preview[0] + ' [data-somcp-call-content]');
                         var content = callDialog.querySelector('[data-somcp-call-content]');
                         if (!fetched || !fetched.children.length || !content) {
                             throw new Error('empty');
@@ -456,7 +506,145 @@
                     });
                 });
             });
-        }());
+        });
+
+        // The file picker: the button opens the browser's dialog, and the
+        // field says what was chosen.
+        document.querySelectorAll('[data-nv-file-browse]').forEach(function (button) {
+            var input = document.getElementById(button.getAttribute('data-nv-file-browse'));
+            var shown = document.querySelector('[data-nv-file-name="' + button.getAttribute('data-nv-file-browse') + '"]');
+            if (!input) {
+                return;
+            }
+            button.addEventListener('click', function () {
+                input.click();
+            });
+            input.addEventListener('change', function () {
+                if (shown) {
+                    shown.value = Array.prototype.map.call(input.files || [], function (file) {
+                        return file.name;
+                    }).join(', ');
+                }
+            });
+        });
+
+        // A field written once per language: its list shows one language, and
+        // every such list of the page follows, as in PrestaShop's own forms.
+        document.addEventListener('change', function (event) {
+            var pick = event.target;
+            if (!pick || !pick.classList || !pick.classList.contains('nv-lang-pick')) {
+                return;
+            }
+            document.querySelectorAll('.nv-lang-field').forEach(function (field) {
+                field.hidden = field.getAttribute('data-nv-lang') !== pick.value;
+            });
+            document.querySelectorAll('.nv-lang-pick').forEach(function (other) {
+                other.value = pick.value;
+            });
+        });
+
+        // The buttons of a product card: the boxes are sent in the order of
+        // the rows, so moving a row is all it takes to order them.
+        document.querySelectorAll('[data-somcp-card-buttons]').forEach(function (list) {
+            var none = list.parentNode.querySelector('[data-somcp-card-none]');
+            var ends = function () {
+                var rows = list.querySelectorAll('tbody tr');
+                rows.forEach(function (row, at) {
+                    row.querySelector('[data-somcp-move="up"]').disabled = at === 0;
+                    row.querySelector('[data-somcp-move="down"]').disabled = at === rows.length - 1;
+                });
+            };
+            list.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-somcp-move]');
+                if (!button) {
+                    return;
+                }
+                var row = button.closest('tr');
+                if (button.getAttribute('data-somcp-move') === 'up') {
+                    if (row.previousElementSibling) {
+                        row.parentNode.insertBefore(row, row.previousElementSibling);
+                    }
+                } else if (row.nextElementSibling) {
+                    row.parentNode.insertBefore(row.nextElementSibling, row);
+                }
+                ends();
+                // Moved with the keyboard, the row keeps the focus, on its
+                // other arrow once it reached an end.
+                (button.disabled ? row.querySelector('[data-somcp-move]:not(:disabled)') : button).focus();
+            });
+            list.addEventListener('change', function () {
+                if (none) {
+                    none.hidden = list.querySelector('input:checked') !== null;
+                }
+            });
+            ends();
+        });
+
+        // The preview of a model: the chat of the shop, drawn in its frame from
+        // the files of the shop and from what the window holds at that moment.
+        document.querySelectorAll('iframe[data-nv-chat-preview]').forEach(function (frame) {
+            var base;
+            try {
+                base = JSON.parse(frame.getAttribute('data-nv-chat-preview'));
+            } catch (e) {
+                return;
+            }
+            var form = frame.closest('form');
+            var dialog = frame.closest('dialog');
+            if (!base || !base.files || !form) {
+                return;
+            }
+            var absolute = function (address) {
+                return new URL(address, window.location.href).href;
+            };
+            var value = function (name) {
+                // A text written once per language: the one of the language shown.
+                var input = form.querySelector('.nv-lang-field:not([hidden]) [name^="' + name + '["]') || form.querySelector('[name="' + name + '"]');
+                return input ? input.value : '';
+            };
+            var timer = null;
+            var draw = function () {
+                var config = JSON.parse(JSON.stringify(base));
+                var label = value('SOMCP_CHATBOT_LABEL').trim();
+                config.design.model = frame.getAttribute('data-nv-chat-model');
+                config.design.colour = value('SOMCP_CHATBOT_COLOUR');
+                config.design.side = value('SOMCP_CHATBOT_SIDE');
+                config.design.label = label !== '' ? label : base.label_default;
+                config.design.face = absolute(base.design.face);
+                // The buttons ticked on the page, saved or not.
+                (config.demo.products || []).forEach(function (product) {
+                    product.buttons = Array.prototype.map.call(document.querySelectorAll('[data-somcp-card-buttons] input:checked'), function (box) {
+                        return box.value === 'ask' ? { code: box.value, text: config.demo.ask } : { code: box.value };
+                    });
+                });
+                // Written into a script: a closing tag in a word cannot end it.
+                var json = JSON.stringify(config).replace(/</g, '\\u003c');
+                frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="' + absolute(base.files.css) + '"></head>'
+                    + '<body><script>window.somcpChatbot = ' + json + ';</scr' + 'ipt>'
+                    + '<script src="' + absolute(base.files.text) + '"></scr' + 'ipt><script src="' + absolute(base.files.chat) + '"></scr' + 'ipt></body></html>';
+            };
+            form.addEventListener('input', function () {
+                window.clearTimeout(timer);
+                timer = window.setTimeout(draw, 180);
+            });
+            // Drawn when its window opens, not for three windows nobody looks at.
+            if (dialog) {
+                new MutationObserver(function () {
+                    if (dialog.open && !frame.srcdoc) {
+                        draw();
+                    }
+                }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+            }
+        });
+
+        // The sketch of a model wears the colour the merchant gave it.
+        document.querySelectorAll('[data-nv-colour]').forEach(function (sketch) {
+            var colour = sketch.getAttribute('data-nv-colour');
+            // No counted repetition in the pattern: Smarty reads braces as a tag.
+            if (colour.length === 7 && /^#[0-9a-f]+$/i.test(colour)) {
+                sketch.style.setProperty('--nv-model', colour);
+            }
+        });
 
         // Windows opened from a link on the page, such as the update details.
         // The link still leads somewhere useful in a browser without dialogs;
@@ -947,6 +1135,25 @@
                     document.execCommand('copy');
                     done();
                 }
+            });
+        });
+    })();
+
+    // The models offered for the chatbot are those of the assistant chosen:
+    // one list per assistant is on the page, and only the one shown is sent.
+    (function () {
+        var assistant = document.querySelector('[data-somcp-chatbot-assistant]');
+        if (!assistant) {
+            return;
+        }
+        assistant.addEventListener('change', function () {
+            document.querySelectorAll('[data-somcp-chatbot-models]').forEach(function (list) {
+                var chosen = list.getAttribute('data-somcp-chatbot-models') === assistant.value;
+                list.hidden = !chosen;
+                list.disabled = !chosen;
+                // Another assistant starts on its own model: the model of
+                // the one before is not one of its own.
+                list.value = '';
             });
         });
     })();

@@ -924,3 +924,259 @@
 .nv .nv-back-trail {
     color: #6c868e;
 }
+
+/* One file picker: the browser's own control is hidden behind a field that
+   shows the name chosen and a Browse button. */
+/* A field written once per language: the field, and beside it the list of
+   the languages, which shows one at a time. */
+.nv .nv-lang.has-languages {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.nv .nv-lang-fields {
+    flex: 1;
+    min-width: 0;
+}
+
+.nv .nv-lang + .nv-lang {
+    margin-top: 8px;
+}
+
+.nv select.nv-lang-pick {
+    flex: none;
+    width: auto;
+    min-width: 68px;
+}
+
+.nv .nv-file-pick {
+    max-width: 420px;
+}
+
+.nv .nv-file-pick input[readonly] {
+    background: #fff;
+    cursor: default;
+}
+
+/* A picture shown at its size, on nothing: no frame around a clear ground. */
+.nv .nv-face {
+    display: block;
+    width: 48px;
+    height: 48px;
+    object-fit: cover;
+}
+
+/* A choice among a few pictures: the radio is there for the keyboard and
+   hidden to the eye, the picture chosen is outlined as the model in use is. */
+.nv .nv-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+.nv .nv-face-pick {
+    position: relative;
+    margin: 0;
+    padding: 8px;
+    border: 2px solid #dfe3e8;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+
+.nv .nv-face-pick input {
+    position: absolute;
+    opacity: 0;
+}
+
+.nv .nv-face-pick:has(input:checked) {
+    border-color: #25b9d7;
+}
+
+.nv .nv-face-pick:has(input:focus-visible) {
+    box-shadow: 0 0 0 3px rgba(37, 185, 215, 0.35);
+}
+
+.nv .nv-face-own {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+/* The models of something the merchant chooses between: one card each, with
+   a sketch of it, what it is, and its buttons. The one in use is outlined. */
+.nv .nv-models {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+}
+
+@media (min-width: 992px) {
+    .nv .nv-models {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.nv .nv-model {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid #d3d8db;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.nv .nv-model.is-used {
+    border-color: #25b9d7;
+    box-shadow: 0 0 0 1px #25b9d7;
+}
+
+.nv .nv-model-text strong,
+.nv .nv-model-text small {
+    display: block;
+}
+
+.nv .nv-model-text strong {
+    font-size: 15px;
+}
+
+.nv .nv-model-text small {
+    margin-top: 4px;
+    color: #6c868e;
+}
+
+.nv .nv-model-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+}
+
+/* The sketch: a page of a shop, and the chat where the model puts it, in the
+   colour the merchant gave that model (set by the script from data-nv-colour). */
+.nv .nv-model-sketch {
+    --nv-model: #2563eb;
+    position: relative;
+    height: 150px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: linear-gradient(#e8ebee 0 18px, transparent 18px), repeating-linear-gradient(#f6f7f8 0 26px, #fff 26px 34px);
+}
+
+.nv .nv-model-chat,
+.nv .nv-model-button {
+    position: absolute;
+    display: block;
+}
+
+.nv .nv-model-sketch.is-window .nv-model-chat {
+    right: 14px;
+    bottom: 42px;
+    width: 76px;
+    height: 88px;
+    border-top: 18px solid var(--nv-model);
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+}
+
+.nv .nv-model-sketch.is-window .nv-model-button {
+    right: 14px;
+    bottom: 10px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--nv-model);
+}
+
+.nv .nv-model-sketch.is-tab .nv-model-chat {
+    top: 22px;
+    right: 0;
+    width: 76px;
+    height: 106px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .18);
+}
+
+.nv .nv-model-sketch.is-tab .nv-model-button {
+    top: 22px;
+    right: 76px;
+    width: 14px;
+    height: 106px;
+    border-radius: 6px 0 0 6px;
+    background: var(--nv-model);
+}
+
+.nv .nv-model-sketch.is-pill .nv-model-chat {
+    right: 14px;
+    bottom: 40px;
+    width: 76px;
+    height: 90px;
+    border: 1px solid #d3d8db;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12);
+}
+
+.nv .nv-model-sketch.is-pill .nv-model-button {
+    right: 14px;
+    bottom: 10px;
+    width: 58px;
+    height: 20px;
+    border: 1px solid #d3d8db;
+    border-left: 16px solid var(--nv-model);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.nv .nv-model-sketch.is-left .nv-model-chat,
+.nv .nv-model-sketch.is-left .nv-model-button {
+    right: auto;
+    left: 14px;
+}
+
+.nv .nv-model-sketch.is-tab.is-left .nv-model-chat {
+    left: 0;
+}
+
+.nv .nv-model-sketch.is-tab.is-left .nv-model-button {
+    left: 76px;
+    border-radius: 0 6px 6px 0;
+}
+
+/* A window with what is edited on one side and how it looks on the other. */
+.somcp .somcp-dialog.somcp-dialog-wide,
+.somcp-dialog.somcp-dialog-wide {
+    width: min(1040px, calc(100vw - 40px));
+    max-width: none;
+}
+
+.nv .nv-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-start;
+}
+
+.nv .nv-preview-fields {
+    flex: 1 1 320px;
+    min-width: 0;
+}
+
+.nv .nv-preview-frame {
+    /* Wider than the width under which the chat takes the whole screen, as
+       on a phone: the preview shows the button too. */
+    flex: 0 0 540px;
+    width: 540px;
+    max-width: 100%;
+    /* Never taller than the window leaves under the heading of the dialog:
+       on a laptop the bottom of the chat, where a message is typed, was out
+       of the screen. */
+    height: min(680px, calc(100vh - 220px));
+    min-height: 360px;
+    border: 1px solid #d3d8db;
+    border-radius: 6px;
+    background: #eef1f5;
+}

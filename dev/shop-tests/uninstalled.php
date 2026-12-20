@@ -50,7 +50,7 @@ $checks = [
     'menu entries' => 'SELECT `class_name` FROM `' . $prefix . 'tab` WHERE `module` = "somcp" OR `class_name` LIKE "AdminSomcp%"',
     'access rights' => 'SELECT `slug` FROM `' . $prefix . 'authorization_role`'
         . ' WHERE `slug` LIKE "' . $like('ROLE_MOD_TAB_ADMINSOMCP') . '%" OR `slug` LIKE "' . $like('ROLE_MOD_MODULE_SOMCP_') . '%"',
-    'declared hooks' => 'SELECT `name` FROM `' . $prefix . 'hook` WHERE `name` IN ("actionSomcpRegisterTools", "actionSomcpRegisterPrompts")',
+    'declared hooks' => 'SELECT `name` FROM `' . $prefix . 'hook` WHERE `name` IN ("actionSomcpRegisterTools", "actionSomcpRegisterPrompts", "actionSomcpChatbotCardButtons")',
 ];
 
 $left = 0;

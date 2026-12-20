@@ -77,8 +77,8 @@ class SomcpToolGetProduct
                     ],
                     'id_product_attribute' => [
                         'type' => 'integer',
-                        'description' => 'Identifier of one combination of that product: combinations then '
-                            . 'holds that one only. Refused if it belongs to another product.',
+                        'description' => 'One combination of that product, by the id_product_attribute of '
+                            . 'combinations in an earlier answer: combinations then holds that one only. Refused if it belongs to another product.',
                     ],
                     'language' => [
                         'type' => 'string',
@@ -777,7 +777,9 @@ class SomcpToolGetProduct
                 'supplier_name' => (string) $row['name'],
                 'id_product_attribute' => (int) $row['id_product_attribute'],
                 'product_supplier_reference' => (string) $row['product_supplier_reference'],
-                'product_supplier_price_te' => (float) $row['product_supplier_price_te'],
+                // Named as the product's own cost price, the words of the
+                // screen, so the row can be given back to the update as is.
+                'wholesale_price' => (float) $row['product_supplier_price_te'],
                 'currency' => (string) $row['iso_code'],
             ];
         }

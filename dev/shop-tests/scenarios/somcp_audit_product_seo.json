@@ -16,6 +16,6 @@
     {"why": "an unknown check and a limit given as a word, both refused in one answer", "arguments": {"checks": ["meta_title_typo"], "limit": "many"}, "expect": "error", "contains": ["checks: one of ", "limit: a whole number from 1 to 100"]},
     {"why": "active given as a word, never read as active only", "arguments": {"active": "no"}, "expect": "error", "contains": ["active: true or false"]},
     {"why": "a limit over the most a page holds, refused rather than cut", "arguments": {"limit": 500}, "expect": "error", "contains": ["limit: a whole number from 1 to 100"]},
-    {"why": "a negative offset", "arguments": {"offset": -1}, "expect": "error", "contains": ["offset: a whole number, 0 or more"]}
+    {"why": "a negative offset", "arguments": {"offset": -1}, "expect": "error", "contains": ["offset: a whole number, 0 at least"]}
   ]
 }

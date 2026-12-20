@@ -71,6 +71,8 @@ class SomcpNativeModules
     public const GSITEMAP = 'gsitemap';
     public const STATSSEARCH = 'statssearch';
     public const STATSDATA = 'statsdata';
+    public const PRODUCTCOMMENTS = 'productcomments';
+    public const BLOCKWISHLIST = 'blockwishlist';
 
     /**
      * Each module, by its technical name:
@@ -176,14 +178,14 @@ class SomcpNativeModules
         ],
         self::PS_SOCIALFOLLOW => [
             'what' => 'the links to social networks',
-            'tested' => '2.3.3',
+            'tested' => '3.0.0',
             'source' => 'PrestaShop/ps_socialfollow',
             'tables' => [],
             'files' => [],
         ],
         self::PS_EMAILSUBSCRIPTION => [
             'what' => 'the newsletter form',
-            'tested' => '3.0.1',
+            'tested' => '3.0.2',
             'source' => 'PrestaShop/ps_emailsubscription',
             'tables' => [
                 'emailsubscription' => ['id', 'id_shop', 'email', 'newsletter_date_add', 'active', 'id_lang'],
@@ -227,6 +229,25 @@ class SomcpNativeModules
             'tested' => '2.1.2',
             'source' => 'PrestaShop/statsdata',
             'tables' => [],
+            'files' => [],
+        ],
+        self::PRODUCTCOMMENTS => [
+            'what' => 'the reviews customers write on products',
+            'tested' => '9.0.1',
+            'source' => 'PrestaShop/productcomments',
+            'tables' => [
+                'product_comment' => ['id_product', 'id_customer'],
+            ],
+            'files' => [],
+        ],
+        self::BLOCKWISHLIST => [
+            'what' => 'the wishlists of the customers',
+            'tested' => '4.0.2',
+            'source' => 'PrestaShop/blockwishlist',
+            'tables' => [
+                'wishlist' => ['id_wishlist', 'id_customer', 'id_shop'],
+                'wishlist_product' => ['id_wishlist', 'id_product', 'id_product_attribute'],
+            ],
             'files' => [],
         ],
     ];

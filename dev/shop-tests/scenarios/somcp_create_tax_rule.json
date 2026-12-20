@@ -1,7 +1,7 @@
 {
   "calls": [
-    {"why": "the name alone creates the rule disabled, as the form, and says so", "arguments": {"name": "Somcp test tax rule"}, "expect": "ok", "contains": ["\"created\": true", "\"note\": \"Created disabled", "\"tax_rule\"", "\"id_tax_rules_group\"", "\"name\": \"Somcp test tax rule\"", "\"active\": false", "\"country_rules\": []", "\"taxes_enabled\"", "\"language\""]},
-    {"why": "enabled, the answer reads it back as the get does", "arguments": {"name": "Somcp enabled tax rule", "active": true}, "expect": "ok", "contains": ["\"created\": true", "\"name\": \"Somcp enabled tax rule\"", "\"active\": true", "\"rate_in_default_country\""]},
+    {"why": "the name alone creates the rule disabled, as the form, and says so", "arguments": {"name": "Somcp test tax rule"}, "expect": "ok", "contains": ["\"created\": true", "\"created\": true,\n    \"id_tax_rules_group\": ", "\"note\": \"Created disabled", "\"tax_rule\"", "\"id_tax_rules_group\"", "\"name\": \"Somcp test tax rule\"", "\"active\": false", "\"country_rules\": []", "\"taxes_enabled\"", "\"language\""]},
+    {"why": "enabled, the answer reads it back as the get does", "arguments": {"name": "Somcp enabled tax rule", "active": true}, "expect": "ok", "contains": ["\"created\": true", "\"created\": true,\n    \"id_tax_rules_group\": ", "\"name\": \"Somcp enabled tax rule\"", "\"active\": true", "\"rate_in_default_country\""]},
     {"why": "the same name again creates a second rule, as the back office does", "arguments": {"name": "Somcp test tax rule", "active": false}, "expect": "ok", "contains": ["\"created\": true", "\"name\": \"Somcp test tax rule\"", "\"active\": false"]},
     {"why": "no name", "arguments": {"active": true}, "expect": "error", "contains": ["Nothing was created. Correct these and call again:", "- name: required"]},
     {"why": "an empty name", "arguments": {"name": "   "}, "expect": "error", "contains": ["- name: empty"]},

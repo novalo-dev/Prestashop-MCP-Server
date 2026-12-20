@@ -139,6 +139,9 @@ class SomcpToolListMerchandiseReturns
     {
         $idShop = Somcp::currentShopId();
         $errors = self::problems($arguments);
+        // A page out of range is refused with the other mistakes of the call:
+        // read as another, it would answer a page the assistant did not ask for.
+        [$limit, $offset] = SomcpTool::page($arguments, self::DEFAULT_LIMIT, self::MAX_LIMIT, $errors);
         $language = SomcpTool::readLanguage($arguments, $idShop);
         // Listed with the call's other mistakes, so it is corrected in one go.
         if ($language === null) {
@@ -160,8 +163,6 @@ class SomcpToolListMerchandiseReturns
         $where = self::conditions($arguments, $idShop);
 
         $total = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM ' . $from . ' WHERE ' . $where);
-        $limit = self::limit($arguments);
-        $offset = max(0, (int) ($arguments['offset'] ?? 0));
 
         $rows = Db::getInstance()->executeS(
             'SELECT r.`id_order_return`, r.`id_order`, r.`id_customer`, r.`state`, r.`date_add`,
@@ -288,17 +289,5 @@ class SomcpToolListMerchandiseReturns
         $way = substr($sort, -4) === 'desc' ? 'DESC' : 'ASC';
 
         return self::SORTS[$sort] . ', r.`id_order_return` ' . $way;
-    }
-
-    /**
-     * @param array<string, mixed> $arguments
-     *
-     * @return int
-     */
-    private static function limit(array $arguments): int
-    {
-        $limit = (int) ($arguments['limit'] ?? self::DEFAULT_LIMIT);
-
-        return max(1, min(self::MAX_LIMIT, $limit));
     }
 }

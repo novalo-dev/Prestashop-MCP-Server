@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "Classic itself is not a child: none of its files is read", "arguments": {"theme": "classic"}, "expect": "error", "contains": ["Nothing was read.", "theme: only the child themes of Classic and Hummingbird are read and written by the module - make one with somcp_create_child_theme"]},
+    {"why": "left out, the theme of the shop, Classic on a fresh shop, refused the same way", "arguments": {}, "expect": "error", "contains": ["theme: only the child themes of Classic and Hummingbird"]},
+    {"why": "an unknown theme, a script given as a number and a misspelt field are each named", "arguments": {"theme": "x", "script": 1, "page": "index"}, "expect": "error", "contains": ["- page: not a field of this tool", "- theme: no theme of this shop has the name x - find it with somcp_get_theme", "- script: no script of this shop has the scripts[].file 1 - find it with somcp_get_theme_js"]},
+    {"why": "a script given as a path is refused, whatever the theme", "arguments": {"theme": "x", "script": "../config/theme.yml"}, "expect": "error", "contains": ["- script: no script of this shop has the scripts[].file ../config/theme.yml"]},
+    {"why": "custom.js, loaded on every page, is never read", "arguments": {"theme": "x", "script": "custom.js"}, "expect": "error", "contains": ["- script: no script of this shop has the scripts[].file custom.js"]}
+  ]
+}

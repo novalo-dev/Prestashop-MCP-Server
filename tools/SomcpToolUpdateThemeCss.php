@@ -18,15 +18,19 @@
 declare(strict_types=1);
 
 /*
- * somcp_update_theme_css - writes the stylesheet assets/css/custom.css of a
- * child theme of Classic or Hummingbird, the one way an assistant changes how
- * the storefront looks: the storefront loads it over the parent's theme.css.
+ * somcp_update_theme_css - writes a stylesheet of assets/css/ of a child
+ * theme of Classic or Hummingbird, the one way an assistant changes how the
+ * storefront looks: custom.css, which the storefront loads on every page over
+ * the parent's theme.css, or another stylesheet, with the pages it is loaded
+ * on declared in the child's config/theme.yml.
  *
  * The whole file is given each time and the version it replaces is kept
- * beside it, so one call puts it back. No other file of a theme, no template,
- * no script and no other theme is ever written: the theme is looked up and
- * refused by somcp_get_theme_css's own rule, and the path is built from the
- * name the theme repository returns, never from the request.
+ * beside it, so one call puts it back. No template, no script and no other
+ * theme is ever written: the theme is looked up and refused by
+ * somcp_get_theme_css's own rule, the path is built from the name the theme
+ * repository returns and from a file name checked against one pattern, never
+ * from a path of the request, and the only other files written are the
+ * child's own configuration.
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -45,7 +49,17 @@ class SomcpToolUpdateThemeCss
      * @var array<int, string> what somcp_get_theme_css works out itself: accepted when given back
      *                         unchanged, so its answer can be given back whole
      */
-    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning'];
+    private const COMPUTED = ['bytes', 'max_bytes', 'previous_kept', 'in_use', 'shops', 'warning', 'stylesheets', 'foreign_declarations', 'deleted_kept', 'other_files'];
+
+    /** @var array<int, string> StylesheetManager::$valid_media, the same on 8.0 to 9.2. */
+    private const MEDIA = ['all', 'braille', 'embossed', 'handheld', 'print', 'projection', 'screen', 'speech', 'tty', 'tv'];
+
+    /** The media and priority the core gives a declaration that names none. */
+    private const DEFAULT_MEDIA = 'all';
+
+    private const DEFAULT_PRIORITY = 50;
+
+    private const MAX_PRIORITY = 1000;
 
     /**
      * @return SomcpTool
@@ -55,11 +69,13 @@ class SomcpToolUpdateThemeCss
         return new SomcpTool(
             'somcp_update_theme_css',
             Somcp::t('Change the stylesheet of a child theme'),
-            'Writes the whole stylesheet custom.css of a child theme of Classic or Hummingbird, loaded by the '
-                . 'storefront over the parent\'s styles; the version it replaces is kept and restore_previous puts '
-                . 'it back. Read it first with somcp_get_theme_css, whose answer can be given back. Show the rules and ask before calling. No '
-                . '@import, no address outside the theme. Replayable: the same css again changes nothing. No other '
-                . 'file or theme is ever written.',
+            'Writes the whole of a stylesheet of a child theme of Classic or Hummingbird, loaded by the '
+                . 'storefront over the parent\'s styles: custom.css, loaded on every page, or any other stylesheet '
+                . 'of the child, new or listed, with pages saying where it is loaded (required for a new one). The '
+                . 'version it replaces is kept and restore_previous puts it back. Read it first with '
+                . 'somcp_get_theme_css, whose answer can be given back. Show the rules and ask before calling. No '
+                . '@import, no address outside the theme. Replayable: the same css and pages again change nothing. '
+                . 'No other theme, template or script written.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -67,6 +83,42 @@ class SomcpToolUpdateThemeCss
                         'type' => ['string', 'object'],
                         'description' => 'Technical name of a child theme of Classic or Hummingbird, the name '
                             . 'field of somcp_get_theme, or the theme object somcp_get_theme_css returns.',
+                    ],
+                    'stylesheet' => [
+                        'type' => 'string',
+                        'description' => 'The stylesheet to write, as somcp_get_theme_css answers '
+                            . 'stylesheets[].file, never a path: a-z, 0-9 and -, 64 at most, then .css, not theme or '
+                            . 'rtl. Not listed: created. custom.css when left out.',
+                    ],
+                    'pages' => [
+                        'type' => 'array',
+                        'description' => 'Where the stylesheet is loaded, replacing its declarations, each page once. '
+                            . 'Required for a new stylesheet; left out, an existing one keeps its pages. Not with '
+                            . 'custom.css, loaded on every page.',
+                        'items' => [
+                            'type' => 'object',
+                            'properties' => [
+                                'page' => [
+                                    'type' => 'string',
+                                    'enum' => array_merge(['all'], SomcpToolGetThemeCss::PAGES),
+                                    'description' => 'all, or the page the stylesheet is loaded on.',
+                                ],
+                                'media' => [
+                                    'type' => 'string',
+                                    'enum' => self::MEDIA,
+                                    'description' => 'The media it applies to. all when left out.',
+                                ],
+                                'priority' => [
+                                    'type' => 'integer',
+                                    'minimum' => 0,
+                                    'maximum' => self::MAX_PRIORITY,
+                                    'description' => 'Its place among the stylesheets of the page, the higher the '
+                                        . 'later. 50 when left out.',
+                                ],
+                            ],
+                            'required' => ['page'],
+                            'additionalProperties' => false,
+                        ],
                     ],
                     'css' => [
                         'type' => 'string',
@@ -121,7 +173,7 @@ class SomcpToolUpdateThemeCss
             return SomcpTool::text('This shop runs in demo mode, where the theme cannot be changed. Nothing was changed.', true);
         }
 
-        $errors = SomcpTool::unknownFields($arguments, array_merge(['theme', 'css', 'restore_previous'], self::COMPUTED));
+        $errors = SomcpTool::unknownFields($arguments, array_merge(['theme', 'stylesheet', 'pages', 'css', 'restore_previous'], self::COMPUTED));
 
         $theme = null;
         if (!array_key_exists('theme', $arguments) || $arguments['theme'] === null) {
@@ -131,7 +183,12 @@ class SomcpToolUpdateThemeCss
         } else {
             $theme = SomcpToolGetThemeCss::givenBack($arguments, $errors);
         }
-        self::computed($arguments, $theme, $errors);
+        $file = self::fileOf($arguments['stylesheet'] ?? null, $errors);
+        // fileOf() already allows a bare name only; basename() keeps every
+        // path below built from a name that cannot leave assets/css/.
+        $file = $file !== null ? basename($file) : null;
+        $pages = self::pagesOf($arguments, $file, $errors);
+        self::computed($arguments, $theme, $file, $errors);
 
         $restore = false;
         if (array_key_exists('restore_previous', $arguments) && $arguments['restore_previous'] !== null) {
@@ -158,21 +215,31 @@ class SomcpToolUpdateThemeCss
         }
 
         $dir = null;
-        if ($theme !== null) {
+        $stored = null;
+        if ($theme !== null && $file !== null) {
             // The folder is the bare name the repository gave, never a path.
             $dir = SomcpToolGetThemeCss::directory(basename((string) $theme->getName()));
-            if ($restore && !is_file($dir . SomcpToolGetThemeCss::PREVIOUS)) {
-                $errors[] = 'restore_previous: no earlier version is kept for this theme';
+            if ($restore && !is_file($dir . SomcpToolGetThemeCss::CSS_DIR . SomcpToolGetThemeCss::previousOf($file))) {
+                $errors[] = 'restore_previous: no earlier version is kept for this stylesheet';
+            }
+            foreach (SomcpToolGetThemeCss::stylesheets($dir)['stylesheets'] as $listed) {
+                if ($listed['file'] === $file) {
+                    $stored = $listed['pages'];
+                }
+            }
+            // A file declared nowhere is never loaded: a new one says where.
+            if ($stored === null && ($arguments['pages'] ?? null) === null) {
+                $errors[] = 'pages: required for the new stylesheet ' . $file . ' - the pages it is loaded on';
             }
         }
 
-        if ($errors !== [] || $theme === null) {
+        if ($errors !== [] || $theme === null || $dir === null) {
             return SomcpTool::refused('changed', $errors);
         }
 
-        $file = $dir . SomcpToolGetThemeCss::FILE;
-        $previousFile = $dir . SomcpToolGetThemeCss::PREVIOUS;
-        $current = is_file($file) ? file_get_contents($file) : '';
+        $path = $dir . SomcpToolGetThemeCss::CSS_DIR . $file;
+        $previousFile = $dir . SomcpToolGetThemeCss::CSS_DIR . SomcpToolGetThemeCss::previousOf($file);
+        $current = is_file($path) ? file_get_contents($path) : '';
         $current = is_string($current) ? $current : '';
 
         if ($restore) {
@@ -186,17 +253,24 @@ class SomcpToolUpdateThemeCss
             return self::failed($idEmployee);
         }
 
-        if (!$restore && $css === $current && is_file($file)) {
+        $sameCss = !$restore && $css === $current && is_file($path);
+        $samePages = $pages === null || $pages === $stored;
+        if ($sameCss && $samePages) {
             return SomcpTool::json([
                 'changed' => false,
                 'theme' => self::card($theme),
-                'reason' => 'The stylesheet already holds this text.',
+                'stylesheet' => $file,
+                'reason' => 'The stylesheet already holds this text' . ($pages !== null ? ' and is loaded on these pages.' : '.'),
             ]);
         }
 
-        // A restore keeps the text it replaces even when custom.css was
-        // missing, so the next restore undoes it.
-        if (!self::write($dir, $css, $current, is_file($file) || $restore)) {
+        // A restore keeps the text it replaces even when the file was
+        // missing, so the next restore undoes it. The same text is not
+        // written again: the version kept stays the one before it.
+        if (!$sameCss && !self::write($dir, $file, $css, $current, is_file($path) || $restore)) {
+            return self::failed($idEmployee);
+        }
+        if (!$samePages && !self::writeDeclarations($dir, (string) $theme->getName(), $file, $pages)) {
             return self::failed($idEmployee);
         }
 
@@ -205,19 +279,48 @@ class SomcpToolUpdateThemeCss
         if (Configuration::get('PS_CSS_THEME_CACHE')) {
             Media::clearCache();
         }
+        // The list of the stylesheets of a page is given to it through the
+        // templates, which keep the old one until they are compiled again.
+        if (!$samePages) {
+            Tools::clearSmartyCache();
+        }
 
         $name = (string) $theme->getName();
-        SomcpLogger::log('theme_css_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ($restore ? ' restored' : ''), '', $idEmployee);
+        SomcpLogger::log('theme_css_updated', SomcpLogger::OUTCOME_SUCCESS, $name . ' ' . $file . ($restore ? ' restored' : ''), '', $idEmployee);
 
         $answer = [
             'changed' => true,
             'theme' => self::card($theme),
+            'stylesheet' => $file,
             'bytes' => strlen($css),
             'previous_bytes' => strlen($current),
             'restored' => $restore,
-            'previous_kept' => true,
+            'previous_kept' => is_file($previousFile),
         ];
+        if ($pages !== null) {
+            $answer['pages'] = $pages;
+        }
 
+        $warning = self::warning($theme);
+        if ($warning !== null) {
+            $answer['warning'] = $warning;
+        }
+
+        return SomcpTool::json($answer);
+    }
+
+    /**
+     * Where a change of a stylesheet of the child shows, when it is not just
+     * this shop: the child is not its theme yet, or other shops use it too.
+     * Public: somcp_delete_theme_css warns in the same words.
+     *
+     * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
+     *
+     * @return string|null
+     */
+    public static function warning(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): ?string
+    {
+        $name = (string) $theme->getName();
         $warnings = [];
         $displayName = (string) $theme->get('display_name', $name);
         if ($name !== (string) Somcp::currentShop()->theme_name) {
@@ -231,11 +334,8 @@ class SomcpToolUpdateThemeCss
         if ($others !== []) {
             $warnings[] = 'Shops ' . implode(', ', $others) . ' use this theme too: they show the change as well.';
         }
-        if ($warnings !== []) {
-            $answer['warning'] = implode(' ', $warnings);
-        }
 
-        return SomcpTool::json($answer);
+        return $warnings !== [] ? implode(' ', $warnings) : null;
     }
 
     /**
@@ -246,22 +346,112 @@ class SomcpToolUpdateThemeCss
      *
      * @param array<string, mixed> $arguments
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme|null $theme
+     * @param string|null $file the stylesheet written, whose read is the one given back
      * @param array<int, string> $errors
      *
      * @return void
      */
-    private static function computed(array $arguments, ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, array &$errors): void
+    private static function computed(array $arguments, ?PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme, ?string $file, array &$errors): void
     {
         $given = array_intersect_key($arguments, array_flip(self::COMPUTED));
         if ($given === []) {
             return;
         }
-        $read = $theme !== null ? SomcpToolGetThemeCss::answer($theme) : [];
+        $read = $theme !== null && $file !== null ? SomcpToolGetThemeCss::answer($theme, $file) : [];
         foreach ($given as $field => $value) {
             if (!array_key_exists($field, $read) || $value !== $read[$field]) {
                 $errors[] = $field . ': not changed by this tool';
             }
         }
+    }
+
+    /**
+     * The stylesheet a call writes, custom.css when it names none, or null
+     * with the reason in $errors. A file name of one pattern, never a path:
+     * the file written is assets/css/ of the child joined to this name.
+     *
+     * @param mixed $given
+     * @param array<int, string> $errors
+     *
+     * @return string|null
+     */
+    private static function fileOf($given, array &$errors): ?string
+    {
+        if ($given === null) {
+            return SomcpToolGetThemeCss::CUSTOM;
+        }
+        if (is_string($given) && ($given === SomcpToolGetThemeCss::CUSTOM || SomcpToolGetThemeCss::ownName($given))) {
+            return $given;
+        }
+        $errors[] = 'stylesheet: ' . (is_scalar($given) ? Tools::substr((string) $given, 0, 80) : 'given')
+            . ' - a file name <name>.css, <name> of lower-case letters, digits and dashes, 64 at most, not theme or rtl,'
+            . ' as the file field of stylesheets of somcp_get_theme_css';
+
+        return null;
+    }
+
+    /**
+     * The declarations a call gives, each with its media and priority
+     * written out, or null when it gives none or with the reasons in
+     * $errors. Written out, the answer and theme.yml read the same as the
+     * read of somcp_get_theme_css.
+     *
+     * @param array<string, mixed> $arguments
+     * @param string|null $file the stylesheet written
+     * @param array<int, string> $errors
+     *
+     * @return array<int, array{page: string, media: string, priority: int}>|null
+     */
+    private static function pagesOf(array $arguments, ?string $file, array &$errors): ?array
+    {
+        if (!array_key_exists('pages', $arguments) || $arguments['pages'] === null) {
+            return null;
+        }
+        $given = $arguments['pages'];
+        if ($file === SomcpToolGetThemeCss::CUSTOM) {
+            $errors[] = 'pages: custom.css is loaded on every page without a declaration - leave pages out';
+
+            return null;
+        }
+        if (!is_array($given) || $given === [] || array_keys($given) !== range(0, count($given) - 1)) {
+            // Removing a stylesheet takes its file too: not done by writing it.
+            $errors[] = 'pages: a list of at least one {page, media, priority}';
+
+            return null;
+        }
+        $pages = [];
+        $seen = [];
+        $valid = array_merge(['all'], SomcpToolGetThemeCss::PAGES);
+        foreach ($given as $index => $entry) {
+            $at = 'pages[' . $index . ']';
+            if (!is_array($entry)) {
+                $errors[] = $at . ': an object {page, media, priority}';
+                continue;
+            }
+            $errors = array_merge($errors, SomcpTool::unknownFields($entry, ['page', 'media', 'priority'], [], $at . '.'));
+            $page = $entry['page'] ?? null;
+            if (!is_string($page) || !in_array($page, $valid, true)) {
+                $errors[] = $at . '.page: ' . (is_scalar($page) ? Tools::substr((string) $page, 0, 40) : 'missing')
+                    . ' - all or one of ' . implode(', ', SomcpToolGetThemeCss::PAGES);
+                continue;
+            }
+            if (isset($seen[$page])) {
+                $errors[] = $at . '.page: ' . $page . ' is given twice';
+            }
+            $seen[$page] = true;
+            $media = $entry['media'] ?? self::DEFAULT_MEDIA;
+            if (!is_string($media) || !in_array($media, self::MEDIA, true)) {
+                $errors[] = $at . '.media: ' . (is_scalar($media) ? Tools::substr((string) $media, 0, 40) : 'given')
+                    . ' - one of ' . implode(', ', self::MEDIA);
+            }
+            $priority = $entry['priority'] ?? self::DEFAULT_PRIORITY;
+            if (!is_int($priority) || $priority < 0 || $priority > self::MAX_PRIORITY) {
+                $errors[] = $at . '.priority: a whole number from 0 to ' . self::MAX_PRIORITY;
+            }
+            $pages[] = ['page' => $page, 'media' => is_string($media) ? $media : self::DEFAULT_MEDIA, 'priority' => is_int($priority) ? $priority : self::DEFAULT_PRIORITY];
+        }
+
+        return $pages;
     }
 
     /**
@@ -318,20 +508,22 @@ class SomcpToolUpdateThemeCss
     }
 
     /**
-     * Writes the new text over custom.css and keeps the text it replaces in
-     * custom.previous.css, each through a temporary file of the same folder
-     * renamed over the target, so the storefront never loads half a file.
+     * Writes the new text over the stylesheet and keeps the text it replaces
+     * in <name>.previous.css, each through a temporary file of the same
+     * folder renamed over the target, so the storefront never loads half a
+     * file.
      *
      * @param string $dir the theme's folder, with its trailing slash
+     * @param string $file the stylesheet, a name checked by fileOf()
      * @param string $css the new text
      * @param string $current the text it replaces
      * @param bool $keep whether the text replaced is kept as the previous one
      *
-     * @return bool false as soon as a step fails, custom.css left as it was
+     * @return bool false as soon as a step fails, the stylesheet left as it was
      */
-    private static function write(string $dir, string $css, string $current, bool $keep): bool
+    private static function write(string $dir, string $file, string $css, string $current, bool $keep): bool
     {
-        $cssDir = dirname($dir . SomcpToolGetThemeCss::FILE) . '/';
+        $cssDir = $dir . SomcpToolGetThemeCss::CSS_DIR;
         if (!is_dir($cssDir) && !@mkdir($cssDir, 0755, true)) {
             return false;
         }
@@ -344,10 +536,10 @@ class SomcpToolUpdateThemeCss
         $ok = file_put_contents($newTmp, $css) !== false
             && (!$keep || file_put_contents($previousTmp, $current) !== false);
         if ($ok && $keep) {
-            $ok = @rename($previousTmp, $dir . SomcpToolGetThemeCss::PREVIOUS);
+            $ok = @rename($previousTmp, $cssDir . SomcpToolGetThemeCss::previousOf($file));
         }
         if ($ok) {
-            $ok = @rename($newTmp, $dir . SomcpToolGetThemeCss::FILE);
+            $ok = @rename($newTmp, $cssDir . $file);
         }
         foreach ([$newTmp, $previousTmp] as $left) {
             if (is_file($left)) {
@@ -359,13 +551,102 @@ class SomcpToolUpdateThemeCss
     }
 
     /**
-     * The theme as the answer gives it.
+     * Replaces the declarations of a stylesheet under assets.css: in the
+     * child's config/theme.yml, and in the configuration the storefront reads
+     * once the theme has been put in place (config/themes/<theme>/shop<id>.json
+     * and theme.json, read by ThemeRepository::getInstanceByName() instead of
+     * theme.yml). Those files also hold the layouts chosen per page, so only
+     * assets.css is replaced in them, every other key kept; where none exists
+     * yet, the first read of the theme makes it from theme.yml. The
+     * declarations of other files, foreign ones included, stay as they are.
+     *
+     * Public: somcp_delete_theme_css removes a stylesheet's declarations
+     * through here, given no page, so one place writes them.
+     *
+     * @param string $dir the child's folder, with its trailing slash
+     * @param string $name the theme's name, as the repository gave it
+     * @param string $file the stylesheet, a name checked by fileOf() or listed by somcp_get_theme_css
+     * @param array<int, array{page: string, media: string, priority: int}> $pages none to remove every declaration
+     *
+     * @return bool false as soon as a write fails
+     */
+    public static function writeDeclarations(string $dir, string $name, string $file, array $pages): bool
+    {
+        $ymlFile = $dir . 'config/theme.yml';
+        $config = SomcpToolCreateChildTheme::readConfig($ymlFile);
+        if ($config === null) {
+            return false;
+        }
+        $css = self::declarations(is_array($config['assets']['css'] ?? null) ? $config['assets']['css'] : [], $file, $pages);
+        if (!isset($config['assets']) || !is_array($config['assets'])) {
+            $config['assets'] = [];
+        }
+        $config['assets']['css'] = $css;
+        if (file_put_contents($ymlFile, Symfony\Component\Yaml\Yaml::dump($config, 6, 2)) === false) {
+            return false;
+        }
+
+        $confDir = rtrim((string) _PS_CONFIG_DIR_, '/') . '/themes/' . basename($name) . '/';
+        foreach (is_dir($confDir) ? (scandir($confDir) ?: []) : [] as $entry) {
+            if ($entry !== 'theme.json' && !preg_match('/^shop\d+\.json$/', $entry)) {
+                continue;
+            }
+            $data = json_decode((string) file_get_contents($confDir . $entry), true);
+            if (!is_array($data)) {
+                continue;
+            }
+            if (!isset($data['assets']) || !is_array($data['assets'])) {
+                $data['assets'] = [];
+            }
+            $data['assets']['css'] = self::declarations(is_array($data['assets']['css'] ?? null) ? $data['assets']['css'] : [], $file, $pages);
+            // Encoded as ThemeRepository writes it.
+            if (file_put_contents($confDir . $entry, json_encode($data)) === false) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * assets.css with every entry of a stylesheet replaced by one per page
+     * given, in that order; a page left with no entry loses its key.
+     *
+     * @param array<mixed> $css assets.css as stored
+     * @param string $file
+     * @param array<int, array{page: string, media: string, priority: int}> $pages
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    private static function declarations(array $css, string $file, array $pages): array
+    {
+        $path = SomcpToolGetThemeCss::CSS_DIR . $file;
+        $kept = [];
+        foreach ($css as $page => $entries) {
+            foreach (is_array($entries) ? $entries : [] as $entry) {
+                if (is_array($entry) && ($entry['path'] ?? null) === $path) {
+                    continue;
+                }
+                $kept[(string) $page][] = $entry;
+            }
+        }
+        $id = substr($file, 0, -strlen('.css'));
+        foreach ($pages as $page) {
+            $kept[$page['page']][] = ['id' => $id, 'path' => $path, 'media' => $page['media'], 'priority' => $page['priority']];
+        }
+
+        return $kept;
+    }
+
+    /**
+     * The theme as the answer gives it. Public: somcp_delete_theme_css
+     * answers it the same way.
      *
      * @param PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme
      *
      * @return array<string, string|null>
      */
-    private static function card(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
+    public static function card(PrestaShop\PrestaShop\Core\Addon\Theme\Theme $theme): array
     {
         $described = SomcpToolGetTheme::describe($theme);
 
@@ -377,13 +658,14 @@ class SomcpToolUpdateThemeCss
     }
 
     /**
-     * The answer when the file cannot be written.
+     * The answer when the file cannot be written. Public:
+     * somcp_delete_theme_css stops on the same answer.
      *
      * @param int $idEmployee
      *
      * @return array<string, mixed>
      */
-    private static function failed(int $idEmployee): array
+    public static function failed(int $idEmployee): array
     {
         return SomcpToolUpdateGeneralSettings::failed(
             [],

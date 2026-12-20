@@ -40,10 +40,12 @@ set -euo pipefail
 MODULE=${1:?module root}
 SHOP=${2:?prestashop root}
 WORK=$(mktemp -d)
+RETRY=$MODULE/.github/scripts/retry.sh
 
 while read -r NAME SOURCE; do
   # v3.2.2 or 3.2.2, as each repository names its tags: sorted by the number.
-  TAG=$(git ls-remote --tags --refs "https://github.com/$SOURCE" | sed 's#.*refs/tags/##' \
+  REFS=$("$RETRY" 60 git ls-remote --tags --refs "https://github.com/$SOURCE")
+  TAG=$(sed 's#.*refs/tags/##' <<< "$REFS" \
     | grep -E '^v?[0-9]+\.[0-9]+\.[0-9]+$' | sed -E 's/^(v?)(.*)$/\2 \1\2/' | sort -V | tail -1 | cut -d ' ' -f 2)
   if [ -z "$TAG" ]; then
     echo "::error title=Modules of PrestaShop::no release of $NAME could be read from $SOURCE"
@@ -58,7 +60,7 @@ while read -r NAME SOURCE; do
     echo "$NAME $LATEST: the one this PrestaShop came with"
   else
     echo "$NAME $LATEST: replaces ${HAVE:-nothing}"
-    git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TAG" "https://github.com/$SOURCE" "$WORK/$NAME"
+    "$RETRY" 120 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$TAG" "https://github.com/$SOURCE" "$WORK/$NAME"
     rm -rf "$WORK/$NAME/.git"
     if [ -f "$WORK/$NAME/composer.json" ]; then
       composer install --working-dir="$WORK/$NAME" --no-dev --no-interaction --no-progress --quiet

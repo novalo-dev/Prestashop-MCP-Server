@@ -351,7 +351,7 @@ class SomcpToolUpdateStore extends SomcpToolCreateStore
             foreach ($texts as $idLang => $text) {
                 $old = $stored[$idLang] ?? '';
                 if ($text !== $old) {
-                    $changes[] = ['field' => $field . ' (' . $isos[$idLang] . ')', 'old' => $old, 'new' => $text];
+                    $changes[] = SomcpTool::translatedChange($field, $isos[$idLang], $old, $text);
                     $merged[$idLang] = $text;
                 }
             }
@@ -400,11 +400,12 @@ class SomcpToolUpdateStore extends SomcpToolCreateStore
                 $encoded = (string) json_encode($week);
                 $old = $stored[$idLang] ?? '';
                 if ($encoded !== $old && $week !== self::decodedWeek($old)) {
-                    $changes[] = [
-                        'field' => 'hours (' . $isos[$idLang] . ')',
-                        'old' => SomcpToolListStores::hours($old),
-                        'new' => SomcpToolListStores::hours($encoded),
-                    ];
+                    $changes[] = SomcpTool::translatedChange(
+                        'hours',
+                        $isos[$idLang],
+                        SomcpToolListStores::hours($old),
+                        SomcpToolListStores::hours($encoded)
+                    );
                     $merged[$idLang] = $encoded;
                 }
             }

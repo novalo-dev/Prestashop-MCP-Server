@@ -1,0 +1,9 @@
+{
+  "calls": [
+    {"why": "nothing given: the brand is required", "arguments": {}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_manufacturer: required - find it with somcp_list_manufacturers"]},
+    {"why": "a word is not an identifier", "arguments": {"id_manufacturer": "x"}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_manufacturer: a whole number above 0"]},
+    {"why": "an identifier given as a list", "arguments": {"id_manufacturer": [1]}, "expect": "error", "contains": ["- id_manufacturer: a whole number above 0"]},
+    {"why": "a brand that does not exist", "arguments": {"id_manufacturer": 999999}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- id_manufacturer: no brand of this shop has the identifier 999999 - find it with somcp_list_manufacturers"]},
+    {"why": "an unknown key refuses the call, so the demo brand is never deleted", "arguments": {"id_manufacturer": 1, "x": 1}, "expect": "error", "contains": ["Nothing was deleted. Correct these and call again:", "- x: not a field of this tool"]}
+  ]
+}

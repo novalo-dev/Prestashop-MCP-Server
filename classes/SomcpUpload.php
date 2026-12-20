@@ -66,6 +66,15 @@ class SomcpUpload
     /** @var int The most files one invitation may hold, whatever a tool asks. */
     public const MAX_FILES = 20;
 
+    /** @var array<int, string> What a font of a theme may be, by extension. */
+    public const FONTS = ['woff2', 'woff', 'ttf', 'otf'];
+
+    /** @var int 2 MB per font: the largest of Classic and Hummingbird is under 200 KB. */
+    public const FONT_MAX_BYTES = 2097152;
+
+    /** @var array<string, string> The name of each font format in a message. */
+    public const FONT_NAMES = ['woff2' => 'WOFF2', 'woff' => 'WOFF', 'ttf' => 'TrueType', 'otf' => 'OpenType'];
+
     /** @var int 10 MB per image a tool downloads or takes from a deposit. */
     public const IMAGE_MAX_BYTES = 10485760;
 
@@ -175,6 +184,12 @@ class SomcpUpload
         // The favicon of the shop, and nothing else: no KINDS shorthand
         // names it, so only a field declared with favicon() takes one.
         'ico' => ['mime' => 'image/x-icon', 'check' => 'ico'],
+        // The fonts of a child theme, the same way: only a field declared
+        // with fonts() takes one.
+        'woff2' => ['mime' => 'font/woff2', 'check' => 'font'],
+        'woff' => ['mime' => 'font/woff', 'check' => 'font'],
+        'ttf' => ['mime' => 'font/ttf', 'check' => 'font'],
+        'otf' => ['mime' => 'font/otf', 'check' => 'font'],
         'pdf' => ['mime' => 'application/pdf', 'check' => 'pdf'],
         // Office and OpenDocument files are zip containers, and that is as far
         // as their shape can be checked without opening them.
@@ -194,6 +209,14 @@ class SomcpUpload
         'csv' => ['mime' => 'text/csv', 'check' => 'text'],
         'xml' => ['mime' => 'application/xml', 'check' => 'xml'],
         'json' => ['mime' => 'application/json', 'check' => 'json'],
+    ];
+
+    /** @var array<string, string> The formats a sentence does not name by their extension in capitals. */
+    private const FORMAT_NAMES = [
+        'jpg' => 'JPEG',
+        'jpeg' => 'JPEG',
+        'tif' => 'TIFF',
+        'webp' => 'WebP',
     ];
 
     /**
@@ -614,6 +637,16 @@ class SomcpUpload
     }
 
     /**
+     * What a font field takes.
+     *
+     * @return array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}
+     */
+    public static function fonts(): array
+    {
+        return self::rule(self::FONTS, self::FONT_MAX_BYTES);
+    }
+
+    /**
      * Opens a deposit for one file field of a tool, with that field's rules.
      *
      * What somcp_upload_file does for an assistant: the tool named decides the
@@ -652,17 +685,26 @@ class SomcpUpload
      * the same thing wherever it goes, including the tool that deposits a file
      * for it when the assistant has no address to give.
      *
+     * The formats and the size are read in the rule the field declares in
+     * files: an assistant told another format sends a file the shop refuses.
+     *
      * @param string $description who fills it and what it is, first
      * @param string $of the image named in the property descriptions, e.g. "the logo"
+     * @param array{accept: string|array<int, string>, bytes: int|callable(): int, url: bool}|null $rule what the field declares in files, images() when left out
      *
      * @return array<string, mixed>
      */
-    public static function schema(string $description, string $of): array
+    public static function schema(string $description, string $of, ?array $rule = null): array
     {
+        $rule = $rule ?? self::images();
+        // A setting of the shop is not read here: the tools are defined
+        // before the shop is.
+        $size = is_int($rule['bytes']) ? self::megabytes($rule['bytes']) . ' at most' : 'the size the shop allows';
+
         return [
             'type' => 'object',
-            'description' => $description . ' Its url (public https, no redirect, 10 MB at most) or an upload_ref '
-                . '(somcp_upload_file). JPEG, PNG, GIF or WebP; never file content.',
+            'description' => $description . ' Its url (public https, no redirect, ' . $size . ') or an upload_ref '
+                . '(somcp_upload_file). ' . self::formats($rule['accept']) . '; never file content.',
             'properties' => [
                 'url' => ['type' => 'string', 'description' => 'Public https address of ' . $of . '. Give url or upload_ref, not both.'],
                 'upload_ref' => ['type' => 'string', 'description' => 'Reference of ' . $of . ' on the shop, from somcp_upload_file or the chat, exactly as given. Give url or upload_ref, not both.'],
@@ -670,6 +712,34 @@ class SomcpUpload
             ],
             'additionalProperties' => false,
         ];
+    }
+
+    /**
+     * The formats a rule takes, as a sentence names them: "JPEG, PNG or GIF".
+     *
+     * @param string|array<int, string> $accept a KINDS shorthand or a list of extensions
+     *
+     * @return string
+     */
+    private static function formats($accept): string
+    {
+        $names = [];
+        foreach (is_array($accept) ? $accept : (self::KINDS[$accept] ?? []) as $extension) {
+            // jpg and jpeg are one format, named once.
+            $names[] = self::FORMAT_NAMES[$extension] ?? strtoupper($extension);
+        }
+        $names = array_values(array_unique($names));
+        $last = (string) array_pop($names);
+
+        return $names === [] ? $last : implode(', ', $names) . ' or ' . $last;
+    }
+
+    /**
+     * A size as every text of the module says it: "10 MB", "3.8 MB".
+     */
+    private static function megabytes(int $bytes): string
+    {
+        return rtrim(rtrim(number_format($bytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
     }
 
     /**
@@ -1025,7 +1095,7 @@ class SomcpUpload
      */
     public static function tooLarge(int $maxBytes): string
     {
-        return 'the file is larger than ' . rtrim(rtrim(number_format($maxBytes / 1048576, 1, '.', ''), '0'), '.') . ' MB';
+        return 'the file is larger than ' . self::megabytes($maxBytes);
     }
 
     /**
@@ -2356,6 +2426,9 @@ class SomcpUpload
                 // nothing else is stored under the favicon's name.
                 return strncmp($head, "\0\0\1\0", 4) === 0;
 
+            case 'font':
+                return self::checkFont($path, $extension) === '';
+
             case 'pdf':
                 return strncmp($head, '%PDF-', 5) === 0;
 
@@ -2383,6 +2456,34 @@ class SomcpUpload
                 // loose can be checked.
                 return self::isText($head);
         }
+    }
+
+    /**
+     * Whether the bytes of a file are the font its extension names, read in
+     * the four that open every font file.
+     *
+     * @param string $file
+     * @param string $extension one of FONTS
+     *
+     * @return string empty when they are, the extension of FONTS they should
+     *                carry when they are another font, or why they are none
+     */
+    public static function checkFont(string $file, string $extension): string
+    {
+        $signatures = [
+            'wOF2' => 'woff2',
+            'wOFF' => 'woff',
+            'OTTO' => 'otf',
+            "\x00\x01\x00\x00" => 'ttf',
+            // TrueType as Apple's own tools write it.
+            'true' => 'ttf',
+        ];
+        $real = $signatures[(string) @file_get_contents($file, false, null, 0, 4)] ?? null;
+        if ($real === null) {
+            return 'it is not a WOFF2, WOFF, TrueType or OpenType font';
+        }
+
+        return $real === $extension ? '' : $real;
     }
 
     /**

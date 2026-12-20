@@ -1,0 +1,7 @@
+{
+  "calls": [
+    {"why": "the picture is required, and nothing is created", "arguments": {}, "expect": "error", "contains": ["Nothing was created.", "image: required - the public https address of the picture (url), or the upload_ref of a file on the shop"]},
+    {"why": "an address and a reference at once, and a misspelt field, are each named", "arguments": {"image": {"url": "https://shop.example/banner.png", "upload_ref": "abc"}, "name": "banner"}, "expect": "error", "contains": ["- name: not a field of this tool", "image: url or upload_ref, not both"]},
+    {"why": "a bare address is not the object the field takes", "arguments": {"image": "https://shop.example/banner.png"}, "expect": "error", "contains": ["image: the public https address of the picture (url), or the upload_ref of a file on the shop"]}
+  ]
+}

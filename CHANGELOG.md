@@ -18,6 +18,9 @@ are:
 
 ### Added
 
+- **Let agents find the MCP server of your shop from its address alone.** A new setting, **Configuration > Announce the server to agents**, publishes an MCP Server Card and an AI catalog at the root of your domain, and adds to every page of your shop a Link header pointing to them and to your llms.txt. It is off by default: those documents tell anyone that your shop runs this module, and its version. Connecting an assistant still asks for an employee and their approval.
+- **Say in your robots.txt what your pages may be used for: search results, the answers of an assistant, the training of a model.** somcp_generate_robots_txt writes the Content-Signal line you choose, each use yes or no, and keeps it when the file is written again from the conversation. somcp_get_robots_txt reads the line and tells you when your shop has none. The Generate robots.txt file button of the back office does not keep it: ask for it again after using the button.
+- **See whether your pages tie your shop to its profiles on other sites.** somcp_audit_site_schema now checks the sameAs of your shop against the profiles of Social media follow links, tells you when a page prints none, and lists every kind of structured data your pages print.
 - **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps, and the words it leaves out, in each language.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
 - **Build the search index of your shop again from the conversation, after a change of its settings or when products do not come up. Your visitors can search all along.** The new tool somcp_rebuild_search_index indexes your products one after the other, or only those missing from the index, and names any it could not index.
 

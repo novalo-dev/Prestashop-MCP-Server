@@ -658,8 +658,10 @@ class Somcp extends Module
     /**
      * Declares the routes that cannot live under /module/somcp/.
      *
-     * Only one address is in that situation: the authorization server document,
-     * which RFC 8414 anchors at the root of the domain. PrestaShop matches
+     * Three addresses are in that situation: the authorization server document,
+     * which RFC 8414 anchors at the root of the domain, and the two documents
+     * that announce the server to an agent that only knows the domain
+     * (SomcpMetadata::DOCUMENTS). PrestaShop matches
      * these routes only when friendly URLs are enabled, and a shop installed in
      * a subdirectory cannot reach the domain root at all - the diagnostic in
      * the settings reports both cases by calling the address for real.
@@ -670,7 +672,7 @@ class Somcp extends Module
     {
         self::bootClasses();
 
-        return [
+        $routes = [
             'module-somcp-wellknown-as' => [
                 'controller' => 'wellknown',
                 'rule' => '.well-known/oauth-authorization-server/' . SomcpConfig::ISSUER_PATH,
@@ -682,6 +684,24 @@ class Somcp extends Module
                 ],
             ],
         ];
+        // The Server Card and the AI catalog, at the root of the domain for
+        // the same reason. Declared whatever the setting says: the controller
+        // answers 404 while the server is not announced, as for a dead link.
+        foreach (SomcpMetadata::DOCUMENTS as $document => $path) {
+            $routes['module-somcp-wellknown-' . $document] = [
+                'controller' => 'wellknown',
+                'rule' => $path,
+                'keywords' => [],
+                'params' => [
+                    'fc' => 'module',
+                    'module' => 'somcp',
+                    'controller' => 'wellknown',
+                    'somcp_document' => $document,
+                ],
+            ];
+        }
+
+        return $routes;
     }
 
     /**
@@ -879,6 +899,35 @@ class Somcp extends Module
     }
 
     /**
+     * Tells an agent reading a page of the shop where the discovery documents
+     * are, in a Link header (RFC 8288), while the merchant announces the
+     * server: the AI catalog, the Server Card, and the shop's llms.txt when
+     * it has one where it is read. A header rather than a tag in the page:
+     * an agent asks for it without downloading the page, and the theme is
+     * left as it is. Sent from the hook the chat bubble already uses, which
+     * runs on every page of the shop before anything is printed.
+     */
+    private function announceOnPage(): void
+    {
+        if (headers_sent() || !SomcpMetadata::announced()) {
+            return;
+        }
+        $links = [
+            '<' . SomcpConfig::discoveryUrl(SomcpMetadata::CATALOG) . '>; rel="service-desc"; type="' . SomcpMetadata::CATALOG_TYPE . '"',
+            '<' . SomcpConfig::discoveryUrl(SomcpMetadata::CARD) . '>; rel="service-desc"; type="' . SomcpMetadata::CARD_TYPE . '"',
+        ];
+        // Only at the root of a domain is llms.txt the one that is read:
+        // see somcp_get_llms_txt, which warns of the same.
+        $shop = self::currentShop();
+        if ((string) $shop->physical_uri === '/' && is_file(_PS_ROOT_DIR_ . '/llms.txt')) {
+            $links[] = '<' . rtrim(SomcpConfig::shopBaseUrl($shop), '/') . '/llms.txt>; rel="describedby"; type="text/plain"';
+        }
+        // Added to the Link headers the page may already carry, never in
+        // their place.
+        header('Link: ' . implode(', ', $links), false);
+    }
+
+    /**
      * The chat bubble of the storefront, on every page of the shop but those
      * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on and the
      * feature itself is (SomcpChatbot::enabled()).
@@ -898,6 +947,7 @@ class Somcp extends Module
             return;
         }
         self::bootClasses();
+        $this->announceOnPage();
         if (!SomcpChatbot::enabled(self::currentShopId())) {
             return;
         }
@@ -2294,6 +2344,7 @@ class Somcp extends Module
         $switches = [
             SomcpConfig::ENABLED,
             SomcpConfig::CONSENT_PAGE,
+            SomcpConfig::ANNOUNCE,
             SomcpConfig::REFRESH_ROTATION,
             SomcpConfig::CIMD_ENABLED,
             SomcpConfig::DCR_ENABLED,

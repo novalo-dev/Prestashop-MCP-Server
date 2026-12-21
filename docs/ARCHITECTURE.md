@@ -22,6 +22,8 @@ domain.
 | `/module/somcp/mcp` | `controllers/front/mcp.php` | The MCP endpoint, the address you give to a client. |
 | `/module/somcp/prm` | `controllers/front/prm.php` | Protected resource metadata (RFC 9728). |
 | `/.well-known/oauth-authorization-server/module/somcp` | `controllers/front/wellknown.php` | Authorization server metadata (RFC 8414). |
+| `/.well-known/mcp/server-card.json` | `controllers/front/wellknown.php` | The MCP Server Card (`SomcpMetadata::serverCard()`): the name, version and description a connection gives (`serverInfo()`, one text for both) and the address of the endpoint with the protocol versions it takes. 404 unless **Announce the server to agents** is on (`SOMCP_ANNOUNCE`, off by default: the card names the module and its version to anyone). Public, cacheable an hour, with an entity tag and open to any origin (`SomcpHttp::document()`), without the visitor cookie. |
+| `/.well-known/ai-catalog.json` | `controllers/front/wellknown.php` | The AI catalog of the domain (`SomcpMetadata::aiCatalog()`): one entry, the card above. Same setting, same headers. While the setting is on, every page of the shop carries a `Link` header to both and to `llms.txt` when the shop has one at the root of its domain (`Somcp::announceOnPage()`, from `actionFrontControllerSetMedia`). |
 | `/module/somcp/authorize` | `controllers/front/authorize.php` | Authorization endpoint. |
 | `/module/somcp/oauth?a=token`, `a=register`, `a=revoke` | `controllers/front/oauth.php` | Token, dynamic registration, revocation. |
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |

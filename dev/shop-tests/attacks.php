@@ -297,6 +297,13 @@ foreach (['oauth' => 'a=token', 'relay' => 'action=next', 'prm' => '', 'wellknow
 $expect('a program still reads the resource document', $http('GET', $endpoint('prm'), ['Accept: application/json']), 200);
 $expect('a program still reads the authorization server document', $http('GET', $endpoint('wellknown'), ['Accept: application/json']), 200);
 $expect('a program sending GET to the token address', $http('GET', $endpoint('oauth', 'a=token'), ['Accept: application/json']), 405);
+// The documents that announce the server: a dead link to a program and to a
+// browser alike while the merchant has not turned the setting on, which is
+// how a shop is installed, by the route as by the address of the controller.
+foreach (['card', 'catalog'] as $document) {
+    $expect('a program on the ' . $document . ' of a server not announced', $http('GET', $endpoint('wellknown', 'somcp_document=' . $document), ['Accept: application/json']), 404);
+    $expect('a browser on the ' . $document . ' of a server not announced', $http('GET', $endpoint('wellknown', 'somcp_document=' . $document), $browser), 404);
+}
 // The address the host calls for the tasks of the assistant (#641): the
 // shop's own key opens it, with an empty answer and the call noted; without
 // it, or with another one, it is the page not found.

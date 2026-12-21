@@ -12098,6 +12098,76 @@ if ($getInvoices !== null) {
     }
 }
 
+// What announces the server to an agent that only knows the domain: off by
+// default, announced only while the server itself is on, and a card that says
+// what a connection says and where it answers, under a name the proposal
+// accepts, which the catalog of the domain points to.
+++$calls;
+$mismatch = [];
+$announceWas = SomcpConfig::get(SomcpConfig::ANNOUNCE);
+$announceOwn = Configuration::hasKey(SomcpConfig::ANNOUNCE, null, null, (int) $context->shop->id);
+$enabledWas = SomcpConfig::get(SomcpConfig::ENABLED);
+$enabledOwn = Configuration::hasKey(SomcpConfig::ENABLED, null, null, (int) $context->shop->id);
+try {
+    if (SomcpConfig::defaults()[SomcpConfig::ANNOUNCE] !== '0') {
+        $mismatch[] = 'a new shop announces its server without being asked';
+    }
+    SomcpConfig::set(SomcpConfig::ENABLED, '1');
+    SomcpConfig::set(SomcpConfig::ANNOUNCE, '0');
+    if (SomcpMetadata::announced()) {
+        $mismatch[] = 'announced while the setting is off';
+    }
+    SomcpConfig::set(SomcpConfig::ANNOUNCE, '1');
+    if (!SomcpMetadata::announced()) {
+        $mismatch[] = 'not announced while the setting is on';
+    }
+    SomcpConfig::set(SomcpConfig::ENABLED, '0');
+    if (SomcpMetadata::announced()) {
+        $mismatch[] = 'a server that is off is announced';
+    }
+    $card = SomcpMetadata::serverCard('9.9.9');
+    $info = SomcpMetadata::serverInfo('9.9.9');
+    if (preg_match('~^[a-zA-Z0-9.-]+/[a-zA-Z0-9._-]+$~', (string) $card['name']) !== 1) {
+        $mismatch[] = 'a card name the proposal refuses: ' . (string) $card['name'];
+    }
+    foreach (['version', 'title', 'description', 'websiteUrl', 'icons'] as $same) {
+        if ($card[$same] !== $info[$same]) {
+            $mismatch[] = 'the card and the connection differ on ' . $same;
+        }
+    }
+    $remote = $card['remotes'][0] ?? [];
+    if (($remote['url'] ?? '') !== SomcpConfig::resourceUri() || ($remote['type'] ?? '') !== 'streamable-http'
+        || ($remote['supportedProtocolVersions'] ?? []) !== SomcpProtocol::supportedVersions()) {
+        $mismatch[] = 'the card does not lead to the server: ' . json_encode($remote);
+    }
+    $entry = SomcpMetadata::aiCatalog()['entries'][0] ?? [];
+    if (($entry['type'] ?? '') !== SomcpMetadata::CARD_TYPE
+        || ($entry['url'] ?? '') !== SomcpConfig::discoveryUrl(SomcpMetadata::CARD)
+        || substr((string) ($entry['url'] ?? ''), -strlen(SomcpMetadata::DOCUMENTS[SomcpMetadata::CARD])) !== SomcpMetadata::DOCUMENTS[SomcpMetadata::CARD]) {
+        $mismatch[] = 'the catalog does not point to the card: ' . json_encode($entry);
+    }
+    $somcpRun = Module::getInstanceByName('somcp');
+    $rules = $somcpRun instanceof Somcp ? array_column($somcpRun->hookModuleRoutes(), 'rule') : [];
+    foreach (SomcpMetadata::DOCUMENTS as $path) {
+        if (!in_array($path, $rules, true)) {
+            $mismatch[] = 'no route for ' . $path;
+        }
+    }
+} finally {
+    foreach ([[SomcpConfig::ANNOUNCE, $announceOwn, $announceWas], [SomcpConfig::ENABLED, $enabledOwn, $enabledWas]] as [$key, $own, $was]) {
+        if (Shop::isFeatureActive() && !$own) {
+            Configuration::deleteFromContext($key);
+        } else {
+            SomcpConfig::set($key, $was);
+        }
+    }
+}
+if ($mismatch !== []) {
+    $failures[] = 'The Server Card and the AI catalog: ' . implode('; ', $mismatch);
+} else {
+    printf("  %-6s %s\n", 'ok', 'The Server Card and the AI catalog (off by default, the card of the connection, the catalog to the card)');
+}
+
 // The structured data of the shop's pages (#630): the test shop has no web
 // server, so the JSON scenario cannot fetch a page. The checks are run here on
 // the blocks Classic prints, written for this shop: none is reported on a home
@@ -12113,7 +12183,7 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
     $details = SomcpToolGetContactDetails::details($idShopRun, $idLangRun);
     $logoRun = basename((string) Configuration::get('PS_LOGO', null, null, $idShopRun));
     $expectedRun = ['details' => $details, 'home' => $homeRun, 'logo' => $logoRun, 'search' => $searchRun, 'url' => $homeRun];
-    $organization = ['@type' => 'Organization', 'name' => (string) $details['shop_name'], 'url' => $homeRun];
+    $organization = ['@type' => 'Organization', 'name' => (string) $details['shop_name'], 'url' => $homeRun, 'sameAs' => ['https://social.example.test/shop']];
     if ($logoRun !== '') {
         $organization['logo'] = ['@type' => 'ImageObject', 'url' => 'https://example.test/img/' . $logoRun];
     }
@@ -12173,6 +12243,27 @@ if ($registry->get('somcp_audit_site_schema') !== null) {
         if (!in_array('missing_property:' . $property, $contact, true)) {
             $mismatch[] = 'a missing ' . $property . ' is not reported: ' . implode(', ', $contact);
         }
+    }
+
+    // sameAs: missing is reported even when the shop holds no profile, a
+    // profile of Social media follow links the page leaves out is what
+    // differs, and a page that prints them all, in any case and with or
+    // without the last slash, reports nothing.
+    $noSame = array_diff_key($organization, ['sameAs' => 1]);
+    if (!in_array('missing_property:sameAs', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$noSame, $website], $expectedRun)), true)) {
+        $mismatch[] = 'an Organization without sameAs is not reported';
+    }
+    $socialRun = $expectedRun + ['social' => ['https://social.example.test/Shop/', 'https://video.example.test/shop']];
+    if (!in_array('different:sameAs', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$organization, $website], $socialRun)), true)) {
+        $mismatch[] = 'a profile of the shop the page leaves out of sameAs is not reported';
+    }
+    $allSame = ['sameAs' => ['https://social.example.test/shop', 'https://video.example.test/shop/']] + $organization;
+    if (in_array('different:sameAs', $issuesOf(SomcpToolAuditSiteSchema::check('home', [$allSame, $website], $socialRun)), true)) {
+        $mismatch[] = 'a sameAs that prints every profile of the shop is reported';
+    }
+    $oneSame = ['sameAs' => 'https://social.example.test/shop'] + $organization;
+    if ($issuesOf(SomcpToolAuditSiteSchema::check('home', [$oneSame, $website], $expectedRun)) !== []) {
+        $mismatch[] = 'a sameAs written as one address is not read';
     }
 
     // The Header logo is compared by its file name.

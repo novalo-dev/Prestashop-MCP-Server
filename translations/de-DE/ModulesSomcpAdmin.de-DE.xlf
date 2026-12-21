@@ -117,6 +117,16 @@
       <source>A new assistant is connected to your shop</source>
       <target>Ein neuer Assistent ist mit Ihrem Shop verbunden</target>
     </trans-unit>
+    <!-- Announce the server to agents -->
+    <trans-unit id="f067e49b81addb1f3f3211ee8089d8e9" resname="Announce the server to agents">
+      <source>Announce the server to agents</source>
+      <target>Server für Agenten ankündigen</target>
+    </trans-unit>
+    <!-- Publishes the MCP Server Card and the AI catalog at the root of your domain, and adds to every page of the shop a Link header pointing to them and to your llms.txt. Anyone can read them: they name this module, its version and the address of the server. Off, those addresses answer like a dead link. Connecting still asks for an employee and their approval. -->
+    <trans-unit id="c466ac13f95967ac38698744345fba8b" resname="Publishes the MCP Server Card and the AI catalog at the root of your domain, and adds to every page of the shop a Link header pointing to them and to your llms.txt. Anyone can read them: they name this module, its version and the address of the server. Off, those addresses answer like a dead link. Connecting still asks for an employee and their approval.">
+      <source>Publishes the MCP Server Card and the AI catalog at the root of your domain, and adds to every page of the shop a Link header pointing to them and to your llms.txt. Anyone can read them: they name this module, its version and the address of the server. Off, those addresses answer like a dead link. Connecting still asks for an employee and their approval.</source>
+      <target>Veröffentlicht die MCP-Serverkarte und den AI-Katalog im Stammverzeichnis Ihrer Domain und ergänzt jede Seite des Shops um einen Link-Header, der auf sie und auf Ihre llms.txt verweist. Jeder kann sie lesen: Sie nennen dieses Modul, seine Version und die Adresse des Servers. Ausgeschaltet antworten diese Adressen wie ein toter Link. Das Verbinden erfordert weiterhin einen Mitarbeiter und dessen Zustimmung.</target>
+    </trans-unit>
     <!-- Consent page -->
     <trans-unit id="db6d1fc6047205def469279ff68b9e3d" resname="Consent page">
       <source>Consent page</source>

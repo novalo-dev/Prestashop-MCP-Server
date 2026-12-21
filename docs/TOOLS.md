@@ -14383,32 +14383,36 @@ pattern given. Nothing was written.`, and `routes` (the read).
 
 None.
 
-**Returns** - `present`, `content` (the file as it is), `groups` (one per group of the file, in its order: `user_agents`, `allow`, `disallow`, each rule as written), `sitemaps` (declared sitemap URLs), `size` (bytes), `last_modified`, `warnings` (each a `code` and `why`, with `user_agents`, `rule`, `url` and `language` when they apply). Without a file, `present` is false, `content`, `size` and `last_modified` are `null` and `groups` and `sitemaps` are empty.
+**Returns** - `present`, `content` (the file as it is), `groups` (one per group of the file, in its order: `user_agents`, `allow`, `disallow`, each rule as written), `sitemaps` (declared sitemap URLs), `content_signals` (one per `Content-Signal` line: the `user_agents` of the group it sits in and its `signals`, each use as written with its value), `size` (bytes), `last_modified`, `warnings` (each a `code` and `why`, with `user_agents`, `rule`, `url` and `language` when they apply). Without a file, `present` is false, `content`, `size` and `last_modified` are `null` and `groups`, `sitemaps` and `content_signals` are empty.
 
 **Notes**
 - Read from `robots.txt` at the root of the PrestaShop installation, the file `Tools::generateRobotsFile()` writes. A multistore installation has one for every shop, holding a block of rules per shop folder. At most the first 500 KiB are read, what Google reads.
 - Groups follow RFC 9309: user-agent lines in a row share one group, a user-agent line after a rule starts a new one, `Sitemap` lines belong to the file, a rule before any user agent belongs to no group and is left out. Comments and other fields (`Crawl-delay`, `Host`) are not returned in `groups`; they stay in `content`.
-- `warnings`: `disallow_all` (a group whose rules block `/`: `Disallow: /`, `/*` or `*`), `blocks_products` and `blocks_categories` (a rule of a group blocking the address of a real page), `no_sitemap`, `not_at_domain_root` (the shop's `physical_uri` is not `/`: the file is served in that folder, where search engines never look), `too_large` (over 500 KiB), `no_robots_txt`.
+- `warnings`: `disallow_all` (a group whose rules block `/`: `Disallow: /`, `/*` or `*`), `blocks_products` and `blocks_categories` (a rule of a group blocking the address of a real page), `no_sitemap`, `no_content_signal` (no `Content-Signal` line: a preference the merchant has not stated, theirs alone to state), `not_at_domain_root` (the shop's `physical_uri` is not `/`: the file is served in that folder, where search engines never look), `too_large` (over 500 KiB), `no_robots_txt`.
+- `Content-Signal` lines are read apart from the groups (`contentSignals()`): they say what a page may be used for once fetched (`search`, `ai-input`, `ai-train`), not what may be fetched, so `somcp_check_ai_crawler_access` never reads them.
 - The pages checked are the first active, visible product of the shop and its first active category below Home (the categories `somcp_audit_category_seo` audits), their address built with `Link` in each active language of the shop. Each group decides as search engines do: the longest matching pattern wins, `Allow` wins a tie, `*` matches anything and a final `$` ends the address; an empty `Disallow` blocks nothing. A group of `disallow_all` is not checked page by page.
 
 #### `somcp_generate_robots_txt`
 **State**: written
 **Nature**: `acts(EDIT, 'AdminMeta')`, plus `add` and `delete` on `AdminMeta` · **Scope**: `mcp.seo.write`
 
-**Does** - writes the shop's robots.txt again, as the Generate button of the Traffic & SEO page does.
+**Does** - writes the shop's robots.txt again, as the Generate button of the Traffic & SEO page does, with the `Content-Signal` line the merchant chose.
 
 **Do not use for** - reading it (→ `somcp_get_robots_txt`).
 
 **Parameters**
 
-None.
+| Name | Type | Required | Role |
+|---|---|---|---|
+| `content_signal` | object | no | `search`, `ai_input`, `ai_train`, each `yes` or `no`, any of them left out; written as one `Content-Signal` line under `User-agent: *`. Left out: the line the current file has for `*` is kept. An empty object: no line. Refused on another key or another value |
 
-**Returns** - `changed` (false when the new file is byte for byte the old one), `previous_content` (`null` when there was no file), `content`.
+**Returns** - `changed` (false when the new file is byte for byte the old one), `previous_content` (`null` when there was no file), `content`, `content_signal` (the uses written, by their name in the file, `null` when the file has no line).
 
 **Notes**
 - Through the core's own `Tools::generateRobotsFile(true)`, the call the back office button makes through `RobotsTextFileGenerator` on PrestaShop 8 and 9, so modules that add their lines through `actionAdminMetaBeforeWriteRobotsFile` and `actionAdminMetaAfterWriteRobotsFile` still do.
 - The button asks for the `add`, `edit` and `delete` rights on `AdminMeta` together (`MetaController::generateRobotsFileAction`), since the file is replaced whole: the tool asks for the same three.
 - Any line added by hand to the file is lost: the previous content is returned and the assistant tells the merchant before the call.
+- The `Content-Signal` line is the one line carried from the old file to the new one (`SomcpToolGetRobotsTxt::signalsForAll()`, the three known uses with `yes` or `no` only): it is the merchant's stated choice, and writing the rules again does not withdraw it. It is put under the first `User-agent: *` of the file the core wrote. The **Generate robots.txt file** button of the back office does not know the line and drops it: the tool is called again to put it back. Each use is the merchant's to choose and the description says to ask them; a crawler is free to ignore the line.
 - One file for the whole installation, at the root of PrestaShop. On a multistore installation it holds the rules of every shop's folder, but its `Sitemap` line is the one of the shop the call is made for, as when the button is pressed from that shop.
 - The new content can only be known by writing it, so a call that changes nothing still rewrites the same bytes, and answers `changed: false`. A file the web server cannot write is refused with nothing changed.
 - Refused in demo mode (`_PS_MODE_DEMO_`), with nothing read or written, as the button is (`DemoRestricted` on `generateRobotsFileAction`).
@@ -14540,7 +14544,7 @@ What answer engines and AI assistants need to recommend a product: complete and 
 **State**: written · [issue #630](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/630)
 **Nature**: `acts(VIEW, 'AdminMeta')` · **Scope**: `mcp.seo.read`
 
-**Does** - fetches the home page, a category, a brand and a CMS page as a visitor and checks the structured data that is not a product - `Organization`, `WebSite` with its `SearchAction`, `BreadcrumbList`, `FAQPage` - against what the shop holds.
+**Does** - fetches the home page, a category, a brand and a CMS page as a visitor and checks the structured data that is not a product - `Organization` with its `sameAs`, `WebSite` with its `SearchAction`, `BreadcrumbList`, `FAQPage` - against what the shop holds.
 
 **Do not use for** - a product page (→ `somcp_audit_product_schema`); the meta tags and links of one page (→ `somcp_audit_page`); changing the shop's values (→ `somcp_update_contact_details`, `somcp_update_logos`).
 
@@ -14553,11 +14557,12 @@ What answer engines and AI assistants need to recommend a product: complete and 
 | `id_manufacturer` | integer | no | the brand page, from `somcp_list_manufacturers`; the active brand of the shop with the smallest id when left out, the page skipped with a note when the shop has none; refused when unknown or inactive |
 | `id_cms` | integer | no | the CMS page, from `somcp_list_cms_pages`; the active page of the shop with the smallest id when left out; refused when unknown or inactive |
 
-**Returns** - `theme` (`name`, `parent` for a child theme), `language`, `pages[]`: `type` (`home`, `category`, `brand`, `cms`), `id` (`null` for home), `url`, `fetched` (with `error` when the page could not be read, never an error for the whole call; a page that does not answer gives the sentence and the reason of `somcp_audit_product_schema`, `SomcpToolAuditPage::notAnswered()`), `types` (the `@type` of every block, in order), `issues[]`: `code` (`missing_type`, `missing_property`, `different`, `invalid_block`), `type`, `property`, `printed` (what the page prints, `null` when absent), `in_shop` (what the shop holds), `on_screen` (the label on screen of the value, the names of `somcp_audit_product_schema`: **Shop name**, **Header logo**, **Address line 1**, **Phone**, **Shop email**, **Name**, **Meta title**); `note` per page when it applies.
+**Returns** - `theme` (`name`, `parent` for a child theme), `language`, `types` (every `@type` found over the four pages, once each), `pages[]`: `type` (`home`, `category`, `brand`, `cms`), `id` (`null` for home), `url`, `fetched` (with `error` when the page could not be read, never an error for the whole call; a page that does not answer gives the sentence and the reason of `somcp_audit_product_schema`, `SomcpToolAuditPage::notAnswered()`), `types` (the `@type` of every block, in order), `issues[]`: `code` (`missing_type`, `missing_property`, `different`, `invalid_block`), `type`, `property`, `printed` (what the page prints, `null` when absent), `in_shop` (what the shop holds), `on_screen` (the label on screen of the value, the names of `somcp_audit_product_schema`: **Shop name**, **Header logo**, **Address line 1**, **Phone**, **Shop email**, **Name**, **Meta title**); `note` per page when it applies.
 
 **Notes**
 - Every page is fetched and read through the code of `somcp_audit_page` (`hosts()`, `follow()` with `TIMEOUT`, `load()`, `jsonLd()`), never a second fetcher; the shop's values through `SomcpToolGetContactDetails::details()`, never a second reading of `PS_SHOP_*`.
 - **Every page**: `Organization` present; `name` equal to **Shop name**; `url` the home page of `language`; `logo` ending with the file name of **Header logo** (by file name: the tool never builds the address of a file); `address`, `telephone`, `email` reported `missing_property` when the shop holds **Address line 1**, **Phone**, **Shop email** and the block does not print them; a block that is not valid JSON `invalid_block`.
+- **`sameAs`**, on every page: `missing_property` when `Organization` prints none, even on a shop that holds no profile, since nothing then ties the shop to the same business elsewhere; `different` when it prints some and leaves out a profile of **Social media follow links** (read as `somcp_get_social_links` reads them, `SomcpToolGetSocialLinks::networks()` and `stored()`, RSS left out), compared without the last slash and whatever the case. `in_shop` lists the profiles the shop holds, `null` with `on_screen` when it holds none.
 - **Home page**: `WebSite` with `potentialAction` `SearchAction`, its `target` holding `{search_term_string}` on the shop's search page (`Link::getPageLink('search')`, compared without the query string), `query-input` present.
 - **Category, brand, CMS page**: `BreadcrumbList` present, positions 1, 2, 3... with no gap. For the category, the names after the first link (the home page, named by the theme) equal the path of the category below Home in `language`, and the last `item` the page's own address; for the brand, the last name the brand's **Name**; for the CMS page, its **Meta title**.
 - **FAQPage** is looked for on the CMS page, `missing_type` with the note that neither Classic nor Hummingbird prints it.
@@ -15669,7 +15674,7 @@ request: one line, stroke paths on a 24 px grid.
 
 **Arguments** - `product` (optional: name, reference or ean13 of a product to start from).
 
-**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_site_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_get_ai_referrals`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
+**Tools** - `somcp_ping`, `somcp_audit_product_schema`, `somcp_audit_site_schema`, `somcp_audit_product_entities`, `somcp_check_ai_crawler_access`, `somcp_get_ai_referrals`, `somcp_audit_store_policies`, `somcp_get_llms_txt`, `somcp_generate_llms_txt`, `somcp_get_robots_txt`, `somcp_generate_robots_txt`. A tool joins the prompt in the pull request that writes it; the prompt ships with the first tool of its section.
 
 **The guide must say** - no tool can guarantee that an assistant cites the shop, and the guide never promises it; start with `somcp_check_ai_crawler_access` and `somcp_audit_store_policies`, then the products that sell; fix the data itself (brand, GTIN, features, description) with the Catalogue tools rather than adding text for robots; never invent a fact, a review or a figure about a product: ask the merchant; check the public page with `somcp_audit_product_schema` after a change.
 

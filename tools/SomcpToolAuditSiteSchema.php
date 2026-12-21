@@ -60,11 +60,12 @@ class SomcpToolAuditSiteSchema
             'somcp_audit_site_schema',
             Somcp::t('Check the structured data of the shop\'s pages'),
             'Fetches the home page, a category, a brand and a CMS page as a visitor and checks the structured data '
-                . 'that says who the shop is: Organization (name, url, logo, address, telephone, email) against '
-                . 'Contact details and Header logo, WebSite with its SearchAction on home, BreadcrumbList on the '
-                . 'others, FAQPage on the CMS page. Each issue gives its code, what the page prints, what the shop '
-                . 'holds and the label on screen. What a page prints comes from the theme: the tool writes nothing. '
-                . 'Read only. A product page: somcp_audit_product_schema; one page in detail: somcp_audit_page.',
+                . 'that says who the shop is: Organization (name, url, logo, address, telephone, email, sameAs) against '
+                . 'Contact details, Header logo and Social media follow links, WebSite with its SearchAction on home, '
+                . 'BreadcrumbList on the others, FAQPage on the CMS page. Each issue: code, what the page prints, what '
+                . 'the shop holds, the label on screen; types: every type found. What a page prints comes from the '
+                . 'theme. Read only. A product page: somcp_audit_product_schema; one page in detail: '
+                . 'somcp_audit_page.',
             [
                 'type' => 'object',
                 'properties' => [
@@ -179,12 +180,20 @@ class SomcpToolAuditSiteSchema
         $theme = SomcpToolGetTheme::shopTheme();
         $parent = $theme !== null ? (string) $theme->get('parent', '') : '';
 
+        $types = [];
+        foreach ($pages as $page) {
+            foreach ($page['types'] as $name) {
+                $types[$name] = true;
+            }
+        }
+
         return SomcpTool::json([
             'theme' => [
                 'name' => $theme !== null ? (string) $theme->getName() : (string) Somcp::legacyContext()->shop->theme_name,
                 'parent' => $parent !== '' ? $parent : null,
             ],
             'language' => $iso,
+            'types' => array_keys($types),
             'pages' => $pages,
         ]);
     }
@@ -208,8 +217,36 @@ class SomcpToolAuditSiteSchema
             'details' => SomcpToolGetContactDetails::details($idShop, $idLang),
             'home' => $home,
             'logo' => basename((string) Configuration::get('PS_LOGO', null, null, $idShop)),
+            'social' => self::social($idShop, $idLang),
             'search' => (string) $link->getPageLink('search', null, $idLang, null, false, $idShop),
         ];
+    }
+
+    /**
+     * The profiles the shop holds in Social media follow links, read as
+     * somcp_get_social_links reads them, empty when the module is not there
+     * or holds none. Its RSS field is left out: a feed is not a profile of
+     * the business.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array<int, string>
+     */
+    private static function social(int $idShop, int $idLang): array
+    {
+        if (!Module::isInstalled(SomcpToolGetSocialLinks::MODULE)) {
+            return [];
+        }
+        $links = [];
+        foreach (SomcpToolGetSocialLinks::networks() as $network) {
+            $link = $network === 'rss' ? '' : trim(SomcpToolGetSocialLinks::stored($network, $idLang, $idShop));
+            if ($link !== '') {
+                $links[] = $link;
+            }
+        }
+
+        return $links;
     }
 
     /**
@@ -345,6 +382,34 @@ class SomcpToolAuditSiteSchema
             if ($held !== '' && !isset($organization[$property])) {
                 $issues[] = self::issue('missing_property', 'Organization', $property, null, $held, $label);
             }
+        }
+
+        // sameAs: without it nothing ties the shop to its profiles elsewhere.
+        // Reported even when the shop holds no profile, since the page then
+        // gives an assistant no way to confirm who the business is; with
+        // profiles, each one the page leaves out is what differs.
+        $sameAs = $organization['sameAs'] ?? [];
+        $printed = [];
+        foreach (is_array($sameAs) ? $sameAs : [$sameAs] as $profile) {
+            $profile = self::text($profile);
+            if ($profile !== null && $profile !== '') {
+                $printed[] = $profile;
+            }
+        }
+        $held = array_values(array_filter(array_map('strval', (array) ($expected['social'] ?? []))));
+        $bare = static function (string $address): string {
+            return Tools::strtolower(rtrim($address, '/'));
+        };
+        $left = array_diff(array_map($bare, $held), array_map($bare, $printed));
+        if ($printed === [] || $left !== []) {
+            $issues[] = self::issue(
+                $printed === [] ? 'missing_property' : 'different',
+                'Organization',
+                'sameAs',
+                $printed === [] ? null : implode(', ', $printed),
+                $held === [] ? null : implode(', ', $held),
+                $held === [] ? null : 'Social media follow links'
+            );
         }
 
         return $issues;

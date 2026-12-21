@@ -846,38 +846,14 @@ class SomcpMcpModuleFrontController extends ModuleFrontController
     }
 
     /**
-     * Who this server says it is.
-     *
-     * The shape of Implementation in the specification: name and version are
-     * required, title, description, websiteUrl and icons are not. It is
-     * self-reported metadata for display, and a client is told not to make any
-     * security decision from it - authorization stays with OAuth, the scopes,
-     * the employee and the shop.
-     *
-     * websiteUrl names the publisher, not the merchant: it identifies who wrote
-     * this server, and would be wrong as the address of whichever shop happens
-     * to run it. The icon goes the other way - it is served by the shop, from
-     * its own domain, as a static public file.
+     * What the server says of itself: see SomcpMetadata::serverInfo(), which
+     * the Server Card reads too.
      *
      * @return array<string, mixed>
      */
     private function serverInfo(): array
     {
-        return [
-            'name' => "O'So MCP Server",
-            'title' => "O'So MCP Server",
-            'version' => (string) $this->module->version,
-            'description' => 'MCP server for connecting PrestaShop data and capabilities'
-                . ' to MCP-compatible assistants.',
-            'websiteUrl' => 'https://novalo.fr',
-            'icons' => [
-                [
-                    'src' => SomcpConfig::iconUrl(),
-                    'mimeType' => 'image/png',
-                    'sizes' => ['48x48'],
-                ],
-            ],
-        ];
+        return SomcpMetadata::serverInfo((string) $this->module->version);
     }
 
     /**

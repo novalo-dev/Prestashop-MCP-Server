@@ -55,10 +55,12 @@ class SomcpToolGetRobotsTxt
             'somcp_get_robots_txt',
             Somcp::t('Read the robots.txt file'),
             'Reads the shop\'s robots.txt, the file that tells search engines which addresses not to crawl, '
-                . 'and says what it blocks: its groups of rules in order, its Sitemap lines, and warnings such as a '
-                . 'group blocking the whole site, a rule blocking a real product or category, no sitemap, or a shop '
-                . 'in a folder where search engines never read the file. On a multistore installation the file is '
-                . 'shared by every shop. Read only. To write it again, use somcp_generate_robots_txt.',
+                . 'and says what it blocks: its groups of rules in order, its Sitemap lines, its Content-Signal lines '
+                . '(content_signals: what each group says of search, ai-input and ai-train), and warnings such as a '
+                . 'group blocking the whole site, a rule blocking a real product or category, no sitemap, no '
+                . 'content signal, or a shop in a folder where search engines never read the file. On a multistore '
+                . 'installation the file is shared by every shop. Read only. To write it again, use '
+                . 'somcp_generate_robots_txt.',
             [
                 'type' => 'object',
                 'properties' => new stdClass(),
@@ -113,6 +115,7 @@ class SomcpToolGetRobotsTxt
                 'content' => null,
                 'groups' => [],
                 'sitemaps' => [],
+                'content_signals' => [],
                 'size' => null,
                 'last_modified' => null,
                 'warnings' => $warnings,
@@ -140,11 +143,24 @@ class SomcpToolGetRobotsTxt
             ];
         }
 
+        $signals = self::contentSignals($content);
+        if ($signals === []) {
+            // Not a fault of the file: a preference the merchant has not
+            // stated, and only theirs to state.
+            $warnings[] = [
+                'code' => 'no_content_signal',
+                'why' => 'No Content-Signal line: the file does not say whether the shop\'s pages may be used for '
+                    . 'search results, for the answers of an assistant or to train a model. Stating it is the '
+                    . 'merchant\'s choice; somcp_generate_robots_txt writes the line they choose.',
+            ];
+        }
+
         return SomcpTool::json([
             'present' => true,
             'content' => $content,
             'groups' => $parsed['groups'],
             'sitemaps' => $parsed['sitemaps'],
+            'content_signals' => $signals,
             'size' => $size,
             'last_modified' => $mtime === false ? null : date('c', $mtime),
             'warnings' => $warnings,
@@ -256,6 +272,85 @@ class SomcpToolGetRobotsTxt
         }
 
         return ['groups' => $groups, 'sitemaps' => $sitemaps];
+    }
+
+    /**
+     * The Content-Signal lines of the file, each with the user agents of the
+     * group it sits in. A line read apart from parse(): it is a preference on
+     * what is done with a page once fetched, not a rule on what is fetched,
+     * and the tools that decide whether a crawler gets in never need it.
+     *
+     * @param string $content
+     *
+     * @return array<int, array{user_agents: array<int, string>, signals: array<string, string>}>
+     */
+    public static function contentSignals(string $content): array
+    {
+        $found = [];
+        $agents = [];
+        $collectingAgents = false;
+
+        foreach (preg_split('/\r\n|\r|\n/', $content) ?: [] as $line) {
+            $hash = strpos($line, '#');
+            if ($hash !== false) {
+                $line = substr($line, 0, $hash);
+            }
+            $colon = strpos($line, ':');
+            if ($colon === false) {
+                continue;
+            }
+            $field = strtolower(trim(substr($line, 0, $colon)));
+            $value = trim(substr($line, $colon + 1));
+
+            if ($field === 'user-agent') {
+                if (!$collectingAgents) {
+                    $agents = [];
+                }
+                $agents[] = $value;
+                $collectingAgents = true;
+                continue;
+            }
+            if ($field === 'allow' || $field === 'disallow') {
+                $collectingAgents = false;
+                continue;
+            }
+            if ($field !== 'content-signal') {
+                continue;
+            }
+
+            $signals = [];
+            foreach (explode(',', $value) as $pair) {
+                $parts = explode('=', $pair, 2);
+                $name = strtolower(trim($parts[0]));
+                if ($name !== '' && isset($parts[1])) {
+                    $signals[$name] = strtolower(trim($parts[1]));
+                }
+            }
+            if ($signals !== []) {
+                $found[] = ['user_agents' => $agents, 'signals' => $signals];
+            }
+        }
+
+        return $found;
+    }
+
+    /**
+     * What the file says to every crawler: the signals of the first line
+     * sitting in a group that names *, empty when there is none.
+     *
+     * @param string $content
+     *
+     * @return array<string, string>
+     */
+    public static function signalsForAll(string $content): array
+    {
+        foreach (self::contentSignals($content) as $entry) {
+            if (in_array('*', $entry['user_agents'], true)) {
+                return $entry['signals'];
+            }
+        }
+
+        return [];
     }
 
     /**

@@ -167,6 +167,51 @@ class SomcpHttp
     }
 
     /**
+     * Emits a public discovery document and stops the script.
+     *
+     * The one answer of the module a shared cache and any origin may keep:
+     * it holds what the merchant chose to announce and nothing of a request.
+     * A page running in a browser on another site reads it, which is what the
+     * Server Card proposal asks of a host, and the entity tag lets a client
+     * that already has the document ask only whether it changed.
+     *
+     * @param array<string, mixed> $payload
+     * @param string $contentType
+     */
+    public static function document(array $payload, string $contentType): void
+    {
+        $body = (string) self::encode($payload);
+        $tag = '"' . hash('sha256', $body) . '"';
+
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        if (!headers_sent()) {
+            header('Content-Type: ' . $contentType);
+            header('Cache-Control: public, max-age=3600');
+            header_remove('Pragma');
+            // The visitor cookie PrestaShop gives every request has no place
+            // on a document a shared cache keeps for everyone.
+            header_remove('Set-Cookie');
+            header('ETag: ' . $tag);
+            header('Access-Control-Allow-Origin: *');
+            header('Access-Control-Allow-Methods: GET');
+            header('Access-Control-Allow-Headers: Content-Type, If-None-Match');
+            header('Access-Control-Expose-Headers: ETag');
+            header('X-Content-Type-Options: nosniff');
+            header_remove('X-Powered-By');
+            $known = trim(self::header('If-None-Match'));
+            if ($known === $tag) {
+                http_response_code(304);
+                exit;
+            }
+            http_response_code(200);
+        }
+        echo $body;
+        exit;
+    }
+
+    /**
      * Encodes a response body.
      *
      * Invalid UTF-8 is substituted rather than fatal: a shop name, an employee

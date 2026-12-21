@@ -16,6 +16,8 @@ checked and why it matters.
 - `somcp_audit_store_policies`
 - `somcp_get_llms_txt`
 - `somcp_generate_llms_txt` - after `somcp_get_llms_txt` shows no file, or a file to rebuild; never over a file somcp did not write without asking the merchant
+- `somcp_get_robots_txt`
+- `somcp_generate_robots_txt` - only for the Content-Signal line the merchant chose, after `somcp_get_robots_txt`
 
 ## Know which shop you are in
 
@@ -62,7 +64,12 @@ shop default): it reads the home page, a category, a brand and a CMS page as a
 visitor and checks the structured data that tells assistants who the shop is
 and how to search it. Each issue names the value on screen by its `on_screen` label
 (**Shop name**, **Header logo**, **Phone**...): a value the shop holds that
-differs or is not printed. A value the shop holds is changed on its screen,
+differs or is not printed. `sameAs` is what ties the shop to its profiles on
+other sites, so an assistant can tell it is the same business: when it is
+missing or leaves out a profile of **Social media follow links**, say which.
+`types` lists every kind of structured data the four pages print: a shop that
+only prints who it is and its search says nothing of its pages, its questions
+or its products. A value the shop holds is changed on its screen,
 with the merchant's approval; what a page prints, or does not print at all
 (`missing_type`, `invalid_block`), comes from the theme or a module: say so,
 and do not propose to write it.
@@ -79,6 +86,30 @@ every crawler out, `no_robots_txt` a shop that allows all of them. Whether to
 open the shop to a crawler is the merchant's choice: report what is blocked and
 why it matters, and change the robots.txt only with `somcp_generate_robots_txt`
 and the merchant's approval, never by hand here.
+
+## Say what the pages may be used for
+
+`somcp_get_robots_txt` returns `content_signals`, the Content-Signal lines of
+the robots.txt: whether the shop's pages may be used for search results
+(`search`), read by an assistant to answer a question (`ai-input`) or used to
+train a model (`ai-train`). The warning `no_content_signal` is a shop that has
+not said. It is not a fault: stating it is the merchant's choice, and theirs
+alone. Explain the three uses in plain words, ask the merchant yes or no for
+each, never answer for them, and say that a crawler is free to ignore the
+line. Then show them what `somcp_generate_robots_txt` will replace, as the SEO
+prompt does, and call it with `content_signal` only once they agree. The
+Generate robots.txt file button of the back office drops the line: tell the
+merchant to ask for it again after using the button.
+
+## Announce the server to agents
+
+Agents that only know the address of a shop look at the root of its domain for
+an MCP Server Card and an AI catalog, and for a Link header on its pages. The
+module publishes them when **Configuration > Announce the server to agents**
+is on. It is off by default, and no tool here turns it on: those documents
+tell anyone that the shop runs this module, and its version. When the merchant
+asks how agents find their shop, tell them where the setting is and what it
+makes public; connecting still asks for an employee and their approval.
 
 ## See whether the assistants send visitors
 

@@ -15,7 +15,9 @@
     "somcp_get_ai_referrals",
     "somcp_audit_store_policies",
     "somcp_get_llms_txt",
-    "somcp_generate_llms_txt"
+    "somcp_generate_llms_txt",
+    "somcp_get_robots_txt",
+    "somcp_generate_robots_txt"
   ],
   "controller": "AdminProducts",
   "action": "view",

@@ -114,6 +114,19 @@
                         </span>
                     </div>
                 </div>
+                <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Announce the server to agents' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Publishes the MCP Server Card and the AI catalog at the root of your domain, and adds to every page of the shop a Link header pointing to them and to your llms.txt. Anyone can read them: they name this module, its version and the address of the server. Off, those addresses answer like a dead link. Connecting still asks for an employee and their approval.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_ANNOUNCE' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_ANNOUNCE" id="SOMCP_ANNOUNCE_on" value="1"{if $somcp_settings.SOMCP_ANNOUNCE === '1'} checked{/if}>
+                            <label for="SOMCP_ANNOUNCE_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_ANNOUNCE" id="SOMCP_ANNOUNCE_off" value="0"{if $somcp_settings.SOMCP_ANNOUNCE !== '1'} checked{/if}>
+                            <label for="SOMCP_ANNOUNCE_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                    </div>
+                </div>
             </div>
         </div>
 

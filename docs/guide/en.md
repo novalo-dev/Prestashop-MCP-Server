@@ -56,6 +56,19 @@ Turning it off cuts every connected assistant at once.
 
 The **Sign-in page** line ① shows a warning while the consent page is off. That is the default. **Go to the setting** ② opens it.
 
+### Optional - Let agents find the server <a id="announce"></a>
+
+**Shop Parameters > MCP server > Configuration > Announce the server to agents**: **No** by default.
+
+| Set to | What happens |
+|---|---|
+| **No** | Nothing tells a stranger that your shop has an MCP server |
+| **Yes** | Your domain publishes an MCP Server Card and an AI catalog, and every page of your shop points to them and to your llms.txt |
+
+- Anyone can read these documents. They name this module, its version and the address of the server.
+- Connecting still asks for an employee and their approval.
+- It needs friendly URLs and a shop at the root of its domain, like the diagnostic checks.
+
 ## Who may connect <a id="access"></a>
 
 ![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)

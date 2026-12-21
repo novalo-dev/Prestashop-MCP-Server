@@ -101,6 +101,14 @@ T = {
  "Un nouvel assistant est connecté à votre boutique",
  "Un nuevo asistente está conectado a su tienda",
  "Ein neuer Assistent ist mit Ihrem Shop verbunden"),
+"Announce the server to agents": (
+ "Annoncer le serveur aux agents",
+ "Anunciar el servidor a los agentes",
+ "Server für Agenten ankündigen"),
+"Publishes the MCP Server Card and the AI catalog at the root of your domain, and adds to every page of the shop a Link header pointing to them and to your llms.txt. Anyone can read them: they name this module, its version and the address of the server. Off, those addresses answer like a dead link. Connecting still asks for an employee and their approval.": (
+ "Publie la carte du serveur MCP et le catalogue AI à la racine de votre domaine, et ajoute à chaque page de la boutique un en-tête Link qui pointe vers eux et vers votre llms.txt. Tout le monde peut les lire : ils nomment ce module, sa version et l'adresse du serveur. Désactivé, ces adresses répondent comme un lien mort. Se connecter demande toujours un employé et son accord.",
+ "Publica la tarjeta del servidor MCP y el catálogo AI en la raíz de su dominio, y añade a cada página de la tienda una cabecera Link que apunta a ellos y a su llms.txt. Cualquiera puede leerlos: nombran este módulo, su versión y la dirección del servidor. Desactivado, esas direcciones responden como un enlace muerto. Conectarse sigue requiriendo un empleado y su aprobación.",
+ "Veröffentlicht die MCP-Serverkarte und den AI-Katalog im Stammverzeichnis Ihrer Domain und ergänzt jede Seite des Shops um einen Link-Header, der auf sie und auf Ihre llms.txt verweist. Jeder kann sie lesen: Sie nennen dieses Modul, seine Version und die Adresse des Servers. Ausgeschaltet antworten diese Adressen wie ein toter Link. Das Verbinden erfordert weiterhin einen Mitarbeiter und dessen Zustimmung."),
 "Consent page": (
  "Page de consentement",
  "Página de consentimiento",

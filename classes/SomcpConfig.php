@@ -46,6 +46,15 @@ class SomcpConfig
      *             is the shop's 404, so a link someone else sends leads nowhere.
      */
     public const CONSENT_PAGE = 'SOMCP_CONSENT_PAGE';
+    /**
+     * @var string Whether the shop tells agents it has an MCP server: the
+     *             Server Card and the AI catalog at the root of the domain,
+     *             and a Link header on the pages of the shop. Off by default:
+     *             those documents name the module and its version to anyone,
+     *             where every other address of the module answers a stranger
+     *             like a dead link.
+     */
+    public const ANNOUNCE = 'SOMCP_ANNOUNCE';
     public const ACCESS_TTL = 'SOMCP_ACCESS_TTL';
     public const REFRESH_TTL = 'SOMCP_REFRESH_TTL';
     public const REFRESH_ROTATION = 'SOMCP_REFRESH_ROTATION';
@@ -224,6 +233,7 @@ class SomcpConfig
         return [
             self::ENABLED => '1',
             self::CONSENT_PAGE => '0',
+            self::ANNOUNCE => '0',
             // One hour. Short enough that a stolen token expires before it is
             // worth much, long enough not to spend a refresh on every call.
             self::ACCESS_TTL => '3600',
@@ -333,6 +343,7 @@ class SomcpConfig
         switch ($key) {
             case self::ENABLED:
             case self::CONSENT_PAGE:
+            case self::ANNOUNCE:
             case self::REFRESH_ROTATION:
             case self::CIMD_ENABLED:
             case self::DCR_ENABLED:
@@ -608,6 +619,24 @@ class SomcpConfig
 
         return 'https://' . ($parts['host'] ?? '') . $port . '/.well-known/oauth-authorization-server'
             . ($path !== '' ? '/' . $path : '');
+    }
+
+    /**
+     * Address of one of the two discovery documents, at the root of the
+     * shop's origin like the authorization server document above, and for the
+     * same reason: an agent that only knows a domain looks there.
+     *
+     * @param string $document one of SomcpMetadata::DOCUMENTS
+     * @param Shop|null $shop
+     *
+     * @return string
+     */
+    public static function discoveryUrl(string $document, ?Shop $shop = null): string
+    {
+        $parts = parse_url(self::issuer($shop));
+        $port = isset($parts['port']) && (int) $parts['port'] !== 443 ? ':' . (int) $parts['port'] : '';
+
+        return 'https://' . ($parts['host'] ?? '') . $port . '/' . (SomcpMetadata::DOCUMENTS[$document] ?? '');
     }
 
     /**

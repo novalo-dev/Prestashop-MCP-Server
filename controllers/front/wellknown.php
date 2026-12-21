@@ -26,6 +26,10 @@ declare(strict_types=1);
  * on, since PrestaShop only matches routes then, and as long as the shop is
  * not in a subdirectory, in which case that path is outside the shop entirely.
  * The diagnostic in the settings checks both by calling the address for real.
+ *
+ * The two discovery documents answer here as well, for the same reason: an
+ * agent that only knows a domain looks at its root. They are served only
+ * while the merchant announces the server (SomcpMetadata::announced()).
  */
 
 if (!defined('_PS_VERSION_')) {
@@ -77,7 +81,10 @@ class SomcpWellknownModuleFrontController extends ModuleFrontController
     {
         Somcp::bootClasses();
 
-        if (Tools::strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET' && SomcpHttp::isBrowser()) {
+        // An announced document is public and meant to be looked at: the
+        // merchant who just turned it on opens it to see it is there.
+        $announced = $this->document() !== '' && SomcpMetadata::announced();
+        if (!$announced && Tools::strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) === 'GET' && SomcpHttp::isBrowser()) {
             SomcpHttp::notFoundPage();
         }
 
@@ -95,6 +102,37 @@ class SomcpWellknownModuleFrontController extends ModuleFrontController
             SomcpHttp::noContent(404);
         }
 
-        SomcpHttp::json(SomcpMetadata::authorizationServer(), 200);
+        $document = $this->document();
+        if ($document === '') {
+            SomcpHttp::json(SomcpMetadata::authorizationServer(), 200);
+        }
+        if (!SomcpMetadata::announced()) {
+            SomcpHttp::noContent(404);
+        }
+        if ($document === SomcpMetadata::CATALOG) {
+            SomcpHttp::document(SomcpMetadata::aiCatalog(), SomcpMetadata::CATALOG_TYPE);
+        }
+        // The card under its own media type for the client that asks for it,
+        // as the proposal says, and as plain JSON for the others: its address
+        // ends in .json, and a checker reads the type before the body.
+        $asked = strpos(Tools::strtolower(SomcpHttp::header('Accept')), SomcpMetadata::CARD_TYPE) !== false;
+        SomcpHttp::document(
+            SomcpMetadata::serverCard((string) $this->module->version),
+            $asked ? SomcpMetadata::CARD_TYPE : 'application/json; charset=utf-8'
+        );
+    }
+
+    /**
+     * Which discovery document is asked for, empty for the authorization
+     * server document. The route names it; a caller who names it in the
+     * address of the controller gets the same public document, or the same
+     * 404 while the server is not announced. Any other value is the
+     * authorization server document, as before.
+     */
+    private function document(): string
+    {
+        $document = (string) Tools::getValue('somcp_document');
+
+        return isset(SomcpMetadata::DOCUMENTS[$document]) ? $document : '';
     }
 }

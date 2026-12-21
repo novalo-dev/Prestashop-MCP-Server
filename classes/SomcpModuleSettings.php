@@ -122,6 +122,7 @@ class SomcpModuleSettings
 
         return [
             SomcpConfig::ENABLED => ['tab' => $config, 'label' => 'Enable the MCP server', 'kind' => 'switch'],
+            SomcpConfig::ANNOUNCE => ['tab' => $config, 'label' => 'Announce the server to agents', 'kind' => 'switch'],
             SomcpConfig::TOOLS_TTL => ['tab' => $tools, 'label' => 'How long an assistant keeps the list of tools', 'kind' => 'seconds'],
             SomcpConfig::TOOLS_COMPACT => ['tab' => $tools, 'label' => 'Compact list of tools', 'kind' => 'switch'],
             SomcpConfig::REQUIRED_PROFILE => ['tab' => $access, 'label' => 'Employees allowed to connect an assistant', 'kind' => 'profile'],
@@ -550,6 +551,11 @@ class SomcpModuleSettings
                 if (SomcpConfig::get($key, $idShop) !== '1') {
                     $line .= ' No assistant connected over MCP can reach the shop any more; the built-in assistant still works.';
                 }
+                break;
+            case SomcpConfig::ANNOUNCE:
+                $line .= SomcpConfig::get($key, $idShop) === '1'
+                    ? ' The Server Card and the AI catalog are public at the root of the domain and name this module and its version; connecting still needs an employee\'s approval.'
+                    : ' The Server Card and the AI catalog answer like a dead link.';
                 break;
             case SomcpConfig::CONSENT_PAGE:
                 $line .= SomcpConfig::get($key, $idShop) === '1'

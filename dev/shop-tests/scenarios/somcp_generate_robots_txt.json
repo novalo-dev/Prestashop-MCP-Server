@@ -2,6 +2,11 @@
   "calls": [
     {"why": "the file written again from the core's rules", "arguments": {}, "expect": "ok", "contains": ["\"changed\"", "\"previous_content\"", "\"content\"", "User-agent: *", "Disallow: /*?order="]},
     {"why": "a second call right after writes the same file and changes nothing", "arguments": {}, "expect": "ok", "contains": ["\"changed\": false"]},
+    {"why": "the merchant's choice is written as one line under User-agent: *, in the order of the proposal", "arguments": {"content_signal": {"ai_train": "no", "search": "yes"}}, "expect": "ok", "contains": ["\"changed\": true", "User-agent: *\\nContent-Signal: search=yes, ai-train=no\\n", "\"ai-train\": \"no\""]},
+    {"why": "the rules written again without the argument keep the line the file had", "arguments": {}, "expect": "ok", "contains": ["\"changed\": false", "Content-Signal: search=yes, ai-train=no"]},
+    {"why": "a value that is neither yes nor no is refused and nothing is written", "arguments": {"content_signal": {"ai_train": "maybe"}}, "expect": "error", "contains": ["content_signal.ai_train: yes or no", "Nothing was changed"]},
+    {"why": "a use the proposal does not have is refused", "arguments": {"content_signal": {"images": "no"}}, "expect": "error", "contains": ["content_signal.images: not a use this tool writes"]},
+    {"why": "an empty object writes the file without the line, as it was before", "arguments": {"content_signal": {}}, "expect": "ok", "contains": ["\"changed\": true", "\"content_signal\": null"]},
     {"why": "a field the tool does not take is refused and nothing is written", "arguments": {"language": "en"}, "expect": "error", "contains": ["language: not a field of this tool", "Nothing was changed"]}
   ]
 }

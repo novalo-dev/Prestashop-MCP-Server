@@ -26,6 +26,7 @@ are:
 
 ### Fixed
 
+- **The sentence under the title of the module's pages was cut by the head of the back office on some shops.** It was reported on PrestaShop 9.1.0: only the lower half of the line showed. The title and its sentence now follow each other at the top of the page and scroll with it, on every screen, as they already did on a tablet and a phone.
 - **A request the chatbot hands over about an order is found on that order.** When a signed-in customer asked about one of his orders, the request reached Customer Service filed under the customer alone: you had to look the order up yourself. It is now filed on the order it is about, so the messages of that order show it, to you and to your customer in his account. A request about no order, or about several, stays under the customer.
 - **See the conversation with the chatbot is on the Customer Service page your shop has.** The button only showed on the new Customer Service page, which PrestaShop keeps switched off under New & Experimental Features: on the page most shops have, and on PrestaShop 8.0, a request handed over by the chatbot showed its summary and no way to read the conversation. The button is now beside Forward this discussion to another employee on both pages.
 

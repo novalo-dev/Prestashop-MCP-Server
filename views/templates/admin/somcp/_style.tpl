@@ -663,12 +663,38 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 /* The head of the page as PrestaShop's own module pages draw theirs: the
-   name in capitals, then the words of the module, in one white band over the
-   grey of the page. The head is fixed and as high as PrestaShop makes it, so
-   the words cannot go in it: they are a band of their own, pulled up under
-   it, which takes over its line. */
+   name in capitals, then the words of the module right under it, in one
+   white band over the grey of the page.
+
+   PrestaShop pins its head to the top and leaves under it the room of a head
+   with a title alone, a figure of its style sheet that is not the same from
+   one version to the next. The words were pulled up by that figure to sit
+   under the title, and a back office that left less room cut them. So the
+   head is not pinned here: it is the first thing of the page, the words
+   follow it, and no figure is involved. */
 #main .page-head {
+    position: static;
+    width: auto;
+    height: auto;
+    padding-left: 0;
     border-bottom: 0;
+    background-color: #fff;
+    box-shadow: 0 0 0 100vmax #fff;
+    clip-path: inset(0 -100vmax -2px);
+}
+
+/* The head starts where the page does, on both sides, and leaves no room of
+   its own under the title: the words bring theirs. */
+#main .page-head .wrapper {
+    padding-right: 0;
+    padding-bottom: 0;
+    padding-left: 0;
+}
+
+/* The room PrestaShop leaves over the page is the height of a pinned head:
+   in the flow the head takes that room itself. */
+#main #content {
+    padding-top: 0;
 }
 
 /* The grey of the page shows on PrestaShop 8 too, which paints the space of
@@ -695,18 +721,6 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
    words under it scrolled away. There the head scrolls with the page, the
    name takes the lines it needs and the button is shown as it is. */
 @media (max-width: 1023px) {
-    /* The head sits in the padding of the page: its white reaches both
-       edges the way the band of words under it does, and two pixels under
-       it, where a height that is not a whole number of pixels left a grey
-       seam before that band. */
-    #main .page-head {
-        position: static;
-        height: auto;
-        background-color: #fff;
-        box-shadow: 0 0 0 100vmax #fff;
-        clip-path: inset(0 -100vmax -2px);
-    }
-
     #main .page-head .wrapper {
         display: flex;
         flex-wrap: wrap;
@@ -764,17 +778,6 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
     #main .page-head .page-bar .toolbar_btn > div {
         white-space: nowrap;
     }
-
-    /* The room PrestaShop leaves over the page is the height of a fixed
-       head: in the flow the head takes that room itself. */
-    #main #content {
-        padding-top: 0;
-    }
-
-    /* Pulled up under a fixed head on a wide screen; here it follows it. */
-    #main .somcp .somcp-intro {
-        margin-top: 0;
-    }
 }
 
 @media (max-width: 767px) {
@@ -785,7 +788,7 @@ a[href="{$somcp_sponsor_url|escape:'html':'UTF-8'}"] > i.icon-heart {
 }
 
 .somcp .somcp-intro {
-    margin: -24px 0 24px;
+    margin: 0 0 24px;
     padding: 8px 0 16px;
     background-color: #fff;
     /* The white and its line reach both edges of the page without moving

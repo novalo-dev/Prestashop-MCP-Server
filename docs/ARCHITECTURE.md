@@ -717,7 +717,9 @@ The conversations of the chatbot of the storefront (`SomcpChatbot`, tables
 `somcp_chatbot_conversation` and `somcp_chatbot_message`) hold what a customer
 wrote, and the e-mail a visitor gives to be handed over. They are kept twelve
 months after their last message (`SomcpChatbot::KEEP_MONTHS`), long enough to
-answer a claim about an order: `SomcpChatbot::purgeIfDue()` removes the older
+answer a claim about an order, or less where the merchant chose it
+(`SOMCP_CHATBOT_KEEP_MONTHS`, one of `KEEP_CHOICES`, read by `keepMonths()`
+for each shop): `SomcpChatbot::purgeIfDue()` removes the older
 ones once a day, and `SomcpChatbot::eraseCustomer()` removes those of one
 customer at once. That runs whenever a customer is deleted, from the back
 office, a tool or a module (`Somcp::hookActionObjectDeleteBefore()`), and when
@@ -977,6 +979,34 @@ cannot show one it never found. The cards are stored with the answer
 (`products` of `somcp_chatbot_message`) and read back through `cards()`,
 which hands only the fields of a card, each of its kind.
 
+A product found is handed with what makes it worth its price
+(`dealOf()`, for the product and for each of its combinations): the price
+paid, and when it is on sale the price before (`regular_price`), the
+reduction (`discount`, a percentage or an amount) and its end
+(`discount_until`); `quantity_prices` gives the price each from a quantity
+where the shop sells cheaper by quantity. Prices are rounded to the
+currency, as the shop shows them. A product sold in several versions lists
+them in `combinations` (`combinationsOf()`, from
+`Product::getAttributesResume()`): each with its `id_product_attribute`, what
+it is ("Size: M, Color: Red"), its price and whether it can be ordered now,
+`COMBINATIONS_MAX` at most, the rest counted in `combinations_not_listed`.
+A pack lists what it holds in `pack` (`packOf()`, from `Pack::getItems()`).
+`shop_deals` lists what the page Prices drop lists (`Product::getPricesDrop()`),
+each with its deal. With the pages, `shop_contact` gives the stores of
+Contact > Stores with their opening hours by day, and `shop_delivery` the
+carriers of the zone of the customer's cart, else of the country of the shop,
+each with its delay and its price from the lowest of its ranges, and for an
+amount asked its price for that amount, free past the threshold of Shipping
+> Preferences; a carrier priced by its module says it is worked out at
+checkout. The tools of the chatbot read code of `tools/` (the pages, the
+contact details, the stores), which the route of the chat does not load:
+`execute()` registers an autoloader for those classes, and
+`dev/shop-tests/chatbot-route.php` runs the tools as that route does.
+`shop_vouchers` lists the discount codes the shop shows in the cart
+(`CartRule::getCustomerCartRules()` with highlight only), those this
+customer may use today: a code the merchant did not tick Highlight for may
+be one he keeps for some customers, so it is never listed.
+
 The merchant chooses the buttons of a card and their order on the page
 Chatbot (`SOMCP_CHATBOT_CARD_BUTTONS`, codes of
 `SomcpChatbot::CARD_BUTTON_CODES`): `order`, `add`, `view`, `ask` and
@@ -1014,7 +1044,9 @@ a product the cart holds. The cart is the one of the request
 none to name. `cartChange()` goes through `Cart::updateQty()`, so the stock
 and the minimal quantity of the shop decide, keeps a cart not saved yet as
 PrestaShop does at the first product, and refuses a product that is not
-sold or asks for a text. An answer that changed the cart says so (`cart`),
+sold or asks for a text, and a combination that is not one of the product.
+The combination is the one the customer chose, from the `combinations` of
+`shop_products`; left out, the one the page opens on. An answer that changed the cart says so (`cart`),
 and the bubble emits `updateCart` for the theme with a reason of its own,
 as its cards do: with `add-to-cart` the cart module of PrestaShop answers
 with its window, which would open behind the chat.

@@ -925,6 +925,47 @@
     color: #6c868e;
 }
 
+/* The same way back at the top of a section, with the other sections by
+   their icon beside it, on one line while it fits. */
+.nv .nv-section-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 0 0 16px;
+}
+
+.nv .nv-section-bar .nv-back {
+    margin: 0;
+}
+
+.nv .nv-section-icons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.nv .nv-section-icons .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    line-height: 1;
+}
+
+/* The icon font of the back office sits on a text baseline and leaves room
+   under the glyph: drawn as a box of its own size, it is centred. */
+.nv .nv-section-icons .btn > i {
+    display: block;
+    width: auto;
+    margin: 0;
+    font-size: 18px;
+    line-height: 1;
+}
+
 /* One file picker: the browser's own control is hidden behind a field that
    shows the name chosen and a Browse button. */
 /* A field written once per language: the field, and beside it the list of

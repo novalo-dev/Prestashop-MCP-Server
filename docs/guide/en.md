@@ -430,7 +430,7 @@ your contact page.
 | A visitor | His conversation, until he closes his browser. What your team answers reaches him at the e-mail address he gave |
 
 > [!NOTE]
-> A conversation of the chatbot is kept twelve months after its last message, then deleted. A customer's conversations are erased with his account.
+> A conversation of the chatbot is kept twelve months after its last message, then deleted: **Keep the conversations** on the Chatbot page chooses less (1, 3 or 6 months). A customer's conversations are erased with his account.
 
 ## PrestaShop's MCP server <a id="official"></a>
 

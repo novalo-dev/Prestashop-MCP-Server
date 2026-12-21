@@ -702,6 +702,13 @@
       if (!product || typeof product.url !== 'string' || !/^https?:\/\//.test(product.url)) {
         return;
       }
+      if (product.kind === 'store') {
+        var shop = storeCard(product);
+        if (shop) {
+          cards.appendChild(shop);
+        }
+        return;
+      }
       var card = make('div', 'somcp-chatbot-card');
       var open = make('a', 'somcp-chatbot-card-open');
       open.href = product.url;
@@ -788,6 +795,50 @@
       cards.appendChild(card);
     });
     return cards.children.length > 0 ? cards : null;
+  }
+
+  // A store the answer names: its picture, name and address, the hours of
+  // the visitor's day, and the way to the page of the stores and to call it.
+  function storeCard(store) {
+    var card = make('div', 'somcp-chatbot-card somcp-chatbot-card-store');
+    var open = make('a', 'somcp-chatbot-card-open');
+    open.href = store.url;
+    stay(open);
+    if (typeof store.image === 'string' && /^https?:\/\//.test(store.image)) {
+      var shot = make('span', 'somcp-chatbot-card-shot');
+      var picture = make('img');
+      picture.src = store.image;
+      picture.alt = '';
+      picture.loading = 'lazy';
+      picture.addEventListener('error', function () {
+        shot.remove();
+      });
+      shot.appendChild(picture);
+      open.appendChild(shot);
+    }
+    open.appendChild(make('span', 'somcp-chatbot-card-name', typeof store.name === 'string' ? store.name : ''));
+    if (typeof store.address === 'string' && store.address !== '') {
+      open.appendChild(make('span', 'somcp-chatbot-card-line', store.address));
+    }
+    // The day of the visitor's own clock, as the shop writes its hours.
+    var days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    var hours = store.hours && typeof store.hours === 'object' ? store.hours[days[new Date().getDay()]] : undefined;
+    if (typeof hours === 'string') {
+      open.appendChild(make('span', 'somcp-chatbot-card-line somcp-chatbot-card-hours',
+        hours !== '' ? (text.hours_today || '%hours%').replace('%hours%', hours) : (text.closed || '')));
+    }
+    card.appendChild(open);
+    var see = make('a', 'somcp-chatbot-card-button', text.stores || '');
+    see.href = store.url;
+    stay(see);
+    card.appendChild(see);
+    if (typeof store.phone === 'string' && /^[0-9+().\s-]{3,32}$/.test(store.phone)) {
+      var call = make('a', 'somcp-chatbot-card-button', text.call || '');
+      call.href = 'tel:' + store.phone.replace(/[^0-9+]/g, '');
+      stay(call);
+      card.appendChild(call);
+    }
+    return card;
   }
 
   // The hour of a message, as the visitor's own clock writes it.

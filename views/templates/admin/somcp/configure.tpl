@@ -91,6 +91,25 @@
             </div>
         {/if}
         </div>
+    {else}
+        {* At the top of a section, where it is seen without scrolling: the
+           way back to the cards on the left, and on the right the other
+           sections by the icon of their card, to go to one directly. The
+           name of each is its title and is read out. *}
+        <nav class="nv-section-bar" aria-label="{l s='Sections of the module' d='Modules.Somcp.Admin'}">
+            <p class="nv-back">
+                <a class="btn btn-default" href="{$somcp_home_url|escape:'html':'UTF-8'}"><i class="icon-chevron-left" aria-hidden="true"></i> {$somcp_home_name|escape:'html':'UTF-8'}</a>
+                {if $somcp_pane_name}<span class="nv-back-trail">{$somcp_pane_name|escape:'html':'UTF-8'}</span>{/if}
+            </p>
+            <span class="nv-section-icons">
+                {foreach from=$somcp_cards item=card}
+                    <a class="btn {if $card.id === $somcp_pane}btn-primary{else}btn-default{/if}" href="{$card.url|escape:'html':'UTF-8'}" title="{$card.name|escape:'html':'UTF-8'}"{if $card.id === $somcp_pane} aria-current="page"{/if}>
+                        <i class="{$card.icon|escape:'html':'UTF-8'}" aria-hidden="true"></i>
+                        <span class="sr-only">{$card.name|escape:'html':'UTF-8'}</span>
+                    </a>
+                {/foreach}
+            </span>
+        </nav>
     {/if}
 
     <div class="somcp-pane" id="somcp-pane-config" data-somcp-pane="config" role="tabpanel"{if $somcp_pane !== 'config'} hidden{/if}>
@@ -1309,6 +1328,12 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-chatbot-subtitle">{l s='Line under the name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_SUBTITLE' lang_id='somcp-chatbot-subtitle' lang_values=$somcp_chatbot.form.texts.subtitle lang_max=$somcp_chatbot.label_max lang_rows=0 lang_label=''}
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             {* The faces of the module: one is always chosen, and
@@ -1508,6 +1533,16 @@
                         </div>
                     </div>
                     <div class="form-group">
+                        <label class="control-label col-lg-3" for="somcp-chatbot-keep">{l s='Keep the conversations' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            <select name="SOMCP_CHATBOT_KEEP_MONTHS" id="somcp-chatbot-keep" class="form-control fixed-width-xl">
+                                {foreach from=$somcp_chatbot.keep_choices item=chatbot_months}
+                                    <option value="{$chatbot_months|intval}"{if $chatbot_months == $somcp_chatbot.settings.keep_months} selected{/if}>{if $chatbot_months == 1}{l s='1 month' d='Modules.Somcp.Admin'}{else}{l s='%months% months' sprintf=['%months%' => ($chatbot_months|intval)] d='Modules.Somcp.Admin'}{/if}</option>
+                                {/foreach}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-privacy">{l s='Privacy policy' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The page the bubble links to so your customers know what is kept of their messages.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             <select name="SOMCP_CHATBOT_PRIVACY_CMS" id="somcp-chatbot-privacy" class="form-control">
@@ -1660,7 +1695,7 @@
             </dialog>
 
             <div class="panel" id="somcp-chatbot-conversations">
-                <div class="panel-heading"><i class="icon-comments"></i> {l s='Conversations' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.' d='Modules.Somcp.Admin'}</span></span></div>
+                <div class="panel-heading"><i class="icon-comments"></i> {l s='Conversations' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.' sprintf=['%months%' => ($somcp_chatbot.settings.keep_months|intval)] d='Modules.Somcp.Admin'}</span></span></div>
             {if $somcp_chatbot.conversations}
                 <p>{l s='Tokens used in the last 30 days: %count%' sprintf=['%count%' => ($somcp_chatbot.used_month|intval)] d='Modules.Somcp.Admin'}</p>
                 {if $somcp_chatbot.conversations_total > $somcp_chatbot.conversations_max}

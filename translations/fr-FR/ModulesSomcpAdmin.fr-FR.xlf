@@ -117,6 +117,31 @@
       <source>A new assistant is connected to your shop</source>
       <target>Un nouvel assistant est connecté à votre boutique</target>
     </trans-unit>
+    <!-- See our stores -->
+    <trans-unit id="0672677b88dedfa9a73e47e5472e175b" resname="See our stores">
+      <source>See our stores</source>
+      <target>Voir nos magasins</target>
+    </trans-unit>
+    <!-- Call the store -->
+    <trans-unit id="f16e35fce795a50667c24035da319370" resname="Call the store">
+      <source>Call the store</source>
+      <target>Appeler</target>
+    </trans-unit>
+    <!-- Today: %hours% -->
+    <trans-unit id="5b381d55edfb8388021fa4f5288685a0" resname="Today: %hours%">
+      <source>Today: %hours%</source>
+      <target>Aujourd'hui : %hours%</target>
+    </trans-unit>
+    <!-- Closed today -->
+    <trans-unit id="e83196a086f1275cd66fa0da5ad35357" resname="Closed today">
+      <source>Closed today</source>
+      <target>Fermé aujourd'hui</target>
+    </trans-unit>
+    <!-- Sections of the module -->
+    <trans-unit id="af5430a7b8bf1f311efd444d789ce74b" resname="Sections of the module">
+      <source>Sections of the module</source>
+      <target>Sections du module</target>
+    </trans-unit>
     <!-- Announce the server to agents -->
     <trans-unit id="f067e49b81addb1f3f3211ee8089d8e9" resname="Announce the server to agents">
       <source>Announce the server to agents</source>
@@ -6177,10 +6202,40 @@
       <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>
       <target>%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.</target>
     </trans-unit>
-    <!-- The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message. -->
-    <trans-unit id="e7fe7b4c805b4d4ea0eea6c77d158418" resname="The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.">
-      <source>The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.</source>
-      <target>Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée 12 mois après son dernier message.</target>
+    <!-- The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message. -->
+    <trans-unit id="b7032b9c2467c86c182528cd9eefcbb5" resname="The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.">
+      <source>The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.</source>
+      <target>Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée %months% mois après son dernier message.</target>
+    </trans-unit>
+    <!-- Line under the name -->
+    <trans-unit id="aa7255fe7aa260c51c39ab3c95dcd294" resname="Line under the name">
+      <source>Line under the name</source>
+      <target>Ligne sous le nom</target>
+    </trans-unit>
+    <!-- The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them. -->
+    <trans-unit id="8f078d2a33fc4fb8f65cb08860a3b506" resname="The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.">
+      <source>The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.</source>
+      <target>Les mots sous le nom, en haut de la bulle, écrits une fois par langue : Assistant automatique tant que vous ne les changez pas.</target>
+    </trans-unit>
+    <!-- Keep the conversations -->
+    <trans-unit id="51cc75f930eed5af7cb96d28c0cc211a" resname="Keep the conversations">
+      <source>Keep the conversations</source>
+      <target>Conserver les conversations</target>
+    </trans-unit>
+    <!-- How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most. -->
+    <trans-unit id="bf17aaed907246e35beea504eb15bb56" resname="How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most.">
+      <source>How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most.</source>
+      <target>Combien de temps une conversation est gardée après son dernier message, puis supprimée. Gardez-la assez longtemps pour répondre à une réclamation sur une commande. Douze mois au plus.</target>
+    </trans-unit>
+    <!-- 1 month -->
+    <trans-unit id="1634e66b522edaa910370cc5581a47f1" resname="1 month">
+      <source>1 month</source>
+      <target>1 mois</target>
+    </trans-unit>
+    <!-- %months% months -->
+    <trans-unit id="81b98aa630b02c590432683702da97a2" resname="%months% months">
+      <source>%months% months</source>
+      <target>%months% mois</target>
     </trans-unit>
     <!-- Tokens used in the last 30 days: %count% -->
     <trans-unit id="8d49b97ff4bc6c66af54f46b8c4a4f32" resname="Tokens used in the last 30 days: %count%">

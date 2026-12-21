@@ -884,6 +884,23 @@
     margin-bottom: 12px;
 }
 
+/* A store: its address and the hours of the day under its name. */
+.somcp-chatbot-card-line {
+    margin: 4px 12px 0;
+    color: var(--somcp-chatbot-soft);
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+.somcp-chatbot-card-hours {
+    color: inherit;
+    font-weight: 600;
+}
+
+.somcp-chatbot-card-line:last-child {
+    margin-bottom: 12px;
+}
+
 /* An answer being written out ends on a caret. */
 .somcp-chatbot-row.is-writing .somcp-chatbot-said > :last-child::after {
     content: "";

@@ -1095,7 +1095,8 @@ class Somcp extends Module
             'text' => [
                 'open' => $this->l10n('Open the chat'),
                 'close' => $this->l10n('Close'),
-                'subtitle' => $this->l10n('Automatic assistant'),
+                // What the merchant wrote in this language, else the module's own.
+                'subtitle' => $design['subtitle'] !== '' ? $design['subtitle'] : $this->l10n('Automatic assistant'),
                 'privacy' => $this->l10n('Privacy policy'),
                 'placeholder' => $this->l10n('Write your message...'),
                 'send' => $this->l10n('Send'),
@@ -1128,6 +1129,11 @@ class Somcp extends Module
                 'view' => $this->l10n('View product'),
                 'ask' => $this->l10n('Ask about it'),
                 'alert' => $this->l10n('Tell me when it is back'),
+                // On a store card.
+                'stores' => $this->l10n('See our stores'),
+                'call' => $this->l10n('Call the store'),
+                'hours_today' => $this->l10n('Today: %hours%'),
+                'closed' => $this->l10n('Closed today'),
             ],
         ];
     }
@@ -1500,6 +1506,7 @@ class Somcp extends Module
                 'design' => [
                     // One text per language, by id_lang.
                     'welcome_title' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
+                    'subtitle' => Tools::getValue('SOMCP_CHATBOT_SUBTITLE'),
                     'welcome_text' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
                     'welcome_customer' => Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
                     'birthday_text' => Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
@@ -1516,6 +1523,7 @@ class Somcp extends Module
                 'card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, []),
                 'id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT),
                 'relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY),
+                'keep_months' => (int) Tools::getValue(SomcpChatbot::KEEP),
                 'id_cms' => (int) Tools::getValue(SomcpChatbot::PRIVACY_CMS),
                 'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
                 'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
@@ -1966,6 +1974,7 @@ class Somcp extends Module
             'card_buttons' => $this->chatbotCardButtons($settings['card_buttons']),
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
+            'keep_choices' => SomcpChatbot::KEEP_CHOICES,
             'offset_max' => SomcpChatbot::OFFSET_MAX,
             // The texts of the chat are written once per language: the
             // languages of the shop, the default one shown first, as in

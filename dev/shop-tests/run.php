@@ -12841,6 +12841,30 @@ if (class_exists('SomcpChatbot')) {
             if ($rowsOf($mine) !== 0 || $rowsOf($theirs) !== 3 || $rowsOf($recent) !== 3) {
                 $mismatch[] = 'erasing customer 2 left ' . $rowsOf($mine) . ' of his rows, ' . $rowsOf($theirs) . ' of 3 of customer 3 and ' . $rowsOf($recent) . ' of 3 of a visitor';
             }
+
+            // A shop that keeps them 3 months: what is older goes, what is
+            // younger stays; a duration that is not offered is 12 months.
+            $keepWas = Configuration::get(SomcpChatbot::KEEP, null, null, 1);
+            try {
+                Configuration::updateValue(SomcpChatbot::KEEP, '7', false, null, 1);
+                if (SomcpChatbot::keepMonths(1) !== SomcpChatbot::KEEP_MONTHS) {
+                    $mismatch[] = 'a duration of 7 months, not offered, is read as ' . SomcpChatbot::keepMonths(1);
+                }
+                Configuration::updateValue(SomcpChatbot::KEEP, '3', false, null, 1);
+                $four = $chatOf(0, '-4 months');
+                $two = $chatOf(0, '-2 months');
+                Configuration::deleteByName('SOMCP_CHATBOT_PURGED_AT');
+                SomcpChatbot::purgeIfDue();
+                if (SomcpChatbot::keepMonths(1) !== 3 || $rowsOf($four) !== 0 || $rowsOf($two) !== 3) {
+                    $mismatch[] = 'kept 3 months, a conversation of 4 months left ' . $rowsOf($four) . ' rows and one of 2 months ' . $rowsOf($two) . ' of 3';
+                }
+            } finally {
+                if ($keepWas === false) {
+                    Configuration::deleteByName(SomcpChatbot::KEEP);
+                } else {
+                    Configuration::updateValue(SomcpChatbot::KEEP, (string) $keepWas, false, null, 1);
+                }
+            }
         }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
@@ -14571,7 +14595,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::KEEP, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
@@ -14602,11 +14626,11 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $refused = SomcpChatbot::saveSettings([
             'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
-            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 8,
+            'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 8, 'keep_months' => 6,
             'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'relay_hours' => 8, 'id_assistant' => $idWriter, 'model' => '', 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false],
+        $wanted = ['on' => true, 'relay_hours' => 8, 'keep_months' => 6, 'id_assistant' => $idWriter, 'model' => '', 'name' => 'Shop test bot', 'instructions' => 'Answer in "short" sentences & stay polite.', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false],
             // Never chosen, and not sent by this save: the two every card had.
             'card_buttons' => ['order', 'add'], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
@@ -14682,8 +14706,8 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $look = SomcpChatbot::settings($idShopChatbot)['design'];
         $plain = ['label' => '', 'labels' => [], 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'lift' => 0, 'inset' => 0];
         if ($look != ['model' => SomcpChatbot::MODEL_DEFAULT, 'colour' => SomcpChatbot::COLOUR, 'side' => 'right', 'label' => '', 'lift' => 0, 'inset' => 0, 'looks' => array_fill_keys(SomcpChatbot::MODELS, $plain),
-            'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'questions' => [],
-            'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => []], 'questions_in' => [], 'icon' => '', 'face' => SomcpChatbot::FACES[0]]) {
+            'welcome_title' => '', 'welcome_text' => '', 'welcome_customer' => '', 'birthday_text' => '', 'subtitle' => '', 'questions' => [],
+            'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => [], 'subtitle' => []], 'questions_in' => [], 'icon' => '', 'face' => SomcpChatbot::FACES[0]]) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
         $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
@@ -15363,7 +15387,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $names = array_map(static function ($tool): string {
             return $tool->getName();
         }, SomcpChatbot::tools($idShopPages, $idLangPages));
-        if ($names !== [SomcpChatbot::PAGES_TOOL, SomcpChatbot::PAGE_TOOL, SomcpChatbot::CONTACT_TOOL, SomcpChatbot::HANDOVER_TOOL]) {
+        if ($names !== [SomcpChatbot::PAGES_TOOL, SomcpChatbot::PAGE_TOOL, SomcpChatbot::CONTACT_TOOL, SomcpChatbot::DELIVERY_TOOL, SomcpChatbot::HANDOVER_TOOL]) {
             $mismatch[] = 'the tools offered are ' . json_encode($names);
         }
         $listed = $run(SomcpChatbot::PAGES_TOOL, []);
@@ -15406,6 +15430,54 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             || strpos((string) ($contact['contact_page'] ?? ''), 'http') !== 0
             || in_array('', $contact, true) || in_array(null, $contact, true)) {
             $mismatch[] = 'shop_contact answers ' . json_encode($contact);
+        }
+        // The stores of Contact > Stores, with their hours by day.
+        $storesHeld = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'store` s
+            INNER JOIN `' . _DB_PREFIX_ . 'store_shop` ss ON ss.`id_store` = s.`id_store` AND ss.`id_shop` = ' . (int) $idShopPages . ' WHERE s.`active` = 1');
+        $firstStore = (array) ($contact['stores'][0] ?? []);
+        if (count((array) ($contact['stores'] ?? [])) !== $storesHeld
+            || ($storesHeld > 0 && (($firstStore['name'] ?? '') === '' || !is_array($firstStore['hours'] ?? null) || count($firstStore['hours']) !== 7))) {
+            $mismatch[] = 'the stores of shop_contact read ' . json_encode($contact['stores'] ?? null);
+        }
+        // A store is a card: read back with its own fields alone, a phone
+        // that is not one and markup left out.
+        $cardsOf = new ReflectionMethod(SomcpChatbot::class, 'cards');
+        $cardsOf->setAccessible(true);
+        $storeCards = (array) $cardsOf->invoke(null, (string) json_encode([['kind' => 'store', 'name' => '<b>Shop</b>', 'url' => 'https://shop.test/stores#store-1', 'image' => 'javascript:x',
+            'address' => '1 Main St', 'phone' => 'call me', 'hours' => ['monday' => '9-18', 'funday' => 'x'], 'buy' => true]]));
+        if ($storeCards !== [['kind' => 'store', 'name' => 'Shop', 'url' => 'https://shop.test/stores#store-1', 'image' => '', 'address' => '1 Main St', 'phone' => '', 'hours' => ['monday' => '9-18']]]) {
+            $mismatch[] = 'a store card reads back as ' . json_encode($storeCards);
+        }
+        if ($storesHeld > 0 && strpos((string) ($firstStore['url'] ?? ''), '#store-') === false) {
+            $mismatch[] = 'a store of shop_contact has no address of its card: ' . json_encode($firstStore);
+        }
+        // The delivery: every carrier with its delay and a price, the price
+        // for an amount when one is given, a wrong amount refused.
+        $delivery = $run(SomcpChatbot::DELIVERY_TOOL, []);
+        $carriersHeld = (array) ($delivery['carriers'] ?? []);
+        if ($carriersHeld === [] || ($delivery['country'] ?? '') === '') {
+            $mismatch[] = 'shop_delivery answers ' . json_encode($delivery);
+        }
+        foreach ($carriersHeld as $carrierLine) {
+            if (($carrierLine['name'] ?? '') === '' || (!isset($carrierLine['price']) && !isset($carrierLine['price_from'])) || isset($carrierLine['price_for_amount'])) {
+                $mismatch[] = 'a carrier of shop_delivery reads ' . json_encode($carrierLine);
+            }
+        }
+        foreach ((array) ($run(SomcpChatbot::DELIVERY_TOOL, ['cart_amount' => 80])['carriers'] ?? []) as $carrierLine) {
+            if (isset($carrierLine['price_from']) && !isset($carrierLine['price_for_amount'])) {
+                $mismatch[] = 'a carrier of shop_delivery for 80 reads ' . json_encode($carrierLine);
+            }
+        }
+        if (!isset($run(SomcpChatbot::DELIVERY_TOOL, ['cart_amount' => 'eighty'])['error']) || !isset($run(SomcpChatbot::DELIVERY_TOOL, ['cart_amount' => -1])['error'])) {
+            $mismatch[] = 'shop_delivery takes an amount that is not one';
+        }
+        // The route of the chat loads classes/ alone: its tools must find
+        // what they need there.
+        $routeOut = (string) shell_exec(escapeshellarg(PHP_BINARY) . ' ' . escapeshellarg(__DIR__ . '/chatbot-route.php') . ' ' . escapeshellarg(_PS_ROOT_DIR_) . ' 2>&1');
+        $routeLines = array_values(array_filter(explode("\n", trim($routeOut))));
+        $route = json_decode((string) end($routeLines), true);
+        if (!is_array($route) || !empty($route['preloaded']) || array_unique(array_values((array) ($route['outcomes'] ?? []))) !== ['ok']) {
+            $mismatch[] = 'on the route of the chat: ' . substr(trim($routeOut), -400);
         }
 
         // A model that reads a page, then answers: one round, the answer kept
@@ -15466,7 +15538,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $offered = array_map(static function ($tool): string {
             return $tool->getName();
         }, SomcpChatbot::tools($idShopPages, $idLangPages));
-        if ($offered !== [SomcpChatbot::PRODUCTS_TOOL, SomcpChatbot::HANDOVER_TOOL]
+        if ($offered !== [SomcpChatbot::PRODUCTS_TOOL, SomcpChatbot::DEALS_TOOL, SomcpChatbot::VOUCHERS_TOOL, SomcpChatbot::HANDOVER_TOOL]
             || strpos(SomcpChatbot::instructions($idShopPages, $idLangPages), SomcpChatbot::PRODUCTS_TOOL) === false) {
             $mismatch[] = 'with the catalogue alone, the tools offered are ' . json_encode($offered);
         }
@@ -15478,8 +15550,98 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $foundProducts = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => $word]);
         $first = (array) ($foundProducts['products'][0] ?? []);
         if ($word !== '' && (count((array) ($foundProducts['products'] ?? [])) < 1 || count($foundProducts['products']) > SomcpChatbot::PRODUCTS_MAX
-            || array_keys($first) !== ['id_product', 'name', 'price', 'url', 'can_be_ordered', 'buttons', 'summary'] || strpos((string) $first['url'], 'http') !== 0)) {
+            || array_slice(array_keys($first), 0, 7) !== ['id_product', 'name', 'price', 'url', 'can_be_ordered', 'buttons', 'summary']
+            || array_diff(array_slice(array_keys($first), 7), ['regular_price', 'discount', 'discount_until', 'quantity_prices', 'combinations', 'combinations_not_listed', 'pack']) !== []
+            || strpos((string) $first['url'], 'http') !== 0)) {
             $mismatch[] = 'shop_products of "' . $word . '" answers ' . json_encode($foundProducts);
+        }
+        // A reduction of the catalogue: the price paid, the price before, what
+        // is taken off and until when; the price each from a quantity.
+        $idOnSale = (int) Db::getInstance()->getValue('SELECT p.`id_product` FROM `' . _DB_PREFIX_ . 'product_shop` p
+            WHERE p.`id_shop` = ' . (int) $idShopPages . ' AND p.`active` = 1 AND p.`show_price` = 1 AND p.`price` > 10 ORDER BY p.`id_product`');
+        if ($idOnSale > 0) {
+            $dealOf = new ReflectionMethod(SomcpChatbot::class, 'dealOf');
+            $dealOf->setAccessible(true);
+            $sale = new SpecificPrice();
+            $sale->id_product = $idOnSale;
+            $sale->id_product_attribute = 0;
+            $sale->id_shop = (int) $idShopPages;
+            $sale->id_shop_group = $sale->id_currency = $sale->id_country = $sale->id_group = $sale->id_customer = $sale->id_cart = $sale->id_specific_price_rule = 0;
+            $sale->price = -1;
+            $sale->from_quantity = 1;
+            $sale->reduction = 0.2;
+            $sale->reduction_tax = 1;
+            $sale->reduction_type = 'percentage';
+            $sale->from = '0000-00-00 00:00:00';
+            $sale->to = date('Y-m-d', strtotime('+10 days')) . ' 23:59:59';
+            $byFive = clone $sale;
+            $byFive->reduction = 0.3;
+            $byFive->from_quantity = 5;
+            $byFive->to = '0000-00-00 00:00:00';
+            try {
+                $sale->add();
+                $byFive->add();
+                SpecificPrice::flushCache();
+                $got = (array) $dealOf->invoke(null, $idOnSale, 0, true);
+                if (($got['discount'] ?? '') !== '-20%' || ($got['discount_until'] ?? '') !== $sale->to || ($got['regular_price'] ?? '') === ''
+                    || ($got['quantity_prices'][0]['from_quantity'] ?? 0) !== 5 || count((array) ($got['quantity_prices'] ?? [])) !== 1) {
+                    $mismatch[] = 'the deal of a product sold 20% off, and 30% off from 5, reads ' . json_encode($got);
+                }
+                $onSale = array_column((array) ($run(SomcpChatbot::DEALS_TOOL, [])['products'] ?? []), null, 'id_product');
+                if (!isset($onSale[$idOnSale]) || ($onSale[$idOnSale]['discount'] ?? '') !== '-20%' || count($onSale) > SomcpChatbot::DEALS_MAX) {
+                    $mismatch[] = 'shop_deals does not list product ' . $idOnSale . ' sold 20% off: ' . json_encode(array_keys($onSale));
+                }
+            } finally {
+                foreach ([$sale, $byFive] as $made) {
+                    if ($made->id) {
+                        $made->delete();
+                    }
+                }
+                SpecificPrice::flushCache();
+            }
+            $plain = (array) $dealOf->invoke(null, $idOnSale, 0, true);
+            if (array_diff(array_keys($plain), ['price', 'quantity_prices']) !== [] && SpecificPrice::getSpecificPrice($idOnSale, (int) $idShopPages, 0, 0, 0, 1) === false) {
+                $mismatch[] = 'a product at its regular price reads as a deal: ' . json_encode($plain);
+            }
+        }
+        // The codes shown to everyone, and only those: a code kept for some
+        // customers, and a rule without a code, are never listed.
+        $rules = [];
+        try {
+            foreach ([['SHOWN' . Tools::passwdGen(6), 1], ['KEPT' . Tools::passwdGen(6), 0], ['', 1]] as [$code, $highlight]) {
+                $rule = new CartRule();
+                $rule->name = [(int) $idLangPages => 'Test ' . ($code !== '' ? $code : 'automatic')];
+                $rule->code = $code;
+                $rule->highlight = $highlight;
+                $rule->reduction_percent = 10;
+                $rule->quantity = $rule->quantity_per_user = 5;
+                $rule->date_from = date('Y-m-d H:i:s', strtotime('-1 day'));
+                $rule->date_to = date('Y-m-d H:i:s', strtotime('+1 day'));
+                $rule->minimum_amount = 30;
+                $rule->minimum_amount_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
+                $rule->reduction_currency = $rule->minimum_amount_currency;
+                $rule->add();
+                $rules[] = $rule;
+            }
+            $codes = array_column((array) ($run(SomcpChatbot::VOUCHERS_TOOL, [])['vouchers'] ?? []), null, 'code');
+            if (!isset($codes[$rules[0]->code]) || isset($codes[$rules[1]->code]) || isset($codes[''])
+                || ($codes[$rules[0]->code]['takes_off'] ?? '') !== '10%' || ($codes[$rules[0]->code]['cart_from'] ?? '') === '') {
+                $mismatch[] = 'shop_vouchers answers ' . json_encode(array_values($codes));
+            }
+        } finally {
+            foreach ($rules as $rule) {
+                $rule->delete();
+            }
+        }
+        // The line under the name: the merchant's words in their language,
+        // the module's own in the others.
+        $idDefaultPages = (int) Configuration::get('PS_LANG_DEFAULT');
+        $subtitled = SomcpChatbot::design((string) json_encode(['subtitle' => [$idLangPages => 'Assistante automatique']]), $idLangPages, $idDefaultPages);
+        $other = (int) Db::getInstance()->getValue('SELECT `id_lang` FROM `' . _DB_PREFIX_ . 'lang` WHERE `id_lang` <> ' . (int) $idLangPages);
+        if ($subtitled['subtitle'] !== 'Assistante automatique'
+            || ($other > 0 && SomcpChatbot::design((string) json_encode(['subtitle' => [$idLangPages => 'Assistante automatique']]), $other, $idDefaultPages)['subtitle'] !== '')
+            || SomcpChatbot::design((string) json_encode(['subtitle' => [$idLangPages => 'Automatic assistant']]), $idLangPages, $idDefaultPages)['subtitle'] !== '') {
+            $mismatch[] = 'the line under the name reads ' . json_encode($subtitled['texts']['subtitle'] ?? null);
         }
         // The buttons the model reads are those of the card: the page opens
         // whatever the product, the cart only takes one that can be ordered.
@@ -15788,6 +15950,69 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 if (($out['products'] ?? null) !== []) {
                     $mismatch[] = 'cart_change to 0 answers ' . json_encode($out);
                 }
+            }
+            // A product with combinations: the one asked goes in the cart, the
+            // number of another product is refused, and the search tells the
+            // model what each combination is and whether it can be ordered.
+            $idVaried = (int) Db::getInstance()->getValue('SELECT ps.`id_product` FROM `' . _DB_PREFIX_ . 'product_shop` ps
+                INNER JOIN `' . _DB_PREFIX_ . 'product` p ON p.`id_product` = ps.`id_product`
+                WHERE ps.`id_shop` = ' . (int) $idShopPages . ' AND ps.`active` = 1 AND ps.`available_for_order` = 1 AND ps.`customizable` = 0 AND ps.`minimal_quantity` <= 1
+                  AND ps.`cache_default_attribute` > 0 AND p.`cache_is_pack` = 0
+                  AND (SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'product_attribute` pa WHERE pa.`id_product` = ps.`id_product`) >= 2
+                ORDER BY ps.`id_product`');
+            if ($idVaried > 0) {
+                $combinationsOf = new ReflectionMethod(SomcpChatbot::class, 'combinationsOf');
+                $combinationsOf->setAccessible(true);
+                $listed = (array) $combinationsOf->invoke(null, $idVaried, $idLangPages, true, true);
+                $names = array_filter(array_column($listed, 'name'), static function ($name): bool {
+                    return is_string($name) && strpos($name, ': ') !== false;
+                });
+                if (count($listed) < 2 || count($names) !== count($listed) || count(array_filter(array_column($listed, 'default'))) !== 1
+                    || array_slice(array_keys($listed[0]), 0, 5) !== ['id_product_attribute', 'name', 'price', 'can_be_ordered', 'default'] || $listed[0]['price'] === '') {
+                    $mismatch[] = 'the combinations of product ' . $idVaried . ' read ' . json_encode(array_slice($listed, 0, 3));
+                }
+                $hidden = (array) $combinationsOf->invoke(null, $idVaried, $idLangPages, null, true);
+                if (array_column($hidden, 'price') !== array_fill(0, count($listed), '') || array_column($hidden, 'discount') !== []) {
+                    $mismatch[] = 'the combinations carry a price where the shop shows none';
+                }
+                if ($combinationsOf->invoke(null, (int) $idSold, $idLangPages, true, true) !== []) {
+                    $mismatch[] = 'a product without combinations lists some';
+                }
+                $chosen = 0;
+                foreach ($listed as $one) {
+                    if (!$one['default']) {
+                        $chosen = (int) $one['id_product_attribute'];
+                        break;
+                    }
+                }
+                $stockWas = (int) StockAvailable::getQuantityAvailableByProduct($idVaried, $chosen, (int) $idShopPages);
+                StockAvailable::setQuantity($idVaried, $chosen, 5, (int) $idShopPages);
+                $put = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idVaried, 'quantity' => 1, 'id_product_attribute' => $chosen]);
+                if ((int) ($put['products'][0]['id_product_attribute'] ?? 0) !== $chosen) {
+                    $mismatch[] = 'cart_change of combination ' . $chosen . ' answers ' . json_encode($put);
+                }
+                $otherCombination = (int) Db::getInstance()->getValue('SELECT `id_product_attribute` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `id_product` <> ' . $idVaried);
+                if ($otherCombination > 0) {
+                    $refused = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idVaried, 'quantity' => 2, 'id_product_attribute' => $otherCombination]);
+                    if (strpos((string) ($refused['error'] ?? ''), 'not one of this product') === false || $run(SomcpChatbot::CART_TOOL, []) !== $put) {
+                        $mismatch[] = 'cart_change with a combination of another product answers ' . json_encode($refused);
+                    }
+                }
+                $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idVaried, 'quantity' => 0, 'id_product_attribute' => $chosen]);
+                StockAvailable::setQuantity($idVaried, $chosen, $stockWas, (int) $idShopPages);
+            }
+            // A pack says what it holds; any other product says nothing.
+            $packOf = new ReflectionMethod(SomcpChatbot::class, 'packOf');
+            $packOf->setAccessible(true);
+            $idPack = (int) Db::getInstance()->getValue('SELECT `id_product_pack` FROM `' . _DB_PREFIX_ . 'pack` ORDER BY `id_product_pack`');
+            if ($idPack > 0) {
+                $held = (array) $packOf->invoke(null, $idPack, $idLangPages);
+                if ($held === [] || array_keys($held[0]) !== ['name', 'quantity'] || $held[0]['name'] === '' || $held[0]['quantity'] < 1) {
+                    $mismatch[] = 'the pack ' . $idPack . ' holds ' . json_encode($held);
+                }
+            }
+            if ($idSold > 0 && $packOf->invoke(null, (int) $idSold, $idLangPages) !== []) {
+                $mismatch[] = 'a product that is no pack lists what it holds';
             }
             Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
             if ($run(SomcpChatbot::CART_TOOL, []) !== ['error' => 'Unknown tool.'] || $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 1]) !== ['error' => 'Unknown tool.']) {

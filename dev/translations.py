@@ -101,6 +101,26 @@ T = {
  "Un nouvel assistant est connecté à votre boutique",
  "Un nuevo asistente está conectado a su tienda",
  "Ein neuer Assistent ist mit Ihrem Shop verbunden"),
+"See our stores": (
+ "Voir nos magasins",
+ "Ver nuestras tiendas",
+ "Unsere Geschäfte"),
+"Call the store": (
+ "Appeler",
+ "Llamar",
+ "Anrufen"),
+"Today: %hours%": (
+ "Aujourd'hui : %hours%",
+ "Hoy: %hours%",
+ "Heute: %hours%"),
+"Closed today": (
+ "Fermé aujourd'hui",
+ "Cerrado hoy",
+ "Heute geschlossen"),
+"Sections of the module": (
+ "Sections du module",
+ "Secciones del módulo",
+ "Bereiche des Moduls"),
 "Announce the server to agents": (
  "Annoncer le serveur aux agents",
  "Anunciar el servidor a los agentes",
@@ -4837,10 +4857,34 @@ T = {
  "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
  "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",
  "%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen."),
-"The conversations of your customers with the chatbot, the most recent first. A conversation is kept 12 months after its last message.": (
- "Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée 12 mois après son dernier message.",
- "Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva 12 meses después de su último mensaje.",
- "Die Unterhaltungen Ihrer Kunden mit dem Chatbot, die neuesten zuerst. Eine Unterhaltung wird 12 Monate nach ihrer letzten Nachricht aufbewahrt."),
+"The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.": (
+ "Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée %months% mois après son dernier message.",
+ "Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva %months% meses después de su último mensaje.",
+ "Die Unterhaltungen Ihrer Kunden mit dem Chatbot, die neuesten zuerst. Eine Unterhaltung wird %months% Monate nach ihrer letzten Nachricht aufbewahrt."),
+"Line under the name": (
+ "Ligne sous le nom",
+ "Línea bajo el nombre",
+ "Zeile unter dem Namen"),
+"The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.": (
+ "Les mots sous le nom, en haut de la bulle, écrits une fois par langue : Assistant automatique tant que vous ne les changez pas.",
+ "Las palabras bajo el nombre, en la parte superior de la burbuja, escritas una vez por idioma: Asistente automático mientras no las cambie.",
+ "Die Worte unter dem Namen oben in der Blase, einmal pro Sprache geschrieben: Automatischer Assistent, solange Sie sie nicht ändern."),
+"Keep the conversations": (
+ "Conserver les conversations",
+ "Conservar las conversaciones",
+ "Unterhaltungen aufbewahren"),
+"How long a conversation is kept after its last message, then deleted. Keep it long enough to answer a claim about an order. Twelve months at most.": (
+ "Combien de temps une conversation est gardée après son dernier message, puis supprimée. Gardez-la assez longtemps pour répondre à une réclamation sur une commande. Douze mois au plus.",
+ "Cuánto tiempo se guarda una conversación tras su último mensaje, antes de borrarse. Guárdela lo suficiente para responder a una reclamación sobre un pedido. Doce meses como máximo.",
+ "Wie lange eine Unterhaltung nach ihrer letzten Nachricht aufbewahrt und dann gelöscht wird. Bewahren Sie sie lange genug auf, um auf eine Reklamation zu einer Bestellung zu antworten. Höchstens zwölf Monate."),
+"1 month": (
+ "1 mois",
+ "1 mes",
+ "1 Monat"),
+"%months% months": (
+ "%months% mois",
+ "%months% meses",
+ "%months% Monate"),
 "Tokens used in the last 30 days: %count%": (
  "Tokens utilisés sur les 30 derniers jours : %count%",
  "Tokens usados en los últimos 30 días: %count%",

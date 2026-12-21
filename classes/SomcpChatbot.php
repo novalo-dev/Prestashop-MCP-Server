@@ -1071,7 +1071,7 @@ class SomcpChatbot
      * The products the searches of the answer being written found, by their
      * link: those the answer names are shown as cards (see cardsOf()).
      *
-     * @var array<string, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}>
+     * @var array<string, array<string, mixed>> a product card (id_product, id_product_attribute, name, price, url, image, buy, quantity, buttons) or a store card (kind store, see storeCard())
      */
     private static $found = [];
 
@@ -1294,7 +1294,7 @@ class SomcpChatbot
      * @param int $tokens what the model call of an answer cost, added to the conversation
      * @param int $idCustomerMessage the message of Customer Service an answer of the merchant is copied from
      * @param string $date when it was written, now when left out
-     * @param array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}> $products the product cards shown under an answer
+     * @param array<int, array<string, mixed>> $products the product cards shown under an answer
      *
      * @return array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}|null null when it could not be written
      */
@@ -2889,7 +2889,7 @@ class SomcpChatbot
      *
      * @param string $text the answer of the model
      *
-     * @return array<int, array{id_product: int, id_product_attribute: int, name: string, price: string, url: string, image: string, buy: bool, quantity: int, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}>
+     * @return array<int, array<string, mixed>>
      */
     private static function cardsOf(string $text): array
     {
@@ -2897,7 +2897,7 @@ class SomcpChatbot
         foreach (self::$found as $url => $card) {
             $at = strpos($text, $url);
             if ($at !== false) {
-                $placed[$at . '-' . ($card['id_product'] ?? $card['url'])] = [$at, $card];
+                $placed[$at . '-' . $url] = [$at, $card];
             }
         }
         usort($placed, static function (array $a, array $b): int {
@@ -3395,7 +3395,7 @@ class SomcpChatbot
             return (string) $locale->formatPrice($amount, Validate::isLoadedObject($currency) ? $currency->iso_code : $context->currency->iso_code);
         };
         $vouchers = [];
-        foreach (is_array($rows) ? $rows : [] as $row) {
+        foreach ($rows as $row) {
             $code = (string) ($row['code'] ?? '');
             if ($code === '') {
                 continue;

@@ -13371,6 +13371,27 @@ if (class_exists('SomcpMailing') && method_exists('SomcpMailing', 'templateVars'
         if ($variables !== ['locale' => 'fr-FR']) {
             $mismatch[] = 'the layout of another e-mail gets ' . json_encode($variables);
         }
+        // Nor the one that takes the object id of a layout of ours that is
+        // gone, which PHP gives to the next object created.
+        $module->hookActionListMailThemes(['mailThemes' => [$themeGone = new $themeClass('classic')]]);
+        $idGone = spl_object_id($themeGone->getLayouts()->getLayout(SomcpMailing::TEMPLATE, 'somcp'));
+        unset($themeGone);
+        $others = [];
+        for ($i = 0; $i < 200; ++$i) {
+            $others[$i] = new $layoutClass('account', '', '');
+            if (spl_object_id($others[$i]) !== $idGone) {
+                continue;
+            }
+            $variables = ['locale' => 'fr-FR'];
+            $params = ['mailLayout' => $others[$i], 'mailLayoutVariables' => &$variables];
+            $module->hookActionBuildMailLayoutVariables($params);
+            unset($params);
+            if ($variables !== ['locale' => 'fr-FR']) {
+                $mismatch[] = 'an e-mail created after a layout of ours is gone passes for it';
+            }
+            break;
+        }
+        unset($others);
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     }

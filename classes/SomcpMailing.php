@@ -55,8 +55,14 @@ class SomcpMailing
     /** The key the unsubscribe links are signed with, one for all shops. */
     public const LINK_KEY = 'SOMCP_MAILING_LINK_KEY';
 
-    /** @var array<int, string> the layout of the theme each of our layouts was added to, by object id */
-    private static $parents = [];
+    /**
+     * The layout of the theme each of our layouts was added to. A WeakMap
+     * rather than a list by object id: PHP gives the id of an object that is
+     * gone to the next one, and another e-mail then passed for ours.
+     *
+     * @var WeakMap<object, string>|null
+     */
+    private static $parents;
 
     /** @var string the unsubscribe address of the message being sent, empty outside sending() */
     private static $unsubscribeUrl = '';
@@ -738,7 +744,8 @@ class SomcpMailing
                 'somcp'
             );
             $theme->getLayouts()->add($layout);
-            self::$parents[spl_object_id($layout)] = '@MailThemes/' . $name . '/components/layout.html.twig';
+            self::$parents ??= new WeakMap();
+            self::$parents[$layout] = '@MailThemes/' . $name . '/components/layout.html.twig';
         }
     }
 
@@ -752,12 +759,12 @@ class SomcpMailing
      */
     public static function layoutVariables($layout, array &$variables): void
     {
-        if (!is_object($layout) || !isset(self::$parents[spl_object_id($layout)])) {
+        if (!is_object($layout) || self::$parents === null || !isset(self::$parents[$layout])) {
             return;
         }
         $translator = Somcp::legacyContext()->getTranslator();
         $locale = (string) ($variables['locale'] ?? '');
-        $variables['somcp_parent'] = self::$parents[spl_object_id($layout)];
+        $variables['somcp_parent'] = self::$parents[$layout];
         // {shop_name} is filled when the message is sent, not here.
         $variables['somcp_reason'] = $translator->trans('You receive this e-mail because you ticked Newsletter in your account at {shop_name}.', [], 'Modules.Somcp.Admin', $locale);
         $variables['somcp_unsubscribe'] = $translator->trans('Unsubscribe', [], 'Modules.Somcp.Admin', $locale);

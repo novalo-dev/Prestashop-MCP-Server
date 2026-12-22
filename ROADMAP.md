@@ -159,7 +159,7 @@ After that, a chatbot for the shop's customers, on the storefront, is being
 built: tools of its own, held to what the shop shows everyone and to what
 belongs to the customer who writes, and a hand-over to the merchant in **Customer Service** when it cannot answer
 ([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)). Its
-conversations are kept twelve months, and the page **Chatbot** of the settings
+conversations are kept twelve months, or less where the merchant chose it, and the page **Chatbot** of the settings
 already sets the assistant that will answer, its name, its instructions, what
 it may do, where its messages go and the privacy page, and the address the
 bubble calls opens a conversation, behind a robot check, and keeps what the
@@ -180,7 +180,11 @@ it. What the team
 answers in **Customer Service** shows in the bubble too, and the chatbot then
 leaves the conversation to it for the time the merchant chose. The merchant
 reads the conversations on the page **Chatbot**, with what each cost in
-tokens. A customer's conversations are given in the data export of
+tokens. It gives the opening hours of the stores and each carrier with its
+delay and its price, knows the versions of a product, the packs and the
+offers, and follows instructions written in blocks; an answer that holds a
+word the merchant forbids is written again before the customer sees it, by the
+provider and the model he chose. A customer's conversations are given in the data export of
 PrestaShop's GDPR module and erased with his account. Until it is finished it
 is an experimental feature, off until the merchant switches it on in
 **Configuration > Experimental features**.

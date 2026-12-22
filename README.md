@@ -72,18 +72,35 @@ is refused, and the version before is kept. The checkout, the customer account
 and the e-mails of the sign-in and the payment stay as they are. [See the
 tools](#tools).
 
+**Agents can find your shop's MCP server.** Switched on in **Configuration >
+Announce the server to agents**, your domain publishes an MCP Server Card and
+an AI catalog, and your pages point to them. Off by default: they name the
+module and its version to anyone. Your robots.txt can also say what your pages
+may be used for - search results, the answers of an assistant, the training of
+a model.
+[Let agents find the server](docs/guide/en.md#announce).
+
+**The search of your shop, tuned from the conversation.** An assistant changes
+what weighs most in the results, the misspellings accepted, the shortest word
+kept and the words left out in each language, then builds the index again
+while your visitors keep searching. [See the tools](#tools).
+
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
 on your shop that answers your customers with one of your built-in assistants,
-from your own pages and contact details, within the limits of tokens you set
-per conversation, per customer and per day. It finds your products and shows
-them with their picture and price, adds them to the cart at the customer's
+from your own pages, contact details, opening hours and carriers, within the
+limits of tokens you set per conversation, per customer and per day. It finds
+your products, their versions, your packs and your offers, shows them with
+their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
 You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
 its provider or a picture of your own, the model that answers among those of
 the assistant, its welcome in each language and the customer groups that
 get it. A customer can speak instead of typing, where his browser can write
 what he says. It stays away from the cart, the
-checkout and the customer account. When it passes a conversation to Customer
+checkout and the customer account. You write its instructions in blocks - who
+it is, how it speaks, what it knows, what it must not do - and the words it
+never says: an answer that holds one is written again before the customer sees
+it, by the provider and the model you choose. When it passes a conversation to Customer
 Service, what your team answers there shows in the bubble too. You read every
 conversation on the page **Chatbot**, with what it cost in tokens. A
 customer's conversations are in the data export of PrestaShop's GDPR module

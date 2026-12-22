@@ -23,7 +23,7 @@ are:
 - **Write the line at the bottom of the chat in your words**, in each language. It must still tell your customers that the answers are automatic; emptied, it is the one of the module again.
 - **A visitor can start a new conversation with the chatbot.** Only a signed-in customer could. The button comes with the first message.
 - **The instructions of the chatbot, one block per subject.** A window holds who it is, how it speaks, what it should know, what it must not do and the words to avoid. What you had written is kept under What to know.
-- **Words the chatbot never says to your customers.** The module looks for them in each answer before it is shown; when it finds one, your assistant writes the answer again without it. An answer whose prices or links would change is left as it was. The window of a conversation shows your team both: the answer the customer read, and the first one.
+- **Words the chatbot never says to your customers.** The module looks for them in each answer before it is shown; when it finds one, the answer is written again without it. You choose whether it does, and which provider and model write it: a small one is enough and costs less. An answer whose prices or links would change is left as it was. The window of a conversation shows your team both: the answer the customer read, and the first one.
 - **Keep the conversations of the chatbot less long**: 1, 3, 6 or 12 months after their last message, on the Chatbot page.
 - **The chatbot knows the versions of your products, your packs and your offers.** Asked for a size or a colour, it says whether that version exists, whether it can be ordered and its price, and puts that one in the cart, where it used to put the version the product page opens on. It says what a pack holds. It sees your reductions, until when they run and your prices by quantity, and the discount codes you show in the cart, so it can point a customer to the best value for what he wants.
 - **A bar at the top of each section of the module**: the way back to the cards on the left, and on the right the other sections by their icon, to go to one directly. The button at the bottom stays.
@@ -35,6 +35,9 @@ are:
 
 ### Fixed
 
+- **The chat stayed on the shop when nothing could answer in it.** With no assistant chosen, or one switched off on the page Built-in assistant, your customers opened it and only got an error. It now leaves the shop until an assistant can answer, and the Chatbot page tells you why.
+- **The list of models of the Chatbot page was empty until something was saved.** It now fills when the page opens, and is read again once a day.
+- **The model chosen for a chatbot that runs on your own computer was ignored**, and the list offered none. Its models are now listed, and the one you choose answers.
 - **The chatbot said a delivery was free when your shop charged it.** Past the amount of free delivery it announced every carrier free, where the module of a carrier can still ask its price, or your shop have rules of its own. It now says free only of the carriers PrestaShop prices alone, sends to the cart for the others, and for a cart that holds products gives the price the checkout gives.
 - **The chatbot made up the address of a page of your shop.** It now receives the address of each page and is told to give no other.
 - **The chatbot repeated an earlier answer that was no longer true**, such as the hours of a store changed since. It is told to look again each time.

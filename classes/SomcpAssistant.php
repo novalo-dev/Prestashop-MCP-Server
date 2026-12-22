@@ -207,6 +207,17 @@ class SomcpAssistant
     }
 
     /**
+     * Whether the provider was asked for its models less than a day ago.
+     *
+     * @param array<string, mixed> $assistant
+     */
+    public static function modelsFresh(array $assistant): bool
+    {
+        return $assistant['models_at'] !== null
+            && time() - (int) strtotime((string) $assistant['models_at']) < self::RESOLVE_TTL;
+    }
+
+    /**
      * The models the chat offers for this assistant: the list kept from the
      * last time the provider was asked, read again once a day.
      *
@@ -223,9 +234,7 @@ class SomcpAssistant
         if ($assistant['provider'] === self::LOCAL) {
             return self::models($assistant);
         }
-        $fresh = $assistant['models_at'] !== null
-            && time() - (int) strtotime((string) $assistant['models_at']) < self::RESOLVE_TTL;
-        if ($fresh) {
+        if (self::modelsFresh($assistant)) {
             return $assistant['models'];
         }
         $listed = $assistant['has_key'] ? self::models($assistant) : [];
@@ -1308,12 +1317,15 @@ class SomcpAssistant
         $idRelay = (int) ($row['id_relay'] ?? 0);
         $label = $providers[$provider]['label'] ?? $provider;
         $online = false;
+        $models = array_values(array_filter(array_map('strval', (array) json_decode((string) ($row['models'] ?? ''), true))));
         if ($provider === self::LOCAL) {
             // Named after the AI the relay reaches - Ollama, LM Studio - and
             // after its model until the relay said which one it is.
             $relay = SomcpRelay::get($idRelay);
             $label = $relay !== null && $relay['software'] !== '' ? $relay['software'] : (string) $row['model'];
             $online = $relay !== null && SomcpRelay::online($relay);
+            // The relay reports its models: none is kept with the assistant.
+            $models = $relay !== null ? SomcpRelay::toolModels($relay) : [];
         }
 
         return [
@@ -1327,7 +1339,7 @@ class SomcpAssistant
             'online' => $online,
             'level' => (string) $row['level'],
             'model' => (string) $row['model'],
-            'models' => array_values(array_filter(array_map('strval', (array) json_decode((string) ($row['models'] ?? ''), true)))),
+            'models' => $models,
             'models_at' => ($row['models_at'] ?? null) !== null ? (string) $row['models_at'] : null,
             'resolved_model' => (string) $row['resolved_model'],
             'resolved_at' => $row['resolved_at'] !== null ? (string) $row['resolved_at'] : null,

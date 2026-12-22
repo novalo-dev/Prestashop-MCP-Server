@@ -6017,10 +6017,65 @@
       <source>Words to avoid</source>
       <target>Mots à éviter</target>
     </trans-unit>
-    <!-- Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise. -->
-    <trans-unit id="cde87813da4e419942e5a378ef5911d5" resname="Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.">
-      <source>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.</source>
-      <target>Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, votre assistant réécrit la réponse avant que le client la voie, ce qui coûte quelques tokens de plus. Écrivez chaque forme : désolé, désolée, je m'excuse.</target>
+    <!-- Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise. -->
+    <trans-unit id="1b5ab171c55f061273bcaea0e3e91202" resname="Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.">
+      <source>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.</source>
+      <target>Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, la réponse est reformulée avant que le client la voie, selon les réglages ci-dessous. Écrivez chaque forme : désolé, désolée, je m'excuse.</target>
+    </trans-unit>
+    <!-- Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below. -->
+    <trans-unit id="f813bd681e3932a3277921411b992a12" resname="Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.">
+      <source>Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.</source>
+      <target>Vos clients ne voient pas le chat : son assistant est désactivé. Activez-le, ou choisissez-en un autre ci-dessous.</target>
+    </trans-unit>
+    <!-- Your customers do not see the chat: choose the assistant that answers them below. -->
+    <trans-unit id="f066c7bfa0650b2173eec70fdac5706b" resname="Your customers do not see the chat: choose the assistant that answers them below.">
+      <source>Your customers do not see the chat: choose the assistant that answers them below.</source>
+      <target>Vos clients ne voient pas le chat : choisissez ci-dessous l'assistant qui leur répond.</target>
+    </trans-unit>
+    <!-- switched off -->
+    <trans-unit id="67cbe6dcd0854dc1fdd24bd96ec8effb" resname="switched off">
+      <source>switched off</source>
+      <target>désactivé</target>
+    </trans-unit>
+    <!-- On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again. -->
+    <trans-unit id="bfab82aecebf591b5a21fcce1cf0f3ed" resname="On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.">
+      <source>On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.</source>
+      <target>Sur Non, cet assistant ne répond à personne. S'il est celui du chatbot, le chat disparaît aussi de votre boutique jusqu'à ce que vous le réactiviez.</target>
+    </trans-unit>
+    <!-- Write the answer again -->
+    <trans-unit id="e494a2a5eba7380f4868d2d22e7ac08e" resname="Write the answer again">
+      <source>Write the answer again</source>
+      <target>Reformuler la réponse</target>
+    </trans-unit>
+    <!-- On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is. -->
+    <trans-unit id="4526e839421f53628c438d215cd8f61a" resname="On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is.">
+      <source>On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is.</source>
+      <target>Sur Oui, une réponse qui contient un de ces mots est reformulée avant que le client la voie : un appel de plus à l'assistant, avec ce seul message. Sur Non, elle est affichée telle quelle.</target>
+    </trans-unit>
+    <!-- Written again by -->
+    <trans-unit id="1ec1e70294738eb2bbe973ee349da29e" resname="Written again by">
+      <source>Written again by</source>
+      <target>Reformulée par</target>
+    </trans-unit>
+    <!-- The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot. -->
+    <trans-unit id="967f0e4f2a5a868102595eb0a91cbfc5" resname="The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.">
+      <source>The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.</source>
+      <target>Le fournisseur et le modèle qui reformulent la réponse. Un petit modèle suffit et coûte moins cher. Ses tokens comptent dans son propre plafond mensuel et dans les limites du chatbot.</target>
+    </trans-unit>
+    <!-- The assistant of the chatbot -->
+    <trans-unit id="678389a149c28c63be96b74d740d8730" resname="The assistant of the chatbot">
+      <source>The assistant of the chatbot</source>
+      <target>L'assistant du chatbot</target>
+    </trans-unit>
+    <!-- Assistant that writes it again -->
+    <trans-unit id="b61cd7af3b4887a67fa3d428fccafd15" resname="Assistant that writes it again">
+      <source>Assistant that writes it again</source>
+      <target>Assistant qui reformule</target>
+    </trans-unit>
+    <!-- Model that writes it again -->
+    <trans-unit id="b303ef3cd53878d5238171f90679c87f" resname="Model that writes it again">
+      <source>Model that writes it again</source>
+      <target>Modèle qui reformule</target>
     </trans-unit>
     <!-- sorry, I apologise -->
     <trans-unit id="bfd3fdbd1dae1d55e3da848e84c678ff" resname="sorry, I apologise">

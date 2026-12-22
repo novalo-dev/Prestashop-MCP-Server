@@ -4709,10 +4709,54 @@ T = {
  "Mots à éviter",
  "Palabras que evitar",
  "Zu vermeidende Wörter"),
-"Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.": (
- "Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, votre assistant réécrit la réponse avant que le client la voie, ce qui coûte quelques tokens de plus. Écrivez chaque forme : désolé, désolée, je m'excuse.",
- "Palabras o expresiones, una por línea o separadas por comas. El módulo las busca en cada respuesta; si encuentra una, su asistente reescribe la respuesta antes de que el cliente la vea, lo que cuesta algunos tokens más. Escriba cada forma: lo siento, disculpe.",
- "Wörter oder Ausdrücke, je Zeile einer oder durch Kommas getrennt. Das Modul sucht sie in jeder Antwort; findet es einen, schreibt Ihr Assistent die Antwort neu, bevor der Kunde sie sieht, was einige Tokens mehr kostet. Schreiben Sie jede Form: tut mir leid, Entschuldigung."),
+"Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.": (
+ "Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, la réponse est reformulée avant que le client la voie, selon les réglages ci-dessous. Écrivez chaque forme : désolé, désolée, je m'excuse.",
+ "Palabras o expresiones, una por línea o separadas por comas. El módulo las busca en cada respuesta; si encuentra una, la respuesta se reescribe antes de que el cliente la vea, según los ajustes de abajo. Escriba cada forma: lo siento, disculpe.",
+ "Wörter oder Ausdrücke, je Zeile einer oder durch Kommas getrennt. Das Modul sucht sie in jeder Antwort; findet es einen, wird die Antwort neu geschrieben, bevor der Kunde sie sieht, nach den Einstellungen unten. Schreiben Sie jede Form: tut mir leid, Entschuldigung."),
+"Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.": (
+ "Vos clients ne voient pas le chat : son assistant est désactivé. Activez-le, ou choisissez-en un autre ci-dessous.",
+ "Sus clientes no ven el chat: su asistente está desactivado. Actívelo o elija otro abajo.",
+ "Ihre Kunden sehen den Chat nicht: Sein Assistent ist ausgeschaltet. Schalten Sie ihn ein oder wählen Sie unten einen anderen."),
+"Your customers do not see the chat: choose the assistant that answers them below.": (
+ "Vos clients ne voient pas le chat : choisissez ci-dessous l'assistant qui leur répond.",
+ "Sus clientes no ven el chat: elija abajo el asistente que les responde.",
+ "Ihre Kunden sehen den Chat nicht: Wählen Sie unten den Assistenten, der ihnen antwortet."),
+"switched off": (
+ "désactivé",
+ "desactivado",
+ "ausgeschaltet"),
+"On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.": (
+ "Sur Non, cet assistant ne répond à personne. S'il est celui du chatbot, le chat disparaît aussi de votre boutique jusqu'à ce que vous le réactiviez.",
+ "En No, este asistente no responde a nadie. Si es el del chatbot, el chat también desaparece de su tienda hasta que lo vuelva a activar.",
+ "Bei Nein antwortet dieser Assistent niemandem. Ist er der des Chatbots, verschwindet auch der Chat aus Ihrem Shop, bis Sie ihn wieder einschalten."),
+"Write the answer again": (
+ "Reformuler la réponse",
+ "Reescribir la respuesta",
+ "Antwort neu schreiben"),
+"On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is.": (
+ "Sur Oui, une réponse qui contient un de ces mots est reformulée avant que le client la voie : un appel de plus à l'assistant, avec ce seul message. Sur Non, elle est affichée telle quelle.",
+ "En Sí, una respuesta que contiene una de estas palabras se reescribe antes de que el cliente la vea: una llamada más al asistente, solo con ese mensaje. En No, se muestra tal cual.",
+ "Bei Ja wird eine Antwort mit einem dieser Wörter neu geschrieben, bevor der Kunde sie sieht: ein weiterer Aufruf des Assistenten, nur mit dieser Nachricht. Bei Nein wird sie unverändert angezeigt."),
+"Written again by": (
+ "Reformulée par",
+ "Reescrita por",
+ "Neu geschrieben von"),
+"The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.": (
+ "Le fournisseur et le modèle qui reformulent la réponse. Un petit modèle suffit et coûte moins cher. Ses tokens comptent dans son propre plafond mensuel et dans les limites du chatbot.",
+ "El proveedor y el modelo que reescriben la respuesta. Un modelo pequeño basta y cuesta menos. Sus tokens cuentan en su propio tope mensual y en los límites del chatbot.",
+ "Der Anbieter und das Modell, die die Antwort neu schreiben. Ein kleines Modell genügt und kostet weniger. Seine Tokens zählen zu seiner eigenen monatlichen Obergrenze und zu den Grenzen des Chatbots."),
+"The assistant of the chatbot": (
+ "L'assistant du chatbot",
+ "El asistente del chatbot",
+ "Der Assistent des Chatbots"),
+"Assistant that writes it again": (
+ "Assistant qui reformule",
+ "Asistente que la reescribe",
+ "Assistent, der sie neu schreibt"),
+"Model that writes it again": (
+ "Modèle qui reformule",
+ "Modelo que la reescribe",
+ "Modell, das sie neu schreibt"),
 "sorry, I apologise": (
  "désolé, désolée, je m'excuse",
  "lo siento, disculpe",

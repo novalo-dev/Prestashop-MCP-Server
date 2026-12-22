@@ -836,7 +836,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'}</label>
+                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-6">
                         <span class="switch prestashop-switch fixed-width-lg">
                             <input type="radio" name="somcp_assistant_active" id="somcp_assistant_active_on" value="1"{if $somcp_assistant_edit.active} checked{/if}>
@@ -972,7 +972,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'}</label>
+                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-6">
                         <span class="switch prestashop-switch fixed-width-lg">
                             <input type="radio" name="somcp_assistant_active" id="somcp_local_active_on" value="1"{if $somcp_local.assistant.active} checked{/if}>
@@ -1278,6 +1278,11 @@
 
     <div class="somcp-pane" id="somcp-pane-chatbot" data-somcp-pane="chatbot" role="tabpanel"{if $somcp_pane !== 'chatbot'} hidden{/if}>
         {if $somcp_chatbot}
+            {if $somcp_chatbot.silent === 'off'}
+                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.' d='Modules.Somcp.Admin'} <a class="alert-link" href="{$somcp_chatbot.assistants_url|escape:'html':'UTF-8'}">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</a></div>
+            {elseif $somcp_chatbot.silent === 'none'}
+                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: choose the assistant that answers them below.' d='Modules.Somcp.Admin'}</div>
+            {/if}
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-chatbot-settings" enctype="multipart/form-data">
                 <div class="panel">
                     <div class="panel-heading"><i class="icon-comment"></i> {l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.' d='Modules.Somcp.Admin'}</span></span></div>
@@ -1293,7 +1298,7 @@
                             </span>
                         </div>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group" data-somcp-chatbot-models-of>
                         <label class="control-label col-lg-3" for="somcp-chatbot-assistant">{l s='Assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The assistant whose key and model answer your customers. An image model cannot be chosen.' d='Modules.Somcp.Admin'}</span></span></label>
                         {* Two lists side by side: the assistant, then the model
                            that answers the customers among those this assistant
@@ -1304,7 +1309,7 @@
                             <select name="SOMCP_CHATBOT_ASSISTANT" id="somcp-chatbot-assistant" class="form-control" data-somcp-chatbot-assistant>
                                 <option value="0"{if !$somcp_chatbot.settings.id_assistant} selected{/if}>{l s='None' d='Modules.Somcp.Admin'}</option>
                                 {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}</option>
+                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if !$chatbot_assistant.active} ({l s='switched off' d='Modules.Somcp.Admin'}){/if}</option>
                                 {/foreach}
                             </select>
                             <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>
@@ -1312,7 +1317,7 @@
                         <div class="col-lg-3">
                             {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
                                 {assign var=chatbot_models_on value=($chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant)}
-                                <select name="SOMCP_CHATBOT_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if !$chatbot_models_on} hidden disabled{/if}>
+                                <select name="SOMCP_CHATBOT_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.ask_url} data-somcp-chatbot-ask="{$chatbot_assistant.ask_url|escape:'html':'UTF-8'}"{/if}{if !$chatbot_models_on} hidden disabled{/if}>
                                     <option value=""{if !$chatbot_models_on || !$somcp_chatbot.settings.model} selected{/if}>{if $chatbot_assistant.model}{l s='The model of the assistant (%model%)' sprintf=['%model%' => $chatbot_assistant.model] d='Modules.Somcp.Admin'}{else}{l s='The model of the assistant' d='Modules.Somcp.Admin'}{/if}</option>
                                     {foreach from=$chatbot_assistant.models item=chatbot_model}
                                         <option value="{$chatbot_model|escape:'html':'UTF-8'}"{if $chatbot_models_on && $chatbot_model == $somcp_chatbot.settings.model} selected{/if}>{$chatbot_model|escape:'html':'UTF-8'}</option>
@@ -1592,6 +1597,42 @@
                                 </div>
                             </div>
                         {/foreach}
+                        {* What happens to an answer that holds one of the words
+                           above: under them, as it only concerns them. *}
+                        <div class="form-group">
+                            <label class="control-label col-lg-3">{l s='Write the answer again' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On Yes, an answer that holds one of these words is written again before the customer sees it: one more call to the assistant, with that message alone. On No, it is shown as it is.' d='Modules.Somcp.Admin'}</span></span></label>
+                            <div class="col-lg-8">
+                                <span class="switch prestashop-switch fixed-width-lg">
+                                    <input type="radio" name="SOMCP_CHATBOT_REWRITE" id="somcp_chatbot_rewrite_on" value="1"{if $somcp_chatbot.settings.rewrite} checked{/if}>
+                                    <label for="somcp_chatbot_rewrite_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                                    <input type="radio" name="SOMCP_CHATBOT_REWRITE" id="somcp_chatbot_rewrite_off" value="0"{if !$somcp_chatbot.settings.rewrite} checked{/if}>
+                                    <label for="somcp_chatbot_rewrite_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                                    <a class="slide-button btn"></a>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="form-group" data-somcp-chatbot-models-of>
+                            <label class="control-label col-lg-3" for="somcp-chatbot-rewrite-assistant">{l s='Written again by' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.' d='Modules.Somcp.Admin'}</span></span></label>
+                            <div class="col-lg-4">
+                                <select name="SOMCP_CHATBOT_REWRITE_ASSISTANT" id="somcp-chatbot-rewrite-assistant" class="form-control" data-somcp-chatbot-assistant>
+                                    <option value="0"{if !$somcp_chatbot.settings.rewrite_assistant} selected{/if}>{l s='The assistant of the chatbot' d='Modules.Somcp.Admin'}</option>
+                                    {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
+                                        <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.rewrite_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if !$chatbot_assistant.active} ({l s='switched off' d='Modules.Somcp.Admin'}){/if}</option>
+                                    {/foreach}
+                                </select>
+                            </div>
+                            <div class="col-lg-4">
+                                {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
+                                    {assign var=chatbot_models_on value=($chatbot_assistant.id_assistant == $somcp_chatbot.settings.rewrite_assistant)}
+                                    <select name="SOMCP_CHATBOT_REWRITE_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.ask_url} data-somcp-chatbot-ask="{$chatbot_assistant.ask_url|escape:'html':'UTF-8'}"{/if}{if !$chatbot_models_on} hidden disabled{/if}>
+                                        <option value=""{if !$chatbot_models_on || !$somcp_chatbot.settings.rewrite_model} selected{/if}>{if $chatbot_assistant.model}{l s='The model of the assistant (%model%)' sprintf=['%model%' => $chatbot_assistant.model] d='Modules.Somcp.Admin'}{else}{l s='The model of the assistant' d='Modules.Somcp.Admin'}{/if}</option>
+                                        {foreach from=$chatbot_assistant.models item=chatbot_model}
+                                            <option value="{$chatbot_model|escape:'html':'UTF-8'}"{if $chatbot_models_on && $chatbot_model == $somcp_chatbot.settings.rewrite_model} selected{/if}>{$chatbot_model|escape:'html':'UTF-8'}</option>
+                                        {/foreach}
+                                    </select>
+                                {/foreach}
+                            </div>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-default" data-somcp-dialog-close>{l s='Cancel' d='Modules.Somcp.Admin'}</button>

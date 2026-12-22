@@ -339,6 +339,10 @@ $chatbotWas = Configuration::get(SomcpChatbot::ON);
 $chatbotSwitchWas = Configuration::get(SomcpChatbot::EXPERIMENTAL);
 Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
 $chatbotMade = [];
+// The bubble is only on a page while an assistant can answer in it: one
+// that is never called here.
+$chatbotAssistantWas = Configuration::get(SomcpChatbot::ASSISTANT);
+$idChatbotAssistant = SomcpAssistant::save(0, ['provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy', 'model' => 'claude-shop-test', 'role' => '', 'active' => true]);
 // What the bubble check reads is whether the module adds its files to a
 // page, not how the shop serves it. The canonical redirect sends a page to
 // its friendly address, which the PHP server of the CI cannot rewrite (a
@@ -415,6 +419,17 @@ try {
             . ' and ' . json_encode($bubbleOn($homeOff));
     }
     Configuration::updateValue(SomcpChatbot::ON, '1');
+    // On, without an assistant then with one switched off: still no bubble.
+    foreach (['no assistant' => [0, 1], 'an assistant switched off' => [$idChatbotAssistant, 0]] as $what => [$idChosen, $active]) {
+        ++$checks;
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idChosen);
+        $db->execute('UPDATE `' . $prefix . 'somcp_assistant` SET `active` = ' . (int) $active . ' WHERE `id_assistant` = ' . (int) $idChatbotAssistant);
+        $silent = $shopPage('');
+        if ($silent['status'] !== 200 || $bubbleOn($silent) !== [false, false]) {
+            $failures[] = 'the home page with ' . $what . ': expected HTTP 200 without the chat, got HTTP ' . $silent['status'] . ' and ' . json_encode($bubbleOn($silent));
+        }
+    }
+    $db->execute('UPDATE `' . $prefix . 'somcp_assistant` SET `active` = 1 WHERE `id_assistant` = ' . (int) $idChatbotAssistant);
     foreach (['the home page' => '', 'a product page' => 'controller=product&id_product=1'] as $what => $query) {
         ++$checks;
         $withBubble = $shopPage($query);
@@ -460,6 +475,8 @@ try {
         $failures[] = 'the home page once the chatbot is switched on again: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP '
             . $switchedOn['status'] . ' and ' . json_encode($bubbleOn($switchedOn));
     }
+    // The messages below are answered by nobody: no provider is called.
+    Configuration::updateValue(SomcpChatbot::ASSISTANT, '0');
 
     // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
     $solveChat = static function ($given): string {
@@ -559,6 +576,11 @@ try {
     foreach ($chatbotMade as $idMade) {
         $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
         $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
+    }
+    SomcpAssistant::delete($idChatbotAssistant);
+    Configuration::deleteByName(SomcpChatbot::ASSISTANT);
+    if ($chatbotAssistantWas !== false && $chatbotAssistantWas !== null) {
+        Configuration::updateValue(SomcpChatbot::ASSISTANT, $chatbotAssistantWas);
     }
     Configuration::deleteByName(SomcpChatbot::ON);
     if ($chatbotWas !== false && $chatbotWas !== null) {

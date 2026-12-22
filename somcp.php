@@ -954,7 +954,8 @@ class Somcp extends Module
         $page = (string) $controller->php_self;
         // Its texts in the language of the page.
         $settings = SomcpChatbot::settings(self::currentShopId(), (int) $this->context->language->id);
-        if (!$settings['on'] || !SomcpChatbot::shownOn($page)) {
+        if (!$settings['on'] || !SomcpChatbot::shownOn($page)
+            || SomcpChatbot::silentBecause(self::currentShopId(), $settings['id_assistant']) !== '') {
             return;
         }
         // A customer group the merchant keeps the chat from gets no bubble.
@@ -1406,6 +1407,17 @@ class Somcp extends Module
             $relay = SomcpRelay::edited((int) Tools::getValue('somcp_relay_status'));
             SomcpHttp::json(['stage' => $relay !== null ? SomcpRelay::stage($relay) : 'gone']);
         }
+        // What the page Chatbot asks once it is drawn, for each assistant
+        // whose list of models is empty or a day old.
+        if ((int) Tools::getValue('somcp_chatbot_models') > 0) {
+            $idShopModels = (int) self::currentShopId();
+            // A provider may take seconds: the other pages of the employee
+            // do not wait for his session meanwhile.
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                session_write_close();
+            }
+            SomcpHttp::json(['models' => SomcpChatbot::listModels($idShopModels, (int) Tools::getValue('somcp_chatbot_models'))]);
+        }
         if (Tools::isSubmit('submitSomcpLocalAssistant')) {
             $this->saveLocalAssistant();
         }
@@ -1607,6 +1619,11 @@ class Somcp extends Module
                 $blocks[$block] = Tools::getValue($key);
             }
             SomcpChatbot::saveBlocks($blocks);
+            SomcpChatbot::saveRewrite([
+                'rewrite' => Tools::getValue(SomcpChatbot::REWRITE) === '1',
+                'rewrite_assistant' => (int) Tools::getValue(SomcpChatbot::REWRITE_ASSISTANT),
+                'rewrite_model' => (string) Tools::getValue(SomcpChatbot::REWRITE_MODEL),
+            ]);
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
@@ -1981,7 +1998,13 @@ class Somcp extends Module
 
         return [
             'settings' => $settings,
-            'assistants' => SomcpChatbot::assistants($idShop),
+            // Where the script of the page asks for the models of one whose
+            // list is empty or a day old.
+            'assistants' => array_map(function (array $assistant): array {
+                return $assistant + ['ask_url' => $assistant['ask'] ? $this->paneUrl('chatbot', ['somcp_chatbot_models' => $assistant['id_assistant']]) : ''];
+            }, SomcpChatbot::assistants($idShop)),
+            'silent' => $settings['on'] ? SomcpChatbot::silentBecause($idShop, $settings['id_assistant']) : '',
+            'assistants_url' => $this->paneUrl('assistant'),
             'card_buttons' => $this->chatbotCardButtons($settings['card_buttons']),
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
@@ -2105,7 +2128,7 @@ class Somcp extends Module
             ],
             'words' => [
                 $this->trans('Words to avoid', [], 'Modules.Somcp.Admin'),
-                $this->trans('Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.', [], 'Modules.Somcp.Admin'),
+                $this->trans('Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.', [], 'Modules.Somcp.Admin'),
                 $this->trans('sorry, I apologise', [], 'Modules.Somcp.Admin'),
             ],
         ];

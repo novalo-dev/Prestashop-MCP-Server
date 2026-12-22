@@ -24,7 +24,7 @@ subtitle: Connect Claude, ChatGPT and other AI assistants to your PrestaShop sho
 
 ### Step 2 - Open the settings
 
-**Configure**. The settings are in **Shop Parameters > MCP server**, which opens on one card per page: click a card ① to open its page. Each page ends on a button back to the cards.
+**Configure**. The settings are in **Shop Parameters > MCP server**, which opens on one card per page: click a card ① to open its page. At the top of each page, **Menu** goes back to the cards and the icons go straight to another page. The same **Menu** button is at the bottom.
 
 ![Shop Parameters > MCP server](images/19-cards.png)
 
@@ -362,18 +362,40 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 | Item | Path | What to do |
 |---|---|---|
 | Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
-| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work |
+| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work. Without an assistant, or with one switched off on that page, the chat is not on your shop and the page says why |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
+| Line under the name | **Chatbot > Line under the name** | The words under its name, in each language: **Automatic assistant** until you change them |
 | Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
 | Line at the bottom | **Chatbot > Line at the bottom of the chat** | The sentence under the field where your customers write. It must still say that the answers are automatic |
-| Instructions | **Chatbot > Instructions > Edit** | A block per subject: **Identity**, **Tone**, **What to know**, **What not to do**, and **Words to avoid**, which the module looks for in each answer and has written again before the customer sees it |
+| Instructions | **Chatbot > Instructions > Edit** | One block per subject, see below |
+
+#### Its instructions <a id="chatbot-instructions"></a>
+
+![Shop Parameters > MCP server > Chatbot > Instructions > Edit](images/26-chatbot-instructions.png)
+
+| Block | What to write |
+|---|---|
+| **Identity** | Who it is: its role, your trade, whether it speaks of itself as he or she. It never passes for a person |
+| **Tone** | How it speaks |
+| **What to know** | What your pages and your products do not say |
+| **What not to do** | What it leaves to your team or never says |
+| **Words to avoid** ① | Words or phrases, one per line or between commas. Write each form: *sorry, I apologise* |
+
+The module looks for the words to avoid in each answer, before your customer sees it:
+
+| Setting | What it does |
+|---|---|
+| **Write the answer again** | **Yes** by default: an answer that holds one of these words is written again without it. **No**: it is shown as it is |
+| **Written again by** ② | The provider and the model that write it again. **The assistant of the chatbot** until you choose. A small model is enough and costs less |
+
+An answer is written again once at most. When its prices or links would change, the first one is shown.
 
 ### Step 3 - Choose what it may do
 
 | Item, in **Chatbot > What it may do** ③ | On **Yes** |
 |---|---|
-| **Shop pages and contact details** | It answers from your own pages and contact details |
-| **Search the catalogue and show products** | It finds your products and shows them as cards, with the buttons you choose below |
+| **Shop pages and contact details** | It answers from your own pages, your contact details, the opening hours of your stores and your carriers, with their delays and prices. A store shows as a card with a button to call it |
+| **Search the catalogue and show products** | It finds your products and shows them as cards, with the buttons you choose below. It knows their versions, your packs, your reductions, and the discount codes you show in the cart |
 | **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
 | **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
 
@@ -423,7 +445,13 @@ your contact page.
 
 ### Read the conversations
 
-**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it. A request about an order of a signed-in customer is filed on that order: you find it in the messages of the order too.
+**Chatbot > Conversations** lists the 100 most recent, with their tokens. The eye of a line opens one, **See the thread** opens its thread in Customer Service: the message there is a summary, and **See the conversation with the chatbot** shows the whole as the customer saw it.
+
+![A conversation, with an answer written again](images/27-chatbot-conversation.png)
+
+An answer that was written again shows both: what your customer read, and the first answer. He never sees that one.
+
+A request about an order of a signed-in customer is filed on that order: you find it in the messages of the order too.
 
 | Who writes | What he finds again |
 |---|---|

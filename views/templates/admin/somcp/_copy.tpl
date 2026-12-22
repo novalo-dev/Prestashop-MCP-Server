@@ -1139,22 +1139,50 @@
         });
     })();
 
-    // The models offered for the chatbot are those of the assistant chosen:
-    // one list per assistant is on the page, and only the one shown is sent.
+    // The models offered are those of the assistant chosen beside them, for
+    // the answers as for the ones written again: one list per assistant is on
+    // the page, and only the one shown is sent.
     (function () {
-        var assistant = document.querySelector('[data-somcp-chatbot-assistant]');
-        if (!assistant) {
-            return;
-        }
-        assistant.addEventListener('change', function () {
-            document.querySelectorAll('[data-somcp-chatbot-models]').forEach(function (list) {
-                var chosen = list.getAttribute('data-somcp-chatbot-models') === assistant.value;
-                list.hidden = !chosen;
-                list.disabled = !chosen;
-                // Another assistant starts on its own model: the model of
-                // the one before is not one of its own.
-                list.value = '';
+        document.querySelectorAll('[data-somcp-chatbot-models-of]').forEach(function (group) {
+            var assistant = group.querySelector('[data-somcp-chatbot-assistant]');
+            assistant.addEventListener('change', function () {
+                group.querySelectorAll('[data-somcp-chatbot-models]').forEach(function (list) {
+                    var chosen = list.getAttribute('data-somcp-chatbot-models') === assistant.value;
+                    list.hidden = !chosen;
+                    list.disabled = !chosen;
+                    // Another assistant starts on its own model: the model of
+                    // the one before is not one of its own.
+                    list.value = '';
+                });
             });
+        });
+        // A list that is empty or a day old is asked for now, once per
+        // assistant for the two places it shows: the page is there first, and
+        // nothing has to be saved to see the models.
+        var asked = {};
+        document.querySelectorAll('[data-somcp-chatbot-ask]').forEach(function (list) {
+            var url = list.getAttribute('data-somcp-chatbot-ask');
+            (asked[url] = asked[url] || []).push(list);
+        });
+        Object.keys(asked).forEach(function (url) {
+            var busy = function (on) {
+                asked[url].forEach(function (list) { list.setAttribute('aria-busy', on ? 'true' : 'false'); });
+            };
+            busy(true);
+            fetch(url, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+                .then(function (response) { return response.json(); })
+                .then(function (answer) {
+                    busy(false);
+                    // Nothing came back: the list kept stays offered.
+                    if (!answer || !Array.isArray(answer.models) || !answer.models.length) { return; }
+                    asked[url].forEach(function (list) {
+                        var chosen = list.value;
+                        while (list.options.length > 1) { list.remove(1); }
+                        answer.models.forEach(function (model) { list.add(new Option(model, model)); });
+                        list.value = answer.models.indexOf(chosen) !== -1 ? chosen : '';
+                    });
+                })
+                .catch(function () { busy(false); });
         });
     })();
 </script>

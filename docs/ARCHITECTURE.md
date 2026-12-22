@@ -860,11 +860,20 @@ Chatbot (`SomcpChatbot::settings()` and `saveSettings()`, keys
 `SOMCP_CHATBOT_*`, written at the level the back office edits): the built-in
 assistant that answers, never an image model, the model it answers with
 (`SomcpChatbot::MODEL`, one of those the assistant lists, its own when empty),
-the name, the instructions, the
+the name, the blocks of the
+instructions (`SomcpChatbot::BLOCKS`, a window and a form of their own), the
 services switched on (`SomcpChatbot::SERVICES`), the buttons of a product card
 (`SomcpChatbot::CARD_BUTTONS`), the contact of Customer
 Service the messages go to, read at the time of use by
 `SomcpChatbot::contact()`, and the CMS page of the privacy policy.
+
+The bubble is only on the shop while its assistant can answer:
+`SomcpChatbot::silentBecause()` says `none` (no assistant, or one deleted) or
+`off` (switched off on the page Built-in assistant), and the page Chatbot then
+says so. A relay that is offline is not one of them: it comes back by itself.
+The page reads the lists of models kept with the assistants and never waits on
+a provider: once drawn, its script asks for each list that is empty or a day
+old (`somcp_chatbot_models`, `SomcpChatbot::listModels()`).
 
 The chatbot is an experimental feature, switched on in **Configuration >
 Experimental features** (`SOMCP_EXPERIMENTAL_CHATBOT`) and read through
@@ -998,9 +1007,13 @@ each with its deal. With the pages, `shop_contact` gives the stores of
 Contact > Stores with their opening hours by day, and `shop_delivery` the
 carriers of the zone of the customer's cart, else of the country of the shop,
 each with its delay and its price from the lowest of its ranges, and for an
-amount asked its price for that amount, free past the threshold of Shipping
-> Preferences; a carrier priced by its module says it is worked out at
-checkout. The tools of the chatbot read code of `tools/` (the pages, the
+amount asked its price for that amount. When the cart holds products each line
+also gives what that cart pays (`price_for_cart`, `cartDelivery()`, the
+delivery options of the checkout). `free_from`, the threshold of Shipping >
+Preferences, is said carrier by carrier, and only while PrestaShop alone
+prices it: a carrier priced by its module says it is worked out at checkout,
+and with an override of the cart or a module on the hook of the free price
+(`ownDeliveryRules()`) the cart is what says it. The tools of the chatbot read code of `tools/` (the pages, the
 contact details, the stores), which the route of the chat does not load:
 `execute()` registers an autoloader for those classes, and
 `dev/shop-tests/chatbot-route.php` runs the tools as that route does.
@@ -1106,14 +1119,17 @@ the answer (`wordsIn()`, whole words, capitals and accents aside) and, when
 one is there, calls the model once more with the message alone - no
 instructions, no tools, no conversation. The new text is taken only when its
 links and its figures are those of the first (`factsOf()`).
-It is asked once per answer, and never past a limit of tokens. The first answer
+`SomcpChatbot::REWRITE` switches that second call off, the answer being then
+shown as it is, and `REWRITE_ASSISTANT` and `REWRITE_MODEL` say who makes it
+(`rewriter()`): the assistant of the chatbot unless another is chosen, whose
+own monthly cap is then asked too. It is asked once per answer, and never past a limit of tokens. The first answer
 is kept in `original`, read by `originals()` for the windows of the back office
 and never by `messages()`, which answers the customer.
 
 While **Shop pages and contact details** is on (`pages` in
 `SomcpChatbot::SERVICES`), the model is offered three tools of the chatbot's
 own (`SomcpChatbot::tools()`), read only and never a tool of
-`SomcpToolRegistry`: `shop_pages` (the active CMS pages of the shop),
+`SomcpToolRegistry`: `shop_pages` (the active CMS pages of the shop, each with its address),
 `shop_page` (one of them through `SomcpToolGetCmsPage::cmsPage()`, its text
 without markup) and `shop_contact` (the filled fields of
 `SomcpToolGetContactDetails::details()` and the link of the contact page),

@@ -47,6 +47,7 @@ const PAGES = {
     config: 'config',
     tools: 'tools',
     assistants: 'assistants',
+    providers: 'providers',
     assistant: 'assistant',
     chatbot: 'chatbot',
     log: 'log',
@@ -151,39 +152,20 @@ const signedIn = await check('sign in to the back office', async () => {
 if (signedIn) {
     await check('open Configuration', () => openPane(PAGES.config));
 
-    // A switch of Experimental features, saved as soon as it is moved, and
-    // whether the card of its page follows.
-    const switchFeature = async (key, pane, on) => {
-        await openPane(PAGES.config);
-        // Clicked as a whole, as the switch of the Security log page below.
-        const toggle = page.locator('span.prestashop-switch').filter({ has: page.locator(`#${key}_on`) });
-        if (on) {
-            // Switching an experimental feature on asks first, as PrestaShop
-            // does for its own: the page is only sent once that is answered.
-            // Clicked as a whole too: PrestaShop's switch covers its labels.
-            await toggle.click();
-            const ask = page.locator('#somcp-ask-experimental');
-            await ask.locator('[data-somcp-ask-yes]').waitFor({ state: 'visible', timeout: 15000 });
-            await submitted(ask.locator('[data-somcp-ask-yes]'));
-        } else {
-            await submitted(toggle);
-        }
+    // A provider typed on its page is offered by the two others, each with a
+    // choice of its own; the chatbot has no other switch than its own.
+    await check('the AI provider added is offered to the assistant and to the chatbot', async () => {
+        await openPane(PAGES.providers);
         await noPhpMessage();
-        await follow(`a[href*="controller=${ITEM}"]`);
-        const cards = await page.locator(`#somcp-card-${pane}`).count();
-        if (cards !== (on ? 1 : 0)) {
-            throw new Error(`${cards} card for the page ${pane} once its feature is switched ${on ? 'on' : 'off'}`);
+        const kinds = await page.locator('#somcp-providers tbody tr').count();
+        await openPane(PAGES.chatbot);
+        await noPhpMessage();
+        const offered = await page.locator('#somcp-chatbot-provider option').count();
+        if (offered !== kinds + 1) {
+            throw new Error(`${offered - 1} provider(s) offered to the chatbot for ${kinds} on their page`);
         }
-    };
-
-    // Off on a new install: its card shows once it is switched on, which the
-    // checks of the pages below need.
-    await check('the chatbot has no card until it is switched on', async () => {
-        await follow(`a[href*="controller=${ITEM}"]`);
-        if ((await page.locator('#somcp-card-chatbot').count()) !== 0) {
-            throw new Error('the card of the chatbot shows on a new install');
-        }
-        await switchFeature('SOMCP_EXPERIMENTAL_CHATBOT', PAGES.chatbot, true);
+        await openPane(PAGES.assistant);
+        await noPhpMessage();
     });
 
     // A new install has no conversation: the panel says so, without a table.

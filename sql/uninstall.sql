@@ -6,6 +6,7 @@ DROP TABLE IF EXISTS `PREFIX_somcp_assistant_run`;
 DROP TABLE IF EXISTS `PREFIX_somcp_assistant_message`;
 DROP TABLE IF EXISTS `PREFIX_somcp_assistant_thread`;
 DROP TABLE IF EXISTS `PREFIX_somcp_assistant_usage`;
+DROP TABLE IF EXISTS `PREFIX_somcp_provider`;
 DROP TABLE IF EXISTS `PREFIX_somcp_assistant`;
 DROP TABLE IF EXISTS `PREFIX_somcp_relay_job`;
 DROP TABLE IF EXISTS `PREFIX_somcp_relay`;

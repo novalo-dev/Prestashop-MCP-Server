@@ -552,21 +552,6 @@
       <source>The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</source>
       <target>The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.</target>
     </trans-unit>
-    <!-- The model of the assistant (%model%) -->
-    <trans-unit id="74c92f4f638be9de5cec3b5ebf98c53e" resname="The model of the assistant (%model%)">
-      <source>The model of the assistant (%model%)</source>
-      <target>The model of the assistant (%model%)</target>
-    </trans-unit>
-    <!-- The model of the assistant -->
-    <trans-unit id="2dadcba70bd41612d6e13f262a9e86a8" resname="The model of the assistant">
-      <source>The model of the assistant</source>
-      <target>The model of the assistant</target>
-    </trans-unit>
-    <!-- This assistant does not list this model: the chatbot answers with the model of the assistant. -->
-    <trans-unit id="8661097f5223aff3aff44a56904a672b" resname="This assistant does not list this model: the chatbot answers with the model of the assistant.">
-      <source>This assistant does not list this model: the chatbot answers with the model of the assistant.</source>
-      <target>This assistant does not list this model: the chatbot answers with the model of the assistant.</target>
-    </trans-unit>
     <!-- Your picture, shown instead of the one chosen above. -->
     <trans-unit id="5d06bd69a9b38ced7a38b0f65b957530" resname="Your picture, shown instead of the one chosen above.">
       <source>Your picture, shown instead of the one chosen above.</source>
@@ -4342,30 +4327,10 @@
       <source>Stored encrypted. Leave empty to keep the saved one.</source>
       <target>Stored encrypted. Leave empty to keep the saved one.</target>
     </trans-unit>
-    <!-- Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default. -->
-    <trans-unit id="e6be38824f5e043cae612f12e13f70c3" resname="Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default.">
-      <source>Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default.</source>
-      <target>Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default.</target>
-    </trans-unit>
-    <!-- The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below. -->
-    <trans-unit id="5b5e404fa0d42e07c7c00ce3cf6c9339" resname="The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below.">
-      <source>The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below.</source>
-      <target>The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below.</target>
-    </trans-unit>
-    <!-- Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key. -->
-    <trans-unit id="42ad8d60791cf0b06663b87e582a20e9" resname="Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key.">
-      <source>Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key.</source>
-      <target>Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key.</target>
-    </trans-unit>
     <!-- A key is saved. Leave empty to keep it. -->
     <trans-unit id="4b513934268ebc4a63939194f8e9870e" resname="A key is saved. Leave empty to keep it.">
       <source>A key is saved. Leave empty to keep it.</source>
       <target>A key is saved. Leave empty to keep it.</target>
-    </trans-unit>
-    <!-- Save this assistant with a working key first, then edit it to choose a model here. -->
-    <trans-unit id="bd1281829938c96b41346fb580e4794e" resname="Save this assistant with a working key first, then edit it to choose a model here.">
-      <source>Save this assistant with a working key first, then edit it to choose a model here.</source>
-      <target>Save this assistant with a working key first, then edit it to choose a model here.</target>
     </trans-unit>
     <!-- Dictate your message -->
     <trans-unit id="d990ca7be7b38d8fba668bef960d8359" resname="Dictate your message">
@@ -4637,11 +4602,6 @@
       <source>Of these, %cached% were read back from the provider's cache, which bills them for less.</source>
       <target>Of these, %cached% were read back from the provider's cache, which bills them for less.</target>
     </trans-unit>
-    <!-- Local assistants are not copied: each level links its own relay. Add a local assistant here to use one. -->
-    <trans-unit id="af987bcdf373f7fde8138a8a1572c4e0" resname="Local assistants are not copied: each level links its own relay. Add a local assistant here to use one.">
-      <source>Local assistants are not copied: each level links its own relay. Add a local assistant here to use one.</source>
-      <target>Local assistants are not copied: each level links its own relay. Add a local assistant here to use one.</target>
-    </trans-unit>
     <!-- About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model. -->
     <trans-unit id="e88aa44df2748a747bb1e82124fee88d" resname="About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.">
       <source>About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.</source>
@@ -4882,30 +4842,10 @@
       <source>Powered by</source>
       <target>Powered by</target>
     </trans-unit>
-    <!-- The key works. Model in use: %model%. -->
-    <trans-unit id="cf878182d20a22f15020e32a348148e9" resname="The key works. Model in use: %model%.">
-      <source>The key works. Model in use: %model%.</source>
-      <target>The key works. Model in use: %model%.</target>
-    </trans-unit>
-    <!-- The provider refused the key or did not answer. Check the key and try again. -->
-    <trans-unit id="65369c127c60eb0121b36f7ab479ec3d" resname="The provider refused the key or did not answer. Check the key and try again.">
-      <source>The provider refused the key or did not answer. Check the key and try again.</source>
-      <target>The provider refused the key or did not answer. Check the key and try again.</target>
-    </trans-unit>
     <!-- The assistant has been removed. -->
     <trans-unit id="5d727fa3a7fe4e8d0178e29760ad40a7" resname="The assistant has been removed.">
       <source>The assistant has been removed.</source>
       <target>The assistant has been removed.</target>
-    </trans-unit>
-    <!-- Assistant saved. The key works. Model in use: %model%. -->
-    <trans-unit id="17a31ca60217fef3537e2962885220af" resname="Assistant saved. The key works. Model in use: %model%.">
-      <source>Assistant saved. The key works. Model in use: %model%.</source>
-      <target>Assistant saved. The key works. Model in use: %model%.</target>
-    </trans-unit>
-    <!-- Assistant saved, but the provider refused the key or did not answer. Check the key. -->
-    <trans-unit id="c131e8a695b79a521918d0bc52b5bfd5" resname="Assistant saved, but the provider refused the key or did not answer. Check the key.">
-      <source>Assistant saved, but the provider refused the key or did not answer. Check the key.</source>
-      <target>Assistant saved, but the provider refused the key or did not answer. Check the key.</target>
     </trans-unit>
     <!-- No assistant is switched on. Add one in the module settings. -->
     <trans-unit id="d7268d8ca828f5832b38fa829d36d0d5" resname="No assistant is switched on. Add one in the module settings.">
@@ -4932,10 +4872,310 @@
       <source>The files of the assistant are missing from this copy of the module. Install the module from its release zip.</source>
       <target>The files of the assistant are missing from this copy of the module. Install the module from its release zip.</target>
     </trans-unit>
-    <!-- In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high. -->
-    <trans-unit id="a9e7d04f8d53a72ffe75e72acc2779ad" resname="In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high.">
-      <source>In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high.</source>
-      <target>In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high.</target>
+    <!-- AI providers -->
+    <trans-unit id="840c567429e910669b156ed80cef23a9" resname="AI providers">
+      <source>AI providers</source>
+      <target>AI providers</target>
+    </trans-unit>
+    <!-- AI provider -->
+    <trans-unit id="d4b88378c67f05ae46c73bbbd2a903ae" resname="AI provider">
+      <source>AI provider</source>
+      <target>AI provider</target>
+    </trans-unit>
+    <!-- Your AI providers -->
+    <trans-unit id="69990a27ea052074bb9fd682c9fd3a43" resname="Your AI providers">
+      <source>Your AI providers</source>
+      <target>Your AI providers</target>
+    </trans-unit>
+    <!-- Add an AI provider -->
+    <trans-unit id="c54067afb2ff7c5d1c2335edbf64ec86" resname="Add an AI provider">
+      <source>Add an AI provider</source>
+      <target>Add an AI provider</target>
+    </trans-unit>
+    <!-- Add an AI provider first: the key of an AI company, or the AI of your computer. -->
+    <trans-unit id="0d6c7c77626386495f7e40731f63b1af" resname="Add an AI provider first: the key of an AI company, or the AI of your computer.">
+      <source>Add an AI provider first: the key of an AI company, or the AI of your computer.</source>
+      <target>Add an AI provider first: the key of an AI company, or the AI of your computer.</target>
+    </trans-unit>
+    <!-- The AI companies whose key you use, or the AI of your own computer. -->
+    <trans-unit id="3260d0ba0de98a806d566c11e7701f80" resname="The AI companies whose key you use, or the AI of your own computer.">
+      <source>The AI companies whose key you use, or the AI of your own computer.</source>
+      <target>The AI companies whose key you use, or the AI of your own computer.</target>
+    </trans-unit>
+    <!-- Each one is added once. The built-in assistant, the chatbot of your shop and the memory then choose among them, each on its own page, without depending on one another. -->
+    <trans-unit id="a7f1b5c9faaf05c57293faed9f36d5fa" resname="Each one is added once. The built-in assistant, the chatbot of your shop and the memory then choose among them, each on its own page, without depending on one another.">
+      <source>Each one is added once. The built-in assistant, the chatbot of your shop and the memory then choose among them, each on its own page, without depending on one another.</source>
+      <target>Each one is added once. The built-in assistant, the chatbot of your shop and the memory then choose among them, each on its own page, without depending on one another.</target>
+    </trans-unit>
+    <!-- No provider yet. Add the key of an AI company, or use the AI of your computer. -->
+    <trans-unit id="42c48e38a08d0b1e84df6372133f5c8b" resname="No provider yet. Add the key of an AI company, or use the AI of your computer.">
+      <source>No provider yet. Add the key of an AI company, or use the AI of your computer.</source>
+      <target>No provider yet. Add the key of an AI company, or use the AI of your computer.</target>
+    </trans-unit>
+    <!-- Key -->
+    <trans-unit id="897356954c2cd3d41b221e3f24f99bba" resname="Key">
+      <source>Key</source>
+      <target>Key</target>
+    </trans-unit>
+    <!-- Used by -->
+    <trans-unit id="11cd4b12c171c74f7146ba4e4ede2f62" resname="Used by">
+      <source>Used by</source>
+      <target>Used by</target>
+    </trans-unit>
+    <!-- Nothing yet -->
+    <trans-unit id="4f7551c1faf4c1c120b00f12c905fef0" resname="Nothing yet">
+      <source>Nothing yet</source>
+      <target>Nothing yet</target>
+    </trans-unit>
+    <!-- Works -->
+    <trans-unit id="7b8af977b90a67e053ff2667a26828fe" resname="Works">
+      <source>Works</source>
+      <target>Works</target>
+    </trans-unit>
+    <!-- Not tested yet -->
+    <trans-unit id="2d3a34bbf862d5f6dcdb48257837f36b" resname="Not tested yet">
+      <source>Not tested yet</source>
+      <target>Not tested yet</target>
+    </trans-unit>
+    <!-- key refused -->
+    <trans-unit id="c70e978aadbce88f5a32b78c0ec33500" resname="key refused">
+      <source>key refused</source>
+      <target>key refused</target>
+    </trans-unit>
+    <!-- Its provider refused the key -->
+    <trans-unit id="9de33ab033d971a32d5c1830b982c05f" resname="Its provider refused the key">
+      <source>Its provider refused the key</source>
+      <target>Its provider refused the key</target>
+    </trans-unit>
+    <!-- Your computer -->
+    <trans-unit id="c8912d686fa16a24b2431389bc5d62f6" resname="Your computer">
+      <source>Your computer</source>
+      <target>Your computer</target>
+    </trans-unit>
+    <!-- Use the AI of your computer -->
+    <trans-unit id="35d69a349344c813802a896d76fd978c" resname="Use the AI of your computer">
+      <source>Use the AI of your computer</source>
+      <target>Use the AI of your computer</target>
+    </trans-unit>
+    <!-- Use an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for. -->
+    <trans-unit id="9f1c082b6e3057ed9facb9b5f1ae8eee" resname="Use an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.">
+      <source>Use an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.</source>
+      <target>Use an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.</target>
+    </trans-unit>
+    <!-- Save it among your providers -->
+    <trans-unit id="ffc9a26cb591252f00c5830ec34f0498" resname="Save it among your providers">
+      <source>Save it among your providers</source>
+      <target>Save it among your providers</target>
+    </trans-unit>
+    <!-- Create a key at %provider% -->
+    <trans-unit id="1c21c861cc0417ed6961eee449464fc0" resname="Create a key at %provider%">
+      <source>Create a key at %provider%</source>
+      <target>Create a key at %provider%</target>
+    </trans-unit>
+    <!-- Stored encrypted on your shop and only sent to this provider. It is not the subscription to its chat: a key is created, and paid for, in its console. -->
+    <trans-unit id="e1dce9411e0c07656dc8e9afa11bdae7" resname="Stored encrypted on your shop and only sent to this provider. It is not the subscription to its chat: a key is created, and paid for, in its console.">
+      <source>Stored encrypted on your shop and only sent to this provider. It is not the subscription to its chat: a key is created, and paid for, in its console.</source>
+      <target>Stored encrypted on your shop and only sent to this provider. It is not the subscription to its chat: a key is created, and paid for, in its console.</target>
+    </trans-unit>
+    <!-- How it is called in the lists of these pages. Useful with two keys of the same company. Optional. -->
+    <trans-unit id="7a511caa3cdbad7b2b2497dfbc4ebe59" resname="How it is called in the lists of these pages. Useful with two keys of the same company. Optional.">
+      <source>How it is called in the lists of these pages. Useful with two keys of the same company. Optional.</source>
+      <target>How it is called in the lists of these pages. Useful with two keys of the same company. Optional.</target>
+    </trans-unit>
+    <!-- Remove this provider and its key? -->
+    <trans-unit id="8b1006d06746a36ececc457e9649a956" resname="Remove this provider and its key?">
+      <source>Remove this provider and its key?</source>
+      <target>Remove this provider and its key?</target>
+    </trans-unit>
+    <!-- Set for all shops -->
+    <trans-unit id="8c9f774476b9330ce326502be293e9dc" resname="Set for all shops">
+      <source>Set for all shops</source>
+      <target>Set for all shops</target>
+    </trans-unit>
+    <!-- Set for the group of shops -->
+    <trans-unit id="3babe913370c667072aab9ee8f70c74b" resname="Set for the group of shops">
+      <source>Set for the group of shops</source>
+      <target>Set for the group of shops</target>
+    </trans-unit>
+    <!-- The provider has been removed. -->
+    <trans-unit id="54a5d60a8eadd4986d3b31915f13ce6d" resname="The provider has been removed.">
+      <source>The provider has been removed.</source>
+      <target>The provider has been removed.</target>
+    </trans-unit>
+    <!-- This provider is in use: %uses%. Choose another one there first, then remove it. -->
+    <trans-unit id="63e6ec97d19be4315e64a181ca443cf6" resname="This provider is in use: %uses%. Choose another one there first, then remove it.">
+      <source>This provider is in use: %uses%. Choose another one there first, then remove it.</source>
+      <target>This provider is in use: %uses%. Choose another one there first, then remove it.</target>
+    </trans-unit>
+    <!-- The provider was not saved: choose it and type its key. -->
+    <trans-unit id="2e4211e73807fb52f10b930aff1891e8" resname="The provider was not saved: choose it and type its key.">
+      <source>The provider was not saved: choose it and type its key.</source>
+      <target>The provider was not saved: choose it and type its key.</target>
+    </trans-unit>
+    <!-- %provider% answers. Models you can use: %count%. -->
+    <trans-unit id="77e53a5a784be66774892455f6a1d1d3" resname="%provider% answers. Models you can use: %count%.">
+      <source>%provider% answers. Models you can use: %count%.</source>
+      <target>%provider% answers. Models you can use: %count%.</target>
+    </trans-unit>
+    <!-- %provider% refused the key. Check it and type it again. -->
+    <trans-unit id="b9526ebc3b3c284a566faf0b3e01b1e1" resname="%provider% refused the key. Check it and type it again.">
+      <source>%provider% refused the key. Check it and type it again.</source>
+      <target>%provider% refused the key. Check it and type it again.</target>
+    </trans-unit>
+    <!-- %provider% did not answer. The key is saved: test it again in a moment. -->
+    <trans-unit id="ab0e9249eb21f4173422fcea21d3db6e" resname="%provider% did not answer. The key is saved: test it again in a moment.">
+      <source>%provider% did not answer. The key is saved: test it again in a moment.</source>
+      <target>%provider% did not answer. The key is saved: test it again in a moment.</target>
+    </trans-unit>
+    <!-- %provider% is offline. Start O'So AI Relay on the computer where your AI runs, then test again. -->
+    <trans-unit id="132eb68b7f2a28cf902867c249031529" resname="%provider% is offline. Start O&#x27;So AI Relay on the computer where your AI runs, then test again.">
+      <source>%provider% is offline. Start O'So AI Relay on the computer where your AI runs, then test again.</source>
+      <target>%provider% is offline. Start O'So AI Relay on the computer where your AI runs, then test again.</target>
+    </trans-unit>
+    <!-- The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again. -->
+    <trans-unit id="0d307d18f9a3235875a47333229514cc" resname="The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again.">
+      <source>The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again.</source>
+      <target>The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again.</target>
+    </trans-unit>
+    <!-- Provider and model -->
+    <trans-unit id="cbcf05b22ec0d0d896a49481c4e1c6f5" resname="Provider and model">
+      <source>Provider and model</source>
+      <target>Provider and model</target>
+    </trans-unit>
+    <!-- Automatic -->
+    <trans-unit id="086247a9b57fde6eefee2a0c4752242d" resname="Automatic">
+      <source>Automatic</source>
+      <target>Automatic</target>
+    </trans-unit>
+    <!-- Automatic (%model%) -->
+    <trans-unit id="ca29946786d3f359f3d3e971ef6e5d58" resname="Automatic (%model%)">
+      <source>Automatic (%model%)</source>
+      <target>Automatic (%model%)</target>
+    </trans-unit>
+    <!-- The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation. -->
+    <trans-unit id="3f5b5ebdfe2c2efd600abbe080562a0a" resname="The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation.">
+      <source>The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation.</source>
+      <target>The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation.</target>
+    </trans-unit>
+    <!-- answers in the chat and acts on the shop, with the model chosen above -->
+    <trans-unit id="6e7e1101d314c8986d821d5963ed1e43" resname="answers in the chat and acts on the shop, with the model chosen above">
+      <source>answers in the chat and acts on the shop, with the model chosen above</source>
+      <target>answers in the chat and acts on the shop, with the model chosen above</target>
+    </trans-unit>
+    <!-- On No, this assistant answers no employee. The chatbot of your shop is not concerned. -->
+    <trans-unit id="bf2ed6ebcaf6827a08aec81949c8af7c" resname="On No, this assistant answers no employee. The chatbot of your shop is not concerned.">
+      <source>On No, this assistant answers no employee. The chatbot of your shop is not concerned.</source>
+      <target>On No, this assistant answers no employee. The chatbot of your shop is not concerned.</target>
+    </trans-unit>
+    <!-- No assistant yet. Add one to get the chat in your back office. -->
+    <trans-unit id="dc40133fbf3a4f6edc2ab8585a34b385" resname="No assistant yet. Add one to get the chat in your back office.">
+      <source>No assistant yet. Add one to get the chat in your back office.</source>
+      <target>No assistant yet. Add one to get the chat in your back office.</target>
+    </trans-unit>
+    <!-- Choose one of your AI providers for this assistant. -->
+    <trans-unit id="9c41481a0388d3fdc5838bbfda6b485e" resname="Choose one of your AI providers for this assistant.">
+      <source>Choose one of your AI providers for this assistant.</source>
+      <target>Choose one of your AI providers for this assistant.</target>
+    </trans-unit>
+    <!-- Assistant saved. Model in use: %model%. -->
+    <trans-unit id="51f811e8a5ca26294f5836223fc5fc78" resname="Assistant saved. Model in use: %model%.">
+      <source>Assistant saved. Model in use: %model%.</source>
+      <target>Assistant saved. Model in use: %model%.</target>
+    </trans-unit>
+    <!-- Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers. -->
+    <trans-unit id="1a49f61ebf3399c1f560904a256ff524" resname="Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers.">
+      <source>Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers.</source>
+      <target>Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers.</target>
+    </trans-unit>
+    <!-- Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers. -->
+    <trans-unit id="19db9fdb68c041b6d09163d06611708c" resname="Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers.">
+      <source>Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers.</source>
+      <target>Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers.</target>
+    </trans-unit>
+    <!-- Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default. -->
+    <trans-unit id="4c8ea30aaf7e3d40920eaded21d9d18b" resname="Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default.">
+      <source>Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default.</source>
+      <target>Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default.</target>
+    </trans-unit>
+    <!-- The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below. -->
+    <trans-unit id="59a7f18b1d0732cfb1475f3aab9b3744" resname="The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below.">
+      <source>The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below.</source>
+      <target>The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below.</target>
+    </trans-unit>
+    <!-- Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key. -->
+    <trans-unit id="488b502718e2e06bfb91f628f4c2892d" resname="Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key.">
+      <source>Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key.</source>
+      <target>Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key.</target>
+    </trans-unit>
+    <!-- A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it. -->
+    <trans-unit id="d18f6fb064f96d0fccb3ca95d2732130" resname="A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it.">
+      <source>A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it.</source>
+      <target>A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it.</target>
+    </trans-unit>
+    <!-- Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range. -->
+    <trans-unit id="67bb50da4cdd6defbb4bc97992326cf1" resname="Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.">
+      <source>Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.</source>
+      <target>Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.</target>
+    </trans-unit>
+    <!-- Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below. -->
+    <trans-unit id="87ff9e8624144eece42b754d23125e1e" resname="Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below.">
+      <source>Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below.</source>
+      <target>Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below.</target>
+    </trans-unit>
+    <!-- Your customers do not see the chat: choose the provider that answers them below. -->
+    <trans-unit id="8f46a51e1ffdec2c4cb01ccaa2aa3b1c" resname="Your customers do not see the chat: choose the provider that answers them below.">
+      <source>Your customers do not see the chat: choose the provider that answers them below.</source>
+      <target>Your customers do not see the chat: choose the provider that answers them below.</target>
+    </trans-unit>
+    <!-- The provider of the chatbot -->
+    <trans-unit id="5316d703635287ef8bd03db16c723b83" resname="The provider of the chatbot">
+      <source>The provider of the chatbot</source>
+      <target>The provider of the chatbot</target>
+    </trans-unit>
+    <!-- Provider that writes it again -->
+    <trans-unit id="ae6eee74464a58cc940c91803d064c6f" resname="Provider that writes it again">
+      <source>Provider that writes it again</source>
+      <target>Provider that writes it again</target>
+    </trans-unit>
+    <!-- The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot. -->
+    <trans-unit id="14473beef4d1403d7ea987e308b1e10c" resname="The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.">
+      <source>The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.</source>
+      <target>The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.</target>
+    </trans-unit>
+    <!-- Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here. -->
+    <trans-unit id="fdf08cf11b86b94a8eff5e82e25ddbe8" resname="Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.">
+      <source>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.</source>
+      <target>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.</target>
+    </trans-unit>
+    <!-- Tokens per month for the shop -->
+    <trans-unit id="65a4b4c0b6886414901b364d09cd73d8" resname="Tokens per month for the shop">
+      <source>Tokens per month for the shop</source>
+      <target>Tokens per month for the shop</target>
+    </trans-unit>
+    <!-- The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit. -->
+    <trans-unit id="de8c3e2078912a64d1aeda601fb1b181" resname="The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.">
+      <source>The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.</source>
+      <target>The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.</target>
+    </trans-unit>
+    <!-- This month: %tokens% tokens, about $%cost% at the public prices of the provider. -->
+    <trans-unit id="782afd52003132c32208bb28d1faf737" resname="This month: %tokens% tokens, about $%cost% at the public prices of the provider.">
+      <source>This month: %tokens% tokens, about $%cost% at the public prices of the provider.</source>
+      <target>This month: %tokens% tokens, about $%cost% at the public prices of the provider.</target>
+    </trans-unit>
+    <!-- This provider does not exist: the chatbot keeps the one it had. -->
+    <trans-unit id="917e70240b828ace9c55bb4e66d19229" resname="This provider does not exist: the chatbot keeps the one it had.">
+      <source>This provider does not exist: the chatbot keeps the one it had.</source>
+      <target>This provider does not exist: the chatbot keeps the one it had.</target>
+    </trans-unit>
+    <!-- This provider does not list this model: the chatbot answers with one picked for it. -->
+    <trans-unit id="4a0d65311b7d2e85b561028281707b9c" resname="This provider does not list this model: the chatbot answers with one picked for it.">
+      <source>This provider does not list this model: the chatbot answers with one picked for it.</source>
+      <target>This provider does not list this model: the chatbot answers with one picked for it.</target>
+    </trans-unit>
+    <!-- Key refused -->
+    <trans-unit id="95338704adfea98f17759a2853797f67" resname="Key refused">
+      <source>Key refused</source>
+      <target>Key refused</target>
     </trans-unit>
     <!-- Edit the assistant -->
     <trans-unit id="1bfb39f857ef076837da95e30de22458" resname="Edit the assistant">
@@ -4961,11 +5201,6 @@
     <trans-unit id="6dcead59cd7bc1003765f0be8baf139c" resname="Leave empty to keep the key already saved.">
       <source>Leave empty to keep the key already saved.</source>
       <target>Leave empty to keep the key already saved.</target>
-    </trans-unit>
-    <!-- The key is stored encrypted on your shop and only sent to the provider you picked. -->
-    <trans-unit id="441494555b9f573eb690bbec8bac0ef8" resname="The key is stored encrypted on your shop and only sent to the provider you picked.">
-      <source>The key is stored encrypted on your shop and only sent to the provider you picked.</source>
-      <target>The key is stored encrypted on your shop and only sent to the provider you picked.</target>
     </trans-unit>
     <!-- Role -->
     <trans-unit id="bbbabdbe1b262f75d99d62880b953be1" resname="Role">
@@ -5046,11 +5281,6 @@
     <trans-unit id="358cb949fbc46a2c67de0669a7498613" resname="Remove this assistant?">
       <source>Remove this assistant?</source>
       <target>Remove this assistant?</target>
-    </trans-unit>
-    <!-- No assistant yet. Add one with your own API key to get the chat. -->
-    <trans-unit id="d99e3c3fa39a62b3977697162ab8d118" resname="No assistant yet. Add one with your own API key to get the chat.">
-      <source>No assistant yet. Add one with your own API key to get the chat.</source>
-      <target>No assistant yet. Add one with your own API key to get the chat.</target>
     </trans-unit>
     <!-- Monthly cap, all assistants -->
     <trans-unit id="8a628fe3e633b015f7c84ebab16b1aa0" resname="Monthly cap, all assistants">
@@ -5497,45 +5727,10 @@
       <source>The assistant could not answer with web search on. Turn it off in the + menu, or allow web search for this key in the provider's console.</source>
       <target>The assistant could not answer with web search on. Turn it off in the + menu, or allow web search for this key in the provider's console.</target>
     </trans-unit>
-    <!-- The relay answers. Model in use: %model%. -->
-    <trans-unit id="99ad4cd31f581ae03403e380349d7a3c" resname="The relay answers. Model in use: %model%.">
-      <source>The relay answers. Model in use: %model%.</source>
-      <target>The relay answers. Model in use: %model%.</target>
-    </trans-unit>
-    <!-- The relay is offline, or the model no longer passes its tool test. Start O'So AI Relay on the computer where your AI runs, then test again. -->
-    <trans-unit id="e021a8be1adaeaee0359cca0cfacdc3d" resname="The relay is offline, or the model no longer passes its tool test. Start O&#x27;So AI Relay on the computer where your AI runs, then test again.">
-      <source>The relay is offline, or the model no longer passes its tool test. Start O'So AI Relay on the computer where your AI runs, then test again.</source>
-      <target>The relay is offline, or the model no longer passes its tool test. Start O'So AI Relay on the computer where your AI runs, then test again.</target>
-    </trans-unit>
-    <!-- The relay no longer offers this model, or it was unlinked. Pick a model again. -->
-    <trans-unit id="c6f784f9096f063ca9c3b0fdd873a389" resname="The relay no longer offers this model, or it was unlinked. Pick a model again.">
-      <source>The relay no longer offers this model, or it was unlinked. Pick a model again.</source>
-      <target>The relay no longer offers this model, or it was unlinked. Pick a model again.</target>
-    </trans-unit>
-    <!-- Local assistant saved. Model in use: %model%. -->
-    <trans-unit id="fccb509a9948e50d5dc40b961398837c" resname="Local assistant saved. Model in use: %model%.">
-      <source>Local assistant saved. Model in use: %model%.</source>
-      <target>Local assistant saved. Model in use: %model%.</target>
-    </trans-unit>
-    <!-- Local assistant saved, but its relay is offline right now. Start O'So AI Relay on the computer where your AI runs. -->
-    <trans-unit id="0cce00fcbc950d95ee8190f26ebe2ad3" resname="Local assistant saved, but its relay is offline right now. Start O&#x27;So AI Relay on the computer where your AI runs.">
-      <source>Local assistant saved, but its relay is offline right now. Start O'So AI Relay on the computer where your AI runs.</source>
-      <target>Local assistant saved, but its relay is offline right now. Start O'So AI Relay on the computer where your AI runs.</target>
-    </trans-unit>
     <!-- The local assistant could not answer. Check that O'So AI Relay and your AI are running on the computer, then try again. -->
     <trans-unit id="978160aaa47656099f55c65cf7e04e30" resname="The local assistant could not answer. Check that O&#x27;So AI Relay and your AI are running on the computer, then try again.">
       <source>The local assistant could not answer. Check that O'So AI Relay and your AI are running on the computer, then try again.</source>
       <target>The local assistant could not answer. Check that O'So AI Relay and your AI are running on the computer, then try again.</target>
-    </trans-unit>
-    <!-- Edit the local assistant -->
-    <trans-unit id="c61871447e17729d0d8496cfe4216446" resname="Edit the local assistant">
-      <source>Edit the local assistant</source>
-      <target>Edit the local assistant</target>
-    </trans-unit>
-    <!-- Add a local assistant -->
-    <trans-unit id="4d0ffe1074c61d8bbd305d29e7a877fc" resname="Add a local assistant">
-      <source>Add a local assistant</source>
-      <target>Add a local assistant</target>
     </trans-unit>
     <!-- Online -->
     <trans-unit id="54f664c70c22054ea0d8d26fc3997ce7" resname="Online">
@@ -5551,11 +5746,6 @@
     <trans-unit id="509820290d57f333403f490dde7316f4" resname="Local">
       <source>Local</source>
       <target>Local</target>
-    </trans-unit>
-    <!-- A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for. -->
-    <trans-unit id="605d279270e7208037ea4d4ea80b1cc3" resname="A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.">
-      <source>A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.</source>
-      <target>A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.</target>
     </trans-unit>
     <!-- The link goes through O'So AI Relay, a small program that runs on your computer and calls your shop. Your shop never connects to your computer, so nothing has to be opened on your network. -->
     <trans-unit id="53aba24d09fb2586605f668b846fd6b0" resname="The link goes through O&#x27;So AI Relay, a small program that runs on your computer and calls your shop. Your shop never connects to your computer, so nothing has to be opened on your network.">
@@ -5577,11 +5767,6 @@
       <source>Type this code in O'So AI Relay with the address of this shop, or run this command on your computer:</source>
       <target>Type this code in O'So AI Relay with the address of this shop, or run this command on your computer:</target>
     </trans-unit>
-    <!-- The relay of this assistant was unlinked. Remove the assistant, then add it again. -->
-    <trans-unit id="5919636ca7cd8fdb090c0bf0cb7b5b45" resname="The relay of this assistant was unlinked. Remove the assistant, then add it again.">
-      <source>The relay of this assistant was unlinked. Remove the assistant, then add it again.</source>
-      <target>The relay of this assistant was unlinked. Remove the assistant, then add it again.</target>
-    </trans-unit>
     <!-- The relay is linked to %software%. -->
     <trans-unit id="9bb9150cfeaf67b8460b443556252d0a" resname="The relay is linked to %software%.">
       <source>The relay is linked to %software%.</source>
@@ -5591,16 +5776,6 @@
     <trans-unit id="f4c20f17d32cc35f815ff7d6eaed344f" resname="The relay is linked.">
       <source>The relay is linked.</source>
       <target>The relay is linked.</target>
-    </trans-unit>
-    <!-- Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop. -->
-    <trans-unit id="6193d48aaec5db19a8859f392bda283e" resname="Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop.">
-      <source>Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop.</source>
-      <target>Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop.</target>
-    </trans-unit>
-    <!-- The model %model% no longer passes the relay tool test: pick another one. -->
-    <trans-unit id="bee69ed4e82553c23089241dba636486" resname="The model %model% no longer passes the relay tool test: pick another one.">
-      <source>The model %model% no longer passes the relay tool test: pick another one.</source>
-      <target>The model %model% no longer passes the relay tool test: pick another one.</target>
     </trans-unit>
     <!-- Link O'So AI Relay -->
     <trans-unit id="9b93e685514b4f4ef5e6e264602d2478" resname="Link O&#x27;So AI Relay">
@@ -5642,11 +5817,6 @@
       <source>Models able to call tools: %count%.</source>
       <target>Models able to call tools: %count%.</target>
     </trans-unit>
-    <!-- Choose the model -->
-    <trans-unit id="c74d6d296e0bb7c2af0df8e5b86d7d07" resname="Choose the model">
-      <source>Choose the model</source>
-      <target>Choose the model</target>
-    </trans-unit>
     <!-- Assistants -->
     <trans-unit id="32ffef5d9cb5af953e1a2c04cfe6664c" resname="Assistants">
       <source>Assistants</source>
@@ -5676,21 +5846,6 @@
     <trans-unit id="55dcdf017b51fc96f7b5f9d63013b95d" resname="Chat">
       <source>Chat</source>
       <target>Chat</target>
-    </trans-unit>
-    <!-- answers in the chat and acts on the shop, with the default model chosen below -->
-    <trans-unit id="388e0f0ddf64f3154aea6ca3ba46c02b" resname="answers in the chat and acts on the shop, with the default model chosen below">
-      <source>answers in the chat and acts on the shop, with the default model chosen below</source>
-      <target>answers in the chat and acts on the shop, with the default model chosen below</target>
-    </trans-unit>
-    <!-- Default model -->
-    <trans-unit id="b8821dd93fc369a07b7e9be00bd71b10" resname="Default model">
-      <source>Default model</source>
-      <target>Default model</target>
-    </trans-unit>
-    <!-- Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider. -->
-    <trans-unit id="2800e2286adc87fa3b64171f8f97ecd4" resname="Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider.">
-      <source>Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider.</source>
-      <target>Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider.</target>
     </trans-unit>
     <!-- List abandoned carts -->
     <trans-unit id="9507ae86e84760501caa64c872b860de" resname="List abandoned carts">
@@ -5847,11 +6002,6 @@
       <source>The chat bubble that answers your customers on the shop, and where its messages go.</source>
       <target>The chat bubble that answers your customers on the shop, and where its messages go.</target>
     </trans-unit>
-    <!-- This assistant does not exist: the chatbot keeps the one it had. -->
-    <trans-unit id="480299b98d447cb4b4b39f80d35c6629" resname="This assistant does not exist: the chatbot keeps the one it had.">
-      <source>This assistant does not exist: the chatbot keeps the one it had.</source>
-      <target>This assistant does not exist: the chatbot keeps the one it had.</target>
-    </trans-unit>
     <!-- This name cannot be used: the chatbot keeps the one it had. -->
     <trans-unit id="7f900275bda96cd3b63de2fe53f17236" resname="This name cannot be used: the chatbot keeps the one it had.">
       <source>This name cannot be used: the chatbot keeps the one it had.</source>
@@ -5861,11 +6011,6 @@
     <trans-unit id="ce26601dac0dea138b7295f02b7620a7" resname="Customer">
       <source>Customer</source>
       <target>Customer</target>
-    </trans-unit>
-    <!-- A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant. -->
-    <trans-unit id="93f9dacefd96be056de4291de81c8110" resname="A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.">
-      <source>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</source>
-      <target>A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.</target>
     </trans-unit>
     <!-- Open the chat -->
     <trans-unit id="165661edfc0b22a5113f64ff69f9bfff" resname="Open the chat">
@@ -5907,20 +6052,10 @@
       <source>Chatbot on the shop</source>
       <target>Chatbot on the shop</target>
     </trans-unit>
-    <!-- The assistant whose key and model answer your customers. An image model cannot be chosen. -->
-    <trans-unit id="fd112d9b339e15eea16725bcb3c27351" resname="The assistant whose key and model answer your customers. An image model cannot be chosen.">
-      <source>The assistant whose key and model answer your customers. An image model cannot be chosen.</source>
-      <target>The assistant whose key and model answer your customers. An image model cannot be chosen.</target>
-    </trans-unit>
     <!-- None -->
     <trans-unit id="6adf97f83acf6453d4a6a4b1070f3754" resname="None">
       <source>None</source>
       <target>None</target>
-    </trans-unit>
-    <!-- Add a chatbot -->
-    <trans-unit id="c70aabd085fe28cda008f3bef917b28e" resname="Add a chatbot">
-      <source>Add a chatbot</source>
-      <target>Add a chatbot</target>
     </trans-unit>
     <!-- The name your customers see at the top of the bubble. -->
     <trans-unit id="341eb1fd1d5e27d30a76391e9e878f56" resname="The name your customers see at the top of the bubble.">
@@ -6022,25 +6157,10 @@
       <source>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.</source>
       <target>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, the answer is written again before the customer sees it, as set below. Write each form: sorry, I apologise.</target>
     </trans-unit>
-    <!-- Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below. -->
-    <trans-unit id="f813bd681e3932a3277921411b992a12" resname="Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.">
-      <source>Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.</source>
-      <target>Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.</target>
-    </trans-unit>
-    <!-- Your customers do not see the chat: choose the assistant that answers them below. -->
-    <trans-unit id="f066c7bfa0650b2173eec70fdac5706b" resname="Your customers do not see the chat: choose the assistant that answers them below.">
-      <source>Your customers do not see the chat: choose the assistant that answers them below.</source>
-      <target>Your customers do not see the chat: choose the assistant that answers them below.</target>
-    </trans-unit>
     <!-- switched off -->
     <trans-unit id="67cbe6dcd0854dc1fdd24bd96ec8effb" resname="switched off">
       <source>switched off</source>
       <target>switched off</target>
-    </trans-unit>
-    <!-- On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again. -->
-    <trans-unit id="bfab82aecebf591b5a21fcce1cf0f3ed" resname="On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.">
-      <source>On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.</source>
-      <target>On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.</target>
     </trans-unit>
     <!-- Write the answer again -->
     <trans-unit id="e494a2a5eba7380f4868d2d22e7ac08e" resname="Write the answer again">
@@ -6056,21 +6176,6 @@
     <trans-unit id="1ec1e70294738eb2bbe973ee349da29e" resname="Written again by">
       <source>Written again by</source>
       <target>Written again by</target>
-    </trans-unit>
-    <!-- The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot. -->
-    <trans-unit id="967f0e4f2a5a868102595eb0a91cbfc5" resname="The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.">
-      <source>The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.</source>
-      <target>The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.</target>
-    </trans-unit>
-    <!-- The assistant of the chatbot -->
-    <trans-unit id="678389a149c28c63be96b74d740d8730" resname="The assistant of the chatbot">
-      <source>The assistant of the chatbot</source>
-      <target>The assistant of the chatbot</target>
-    </trans-unit>
-    <!-- Assistant that writes it again -->
-    <trans-unit id="b61cd7af3b4887a67fa3d428fccafd15" resname="Assistant that writes it again">
-      <source>Assistant that writes it again</source>
-      <target>Assistant that writes it again</target>
     </trans-unit>
     <!-- Model that writes it again -->
     <trans-unit id="b303ef3cd53878d5238171f90679c87f" resname="Model that writes it again">
@@ -6091,11 +6196,6 @@
     <trans-unit id="b7a95c6586d57b909e3a9973bf21cccf" resname="Limits">
       <source>Limits</source>
       <target>Limits</target>
-    </trans-unit>
-    <!-- Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply. -->
-    <trans-unit id="3f569184bde23c8345f40b60a59bb3cc" resname="Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.">
-      <source>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.</source>
-      <target>Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.</target>
     </trans-unit>
     <!-- Tokens per conversation -->
     <trans-unit id="f9667cde7f9ac2185115dd7c055c3b5d" resname="Tokens per conversation">
@@ -6257,21 +6357,6 @@
       <source>Delete a file of a child theme</source>
       <target>Delete a file of a child theme</target>
     </trans-unit>
-    <!-- Experimental features -->
-    <trans-unit id="59c5b60130df8c2d91ce4e20f5a622bf" resname="Experimental features">
-      <source>Experimental features</source>
-      <target>Experimental features</target>
-    </trans-unit>
-    <!-- Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again. -->
-    <trans-unit id="54aaab8794887426fe0d2f63e2207273" resname="Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.">
-      <source>Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.</source>
-      <target>Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.</target>
-    </trans-unit>
-    <!-- The chat bubble that answers your customers on the shop. This feature is still being built and may change. -->
-    <trans-unit id="f9db3d6f02b0645a976cf2bf0a8df125" resname="The chat bubble that answers your customers on the shop. This feature is still being built and may change.">
-      <source>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</source>
-      <target>The chat bubble that answers your customers on the shop. This feature is still being built and may change.</target>
-    </trans-unit>
     <!-- The chatbot answers again after -->
     <trans-unit id="4a38e1c38dab86bd5ac8331b327d27d2" resname="The chatbot answers again after">
       <source>The chatbot answers again after</source>
@@ -6341,11 +6426,6 @@
     <trans-unit id="d7495e658d446332430e07cfa733ae7d" resname="Move away from the edge by">
       <source>Move away from the edge by</source>
       <target>Move away from the edge by</target>
-    </trans-unit>
-    <!-- %feature% is switched off. Switch it on here, under Experimental features, to open its page. -->
-    <trans-unit id="5c57e886deb1b74d2ac04d1406bc30ee" resname="%feature% is switched off. Switch it on here, under Experimental features, to open its page.">
-      <source>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</source>
-      <target>%feature% is switched off. Switch it on here, under Experimental features, to open its page.</target>
     </trans-unit>
     <!-- The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message. -->
     <trans-unit id="b7032b9c2467c86c182528cd9eefcbb5" resname="The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.">

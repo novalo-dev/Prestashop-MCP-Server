@@ -877,14 +877,14 @@
    whatever the width of its icon. */
 .nv .nv-card > i:first-child {
     display: inline-flex;
-    flex: 0 0 60px;
+    flex: 0 0 68px;
     align-items: center;
     justify-content: center;
-    width: 60px;
-    height: 60px;
+    width: 68px;
+    height: 68px;
     border-radius: 50%;
     background: #f1f3f4;
-    font-size: 26px;
+    font-size: 32px;
     line-height: 1;
     color: #1d1d1b;
 }
@@ -911,6 +911,21 @@
 .nv .nv-card-go {
     flex: 0 0 auto;
     color: #6c868e;
+}
+
+/* A drawing the font of the back office does not have, at the size of the
+   glyphs beside it. */
+.nv .nv-draw {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+/* A line drawing reads lighter than a filled glyph of the same size. */
+.nv .nv-draw svg {
+    width: 1.25em;
+    height: 1.25em;
 }
 
 /* The way back from a section to the cards. */

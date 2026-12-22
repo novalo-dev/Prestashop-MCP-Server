@@ -396,7 +396,7 @@ class SomcpAssistantTask
         $status = 'failed';
         $threadId = '';
         $picked = (int) $task['id_assistant'] > 0 ? SomcpAssistant::get((int) $task['id_assistant']) : null;
-        $assistant = $picked !== null && $picked['active'] && $picked['level'] !== SomcpAssistant::LEVEL_IMAGE
+        $assistant = $picked !== null && SomcpAssistant::answers($picked) && $picked['level'] !== SomcpAssistant::LEVEL_IMAGE
             ? $picked : SomcpAssistant::leaderFor($idShop);
         try {
             if ($assistant !== null && SomcpAssistant::capReached($assistant) !== '') {

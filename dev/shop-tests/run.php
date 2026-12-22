@@ -125,6 +125,25 @@ $registry = SomcpToolRegistry::getInstance();
 $failures = [];
 $calls = 0;
 
+// An AI provider of its own for a test: its models are already listed and its
+// key said to work, so nothing here asks a real provider. Removed when the
+// script ends, however it ends.
+$testProviders = [];
+$testProvider = static function (string $kind, array $models) use (&$testProviders): int {
+    $id = SomcpProvider::save(0, $kind, 'test-key-' . bin2hex(random_bytes(4)));
+    $testProviders[] = $id;
+    Db::getInstance()->update('somcp_provider', [
+        'models' => pSQL((string) json_encode($models)), 'models_at' => date('Y-m-d H:i:s'), 'state' => SomcpProvider::STATE_VALID,
+    ], '`id_provider` = ' . (int) $id);
+
+    return $id;
+};
+register_shutdown_function(static function () use (&$testProviders): void {
+    foreach ($testProviders as $id) {
+        Db::getInstance()->delete('somcp_provider', '`id_provider` = ' . (int) $id);
+    }
+});
+
 // Every file in tools/ must have become a tool. The registry skips a file it
 // cannot load and only says so in its log, which nobody reads in CI.
 $shipped = [];
@@ -14636,46 +14655,38 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::KEEP, SomcpChatbot::ASSISTANT, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::IDENTITY, SomcpChatbot::TONE, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::AVOID, SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_ASSISTANT, SomcpChatbot::REWRITE_MODEL, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
-        SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::KEEP, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::IDENTITY, SomcpChatbot::TONE, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::AVOID, SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_PROVIDER, SomcpChatbot::REWRITE_MODEL, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
+        SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP, SomcpChatbot::TOKENS_MONTH];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
         $keptChatbot[$key] = Configuration::get($key);
     }
     $idShopChatbot = (int) $context->shop->id;
     $idLangChatbot = (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShopChatbot);
-    $idWriter = 0;
-    $idDrawer = 0;
     try {
-        $idWriter = SomcpAssistant::save(0, [
-            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-        ]);
-        $idDrawer = SomcpAssistant::save(0, [
-            'provider' => 'gemini', 'api_key' => 'test-key', 'level' => 'image',
-            'model' => '', 'role' => 'images', 'active' => true,
-        ]);
+        $idWriter = $testProvider('anthropic', ['claude-shop-test']);
         // The limits of tokens (#658): their defaults while never saved.
-        foreach ([SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP] as $key) {
+        foreach ([SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP, SomcpChatbot::TOKENS_MONTH] as $key) {
             Configuration::deleteByName($key);
         }
         Configuration::deleteByName(SomcpChatbot::CARD_BUTTONS);
+        Configuration::deleteByName(SomcpChatbot::MODEL);
         $read = SomcpChatbot::settings($idShopChatbot);
-        if ([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']] !== [50000, 100000, 500000]) {
-            $mismatch[] = 'the limits never saved read ' . json_encode([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop']]);
+        if ([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop'], $read['tokens_month']] !== [50000, 100000, 500000, 0]) {
+            $mismatch[] = 'the limits never saved read ' . json_encode([$read['tokens_conversation'], $read['tokens_customer'], $read['tokens_shop'], $read['tokens_month']]);
         }
         $refused = SomcpChatbot::saveSettings([
-            'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
+            'on' => true, 'id_provider' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
             'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 8, 'keep_months' => 6,
-            'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000',
+            'tokens_conversation' => '1000', 'tokens_customer' => '0', 'tokens_shop' => '3000', 'tokens_month' => '9000',
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        $wanted = ['on' => true, 'relay_hours' => 8, 'keep_months' => 6, 'id_assistant' => $idWriter, 'model' => '', 'name' => 'Shop test bot',
-            'identity' => '', 'tone' => '', 'instructions' => 'Answer in "short" sentences & stay polite.', 'avoid' => '', 'words' => '', 'rewrite' => true, 'rewrite_assistant' => 0, 'rewrite_model' => '', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false],
+        $wanted = ['on' => true, 'relay_hours' => 8, 'keep_months' => 6, 'id_provider' => $idWriter, 'model' => '', 'name' => 'Shop test bot',
+            'identity' => '', 'tone' => '', 'instructions' => 'Answer in "short" sentences & stay polite.', 'avoid' => '', 'words' => '', 'rewrite' => true, 'rewrite_provider' => 0, 'rewrite_model' => '', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false],
             // Never chosen, and not sent by this save: the two every card had.
             'card_buttons' => ['order', 'add'], 'id_contact' => 2, 'id_cms' => 3,
-            'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000];
+            'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000, 'tokens_month' => 9000];
         $look = $read;
         unset($look['design']);
         if ($refused !== [] || $look !== $wanted) {
@@ -14697,7 +14708,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         // A negative limit keeps the one stored, and the others are saved;
         // so does a number of hours the page does not offer.
         $refused = SomcpChatbot::saveSettings([
-            'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot',
+            'on' => true, 'id_provider' => $idWriter, 'name' => 'Shop test bot',
             'instructions' => 'Answer in "short" sentences & stay polite.',
             'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3, 'relay_hours' => 5,
             'tokens_conversation' => '-5', 'tokens_customer' => '700', 'tokens_shop' => '3000',
@@ -14710,7 +14721,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         // code that is none dropped, one given twice kept once, an empty list
         // a choice of its own, and a save that does not name them no change.
         $sent = [
-            'on' => true, 'id_assistant' => $idWriter, 'name' => 'Shop test bot', 'instructions' => '',
+            'on' => true, 'id_provider' => $idWriter, 'name' => 'Shop test bot', 'instructions' => '',
             'services' => ['pages'], 'id_contact' => 2, 'id_cms' => 3,
         ];
         foreach ([
@@ -14728,14 +14739,14 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::contact($idShopChatbot) !== 2) {
             $mismatch[] = 'contact() answers ' . SomcpChatbot::contact($idShopChatbot) . ' for the chosen contact 2';
         }
-        foreach (['an image assistant' => $idDrawer, 'an unknown assistant' => 999999] as $what => $idRefused) {
+        foreach (['an unknown provider' => 999999] as $what => $idRefused) {
             $refused = SomcpChatbot::saveSettings([
-                'on' => false, 'id_assistant' => $idRefused, 'name' => 'Shop test bot',
+                'on' => false, 'id_provider' => $idRefused, 'name' => 'Shop test bot',
                 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0,
             ]);
             $read = SomcpChatbot::settings($idShopChatbot);
-            if ($refused !== ['id_assistant'] || $read['id_assistant'] !== $idWriter) {
-                $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
+            if ($refused !== ['id_provider'] || $read['id_provider'] !== $idWriter) {
+                $mismatch[] = $what . ' is not refused: refused ' . json_encode($refused) . ', provider ' . $read['id_provider'];
             }
             if ($read['on'] || $read['services'] !== ['pages' => false, 'products' => false, 'orders' => false, 'cart' => false] || $read['id_contact'] !== 0 || $read['id_cms'] !== 0) {
                 $mismatch[] = 'the other settings are not saved beside ' . $what . ': ' . json_encode($read);
@@ -14746,12 +14757,12 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         }
         // None (#671): 0 is a choice of its own, saved without a message.
         $refused = SomcpChatbot::saveSettings([
-            'on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot',
+            'on' => false, 'id_provider' => 0, 'name' => 'Shop test bot',
             'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0,
         ]);
         $read = SomcpChatbot::settings($idShopChatbot);
-        if ($refused !== [] || $read['id_assistant'] !== 0) {
-            $mismatch[] = 'None is not saved: refused ' . json_encode($refused) . ', assistant ' . $read['id_assistant'];
+        if ($refused !== [] || $read['id_provider'] !== 0) {
+            $mismatch[] = 'None is not saved: refused ' . json_encode($refused) . ', provider ' . $read['id_provider'];
         }
         // How the chat looks: never saved, the default model in the module's
         // colour and no word of the merchant's; saved, read back as typed;
@@ -14765,7 +14776,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'texts' => ['welcome_title' => [], 'welcome_text' => [], 'welcome_customer' => [], 'birthday_text' => [], 'subtitle' => [], 'notice' => []], 'questions_in' => [], 'icon' => '', 'face' => SomcpChatbot::FACES[0]]) {
             $mismatch[] = 'the look never saved reads ' . json_encode($look);
         }
-        $base = ['on' => false, 'id_assistant' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
+        $base = ['on' => false, 'id_provider' => 0, 'name' => 'Shop test bot', 'instructions' => '', 'services' => [], 'id_contact' => 0, 'id_cms' => 0];
         foreach (SomcpChatbot::MODELS as $model) {
             $refused = SomcpChatbot::saveSettings($base + ['design' => ['model' => $model, 'colour' => '#DB3484', 'side' => 'left', 'label' => 'A question?',
                 'welcome_title' => 'Hello', 'welcome_text' => 'Ask us anything.', 'questions' => "Where is my order?\r\n\r\n  Returns  \nDelivery"]]);
@@ -14958,11 +14969,13 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::settings($idShopChatbot)['design']['face'] !== SomcpChatbot::FACES[0] || SomcpChatbot::faceFile('../../config/x') !== 'img/chatbot-dots.svg' || SomcpChatbot::faceFile('openai') !== 'img/assistant-openai.svg' || SomcpChatbot::faceFile('robot') !== 'img/chatbot.svg') {
             $mismatch[] = 'an unknown face is not put back to the first';
         }
-        // The model of the chatbot is one the assistant lists, or none: a
-        // model of another provider is refused and the assistant's own stays.
-        SomcpChatbot::saveSettings($base + ['model' => 'not-a-model-of-this-assistant']);
-        if (SomcpChatbot::settings($idShopChatbot)['model'] !== '') {
-            $mismatch[] = 'a model the assistant does not list is kept';
+        // The model of the chatbot is one the provider lists, or none: a
+        // model of another provider is refused.
+        foreach (['claude-shop-test' => 'claude-shop-test', 'not-a-model-of-this-provider' => ''] as $typed => $kept) {
+            SomcpChatbot::saveSettings(['id_provider' => $idWriter, 'model' => $typed] + $base);
+            if (SomcpChatbot::settings($idShopChatbot)['model'] !== $kept) {
+                $mismatch[] = 'the model ' . $typed . ' is kept as ' . SomcpChatbot::settings($idShopChatbot)['model'];
+            }
         }
         foreach (SomcpChatbot::FACES as $face) {
             if (!is_file(_PS_MODULE_DIR_ . 'somcp/views/' . SomcpChatbot::faceFile($face))) {
@@ -14972,29 +14985,9 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (preg_match('/^somcp-chatbot-[a-f0-9]{32}\.png$/D', $iconName) === 1) {
             @unlink(_PS_IMG_DIR_ . 'cms/' . $iconName);
         }
-
-        // The list reads the provider and the model (#671): the model chosen
-        // by hand, otherwise the one last resolved for the level.
-        // Saved with a model, then emptied in the row: saved empty, the
-        // assistant would ask the provider for its models.
-        $idResolved = SomcpAssistant::save(0, [
-            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-            'model' => 'claude-shop-later', 'role' => '', 'active' => true,
-        ]);
-        Db::getInstance()->update('somcp_assistant', ['model' => '', 'resolved_model' => 'claude-shop-resolved'], '`id_assistant` = ' . (int) $idResolved);
-        $listedModels = array_column(SomcpChatbot::assistants($idShopChatbot), 'model', 'id_assistant');
-        SomcpAssistant::delete($idResolved);
-        if (($listedModels[$idWriter] ?? null) !== 'claude-shop-test' || ($listedModels[$idResolved] ?? null) !== 'claude-shop-resolved') {
-            $mismatch[] = 'the list of assistants reads the models ' . json_encode($listedModels);
-        }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
     } finally {
-        foreach ([$idWriter, $idDrawer] as $idMade) {
-            if ($idMade > 0) {
-                SomcpAssistant::delete($idMade);
-            }
-        }
         foreach ($keptChatbot as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
@@ -15013,85 +15006,182 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
     }
 }
 
-// The switch of Experimental features (#676): the chatbot follows Chatbot on
-// the shop until its switch is saved, then the switch alone. The pages of
-// the shop are read by attacks.php.
-if (method_exists('SomcpChatbot', 'enabled')) {
+// The AI providers: each of a level and those above it, never the key in what
+// is read, one in use is not removed, a key refused silences the chatbot and
+// an assistant alike while an assistant switched off silences only itself,
+// and a shop that kept its keys in the assistants gets them moved here once.
+if (class_exists('SomcpProvider')) {
     ++$calls;
     $mismatch = [];
-    $idShopSwitch = (int) $context->shop->id;
-    $switchKeys = [SomcpChatbot::EXPERIMENTAL, SomcpChatbot::ON];
-    $keptSwitches = [];
-    foreach ($switchKeys as $key) {
-        $keptSwitches[$key] = Configuration::get($key);
-        Configuration::deleteByName($key);
-    }
+    $idShopProviders = Somcp::currentShopId();
+    $db = Db::getInstance();
+    $oldKeys = ['SOMCP_CHATBOT_ASSISTANT', 'SOMCP_CHATBOT_REWRITE_ASSISTANT', 'SOMCP_EXPERIMENTAL_CHATBOT'];
+    $providerRows = 'SELECT * FROM `' . _DB_PREFIX_ . "configuration` WHERE `name` LIKE 'SOMCP\_%'";
+    $providerConfigWas = array_column($db->executeS($providerRows, true, false) ?: [], null, 'id_configuration');
+    $idMadeAssistant = 0;
+    $idOldAssistants = [];
     try {
-        $steps = [
-            'nothing saved' => [null, null, false],
-            'Chatbot on the shop on, the switch never saved' => [null, '1', true],
-            'Chatbot on the shop on, the switch saved off' => ['0', '1', false],
-            'Chatbot on the shop off, the switch saved on' => ['1', '0', true],
-        ];
-        foreach ($steps as $what => [$switch, $on, $expected]) {
-            foreach ([SomcpChatbot::EXPERIMENTAL => $switch, SomcpChatbot::ON => $on] as $key => $value) {
-                Configuration::deleteByName($key);
-                if ($value !== null) {
-                    Configuration::updateValue($key, $value);
-                }
-            }
-            if (SomcpChatbot::enabled($idShopSwitch) !== $expected || SomcpChatbot::enabled() !== $expected) {
-                $mismatch[] = 'the chatbot, ' . $what . ': expected ' . ($expected ? 'on' : 'off');
-            }
+        $idKeyed = $testProvider('anthropic', ['claude-haiku-9-1', 'claude-opus-9-1', 'claude-sonnet-9-1']);
+        $keyed = SomcpProvider::get($idKeyed, $idShopProviders);
+        if ($keyed === null || !$keyed['has_key'] || !$keyed['checked'] || strpos((string) json_encode($keyed), 'test-key') !== false
+            || strpos(SomcpProvider::key($idKeyed), 'test-key-') !== 0
+            || strpos((string) $db->getValue('SELECT `api_key` FROM `' . _DB_PREFIX_ . 'somcp_provider` WHERE `id_provider` = ' . $idKeyed, false), 'test-key') === 0) {
+            $mismatch[] = 'a provider is kept or read as ' . json_encode($keyed);
+        }
+        if ($keyed !== null && (SomcpProvider::automatic($keyed) !== 'claude-sonnet-9-1' || SomcpProvider::toAsk($keyed)
+            || SomcpProvider::answering($keyed, 'claude-opus-9-1')['model'] !== 'claude-opus-9-1'
+            || SomcpProvider::answering($keyed, 'withdrawn')['model'] !== 'claude-sonnet-9-1'
+            || SomcpProvider::answering($keyed, '')['id_assistant'] !== 0)) {
+            $mismatch[] = 'the model of a provider is not the one chosen, or the one of the middle of its range';
+        }
+        SomcpProvider::save($idKeyed, 'openai', '', 'The <b>first</b> key');
+        $renamed = SomcpProvider::get($idKeyed, $idShopProviders);
+        if ($renamed === null || $renamed['label'] !== 'The first key' || $renamed['provider'] !== 'anthropic' || !$renamed['checked']) {
+            $mismatch[] = 'a provider renamed without typing its key reads ' . json_encode($renamed);
+        }
+        if (SomcpProvider::save(0, 'anthropic', '') !== 0 || SomcpProvider::save(0, 'no-such-company', 'test-key') !== 0) {
+            $mismatch[] = 'a provider without a key, or of no known company, is saved';
+        }
+        $elsewhere = SomcpProvider::get($idKeyed, 999999);
+        if ($keyed !== null && $keyed['id_shop'] > 0 && $elsewhere !== null) {
+            $mismatch[] = 'the provider of a shop is read by another';
+        }
+
+        // In use, by each in turn, then by nothing.
+        $idMadeAssistant = SomcpAssistant::save(0, ['id_provider' => $idKeyed, 'level' => 'custom', 'model' => 'claude-opus-9-1', 'role' => '', 'active' => true]);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idKeyed);
+        Configuration::updateValue(SomcpChatbot::REWRITE_PROVIDER, (string) $idKeyed);
+        if (array_diff(['assistant', 'chatbot', 'rewrite'], SomcpProvider::usedBy($idKeyed)) !== [] || SomcpProvider::delete($idKeyed)) {
+            $mismatch[] = 'a provider in use is said used by ' . json_encode(SomcpProvider::usedBy($idKeyed)) . ', or was removed';
+        }
+
+        // The assistant switched off changes nothing to the chatbot; the key
+        // refused stops both, and an assistant that cannot answer never leads.
+        SomcpAssistant::save($idMadeAssistant, ['id_provider' => $idKeyed, 'level' => 'custom', 'model' => 'claude-opus-9-1', 'role' => '', 'active' => false]);
+        if (SomcpChatbot::silentBecause($idShopProviders, $idKeyed) !== '') {
+            $mismatch[] = 'the chatbot leaves the shop with an assistant switched off';
+        }
+        SomcpAssistant::save($idMadeAssistant, ['id_provider' => $idKeyed, 'level' => 'custom', 'model' => 'claude-opus-9-1', 'role' => '', 'active' => true]);
+        $db->update('somcp_provider', ['state' => SomcpProvider::STATE_REFUSED], '`id_provider` = ' . $idKeyed);
+        $refusedAssistant = SomcpAssistant::get($idMadeAssistant);
+        if (SomcpChatbot::silentBecause($idShopProviders, $idKeyed) !== 'refused' || $refusedAssistant === null || SomcpAssistant::answers($refusedAssistant)
+            || (SomcpProvider::lender('anthropic', $idShopProviders)['id_provider'] ?? 0) === $idKeyed) {
+            $mismatch[] = 'a key refused still answers';
+        }
+        if (SomcpChatbot::silentBecause($idShopProviders, 0) !== 'none' || SomcpChatbot::silentBecause($idShopProviders, 999999) !== 'none') {
+            $mismatch[] = 'the chatbot without a provider does not say so';
+        }
+        SomcpProvider::save($idKeyed, 'anthropic', 'test-key-again');
+        $again = SomcpProvider::get($idKeyed, $idShopProviders);
+        if ($again === null || $again['refused'] || $again['models'] !== [] || !SomcpProvider::toAsk($again)) {
+            $mismatch[] = 'another key keeps what was said of the one before: ' . json_encode($again);
+        }
+        SomcpAssistant::delete($idMadeAssistant);
+        $idMadeAssistant = 0;
+        Configuration::updateValue(SomcpChatbot::PROVIDER, '0');
+        Configuration::updateValue(SomcpChatbot::REWRITE_PROVIDER, '0');
+        if (SomcpProvider::usedBy($idKeyed) !== [] || !SomcpProvider::delete($idKeyed) || SomcpProvider::get($idKeyed, $idShopProviders) !== null) {
+            $mismatch[] = 'a provider nothing uses is not removed';
+        }
+
+        // A shop of an earlier version: two assistants on one key, a third on
+        // another, the chatbot on the second with a cap, its switch off.
+        $table = _DB_PREFIX_ . 'somcp_assistant';
+        $db->execute('ALTER TABLE `' . $table . "` ADD `provider` VARCHAR(32) NOT NULL DEFAULT '', ADD `api_key` TEXT NULL, ADD `models` TEXT NULL, ADD `id_relay` INT(11) NOT NULL DEFAULT 0");
+        foreach ([['test-key-one', 'claude-old-1', 0], ['test-key-one', 'claude-old-2', 700], ['test-key-two', 'claude-old-3', 0]] as [$oldKey, $oldModel, $oldCap]) {
+            $db->insert('somcp_assistant', [
+                'provider' => 'anthropic', 'api_key' => pSQL(SomcpProvider::seal($oldKey)), 'models' => pSQL('["claude-old-1","claude-old-2"]'),
+                'level' => 'custom', 'model' => $oldModel, 'role' => '', 'token_cap' => $oldCap, 'id_shop' => $idShopProviders, 'active' => 1,
+            ]);
+            $idOldAssistants[] = (int) $db->Insert_ID();
+        }
+        foreach ([SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::TOKENS_MONTH, SomcpAssistant::TOKEN_CAP] as $key) {
+            Configuration::deleteByName($key);
+        }
+        Configuration::updateValue('SOMCP_CHATBOT_ASSISTANT', (string) $idOldAssistants[1]);
+        Configuration::updateValue('SOMCP_EXPERIMENTAL_CHATBOT', '0');
+        Configuration::updateValue(SomcpChatbot::ON, '1');
+        $adopted = SomcpProvider::adopt();
+        $moved = array_map(static function (int $id) use ($db, $table): int {
+            return (int) $db->getValue('SELECT `id_provider` FROM `' . $table . '` WHERE `id_assistant` = ' . $id, false);
+        }, $idOldAssistants);
+        $testProviders = array_merge($testProviders, $moved);
+        $columns = array_column($db->executeS('SHOW COLUMNS FROM `' . $table . '`', true, false) ?: [], 'Field');
+        $read = SomcpChatbot::settings($idShopProviders);
+        if (!$adopted || $moved[0] <= 0 || $moved[0] !== $moved[1] || $moved[2] === $moved[0] || SomcpProvider::key($moved[0]) !== 'test-key-one'
+            || SomcpProvider::key($moved[2]) !== 'test-key-two' || array_intersect(['provider', 'api_key', 'models', 'id_relay'], $columns) !== []) {
+            $mismatch[] = 'the keys of the assistants are moved to ' . json_encode([$adopted, $moved, $columns]);
+        }
+        if ([$read['id_provider'], $read['model'], $read['tokens_month'], $read['on']] !== [$moved[1], 'claude-old-2', 700, false]
+            || array_filter(array_map([Configuration::class, 'hasKey'], $oldKeys)) !== []) {
+            $mismatch[] = 'the chatbot of an earlier version becomes ' . json_encode([$read['id_provider'], $read['model'], $read['tokens_month'], $read['on']]);
+        }
+        $providersBefore = (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_provider`', false);
+        if (!SomcpProvider::adopt() || (int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_provider`', false) !== $providersBefore) {
+            $mismatch[] = 'the update run twice moves the keys twice';
         }
     } catch (Throwable $e) {
-        $mismatch[] = get_class($e) . ' - ' . $e->getMessage();
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {
-        foreach ($keptSwitches as $key => $value) {
-            Configuration::deleteByName($key);
-            if ($value !== false && $value !== null) {
-                Configuration::updateValue($key, $value);
+        foreach (array_merge([$idMadeAssistant], $idOldAssistants) as $idMade) {
+            $db->delete('somcp_assistant', '`id_assistant` = ' . (int) $idMade);
+        }
+        // The settings as they were: the rows added go, the others get their
+        // value back.
+        foreach ($db->executeS($providerRows, true, false) ?: [] as $row) {
+            if (!isset($providerConfigWas[$row['id_configuration']])) {
+                $db->delete('configuration', '`id_configuration` = ' . (int) $row['id_configuration']);
             }
         }
+        foreach ($providerConfigWas as $idRow => $row) {
+            $row['value'] = $row['value'] === null ? null : pSQL($row['value'], true);
+            $db->delete('configuration', '`id_configuration` = ' . (int) $idRow);
+            $db->insert('configuration', array_map(static function ($value) {
+                return $value ?? ['type' => 'sql', 'value' => 'NULL'];
+            }, $row));
+        }
+        Configuration::resetStaticCache();
     }
     if ($mismatch !== []) {
-        $failures[] = 'Experimental features (the switch of the chatbot): ' . implode('; ', $mismatch);
+        $failures[] = 'SomcpProvider (the AI providers): ' . implode('; ', $mismatch);
     } else {
-        printf("  %-6s %s\n", 'ok', 'Experimental features (the chatbot switched on and off)');
+        printf("  %-6s %s\n", 'ok', 'SomcpProvider (the AI providers, their use and the update)');
     }
 }
 
 // The answer of the chatbot (#657), with Neuron AI's fake provider standing
 // in for the model as for the built-in assistant: the question and the
 // answer are kept with their tokens, on the message, on the conversation and
-// in the usage of the assistant, the messages before the question reach the
-// model, and no model is called past a cap or for an assistant switched off.
+// in the usage of the chatbot, the messages before the question reach the
+// model, and no model is called past its cap or with a key refused, while the
+// cap of the built-in assistant changes nothing.
 // A model that fails keeps the question and writes chatbot_failed.
 if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpChatbot', 'answer')) {
     ++$calls;
     $mismatch = [];
     $idShopAnswer = Somcp::currentShopId();
-    $answerKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP];
+    $answerKeys = [SomcpChatbot::ON, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::TOKENS_MONTH, SomcpAssistant::TOKEN_CAP];
     $answerWas = [];
     foreach ($answerKeys as $key) {
         $answerWas[$key] = Configuration::get($key, null, null, $idShopAnswer);
     }
-    $answerAssistant = [
-        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-    ];
-    $idAnswerAssistant = 0;
     $idAnswerChat = 0;
     try {
-        $idAnswerAssistant = SomcpAssistant::save(0, $answerAssistant);
+        $idAnswerProvider = $testProvider('anthropic', ['claude-shop-test']);
         Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopAnswer);
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idAnswerAssistant, false, null, $idShopAnswer);
-        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idAnswerProvider, false, null, $idShopAnswer);
+        Configuration::deleteByName(SomcpChatbot::MODEL);
+        Configuration::deleteByName(SomcpChatbot::TOKENS_MONTH);
+        // Reached by the first token of an employee: never asked here.
+        Configuration::updateValue(SomcpAssistant::TOKEN_CAP, 1, false, null, $idShopAnswer);
+        $db = Db::getInstance();
+        $db->delete('somcp_assistant_usage', '`id_assistant` = 0');
+        SomcpAssistant::record(999999, 5, 5, 0.0);
         $idAnswerChat = SomcpChatbot::startConversation($idShopAnswer, 0, str_repeat('ab', 32), (int) $context->language->id);
         $answerChat = SomcpChatbot::conversation($idAnswerChat);
-        $usedTokens = static function () use ($idAnswerAssistant): array {
+        $usedTokens = static function (): array {
             $row = Db::getInstance()->getRow('SELECT SUM(`input_tokens`) AS i, SUM(`output_tokens`) AS o FROM `' . _DB_PREFIX_
-                . 'somcp_assistant_usage` WHERE `id_assistant` = ' . (int) $idAnswerAssistant);
+                . 'somcp_assistant_usage` WHERE `id_assistant` = 0');
 
             return [(int) ($row['i'] ?? 0), (int) ($row['o'] ?? 0)];
         };
@@ -15151,14 +15241,13 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             }
         }
         $wordsWere = [];
-        foreach ([SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_ASSISTANT, SomcpChatbot::REWRITE_MODEL] as $key) {
+        foreach ([SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_PROVIDER, SomcpChatbot::REWRITE_MODEL] as $key) {
             $wordsWere[$key] = Configuration::get($key, null, null, $idShopAnswer);
         }
-        $idRewriter = 0;
         try {
-            // Never chosen: written again, by the assistant of the chatbot.
+            // Never chosen: written again, by the provider of the chatbot.
             Configuration::deleteByName(SomcpChatbot::REWRITE);
-            Configuration::deleteByName(SomcpChatbot::REWRITE_ASSISTANT);
+            Configuration::deleteByName(SomcpChatbot::REWRITE_PROVIDER);
             Configuration::deleteByName(SomcpChatbot::REWRITE_MODEL);
             Configuration::updateValue(SomcpChatbot::WORDS, 'sorry', false, null, $idShopAnswer);
             foreach ([['It costs 12 euros, in stock.', 'It costs 12 euros, in stock.'], ['It costs 15 euros, in stock.', "I am sorry... no. It costs 12 euros, in stock."],
@@ -15197,28 +15286,22 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idWordsChat);
             }
 
-            // Who writes it again is chosen apart: its tokens go to the
-            // assistant chosen, past its own cap the answer is shown as it
-            // is, one switched off leaves the chatbot's to it, and the switch
-            // off makes no second call.
-            $idRewriter = SomcpAssistant::save(0, ['provider' => 'mistral', 'api_key' => 'test-key-2', 'level' => 'economy', 'model' => 'small-shop-test', 'role' => '', 'active' => true]);
-            if (SomcpChatbot::saveRewrite(['rewrite' => true, 'rewrite_assistant' => 999999]) !== ['rewrite_assistant']
-                || SomcpChatbot::saveRewrite(['rewrite_assistant' => $idRewriter, 'rewrite_model' => 'not-a-model']) !== ['rewrite_model']
-                || SomcpChatbot::settings($idShopAnswer)['rewrite_assistant'] !== $idRewriter || SomcpChatbot::settings($idShopAnswer)['rewrite_model'] !== '') {
-                $mismatch[] = 'who writes an answer again is saved as ' . json_encode(array_intersect_key(SomcpChatbot::settings($idShopAnswer), array_flip(['rewrite', 'rewrite_assistant', 'rewrite_model'])));
+            // Who writes it again is chosen apart: its tokens count in those
+            // of the chatbot, one whose key is refused leaves it to the
+            // provider of the chatbot, and the switch off makes no second
+            // call.
+            $idRewriter = $testProvider('mistral', ['small-shop-test']);
+            if (SomcpChatbot::saveRewrite(['rewrite' => true, 'rewrite_provider' => 999999]) !== ['rewrite_provider']
+                || SomcpChatbot::saveRewrite(['rewrite_provider' => $idRewriter, 'rewrite_model' => 'not-a-model']) !== ['rewrite_model']
+                || SomcpChatbot::settings($idShopAnswer)['rewrite_provider'] !== $idRewriter || SomcpChatbot::settings($idShopAnswer)['rewrite_model'] !== '') {
+                $mismatch[] = 'who writes an answer again is saved as ' . json_encode(array_intersect_key(SomcpChatbot::settings($idShopAnswer), array_flip(['rewrite', 'rewrite_provider', 'rewrite_model'])));
             }
-            $spentBy = static function (int $id): int {
-                return (int) Db::getInstance()->getValue('SELECT SUM(`input_tokens` + `output_tokens`) FROM `' . _DB_PREFIX_ . 'somcp_assistant_usage` WHERE `id_assistant` = ' . $id);
-            };
             foreach ([
-                'chosen' => ['', '1', 2, 10],
-                'past its cap' => ['`token_cap` = 5', '1', 1, 0],
-                'switched off' => ['`token_cap` = 0, `active` = 0', '1', 2, 0],
-                'not wanted' => ['`active` = 1', '0', 1, 0],
-            ] as $case => [$change, $on, $callsMade, $byIt]) {
-                if ($change !== '') {
-                    Db::getInstance()->execute('UPDATE `' . _DB_PREFIX_ . 'somcp_assistant` SET ' . $change . ' WHERE `id_assistant` = ' . (int) $idRewriter);
-                }
+                'chosen' => [SomcpProvider::STATE_VALID, '1', 2, 35],
+                'whose key is refused' => [SomcpProvider::STATE_REFUSED, '1', 2, 35],
+                'not wanted' => [SomcpProvider::STATE_VALID, '0', 1, 25],
+            ] as $case => [$state, $on, $callsMade, $counted]) {
+                Db::getInstance()->update('somcp_provider', ['state' => $state], '`id_provider` = ' . $idRewriter);
                 Configuration::updateValue(SomcpChatbot::REWRITE, $on, false, null, $idShopAnswer);
                 $rewriter = new NeuronAI\Testing\FakeAIProvider(
                     (new NeuronAI\Chat\Messages\AssistantMessage('Sorry, in stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(20, 5)),
@@ -15227,13 +15310,13 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 SomcpAssistantChat::overrideProvider($rewriter);
                 $idWordsChat = SomcpChatbot::startConversation($idShopAnswer, 0, bin2hex(random_bytes(32)), (int) $context->language->id);
                 SomcpChatbot::addMessage($idWordsChat, 'customer', 'In stock?');
-                $spentBefore = $spentBy($idRewriter);
+                $spentBefore = array_sum($usedTokens());
                 $wordsChat = SomcpChatbot::conversation($idWordsChat);
                 $said = $wordsChat !== null ? SomcpChatbot::answer($wordsChat) : [];
                 if (($said['answer']['content'] ?? '') !== ($callsMade === 2 ? 'In stock.' : 'Sorry, in stock.') || $rewriter->getCallCount() !== $callsMade
-                    || $spentBy($idRewriter) - $spentBefore !== $byIt) {
-                    $mismatch[] = 'an answer written again by an assistant ' . $case . ' reads ' . json_encode($said) . ', ' . $rewriter->getCallCount() . ' calls, '
-                        . ($spentBy($idRewriter) - $spentBefore) . ' tokens of its own';
+                    || array_sum($usedTokens()) - $spentBefore !== $counted) {
+                    $mismatch[] = 'an answer written again by a provider ' . $case . ' reads ' . json_encode($said) . ', ' . $rewriter->getCallCount() . ' calls, '
+                        . (array_sum($usedTokens()) - $spentBefore) . ' tokens';
                 }
                 Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idWordsChat);
                 Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idWordsChat);
@@ -15246,30 +15329,26 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                     Configuration::updateValue($key, (string) $was, false, null, $idShopAnswer);
                 }
             }
-            if ($idRewriter > 0) {
-                Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idRewriter);
-                SomcpAssistant::delete($idRewriter);
-            }
             SomcpAssistantChat::overrideProvider($model);
         }
 
         // A monthly cap reached: the model is not called, the question stays.
-        Configuration::updateValue(SomcpAssistant::TOKEN_CAP, 1, false, null, $idShopAnswer);
+        Configuration::updateValue(SomcpChatbot::TOKENS_MONTH, 1, false, null, $idShopAnswer);
         SomcpChatbot::addMessage($idAnswerChat, 'customer', 'And the plate?');
         $calledBefore = $model->getCallCount();
         $capped = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
         if ($capped !== ['error' => 'limit'] || $model->getCallCount() !== $calledBefore) {
             $mismatch[] = 'over the cap ' . json_encode($capped) . ' after ' . ($model->getCallCount() - $calledBefore) . ' call(s)';
         }
-        Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
+        Configuration::deleteByName(SomcpChatbot::TOKENS_MONTH);
 
-        // The assistant switched off: the model is not called either.
-        SomcpAssistant::save($idAnswerAssistant, ['active' => false] + $answerAssistant);
+        // The key refused: the model is not called either.
+        $db->update('somcp_provider', ['state' => SomcpProvider::STATE_REFUSED], '`id_provider` = ' . $idAnswerProvider);
         $off = $answerChat !== null ? SomcpChatbot::answer($answerChat) : [];
         if ($off !== ['error' => 'failed'] || $model->getCallCount() !== $calledBefore) {
-            $mismatch[] = 'an assistant switched off ' . json_encode($off);
+            $mismatch[] = 'a key refused ' . json_encode($off);
         }
-        SomcpAssistant::save($idAnswerAssistant, $answerAssistant);
+        $db->update('somcp_provider', ['state' => SomcpProvider::STATE_VALID], '`id_provider` = ' . $idAnswerProvider);
 
         // A model that fails: an empty fake throws on its first call.
         SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider());
@@ -15290,10 +15369,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idAnswerChat);
             Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idAnswerChat);
         }
-        if ($idAnswerAssistant > 0) {
-            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idAnswerAssistant);
-            SomcpAssistant::delete($idAnswerAssistant);
-        }
+        Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` IN (0, 999999)');
         foreach ($answerWas as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
@@ -15316,16 +15392,11 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
     ++$calls;
     $mismatch = [];
     $idShopLimit = Somcp::currentShopId();
-    $limitKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP, SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
+    $limitKeys = [SomcpChatbot::ON, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::TOKENS_MONTH, SomcpAssistant::TOKEN_CAP, SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $limitWas = [];
     foreach ($limitKeys as $key) {
         $limitWas[$key] = Configuration::get($key, null, null, $idShopLimit);
     }
-    $limitAssistant = [
-        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-    ];
-    $idLimitAssistant = 0;
     $limitChats = [];
     $setLimits = static function (int $conversation, int $customer, int $shop) use ($idShopLimit): void {
         Configuration::updateValue(SomcpChatbot::TOKENS_CONVERSATION, (string) $conversation, false, null, $idShopLimit);
@@ -15333,9 +15404,9 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         Configuration::updateValue(SomcpChatbot::TOKENS_SHOP, (string) $shop, false, null, $idShopLimit);
     };
     try {
-        $idLimitAssistant = SomcpAssistant::save(0, $limitAssistant);
+        $idLimitProvider = $testProvider('anthropic', ['claude-shop-test']);
         Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopLimit);
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idLimitAssistant, false, null, $idShopLimit);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idLimitProvider, false, null, $idShopLimit);
         Configuration::deleteByName(SomcpAssistant::TOKEN_CAP);
         $idLang = (int) $context->language->id;
         // A conversation that already spent tokens, as its answers were kept.
@@ -15405,6 +15476,13 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         if (($got = $ask($again)) !== ['answer', 1]) {
             $mismatch[] = 'tokens of 25 hours ago still count: ' . json_encode($got);
         }
+        // Tokens per month for the shop: those of the chatbot alone.
+        Configuration::updateValue(SomcpChatbot::TOKENS_MONTH, (string) SomcpAssistant::monthOfChatbot([$idShopLimit])['tokens'], false, null, $idShopLimit);
+        SomcpChatbot::addMessage($other, 'customer', 'And the plate?');
+        $setLimits(0, 0, 0);
+        if (($got = $ask($other)) !== ['limit', 0]) {
+            $mismatch[] = 'a shop over its month answers ' . json_encode($got);
+        }
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {
@@ -15413,10 +15491,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
             Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
         }
-        if ($idLimitAssistant > 0) {
-            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idLimitAssistant);
-            SomcpAssistant::delete($idLimitAssistant);
-        }
+        Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = 0');
         foreach ($limitWas as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
@@ -15523,17 +15598,12 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
     $mismatch = [];
     $idShopPages = Somcp::currentShopId();
     $idLangPages = (int) $context->language->id;
-    $pagesKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::SERVICES_ON, SomcpAssistant::TOKEN_CAP,
+    $pagesKeys = [SomcpChatbot::ON, SomcpChatbot::PROVIDER, SomcpChatbot::SERVICES_ON, SomcpAssistant::TOKEN_CAP,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $pagesWas = [];
     foreach ($pagesKeys as $key) {
         $pagesWas[$key] = Configuration::get($key, null, null, $idShopPages);
     }
-    $pagesAssistant = [
-        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-        'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-    ];
-    $idPagesAssistant = 0;
     $idPagesChat = 0;
     $hiddenPage = null;
     $toolCall = static function (string $name, string $id, array $inputs): NeuronAI\Tools\ToolCall {
@@ -15546,9 +15616,9 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         return isset($done['result']) ? (array) json_decode($done['result'], true) : $done;
     };
     try {
-        $idPagesAssistant = SomcpAssistant::save(0, $pagesAssistant);
+        $idPagesProvider = $testProvider('anthropic', ['claude-shop-test']);
         Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopPages);
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idPagesAssistant, false, null, $idShopPages);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idPagesProvider, false, null, $idShopPages);
         Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages']), false, null, $idShopPages);
         foreach ([SomcpAssistant::TOKEN_CAP, SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP] as $key) {
             Configuration::deleteByName($key);
@@ -16399,10 +16469,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idPagesChat);
             Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idPagesChat);
         }
-        if ($idPagesAssistant > 0) {
-            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idPagesAssistant);
-            SomcpAssistant::delete($idPagesAssistant);
-        }
+        Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = 0');
         foreach ($pagesWas as $key => $value) {
             Configuration::deleteByName($key);
             if ($value !== false && $value !== null) {
@@ -16456,11 +16523,10 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
     $mismatch = [];
     $idShopHand = Somcp::currentShopId();
     $idLangHand = (int) $context->language->id;
-    $handKeys = [SomcpChatbot::CONTACT, SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpAssistant::TOKEN_CAP,
+    $handKeys = [SomcpChatbot::CONTACT, SomcpChatbot::ON, SomcpChatbot::PROVIDER, SomcpAssistant::TOKEN_CAP,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP];
     $handRows = 'SELECT `id_configuration`, `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` IN (\'' . implode('\', \'', array_map('pSQL', $handKeys)) . '\')';
     $handWas = array_column(Db::getInstance()->executeS($handRows, true, false) ?: [], 'value', 'id_configuration');
-    $idHandAssistant = 0;
     $handChats = [];
     $handThreads = [];
     $hand = static function (array $conversation, array $inputs): array {
@@ -16561,14 +16627,11 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
         }
 
         // The model reads it on the side of the shop, marked as the team's.
-        $idHandAssistant = SomcpAssistant::save(0, [
-            'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
-            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
-        ]);
+        $idHandProvider = $testProvider('anthropic', ['claude-shop-test']);
         Configuration::updateValue(SomcpChatbot::ON, '1', false, null, $idShopHand);
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idHandAssistant, false, null, $idShopHand);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idHandProvider, false, null, $idShopHand);
         foreach ($handKeys as $key) {
-            if (!in_array($key, [SomcpChatbot::ON, SomcpChatbot::ASSISTANT], true)) {
+            if (!in_array($key, [SomcpChatbot::ON, SomcpChatbot::PROVIDER], true)) {
                 Configuration::updateValue($key, '0', false, null, $idShopHand);
             }
         }
@@ -16893,10 +16956,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
             Db::getInstance()->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idChat);
             Db::getInstance()->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idChat);
         }
-        if ($idHandAssistant > 0) {
-            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idHandAssistant);
-            SomcpAssistant::delete($idHandAssistant);
-        }
+        Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = 0');
         // The rows as they were, whichever shop each belongs to: those the
         // test added go, the others get their value back.
         foreach (Db::getInstance()->executeS($handRows, true, false) ?: [] as $row) {
@@ -20442,7 +20502,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     );
     SomcpAssistantChat::overrideProvider($fake);
     $idAssistant = SomcpAssistant::save(0, [
-        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'id_provider' => $testProvider('anthropic', ['claude-shop-other', 'claude-shop-test']), 'level' => 'economy',
         'model' => 'claude-shop-test', 'role' => '', 'active' => true,
     ]);
     $chat = new SomcpAssistantChat($employee, (int) $context->shop->id);
@@ -20631,10 +20691,6 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     // A model picked in the chat is kept only when the assistant offers it:
     // the page sends a name, and a name nobody checked would be run as is.
     // Its default model is not kept either, so it follows the settings.
-    Db::getInstance()->update('somcp_assistant', [
-        'models' => pSQL((string) json_encode(['claude-shop-other', 'claude-shop-test'])),
-        'models_at' => date('Y-m-d H:i:s'),
-    ], '`id_assistant` = ' . (int) $idAssistant);
     $picked = static function (array $thread): string {
         return (string) Db::getInstance()->getValue('SELECT `model` FROM `' . _DB_PREFIX_ . 'somcp_assistant_thread` WHERE `id_thread` = ' . (int) $thread['id_thread']);
     };
@@ -20661,7 +20717,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     $png = base64_encode((string) file_get_contents(__DIR__ . '/../../logo.png'));
     $placing = new NeuronAI\Tools\ToolCall('somcp_update_product', 'call_place', [], null, true);
     $idPainter = SomcpAssistant::save(0, [
-        'provider' => 'gemini', 'api_key' => 'test-key', 'level' => 'economy',
+        'id_provider' => $testProvider('gemini', ['gemini-shop-test-image']), 'level' => 'economy',
         'model' => 'gemini-shop-test-image', 'role' => 'images', 'active' => true,
     ]);
     SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(
@@ -20774,7 +20830,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     // Gemini searches through the chat's own tool: a second call of the same
     // model with Google Search alone, whose pages are listed under the step.
     $idSearcher = SomcpAssistant::save(0, [
-        'provider' => 'gemini', 'api_key' => 'test-key', 'level' => 'economy',
+        'id_provider' => $testProvider('gemini', ['gemini-9-flash']), 'level' => 'economy',
         'model' => '', 'role' => '', 'active' => true,
     ]);
     SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(
@@ -20809,7 +20865,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     // for the others, a Mistral assistant gets the search tool, and its
     // pages are listed as for Gemini. Without the setting it gets nothing.
     $idBorrower = SomcpAssistant::save(0, [
-        'provider' => 'mistral', 'api_key' => 'test-key', 'level' => 'economy',
+        'id_provider' => $testProvider('mistral', ['mistral-medium-latest']), 'level' => 'economy',
         'model' => '', 'role' => '', 'active' => true,
     ]);
     $borrower = SomcpAssistant::get($idBorrower);
@@ -21072,7 +21128,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     $idRunEmployee = 0;
     $capWas = Configuration::get(SomcpAssistant::TOKEN_CAP, null, null, $taskShop);
     $idRunAssistant = SomcpAssistant::save(0, [
-        'provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy',
+        'id_provider' => $testProvider('anthropic', ['claude-shop-other', 'claude-shop-test']), 'level' => 'economy',
         'model' => 'claude-shop-test', 'role' => '', 'active' => true,
     ]);
     $runTask = static function (array $values) use ($taskShop, $employee, $idRunAssistant, &$runTasks): int {
@@ -21222,7 +21278,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
     // those that passed the tool test can be chosen; a request the chat
     // queues is taken once, answered and read back; a relay gone quiet fails
     // the chat at once instead of keeping it waiting; and removing the
-    // assistant revokes the token.
+    // provider revokes the token.
     $relayCheck = static function (bool $ok, string $label) use (&$failures, &$assistantChecks): void {
         ++$assistantChecks;
         if (!$ok) {
@@ -21230,6 +21286,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         }
     };
     $idLocal = 0;
+    $idLocalProvider = 0;
     try {
         $idRelay = SomcpRelay::createPairing();
         $relay = SomcpRelay::get($idRelay);
@@ -21241,6 +21298,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         $relayCheck((SomcpRelay::authenticate($token)['id_relay'] ?? 0) === $idRelay, 'the token does not lead back to its relay');
         $relayCheck(SomcpRelay::authenticate('wrong') === null, 'an unknown token was accepted');
 
+        $relayCheck(SomcpProvider::saveLocal($idRelay) === 0, 'a relay with no model able to call tools was saved');
         SomcpRelay::hello($idRelay, ['software' => 'Ollama', 'models' => [
             ['id' => 'qwen2.5:7b', 'tools' => true],
             ['id' => 'gemma2:2b', 'tools' => false],
@@ -21248,11 +21306,11 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         ]]);
         $relay = SomcpRelay::get($idRelay);
         $relayCheck($relay !== null && SomcpRelay::toolModels($relay) === ['qwen2.5:7b'], 'models without a passed tool test are offered');
-        $local = ['model' => 'gemma2:2b', 'role' => '', 'active' => true, 'token_cap' => 0];
-        $relayCheck(SomcpAssistant::saveLocal(0, $idRelay, $local) === 0, 'a model that failed the tool test was saved');
-        $idLocal = SomcpAssistant::saveLocal(0, $idRelay, ['model' => 'qwen2.5:7b'] + $local);
+        $idLocalProvider = SomcpProvider::saveLocal($idRelay);
+        $relayCheck($idLocalProvider > 0 && SomcpProvider::saveLocal($idRelay) === $idLocalProvider, 'the AI of a relay is not saved once');
+        $idLocal = SomcpAssistant::save(0, ['id_provider' => $idLocalProvider, 'level' => 'custom', 'model' => '', 'role' => '', 'active' => true]);
         $saved = SomcpAssistant::edited($idLocal);
-        $relayCheck($saved !== null && $saved['local'] && $saved['label'] === 'Ollama' && $saved['online'], 'the local assistant is not saved online under the name of its AI');
+        $relayCheck($saved !== null && $saved['local'] && $saved['label'] === 'Ollama' && $saved['online'] && $saved['model'] === 'qwen2.5:7b', 'the local assistant is not saved online under the name of its AI, with a model able to call tools');
 
         // Nobody chatting: the relays may rest; a queued request wakes them.
         SomcpRelay::purge();
@@ -21266,11 +21324,11 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         $answer = SomcpRelay::wait($key, 2.0);
         $relayCheck(($answer['status'] ?? 0) === 200 && strpos((string) ($answer['body'] ?? ''), '"Hi"') !== false, 'the chat did not read the answer back');
 
-        // The chatbot of the shop on that local assistant, switched on: the
+        // The chatbot of the shop on that AI, the assistant switched off: the
         // relay is a process of its own, as on the merchant's computer. It
         // asks for a tool, then answers from its result, and nothing is left
         // in the queue.
-        $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::ASSISTANT, SomcpChatbot::MODEL, SomcpChatbot::SERVICES_ON];
+        $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::SERVICES_ON];
         $chatbotWere = [];
         foreach ($chatbotKeys as $chatbotKey) {
             $chatbotWere[$chatbotKey] = Configuration::get($chatbotKey);
@@ -21279,12 +21337,12 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         SomcpAssistantChat::overrideProvider(null);
         try {
             Configuration::updateValue(SomcpChatbot::ON, '1');
-            Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idLocal);
+            Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idLocalProvider);
+            Db::getInstance()->update('somcp_assistant', ['active' => 0], '`id_assistant` = ' . (int) $idLocal);
             Configuration::updateValue(SomcpChatbot::MODEL, 'qwen2.5:7b');
             Configuration::updateValue(SomcpChatbot::SERVICES_ON, '["pages"]');
             $idLocalShop = Somcp::currentShopId();
-            $relayCheck(SomcpChatbot::silentBecause($idLocalShop, $idLocal) === '', 'the chatbot is off the shop with a local assistant switched on');
-            $relayCheck(SomcpChatbot::listModels($idLocalShop, $idLocal) === ['qwen2.5:7b'], 'the page Chatbot does not list the models of the relay');
+            $relayCheck(SomcpChatbot::silentBecause($idLocalShop, $idLocalProvider) === '', 'the chatbot is off the shop with the AI of a computer');
             $idLocalTalk = SomcpChatbot::startConversation($idLocalShop, 0, bin2hex(random_bytes(32)), (int) Configuration::get('PS_LANG_DEFAULT'));
             SomcpChatbot::addMessage($idLocalTalk, 'customer', 'How do I reach you?');
             $pipes = [];
@@ -21298,9 +21356,6 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
             $relayCheck(($localSaid['answer']['content'] ?? '') === 'Read by the relay: shop_contact.', 'the chatbot does not answer through the relay: '
                 . json_encode($localSaid) . ', the relay said ' . substr($relayLines, -400));
             $relayCheck((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_relay_job` WHERE `id_relay` = ' . $idRelay, false) === 0, 'a request of the chatbot stays in the queue once answered');
-            Db::getInstance()->update('somcp_assistant', ['active' => 0], '`id_assistant` = ' . (int) $idLocal);
-            $relayCheck(SomcpChatbot::silentBecause($idLocalShop, $idLocal) === 'off' && SomcpChatbot::silentBecause($idLocalShop, 0) === 'none'
-                && SomcpChatbot::silentBecause($idLocalShop, 999999) === 'none', 'the chatbot does not say why it answers nobody');
             Db::getInstance()->update('somcp_assistant', ['active' => 1], '`id_assistant` = ' . (int) $idLocal);
         } finally {
             foreach ($chatbotWere as $chatbotKey => $was) {
@@ -21325,13 +21380,15 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
 
         SomcpAssistant::delete($idLocal);
         $idLocal = 0;
-        $relayCheck(SomcpRelay::authenticate($token) === null, 'removing the local assistant did not revoke its relay');
+        $relayCheck(SomcpRelay::authenticate($token) !== null, 'removing the assistant unlinked the AI of the computer');
+        $relayCheck(SomcpProvider::delete($idLocalProvider) && SomcpRelay::authenticate($token) === null, 'removing the provider did not revoke its relay');
     } catch (Throwable $e) {
         $failures[] = 'local assistant: ' . get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     }
     if ($idLocal > 0) {
         SomcpAssistant::delete($idLocal);
     }
+    SomcpProvider::delete($idLocalProvider);
 
     // Multistore turned off after the assistants were added for all shops:
     // the chat keeps them, so the settings page has to show them and let the
@@ -21352,7 +21409,7 @@ if (!class_exists('NeuronAI\\Testing\\FakeAIProvider')) {
         // Only meaningful while nothing nearer than all shops has assistants.
         if (SomcpAssistant::atLevel($idShop, 0) === [] && SomcpAssistant::atLevel(0, $idGroup) === []) {
             Db::getInstance()->insert('somcp_assistant', [
-                'provider' => 'anthropic', 'api_key' => '', 'level' => 'custom', 'model' => 'claude-shop-test',
+                'level' => 'custom', 'model' => 'claude-shop-test',
                 'role' => '', 'id_shop' => 0, 'id_shop_group' => 0, 'active' => 1, 'is_default' => 1,
             ]);
             $idShared = (int) Db::getInstance()->Insert_ID();

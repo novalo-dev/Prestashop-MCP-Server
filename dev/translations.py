@@ -449,18 +449,6 @@ T = {
  "L'image du bouton et à côté de chaque réponse. Choisissez un dessin ou le logo de l'assistant qui répond, ou envoyez la vôtre : une image JPEG, PNG, GIF ou WebP de 512 Ko au plus, carrée de préférence. La vôtre est affichée tant que vous la gardez.",
  "La imagen del botón y junto a cada respuesta. Elija un dibujo o el logotipo del asistente que responde, o envíe la suya: una imagen JPEG, PNG, GIF o WebP de 512 KB como máximo, cuadrada preferiblemente. La suya se muestra mientras la conserve.",
  "Das Bild auf dem Button und neben jeder Antwort. Wählen Sie eine Zeichnung oder das Logo des Assistenten, der antwortet, oder senden Sie Ihr eigenes: ein JPEG-, PNG-, GIF- oder WebP-Bild von höchstens 512 KB, am besten quadratisch. Ihres wird angezeigt, solange Sie es behalten."),
-"The model of the assistant (%model%)": (
- "Le modèle de l'assistant (%model%)",
- "El modelo del asistente (%model%)",
- "Das Modell des Assistenten (%model%)"),
-"The model of the assistant": (
- "Le modèle de l'assistant",
- "El modelo del asistente",
- "Das Modell des Assistenten"),
-"This assistant does not list this model: the chatbot answers with the model of the assistant.": (
- "Cet assistant ne propose pas ce modèle : le chatbot répond avec le modèle de l'assistant.",
- "Este asistente no ofrece este modelo: el chatbot responde con el modelo del asistente.",
- "Dieser Assistent bietet dieses Modell nicht an: Der Chatbot antwortet mit dem Modell des Assistenten."),
 "Your picture, shown instead of the one chosen above.": (
  "Votre image, affichée à la place de celle choisie ci-dessus.",
  "Su imagen, mostrada en lugar de la elegida arriba.",
@@ -3434,26 +3422,10 @@ T = {
  "Stockée chiffrée. Laissez vide pour garder celle enregistrée.",
  "Almacenada cifrada. Deje vacío para conservar la guardada.",
  "Verschlüsselt gespeichert. Leer lassen, um den gespeicherten zu behalten."),
-"Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default.": (
- "Permet à l'assistant de se souvenir des conversations passées et de les retrouver plus tard, chacune réservée à l'employé qui l'a eue. Il les encode avec un fournisseur - un fournisseur de chat déjà configuré, ou Voyage - et c'est facturé. Désactivée par défaut.",
- "Permite al asistente recordar conversaciones pasadas y recuperarlas más tarde, cada una reservada al empleado que la tuvo. Las codifica con un proveedor - un proveedor de chat ya configurado, o Voyage - y se factura. Desactivada por defecto.",
- "Ermöglicht dem Assistenten, sich an frühere Gespräche zu erinnern und sie später abzurufen, jedes dem Mitarbeiter vorbehalten, der es geführt hat. Es kodiert sie mit einem Anbieter - einem bereits eingerichteten Chat-Anbieter oder Voyage - und das wird berechnet. Standardmäßig aus."),
-"The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below.": (
- "Les fournisseurs de chat déjà configurés prêtent leur clé. Voyage ne fait que des embeddings, il demande donc sa propre clé ci-dessous.",
- "Los proveedores de chat ya configurados prestan su clave. Voyage solo hace embeddings, por lo que pide su propia clave abajo.",
- "Die bereits eingerichteten Chat-Anbieter leihen ihren Schlüssel. Voyage macht nur Embeddings und fragt daher unten nach seinem eigenen Schlüssel."),
-"Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key.": (
- "Configurez d'abord un assistant chat (OpenAI, Gemini, Mistral ou Cohere), ou choisissez Voyage, pour donner une clé à la mémoire.",
- "Configure primero un asistente de chat (OpenAI, Gemini, Mistral o Cohere), o elija Voyage, para dar una clave a la memoria.",
- "Richten Sie zuerst einen Chat-Assistenten ein (OpenAI, Gemini, Mistral oder Cohere) oder wählen Sie Voyage, um dem Gedächtnis einen Schlüssel zu geben."),
 "A key is saved. Leave empty to keep it.": (
  "Une clé est enregistrée. Laissez vide pour la garder.",
  "Hay una clave guardada. Deje vacío para conservarla.",
  "Ein Schlüssel ist gespeichert. Leer lassen, um ihn zu behalten."),
-"Save this assistant with a working key first, then edit it to choose a model here.": (
- "Enregistrez d'abord cet assistant avec une clé valide, puis modifiez-le pour choisir un modèle ici.",
- "Guarde primero este asistente con una clave válida y luego edítelo para elegir un modelo aquí.",
- "Speichern Sie diesen Assistenten zuerst mit einem gültigen Schlüssel und bearbeiten Sie ihn dann, um hier ein Modell zu wählen."),
 "Dictate your message": (
  "Dicter votre message",
  "Dictar su mensaje",
@@ -3670,10 +3642,6 @@ T = {
  "Dont %cached% relus depuis le cache du fournisseur, qui les facture moins cher.",
  "De ellos, %cached% se releyeron desde la caché del proveedor, que los factura más baratos.",
  "Davon wurden %cached% aus dem Cache des Anbieters gelesen, der sie günstiger berechnet."),
-"Local assistants are not copied: each level links its own relay. Add a local assistant here to use one.": (
- "Les assistants locaux ne sont pas copiés : chaque niveau relie son propre relais. Ajoutez ici un assistant local pour en utiliser un.",
- "Los asistentes locales no se copian: cada nivel vincula su propio relé. Añada aquí un asistente local para usar uno.",
- "Lokale Assistenten werden nicht kopiert: Jede Ebene verbindet ihr eigenes Relay. Fügen Sie hier einen lokalen Assistenten hinzu, um einen zu nutzen."),
 "About $%spent%, estimated from the public prices of each provider: a token does not cost the same with every model.": (
  "Environ %spent% $, estimé d'après les prix publics de chaque fournisseur : un token ne coûte pas le même prix avec chaque modèle.",
  "Unos %spent% $, estimado a partir de los precios públicos de cada proveedor: un token no cuesta lo mismo con cada modelo.",
@@ -3800,26 +3768,10 @@ T = {
  "Propulsé par",
  "Con la tecnología de",
  "Bereitgestellt von"),
-"The key works. Model in use: %model%.": (
- "La clé fonctionne. Modèle utilisé : %model%.",
- "La clave funciona. Modelo en uso: %model%.",
- "Der Schlüssel funktioniert. Verwendetes Modell: %model%."),
-"The provider refused the key or did not answer. Check the key and try again.": (
- "Le fournisseur a refusé la clé ou n'a pas répondu. Vérifiez la clé et réessayez.",
- "El proveedor ha rechazado la clave o no ha respondido. Compruebe la clave e inténtelo de nuevo.",
- "Der Anbieter hat den Schlüssel abgelehnt oder nicht geantwortet. Prüfen Sie den Schlüssel und versuchen Sie es erneut."),
 "The assistant has been removed.": (
  "L'assistant a été retiré.",
  "El asistente se ha eliminado.",
  "Der Assistent wurde entfernt."),
-"Assistant saved. The key works. Model in use: %model%.": (
- "Assistant enregistré. La clé fonctionne. Modèle utilisé : %model%.",
- "Asistente guardado. La clave funciona. Modelo en uso: %model%.",
- "Assistent gespeichert. Der Schlüssel funktioniert. Verwendetes Modell: %model%."),
-"Assistant saved, but the provider refused the key or did not answer. Check the key.": (
- "Assistant enregistré, mais le fournisseur a refusé la clé ou n'a pas répondu. Vérifiez la clé.",
- "Asistente guardado, pero el proveedor ha rechazado la clave o no ha respondido. Compruebe la clave.",
- "Assistent gespeichert, aber der Anbieter hat den Schlüssel abgelehnt oder nicht geantwortet. Prüfen Sie den Schlüssel."),
 "No assistant is switched on. Add one in the module settings.": (
  "Aucun assistant n'est activé. Ajoutez-en un dans les réglages du module.",
  "No hay ningún asistente activado. Añada uno en los ajustes del módulo.",
@@ -3840,10 +3792,250 @@ T = {
  "Les fichiers de l'assistant manquent dans cette copie du module. Installez le module depuis le zip de sa version.",
  "Faltan los archivos del asistente en esta copia del módulo. Instale el módulo desde el zip de su versión.",
  "In dieser Kopie des Moduls fehlen die Dateien des Assistenten. Installieren Sie das Modul aus dem Zip seiner Version."),
-"In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high.": (
- "En cours de développement : l'assistant intégré est instable et peut changer ou cesser de fonctionner sans préavis, et sa consommation peut être un peu élevée.",
- "En desarrollo: el asistente integrado es inestable y puede cambiar o dejar de funcionar sin previo aviso, y su consumo puede ser algo elevado.",
- "In Entwicklung: Der integrierte Assistent ist instabil und kann sich ohne Vorankündigung ändern oder ausfallen, und sein Verbrauch kann etwas hoch sein."),
+"AI providers": (
+ "Fournisseurs IA",
+ "Proveedores de IA",
+ "KI-Anbieter"),
+"AI provider": (
+ "Fournisseur IA",
+ "Proveedor de IA",
+ "KI-Anbieter"),
+"Your AI providers": (
+ "Vos fournisseurs IA",
+ "Sus proveedores de IA",
+ "Ihre KI-Anbieter"),
+"Add an AI provider": (
+ "Ajouter un fournisseur IA",
+ "Añadir un proveedor de IA",
+ "KI-Anbieter hinzufügen"),
+"Add an AI provider first: the key of an AI company, or the AI of your computer.": (
+ "Ajoutez d'abord un fournisseur IA : la clé d'une société d'IA, ou l'IA de votre ordinateur.",
+ "Añada primero un proveedor de IA: la clave de una empresa de IA o la IA de su ordenador.",
+ "Fügen Sie zuerst einen KI-Anbieter hinzu: den Schlüssel eines KI-Unternehmens oder die KI Ihres Computers."),
+"The AI companies whose key you use, or the AI of your own computer.": (
+ "Les sociétés d'IA dont vous utilisez la clé, ou l'IA de votre propre ordinateur.",
+ "Las empresas de IA cuya clave utiliza, o la IA de su propio ordenador.",
+ "Die KI-Unternehmen, deren Schlüssel Sie verwenden, oder die KI Ihres eigenen Computers."),
+"Each one is added once. The built-in assistant, the chatbot of your shop and the memory then choose among them, each on its own page, without depending on one another.": (
+ "Chacun est ajouté une seule fois. L'assistant intégré, le chatbot de votre boutique et la mémoire choisissent ensuite parmi eux, chacun sur sa page, sans dépendre les uns des autres.",
+ "Cada uno se añade una sola vez. El asistente integrado, el chatbot de su tienda y la memoria eligen después entre ellos, cada uno en su página, sin depender unos de otros.",
+ "Jeder wird nur einmal hinzugefügt. Der integrierte Assistent, der Chatbot Ihres Shops und das Gedächtnis wählen dann daraus, jeder auf seiner eigenen Seite und unabhängig voneinander."),
+"No provider yet. Add the key of an AI company, or use the AI of your computer.": (
+ "Aucun fournisseur pour l'instant. Ajoutez la clé d'une société d'IA, ou utilisez l'IA de votre ordinateur.",
+ "Todavía no hay ningún proveedor. Añada la clave de una empresa de IA o utilice la IA de su ordenador.",
+ "Noch kein Anbieter. Fügen Sie den Schlüssel eines KI-Unternehmens hinzu oder verwenden Sie die KI Ihres Computers."),
+"Key": (
+ "Clé",
+ "Clave",
+ "Schlüssel"),
+"Used by": (
+ "Utilisé par",
+ "Utilizado por",
+ "Verwendet von"),
+"Nothing yet": (
+ "Rien pour l'instant",
+ "Nada por ahora",
+ "Noch nichts"),
+"Works": (
+ "Fonctionne",
+ "Funciona",
+ "Funktioniert"),
+"Not tested yet": (
+ "Pas encore testée",
+ "Aún sin probar",
+ "Noch nicht getestet"),
+"key refused": (
+ "clé refusée",
+ "clave rechazada",
+ "Schlüssel abgelehnt"),
+"Its provider refused the key": (
+ "Son fournisseur a refusé la clé",
+ "Su proveedor rechazó la clave",
+ "Sein Anbieter hat den Schlüssel abgelehnt"),
+"Your computer": (
+ "Votre ordinateur",
+ "Su ordenador",
+ "Ihr Computer"),
+"Use the AI of your computer": (
+ "Utiliser l'IA de votre ordinateur",
+ "Utilizar la IA de su ordenador",
+ "Die KI Ihres Computers verwenden"),
+"Use an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.": (
+ "Utilisez une IA qui tourne sur votre propre ordinateur : Ollama, LM Studio ou tout logiciel qui parle l'API d'OpenAI. Vos conversations et les données de votre boutique vont sur votre ordinateur, pas chez une société d'IA, et il n'y a aucune clé à payer.",
+ "Utilice una IA que se ejecuta en su propio ordenador: Ollama, LM Studio o cualquier programa que hable la API de OpenAI. Sus conversaciones y los datos de su tienda van a su ordenador, no a una empresa de IA, y no hay ninguna clave que pagar.",
+ "Verwenden Sie eine KI, die auf Ihrem eigenen Computer läuft: Ollama, LM Studio oder jede Software, die die API von OpenAI spricht. Ihre Unterhaltungen und die Daten Ihres Shops gehen an Ihren Computer, nicht an ein KI-Unternehmen, und es ist kein Schlüssel zu bezahlen."),
+"Save it among your providers": (
+ "L'enregistrer parmi vos fournisseurs",
+ "Guardarla entre sus proveedores",
+ "Unter Ihren Anbietern speichern"),
+"Create a key at %provider%": (
+ "Créer une clé chez %provider%",
+ "Crear una clave en %provider%",
+ "Schlüssel bei %provider% erstellen"),
+"Stored encrypted on your shop and only sent to this provider. It is not the subscription to its chat: a key is created, and paid for, in its console.": (
+ "Conservée chiffrée sur votre boutique et envoyée à ce seul fournisseur. Ce n'est pas l'abonnement à son chat : une clé se crée, et se paie, dans sa console.",
+ "Se guarda cifrada en su tienda y solo se envía a este proveedor. No es la suscripción a su chat: una clave se crea, y se paga, en su consola.",
+ "Verschlüsselt in Ihrem Shop gespeichert und nur an diesen Anbieter gesendet. Es ist nicht das Abonnement seines Chats: Ein Schlüssel wird in seiner Konsole erstellt und bezahlt."),
+"How it is called in the lists of these pages. Useful with two keys of the same company. Optional.": (
+ "Son nom dans les listes de ces pages. Utile avec deux clés de la même société. Facultatif.",
+ "Su nombre en las listas de estas páginas. Útil con dos claves de la misma empresa. Opcional.",
+ "Sein Name in den Listen dieser Seiten. Nützlich bei zwei Schlüsseln desselben Unternehmens. Optional."),
+"Remove this provider and its key?": (
+ "Retirer ce fournisseur et sa clé ?",
+ "¿Quitar este proveedor y su clave?",
+ "Diesen Anbieter und seinen Schlüssel entfernen?"),
+"Set for all shops": (
+ "Défini pour toutes les boutiques",
+ "Definido para todas las tiendas",
+ "Für alle Shops festgelegt"),
+"Set for the group of shops": (
+ "Défini pour le groupe de boutiques",
+ "Definido para el grupo de tiendas",
+ "Für die Shopgruppe festgelegt"),
+"The provider has been removed.": (
+ "Le fournisseur a été retiré.",
+ "Se ha quitado el proveedor.",
+ "Der Anbieter wurde entfernt."),
+"This provider is in use: %uses%. Choose another one there first, then remove it.": (
+ "Ce fournisseur est utilisé : %uses%. Choisissez-en d'abord un autre à cet endroit, puis retirez-le.",
+ "Este proveedor está en uso: %uses%. Elija primero otro allí y después quítelo.",
+ "Dieser Anbieter wird verwendet: %uses%. Wählen Sie dort zuerst einen anderen und entfernen Sie ihn dann."),
+"The provider was not saved: choose it and type its key.": (
+ "Le fournisseur n'a pas été enregistré : choisissez-le et saisissez sa clé.",
+ "El proveedor no se ha guardado: elíjalo y escriba su clave.",
+ "Der Anbieter wurde nicht gespeichert: Wählen Sie ihn und geben Sie seinen Schlüssel ein."),
+"%provider% answers. Models you can use: %count%.": (
+ "%provider% répond. Modèles utilisables : %count%.",
+ "%provider% responde. Modelos que puede utilizar: %count%.",
+ "%provider% antwortet. Nutzbare Modelle: %count%."),
+"%provider% refused the key. Check it and type it again.": (
+ "%provider% a refusé la clé. Vérifiez-la et saisissez-la à nouveau.",
+ "%provider% ha rechazado la clave. Compruébela y escríbala de nuevo.",
+ "%provider% hat den Schlüssel abgelehnt. Prüfen Sie ihn und geben Sie ihn erneut ein."),
+"%provider% did not answer. The key is saved: test it again in a moment.": (
+ "%provider% n'a pas répondu. La clé est enregistrée : testez-la à nouveau dans un moment.",
+ "%provider% no ha respondido. La clave está guardada: pruébela de nuevo dentro de un momento.",
+ "%provider% hat nicht geantwortet. Der Schlüssel ist gespeichert: Testen Sie ihn gleich noch einmal."),
+"%provider% is offline. Start O'So AI Relay on the computer where your AI runs, then test again.": (
+ "%provider% est hors ligne. Lancez O'So AI Relay sur l'ordinateur où tourne votre IA, puis testez à nouveau.",
+ "%provider% está sin conexión. Inicie O'So AI Relay en el ordenador donde se ejecuta su IA y pruebe de nuevo.",
+ "%provider% ist offline. Starten Sie O'So AI Relay auf dem Computer, auf dem Ihre KI läuft, und testen Sie erneut."),
+"The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again.": (
+ "Le relais ne propose aucun modèle capable d'appeler des outils, ou il a été délié. Lancez-le et testez à nouveau votre IA.",
+ "El relé no ofrece ningún modelo capaz de llamar a herramientas, o se ha desvinculado. Inícielo y pruebe de nuevo su IA.",
+ "Das Relay bietet kein Modell, das Werkzeuge aufrufen kann, oder es wurde getrennt. Starten Sie es und testen Sie Ihre KI erneut."),
+"Provider and model": (
+ "Fournisseur et modèle",
+ "Proveedor y modelo",
+ "Anbieter und Modell"),
+"Automatic": (
+ "Automatique",
+ "Automático",
+ "Automatisch"),
+"Automatic (%model%)": (
+ "Automatique (%model%)",
+ "Automático (%model%)",
+ "Automatisch (%model%)"),
+"The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation.": (
+ "La société, ou l'IA de votre ordinateur, qui répond, et son modèle pour chaque nouvelle conversation : il peut être changé dans le chat pour une conversation.",
+ "La empresa, o la IA de su ordenador, que responde, y su modelo para cada conversación nueva: se puede cambiar en el chat para una conversación.",
+ "Das Unternehmen oder die KI Ihres Computers, das antwortet, und sein Modell für jede neue Unterhaltung: Es lässt sich im Chat für eine Unterhaltung ändern."),
+"answers in the chat and acts on the shop, with the model chosen above": (
+ "répond dans le chat et agit sur la boutique, avec le modèle choisi ci-dessus",
+ "responde en el chat y actúa en la tienda, con el modelo elegido arriba",
+ "antwortet im Chat und handelt im Shop, mit dem oben gewählten Modell"),
+"On No, this assistant answers no employee. The chatbot of your shop is not concerned.": (
+ "Sur Non, cet assistant ne répond à aucun employé. Le chatbot de votre boutique n'est pas concerné.",
+ "En No, este asistente no responde a ningún empleado. El chatbot de su tienda no se ve afectado.",
+ "Bei Nein antwortet dieser Assistent keinem Mitarbeiter. Der Chatbot Ihres Shops ist davon nicht betroffen."),
+"No assistant yet. Add one to get the chat in your back office.": (
+ "Aucun assistant pour l'instant. Ajoutez-en un pour avoir le chat dans votre back-office.",
+ "Todavía no hay ningún asistente. Añada uno para tener el chat en su back office.",
+ "Noch kein Assistent. Fügen Sie einen hinzu, um den Chat in Ihrem Backoffice zu erhalten."),
+"Choose one of your AI providers for this assistant.": (
+ "Choisissez un de vos fournisseurs IA pour cet assistant.",
+ "Elija uno de sus proveedores de IA para este asistente.",
+ "Wählen Sie einen Ihrer KI-Anbieter für diesen Assistenten."),
+"Assistant saved. Model in use: %model%.": (
+ "Assistant enregistré. Modèle utilisé : %model%.",
+ "Asistente guardado. Modelo en uso: %model%.",
+ "Assistent gespeichert. Verwendetes Modell: %model%."),
+"Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers.": (
+ "Assistant enregistré, mais il ne peut pas répondre : la clé de %provider% a été refusée. Saisissez-en une autre sur la page Fournisseurs IA.",
+ "Asistente guardado, pero no puede responder: se rechazó la clave de %provider%. Escriba otra en la página Proveedores de IA.",
+ "Assistent gespeichert, aber er kann nicht antworten: Der Schlüssel von %provider% wurde abgelehnt. Geben Sie auf der Seite KI-Anbieter einen anderen ein."),
+"Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers.": (
+ "Assistant enregistré, mais %provider% n'a encore donné aucun modèle pour lui. Testez ce fournisseur sur la page Fournisseurs IA.",
+ "Asistente guardado, pero %provider% aún no ha dado ningún modelo para él. Pruebe este proveedor en la página Proveedores de IA.",
+ "Assistent gespeichert, aber %provider% hat noch kein Modell dafür angegeben. Testen Sie diesen Anbieter auf der Seite KI-Anbieter."),
+"Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default.": (
+ "Permet à l'assistant de se souvenir des conversations passées et de les retrouver plus tard, chacune réservée à l'employé qui l'a eue. Il les encode avec un fournisseur - un de la page Fournisseurs IA, ou Voyage - et cela est facturé. Désactivée par défaut.",
+ "Permite al asistente recordar conversaciones pasadas y recuperarlas más tarde, cada una reservada al empleado que la tuvo. Las codifica con un proveedor - uno de la página Proveedores de IA, o Voyage - y eso se factura. Desactivada por defecto.",
+ "Lässt den Assistenten sich an vergangene Unterhaltungen erinnern und sie später abrufen, jede nur für den Mitarbeiter, der sie geführt hat. Er bettet sie mit einem Anbieter ein - einem der Seite KI-Anbieter oder Voyage - und das wird berechnet. Standardmäßig aus."),
+"The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below.": (
+ "Ceux de la page Fournisseurs IA utilisent la clé qu'ils ont déjà. Voyage ne fait que des embeddings et demande donc sa propre clé ci-dessous.",
+ "Los de la página Proveedores de IA utilizan la clave que ya tienen. Voyage solo hace embeddings, así que pide su propia clave abajo.",
+ "Die der Seite KI-Anbieter verwenden den Schlüssel, den sie schon haben. Voyage bietet nur Embeddings und verlangt deshalb unten einen eigenen Schlüssel."),
+"Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key.": (
+ "Ajoutez d'abord OpenAI, Gemini, Mistral ou Cohere sur la page Fournisseurs IA, ou choisissez Voyage, pour donner une clé à la mémoire.",
+ "Añada primero OpenAI, Gemini, Mistral o Cohere en la página Proveedores de IA, o elija Voyage, para dar una clave a la memoria.",
+ "Fügen Sie zuerst OpenAI, Gemini, Mistral oder Cohere auf der Seite KI-Anbieter hinzu oder wählen Sie Voyage, um dem Gedächtnis einen Schlüssel zu geben."),
+"A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it.": (
+ "Une bulle de chat sur la boutique qui répond à vos clients. Elle a son fournisseur, son modèle et ses limites : l'assistant intégré de vos employés n'y change rien.",
+ "Una burbuja de chat en la tienda que responde a sus clientes. Tiene su proveedor, su modelo y sus límites: el asistente integrado de sus empleados no cambia nada en ella.",
+ "Eine Chatblase im Shop, die Ihren Kunden antwortet. Sie hat ihren eigenen Anbieter, ihr Modell und ihre Grenzen: Der integrierte Assistent Ihrer Mitarbeiter ändert daran nichts."),
+"Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.": (
+ "Qui répond à vos clients, parmi vos fournisseurs IA. Automatique prend un modèle de milieu de gamme.",
+ "Quién responde a sus clientes, entre sus proveedores de IA. Automático toma un modelo de gama media.",
+ "Wer Ihren Kunden antwortet, unter Ihren KI-Anbietern. Automatisch nimmt ein Modell der mittleren Klasse."),
+"Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below.": (
+ "Vos clients ne voient pas le chat : son fournisseur a refusé la clé. Saisissez-en une autre, ou choisissez un autre fournisseur ci-dessous.",
+ "Sus clientes no ven el chat: su proveedor ha rechazado la clave. Escriba otra o elija otro proveedor abajo.",
+ "Ihre Kunden sehen den Chat nicht: Sein Anbieter hat den Schlüssel abgelehnt. Geben Sie einen anderen ein oder wählen Sie unten einen anderen Anbieter."),
+"Your customers do not see the chat: choose the provider that answers them below.": (
+ "Vos clients ne voient pas le chat : choisissez ci-dessous le fournisseur qui leur répond.",
+ "Sus clientes no ven el chat: elija abajo el proveedor que les responde.",
+ "Ihre Kunden sehen den Chat nicht: Wählen Sie unten den Anbieter, der ihnen antwortet."),
+"The provider of the chatbot": (
+ "Le fournisseur du chatbot",
+ "El proveedor del chatbot",
+ "Der Anbieter des Chatbots"),
+"Provider that writes it again": (
+ "Fournisseur qui la réécrit",
+ "Proveedor que la reescribe",
+ "Anbieter, der sie neu schreibt"),
+"The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.": (
+ "Le fournisseur et le modèle qui réécrivent la réponse. Un petit modèle suffit et coûte moins cher. Ses tokens comptent dans les limites du chatbot.",
+ "El proveedor y el modelo que reescriben la respuesta. Un modelo pequeño basta y cuesta menos. Sus tokens cuentan en los límites del chatbot.",
+ "Der Anbieter und das Modell, die die Antwort neu schreiben. Ein kleines Modell genügt und kostet weniger. Seine Token zählen zu den Grenzen des Chatbots."),
+"Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.": (
+ "Une limite atteinte, le chatbot ne répond plus et la bulle envoie vos clients vers la page de contact. Les plafonds de la page Assistant intégré ne comptent pas ici.",
+ "Al alcanzar un límite, el chatbot deja de responder y la burbuja envía a sus clientes a la página de contacto. Los topes de la página Asistente integrado no cuentan aquí.",
+ "Ist eine Grenze erreicht, antwortet der Chatbot nicht mehr und die Blase schickt Ihre Kunden zur Kontaktseite. Die Obergrenzen der Seite Integrierter Assistent zählen hier nicht."),
+"Tokens per month for the shop": (
+ "Tokens par mois pour la boutique",
+ "Tokens por mes para la tienda",
+ "Token pro Monat für den Shop"),
+"The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.": (
+ "Le maximum que le chatbot peut dépenser dans un mois civil, toutes conversations confondues. 0 pour aucune limite.",
+ "Lo máximo que el chatbot puede gastar en un mes natural, todas las conversaciones juntas. 0 para ningún límite.",
+ "Das Höchste, was der Chatbot in einem Kalendermonat ausgeben darf, alle Unterhaltungen zusammen. 0 für keine Grenze."),
+"This month: %tokens% tokens, about $%cost% at the public prices of the provider.": (
+ "Ce mois-ci : %tokens% tokens, environ %cost% $ aux prix publics du fournisseur.",
+ "Este mes: %tokens% tokens, unos %cost% $ a los precios públicos del proveedor.",
+ "Diesen Monat: %tokens% Token, etwa %cost% $ zu den öffentlichen Preisen des Anbieters."),
+"This provider does not exist: the chatbot keeps the one it had.": (
+ "Ce fournisseur n'existe pas : le chatbot garde celui qu'il avait.",
+ "Este proveedor no existe: el chatbot conserva el que tenía.",
+ "Diesen Anbieter gibt es nicht: Der Chatbot behält den bisherigen."),
+"This provider does not list this model: the chatbot answers with one picked for it.": (
+ "Ce fournisseur ne propose pas ce modèle : le chatbot répond avec un modèle choisi pour lui.",
+ "Este proveedor no ofrece este modelo: el chatbot responde con uno elegido para él.",
+ "Dieser Anbieter führt dieses Modell nicht: Der Chatbot antwortet mit einem für ihn gewählten."),
+"Key refused": (
+ "Clé refusée",
+ "Clave rechazada",
+ "Schlüssel abgelehnt"),
 "Edit the assistant": (
  "Modifier l'assistant",
  "Editar el asistente",
@@ -3864,10 +4056,6 @@ T = {
  "Laissez vide pour garder la clé déjà enregistrée.",
  "Déjelo vacío para conservar la clave ya guardada.",
  "Leer lassen, um den bereits gespeicherten Schlüssel zu behalten."),
-"The key is stored encrypted on your shop and only sent to the provider you picked.": (
- "La clé est stockée chiffrée sur votre boutique et envoyée uniquement au fournisseur choisi.",
- "La clave se guarda cifrada en su tienda y solo se envía al proveedor elegido.",
- "Der Schlüssel wird verschlüsselt in Ihrem Shop gespeichert und nur an den gewählten Anbieter gesendet."),
 "Role": (
  "Rôle",
  "Función",
@@ -3932,10 +4120,6 @@ T = {
  "Retirer cet assistant ?",
  "¿Eliminar este asistente?",
  "Diesen Assistenten entfernen?"),
-"No assistant yet. Add one with your own API key to get the chat.": (
- "Aucun assistant pour l'instant. Ajoutez-en un avec votre propre clé API pour avoir le chat.",
- "Todavía no hay ningún asistente. Añada uno con su propia clave API para tener el chat.",
- "Noch kein Assistent. Fügen Sie einen mit Ihrem eigenen API-Schlüssel hinzu, um den Chat zu erhalten."),
 "Monthly cap, all assistants": (
  "Plafond mensuel, tous assistants",
  "Límite mensual, todos los asistentes",
@@ -4292,38 +4476,10 @@ T = {
  "L'assistant n'a pas pu répondre avec la recherche en ligne. Désactivez-la dans le menu +, ou autorisez la recherche web pour cette clé dans la console du fournisseur.",
  "El asistente no ha podido responder con la búsqueda en la web activada. Desactívela en el menú +, o permita la búsqueda web para esta clave en la consola del proveedor.",
  "Der Assistent konnte mit aktivierter Websuche nicht antworten. Schalten Sie sie im Menü + aus oder erlauben Sie die Websuche für diesen Schlüssel in der Konsole des Anbieters."),
-"The relay answers. Model in use: %model%.": (
- "Le relais répond. Modèle utilisé : %model%.",
- "El relé responde. Modelo en uso: %model%.",
- "Das Relay antwortet. Verwendetes Modell: %model%."),
-"The relay is offline, or the model no longer passes its tool test. Start O'So AI Relay on the computer where your AI runs, then test again.": (
- "Le relais est hors ligne, ou le modèle ne réussit plus son test des outils. Lancez O'So AI Relay sur l'ordinateur où tourne votre IA, puis testez à nouveau.",
- "El relé está desconectado, o el modelo ya no supera su prueba de herramientas. Inicie O'So AI Relay en el ordenador donde funciona su IA y vuelva a probar.",
- "Das Relay ist offline, oder das Modell besteht seinen Werkzeugtest nicht mehr. Starten Sie O'So AI Relay auf dem Computer, auf dem Ihre KI läuft, und testen Sie erneut."),
-"The relay no longer offers this model, or it was unlinked. Pick a model again.": (
- "Le relais ne propose plus ce modèle, ou il a été délié. Choisissez à nouveau un modèle.",
- "El relé ya no ofrece este modelo, o se ha desvinculado. Vuelva a elegir un modelo.",
- "Das Relay bietet dieses Modell nicht mehr an, oder es wurde getrennt. Wählen Sie erneut ein Modell."),
-"Local assistant saved. Model in use: %model%.": (
- "Assistant local enregistré. Modèle utilisé : %model%.",
- "Asistente local guardado. Modelo en uso: %model%.",
- "Lokaler Assistent gespeichert. Verwendetes Modell: %model%."),
-"Local assistant saved, but its relay is offline right now. Start O'So AI Relay on the computer where your AI runs.": (
- "Assistant local enregistré, mais son relais est hors ligne pour l'instant. Lancez O'So AI Relay sur l'ordinateur où tourne votre IA.",
- "Asistente local guardado, pero su relé está desconectado en este momento. Inicie O'So AI Relay en el ordenador donde funciona su IA.",
- "Lokaler Assistent gespeichert, aber sein Relay ist gerade offline. Starten Sie O'So AI Relay auf dem Computer, auf dem Ihre KI läuft."),
 "The local assistant could not answer. Check that O'So AI Relay and your AI are running on the computer, then try again.": (
  "L'assistant local n'a pas pu répondre. Vérifiez que O'So AI Relay et votre IA tournent sur l'ordinateur, puis réessayez.",
  "El asistente local no ha podido responder. Compruebe que O'So AI Relay y su IA están funcionando en el ordenador y vuelva a intentarlo.",
  "Der lokale Assistent konnte nicht antworten. Prüfen Sie, ob O'So AI Relay und Ihre KI auf dem Computer laufen, und versuchen Sie es erneut."),
-"Edit the local assistant": (
- "Modifier l'assistant local",
- "Editar el asistente local",
- "Lokalen Assistenten bearbeiten"),
-"Add a local assistant": (
- "Ajouter un assistant local",
- "Añadir un asistente local",
- "Lokalen Assistenten hinzufügen"),
 "Online": (
  "En ligne",
  "En línea",
@@ -4336,10 +4492,6 @@ T = {
  "Local",
  "Local",
  "Lokal"),
-"A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.": (
- "Un assistant local répond avec une IA qui tourne sur votre propre ordinateur : Ollama, LM Studio ou tout logiciel compatible avec l'API d'OpenAI. Vos conversations et les données de votre boutique vont sur votre ordinateur, pas chez une entreprise d'IA, et il n'y a aucune clé à payer.",
- "Un asistente local responde con una IA que funciona en su propio ordenador: Ollama, LM Studio o cualquier programa compatible con la API de OpenAI. Sus conversaciones y los datos de su tienda van a su ordenador, no a una empresa de IA, y no hay ninguna clave que pagar.",
- "Ein lokaler Assistent antwortet mit einer KI, die auf Ihrem eigenen Computer läuft: Ollama, LM Studio oder jede Software, die die OpenAI-API spricht. Ihre Unterhaltungen und Ihre Shopdaten gehen an Ihren Computer, nicht an ein KI-Unternehmen, und es gibt keinen Schlüssel zu bezahlen."),
 "The link goes through O'So AI Relay, a small program that runs on your computer and calls your shop. Your shop never connects to your computer, so nothing has to be opened on your network.": (
  "La liaison passe par O'So AI Relay, un petit programme qui tourne sur votre ordinateur et appelle votre boutique. Votre boutique ne se connecte jamais à votre ordinateur : rien n'est à ouvrir sur votre réseau.",
  "El enlace pasa por O'So AI Relay, un pequeño programa que funciona en su ordenador y llama a su tienda. Su tienda nunca se conecta a su ordenador, así que no hay que abrir nada en su red.",
@@ -4356,10 +4508,6 @@ T = {
  "Saisissez ce code dans O'So AI Relay avec l'adresse de cette boutique, ou lancez cette commande sur votre ordinateur :",
  "Introduzca este código en O'So AI Relay con la dirección de esta tienda, o ejecute este comando en su ordenador:",
  "Geben Sie diesen Code mit der Adresse dieses Shops in O'So AI Relay ein, oder führen Sie diesen Befehl auf Ihrem Computer aus:"),
-"The relay of this assistant was unlinked. Remove the assistant, then add it again.": (
- "Le relais de cet assistant a été délié. Supprimez l'assistant, puis ajoutez-le à nouveau.",
- "El relé de este asistente se ha desvinculado. Elimine el asistente y vuelva a añadirlo.",
- "Das Relay dieses Assistenten wurde getrennt. Entfernen Sie den Assistenten und fügen Sie ihn erneut hinzu."),
 "The relay is linked to %software%.": (
  "Le relais est lié à %software%.",
  "El relé está vinculado a %software%.",
@@ -4368,14 +4516,6 @@ T = {
  "Le relais est lié.",
  "El relé está vinculado.",
  "Das Relay ist verbunden."),
-"Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop.": (
- "Seuls les modèles qui ont réussi le test des outils du relais sont proposés : un modèle incapable d'appeler des outils ne peut pas agir sur votre boutique.",
- "Solo se ofrecen los modelos que han superado la prueba de herramientas del relé: un modelo que no puede llamar a herramientas no puede actuar en su tienda.",
- "Nur Modelle, die den Werkzeugtest des Relays bestanden haben, werden angeboten: Ein Modell, das keine Werkzeuge aufrufen kann, kann nicht in Ihrem Shop handeln."),
-"The model %model% no longer passes the relay tool test: pick another one.": (
- "Le modèle %model% ne réussit plus le test des outils du relais : choisissez-en un autre.",
- "El modelo %model% ya no supera la prueba de herramientas del relé: elija otro.",
- "Das Modell %model% besteht den Werkzeugtest des Relays nicht mehr: Wählen Sie ein anderes."),
 "Link O'So AI Relay": (
  "Lier O'So AI Relay",
  "Vincular O'So AI Relay",
@@ -4408,10 +4548,6 @@ T = {
  "Modèles capables d'appeler des outils : %count%.",
  "Modelos capaces de llamar a herramientas: %count%.",
  "Modelle, die Werkzeuge aufrufen können: %count%."),
-"Choose the model": (
- "Choisir le modèle",
- "Elegir el modelo",
- "Modell wählen"),
 "Assistants": (
  "Assistants",
  "Asistentes",
@@ -4436,18 +4572,6 @@ T = {
  "Discussion",
  "Chat",
  "Chat"),
-"answers in the chat and acts on the shop, with the default model chosen below": (
- "répond dans le chat et agit sur la boutique, avec le modèle par défaut choisi ci-dessous",
- "responde en el chat y actúa en la tienda, con el modelo predeterminado elegido abajo",
- "antwortet im Chat und handelt im Shop, mit dem unten gewählten Standardmodell"),
-"Default model": (
- "Modèle par défaut",
- "Modelo predeterminado",
- "Standardmodell"),
-"Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider.": (
- "Chaque nouvelle conversation démarre avec ce modèle ; il peut être changé dans le chat pour une conversation. La liste vient de votre fournisseur.",
- "Cada nueva conversación empieza con este modelo; se puede cambiar en el chat para una conversación. La lista viene de su proveedor.",
- "Jede neue Unterhaltung beginnt mit diesem Modell; es kann im Chat für eine Unterhaltung geändert werden. Die Liste kommt von Ihrem Anbieter."),
 "List abandoned carts": (
  "Lister les paniers abandonnés",
  "Listar los carritos abandonados",
@@ -4572,10 +4696,6 @@ T = {
  "La bulle de discussion qui répond à vos clients sur la boutique, et où vont ses messages.",
  "La burbuja de chat que responde a sus clientes en la tienda, y adónde van sus mensajes.",
  "Die Chat-Blase, die Ihren Kunden im Shop antwortet, und wohin ihre Nachrichten gehen."),
-"This assistant does not exist: the chatbot keeps the one it had.": (
- "Cet assistant n'existe pas : le chatbot garde celui qu'il avait.",
- "Este asistente no existe: el chatbot conserva el que tenía.",
- "Dieser Assistent existiert nicht: Der Chatbot behält den bisherigen."),
 "This name cannot be used: the chatbot keeps the one it had.": (
  "Ce nom ne peut pas être utilisé : le chatbot garde celui qu'il avait.",
  "Este nombre no se puede usar: el chatbot conserva el que tenía.",
@@ -4584,10 +4704,6 @@ T = {
  "Client",
  "Cliente",
  "Kunde"),
-"A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.": (
- "Une bulle de discussion sur la boutique qui répond à vos clients avec l'un des assistants de la page Assistant intégré.",
- "Una burbuja de chat en la tienda que responde a sus clientes con uno de los asistentes de la página Asistente integrado.",
- "Eine Chat-Blase im Shop, die Ihren Kunden mit einem der Assistenten der Seite Integrierter Assistent antwortet."),
 "Open the chat": (
  "Ouvrir la discussion",
  "Abrir el chat",
@@ -4621,18 +4737,10 @@ T = {
  "Chatbot sur la boutique",
  "Chatbot en la tienda",
  "Chatbot im Shop"),
-"The assistant whose key and model answer your customers. An image model cannot be chosen.": (
- "L'assistant dont la clé et le modèle répondent à vos clients. Un modèle d'images ne peut pas être choisi.",
- "El asistente cuya clave y modelo responden a sus clientes. No se puede elegir un modelo de imágenes.",
- "Der Assistent, dessen Schlüssel und Modell Ihren Kunden antworten. Ein Bildmodell kann nicht gewählt werden."),
 "None": (
  "Aucun",
  "Ninguno",
  "Keiner"),
-"Add a chatbot": (
- "Ajouter un chatbot",
- "Añadir un chatbot",
- "Chatbot hinzufügen"),
 "The name your customers see at the top of the bubble.": (
  "Le nom que vos clients voient en haut de la bulle.",
  "El nombre que sus clientes ven en la parte superior de la burbuja.",
@@ -4713,22 +4821,10 @@ T = {
  "Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, la réponse est reformulée avant que le client la voie, selon les réglages ci-dessous. Écrivez chaque forme : désolé, désolée, je m'excuse.",
  "Palabras o expresiones, una por línea o separadas por comas. El módulo las busca en cada respuesta; si encuentra una, la respuesta se reescribe antes de que el cliente la vea, según los ajustes de abajo. Escriba cada forma: lo siento, disculpe.",
  "Wörter oder Ausdrücke, je Zeile einer oder durch Kommas getrennt. Das Modul sucht sie in jeder Antwort; findet es einen, wird die Antwort neu geschrieben, bevor der Kunde sie sieht, nach den Einstellungen unten. Schreiben Sie jede Form: tut mir leid, Entschuldigung."),
-"Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.": (
- "Vos clients ne voient pas le chat : son assistant est désactivé. Activez-le, ou choisissez-en un autre ci-dessous.",
- "Sus clientes no ven el chat: su asistente está desactivado. Actívelo o elija otro abajo.",
- "Ihre Kunden sehen den Chat nicht: Sein Assistent ist ausgeschaltet. Schalten Sie ihn ein oder wählen Sie unten einen anderen."),
-"Your customers do not see the chat: choose the assistant that answers them below.": (
- "Vos clients ne voient pas le chat : choisissez ci-dessous l'assistant qui leur répond.",
- "Sus clientes no ven el chat: elija abajo el asistente que les responde.",
- "Ihre Kunden sehen den Chat nicht: Wählen Sie unten den Assistenten, der ihnen antwortet."),
 "switched off": (
  "désactivé",
  "desactivado",
  "ausgeschaltet"),
-"On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.": (
- "Sur Non, cet assistant ne répond à personne. S'il est celui du chatbot, le chat disparaît aussi de votre boutique jusqu'à ce que vous le réactiviez.",
- "En No, este asistente no responde a nadie. Si es el del chatbot, el chat también desaparece de su tienda hasta que lo vuelva a activar.",
- "Bei Nein antwortet dieser Assistent niemandem. Ist er der des Chatbots, verschwindet auch der Chat aus Ihrem Shop, bis Sie ihn wieder einschalten."),
 "Write the answer again": (
  "Reformuler la réponse",
  "Reescribir la respuesta",
@@ -4741,18 +4837,6 @@ T = {
  "Reformulée par",
  "Reescrita por",
  "Neu geschrieben von"),
-"The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.": (
- "Le fournisseur et le modèle qui reformulent la réponse. Un petit modèle suffit et coûte moins cher. Ses tokens comptent dans son propre plafond mensuel et dans les limites du chatbot.",
- "El proveedor y el modelo que reescriben la respuesta. Un modelo pequeño basta y cuesta menos. Sus tokens cuentan en su propio tope mensual y en los límites del chatbot.",
- "Der Anbieter und das Modell, die die Antwort neu schreiben. Ein kleines Modell genügt und kostet weniger. Seine Tokens zählen zu seiner eigenen monatlichen Obergrenze und zu den Grenzen des Chatbots."),
-"The assistant of the chatbot": (
- "L'assistant du chatbot",
- "El asistente del chatbot",
- "Der Assistent des Chatbots"),
-"Assistant that writes it again": (
- "Assistant qui reformule",
- "Asistente que la reescribe",
- "Assistent, der sie neu schreibt"),
 "Model that writes it again": (
  "Modèle qui reformule",
  "Modelo que la reescribe",
@@ -4769,10 +4853,6 @@ T = {
  "Limites",
  "Límites",
  "Grenzen"),
-"Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.": (
- "Une fois une limite atteinte, le chatbot ne répond plus et la bulle envoie vos clients vers la page de contact. Les plafonds mensuels de la page Assistant intégré s'appliquent toujours.",
- "Una vez alcanzado un límite, el chatbot deja de responder y la burbuja envía a sus clientes a la página de contacto. Los topes mensuales de la página Asistente integrado siguen aplicándose.",
- "Sobald eine Grenze erreicht ist, antwortet der Chatbot nicht mehr und die Blase schickt Ihre Kunden zur Kontaktseite. Die monatlichen Obergrenzen der Seite Integrierter Assistent gelten weiterhin."),
 "Tokens per conversation": (
  "Tokens par conversation",
  "Tokens por conversación",
@@ -4901,18 +4981,6 @@ T = {
  "Supprimer un fichier d'un thème enfant",
  "Eliminar un archivo de un tema hijo",
  "Eine Datei eines Child-Themes löschen"),
-"Experimental features": (
- "Fonctions expérimentales",
- "Funciones experimentales",
- "Experimentelle Funktionen"),
-"Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.": (
- "Désactivée, une fonction n'a plus de page dans ces réglages et rien n'en est affiché. Ses réglages et ses conversations sont conservés, et reviennent quand elle est réactivée.",
- "Desactivada, una función no tiene página en estos ajustes y no se muestra nada de ella. Sus ajustes y sus conversaciones se conservan, y vuelven cuando se activa de nuevo.",
- "Ausgeschaltet hat eine Funktion keine Seite in diesen Einstellungen, und nichts davon wird angezeigt. Ihre Einstellungen und Unterhaltungen bleiben erhalten und kommen zurück, wenn sie wieder eingeschaltet wird."),
-"The chat bubble that answers your customers on the shop. This feature is still being built and may change.": (
- "La bulle de discussion qui répond à vos clients sur la boutique. Cette fonction est encore en construction et peut changer.",
- "La burbuja de chat que responde a sus clientes en la tienda. Esta función todavía está en construcción y puede cambiar.",
- "Die Chat-Blase, die Ihren Kunden im Shop antwortet. Diese Funktion ist noch im Aufbau und kann sich ändern."),
 "The chatbot answers again after": (
  "Le chatbot répond de nouveau après",
  "El chatbot vuelve a responder después de",
@@ -4969,10 +5037,6 @@ T = {
  "Écarter du bord de",
  "Separar del borde",
  "Vom Rand abrücken um"),
-"%feature% is switched off. Switch it on here, under Experimental features, to open its page.": (
- "%feature% : fonction désactivée. Activez-la ici, dans Fonctions expérimentales, pour ouvrir sa page.",
- "%feature%: función desactivada. Actívela aquí, en Funciones experimentales, para abrir su página.",
- "%feature% ist ausgeschaltet. Schalten Sie die Funktion hier unter Experimentelle Funktionen ein, um ihre Seite zu öffnen."),
 "The conversations of your customers with the chatbot, the most recent first. A conversation is kept %months% months after its last message.": (
  "Les conversations de vos clients avec le chatbot, les plus récentes d'abord. Une conversation est conservée %months% mois après son dernier message.",
  "Las conversaciones de sus clientes con el chatbot, las más recientes primero. Una conversación se conserva %months% meses después de su último mensaje.",

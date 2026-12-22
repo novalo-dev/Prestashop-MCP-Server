@@ -29,7 +29,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** or the chatbot of **Experimental features** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 | `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -690,13 +690,39 @@ says another thing than the detail.
 
 ---
 
+## AI providers
+
+`SomcpProvider` (table `somcp_provider`) holds the keys, sealed with the
+cookie key of the shop, and the AIs reached through O'So AI Relay. The built-in
+assistant (`somcp_assistant.id_provider`), the chatbot, the rewriting of its
+answers and the memory each name one: none reads another.
+
+- **A provider serves the level it was added on and every shop under it**,
+  beside those of the shop itself (`forShop()`): nothing is replaced, unlike
+  the assistants, whose most precise level wins. `get()` only answers for a
+  provider the shop may use.
+- **What the provider says of the key is kept** (`state`): `refused` on a 401,
+  or a 400 that names the key. A provider that is down changes nothing. An
+  assistant whose key is refused never leads (`SomcpAssistant::answers()`) and
+  the chatbot leaves the shop.
+- **The list of models is kept too**, asked again once a day (`models()`). No
+  page waits on a provider: once drawn, its script asks for each list that is
+  empty or a day old (`somcp_models`), and `_provider_model.tpl` draws the two
+  lists wherever a provider is chosen.
+- **One in use is not removed** (`usedBy()`). Removing the AI of a computer
+  revokes the token of its relay.
+- `adopt()`, called by the update to 2.1.4, moves the keys an earlier version
+  kept with each assistant, one provider per key and level, gives the chatbot
+  the provider, the model and the cap of the assistant that answered for it,
+  and drops the old columns.
+
 ## Data
 
-Twenty-four tables, created by `sql/install.sql` and dropped by
+Twenty-five tables, created by `sql/install.sql` and dropped by
 `sql/uninstall.sql`: OAuth clients, pending requests, codes, access tokens,
 refresh tokens, consents, the security log, the journal of calls, the
 history of their changes and the files it keeps, deposits and deposited files, the
-built-in assistant's own (assistants, relays and their jobs, usage, threads,
+AI providers with the relays and their jobs, the built-in assistant's own (assistants, usage, threads,
 messages, runs, scheduled tasks), the conversations of the chatbot of the
 storefront and their messages, the marketing e-mails sent, and the counters of the public addresses.
 
@@ -857,9 +883,9 @@ team closed is never joined: a new one is made. Whether two
 requests are about the same thing is the model's judgment; that one
 conversation never has two threads is the shop's. Its settings are those of the page
 Chatbot (`SomcpChatbot::settings()` and `saveSettings()`, keys
-`SOMCP_CHATBOT_*`, written at the level the back office edits): the built-in
-assistant that answers, never an image model, the model it answers with
-(`SomcpChatbot::MODEL`, one of those the assistant lists, its own when empty),
+`SOMCP_CHATBOT_*`, written at the level the back office edits): the provider
+that answers (`SomcpChatbot::PROVIDER`), the model it answers with
+(`SomcpChatbot::MODEL`, one of those the provider lists, picked when empty),
 the name, the blocks of the
 instructions (`SomcpChatbot::BLOCKS`, a window and a form of their own), the
 services switched on (`SomcpChatbot::SERVICES`), the buttons of a product card
@@ -867,21 +893,14 @@ services switched on (`SomcpChatbot::SERVICES`), the buttons of a product card
 Service the messages go to, read at the time of use by
 `SomcpChatbot::contact()`, and the CMS page of the privacy policy.
 
-The bubble is only on the shop while its assistant can answer:
-`SomcpChatbot::silentBecause()` says `none` (no assistant, or one deleted) or
-`off` (switched off on the page Built-in assistant), and the page Chatbot then
-says so. A relay that is offline is not one of them: it comes back by itself.
-The page reads the lists of models kept with the assistants and never waits on
-a provider: once drawn, its script asks for each list that is empty or a day
-old (`somcp_chatbot_models`, `SomcpChatbot::listModels()`).
+The bubble is only on the shop while its provider can answer:
+`SomcpChatbot::silentBecause()` says `none` (no provider, or one deleted) or
+`refused` (its key was refused), and the page Chatbot then says so. A relay
+that is offline is not one of them: it comes back by itself. Nothing of the
+built-in assistant is read: switched off or at its cap, it changes nothing to
+the chat of the customers.
 
-The chatbot is an experimental feature, switched on in **Configuration >
-Experimental features** (`SOMCP_EXPERIMENTAL_CHATBOT`) and read through
-`SomcpChatbot::enabled()` alone: switched off, its card and its page are not
-shown (`Somcp::offeredPages()`), the bubble is not loaded and its address is
-the shop's "page not found", while its settings and conversations stay. Until
-the switch is saved it follows **Chatbot on the shop**, so a shop already using
-the chatbot keeps it at an update. The MCP endpoint does not read it.
+
 
 The texts of the look - the welcome, the questions, the words of the button of
 each model - are kept once per language, by `id_lang`, in the JSON of
@@ -1100,13 +1119,14 @@ cached, and the script puts it over the welcome of everybody. The module's
 own title is said by the controller, in the language of the request: the
 module itself may have been built before the request knew its language.
 
-The answer (`SomcpChatbot::answer()`) reaches the model of the assistant of
-the settings through the same `SomcpAssistantChat::providerOf()` as the
-built-in assistant, and records its tokens with `accountOf()`, so the monthly
-caps of the page Built-in assistant count them; `SomcpChatbot::limitReached()`
-is asked before every call. It asks those monthly caps first, then the three
-limits of the page Chatbot (`SomcpChatbot::LIMITS`, 0 for none): the tokens
-of the conversation, and over a rolling 24 hours those of the answers to the
+The answer (`SomcpChatbot::answer()`) reaches the model of the settings
+through the same `SomcpAssistantChat::providerOf()` as the built-in assistant,
+given `SomcpProvider::answering()`: a provider and a model in the shape of an
+assistant whose id is 0. Its tokens are recorded under that 0, which
+`monthOfChatbot()` reads and the caps of the built-in assistant leave out.
+`SomcpChatbot::limitReached()` is asked before every call: the four limits of
+the page Chatbot (`SomcpChatbot::LIMITS`, 0 for none) are the tokens of the
+calendar month, those of the conversation, and over a rolling 24 hours those of the answers to the
 same customer, or to the same `session_hash` for a visitor, and to the whole
 shop (`SomcpChatbot::tokensSince()`, which the page also shows). Neuron receives the twenty messages before the
 question in an `InMemoryMessageStore` held for that call: the conversation
@@ -1120,9 +1140,9 @@ one is there, calls the model once more with the message alone - no
 instructions, no tools, no conversation. The new text is taken only when its
 links and its figures are those of the first (`factsOf()`).
 `SomcpChatbot::REWRITE` switches that second call off, the answer being then
-shown as it is, and `REWRITE_ASSISTANT` and `REWRITE_MODEL` say who makes it
-(`rewriter()`): the assistant of the chatbot unless another is chosen, whose
-own monthly cap is then asked too. It is asked once per answer, and never past a limit of tokens. The first answer
+shown as it is, and `REWRITE_PROVIDER` and `REWRITE_MODEL` say who makes it
+(`rewriter()`): the provider of the chatbot unless another is chosen. Its
+tokens are the chatbot's. It is asked once per answer, and never past a limit of tokens. The first answer
 is kept in `original`, read by `originals()` for the windows of the back office
 and never by `messages()`, which answers the customer.
 

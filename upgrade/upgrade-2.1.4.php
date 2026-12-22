@@ -20,8 +20,21 @@ if (!defined('_PS_VERSION_')) {
 
 function upgrade_module_2_1_4($module)
 {
-    // The first answer of the chatbot, kept beside the one written again
-    // without the words to avoid: install.sql names the column, and what a
-    // shop lacks of it is added.
-    return $module->installDatabase();
+    Somcp::bootClasses();
+
+    // What install.sql names and the shop lacks is added: the first answer of
+    // the chatbot, kept beside the one written again without the words to
+    // avoid, and the table of the AI providers. The keys of the assistants
+    // then move there, and the chatbot gets its own provider.
+    if (!$module->installDatabase() || !SomcpProvider::adopt() || !$module->installTabs()) {
+        return false;
+    }
+
+    // PrestaShop 9 keeps a compiled copy of the menu until its cache is
+    // rebuilt.
+    if (method_exists('Tools', 'clearSf2Cache')) {
+        Tools::clearSf2Cache();
+    }
+
+    return true;
 }

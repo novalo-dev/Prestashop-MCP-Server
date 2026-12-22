@@ -88,7 +88,7 @@ class SomcpModuleSettings
     {
         return [
             SomcpChatbot::ON => 'on',
-            SomcpChatbot::ASSISTANT => 'id_assistant',
+            SomcpChatbot::PROVIDER => 'id_provider',
             SomcpChatbot::MODEL => 'model',
             SomcpChatbot::NAME => 'name',
             SomcpChatbot::IDENTITY => 'identity',
@@ -97,11 +97,12 @@ class SomcpModuleSettings
             SomcpChatbot::AVOID => 'avoid',
             SomcpChatbot::WORDS => 'words',
             SomcpChatbot::REWRITE => 'rewrite',
-            SomcpChatbot::REWRITE_ASSISTANT => 'rewrite_assistant',
+            SomcpChatbot::REWRITE_PROVIDER => 'rewrite_provider',
             SomcpChatbot::REWRITE_MODEL => 'rewrite_model',
             SomcpChatbot::TOKENS_CONVERSATION => 'tokens_conversation',
             SomcpChatbot::TOKENS_CUSTOMER => 'tokens_customer',
             SomcpChatbot::TOKENS_SHOP => 'tokens_shop',
+            SomcpChatbot::TOKENS_MONTH => 'tokens_month',
         ];
     }
 
@@ -167,7 +168,7 @@ class SomcpModuleSettings
         $chatbot = 'Chatbot';
         $entries = [
             SomcpChatbot::ON => ['tab' => $chatbot, 'label' => 'Chatbot on the shop', 'kind' => 'switch'],
-            SomcpChatbot::ASSISTANT => ['tab' => $chatbot, 'label' => 'Assistant', 'kind' => 'choice'],
+            SomcpChatbot::PROVIDER => ['tab' => $chatbot, 'label' => 'AI provider', 'kind' => 'choice'],
             SomcpChatbot::MODEL => ['tab' => $chatbot, 'label' => 'Model', 'kind' => 'choice'],
             SomcpChatbot::NAME => ['tab' => $chatbot, 'label' => 'Name', 'kind' => 'text'],
             self::CHATBOT_FACE => ['tab' => $chatbot, 'label' => 'Icon', 'kind' => 'choice'],
@@ -177,7 +178,7 @@ class SomcpModuleSettings
             SomcpChatbot::AVOID => ['tab' => $chatbot, 'label' => 'Instructions: What not to do', 'kind' => 'text'],
             SomcpChatbot::WORDS => ['tab' => $chatbot, 'label' => 'Instructions: Words to avoid', 'kind' => 'text'],
             SomcpChatbot::REWRITE => ['tab' => $chatbot, 'label' => 'Write the answer again', 'kind' => 'switch'],
-            SomcpChatbot::REWRITE_ASSISTANT => ['tab' => $chatbot, 'label' => 'Assistant that writes it again', 'kind' => 'choice'],
+            SomcpChatbot::REWRITE_PROVIDER => ['tab' => $chatbot, 'label' => 'Provider that writes it again', 'kind' => 'choice'],
             SomcpChatbot::REWRITE_MODEL => ['tab' => $chatbot, 'label' => 'Model that writes it again', 'kind' => 'choice'],
         ];
         foreach (self::CHATBOT_SERVICES as $service => $label) {
@@ -188,6 +189,7 @@ class SomcpModuleSettings
             SomcpChatbot::TOKENS_CONVERSATION => ['tab' => $chatbot, 'label' => 'Tokens per conversation', 'kind' => 'tokens'],
             SomcpChatbot::TOKENS_CUSTOMER => ['tab' => $chatbot, 'label' => 'Tokens per customer, over 24 hours', 'kind' => 'tokens'],
             SomcpChatbot::TOKENS_SHOP => ['tab' => $chatbot, 'label' => 'Tokens per day for the shop', 'kind' => 'tokens'],
+            SomcpChatbot::TOKENS_MONTH => ['tab' => $chatbot, 'label' => 'Tokens per month for the shop', 'kind' => 'tokens'],
         ];
     }
 
@@ -215,17 +217,17 @@ class SomcpModuleSettings
         if ($kind === 'switch') {
             return $value ? 'on' : 'off';
         }
-        if ($key === SomcpChatbot::ASSISTANT) {
+        if ($key === SomcpChatbot::PROVIDER) {
             return (int) $value > 0 ? (string) (int) $value : '0 (none)';
         }
-        if ($key === SomcpChatbot::REWRITE_ASSISTANT) {
-            return (int) $value > 0 ? (string) (int) $value : '0 (the assistant of the chatbot)';
+        if ($key === SomcpChatbot::REWRITE_PROVIDER) {
+            return (int) $value > 0 ? (string) (int) $value : '0 (the provider of the chatbot)';
         }
-        if ($key === SomcpChatbot::REWRITE_MODEL && (string) $value === '' && $settings['rewrite_assistant'] === 0) {
+        if ($key === SomcpChatbot::REWRITE_MODEL && (string) $value === '' && $settings['rewrite_provider'] === 0) {
             return '(the model of the chatbot)';
         }
         if ($key === SomcpChatbot::MODEL || $key === SomcpChatbot::REWRITE_MODEL) {
-            return (string) $value !== '' ? (string) $value : '(the model of the assistant)';
+            return (string) $value !== '' ? (string) $value : '(picked among those of the provider)';
         }
         if ($kind === 'tokens') {
             return (int) $value > 0 ? (string) (int) $value : '0 (no limit)';
@@ -253,7 +255,7 @@ class SomcpModuleSettings
         $settings = SomcpChatbot::settings($idShop);
         $values = [
             'on' => $settings['on'],
-            'id_assistant' => $settings['id_assistant'],
+            'id_provider' => $settings['id_provider'],
             'model' => $settings['model'],
             'name' => $settings['name'],
             'services' => array_keys(array_filter($settings['services'])),
@@ -268,25 +270,24 @@ class SomcpModuleSettings
         } else {
             $field = self::chatbotFields()[$key];
             $values[$field] = in_array($field, ['on', 'rewrite'], true) ? $raw === '1' : $raw;
-            if ($field === 'id_assistant') {
-                // Another assistant starts on its own model: the model of the
-                // one before is not one of its own.
+            if ($field === 'id_provider') {
+                // The model of the provider before is not one of this one.
                 $values['model'] = '';
             }
-            if ($field === 'rewrite_assistant') {
+            if ($field === 'rewrite_provider') {
                 $values['rewrite_model'] = '';
             }
-            if ($field === 'rewrite_model' && $raw !== '' && $settings['rewrite_assistant'] === 0) {
-                return 'The assistant of the chatbot writes the answer again, with the model of the chatbot: choose the assistant that writes it again first.';
+            if ($field === 'rewrite_model' && $raw !== '' && $settings['rewrite_provider'] === 0) {
+                return 'The provider of the chatbot writes the answer again, with the model of the chatbot: choose the provider that writes it again first.';
             }
-            if ($field === 'model' && (int) $settings['id_assistant'] === 0) {
-                return 'The chatbot has no assistant: choose its assistant first.';
+            if ($field === 'model' && (int) $settings['id_provider'] === 0) {
+                return 'The chatbot has no provider: choose its AI provider first.';
             }
-            // Checked here too: the page puts a model its assistant does not
-            // list back to the assistant's own, and a wrong word of the
-            // model must not undo the choice of the merchant.
+            // Checked here too: the page takes away a model its provider does
+            // not list, and a wrong word of the model must not undo the
+            // choice of the merchant.
             if (in_array($field, ['model', 'rewrite_model'], true) && $raw !== '' && !isset(self::choices($key, $idShop)[$raw])) {
-                return 'This assistant does not list this model: pick one of the choices. Nothing was changed.';
+                return 'This provider does not list this model: pick one of the choices. Nothing was changed.';
             }
         }
         $refused = SomcpChatbot::saveSettings($values);
@@ -328,10 +329,10 @@ class SomcpModuleSettings
             if ($key === SomcpAssistantMemory::ON) {
                 $setting['works'] = SomcpAssistantMemory::enabled($idShop);
             }
-            // On is not the same as shown: the chatbot is an experimental
-            // feature, and answers nobody without an assistant.
+            // On is not the same as shown: the chatbot answers nobody without
+            // a provider that takes its key.
             if ($key === SomcpChatbot::ON) {
-                $setting['works'] = SomcpChatbot::enabled($idShop) && SomcpChatbot::settings($idShop)['on'] && SomcpChatbot::settings($idShop)['id_assistant'] > 0;
+                $setting['works'] = SomcpChatbot::settings($idShop)['on'] && SomcpChatbot::silentBecause($idShop, SomcpChatbot::settings($idShop)['id_provider']) === '';
             }
             if ($key === SomcpAssistant::SEARCH && !SomcpAssistant::searchUseful()) {
                 $setting['greyed'] = 'needs a Claude or Gemini assistant and an assistant of another provider';
@@ -339,17 +340,30 @@ class SomcpModuleSettings
             $settings[] = $setting;
         }
 
+        $providers = [];
+        foreach (SomcpProvider::forShop($idShop) as $provider) {
+            $providers[] = [
+                'id' => $provider['id_provider'],
+                'name' => $provider['label'],
+                'provider' => $provider['kind'],
+                'key' => $provider['local'] ? ($provider['online'] ? 'no key: an AI on a computer, online' : 'no key: an AI on a computer, offline')
+                    : ($provider['refused'] ? 'refused by the provider' : ($provider['checked'] ? 'works' : 'not tested yet')),
+                'models' => $provider['models'],
+                'used_by' => SomcpProvider::usedBy($provider['id_provider']),
+            ];
+        }
+
         $assistants = [];
         foreach (SomcpAssistant::all() as $assistant) {
             $assistants[] = [
                 'id' => $assistant['id_assistant'],
                 'provider' => $assistant['label'],
+                'id_provider' => $assistant['id_provider'],
                 'level' => $assistant['level'],
                 'model' => $assistant['model'] !== '' ? $assistant['model'] : $assistant['resolved_model'],
                 'role' => $assistant['role'],
                 'active' => $assistant['active'],
                 'default' => $assistant['is_default'],
-                'key_set' => $assistant['has_key'],
                 'token_cap' => $assistant['token_cap'],
             ];
         }
@@ -389,9 +403,10 @@ class SomcpModuleSettings
 
         return [
             'shop' => $idShop,
-            'note' => 'Change only what the employee asked for, one setting at a time. When a change needs a choice the employee has not made - a provider, a profile, a value - ask them and wait: never choose for them, never change a second setting on your own. Speak to the employee of a setting by its tab and label, never by its key nor in JSON. set_at says where a value comes from: shop, group, global (all shops) or default. A change made here is written for this shop. API keys are only typed in the form. Each tool and prompt has two switches: on, for the assistants connected over MCP, with the keys tool:<name> and prompt:<name>; builtin, for this built-in assistant, with the keys builtin-tool:<name> and builtin-prompt:<name>. Values on or off. Tools are grouped by the scope they need, and each scope has the same two switches, scope:<scope> and builtin-scope:<scope>, which hold back every tool of the group and every prompt needing it, including tools added later, without changing their own switches. When the employee does not say which, ask.',
+            'note' => 'Change only what the employee asked for, one setting at a time. When a change needs a choice the employee has not made - a provider, a profile, a value - ask them and wait: never choose for them, never change a second setting on your own. Speak to the employee of a setting by its tab and label, never by its key nor in JSON. set_at says where a value comes from: shop, group, global (all shops) or default. A change made here is written for this shop. API keys are only typed in the form of the page AI providers. Each tool and prompt has two switches: on, for the assistants connected over MCP, with the keys tool:<name> and prompt:<name>; builtin, for this built-in assistant, with the keys builtin-tool:<name> and builtin-prompt:<name>. Values on or off. Tools are grouped by the scope they need, and each scope has the same two switches, scope:<scope> and builtin-scope:<scope>, which hold back every tool of the group and every prompt needing it, including tools added later, without changing their own switches. When the employee does not say which, ask.',
             'docs' => $docs,
             'settings' => $settings,
+            'providers' => ['tab' => self::t('AI providers'), 'list' => $providers],
             'assistants' => ['tab' => self::t('Built-in assistant'), 'list' => $assistants],
             'tools' => ['tab' => self::t('Tools and prompts'), 'list' => $tools],
             'scopes' => ['tab' => self::t('Tools and prompts'), 'list' => $scopes],
@@ -592,14 +607,13 @@ class SomcpModuleSettings
                 $line .= SomcpAssistantMemory::enabled($idShop) ? ' The memory works.' : ' The memory does not work: it is off, or has no provider or key.';
                 break;
             case SomcpChatbot::ON:
-            case SomcpChatbot::ASSISTANT:
+            case SomcpChatbot::PROVIDER:
                 $settings = SomcpChatbot::settings($idShop);
-                if (!SomcpChatbot::enabled($idShop)) {
-                    $line .= ' The chatbot is an experimental feature, switched off in Configuration > Experimental features: nothing shows on the shop until it is switched on there.';
-                } elseif ($settings['on'] && SomcpChatbot::silentBecause($idShop, $settings['id_assistant']) === 'none') {
-                    $line .= ' It has no assistant, so the bubble does not show on the shop: choose its assistant.';
-                } elseif ($settings['on'] && SomcpChatbot::silentBecause($idShop, $settings['id_assistant']) === 'off') {
-                    $line .= ' Its assistant is switched off on the page Built-in assistant, so the bubble does not show on the shop: the merchant switches it on there, or another one is chosen here.';
+                $silent = $settings['on'] ? SomcpChatbot::silentBecause($idShop, $settings['id_provider']) : '';
+                if ($silent === 'none') {
+                    $line .= ' It has no AI provider, so the bubble does not show on the shop: choose one.';
+                } elseif ($silent === 'refused') {
+                    $line .= ' The key of its provider was refused, so the bubble does not show on the shop: the merchant types another on the page AI providers, or another provider is chosen here.';
                 } elseif ($settings['on']) {
                     $line .= ' The bubble shows on the shop.';
                 }
@@ -761,23 +775,19 @@ class SomcpModuleSettings
         if ($key === SomcpAssistant::SEARCH) {
             return ['' => self::t('Off')] + SomcpAssistant::searchLenders();
         }
-        if (in_array($key, [SomcpChatbot::ASSISTANT, SomcpChatbot::MODEL, SomcpChatbot::REWRITE_ASSISTANT, SomcpChatbot::REWRITE_MODEL], true)) {
-            $rewrite = in_array($key, [SomcpChatbot::REWRITE_ASSISTANT, SomcpChatbot::REWRITE_MODEL], true);
-            $assistants = $key === SomcpChatbot::ASSISTANT || $key === SomcpChatbot::REWRITE_ASSISTANT;
-            $none = $rewrite ? self::t('The assistant of the chatbot') : self::t('None');
-            $choices = $assistants ? ['0' => $none] : ['' => self::t('The model of the assistant')];
-            $chosen = SomcpChatbot::settings($idShop)[$rewrite ? 'rewrite_assistant' : 'id_assistant'];
-            foreach (SomcpChatbot::assistants($idShop) as $assistant) {
-                if ($assistants) {
-                    $choices[(string) $assistant['id_assistant']] = $assistant['label'] . ($assistant['model'] !== '' ? ' - ' . $assistant['model'] : '');
-                } elseif ($assistant['id_assistant'] === $chosen) {
-                    foreach ($assistant['models'] as $model) {
-                        $choices[$model] = $model;
-                    }
-                }
+        if (in_array($key, [SomcpChatbot::PROVIDER, SomcpChatbot::REWRITE_PROVIDER], true)) {
+            $choices = ['0' => $key === SomcpChatbot::REWRITE_PROVIDER ? self::t('The provider of the chatbot') : self::t('None')];
+            foreach (SomcpProvider::forShop($idShop) as $provider) {
+                $choices[(string) $provider['id_provider']] = $provider['label'] . ($provider['refused'] ? ' - key refused' : '');
             }
 
             return $choices;
+        }
+        if (in_array($key, [SomcpChatbot::MODEL, SomcpChatbot::REWRITE_MODEL], true)) {
+            $chosen = SomcpProvider::get(SomcpChatbot::settings($idShop)[$key === SomcpChatbot::MODEL ? 'id_provider' : 'rewrite_provider'], $idShop);
+            $models = $chosen !== null ? $chosen['models'] : [];
+
+            return ['' => self::t('Automatic')] + array_combine($models, $models);
         }
         if ($key === self::CHATBOT_FACE) {
             return array_combine(SomcpChatbot::FACES, SomcpChatbot::FACES);

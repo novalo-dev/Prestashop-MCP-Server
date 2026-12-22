@@ -40,7 +40,7 @@
             <div class="list-group nv-cards">
                 {foreach from=$somcp_cards item=card}
                     <a class="list-group-item nv-card" href="{$card.url|escape:'html':'UTF-8'}" id="somcp-card-{$card.id|escape:'html':'UTF-8'}">
-                        <i class="{$card.icon|escape:'html':'UTF-8'}" aria-hidden="true"></i>
+                        {include file='./_icon.tpl' icon=$card.icon}
                         <span class="nv-card-text">
                             <strong>{$card.name|escape:'html':'UTF-8'}</strong>
                             <small>{$card.description|escape:'html':'UTF-8'}</small>
@@ -104,7 +104,7 @@
             <span class="nv-section-icons">
                 {foreach from=$somcp_cards item=card}
                     <a class="btn {if $card.id === $somcp_pane}btn-primary{else}btn-default{/if}" href="{$card.url|escape:'html':'UTF-8'}" title="{$card.name|escape:'html':'UTF-8'}"{if $card.id === $somcp_pane} aria-current="page"{/if}>
-                        <i class="{$card.icon|escape:'html':'UTF-8'}" aria-hidden="true"></i>
+                        {include file='./_icon.tpl' icon=$card.icon}
                         <span class="sr-only">{$card.name|escape:'html':'UTF-8'}</span>
                     </a>
                 {/foreach}
@@ -207,45 +207,6 @@
         </form>
         </div>
 
-        {* Fields of the settings form, as the switch of the MCP server above,
-           saved as soon as they are moved. *}
-        <div class="panel" id="somcp-experimental">
-            <div class="panel-heading"><i class="icon-flask"></i> {l s='Experimental features' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Switched off, a feature has no page in these settings and nothing of it is shown. Its settings and conversations are kept, and come back when it is switched on again.' d='Modules.Somcp.Admin'}</span></span></div>
-            <div class="form-horizontal">
-                <div class="form-group">
-                    <label class="control-label col-lg-4">{l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The chat bubble that answers your customers on the shop. This feature is still being built and may change.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-8">
-                        {include file='./_inherit.tpl' field='SOMCP_EXPERIMENTAL_CHATBOT' form='somcp-settings'}
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" form="somcp-settings" data-somcp-autosave data-somcp-ask="somcp-ask-experimental" name="SOMCP_EXPERIMENTAL_CHATBOT" id="SOMCP_EXPERIMENTAL_CHATBOT_on" value="1"{if $somcp_experimental.chatbot} checked{/if}>
-                            <label for="SOMCP_EXPERIMENTAL_CHATBOT_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" form="somcp-settings" data-somcp-autosave name="SOMCP_EXPERIMENTAL_CHATBOT" id="SOMCP_EXPERIMENTAL_CHATBOT_off" value="0"{if !$somcp_experimental.chatbot} checked{/if}>
-                            <label for="SOMCP_EXPERIMENTAL_CHATBOT_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-            </div>
-            {* Asked before any experimental feature is switched on, as
-               PrestaShop asks for its own and in PrestaShop's own words. One
-               window for the panel: a switch asks through it by naming it in
-               data-somcp-ask, so a feature added here needs nothing more. *}
-            <dialog class="somcp-dialog" id="somcp-ask-experimental" aria-labelledby="somcp-ask-experimental-title">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <button type="button" class="close" data-somcp-ask-no aria-label="{$somcp_experimental.confirm.cancel|escape:'html':'UTF-8'}">&times;</button>
-                        <h4 class="modal-title" id="somcp-ask-experimental-title">{$somcp_experimental.confirm.title|escape:'html':'UTF-8'}</h4>
-                    </div>
-                    <div class="modal-body">
-                        <p>{$somcp_experimental.confirm.text|escape:'html':'UTF-8'}</p>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-default" data-somcp-ask-no>{$somcp_experimental.confirm.cancel|escape:'html':'UTF-8'}</button>
-                        <button type="button" class="btn btn-primary" data-somcp-ask-yes>{$somcp_experimental.confirm.enable|escape:'html':'UTF-8'}</button>
-                    </div>
-                </div>
-            </dialog>
-        </div>
     </div>
 
     {* Find compatible modules, on the Tools and prompts page: a form of its
@@ -739,13 +700,12 @@
         </div>
     </div>
 
+    {include file='./_providers.tpl'}
+
     {* The chat built into the back office. Same panels and table as the
        Connected assistants tab, and the Edit button of PrestaShop's own lists,
        so the two tabs read as one family. *}
     <div class="somcp-pane" id="somcp-pane-assistant" data-somcp-pane="assistant" role="tabpanel"{if $somcp_pane !== 'assistant'} hidden{/if}>
-    {* Shown on every visit to the tab: the assistant ships before it is finished,
-       and a merchant must know that before relying on it. *}
-    <div class="alert alert-warning">{l s='In development: the built-in assistant is unstable and may change or stop working without notice, and its consumption can be somewhat high.' d='Modules.Somcp.Admin'}</div>
     {if !$somcp_assistant_ready}
         <div class="alert alert-warning">{l s='The files of the assistant are missing from this copy of the module. Install the module from its release zip.' d='Modules.Somcp.Admin'}</div>
     {/if}
@@ -757,67 +717,23 @@
                 <div class="panel-heading">
                     {if $somcp_assistant_edit.id_assistant}{l s='Edit the assistant' d='Modules.Somcp.Admin'}{else}{l s='Add an assistant' d='Modules.Somcp.Admin'}{/if}
                 </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-3 required">{l s='Assistant' d='Modules.Somcp.Admin'}</label>
-                    <div class="col-lg-6">
-                        <select name="somcp_assistant_provider" class="form-control" data-somcp-provider>
-                        {foreach from=$somcp_assistant_providers key=providerId item=provider}
-                            <option value="{$providerId|escape:'html':'UTF-8'}"{if $somcp_assistant_edit.provider === $providerId} selected{/if}>{$provider.label|escape:'html':'UTF-8'}</option>
-                        {/foreach}
-                        </select>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-3{if !$somcp_assistant_edit.has_key} required{/if}">{l s='API key' d='Modules.Somcp.Admin'}</label>
-                    <div class="col-lg-6">
-                        <input type="password" name="somcp_assistant_key" class="form-control" autocomplete="off" value=""{if !$somcp_assistant_edit.has_key} required{/if}>
-                        <p class="help-block">
-                            {if $somcp_assistant_edit.has_key}{l s='Leave empty to keep the key already saved.' d='Modules.Somcp.Admin'}{/if}
-                            {l s='The key is stored encrypted on your shop and only sent to the provider you picked.' d='Modules.Somcp.Admin'}
-                        </p>
-                        <p class="help-block">
-                        {foreach from=$somcp_assistant_providers key=providerId item=provider name=keys}
-                            <a href="{$provider.key_url|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer">{$provider.label|escape:'html':'UTF-8'}</a>{if !$smarty.foreach.keys.last} &middot; {/if}
-                        {/foreach}
-                        </p>
-                    </div>
-                </div>
-                {* A chat assistant runs the default model chosen below; the
-                   Economy, Balanced and Powerful levels are gone. One saved
-                   before with such a level opens here as a chat assistant,
-                   its model the one it resolved to. *}
+                {* A chat assistant runs the model chosen here. One saved by an
+                   earlier version with a level opens with the model that level
+                   resolved to. *}
                 {assign var=somcp_edit_model value=$somcp_assistant_edit.model}
                 {if !$somcp_edit_model && $somcp_assistant_edit.level !== 'image'}{assign var=somcp_edit_model value=$somcp_assistant_edit.resolved_model|default:''}{/if}
+                <div class="form-group" data-somcp-models-of>
+                    <label class="control-label col-lg-3 required" for="somcp-assistant-provider">{l s='Provider and model' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The company, or the AI of your computer, that answers, and its model for each new conversation: it can be changed in the chat for one conversation.' d='Modules.Somcp.Admin'}</span></span></label>
+                    {include file='./_provider_model.tpl' pick_provider='somcp_assistant_provider' pick_model='somcp_assistant_model' pick_id='somcp-assistant-provider' pick_width=3 pick_none='' id_provider=$somcp_assistant_edit.id_provider model=$somcp_edit_model}
+                </div>
                 <div class="form-group">
                     <label class="control-label col-lg-3">{l s='Use' d='Modules.Somcp.Admin'}</label>
                     <div class="col-lg-6">
-                        <div class="radio"><label><input type="radio" name="somcp_assistant_level" value="custom" data-somcp-custom-level{if $somcp_assistant_edit.level !== 'image'} checked{/if}> <strong>{l s='Chat' d='Modules.Somcp.Admin'}</strong> - {l s='answers in the chat and acts on the shop, with the default model chosen below' d='Modules.Somcp.Admin'}</label></div>
+                        <div class="radio"><label><input type="radio" name="somcp_assistant_level" value="custom" data-somcp-custom-level{if $somcp_assistant_edit.level !== 'image'} checked{/if}> <strong>{l s='Chat' d='Modules.Somcp.Admin'}</strong> - {l s='answers in the chat and acts on the shop, with the model chosen above' d='Modules.Somcp.Admin'}</label></div>
                         {* Only for the providers that make images. Hidden, not
                            removed, when another provider is picked: the server
                            refuses it for them anyway. *}
                         <div class="radio" data-somcp-image-level="{$somcp_assistant_image_providers|escape:'html':'UTF-8'}"><label><input type="radio" name="somcp_assistant_level" value="image"{if $somcp_assistant_edit.level === 'image'} checked{/if}> <strong>{l s='Images' d='Modules.Somcp.Admin'}</strong> - {l s='creates pictures; it never leads the chat, the default assistant asks it for them' d='Modules.Somcp.Admin'}</label></div>
-                    </div>
-                </div>
-                {* The list is the one the provider returned for the saved key; a
-                   stored model no longer listed stays selectable so editing
-                   another field never loses it. No key yet, no list - the hint
-                   says to save a working key first. *}
-                <div class="form-group" data-somcp-custom-model{if $somcp_assistant_edit.level === 'image'} style="display:none"{/if}>
-                    <label class="control-label col-lg-3">{l s='Default model' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Each new conversation starts with this model; it can be changed in the chat for one conversation. The list comes from your provider.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-6">
-                        {if $somcp_assistant_models || $somcp_edit_model}
-                            <select name="somcp_assistant_model" class="form-control">
-                                {if $somcp_edit_model && !in_array($somcp_edit_model, $somcp_assistant_models)}
-                                    <option value="{$somcp_edit_model|escape:'html':'UTF-8'}" selected>{$somcp_edit_model|escape:'html':'UTF-8'}</option>
-                                {/if}
-                                {foreach from=$somcp_assistant_models item=model}
-                                    <option value="{$model|escape:'html':'UTF-8'}"{if $model === $somcp_edit_model} selected{/if}>{$model|escape:'html':'UTF-8'}</option>
-                                {/foreach}
-                            </select>
-                        {else}
-                            <input type="hidden" name="somcp_assistant_model" value="">
-                            <p class="help-block">{l s='Save this assistant with a working key first, then edit it to choose a model here.' d='Modules.Somcp.Admin'}</p>
-                        {/if}
                     </div>
                 </div>
                 <div class="form-group">
@@ -836,7 +752,7 @@
                     </div>
                 </div>
                 <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, this assistant answers no employee. The chatbot of your shop is not concerned.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-6">
                         <span class="switch prestashop-switch fixed-width-lg">
                             <input type="radio" name="somcp_assistant_active" id="somcp_assistant_active_on" value="1"{if $somcp_assistant_edit.active} checked{/if}>
@@ -855,148 +771,8 @@
         </form>
     {/if}
 
-    {* A local assistant: an AI on the merchant's computer, reached through
-       O'So AI Relay. While it pairs, a progress bar follows the relay: the code
-       to type, then the relay testing the AI, then the model to choose. Each
-       step is checked on its own every few seconds (data-somcp-relay-*):
-       nothing to click while it waits, and Retry only once a check gave up. *}
-    {if $somcp_local}
-        <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal">
-            <input type="hidden" name="id_assistant" value="{$somcp_local.assistant.id_assistant|intval}">
-            <input type="hidden" name="id_relay" value="{if $somcp_local.relay}{$somcp_local.relay.id_relay|intval}{else}0{/if}">
-            <div class="panel">
-                <div class="panel-heading">
-                    <i class="icon-desktop"></i>
-                    {if $somcp_local.assistant.id_assistant}{l s='Edit the local assistant' d='Modules.Somcp.Admin'}{else}{l s='Add a local assistant' d='Modules.Somcp.Admin'}{/if}
-                    {if $somcp_local.relay && $somcp_local.relay.paired}
-                        {if $somcp_local.online}<span class="badge badge-success">{l s='Online' d='Modules.Somcp.Admin'}</span>{else}<span class="badge badge-danger">{l s='Offline' d='Modules.Somcp.Admin'}</span>{/if}
-                    {/if}
-                </div>
-            {if $somcp_local.step === 'lost'}
-                <p class="alert alert-danger">{l s='The relay of this assistant was unlinked. Remove the assistant, then add it again.' d='Modules.Somcp.Admin'}</p>
-                <div class="panel-footer">
-                    <a class="btn btn-default" href="{$somcp_form_action|escape:'html':'UTF-8'}"><i class="process-icon-cancel"></i> {l s='Cancel' d='Modules.Somcp.Admin'}</a>
-                </div>
-            {else}
-                {if $somcp_local.step === 'pairing'}
-                    {assign var=stage value=$somcp_local.stage}
-                    <p>{l s='A local assistant answers with an AI running on your own computer: Ollama, LM Studio or any software that speaks the OpenAI API. Your conversations and your shop data go to your computer, not to an AI company, and there is no key to pay for.' d='Modules.Somcp.Admin'}</p>
-                    <p class="help-block">{l s='The link goes through O\'So AI Relay, a small program that runs on your computer and calls your shop. Your shop never connects to your computer, so nothing has to be opened on your network.' d='Modules.Somcp.Admin'}</p>
-                    <div class="somcp-relay-progress" data-somcp-relay-stage="{$stage|escape:'html':'UTF-8'}" data-somcp-relay-status="{$somcp_local.status_url|escape:'html':'UTF-8'}">
-                        <div class="progress">
-                            <div class="progress-bar progress-bar-success" role="progressbar" style="width: {if $stage === 'ready'}66{elseif $stage === 'wait'}33{else}0{/if}%"></div>
-                        </div>
-                        <ol class="somcp-relay-steps">
-                            <li class="{if $stage === 'code'}is-checking{elseif $stage === 'expired'}is-failed{else}is-done{/if}">
-                                <span class="somcp-relay-mark"></span>
-                                <div>
-                                    <strong>{l s='Link O\'So AI Relay' d='Modules.Somcp.Admin'}</strong>
-                                    {if $stage === 'code'}
-                                        <p>{l s='Download O\'So AI Relay for your computer and run it.' d='Modules.Somcp.Admin'} <a href="{$somcp_local.download|escape:'html':'UTF-8'}" target="_blank" rel="noopener noreferrer"><i class="icon-download"></i> {l s='Download O\'So AI Relay' d='Modules.Somcp.Admin'}</a></p>
-                                        <p>{l s='Type this code in O\'So AI Relay with the address of this shop, or run this command on your computer:' d='Modules.Somcp.Admin'}</p>
-                                        <p class="somcp-relay-code"><code>{$somcp_local.relay.code|escape:'html':'UTF-8'}</code></p>
-                                        <div class="input-group">
-                                            <input type="text" id="somcp-relay-command" class="form-control" readonly value="{$somcp_local.command|escape:'html':'UTF-8'}">
-                                            <span class="input-group-btn">
-                                                <button type="button" class="btn btn-default" data-somcp-copy="somcp-relay-command"><i class="icon-copy"></i> {l s='Copy' d='Modules.Somcp.Admin'}</button>
-                                            </span>
-                                        </div>
-                                        <p class="help-block">{l s='Single use, valid 10 minutes. Checked automatically: nothing to click while it waits.' d='Modules.Somcp.Admin'}</p>
-                                    {elseif $stage === 'expired'}
-                                        <div class="somcp-relay-line">
-                                            <p class="text-danger">{l s='The code expired before O\'So AI Relay used it.' d='Modules.Somcp.Admin'}</p>
-                                            <a class="btn btn-default" href="{$somcp_form_action|escape:'html':'UTF-8'}&amp;somcp_local_add=1"><i class="icon-refresh"></i> {l s='Retry' d='Modules.Somcp.Admin'}</a>
-                                        </div>
-                                    {else}
-                                        <p>{if $somcp_local.relay.software}{l s='The relay is linked to %software%.' sprintf=['%software%' => ($somcp_local.relay.software|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}{else}{l s='The relay is linked.' d='Modules.Somcp.Admin'}{/if}</p>
-                                    {/if}
-                                </div>
-                            </li>
-                            <li class="{if $stage === 'wait'}is-checking{elseif $stage === 'ready'}is-done{/if}" data-somcp-relay-ai>
-                                <span class="somcp-relay-mark"></span>
-                                <div>
-                                    <strong>{l s='Test your AI' d='Modules.Somcp.Admin'}</strong>
-                                    {if $stage === 'wait'}
-                                        <div class="somcp-relay-line">
-                                            <div>
-                                                <p data-somcp-relay-waiting>{l s='Waiting for O\'So AI Relay to test your AI: in the relay, type the address of your AI and click Test.' d='Modules.Somcp.Admin'}</p>
-                                                <p class="text-danger" data-somcp-relay-gaveup hidden>{l s='Still no model able to call tools. Check that O\'So AI Relay is running and that your AI passed its test, then retry.' d='Modules.Somcp.Admin'}</p>
-                                            </div>
-                                            <button type="button" class="btn btn-default" data-somcp-relay-retry hidden><i class="icon-refresh"></i> {l s='Retry' d='Modules.Somcp.Admin'}</button>
-                                        </div>
-                                    {elseif $stage === 'ready'}
-                                        <p>{l s='Models able to call tools: %count%.' sprintf=['%count%' => $somcp_local.model_count] d='Modules.Somcp.Admin'}</p>
-                                    {/if}
-                                </div>
-                            </li>
-                            <li class="{if $stage === 'ready'}is-current{/if}">
-                                <span class="somcp-relay-mark"></span>
-                                <div><strong>{l s='Choose the model' d='Modules.Somcp.Admin'}</strong></div>
-                            </li>
-                        </ol>
-                    </div>
-                {elseif $somcp_local.relay.software}
-                    <p>{l s='The relay is linked to %software%.' sprintf=['%software%' => ($somcp_local.relay.software|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</p>
-                {/if}
-                {if $somcp_local.step === 'edit' || $somcp_local.stage === 'ready'}
-                <div class="form-group">
-                    <label class="control-label col-lg-3 required">{l s='Model' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Only the models that passed the relay tool test are offered: a model that cannot call tools cannot act on your shop.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-6">
-                        {if $somcp_local.models}
-                        <select name="somcp_assistant_model" class="form-control" required>
-                        {foreach from=$somcp_local.models item=model}
-                            <option value="{$model|escape:'html':'UTF-8'}"{if $model === $somcp_local.assistant.model} selected{/if}>{$model|escape:'html':'UTF-8'}</option>
-                        {/foreach}
-                        </select>
-                        {else}
-                        <input type="hidden" name="somcp_assistant_model" value="">
-                        {/if}
-                        {if $somcp_local.assistant.model && !in_array($somcp_local.assistant.model, $somcp_local.models)}
-                            <p class="help-block text-danger">{l s='The model %model% no longer passes the relay tool test: pick another one.' sprintf=['%model%' => ($somcp_local.assistant.model|escape:'html':'UTF-8')] d='Modules.Somcp.Admin'}</p>
-                        {/if}
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Role' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='For example: SEO and product pages. Optional: with one assistant switched on, it does everything. With several, the default one hands each the work of its role.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-6">
-                        <input type="text" name="somcp_assistant_role" class="form-control" maxlength="255" value="{$somcp_local.assistant.role|escape:'html':'UTF-8'}">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Monthly cap for this assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Tokens it may use in a month, counted on each shop. A powerful model deserves a lower cap than an economy one. 0 for no cap of its own.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-6">
-                        <div class="input-group fixed-width-xl">
-                            <input type="number" min="0" step="1000" name="somcp_assistant_token_cap" class="form-control" value="{$somcp_local.assistant.token_cap|intval}">
-                            <span class="input-group-addon">{l s='tokens' d='Modules.Somcp.Admin'}</span>
-                        </div>
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Active' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On No, this assistant answers nobody. When it is the one of the chatbot, the chat also leaves your shop until you switch it on again.' d='Modules.Somcp.Admin'}</span></span></label>
-                    <div class="col-lg-6">
-                        <span class="switch prestashop-switch fixed-width-lg">
-                            <input type="radio" name="somcp_assistant_active" id="somcp_local_active_on" value="1"{if $somcp_local.assistant.active} checked{/if}>
-                            <label for="somcp_local_active_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
-                            <input type="radio" name="somcp_assistant_active" id="somcp_local_active_off" value="0"{if !$somcp_local.assistant.active} checked{/if}>
-                            <label for="somcp_local_active_off">{l s='No' d='Modules.Somcp.Admin'}</label>
-                            <a class="slide-button btn"></a>
-                        </span>
-                    </div>
-                </div>
-                {/if}
-                <div class="panel-footer">
-                    <a class="btn btn-default" href="{$somcp_form_action|escape:'html':'UTF-8'}"><i class="process-icon-cancel"></i> {l s='Cancel' d='Modules.Somcp.Admin'}</a>
-                {if ($somcp_local.step === 'edit' && $somcp_local.models) || $somcp_local.stage === 'ready'}
-                    <button type="submit" name="submitSomcpLocalAssistant" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
-                {/if}
-                </div>
-            {/if}
-            </div>
-        </form>
-    {/if}
-
         <div class="panel">
-            <div class="panel-heading"><i class="icon-comments"></i> {l s='Your assistants' d='Modules.Somcp.Admin'} <span class="somcp-foot text-muted">- {l s='Powered by' d='Modules.Somcp.Admin'} <a href="https://github.com/neuron-core/neuron-ai" target="_blank" rel="noopener noreferrer">Neuron AI</a></span> <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The chat opens with the button at the top right of every back office page. It acts with the rights of the employee signed in and asks for approval before any change. One assistant switched on does everything; with several, each takes its role.' d='Modules.Somcp.Admin'}</span></span></div>
+            <div class="panel-heading">{include file='./_icon.tpl' icon='spark'} {l s='Your assistants' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The chat opens with the button at the top right of every back office page. It acts with the rights of the employee signed in and asks for approval before any change. One assistant switched on does everything; with several, each takes its role.' d='Modules.Somcp.Admin'}</span></span></div>
         {* A group or a shop uses the assistants of the level above until it is
            given its own: checking the box copies them here, keys included;
            unchecking it removes this level's and goes back to those above. *}
@@ -1035,8 +811,10 @@
                             {$assistant.label|escape:'html':'UTF-8'}
                             {if $assistant.is_default}<span class="badge badge-info">{l s='Default' d='Modules.Somcp.Admin'}</span>{/if}
                             {if $assistant.local}
-                                <br><small>{l s='Local' d='Modules.Somcp.Admin'} -
+                                <br><small>{l s='Your computer' d='Modules.Somcp.Admin'} -
                                 {if $assistant.online}<span class="text-success">{l s='Online' d='Modules.Somcp.Admin'}</span>{else}<span class="text-danger">{l s='Offline' d='Modules.Somcp.Admin'}</span>{/if}</small>
+                            {elseif $assistant.refused}
+                                <br><small class="text-danger">{l s='Its provider refused the key' d='Modules.Somcp.Admin'}</small>
                             {/if}
                         </td>
                         <td>{if $assistant.role}{$assistant.role|escape:'html':'UTF-8'}{else}<span class="text-muted">{l s='Everything' d='Modules.Somcp.Admin'}</span>{/if}</td>
@@ -1064,11 +842,6 @@
                                         <i class="icon-caret-down"></i>
                                     </button>
                                     <ul class="dropdown-menu">
-                                        <li>
-                                            <a href="#" data-somcp-post="submitSomcpAssistantTest" data-somcp-id="{$assistant.id_assistant|intval}">
-                                                <i class="icon-refresh"></i> {if $assistant.local}{l s='Test the connection' d='Modules.Somcp.Admin'}{else}{l s='Test the key' d='Modules.Somcp.Admin'}{/if}
-                                            </a>
-                                        </li>
                                     {if !$assistant.is_default && $assistant.level !== 'image'}
                                         <li>
                                             <a href="#" data-somcp-post="submitSomcpAssistantDefault" data-somcp-id="{$assistant.id_assistant|intval}">
@@ -1076,7 +849,6 @@
                                             </a>
                                         </li>
                                     {/if}
-                                        <li class="divider"></li>
                                         <li>
                                             <a href="#" class="delete" data-somcp-post="submitSomcpAssistantDelete" data-somcp-id="{$assistant.id_assistant|intval}" data-somcp-question="{l s='Remove this assistant?' d='Modules.Somcp.Admin'}">
                                                 <i class="icon-trash"></i> {l s='Remove' d='Modules.Somcp.Admin'}
@@ -1092,21 +864,20 @@
                 </tbody>
             </table>
         {else}
-            <p class="text-muted">{l s='No assistant yet. Add one with your own API key to get the chat.' d='Modules.Somcp.Admin'}</p>
+            <p class="text-muted">{if $somcp_providers}{l s='No assistant yet. Add one to get the chat in your back office.' d='Modules.Somcp.Admin'}{else}{l s='Add an AI provider first: the key of an AI company, or the AI of your computer.' d='Modules.Somcp.Admin'} <a href="{$somcp_providers_url|escape:'html':'UTF-8'}">{l s='AI providers' d='Modules.Somcp.Admin'}</a>{/if}</p>
         {/if}
             {* One form for every row action of the list, filled by the link
                clicked: PrestaShop's lists put links in their menus, not
                buttons, and a link cannot post on its own. *}
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" id="somcp-assistant-action" hidden>
-                <input type="hidden" name="id_assistant" value="">
+                <input type="hidden" name="id_row" value="">
             </form>
             {* Under the list, not in a panel footer: a footer makes PrestaShop 9
                move the panel padding onto each child, with wider side margins
                than the tools and connected assistants panels have. *}
-            {if $somcp_assistants_own}
+            {if $somcp_assistants_own && $somcp_providers}
             <div class="somcp-panel-actions">
                 <a class="btn btn-default" href="{$somcp_form_action|escape:'html':'UTF-8'}&amp;somcp_assistant_add=1"><i class="icon-plus"></i> {l s='Add an assistant' d='Modules.Somcp.Admin'}</a>
-                <a class="btn btn-default" href="{$somcp_form_action|escape:'html':'UTF-8'}&amp;somcp_local_add=1"><i class="icon-desktop"></i> {l s='Add a local assistant' d='Modules.Somcp.Admin'}</a>
             </div>
             {/if}
         </div>
@@ -1175,7 +946,7 @@
                    levels, so one box governs the three groups. *}
                 <div data-somcp-setting>
                 <div class="form-group">
-                    <label class="control-label col-lg-3">{l s='Memory' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - a chat provider you already set up, or Voyage - and is billed for that. Off by default.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <label class="control-label col-lg-3">{l s='Memory' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Lets the assistant remember past conversations and recall them later, each one kept to the employee who had it. It embeds them with a provider - one of the page AI providers, or Voyage - and is billed for that. Off by default.' d='Modules.Somcp.Admin'}</span></span></label>
                     <div class="col-lg-6">
                         {include file='./_inherit.tpl' field='SOMCP_EMB_ON'}
                         <span class="switch prestashop-switch fixed-width-lg" data-somcp-memory-switch>
@@ -1199,9 +970,9 @@
                                     <option value="{$id|escape:'html':'UTF-8'}" data-key-url="{$provider.key_url|escape:'html':'UTF-8'}"{if $provider.special} data-somcp-special{/if}{if $id === $somcp_memory_provider} selected{/if}>{$provider.label|escape:'html':'UTF-8'}{if $provider.special} ({l s='special provider for the memory' d='Modules.Somcp.Admin'}){/if}</option>
                                 {/foreach}
                             </select>
-                            <p class="help-block">{l s='The chat providers already set up lend their key. Voyage is embeddings only, so it asks for its own key below.' d='Modules.Somcp.Admin'}</p>
+                            <p class="help-block">{l s='The providers of the page AI providers use the key they already have. Voyage is embeddings only, so it asks for its own key below.' d='Modules.Somcp.Admin'}</p>
                         {else}
-                            <p class="help-block">{l s='Set up a chat assistant first (OpenAI, Gemini, Mistral or Cohere), or pick Voyage, to give the memory a key.' d='Modules.Somcp.Admin'}</p>
+                            <p class="help-block">{l s='Add OpenAI, Gemini, Mistral or Cohere on the page AI providers first, or pick Voyage, to give the memory a key.' d='Modules.Somcp.Admin'}</p>
                         {/if}
                     </div>
                 </div>
@@ -1278,14 +1049,14 @@
 
     <div class="somcp-pane" id="somcp-pane-chatbot" data-somcp-pane="chatbot" role="tabpanel"{if $somcp_pane !== 'chatbot'} hidden{/if}>
         {if $somcp_chatbot}
-            {if $somcp_chatbot.silent === 'off'}
-                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: its assistant is switched off. Switch it on, or choose another one below.' d='Modules.Somcp.Admin'} <a class="alert-link" href="{$somcp_chatbot.assistants_url|escape:'html':'UTF-8'}">{l s='Built-in assistant' d='Modules.Somcp.Admin'}</a></div>
+            {if $somcp_chatbot.silent === 'refused'}
+                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: its provider refused the key. Type another one, or choose another provider below.' d='Modules.Somcp.Admin'} <a class="alert-link" href="{$somcp_providers_url|escape:'html':'UTF-8'}">{l s='AI providers' d='Modules.Somcp.Admin'}</a></div>
             {elseif $somcp_chatbot.silent === 'none'}
-                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: choose the assistant that answers them below.' d='Modules.Somcp.Admin'}</div>
+                <div class="alert alert-warning" id="somcp-chatbot-silent">{l s='Your customers do not see the chat: choose the provider that answers them below.' d='Modules.Somcp.Admin'} <a class="alert-link" href="{$somcp_providers_url|escape:'html':'UTF-8'}">{l s='AI providers' d='Modules.Somcp.Admin'}</a></div>
             {/if}
             <form method="post" action="{$somcp_form_action|escape:'html':'UTF-8'}" class="defaultForm form-horizontal" id="somcp-chatbot-settings" enctype="multipart/form-data">
                 <div class="panel">
-                    <div class="panel-heading"><i class="icon-comment"></i> {l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A chat bubble on the shop that answers your customers with one of the assistants of the page Built-in assistant.' d='Modules.Somcp.Admin'}</span></span></div>
+                    <div class="panel-heading">{include file='./_icon.tpl' icon='robot'} {l s='Chatbot' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='A chat bubble on the shop that answers your customers. It has its own provider, model and limits: the built-in assistant of your employees changes nothing to it.' d='Modules.Somcp.Admin'}</span></span></div>
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Chatbot on the shop' d='Modules.Somcp.Admin'}</label>
                         <div class="col-lg-6">
@@ -1298,32 +1069,11 @@
                             </span>
                         </div>
                     </div>
-                    <div class="form-group" data-somcp-chatbot-models-of>
-                        <label class="control-label col-lg-3" for="somcp-chatbot-assistant">{l s='Assistant' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The assistant whose key and model answer your customers. An image model cannot be chosen.' d='Modules.Somcp.Admin'}</span></span></label>
-                        {* Two lists side by side: the assistant, then the model
-                           that answers the customers among those this assistant
-                           lists. One list of models per assistant is written by
-                           the server; the script only shows the one of the
-                           assistant chosen, and the others are not sent. *}
-                        <div class="col-lg-3">
-                            <select name="SOMCP_CHATBOT_ASSISTANT" id="somcp-chatbot-assistant" class="form-control" data-somcp-chatbot-assistant>
-                                <option value="0"{if !$somcp_chatbot.settings.id_assistant} selected{/if}>{l s='None' d='Modules.Somcp.Admin'}</option>
-                                {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                    <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if !$chatbot_assistant.active} ({l s='switched off' d='Modules.Somcp.Admin'}){/if}</option>
-                                {/foreach}
-                            </select>
-                            <p class="help-block"><a href="{$somcp_chatbot.add_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add a chatbot' d='Modules.Somcp.Admin'}</a></p>
-                        </div>
-                        <div class="col-lg-3">
-                            {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                {assign var=chatbot_models_on value=($chatbot_assistant.id_assistant == $somcp_chatbot.settings.id_assistant)}
-                                <select name="SOMCP_CHATBOT_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.ask_url} data-somcp-chatbot-ask="{$chatbot_assistant.ask_url|escape:'html':'UTF-8'}"{/if}{if !$chatbot_models_on} hidden disabled{/if}>
-                                    <option value=""{if !$chatbot_models_on || !$somcp_chatbot.settings.model} selected{/if}>{if $chatbot_assistant.model}{l s='The model of the assistant (%model%)' sprintf=['%model%' => $chatbot_assistant.model] d='Modules.Somcp.Admin'}{else}{l s='The model of the assistant' d='Modules.Somcp.Admin'}{/if}</option>
-                                    {foreach from=$chatbot_assistant.models item=chatbot_model}
-                                        <option value="{$chatbot_model|escape:'html':'UTF-8'}"{if $chatbot_models_on && $chatbot_model == $somcp_chatbot.settings.model} selected{/if}>{$chatbot_model|escape:'html':'UTF-8'}</option>
-                                    {/foreach}
-                                </select>
-                            {/foreach}
+                    <div class="form-group" data-somcp-models-of>
+                        <label class="control-label col-lg-3" for="somcp-chatbot-provider">{l s='Provider and model' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who answers your customers, among your AI providers. Automatic takes a model of the middle of the range.' d='Modules.Somcp.Admin'}</span></span></label>
+                        {include file='./_provider_model.tpl' pick_provider='SOMCP_CHATBOT_PROVIDER' pick_model='SOMCP_CHATBOT_MODEL' pick_id='somcp-chatbot-provider' pick_width=3 pick_none={l s='None' d='Modules.Somcp.Admin'} id_provider=$somcp_chatbot.settings.id_provider model=$somcp_chatbot.settings.model}
+                        <div class="col-lg-9 col-lg-offset-3">
+                            <p class="help-block"><a href="{$somcp_providers_url|escape:'html':'UTF-8'}"><i class="icon-plus"></i> {l s='Add an AI provider' d='Modules.Somcp.Admin'}</a></p>
                         </div>
                     </div>
                     <div class="form-group">
@@ -1502,7 +1252,7 @@
                 <div class="panel">
                     <div class="panel-heading"><i class="icon-dashboard"></i> {l s='Limits' d='Modules.Somcp.Admin'}</div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3">{l s='Tokens' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The monthly caps of the page Built-in assistant still apply.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <label class="control-label col-lg-3">{l s='Tokens' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             <div class="form-group">
                                 <label for="somcp-chatbot-tokens-conversation">{l s='Tokens per conversation' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most one conversation may spend, whatever its length. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
@@ -1518,6 +1268,11 @@
                                 <label for="somcp-chatbot-tokens-shop">{l s='Tokens per day for the shop' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most the chatbot may spend over the last 24 hours, every conversation together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
                                 <input type="number" name="SOMCP_CHATBOT_TOKENS_SHOP" id="somcp-chatbot-tokens-shop" class="form-control fixed-width-xl" min="0" step="1" value="{$somcp_chatbot.settings.tokens_shop|intval}">
                                 <p class="help-block">{l s='Used over the last 24 hours: %count% tokens' sprintf=['%count%' => ($somcp_chatbot.used|intval)] d='Modules.Somcp.Admin'}</p>
+                            </div>
+                            <div class="form-group">
+                                <label for="somcp-chatbot-tokens-month">{l s='Tokens per month for the shop' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The most the chatbot may spend in a calendar month, every conversation together. 0 for no limit.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <input type="number" name="SOMCP_CHATBOT_TOKENS_MONTH" id="somcp-chatbot-tokens-month" class="form-control fixed-width-xl" min="0" step="1000" value="{$somcp_chatbot.settings.tokens_month|intval}">
+                                <p class="help-block">{l s='This month: %tokens% tokens, about $%cost% at the public prices of the provider.' sprintf=['%tokens%' => ($somcp_chatbot.month.tokens|escape:'html':'UTF-8'), '%cost%' => ($somcp_chatbot.month.cost|floatval|string_format:'%.4f')] d='Modules.Somcp.Admin'}</p>
                             </div>
                         </div>
                     </div>
@@ -1611,27 +1366,9 @@
                                 </span>
                             </div>
                         </div>
-                        <div class="form-group" data-somcp-chatbot-models-of>
-                            <label class="control-label col-lg-3" for="somcp-chatbot-rewrite-assistant">{l s='Written again by' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in its own monthly cap and in the limits of the chatbot.' d='Modules.Somcp.Admin'}</span></span></label>
-                            <div class="col-lg-4">
-                                <select name="SOMCP_CHATBOT_REWRITE_ASSISTANT" id="somcp-chatbot-rewrite-assistant" class="form-control" data-somcp-chatbot-assistant>
-                                    <option value="0"{if !$somcp_chatbot.settings.rewrite_assistant} selected{/if}>{l s='The assistant of the chatbot' d='Modules.Somcp.Admin'}</option>
-                                    {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                        <option value="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.id_assistant == $somcp_chatbot.settings.rewrite_assistant} selected{/if}>{$chatbot_assistant.label|escape:'html':'UTF-8'}{if !$chatbot_assistant.active} ({l s='switched off' d='Modules.Somcp.Admin'}){/if}</option>
-                                    {/foreach}
-                                </select>
-                            </div>
-                            <div class="col-lg-4">
-                                {foreach from=$somcp_chatbot.assistants item=chatbot_assistant}
-                                    {assign var=chatbot_models_on value=($chatbot_assistant.id_assistant == $somcp_chatbot.settings.rewrite_assistant)}
-                                    <select name="SOMCP_CHATBOT_REWRITE_MODEL" class="form-control" aria-label="{l s='Model' d='Modules.Somcp.Admin'}" data-somcp-chatbot-models="{$chatbot_assistant.id_assistant|intval}"{if $chatbot_assistant.ask_url} data-somcp-chatbot-ask="{$chatbot_assistant.ask_url|escape:'html':'UTF-8'}"{/if}{if !$chatbot_models_on} hidden disabled{/if}>
-                                        <option value=""{if !$chatbot_models_on || !$somcp_chatbot.settings.rewrite_model} selected{/if}>{if $chatbot_assistant.model}{l s='The model of the assistant (%model%)' sprintf=['%model%' => $chatbot_assistant.model] d='Modules.Somcp.Admin'}{else}{l s='The model of the assistant' d='Modules.Somcp.Admin'}{/if}</option>
-                                        {foreach from=$chatbot_assistant.models item=chatbot_model}
-                                            <option value="{$chatbot_model|escape:'html':'UTF-8'}"{if $chatbot_models_on && $chatbot_model == $somcp_chatbot.settings.rewrite_model} selected{/if}>{$chatbot_model|escape:'html':'UTF-8'}</option>
-                                        {/foreach}
-                                    </select>
-                                {/foreach}
-                            </div>
+                        <div class="form-group" data-somcp-models-of>
+                            <label class="control-label col-lg-3" for="somcp-chatbot-rewrite-provider">{l s='Written again by' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The provider and the model that write the answer again. A small model is enough and costs less. Its tokens count in the limits of the chatbot.' d='Modules.Somcp.Admin'}</span></span></label>
+                            {include file='./_provider_model.tpl' pick_provider='SOMCP_CHATBOT_REWRITE_PROVIDER' pick_model='SOMCP_CHATBOT_REWRITE_MODEL' pick_id='somcp-chatbot-rewrite-provider' pick_width=4 pick_none={l s='The provider of the chatbot' d='Modules.Somcp.Admin'} id_provider=$somcp_chatbot.settings.rewrite_provider model=$somcp_chatbot.settings.rewrite_model}
                         </div>
                     </div>
                     <div class="modal-footer">

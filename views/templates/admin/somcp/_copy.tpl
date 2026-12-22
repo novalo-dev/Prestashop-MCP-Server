@@ -39,7 +39,7 @@
                 if (!form) {
                     return;
                 }
-                form.querySelector('[name="id_assistant"]').value = link.getAttribute('data-somcp-id');
+                form.querySelector('[name="id_row"]').value = link.getAttribute('data-somcp-id');
                 var marker = document.createElement('input');
                 marker.type = 'hidden';
                 marker.name = link.getAttribute('data-somcp-post');
@@ -51,30 +51,39 @@
 
         // The images use is offered only for the providers that make
         // images: it follows the provider picked in the form.
-        var providerField = document.querySelector('[data-somcp-provider]');
         var imageLevel = document.querySelector('[data-somcp-image-level]');
+        var providerField = imageLevel ? imageLevel.closest('form').querySelector('[data-somcp-provider-pick]') : null;
         if (providerField && imageLevel) {
             var followProvider = function () {
-                var offered = imageLevel.getAttribute('data-somcp-image-level').split(' ').indexOf(providerField.value) !== -1;
+                var kind = providerField.options.length ? providerField.options[providerField.selectedIndex].getAttribute('data-somcp-kind') : '';
+                var offered = imageLevel.getAttribute('data-somcp-image-level').split(' ').indexOf(kind) !== -1;
                 // A style, not the hidden attribute: Bootstrap's .radio sets
                 // display itself and would win over it.
                 imageLevel.style.display = offered ? '' : 'none';
                 var radio = imageLevel.querySelector('input');
                 if (!offered && radio.checked) {
-                    radio.checked = false;
                     var first = document.querySelector('input[name="somcp_assistant_level"]');
-                    if (first) {
-                        first.checked = true;
-                    }
+                    first.checked = true;
+                    first.dispatchEvent(new Event('change'));
                 }
             };
             providerField.addEventListener('change', followProvider);
             followProvider();
         }
 
-        // The default-model row belongs to a chat assistant only: an image
-        // one resolves its own model, so the row hides when Images is picked.
-        var customRow = document.querySelector('[data-somcp-custom-model]');
+        // The link to the console of the provider being added.
+        var keyOf = document.querySelector('[data-somcp-key-of]');
+        if (keyOf) {
+            keyOf.addEventListener('change', function () {
+                document.querySelectorAll('[data-somcp-key-link]').forEach(function (link) {
+                    link.hidden = link.getAttribute('data-somcp-key-link') !== keyOf.value;
+                });
+            });
+        }
+
+        // The model belongs to a chat assistant only: an image one resolves
+        // its own, so the list hides when Images is picked.
+        var customRow = providerField ? providerField.closest('form').querySelector('[data-somcp-model-column]') : null;
         var levelRadios = document.querySelectorAll('input[name="somcp_assistant_level"]');
         if (customRow && levelRadios.length) {
             var followLevel = function () {
@@ -135,52 +144,7 @@
                 form.appendChild(marker);
                 form.submit();
             };
-            field.addEventListener('change', function () {
-                // A switch that asks first names its window in data-somcp-ask:
-                // saved once the window is answered yes, put back as it was
-                // on any other way out of it. Any switch may name any such
-                // window. Without a browser that has them, it saves as the
-                // others do.
-                var asked = document.getElementById(field.getAttribute('data-somcp-ask') || '');
-                if (!asked || !field.checked || typeof asked.showModal !== 'function') {
-                    save();
-                    return;
-                }
-                var agreed = false;
-                var back = function () {
-                    asked.removeEventListener('close', back);
-                    var others = !agreed && field.form ? field.form.elements[field.name] : null;
-                    Array.prototype.forEach.call(others && others.length ? others : [], function (other) {
-                        if (other !== field) {
-                            other.checked = true;
-                        }
-                    });
-                };
-                asked.addEventListener('close', back);
-                if (!asked.somcpAsked) {
-                    asked.somcpAsked = true;
-                    asked.querySelectorAll('[data-somcp-ask-no]').forEach(function (button) {
-                        button.addEventListener('click', function () {
-                            asked.close();
-                        });
-                    });
-                    asked.addEventListener('click', function (event) {
-                        if (event.target === asked) {
-                            asked.close();
-                        }
-                    });
-                }
-                // The yes of the window is this switch's, until the next asks.
-                var yes = asked.querySelector('[data-somcp-ask-yes]');
-                if (yes) {
-                    yes.onclick = function () {
-                        agreed = true;
-                        asked.close();
-                        save();
-                    };
-                }
-                asked.showModal();
-            });
+            field.addEventListener('change', save);
         });
 
         // A list a page at a time: the contributor cards marked
@@ -1139,29 +1103,28 @@
         });
     })();
 
-    // The models offered are those of the assistant chosen beside them, for
-    // the answers as for the ones written again: one list per assistant is on
-    // the page, and only the one shown is sent.
+    // The models offered are those of the provider chosen beside them: one
+    // list per provider is on the page, and only the one shown is sent.
     (function () {
-        document.querySelectorAll('[data-somcp-chatbot-models-of]').forEach(function (group) {
-            var assistant = group.querySelector('[data-somcp-chatbot-assistant]');
-            assistant.addEventListener('change', function () {
-                group.querySelectorAll('[data-somcp-chatbot-models]').forEach(function (list) {
-                    var chosen = list.getAttribute('data-somcp-chatbot-models') === assistant.value;
+        document.querySelectorAll('[data-somcp-models-of]').forEach(function (group) {
+            var provider = group.querySelector('[data-somcp-provider-pick]');
+            provider.addEventListener('change', function () {
+                group.querySelectorAll('[data-somcp-models]').forEach(function (list) {
+                    var chosen = list.getAttribute('data-somcp-models') === provider.value;
                     list.hidden = !chosen;
                     list.disabled = !chosen;
-                    // Another assistant starts on its own model: the model of
-                    // the one before is not one of its own.
+                    // The model of the provider before is not one of this
+                    // one's.
                     list.value = '';
                 });
             });
         });
         // A list that is empty or a day old is asked for now, once per
-        // assistant for the two places it shows: the page is there first, and
+        // provider for all the places it shows: the page is there first, and
         // nothing has to be saved to see the models.
         var asked = {};
-        document.querySelectorAll('[data-somcp-chatbot-ask]').forEach(function (list) {
-            var url = list.getAttribute('data-somcp-chatbot-ask');
+        document.querySelectorAll('[data-somcp-ask-models]').forEach(function (list) {
+            var url = list.getAttribute('data-somcp-ask-models');
             (asked[url] = asked[url] || []).push(list);
         });
         Object.keys(asked).forEach(function (url) {

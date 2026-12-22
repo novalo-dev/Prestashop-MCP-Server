@@ -384,7 +384,7 @@ class AdminSomcpAssistantController extends ModuleAdminController
                 // Its default model and the others it may run, for the
                 // assistant menu of the chat and its list of models.
                 'model' => SomcpAssistant::model($assistant),
-                'models' => SomcpAssistant::chatModels($assistant),
+                'models' => SomcpProvider::models($assistant),
                 // What the + menu may offer before a conversation exists.
                 'think' => SomcpAssistant::thinking($assistant) !== '',
                 'web' => SomcpAssistant::searches($assistant),

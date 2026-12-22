@@ -133,6 +133,7 @@ class Somcp extends Module
         'SomcpUpdate',
         'SomcpContributors',
         'SomcpOtherModules',
+        'SomcpProvider',
         'SomcpAssistant',
         'SomcpRelay',
         'SomcpAssistantMemory',
@@ -929,8 +930,8 @@ class Somcp extends Module
 
     /**
      * The chat bubble of the storefront, on every page of the shop but those
-     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on and the
-     * feature itself is (SomcpChatbot::enabled()).
+     * of SomcpChatbot::HIDDEN_ON, while Chatbot on the shop is on and its
+     * provider can answer (SomcpChatbot::silentBecause()).
      *
      * The page only receives the addresses the bubble calls and loads, and
      * its texts: nothing about the customer, whose conversation the script asks for
@@ -948,14 +949,11 @@ class Somcp extends Module
         }
         self::bootClasses();
         $this->announceOnPage();
-        if (!SomcpChatbot::enabled(self::currentShopId())) {
-            return;
-        }
         $page = (string) $controller->php_self;
         // Its texts in the language of the page.
         $settings = SomcpChatbot::settings(self::currentShopId(), (int) $this->context->language->id);
         if (!$settings['on'] || !SomcpChatbot::shownOn($page)
-            || SomcpChatbot::silentBecause(self::currentShopId(), $settings['id_assistant']) !== '') {
+            || SomcpChatbot::silentBecause(self::currentShopId(), $settings['id_provider']) !== '') {
             return;
         }
         // A customer group the merchant keeps the chat from gets no bubble.
@@ -1255,8 +1253,6 @@ class Somcp extends Module
      * shown in the menu, in the order of the tabs.
      *
      * A method rather than a constant for the reason given on hiddenTabs().
-     * Every page is here, switched off or not, since the install creates them
-     * all: offeredPages() holds those the settings show.
      *
      * @return array<string, array{0: string, 1: string}>
      */
@@ -1266,6 +1262,7 @@ class Somcp extends Module
             'config' => ['AdminSomcpConfig', 'Configuration'],
             'tools' => ['AdminSomcpTools', 'Tools and prompts'],
             'assistants' => ['AdminSomcpConnected', 'Connected assistants'],
+            'providers' => ['AdminSomcpProviders', 'AI providers'],
             'assistant' => ['AdminSomcpBuiltin', 'Built-in assistant'],
             'chatbot' => ['AdminSomcpChatbot', 'Chatbot'],
             'log' => ['AdminSomcpLog', 'Security log'],
@@ -1274,25 +1271,9 @@ class Somcp extends Module
     }
 
     /**
-     * The settings pages shown at the level the back office edits: all of
-     * them but the one of a feature switched off in Configuration >
-     * Experimental features.
-     *
-     * @return array<string, array{0: string, 1: string}>
-     */
-    private static function offeredPages(): array
-    {
-        $pages = self::settingsPages();
-        if (!SomcpChatbot::enabled()) {
-            unset($pages['chatbot']);
-        }
-
-        return $pages;
-    }
-
-    /**
      * The cards the settings open on: one per page, with a line on what is
-     * set there.
+     * set there. An icon is a class of the back office font, or a drawing of
+     * _icon.tpl.
      *
      * @return array<int, array{id: string, name: string, description: string, icon: string, url: string}>
      */
@@ -1302,13 +1283,14 @@ class Somcp extends Module
             'config' => ['icon-cogs', $this->l10n('Turn the server on, copy its address and check your setup.')],
             'tools' => ['icon-wrench', $this->l10n('The tools and prompts an assistant may use on this shop.')],
             'assistants' => ['icon-plug', $this->l10n('The assistants connected to this shop, who may connect one and how they sign in.')],
-            'assistant' => ['icon-comments', $this->l10n('The assistant inside your back office and the models it uses.')],
-            'chatbot' => ['icon-comment', $this->l10n('The chat bubble that answers your customers on the shop, and where its messages go.')],
+            'providers' => ['chip', $this->l10n('The AI companies whose key you use, or the AI of your own computer.')],
+            'assistant' => ['spark', $this->l10n('The assistant inside your back office and the models it uses.')],
+            'chatbot' => ['robot', $this->l10n('The chat bubble that answers your customers on the shop, and where its messages go.')],
             'log' => ['icon-list-alt', $this->l10n('What the assistants did on this shop, and when.')],
             'help' => ['icon-life-ring', $this->l10n('The guide, the updates of the module and how to reach us.')],
         ];
         $cards = [];
-        foreach (self::offeredPages() as $pane => [, $label]) {
+        foreach (self::settingsPages() as $pane => [, $label]) {
             $cards[] = [
                 'id' => $pane,
                 'name' => $this->l10n($label),
@@ -1355,13 +1337,6 @@ class Somcp extends Module
             return $this->renderRestrictedNotice();
         }
 
-        // The page of a feature switched off, reached by its address or by a
-        // link kept from before: the switch is on the page it is sent to.
-        if ($this->settingsPane !== self::HOME_PANE && !isset(self::offeredPages()[$this->settingsPane])) {
-            $this->flash($this->trans('%feature% is switched off. Switch it on here, under Experimental features, to open its page.', ['%feature%' => $this->l10n(self::settingsPages()[$this->settingsPane][1])], 'Modules.Somcp.Admin'), true);
-            SomcpHttp::redirect($this->paneUrl('config'));
-        }
-
         $diagnostic = [];
 
         if (Tools::isSubmit('submitSomcpSettings')) {
@@ -1392,13 +1367,12 @@ class Somcp extends Module
         if (Tools::isSubmit('submitSomcpAssistant')) {
             $this->saveAssistant();
         }
-        // Add a local assistant, or Retry once a code expired: the code is
-        // made at once, there is nothing to choose before it. An inheriting
-        // level shows the assistants above read-only, as for the form.
+        if (Tools::isSubmit('submitSomcpProvider')) {
+            $this->saveProvider();
+        }
+        // Link a local AI, or Retry once a code expired: the code is made at
+        // once, there is nothing to choose before it.
         if (Tools::getValue('somcp_local_add') === '1') {
-            if (!SomcpAssistant::editedState()['own']) {
-                $this->redirectToSelf();
-            }
             $this->redirectToSelf(['somcp_relay' => SomcpRelay::createPairing()]);
         }
         // What the pairing screen checks every few seconds, so it moves on by
@@ -1407,27 +1381,41 @@ class Somcp extends Module
             $relay = SomcpRelay::edited((int) Tools::getValue('somcp_relay_status'));
             SomcpHttp::json(['stage' => $relay !== null ? SomcpRelay::stage($relay) : 'gone']);
         }
-        // What the page Chatbot asks once it is drawn, for each assistant
-        // whose list of models is empty or a day old.
-        if ((int) Tools::getValue('somcp_chatbot_models') > 0) {
-            $idShopModels = (int) self::currentShopId();
+        // What a page with a list of models asks once it is drawn, for each
+        // provider whose list is empty or a day old.
+        if ((int) Tools::getValue('somcp_models') > 0) {
+            $asked = array_filter(SomcpProvider::offered(), static function (array $provider): bool {
+                return $provider['id_provider'] === (int) Tools::getValue('somcp_models');
+            });
             // A provider may take seconds: the other pages of the employee
             // do not wait for his session meanwhile.
             if (session_status() === PHP_SESSION_ACTIVE) {
                 session_write_close();
             }
-            SomcpHttp::json(['models' => SomcpChatbot::listModels($idShopModels, (int) Tools::getValue('somcp_chatbot_models'))]);
+            SomcpHttp::json(['models' => $asked !== [] ? SomcpProvider::models(reset($asked)) : []]);
         }
-        if (Tools::isSubmit('submitSomcpLocalAssistant')) {
-            $this->saveLocalAssistant();
+        if (Tools::isSubmit('submitSomcpLocalProvider')) {
+            $this->saveLocalProvider();
+        }
+        if (Tools::isSubmit('submitSomcpProviderTest')) {
+            $tested = SomcpProvider::edited((int) Tools::getValue('id_row'));
+            if ($tested !== null) {
+                $this->sayTested($tested);
+            }
+            $this->redirectToSelf();
+        }
+        if (Tools::isSubmit('submitSomcpProviderDelete')) {
+            $idRemoved = (int) Tools::getValue('id_row');
+            if (SomcpProvider::delete($idRemoved)) {
+                $this->flash($this->trans('The provider has been removed.', [], 'Modules.Somcp.Admin'));
+            } else {
+                $this->flash($this->trans('This provider is in use: %uses%. Choose another one there first, then remove it.', ['%uses%' => implode(', ', $this->usesOf($idRemoved))], 'Modules.Somcp.Admin'), true);
+            }
+            $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpAssistantOwn')) {
-            $copy = SomcpAssistant::copyHere();
-            if ($copy['copied']) {
-                // One banner holds one message: the note on local assistants
-                // goes after the confirmation rather than replacing it.
-                $this->flash($this->trans('The assistants inherited from above were copied to this level, where they can now be changed.', [], 'Modules.Somcp.Admin')
-                    . ($copy['local'] > 0 ? ' ' . $this->trans('Local assistants are not copied: each level links its own relay. Add a local assistant here to use one.', [], 'Modules.Somcp.Admin') : ''));
+            if (SomcpAssistant::copyHere()) {
+                $this->flash($this->trans('The assistants inherited from above were copied to this level, where they can now be changed.', [], 'Modules.Somcp.Admin'));
             } else {
                 $this->flash($this->trans('The assistants could not be copied to this level. Try again, or add them here by hand.', [], 'Modules.Somcp.Admin'), true);
             }
@@ -1438,31 +1426,13 @@ class Somcp extends Module
             $this->flash($this->trans('This level uses the assistants inherited from above again.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
-        if (Tools::isSubmit('submitSomcpAssistantTest')) {
-            $tested = SomcpAssistant::edited((int) Tools::getValue('id_assistant'));
-            $model = $tested !== null ? SomcpAssistant::test($tested) : '';
-            if ($tested !== null && $tested['local']) {
-                if ($model !== '') {
-                    $this->flash($this->trans('The relay answers. Model in use: %model%.', ['%model%' => $model], 'Modules.Somcp.Admin'));
-                } else {
-                    $this->flash($this->trans('The relay is offline, or the model no longer passes its tool test. Start O\'So AI Relay on the computer where your AI runs, then test again.', [], 'Modules.Somcp.Admin'), true);
-                }
-                $this->redirectToSelf();
-            }
-            if ($model !== '') {
-                $this->flash($this->trans('The key works. Model in use: %model%.', ['%model%' => $model], 'Modules.Somcp.Admin'));
-            } else {
-                $this->flash($this->trans('The provider refused the key or did not answer. Check the key and try again.', [], 'Modules.Somcp.Admin'), true);
-            }
-            $this->redirectToSelf();
-        }
         if (Tools::isSubmit('submitSomcpAssistantDelete')) {
-            SomcpAssistant::delete((int) Tools::getValue('id_assistant'));
+            SomcpAssistant::delete((int) Tools::getValue('id_row'));
             $this->flash($this->trans('The assistant has been removed.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpAssistantDefault')) {
-            SomcpAssistant::makeDefault((int) Tools::getValue('id_assistant'));
+            SomcpAssistant::makeDefault((int) Tools::getValue('id_row'));
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             $this->redirectToSelf();
         }
@@ -1504,16 +1474,9 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpChatbotSettings')) {
-            // This page is only open while the feature is on. A shop that has
-            // it from before the switch existed gets it written here: left to
-            // follow Chatbot on the shop, saving that as No would take the
-            // page away from the merchant who is on it.
-            if (Configuration::get(SomcpChatbot::EXPERIMENTAL) === false && SomcpChatbot::enabled()) {
-                SomcpConfig::set(SomcpChatbot::EXPERIMENTAL, '1');
-            }
             $refused = SomcpChatbot::saveSettings([
                 'on' => Tools::getValue(SomcpChatbot::ON) === '1',
-                'id_assistant' => (int) Tools::getValue(SomcpChatbot::ASSISTANT),
+                'id_provider' => (int) Tools::getValue(SomcpChatbot::PROVIDER),
                 'model' => (string) Tools::getValue(SomcpChatbot::MODEL),
                 'name' => (string) Tools::getValue(SomcpChatbot::NAME),
                 // The model and its look have their own forms, below.
@@ -1542,6 +1505,7 @@ class Somcp extends Module
                 'tokens_conversation' => (string) Tools::getValue(SomcpChatbot::TOKENS_CONVERSATION),
                 'tokens_customer' => (string) Tools::getValue(SomcpChatbot::TOKENS_CUSTOMER),
                 'tokens_shop' => (string) Tools::getValue(SomcpChatbot::TOKENS_SHOP),
+                'tokens_month' => (string) Tools::getValue(SomcpChatbot::TOKENS_MONTH),
             ]);
             $errors = [];
             // The icon, when one was chosen: moved to a path of the module's
@@ -1563,11 +1527,11 @@ class Somcp extends Module
             if (in_array('design', $refused, true)) {
                 $errors[] = $this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin');
             }
-            if (in_array('id_assistant', $refused, true)) {
-                $errors[] = $this->trans('This assistant does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
+            if (in_array('id_provider', $refused, true)) {
+                $errors[] = $this->trans('This provider does not exist: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
             }
             if (in_array('model', $refused, true)) {
-                $errors[] = $this->trans('This assistant does not list this model: the chatbot answers with the model of the assistant.', [], 'Modules.Somcp.Admin');
+                $errors[] = $this->trans('This provider does not list this model: the chatbot answers with one picked for it.', [], 'Modules.Somcp.Admin');
             }
             if (in_array('name', $refused, true)) {
                 $errors[] = $this->trans('This name cannot be used: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
@@ -1621,7 +1585,7 @@ class Somcp extends Module
             SomcpChatbot::saveBlocks($blocks);
             SomcpChatbot::saveRewrite([
                 'rewrite' => Tools::getValue(SomcpChatbot::REWRITE) === '1',
-                'rewrite_assistant' => (int) Tools::getValue(SomcpChatbot::REWRITE_ASSISTANT),
+                'rewrite_provider' => (int) Tools::getValue(SomcpChatbot::REWRITE_PROVIDER),
                 'rewrite_model' => (string) Tools::getValue(SomcpChatbot::REWRITE_MODEL),
             ]);
             $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -1713,22 +1677,10 @@ class Somcp extends Module
 
         $update = SomcpUpdate::state($this->version);
 
-        // The model list for the Custom level: read from the provider only when
-        // an existing assistant with a key is open for editing, so the settings
-        // page never calls a provider just to be shown.
         $editing = $this->assistantBeingEdited();
-        // A local assistant has its own form: no key, and a model picked
-        // from those its relay found able to call tools.
-        $local = $this->localScreen($editing);
-        if ($editing !== null && !empty($editing['local'])) {
-            $editing = null;
-        }
         $assistantState = SomcpAssistant::editedState();
         $assistantSettings = SomcpAssistant::editedSettings();
         $contextShops = array_map('intval', Shop::getContextListShopID());
-        $editModels = ($editing !== null && !empty($editing['has_key']) && (int) $editing['id_assistant'] > 0)
-            ? SomcpAssistant::models($editing)
-            : [];
 
         // Read once: the lists go to the tables and their counts to the panel
         // headings, and each read walks every tool class.
@@ -1788,11 +1740,16 @@ class Somcp extends Module
             'somcp_chatbot' => $this->settingsPane === 'chatbot' ? $this->chatbotBlock() : [],
             'somcp_assistant_instructions' => $assistantSettings['instructions'],
             'somcp_assistant_profile' => $assistantSettings['profile'],
-            'somcp_assistant_providers' => SomcpAssistant::providers(),
+            // Each page that lets the merchant choose a provider draws the
+            // same two lists (_provider_model.tpl).
+            'somcp_providers' => $this->providersShown(),
+            'somcp_provider_kinds' => SomcpProvider::known(),
+            'somcp_provider_edit' => $this->providerBeingEdited(),
+            'somcp_provider_name_max' => SomcpProvider::NAME_MAX,
+            'somcp_providers_url' => $this->paneUrl('providers'),
             'somcp_assistant_image_providers' => implode(' ', SomcpAssistant::IMAGE_PROVIDERS),
             'somcp_assistant_edit' => $editing,
-            'somcp_assistant_models' => $editModels,
-            'somcp_local' => $local,
+            'somcp_local' => $this->localScreen(),
             'somcp_search_useful' => SomcpAssistant::searchUseful(),
             'somcp_search_lenders' => SomcpAssistant::searchLenders(),
             'somcp_search_provider' => $assistantSettings['search'],
@@ -1813,19 +1770,6 @@ class Somcp extends Module
                 : '',
             'somcp_compatible' => $this->compatibleModules(),
             'somcp_settings' => $this->currentSettings(),
-            'somcp_experimental' => [
-                'chatbot' => SomcpChatbot::enabled(),
-                // The question PrestaShop itself asks before it switches one
-                // of its own experimental features on (Advanced Parameters >
-                // New & Experimental Features), in its own words and its own
-                // catalogues: the merchant already knows it, in his language.
-                'confirm' => [
-                    'title' => $this->trans('Are you sure you want to enable this experimental feature?', [], 'Admin.Advparameters.Notification'),
-                    'text' => $this->trans('You are about to enable a feature that is not stable yet. This should only be done in a test environment or in full knowledge of the potential risks.', [], 'Admin.Advparameters.Notification'),
-                    'enable' => $this->trans('Enable', [], 'Admin.Actions'),
-                    'cancel' => $this->trans('Cancel', [], 'Admin.Actions'),
-                ],
-            ],
             'somcp_redirect_suggestions' => SomcpOAuthClient::KNOWN_HOSTS,
             'somcp_profiles' => Profile::getProfiles((int) $this->context->language->id),
             'somcp_ps_mcp_accounts' => SomcpPsMcpServer::accounts(),
@@ -1872,115 +1816,169 @@ class Somcp extends Module
         if (!SomcpAssistant::editedState()['own']) {
             $this->redirectToSelf();
         }
-        // A local assistant posted to this form would become a keyless
-        // provider assistant: it has its own form.
-        $posted = SomcpAssistant::edited((int) Tools::getValue('id_assistant'));
-        if ($posted !== null && $posted['local']) {
-            $this->redirectToSelf();
-        }
         $idAssistant = SomcpAssistant::save((int) Tools::getValue('id_assistant'), [
-            'provider' => (string) Tools::getValue('somcp_assistant_provider'),
-            'api_key' => (string) Tools::getValue('somcp_assistant_key'),
+            'id_provider' => (int) Tools::getValue('somcp_assistant_provider'),
             'level' => (string) Tools::getValue('somcp_assistant_level'),
             'model' => (string) Tools::getValue('somcp_assistant_model'),
             'role' => (string) Tools::getValue('somcp_assistant_role'),
             'active' => Tools::getValue('somcp_assistant_active') === '1',
             'token_cap' => (int) Tools::getValue('somcp_assistant_token_cap'),
         ]);
-
-        // Tested right away: a key pasted with a stray space or for the wrong
-        // provider is better found here than on the first message in the chat.
         $saved = SomcpAssistant::edited($idAssistant);
-        $model = $saved !== null ? SomcpAssistant::test($saved) : '';
-        if ($model !== '') {
-            $this->flash($this->trans('Assistant saved. The key works. Model in use: %model%.', ['%model%' => $model], 'Modules.Somcp.Admin'));
-        } else {
-            $this->flash($this->trans('Assistant saved, but the provider refused the key or did not answer. Check the key.', [], 'Modules.Somcp.Admin'), true);
-        }
-        $this->redirectToSelf();
-    }
-
-    /**
-     * Saves the form of a local assistant.
-     */
-    private function saveLocalAssistant(): void
-    {
-        if (!SomcpAssistant::editedState()['own']) {
+        if ($saved === null) {
+            $this->flash($this->trans('Choose one of your AI providers for this assistant.', [], 'Modules.Somcp.Admin'), true);
             $this->redirectToSelf();
         }
-        $idAssistant = (int) Tools::getValue('id_assistant');
-        $idRelay = (int) Tools::getValue('id_relay');
-        $saved = SomcpAssistant::saveLocal($idAssistant, $idRelay, [
-            'model' => (string) Tools::getValue('somcp_assistant_model'),
-            'role' => (string) Tools::getValue('somcp_assistant_role'),
-            'active' => Tools::getValue('somcp_assistant_active') === '1',
-            'token_cap' => (int) Tools::getValue('somcp_assistant_token_cap'),
-        ]);
-        if ($saved === 0) {
-            // Back to the same screen, which shows what the relay offers now.
-            $this->flash($this->trans('The relay no longer offers this model, or it was unlinked. Pick a model again.', [], 'Modules.Somcp.Admin'), true);
-            $this->redirectToSelf($idAssistant > 0 ? ['somcp_assistant_edit' => $idAssistant] : ['somcp_relay' => $idRelay]);
-        }
-
-        $assistant = SomcpAssistant::edited($saved);
-        $model = $assistant !== null ? SomcpAssistant::test($assistant) : '';
-        if ($model !== '') {
-            $this->flash($this->trans('Local assistant saved. Model in use: %model%.', ['%model%' => $model], 'Modules.Somcp.Admin'));
+        $model = SomcpAssistant::model($saved);
+        if ($saved['refused']) {
+            $this->flash($this->trans('Assistant saved, but it cannot answer: the key of %provider% was refused. Type another one on the page AI providers.', ['%provider%' => $saved['label']], 'Modules.Somcp.Admin'), true);
+        } elseif ($model !== '') {
+            $this->flash($this->trans('Assistant saved. Model in use: %model%.', ['%model%' => $model], 'Modules.Somcp.Admin'));
         } else {
-            $this->flash($this->trans('Local assistant saved, but its relay is offline right now. Start O\'So AI Relay on the computer where your AI runs.', [], 'Modules.Somcp.Admin'), true);
+            $this->flash($this->trans('Assistant saved, but %provider% listed no model for it yet. Test this provider on the page AI providers.', ['%provider%' => $saved['label']], 'Modules.Somcp.Admin'), true);
         }
         $this->redirectToSelf();
     }
 
     /**
-     * What the local assistant screen shows, or null when it is closed.
+     * Saves the form of an AI provider, and tests it right away: a key pasted
+     * with a stray space or for the wrong company is better found here than
+     * on the first message.
+     */
+    private function saveProvider(): void
+    {
+        $idProvider = (int) Tools::getValue('id_provider');
+        $saved = SomcpProvider::edited(SomcpProvider::save(
+            $idProvider,
+            (string) Tools::getValue('somcp_provider_kind'),
+            (string) Tools::getValue('somcp_provider_key'),
+            (string) Tools::getValue('somcp_provider_name')
+        ));
+        if ($saved === null) {
+            $this->flash($this->trans('The provider was not saved: choose it and type its key.', [], 'Modules.Somcp.Admin'), true);
+            $this->redirectToSelf($idProvider > 0 ? ['somcp_provider_edit' => $idProvider] : ['somcp_provider_add' => '1']);
+        }
+        $this->sayTested($saved);
+        $this->redirectToSelf();
+    }
+
+    /**
+     * Saves the AI of a computer, once its relay is linked and tested.
+     */
+    private function saveLocalProvider(): void
+    {
+        $idRelay = (int) Tools::getValue('id_relay');
+        $saved = SomcpProvider::edited(SomcpProvider::saveLocal($idRelay, (string) Tools::getValue('somcp_provider_name')));
+        if ($saved === null) {
+            // Back to the same screen, which shows where the relay stands.
+            $this->flash($this->trans('The relay offers no model able to call tools, or it was unlinked. Start it and test your AI again.', [], 'Modules.Somcp.Admin'), true);
+            $this->redirectToSelf(['somcp_relay' => $idRelay]);
+        }
+        $this->sayTested($saved);
+        $this->redirectToSelf();
+    }
+
+    /**
+     * Tests a provider and says what came back, whether its key was just
+     * typed or the merchant asked for the test.
      *
-     * Its steps follow the relay: download it, then a code to type in it,
-     * then a choice among the models it found able to call tools. The same
-     * screen edits a local assistant already saved.
+     * @param array<string, mixed> $provider
+     */
+    private function sayTested(array $provider): void
+    {
+        $state = SomcpProvider::test($provider);
+        $words = ['%provider%' => $provider['label']];
+        if ($state === SomcpProvider::STATE_VALID) {
+            $now = SomcpProvider::edited($provider['id_provider']) ?? $provider;
+            $this->flash($this->trans('%provider% answers. Models you can use: %count%.', $words + ['%count%' => count($now['models'])], 'Modules.Somcp.Admin'));
+        } elseif ($state === SomcpProvider::STATE_REFUSED) {
+            $this->flash($this->trans('%provider% refused the key. Check it and type it again.', $words, 'Modules.Somcp.Admin'), true);
+        } elseif ($provider['local']) {
+            $this->flash($this->trans('%provider% is offline. Start O\'So AI Relay on the computer where your AI runs, then test again.', $words, 'Modules.Somcp.Admin'), true);
+        } else {
+            $this->flash($this->trans('%provider% did not answer. The key is saved: test it again in a moment.', $words, 'Modules.Somcp.Admin'), true);
+        }
+    }
+
+    /**
+     * What uses a provider, in the words of the pages.
      *
-     * @param array<string, mixed>|null $editing the assistant open for editing
+     * @param int $idProvider
+     *
+     * @return array<int, string>
+     */
+    private function usesOf(int $idProvider): array
+    {
+        $words = [
+            'assistant' => $this->l10n('Built-in assistant'),
+            'chatbot' => $this->l10n('Chatbot'),
+            'rewrite' => $this->trans('Words to avoid', [], 'Modules.Somcp.Admin'),
+            'memory' => $this->trans('Memory', [], 'Modules.Somcp.Admin'),
+        ];
+
+        return array_values(array_intersect_key($words, array_flip(SomcpProvider::usedBy($idProvider))));
+    }
+
+    /**
+     * The providers of the level being edited, for the page of the providers
+     * and for the lists of the others.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function providersShown(): array
+    {
+        return array_map(function (array $provider): array {
+            return $provider + [
+                // Where the script asks for the models of one whose list is
+                // empty or a day old.
+                'ask_url' => SomcpProvider::toAsk($provider) ? $this->selfUrl(['somcp_models' => $provider['id_provider']]) : '',
+                'automatic' => SomcpProvider::automatic($provider),
+                'uses' => $this->settingsPane === 'providers' ? $this->usesOf($provider['id_provider']) : [],
+            ];
+        }, SomcpProvider::offered());
+    }
+
+    /**
+     * The provider open in the form: one of this level, a blank one when the
+     * merchant clicked Add, null when the form is closed.
      *
      * @return array<string, mixed>|null
      */
-    private function localScreen(?array $editing): ?array
+    private function providerBeingEdited(): ?array
     {
-        if (!SomcpAssistant::editedState()['own']) {
-            return null;
-        }
-        $assistant = null;
-        if ($editing !== null && !empty($editing['local'])) {
-            $assistant = $editing;
-            $relay = SomcpRelay::get((int) $editing['id_relay']);
-        } elseif ((int) Tools::getValue('somcp_relay') > 0) {
-            $relay = SomcpRelay::edited((int) Tools::getValue('somcp_relay'));
-            if ($relay === null) {
-                return null;
-            }
-        } else {
-            return null;
+        if (Tools::getValue('somcp_provider_add') === '1') {
+            return ['id_provider' => 0, 'provider' => 'anthropic', 'kind' => '', 'name' => '', 'has_key' => false, 'local' => false];
         }
 
-        if ($assistant !== null) {
-            // Its relay is gone: only removing the assistant is left.
-            $step = $relay !== null ? 'edit' : 'lost';
-        } else {
-            $step = 'pairing';
+        return SomcpProvider::edited((int) Tools::getValue('somcp_provider_edit'));
+    }
+
+    /**
+     * What the screen that links the AI of a computer shows, or null when it
+     * is closed.
+     *
+     * Its steps follow the relay: download it, then a code to type in it,
+     * then the test of the models it finds.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function localScreen(): ?array
+    {
+        $relay = SomcpRelay::edited((int) Tools::getValue('somcp_relay'));
+        if ($relay === null) {
+            return null;
         }
         $shop = rtrim((string) $this->context->shop->getBaseURL(true), '/');
 
         return [
-            'step' => $step,
             // code, expired, wait or ready: what the progress shows, and
             // what the page compares with each check to know it moved on.
-            'stage' => $relay !== null ? SomcpRelay::stage($relay) : 'gone',
+            'stage' => SomcpRelay::stage($relay),
             'relay' => $relay,
-            'online' => $relay !== null && $relay['paired'] && SomcpRelay::online($relay),
-            'models' => $relay !== null ? SomcpRelay::toolModels($relay) : [],
-            'model_count' => $relay !== null ? count(SomcpRelay::toolModels($relay)) : 0,
-            'assistant' => $assistant ?? ['id_assistant' => 0, 'model' => '', 'role' => '', 'active' => true, 'token_cap' => 0],
-            'command' => $relay !== null && $relay['code'] !== '' ? 'oso pair ' . $shop . ' ' . $relay['code'] : '',
-            'status_url' => $relay !== null ? $this->selfUrl(['somcp_relay_status' => (int) $relay['id_relay']]) : '',
+            'online' => $relay['paired'] && SomcpRelay::online($relay),
+            'model_count' => count(SomcpRelay::toolModels($relay)),
+            'command' => $relay['code'] !== '' ? 'oso pair ' . $shop . ' ' . $relay['code'] : '',
+            'status_url' => $this->selfUrl(['somcp_relay_status' => (int) $relay['id_relay']]),
             'download' => SomcpNovalo::link('relay-download'),
         ];
     }
@@ -1998,13 +1996,7 @@ class Somcp extends Module
 
         return [
             'settings' => $settings,
-            // Where the script of the page asks for the models of one whose
-            // list is empty or a day old.
-            'assistants' => array_map(function (array $assistant): array {
-                return $assistant + ['ask_url' => $assistant['ask'] ? $this->paneUrl('chatbot', ['somcp_chatbot_models' => $assistant['id_assistant']]) : ''];
-            }, SomcpChatbot::assistants($idShop)),
-            'silent' => $settings['on'] ? SomcpChatbot::silentBecause($idShop, $settings['id_assistant']) : '',
-            'assistants_url' => $this->paneUrl('assistant'),
+            'silent' => $settings['on'] ? SomcpChatbot::silentBecause($idShop, $settings['id_provider']) : '',
             'card_buttons' => $this->chatbotCardButtons($settings['card_buttons']),
             'contacts' => SomcpChatbot::contacts($idShop),
             'relay_hours' => SomcpChatbot::RELAY_HOURS,
@@ -2019,9 +2011,6 @@ class Somcp extends Module
             'language_default' => (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop),
             'form' => $this->chatbotWords($settings['design'], $idShop),
             'cms' => SomcpChatbot::cmsPages($idShop),
-            // The creation form of the built-in assistant, so a key is never
-            // typed twice.
-            'add_url' => $this->paneUrl('assistant', ['somcp_assistant_add' => '1']),
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
             // What the preview of a model draws the chat from: the very
@@ -2072,7 +2061,7 @@ class Somcp extends Module
                 // The marks of the providers carry their own names, which no
                 // language changes.
             ], array_map(static function (string $provider): string {
-                return (string) (SomcpAssistant::providers()[$provider]['label'] ?? $provider);
+                return (string) (SomcpProvider::known()[$provider]['label'] ?? $provider);
             }, SomcpChatbot::LOGOS))),
             'label_max' => SomcpChatbot::LABEL_MAX,
             'notice_max' => SomcpChatbot::NOTICE_MAX,
@@ -2084,6 +2073,7 @@ class Somcp extends Module
             // What the chatbot of the shop spent over the last 24 hours, shown
             // under each limit so the merchant sets them from what he sees.
             'used' => SomcpChatbot::tokensSince($idShop),
+            'month' => ['tokens' => self::formatTokens(SomcpAssistant::monthOfChatbot([$idShop])['tokens']), 'cost' => SomcpAssistant::monthOfChatbot([$idShop])['cost']],
             'conversations' => $this->chatbotConversations($idShop),
             'conversations_total' => SomcpChatbot::conversationCount($idShop),
             'conversations_max' => SomcpChatbot::LIST_MAX,
@@ -2335,7 +2325,7 @@ class Somcp extends Module
     private function assistantBeingEdited(): ?array
     {
         if (Tools::getValue('somcp_assistant_add') === '1') {
-            return ['id_assistant' => 0, 'provider' => 'anthropic', 'has_key' => false, 'level' => SomcpAssistant::LEVEL_CUSTOM, 'model' => '', 'resolved_model' => '', 'role' => '', 'active' => true, 'token_cap' => 0];
+            return ['id_assistant' => 0, 'id_provider' => (int) (SomcpProvider::offered()[0]['id_provider'] ?? 0), 'level' => SomcpAssistant::LEVEL_CUSTOM, 'model' => '', 'resolved_model' => '', 'role' => '', 'active' => true, 'token_cap' => 0];
         }
         $idAssistant = (int) Tools::getValue('somcp_assistant_edit');
 
@@ -2392,11 +2382,9 @@ class Somcp extends Module
         foreach (array_keys(SomcpConfig::defaults()) as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
-        // The settings of the Built-in assistant tab and the switch of
-        // Experimental features follow the same levels.
+        // The settings of the Built-in assistant tab follow the same levels.
         // The memory's switch stands for its provider and key too.
-        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON,
-            SomcpChatbot::EXPERIMENTAL] as $key) {
+        foreach ([SomcpAssistant::PROFILE, SomcpAssistant::TOKEN_CAP, SomcpAssistant::INSTRUCTIONS, SomcpAssistant::SEARCH, SomcpAssistantMemory::ON] as $key) {
             $map[$key] = SomcpConfig::level($key);
         }
 
@@ -2486,8 +2474,6 @@ class Somcp extends Module
             }
         }
 
-        $this->saveExperimental($inheritable);
-
         if (isset($ownFields[SomcpConfig::TOOLS_OFF])) {
             SomcpConfig::set(SomcpConfig::TOOLS_OFF, $this->readToolSwitches());
             SomcpConfig::set(SomcpConfig::TOOLS_OFF_CHAT, $this->readToolSwitches(true));
@@ -2521,30 +2507,6 @@ class Somcp extends Module
             return;
         }
         $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin') . $endedLine);
-    }
-
-    /**
-     * Saves the switch of Experimental features.
-     *
-     * The form posts it whatever page was saved, so a switch nobody moved is
-     * left as it was: writing it would end, at that save, the rule that a
-     * switch never saved keeps what a shop already uses, and from all shops
-     * would switch the chatbot of one of them off.
-     *
-     * @param bool $inheritable whether the level edited has one above it
-     */
-    private function saveExperimental(bool $inheritable): void
-    {
-        $key = SomcpChatbot::EXPERIMENTAL;
-        $posted = Tools::getValue($key);
-        if ($posted === false) {
-            return;
-        }
-        if ($inheritable && Tools::getValue('somcp_own_' . $key) !== '1') {
-            SomcpConfig::inherit($key);
-        } elseif (($posted === '1') !== SomcpChatbot::enabled() || ($inheritable && !SomcpConfig::level($key)['own'])) {
-            SomcpConfig::set($key, $posted === '1' ? '1' : '0');
-        }
     }
 
     /**

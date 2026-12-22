@@ -91,7 +91,7 @@ class SomcpAssistantMemory
      * The embeddings providers Neuron AI supports, each with the model memory
      * uses by default so the merchant only picks a provider. Anthropic is
      * absent: it has no embeddings endpoint. `reuse` says the provider also
-     * serves the chat, so memory borrows that assistant's key rather than ask
+     * serves the chat, so memory uses the key already set up rather than ask
      * again; Voyage does embeddings only, so it brings a key of its own.
      *
      * @var array<string, array{label:string, model:string, key_url:string, reuse:bool}>
@@ -106,8 +106,8 @@ class SomcpAssistantMemory
 
     /**
      * The providers offered in the memory selector: the ones that also serve
-     * the chat and already have a key on this shop to borrow (so no key is
-     * asked twice), plus Voyage, which does embeddings only and brings its own.
+     * the chat and are already set up for this shop (so no key is asked
+     * twice), plus Voyage, which does embeddings only and brings its own.
      * Voyage is marked special so the form shows its key field on selection.
      *
      * @param int $idShop
@@ -118,9 +118,9 @@ class SomcpAssistantMemory
     {
         $offered = [];
         foreach (self::PROVIDERS as $id => $provider) {
-            if ($provider['reuse'] && SomcpAssistant::keyForProvider($id) === '') {
-                // A reusable provider with no chat assistant to borrow a key
-                // from is not offered: memory would have no key to embed with.
+            if ($provider['reuse'] && SomcpProvider::lender($id, $idShop) === null) {
+                // Not set up on the page AI providers: memory would have no
+                // key to embed with.
                 continue;
             }
             $offered[$id] = [
@@ -147,7 +147,7 @@ class SomcpAssistantMemory
 
     /**
      * Whether the memory is on, set to a known provider and has a key to embed
-     * with - borrowed from the chat, or Voyage's own.
+     * with - one of the page AI providers, or Voyage's own.
      *
      * @param int $idShop
      *
@@ -171,8 +171,8 @@ class SomcpAssistantMemory
     }
 
     /**
-     * The key memory embeds with: Voyage's own stored key, or the key of a chat
-     * assistant using the same provider. Never sent to a page.
+     * The key memory embeds with: Voyage's own stored key, or the one of the
+     * page AI providers. Never sent to a page.
      *
      * @param int $idShop
      *
@@ -185,10 +185,30 @@ class SomcpAssistantMemory
             return '';
         }
         if (self::PROVIDERS[$provider]['reuse']) {
-            return SomcpAssistant::keyForProvider($provider);
+            $lender = self::lender($idShop);
+
+            return $lender > 0 ? SomcpProvider::key($lender) : '';
         }
 
-        return SomcpAssistant::open((string) Configuration::get(self::KEY, null, null, $idShop));
+        return SomcpProvider::open((string) Configuration::get(self::KEY, null, null, $idShop));
+    }
+
+    /**
+     * The provider of the page AI providers whose key embeds, 0 when there is
+     * none or the memory is off.
+     *
+     * @param int $idShop
+     *
+     * @return int
+     */
+    public static function lender(int $idShop): int
+    {
+        $provider = self::on($idShop) ? self::providerId($idShop) : '';
+        if ($provider === '' || !self::PROVIDERS[$provider]['reuse']) {
+            return 0;
+        }
+
+        return (int) (SomcpProvider::lender($provider, $idShop)['id_provider'] ?? 0);
     }
 
     /**
@@ -243,7 +263,7 @@ class SomcpAssistantMemory
         if ($provider === '' || self::PROVIDERS[$provider]['reuse']) {
             Configuration::updateValue(self::KEY, '');
         } elseif ($key !== '') {
-            Configuration::updateValue(self::KEY, SomcpAssistant::seal($key));
+            Configuration::updateValue(self::KEY, SomcpProvider::seal($key));
         }
 
         return '';

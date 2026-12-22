@@ -155,18 +155,16 @@ employee picks Manual or Auto, for a new task as for a change to an existing
 one ([#632](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/632)).
 A message can be dictated, where the browser has speech recognition.
 
-After that, a chatbot for the shop's customers, on the storefront, is being
-built: tools of its own, held to what the shop shows everyone and to what
+Beside it, a chatbot answers the shop's customers on the storefront: tools of its own, held to what the shop shows everyone and to what
 belongs to the customer who writes, and a hand-over to the merchant in **Customer Service** when it cannot answer
 ([#633](https://github.com/novalo-dev/Prestashop-MCP-Server/issues/633)). Its
 conversations are kept twelve months, or less where the merchant chose it, and the page **Chatbot** of the settings
-already sets the assistant that will answer, its name, its instructions, what
+sets the provider and the model that answer, its name, its instructions, what
 it may do, where its messages go and the privacy page, and the address the
 bubble calls opens a conversation, behind a robot check, and keeps what the
 customer writes. The bubble is on the shop, out of the checkout and the
-customer account, and the chatbot answers with the model of the assistant
-chosen, within the monthly limits of the built-in assistants and its own
-limits of tokens per conversation, per customer and per day, reading the
+customer account, and the chatbot answers within its own limits of tokens per
+conversation, per customer, per day and per month, reading the
 shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
 person. It searches the catalogue and shows products as cards with the buttons
@@ -185,9 +183,11 @@ delay and its price, knows the versions of a product, the packs and the
 offers, and follows instructions written in blocks; an answer that holds a
 word the merchant forbids is written again before the customer sees it, by the
 provider and the model he chose. A customer's conversations are given in the data export of
-PrestaShop's GDPR module and erased with his account. Until it is finished it
-is an experimental feature, off until the merchant switches it on in
-**Configuration > Experimental features**.
+PrestaShop's GDPR module and erased with his account.
+
+Both take their provider from the page **AI providers**, where each key, or the
+AI of the merchant's own computer, is added and tested once; neither depends on
+the other.
 
 ## Tests
 

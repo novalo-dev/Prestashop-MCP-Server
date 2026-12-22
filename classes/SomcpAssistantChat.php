@@ -529,7 +529,7 @@ class SomcpAssistantChat
             return '';
         }
 
-        return in_array($model, SomcpAssistant::chatModels($assistant), true) ? $model : '';
+        return in_array($model, SomcpProvider::models($assistant), true) ? $model : '';
     }
 
     /**
@@ -1342,7 +1342,7 @@ class SomcpAssistantChat
                 (int) $this->employee->id
             );
 
-            if ($assistant['provider'] === SomcpAssistant::LOCAL) {
+            if ($assistant['provider'] === SomcpProvider::LOCAL) {
                 return self::t('The local assistant could not answer. Check that O\'So AI Relay and your AI are running on the computer, then try again.');
             }
 
@@ -1751,7 +1751,7 @@ class SomcpAssistantChat
     {
         $target = SomcpAssistant::get((int) ($arguments['assistant'] ?? 0));
         $task = trim((string) ($arguments['task'] ?? ''));
-        if ($target === null || !$target['active'] || (int) $target['id_assistant'] === (int) $leader['id_assistant'] || $task === '') {
+        if ($target === null || !SomcpAssistant::answers($target) || (int) $target['id_assistant'] === (int) $leader['id_assistant'] || $task === '') {
             return ['error' => 'No such assistant is available, or the task is empty.'];
         }
         if (SomcpAssistant::capReached($target) !== '') {
@@ -1955,7 +1955,7 @@ class SomcpAssistantChat
         // A wait that ends inside PHP's time fails as an error instead, which
         // is logged, told to the employee and frees the conversation.
         $provider = self::connect($assistant, $delegated, $think);
-        if ($assistant['provider'] === SomcpAssistant::LOCAL) {
+        if ($assistant['provider'] === SomcpProvider::LOCAL) {
             // A local assistant is reached through its relay, which waits on
             // the same clock as any provider.
             require_once _PS_MODULE_DIR_ . 'somcp/classes/SomcpRelayClient.php';
@@ -2006,7 +2006,7 @@ class SomcpAssistantChat
      */
     private static function connect(array $assistant, bool $delegated, bool $think = false): AIProviderInterface
     {
-        $key = SomcpAssistant::key($assistant);
+        $key = SomcpProvider::key((int) $assistant['id_provider']);
         $model = SomcpAssistant::model($assistant);
         if ($model === '') {
             throw new RuntimeException('no model resolved for assistant ' . (int) $assistant['id_assistant']);
@@ -2042,7 +2042,7 @@ class SomcpAssistantChat
                 return new Grok($key, $model);
             case 'cohere':
                 return new Cohere($key, $model);
-            case SomcpAssistant::LOCAL:
+            case SomcpProvider::LOCAL:
                 // Ollama, LM Studio and the others speak OpenAI's API. The
                 // address is never called: the relay client hands the body to
                 // the relay, which calls the address typed on the computer.
@@ -2664,7 +2664,7 @@ class SomcpAssistantChat
         $picked = (int) $thread['id_assistant'] > 0 ? SomcpAssistant::get((int) $thread['id_assistant']) : null;
 
         // An image assistant cannot lead: it does not call the shop's tools.
-        if ($picked === null || !$picked['active'] || $picked['level'] === SomcpAssistant::LEVEL_IMAGE) {
+        if ($picked === null || !SomcpAssistant::answers($picked) || $picked['level'] === SomcpAssistant::LEVEL_IMAGE) {
             return SomcpAssistant::leader();
         }
         // The model picked in the chat stands in for the default one here,
@@ -2672,7 +2672,7 @@ class SomcpAssistantChat
         // checked when picked, and again now: a model the provider withdrew
         // since then falls back to the default one rather than fail.
         $model = (string) ($thread['model'] ?? '');
-        if ($model !== '' && in_array($model, SomcpAssistant::chatModels($picked), true)) {
+        if ($model !== '' && in_array($model, SomcpProvider::models($picked), true)) {
             $picked['model'] = $model;
         }
 

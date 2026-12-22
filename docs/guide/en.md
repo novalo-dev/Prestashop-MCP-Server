@@ -256,6 +256,44 @@ An e-mail confirms the connection:
 
 **Shop Parameters > MCP server > Connected assistants > Settings > Consent page > No > Save**. The assistant keeps working.
 
+## AI providers <a id="providers"></a>
+
+The companies whose AI you use, or the AI of your own computer. Each one is
+added once: the built-in assistant, the chatbot and the memory then choose
+among them, each on its own page, without depending on one another.
+
+![Shop Parameters > MCP server > AI providers](images/28-providers.png)
+
+| Item | Path | What to do |
+|---|---|---|
+| Add a provider ① | **AI providers > Add an AI provider** | Pick the company, paste your API key, **Save**: the key is tested at once |
+| Use your computer ② | **AI providers > Use the AI of your computer** | Follow the steps on the screen, with O'So AI Relay |
+| Name | **AI providers > Edit > Name** | Optional. Useful with two keys of the same company |
+| Test | The arrow beside **Edit > Test the key** | Asks the provider again, and reads its models |
+| Remove | The arrow beside **Edit > Remove** | Refused while something uses it: choose another one there first |
+
+What the **Key** column says:
+
+| Mark | What it means |
+|---|---|
+| **Works** | The provider took the key the last time it was asked |
+| **Key refused** | It did not: nothing answers with this provider until you type another key |
+| **Not tested yet** | It never answered: test it again |
+| **Online** / **Offline** | Your computer: whether O'So AI Relay runs there |
+
+Where to get an API key:
+
+| Provider | API key |
+|---|---|
+| Claude (Anthropic) | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
+| ChatGPT (OpenAI) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
+| Gemini (Google) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
+| Mistral | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) |
+| DeepSeek | [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys) |
+| Grok (xAI) | [console.x.ai](https://console.x.ai) |
+| Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
+| Ollama, LM Studio (on your computer) | No key: **Use the AI of your computer**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
+
 ## Built-in assistant <a id="builtin"></a>
 
 A chat at the top right of every back office page.
@@ -277,29 +315,13 @@ A super administrator can ask the assistant to read the settings of the
 module, those of the page **Chatbot** included, and to change them, each
 change after his approval.
 
-> [!WARNING]
-> In development: may change or stop working, consumption can be high.
-
 ![Shop Parameters > MCP server > Built-in assistant](images/16-builtin.png)
 
 | Item | Path | What to do |
 |---|---|---|
-| Add an assistant ① | **Built-in assistant > Your assistants > Add an assistant** | Pick a provider, paste your API key |
+| Add an assistant ① | **Built-in assistant > Your assistants > Add an assistant** | Pick one of your [AI providers](#providers) and its model |
 | Employees allowed ② | **Built-in assistant > Settings > Employees allowed to use the built-in assistant** | Leave, or pick a profile |
 | Monthly cap ③ | **Built-in assistant > Settings > Monthly cap, all assistants** | Tokens per month, 0 = no cap |
-
-Where to get an API key:
-
-| Provider | API key |
-|---|---|
-| Claude (Anthropic) | [console.anthropic.com/settings/keys](https://console.anthropic.com/settings/keys) |
-| ChatGPT (OpenAI) | [platform.openai.com/api-keys](https://platform.openai.com/api-keys) |
-| Gemini (Google) | [aistudio.google.com/apikey](https://aistudio.google.com/apikey) |
-| Mistral | [console.mistral.ai/api-keys](https://console.mistral.ai/api-keys) |
-| DeepSeek | [platform.deepseek.com/api_keys](https://platform.deepseek.com/api_keys) |
-| Grok (xAI) | [console.x.ai](https://console.x.ai) |
-| Cohere | [dashboard.cohere.com/api-keys](https://dashboard.cohere.com/api-keys) |
-| Ollama, LM Studio (on your computer) | No key: **Add a local assistant**, with [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay) |
 
 ### Scheduled tasks <a id="tasks"></a>
 
@@ -341,28 +363,20 @@ list of your tasks without opening a conversation:
 
 ## Chatbot <a id="chatbot"></a>
 
-A chat on your shop that answers your customers with one of your built-in
-assistants.
-
-> [!WARNING]
-> Experimental: still being built, may change.
+A chat on your shop that answers your customers. It has its own provider, its
+own model and its own limits: the built-in assistant of your employees changes
+nothing to it.
 
 ![The chat on the shop](images/25-chatbot-shop.png)
 
-### Step 1 - Show the page
-
-**Shop Parameters > MCP server > Configuration > Experimental features > Chatbot**: **Yes**. PrestaShop's own warning for an experimental feature opens: **Enable**. The card and the page **Chatbot** appear.
-
-Back to **No**, the page and the chat go. The settings and the conversations are kept, and come back with the switch.
-
-### Step 2 - Turn it on
+### Step 1 - Turn it on
 
 ![Shop Parameters > MCP server > Chatbot](images/23-chatbot.png)
 
 | Item | Path | What to do |
 |---|---|---|
 | Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
-| Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work. Without an assistant, or with one switched off on that page, the chat is not on your shop and the page says why |
+| Provider and model ② | **Chatbot > Provider and model** | Pick one of your [AI providers](#providers), then its model. **Automatic** takes one of the middle of the range. Without a provider, or when it refused your key, the chat is not on your shop and the page says why |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
 | Line under the name | **Chatbot > Line under the name** | The words under its name, in each language: **Automatic assistant** until you change them |
 | Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
@@ -386,18 +400,18 @@ The module looks for the words to avoid in each answer, before your customer see
 | Setting | What it does |
 |---|---|
 | **Write the answer again** | **Yes** by default: an answer that holds one of these words is written again without it. **No**: it is shown as it is |
-| **Written again by** ② | The provider and the model that write it again. **The assistant of the chatbot** until you choose. A small model is enough and costs less |
+| **Written again by** ② | The provider and the model that write it again. **The provider of the chatbot** until you choose. A small model is enough and costs less |
 
 An answer is written again once at most. When its prices or links would change, the first one is shown.
 
-### Step 3 - Choose what it may do
+### Step 2 - Choose what it may do
 
 | Item, in **Chatbot > What it may do** ③ | On **Yes** |
 |---|---|
 | **Shop pages and contact details** | It answers from your own pages, your contact details, the opening hours of your stores and your carriers, with their delays and prices. A store shows as a card with a button to call it |
 | **Search the catalogue and show products** | It finds your products and shows them as cards, with the buttons you choose below. It knows their versions, your packs, your reductions, and the discount codes you show in the cart |
 | **Read the cart and change it when the customer asks** | It says what the cart holds, adds, changes or takes out a product. It cannot pay or order |
-| **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider of your assistant |
+| **Read the orders of a signed-in customer** | A customer who is signed in asks where his order is. Off until you turn it on: what it reads is sent to the provider you chose |
 
 **Chatbot > Buttons of a product card**: tick the buttons you want, put them in your order with the arrows, then **Save**. Until you choose, a card has **Order** and **Add to cart**.
 
@@ -411,7 +425,7 @@ An answer is written again once at most. When its prices or links would change, 
 
 None ticked: a card only opens the product. A button that would do nothing for a product is left out of its card. Another module can give a product its own button, such as **Ask for a quote**.
 
-### Step 4 - Give it your look
+### Step 3 - Give it your look
 
 ![Shop Parameters > MCP server > Chatbot > Appearance](images/24-chatbot-look.png)
 
@@ -426,12 +440,12 @@ None ticked: a card only opens the product. A button that would do nothing for a
 
 Each text has the list of your languages beside it. Emptied, it shows the words of the module again.
 
-### Step 5 - Set who gets it, the limits and the messages
+### Step 4 - Set who gets it, the limits and the messages
 
 | Item | Path | What to do |
 |---|---|---|
 | Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
-| Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, 0 = no limit. Until you change them: 50,000, 100,000 and 500,000 |
+| Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, and for the shop per month, 0 = no limit. Until you change them: 50,000, 100,000, 500,000 and none |
 | Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
 | When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
@@ -439,8 +453,8 @@ Each text has the list of your languages beside it. Emptied, it shows the words 
 A customer can speak instead of typing: the microphone beside the send button writes what he says, until he clicks it again or says nothing for a minute, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the module records nothing.
 
 The chat never shows on the cart, the checkout or the customer account. Its
-tokens count in the monthly cap of the page **Built-in assistant**. Once a
-limit is reached, it tells your customer it cannot answer more today and links
+tokens count in its own limits, never in the cap of the page **Built-in
+assistant**. Once a limit is reached, it tells your customer it cannot answer more today and links
 your contact page.
 
 ### Read the conversations

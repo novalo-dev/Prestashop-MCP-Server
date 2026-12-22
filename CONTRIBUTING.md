@@ -416,7 +416,7 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
   fire and validation runs exactly as on screen. The Webservice is for callers
   outside the shop and would skip part of that.
 - **The built-in assistant is held to every rule here.** Its code
-  (`SomcpAssistant`, `SomcpAssistantChat`, `AdminSomcpAssistantController`) uses
+  (`SomcpProvider`, `SomcpAssistant`, `SomcpAssistantChat`, `AdminSomcpAssistantController`) uses
   the same tool contract, the same shop-from-token and employee-rights checks,
   the same four-language strings and the same core classes as everything else -
   no second data path, no Webservice, no hardcoded text. A capability added for

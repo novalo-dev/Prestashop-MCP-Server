@@ -336,13 +336,11 @@ if ($taskAnswer['body'] !== '' || $taskCalled() === '') {
 // back, and nothing it answers is cached.
 $section('Chatbot of the storefront');
 $chatbotWas = Configuration::get(SomcpChatbot::ON);
-$chatbotSwitchWas = Configuration::get(SomcpChatbot::EXPERIMENTAL);
-Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
 $chatbotMade = [];
-// The bubble is only on a page while an assistant can answer in it: one
+// The bubble is only on a page while a provider can answer in it: one
 // that is never called here.
-$chatbotAssistantWas = Configuration::get(SomcpChatbot::ASSISTANT);
-$idChatbotAssistant = SomcpAssistant::save(0, ['provider' => 'anthropic', 'api_key' => 'test-key', 'level' => 'economy', 'model' => 'claude-shop-test', 'role' => '', 'active' => true]);
+$chatbotProviderWas = Configuration::get(SomcpChatbot::PROVIDER);
+$idChatbotProvider = SomcpProvider::save(0, 'anthropic', 'test-key');
 // What the bubble check reads is whether the module adds its files to a
 // page, not how the shop serves it. The canonical redirect sends a page to
 // its friendly address, which the PHP server of the CI cannot rewrite (a
@@ -419,17 +417,18 @@ try {
             . ' and ' . json_encode($bubbleOn($homeOff));
     }
     Configuration::updateValue(SomcpChatbot::ON, '1');
-    // On, without an assistant then with one switched off: still no bubble.
-    foreach (['no assistant' => [0, 1], 'an assistant switched off' => [$idChatbotAssistant, 0]] as $what => [$idChosen, $active]) {
+    // On, without a provider then with one that refused its key: still no
+    // bubble.
+    foreach (['no provider' => [0, SomcpProvider::STATE_VALID], 'a key refused' => [$idChatbotProvider, SomcpProvider::STATE_REFUSED]] as $what => [$idChosen, $state]) {
         ++$checks;
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, (string) $idChosen);
-        $db->execute('UPDATE `' . $prefix . 'somcp_assistant` SET `active` = ' . (int) $active . ' WHERE `id_assistant` = ' . (int) $idChatbotAssistant);
+        Configuration::updateValue(SomcpChatbot::PROVIDER, (string) $idChosen);
+        $db->update('somcp_provider', ['state' => $state], '`id_provider` = ' . $idChatbotProvider);
         $silent = $shopPage('');
         if ($silent['status'] !== 200 || $bubbleOn($silent) !== [false, false]) {
             $failures[] = 'the home page with ' . $what . ': expected HTTP 200 without the chat, got HTTP ' . $silent['status'] . ' and ' . json_encode($bubbleOn($silent));
         }
     }
-    $db->execute('UPDATE `' . $prefix . 'somcp_assistant` SET `active` = 1 WHERE `id_assistant` = ' . (int) $idChatbotAssistant);
+    $db->update('somcp_provider', ['state' => SomcpProvider::STATE_VALID], '`id_provider` = ' . $idChatbotProvider);
     foreach (['the home page' => '', 'a product page' => 'controller=product&id_product=1'] as $what => $query) {
         ++$checks;
         $withBubble = $shopPage($query);
@@ -458,25 +457,8 @@ try {
             . ' and ' . json_encode($bubbleOn($cartPage));
     }
 
-    // The switch of Experimental features (#676), off while Chatbot on the
-    // shop stays on: no bubble and an address the shop does not know.
-    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '0');
-    ++$checks;
-    $switchedOff = $shopPage('');
-    if ($switchedOff['status'] !== 200 || $bubbleOn($switchedOff) !== [false, false]) {
-        $failures[] = 'the home page while the chatbot is switched off in Experimental features: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP '
-            . $switchedOff['status'] . ' and ' . json_encode($bubbleOn($switchedOff));
-    }
-    $expect('the chatbot address while it is switched off in Experimental features', $http('GET', $endpoint('chatbot', 'action=challenge')), 404);
-    Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, '1');
-    ++$checks;
-    $switchedOn = $shopPage('');
-    if ($switchedOn['status'] !== 200 || $bubbleOn($switchedOn) !== [true, true]) {
-        $failures[] = 'the home page once the chatbot is switched on again: expected HTTP 200 with chatbot.js and chatbot.css, got HTTP '
-            . $switchedOn['status'] . ' and ' . json_encode($bubbleOn($switchedOn));
-    }
     // The messages below are answered by nobody: no provider is called.
-    Configuration::updateValue(SomcpChatbot::ASSISTANT, '0');
+    Configuration::updateValue(SomcpChatbot::PROVIDER, '0');
 
     // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
     $solveChat = static function ($given): string {
@@ -577,18 +559,14 @@ try {
         $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);
         $db->delete('somcp_chatbot_conversation', '`id_conversation` = ' . (int) $idMade);
     }
-    SomcpAssistant::delete($idChatbotAssistant);
-    Configuration::deleteByName(SomcpChatbot::ASSISTANT);
-    if ($chatbotAssistantWas !== false && $chatbotAssistantWas !== null) {
-        Configuration::updateValue(SomcpChatbot::ASSISTANT, $chatbotAssistantWas);
+    $db->delete('somcp_provider', '`id_provider` = ' . $idChatbotProvider);
+    Configuration::deleteByName(SomcpChatbot::PROVIDER);
+    if ($chatbotProviderWas !== false && $chatbotProviderWas !== null) {
+        Configuration::updateValue(SomcpChatbot::PROVIDER, $chatbotProviderWas);
     }
     Configuration::deleteByName(SomcpChatbot::ON);
     if ($chatbotWas !== false && $chatbotWas !== null) {
         Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
-    }
-    Configuration::deleteByName(SomcpChatbot::EXPERIMENTAL);
-    if ($chatbotSwitchWas !== false && $chatbotSwitchWas !== null) {
-        Configuration::updateValue(SomcpChatbot::EXPERIMENTAL, $chatbotSwitchWas);
     }
     foreach ($pageSettingsWere as $name => $was) {
         Configuration::updateValue($name, $was === false || $was === null ? '0' : $was);

@@ -100,42 +100,8 @@ class SomcpAssistant
      */
     public const IMAGE_PROVIDERS = ['gemini', 'openai'];
 
-    /**
-     * @var string The provider of a local assistant: an AI on the merchant's
-     *             computer, reached through O'So AI Relay. Not in providers():
-     *             it has no key, its own form, and a model picked from those
-     *             the relay found able to call tools.
-     */
-    public const LOCAL = 'local';
-
     /** @var int Seconds a resolved model is trusted before the provider is asked again. */
     private const RESOLVE_TTL = 86400;
-
-    /** @var string Marks a key stored without encryption, on a shop with no cookie key. */
-    private const PLAIN = 'plain:';
-
-    /**
-     * The providers the chat can use, keyed by the id stored in the table.
-     *
-     * Every one of them takes a single key, which is what keeps the form to
-     * three fields. Neuron AI knows others - Bedrock, Azure, Vertex - that
-     * need a region, a deployment or a service account; they are left out
-     * until the form can ask for those without growing for everyone else.
-     *
-     * @return array<string, array{label:string, key_url:string, address:bool}>
-     */
-    public static function providers(): array
-    {
-        return [
-            'anthropic' => ['label' => 'Claude (Anthropic)', 'key_url' => 'https://console.anthropic.com/settings/keys', 'address' => false],
-            'openai' => ['label' => 'ChatGPT (OpenAI)', 'key_url' => 'https://platform.openai.com/api-keys', 'address' => false],
-            'gemini' => ['label' => 'Gemini (Google)', 'key_url' => 'https://aistudio.google.com/apikey', 'address' => false],
-            'mistral' => ['label' => 'Mistral', 'key_url' => 'https://console.mistral.ai/api-keys', 'address' => false],
-            'deepseek' => ['label' => 'DeepSeek', 'key_url' => 'https://platform.deepseek.com/api_keys', 'address' => false],
-            'xai' => ['label' => 'Grok (xAI)', 'key_url' => 'https://console.x.ai', 'address' => false],
-            'cohere' => ['label' => 'Cohere', 'key_url' => 'https://dashboard.cohere.com/api-keys', 'address' => false],
-        ];
-    }
 
     /**
      * @return array<int, string>
@@ -162,92 +128,6 @@ class SomcpAssistant
         $levels[] = self::LEVEL_CUSTOM;
 
         return $levels;
-    }
-
-    /**
-     * The models the provider exposes for this assistant, for the Custom level
-     * to pick from. Empty when the key is missing or the provider cannot be
-     * reached - the form then says to save a working key first.
-     *
-     * @param array<string, mixed> $assistant
-     *
-     * @return array<int, string> model ids, sorted
-     */
-    public static function models(array $assistant): array
-    {
-        if ($assistant['provider'] === self::LOCAL) {
-            $relay = SomcpRelay::get((int) $assistant['id_relay']);
-
-            return $relay !== null ? SomcpRelay::toolModels($relay) : [];
-        }
-        $listed = self::listModels((string) $assistant['provider'], self::key($assistant));
-        if ($listed === null) {
-            return [];
-        }
-
-        $ids = [];
-        foreach ($listed as $model) {
-            $id = (string) $model['id'];
-            // OpenAI lists every model of the account, those that cannot
-            // hold a conversation included: offered, they would only fail.
-            if ($assistant['provider'] === 'openai' && preg_match('/embedding|tts|whisper|dall-e|image|moderation|davinci|babbage|realtime|audio|transcribe/', $id)) {
-                continue;
-            }
-            $ids[] = $id;
-        }
-        sort($ids);
-        if ((int) ($assistant['id_assistant'] ?? 0) > 0) {
-            Db::getInstance()->update('somcp_assistant', [
-                'models' => pSQL((string) json_encode($ids)),
-                'models_at' => date('Y-m-d H:i:s'),
-            ], '`id_assistant` = ' . (int) $assistant['id_assistant']);
-        }
-
-        return $ids;
-    }
-
-    /**
-     * Whether the provider was asked for its models less than a day ago.
-     *
-     * @param array<string, mixed> $assistant
-     */
-    public static function modelsFresh(array $assistant): bool
-    {
-        return $assistant['models_at'] !== null
-            && time() - (int) strtotime((string) $assistant['models_at']) < self::RESOLVE_TTL;
-    }
-
-    /**
-     * The models the chat offers for this assistant: the list kept from the
-     * last time the provider was asked, read again once a day.
-     *
-     * The chat sends the list with every answer, and asking the provider
-     * each time would add its delay to every message. When the provider does
-     * not answer, the list kept stays offered.
-     *
-     * @param array<string, mixed> $assistant
-     *
-     * @return array<int, string> model ids, sorted
-     */
-    public static function chatModels(array $assistant): array
-    {
-        if ($assistant['provider'] === self::LOCAL) {
-            return self::models($assistant);
-        }
-        if (self::modelsFresh($assistant)) {
-            return $assistant['models'];
-        }
-        $listed = $assistant['has_key'] ? self::models($assistant) : [];
-        if ($listed === []) {
-            // Asked, and nothing came back: not asked again before tomorrow,
-            // or every message of the chat would wait on a provider that is
-            // down or a key that no longer works.
-            Db::getInstance()->update('somcp_assistant', ['models_at' => date('Y-m-d H:i:s')], '`id_assistant` = ' . (int) $assistant['id_assistant']);
-
-            return $assistant['models'];
-        }
-
-        return $listed;
     }
 
     /**
@@ -286,9 +166,10 @@ class SomcpAssistant
     public static function atLevel(int $idShop, int $idShopGroup): array
     {
         $rows = Db::getInstance()->executeS(
-            'SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant`'
-            . ' WHERE `id_shop` = ' . (int) $idShop . ' AND `id_shop_group` = ' . (int) $idShopGroup
-            . ' ORDER BY `is_default` DESC, `id_assistant` ASC'
+            'SELECT p.*, a.* FROM `' . _DB_PREFIX_ . 'somcp_assistant` a'
+            . ' LEFT JOIN `' . _DB_PREFIX_ . 'somcp_provider` p ON p.`id_provider` = a.`id_provider`'
+            . ' WHERE a.`id_shop` = ' . (int) $idShop . ' AND a.`id_shop_group` = ' . (int) $idShopGroup
+            . ' ORDER BY a.`is_default` DESC, a.`id_assistant` ASC'
         );
 
         return is_array($rows) ? array_map([self::class, 'shape'], $rows) : [];
@@ -389,35 +270,23 @@ class SomcpAssistant
 
     /**
      * Gives the level being edited assistants of its own: a copy of those it
-     * inherited, keys included, which can then be changed here alone.
+     * inherited, which can then be changed here alone. They keep the provider
+     * they have: one of a level above serves every shop under it.
      *
-     * Local assistants are not copied. A copy would share the relay of the
-     * level above, and removing the assistant there - the way a merchant
-     * unlinks a relay - would leave its token working for this level. Each
-     * level links its own relay instead.
-     *
-     * @return array{copied: bool, local: int} whether every copy was written,
-     *                                         and how many local assistants were left out
+     * @return bool whether every copy was written
      */
-    public static function copyHere(): array
+    public static function copyHere(): bool
     {
         $state = self::editedState();
         if ($state['own']) {
-            return ['copied' => true, 'local' => 0];
+            return true;
         }
         [$idShop, $idGroup] = self::editedLevel();
         $db = Db::getInstance();
         $copied = true;
-        $local = 0;
-        $default = false;
-        $firstLead = 0;
         foreach ($state['assistants'] as $assistant) {
             $row = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_assistant` = ' . (int) $assistant['id_assistant']);
             if (!is_array($row)) {
-                continue;
-            }
-            if ($row['provider'] === self::LOCAL) {
-                ++$local;
                 continue;
             }
             unset($row['id_assistant'], $row['date_add'], $row['date_upd']);
@@ -432,22 +301,10 @@ class SomcpAssistant
                     $values[$column] = pSQL((string) $value);
                 }
             }
-            if (!$db->insert('somcp_assistant', $values)) {
-                $copied = false;
-                continue;
-            }
-            $default = $default || (int) $row['is_default'] === 1;
-            if ($firstLead === 0 && $row['level'] !== self::LEVEL_IMAGE) {
-                $firstLead = (int) $db->Insert_ID();
-            }
-        }
-        // The local assistant left out may have been the default one: the
-        // level still needs one to lead its chat.
-        if (!$default && $firstLead > 0) {
-            self::makeDefault($firstLead);
+            $copied = $db->insert('somcp_assistant', $values) && $copied;
         }
 
-        return ['copied' => $copied, 'local' => $local];
+        return $copied;
     }
 
     /**
@@ -462,11 +319,7 @@ class SomcpAssistant
             return;
         }
         [$idShop, $idGroup] = self::editedLevel();
-        $dropped = self::atLevel($idShop, $idGroup);
         Db::getInstance()->delete('somcp_assistant', '`id_shop` = ' . (int) $idShop . ' AND `id_shop_group` = ' . (int) $idGroup);
-        foreach ($dropped as $assistant) {
-            SomcpRelay::dropUnused((int) $assistant['id_relay']);
-        }
     }
 
     /**
@@ -489,13 +342,23 @@ class SomcpAssistant
     }
 
     /**
+     * Whether an assistant can answer: switched on, with a key its provider
+     * did not refuse. A key refused is found when it is tested rather than on
+     * the first message, and never leads a conversation.
+     *
+     * @param array<string, mixed> $assistant
+     */
+    public static function answers(array $assistant): bool
+    {
+        return $assistant['active'] && $assistant['has_key'] && !$assistant['refused'];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public static function active(): array
     {
-        return array_values(array_filter(self::all(), static function (array $row): bool {
-            return $row['active'];
-        }));
+        return array_values(array_filter(self::all(), [self::class, 'answers']));
     }
 
     /**
@@ -519,7 +382,7 @@ class SomcpAssistant
     public static function leaderFor(int $idShop): ?array
     {
         foreach (self::forShop($idShop) as $assistant) {
-            if ($assistant['active'] && $assistant['level'] !== self::LEVEL_IMAGE) {
+            if (self::answers($assistant) && $assistant['level'] !== self::LEVEL_IMAGE) {
                 return $assistant;
             }
         }
@@ -546,76 +409,60 @@ class SomcpAssistant
     }
 
     /**
-     * Creates or updates an assistant. An empty key leaves the stored one in
-     * place: the form never shows it back, so a merchant changing the role
-     * must not have to paste it again.
+     * Creates or updates an assistant: a provider of the page AI providers,
+     * the model it answers with and what it is for.
      *
      * @param int $idAssistant 0 to create
-     * @param array{provider:string, api_key:string, level:string, model:string, role:string, active:bool, token_cap?:int} $values
+     * @param array{id_provider:int, level:string, model:string, role:string, active:bool, token_cap?:int} $values
      *
-     * @return int the assistant id
+     * @return int the assistant id, 0 when this level does not have the provider
      */
     public static function save(int $idAssistant, array $values): int
     {
-        $providers = self::providers();
-        $provider = isset($providers[$values['provider']]) ? $values['provider'] : 'anthropic';
+        $provider = null;
+        foreach (SomcpProvider::offered() as $offered) {
+            if ($offered['id_provider'] === (int) $values['id_provider']) {
+                $provider = $offered;
+            }
+        }
+        if ($provider === null) {
+            return 0;
+        }
         // A chat assistant runs the model the merchant chose as its default;
         // the Economy, Balanced and Powerful levels are no longer offered.
         // An image one keeps resolving the newest model that makes pictures.
-        $level = $values['level'] === self::LEVEL_IMAGE && in_array(self::LEVEL_IMAGE, self::levelsOf($provider), true)
+        $level = $values['level'] === self::LEVEL_IMAGE && in_array(self::LEVEL_IMAGE, self::levelsOf($provider['provider']), true)
             ? self::LEVEL_IMAGE
             : self::LEVEL_CUSTOM;
-
-        // A chat assistant left without a model has nothing to run, so it
-        // falls back to resolving the Economy tier rather than a chat that
-        // cannot answer; the form offers the list once the key works.
-        $model = Tools::substr(trim($values['model']), 0, 128);
-        if ($level !== self::LEVEL_CUSTOM) {
-            $model = '';
-        } elseif ($model === '') {
-            // Custom with no model yet, on a first save: read the models from
-            // the key the merchant just typed (or the stored one) and start on
-            // a sensible mid-tier one, which the drop-down then lets them change.
-            // No separate request from the browser - the key is the one posted.
-            $plain = trim($values['api_key']);
-            if ($plain === '' && $idAssistant > 0) {
-                $existing = self::edited($idAssistant);
-                $plain = $existing !== null ? self::key($existing) : '';
-            }
-            $listed = $plain !== '' ? self::listModels($provider, $plain) : null;
-            if (is_array($listed) && $listed !== []) {
-                $model = self::pick($provider, self::LEVEL_BALANCED, $listed);
-                if ($model === '') {
-                    $model = (string) $listed[0]['id'];
-                }
-            } else {
-                // No key or no answer: Custom cannot run without a model.
+        $model = $level === self::LEVEL_IMAGE ? '' : Tools::substr(trim($values['model']), 0, 128);
+        if ($level === self::LEVEL_CUSTOM && $model === '') {
+            // No model chosen: start on a sensible mid-tier one, which the
+            // drop-down then lets the merchant change.
+            $provider['models'] = SomcpProvider::models($provider);
+            $model = SomcpProvider::automatic($provider);
+            if ($model === '') {
+                // Nothing listed yet: resolved at the first message.
                 $level = self::LEVEL_ECONOMY;
             }
         }
 
         $data = [
-            'provider' => pSQL($provider),
+            'id_provider' => $provider['id_provider'],
             'level' => pSQL($level),
             'model' => pSQL($model),
             'role' => pSQL(Tools::substr(trim($values['role']), 0, 255)),
             'token_cap' => max(0, (int) ($values['token_cap'] ?? 0)),
             'active' => $values['active'] ? 1 : 0,
             // A changed provider, level or model invalidates what the level
-            // resolved to before, and a changed key the models it listed.
+            // resolved to before.
             'resolved_model' => '',
-            'models_at' => ['type' => 'sql', 'value' => 'NULL'],
         ];
-        if (trim($values['api_key']) !== '') {
-            $data['api_key'] = pSQL(self::seal(trim($values['api_key'])));
-        }
 
         $db = Db::getInstance();
         [$idShop, $idGroup] = self::editedLevel();
         if ($idAssistant > 0 && self::edited($idAssistant) !== null) {
             $db->update('somcp_assistant', $data, '`id_assistant` = ' . (int) $idAssistant);
         } else {
-            $data['api_key'] = $data['api_key'] ?? '';
             $data['id_shop'] = $idShop;
             $data['id_shop_group'] = $idGroup;
             // The first assistant of the level that can lead is its default
@@ -632,92 +479,6 @@ class SomcpAssistant
     }
 
     /**
-     * Creates or updates a local assistant, on the relay linked for it.
-     *
-     * The model must be one the relay found able to call tools: the relay
-     * refuses any other, and the chat would only fail later.
-     *
-     * @param int $idAssistant 0 to create
-     * @param int $idRelay the relay, at the level being edited
-     * @param array{model:string, role:string, active:bool, token_cap:int} $values
-     *
-     * @return int the assistant id, 0 when the relay or the model does not fit
-     */
-    public static function saveLocal(int $idAssistant, int $idRelay, array $values): int
-    {
-        $existing = $idAssistant > 0 ? self::edited($idAssistant) : null;
-        if ($existing !== null) {
-            if ($existing['provider'] !== self::LOCAL) {
-                return 0;
-            }
-            $idRelay = (int) $existing['id_relay'];
-        }
-        $relay = SomcpRelay::get($idRelay);
-        [$idShop, $idGroup] = self::editedLevel();
-        // An existing assistant may have been copied from a level above and
-        // keep that level's relay; a new one needs a relay of this level.
-        if ($relay === null || !$relay['paired']
-            || ($existing === null && ($relay['id_shop'] !== $idShop || $relay['id_shop_group'] !== $idGroup))) {
-            return 0;
-        }
-        $model = trim($values['model']);
-        if (!in_array($model, SomcpRelay::toolModels($relay), true)) {
-            return 0;
-        }
-
-        $data = [
-            'provider' => self::LOCAL,
-            'level' => self::LEVEL_CUSTOM,
-            'model' => pSQL(Tools::substr($model, 0, 128)),
-            'role' => pSQL(Tools::substr(trim($values['role']), 0, 255)),
-            'token_cap' => max(0, (int) $values['token_cap']),
-            'active' => $values['active'] ? 1 : 0,
-            'resolved_model' => '',
-        ];
-        $db = Db::getInstance();
-        if ($existing !== null) {
-            $db->update('somcp_assistant', $data, '`id_assistant` = ' . (int) $idAssistant);
-
-            return $idAssistant;
-        }
-
-        $data['api_key'] = '';
-        $data['id_relay'] = (int) $idRelay;
-        $data['id_shop'] = $idShop;
-        $data['id_shop_group'] = $idGroup;
-        $leads = array_filter(self::atLevel($idShop, $idGroup), static function (array $other): bool {
-            return $other['level'] !== self::LEVEL_IMAGE;
-        });
-        $data['is_default'] = $leads === [] ? 1 : 0;
-        $db->insert('somcp_assistant', $data);
-
-        return (int) $db->Insert_ID();
-    }
-
-    /**
-     * The key in clear of an active assistant of this shop using a provider, so
-     * the memory can embed with a key the merchant already set for the chat
-     * rather than ask for it twice. '' when no such assistant has a key.
-     *
-     * @param string $provider
-     *
-     * @return string
-     */
-    public static function keyForProvider(string $provider): string
-    {
-        foreach (self::active() as $assistant) {
-            if ($assistant['provider'] === $provider && $assistant['has_key']) {
-                $key = self::key($assistant);
-                if ($key !== '') {
-                    return $key;
-                }
-            }
-        }
-
-        return '';
-    }
-
-    /**
      * @param int $idAssistant
      */
     public static function delete(int $idAssistant): void
@@ -729,9 +490,6 @@ class SomcpAssistant
 
         Db::getInstance()->delete('somcp_assistant', '`id_assistant` = ' . (int) $idAssistant);
         Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idAssistant);
-        // The relay of a local assistant goes with it, and its token stops
-        // working: removing the assistant is how the merchant unlinks it.
-        SomcpRelay::dropUnused((int) $removed['id_relay']);
 
         if ($removed['is_default']) {
             [$idShop, $idGroup] = self::editedLevel();
@@ -762,24 +520,6 @@ class SomcpAssistant
     }
 
     /**
-     * The key in clear, for the request to the provider. Never sent to a page.
-     *
-     * @param array<string, mixed> $assistant
-     *
-     * @return string
-     */
-    public static function key(array $assistant): string
-    {
-        $stored = (string) Db::getInstance()->getValue(
-            'SELECT `api_key` FROM `' . _DB_PREFIX_ . 'somcp_assistant`'
-            . ' WHERE `id_assistant` = ' . (int) $assistant['id_assistant']
-            . ' AND `id_shop` = ' . (int) $assistant['id_shop'] . ' AND `id_shop_group` = ' . (int) $assistant['id_shop_group']
-        );
-
-        return self::open($stored);
-    }
-
-    /**
      * The model this assistant runs: the one chosen by hand, or what its level
      * resolves to, read from the provider at most once a day.
      *
@@ -801,7 +541,7 @@ class SomcpAssistant
             return (string) $assistant['resolved_model'];
         }
 
-        $listed = self::listModels((string) $assistant['provider'], self::key($assistant));
+        $listed = SomcpProvider::listed($assistant);
         if ($listed === null) {
             // The provider did not answer: keep the last model that worked
             // rather than leave the merchant without a chat for the day.
@@ -893,7 +633,7 @@ class SomcpAssistant
         $lends = false;
         $needs = false;
         foreach (self::active() as $assistant) {
-            if ($assistant['level'] === self::LEVEL_IMAGE || !$assistant['has_key']) {
+            if ($assistant['level'] === self::LEVEL_IMAGE) {
                 continue;
             }
             if (in_array($assistant['provider'], self::SEARCHERS, true)) {
@@ -914,10 +654,10 @@ class SomcpAssistant
      */
     public static function searchLenders(): array
     {
-        $providers = self::providers();
+        $providers = SomcpProvider::known();
         $lenders = [];
         foreach (self::SEARCHERS as $provider) {
-            if (self::keyForProvider($provider) !== '') {
+            if (self::lending($provider) !== null) {
                 $lenders[$provider] = (string) ($providers[$provider]['label'] ?? $provider);
             }
         }
@@ -946,8 +686,21 @@ class SomcpAssistant
     public static function searchLender(): ?array
     {
         $provider = self::searchProvider();
-        foreach ($provider !== '' ? self::active() : [] as $assistant) {
-            if ($assistant['provider'] === $provider && $assistant['has_key'] && $assistant['level'] !== self::LEVEL_IMAGE) {
+
+        return $provider !== '' ? self::lending($provider) : null;
+    }
+
+    /**
+     * The assistant of a provider that can search for the others.
+     *
+     * @param string $provider
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function lending(string $provider): ?array
+    {
+        foreach (self::active() as $assistant) {
+            if ($assistant['provider'] === $provider && $assistant['level'] !== self::LEVEL_IMAGE) {
                 return $assistant;
             }
         }
@@ -978,38 +731,6 @@ class SomcpAssistant
     }
 
     /**
-     * Checks a key by asking the provider for its models, the cheapest call
-     * every provider offers and one that costs nothing.
-     *
-     * @param array<string, mixed> $assistant
-     *
-     * @return string the model the level resolves to, empty when the key does not work
-     */
-    public static function test(array $assistant): string
-    {
-        if ($assistant['provider'] === self::LOCAL) {
-            // A relay stopped for the night is not a dead key: the assistant
-            // stays on and answers again once the relay runs.
-            $relay = SomcpRelay::get((int) $assistant['id_relay']);
-
-            return $relay !== null && SomcpRelay::online($relay) && in_array($assistant['model'], SomcpRelay::toolModels($relay), true)
-                ? (string) $assistant['model']
-                : '';
-        }
-        if (self::listModels((string) $assistant['provider'], self::key($assistant)) === null) {
-            // A key the provider refuses would only surface on the first
-            // message. The assistant is switched off instead, so it never
-            // leads a conversation and, when it was the last one on, the chat
-            // button goes away rather than opening onto a dead key.
-            Db::getInstance()->update('somcp_assistant', ['active' => 0], '`id_assistant` = ' . (int) $assistant['id_assistant']);
-
-            return '';
-        }
-
-        return self::model($assistant, true);
-    }
-
-    /**
      * What one model call cost, in US dollars, from public prices per tier.
      *
      * The input tokens a provider read back from its prompt cache are billed
@@ -1037,6 +758,15 @@ class SomcpAssistant
         return (($plain + $cachedTokens * $read + $cacheWriteTokens * $write) * $in + $outputTokens * $out) / 1000000;
     }
 
+    /**
+     * Counts the tokens of one call.
+     *
+     * @param int $idAssistant 0 for the chatbot of the shop, which has no assistant
+     * @param int $inputTokens
+     * @param int $outputTokens
+     * @param float $cost
+     * @param int $cachedTokens
+     */
     public static function record(int $idAssistant, int $inputTokens, int $outputTokens, float $cost, int $cachedTokens = 0): void
     {
         if ($inputTokens === 0 && $outputTokens === 0) {
@@ -1066,7 +796,7 @@ class SomcpAssistant
 
         return (int) Db::getInstance()->getValue(
             'SELECT SUM(`cached_tokens`) FROM `' . _DB_PREFIX_ . 'somcp_assistant_usage`'
-            . ' WHERE `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
+            . ' WHERE `id_assistant` > 0 AND `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
         );
     }
 
@@ -1082,7 +812,7 @@ class SomcpAssistant
         $ids = array_map('intval', $shops ?? [self::shop()]);
         $rows = Db::getInstance()->executeS(
             'SELECT `id_assistant`, SUM(`cost`) AS `cost` FROM `' . _DB_PREFIX_ . 'somcp_assistant_usage`'
-            . ' WHERE `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
+            . ' WHERE `id_assistant` > 0 AND `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
             . ' GROUP BY `id_assistant`'
         );
 
@@ -1107,7 +837,7 @@ class SomcpAssistant
         $ids = array_map('intval', $shops ?? [self::shop()]);
         $rows = Db::getInstance()->executeS(
             'SELECT `id_assistant`, SUM(`input_tokens` + `output_tokens`) AS `tokens` FROM `' . _DB_PREFIX_ . 'somcp_assistant_usage`'
-            . ' WHERE `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
+            . ' WHERE `id_assistant` > 0 AND `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', $ids ?: [0]) . ')'
             . ' GROUP BY `id_assistant`'
         );
 
@@ -1117,6 +847,25 @@ class SomcpAssistant
         }
 
         return $tokens;
+    }
+
+    /**
+     * What the chatbot of the shops used this month, counted apart from the
+     * assistants of the employees.
+     *
+     * @param array<int, int> $shops
+     *
+     * @return array{tokens: int, cost: float}
+     */
+    public static function monthOfChatbot(array $shops): array
+    {
+        $row = Db::getInstance()->getRow(
+            'SELECT SUM(`input_tokens` + `output_tokens`) AS `tokens`, SUM(`cost`) AS `cost` FROM `' . _DB_PREFIX_ . 'somcp_assistant_usage`'
+            . ' WHERE `id_assistant` = 0 AND `month` = \'' . pSQL(date('Y-m')) . '\' AND `id_shop` IN (' . implode(',', array_map('intval', $shops) ?: [0]) . ')',
+            false
+        );
+
+        return ['tokens' => (int) ($row['tokens'] ?? 0), 'cost' => (float) ($row['cost'] ?? 0)];
     }
 
     /**
@@ -1312,35 +1061,10 @@ class SomcpAssistant
      */
     private static function shape(array $row): array
     {
-        $providers = self::providers();
-        $provider = (string) $row['provider'];
-        $idRelay = (int) ($row['id_relay'] ?? 0);
-        $label = $providers[$provider]['label'] ?? $provider;
-        $online = false;
-        $models = array_values(array_filter(array_map('strval', (array) json_decode((string) ($row['models'] ?? ''), true))));
-        if ($provider === self::LOCAL) {
-            // Named after the AI the relay reaches - Ollama, LM Studio - and
-            // after its model until the relay said which one it is.
-            $relay = SomcpRelay::get($idRelay);
-            $label = $relay !== null && $relay['software'] !== '' ? $relay['software'] : (string) $row['model'];
-            $online = $relay !== null && SomcpRelay::online($relay);
-            // The relay reports its models: none is kept with the assistant.
-            $models = $relay !== null ? SomcpRelay::toolModels($relay) : [];
-        }
-
         return [
             'id_assistant' => (int) $row['id_assistant'],
-            'provider' => $provider,
-            'label' => $label,
-            // A local assistant has no key: its relay stands for one.
-            'has_key' => (string) $row['api_key'] !== '' || ($provider === self::LOCAL && $idRelay > 0),
-            'local' => $provider === self::LOCAL,
-            'id_relay' => $idRelay,
-            'online' => $online,
             'level' => (string) $row['level'],
             'model' => (string) $row['model'],
-            'models' => $models,
-            'models_at' => ($row['models_at'] ?? null) !== null ? (string) $row['models_at'] : null,
             'resolved_model' => (string) $row['resolved_model'],
             'resolved_at' => $row['resolved_at'] !== null ? (string) $row['resolved_at'] : null,
             'role' => (string) $row['role'],
@@ -1349,129 +1073,7 @@ class SomcpAssistant
             'id_shop' => (int) $row['id_shop'],
             'id_shop_group' => (int) ($row['id_shop_group'] ?? 0),
             'token_cap' => (int) ($row['token_cap'] ?? 0),
-        ];
-    }
-
-    /**
-     * @param string $plain
-     *
-     * @return string
-     */
-    public static function seal(string $plain): string
-    {
-        if (!defined('_NEW_COOKIE_KEY_')) {
-            return self::PLAIN . $plain;
-        }
-
-        return (new PhpEncryption(_NEW_COOKIE_KEY_))->encrypt($plain);
-    }
-
-    /**
-     * @param string $stored
-     *
-     * @return string empty when the key cannot be read back, as after the shop's
-     *                cookie key was regenerated - the merchant then pastes it again
-     */
-    public static function open(string $stored): string
-    {
-        if ($stored === '') {
-            return '';
-        }
-        if (strpos($stored, self::PLAIN) === 0) {
-            return substr($stored, strlen(self::PLAIN));
-        }
-        if (!defined('_NEW_COOKIE_KEY_')) {
-            return '';
-        }
-
-        try {
-            $plain = (new PhpEncryption(_NEW_COOKIE_KEY_))->decrypt($stored);
-        } catch (Throwable $e) {
-            return '';
-        }
-
-        return is_string($plain) ? $plain : '';
-    }
-
-    /**
-     * The models a key can use, as the provider lists them.
-     *
-     * @param string $provider
-     * @param string $key
-     *
-     * @return array<int, array{id:string, created:int}>|null null when the provider refused or did not answer
-     */
-    private static function listModels(string $provider, string $key): ?array
-    {
-        if ($key === '') {
-            return null;
-        }
-
-        $guard = true;
-        switch ($provider) {
-            case 'anthropic':
-                $url = 'https://api.anthropic.com/v1/models?limit=100';
-                $headers = ['x-api-key: ' . $key, 'anthropic-version: 2023-06-01'];
-                break;
-            case 'openai':
-                $url = 'https://api.openai.com/v1/models';
-                $headers = ['Authorization: Bearer ' . $key];
-                break;
-            case 'gemini':
-                $url = 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000';
-                $headers = ['x-goog-api-key: ' . $key];
-                break;
-            case 'mistral':
-                $url = 'https://api.mistral.ai/v1/models';
-                $headers = ['Authorization: Bearer ' . $key];
-                break;
-            case 'deepseek':
-                $url = 'https://api.deepseek.com/models';
-                $headers = ['Authorization: Bearer ' . $key];
-                break;
-            case 'xai':
-                $url = 'https://api.x.ai/v1/models';
-                $headers = ['Authorization: Bearer ' . $key];
-                break;
-            case 'cohere':
-                $url = 'https://api.cohere.com/v1/models?endpoint=chat&page_size=1000';
-                $headers = ['Authorization: Bearer ' . $key];
-                break;
-            default:
-                return null;
-        }
-
-        $response = SomcpHttp::fetch($url, $guard, $headers, null, 2097152);
-        if ($response['status'] !== 200) {
-            return null;
-        }
-        $body = json_decode($response['body'], true);
-        if (!is_array($body)) {
-            return null;
-        }
-
-        $models = [];
-        foreach ((array) ($body['data'] ?? $body['models'] ?? []) as $entry) {
-            if (!is_array($entry)) {
-                continue;
-            }
-            $id = (string) ($entry['id'] ?? $entry['name'] ?? '');
-            if ($provider === 'gemini') {
-                // Gemini names models "models/gemini-2.5-flash" and lists some
-                // that cannot chat at all.
-                $id = (string) preg_replace('#^models/#', '', $id);
-                if (!in_array('generateContent', (array) ($entry['supportedGenerationMethods'] ?? []), true)) {
-                    continue;
-                }
-            }
-            if ($id === '') {
-                continue;
-            }
-            $created = $entry['created'] ?? $entry['created_at'] ?? 0;
-            $models[] = ['id' => $id, 'created' => is_numeric($created) ? (int) $created : (int) strtotime((string) $created)];
-        }
-
-        return $models;
+        ] + SomcpProvider::shape($row);
     }
 
     /**

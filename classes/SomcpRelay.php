@@ -126,7 +126,7 @@ class SomcpRelay
             'id_shop' => (int) $idShop,
             'id_shop_group' => (int) $idGroup,
             'code_hash' => pSQL(SomcpRandom::hash($code)),
-            'code' => pSQL(SomcpAssistant::seal($code)),
+            'code' => pSQL(SomcpProvider::seal($code)),
             'code_expires' => date('Y-m-d H:i:s', time() + self::CODE_SECONDS),
             'date_add' => date('Y-m-d H:i:s'),
         ]);
@@ -518,7 +518,7 @@ class SomcpRelay
         }
         $db = Db::getInstance();
         $used = (int) $db->getValue(
-            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_relay` = ' . (int) $idRelay,
+            'SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_provider` WHERE `id_relay` = ' . (int) $idRelay,
             false
         );
         if ($used > 0) {
@@ -564,7 +564,7 @@ class SomcpRelay
         $expires = $row['code_expires'] !== null ? (int) strtotime((string) $row['code_expires']) : 0;
         $paired = (string) $row['token_hash'] !== '';
         // The code is shown only while it can still be used.
-        $code = !$paired && $expires > time() ? SomcpAssistant::open((string) $row['code']) : '';
+        $code = !$paired && $expires > time() ? SomcpProvider::open((string) $row['code']) : '';
         $list = [];
         foreach (is_array($models) ? $models : [] as $model) {
             if (is_array($model) && isset($model['id'])) {

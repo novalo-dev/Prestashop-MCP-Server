@@ -18,6 +18,8 @@ are:
 
 ### Added
 
+- **A page for your AI providers.** Each key is added there once and tested at once, with the AI of your own computer beside them: Works, Key refused or Not tested yet, how many models it gives you, and what uses it. The built-in assistant, the chatbot and the memory choose among them. When you update, your keys move there by themselves.
+- **A limit of tokens per month for the chatbot**, under Limits, with what it used this month and about what it cost.
 - **The chatbot answers about delivery and opening hours.** It gives each carrier with its delay and its price, from the lowest, or for the amount a customer names, and from which amount delivery is free. It reads the opening hours of your stores (Contact > Stores) and shows a store as a card, with its address, the hours of the day and a button to call it, and it lists the products on sale, as your page Prices drop does.
 - **Choose the line under the name of the chat**, in each language: Automatic assistant until you change it.
 - **Write the line at the bottom of the chat in your words**, in each language. It must still tell your customers that the answers are automatic; emptied, it is the one of the module again.
@@ -33,10 +35,17 @@ are:
 - **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps, and the words it leaves out, in each language.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
 - **Build the search index of your shop again from the conversation, after a change of its settings or when products do not come up. Your visitors can search all along.** The new tool somcp_rebuild_search_index indexes your products one after the other, or only those missing from the index, and names any it could not index.
 
+### Changed
+
+- **The built-in assistant and the chatbot no longer depend on each other.** The chatbot answered with one of your built-in assistants: switching that one off for your employees took the chat away from your customers, and they shared one monthly cap. Each now has its own provider, its own model and its own limits. After the update your chatbot keeps the provider and the model it had, and the monthly cap that held it becomes its own.
+- **The chatbot is no longer an experimental feature.** Its card and its page are always there, and Chatbot on the shop alone puts the chat in front of your customers. A chatbot you had switched off under Experimental features stays off.
+- **The built-in assistant is no longer marked as in development.**
+- **Larger icons on the cards of the settings**, and a drawing for the providers, the built-in assistant and the chatbot.
+
 ### Fixed
 
 - **A new translation was now and then not saved, and the assistant said so.** While the module kept the history of a call, PrestaShop was told the number 0 for some of what it had just created - a stock movement, a translation - and could then leave the next one out. It now gets the right number, and the history still keeps every line.
-- **The chat stayed on the shop when nothing could answer in it.** With no assistant chosen, or one switched off on the page Built-in assistant, your customers opened it and only got an error. It now leaves the shop until an assistant can answer, and the Chatbot page tells you why.
+- **The chat stayed on the shop when nothing could answer in it.** With nothing chosen to answer, or a key refused, your customers opened it and only got an error. It now leaves the shop until something can answer, and the Chatbot page tells you why.
 - **The list of models of the Chatbot page was empty until something was saved.** It now fills when the page opens, and is read again once a day.
 - **The model chosen for a chatbot that runs on your own computer was ignored**, and the list offered none. Its models are now listed, and the one you choose answers.
 - **The chatbot said a delivery was free when your shop charged it.** Past the amount of free delivery it announced every carrier free, where the module of a carrier can still ask its price, or your shop have rules of its own. It now says free only of the carriers PrestaShop prices alone, sends to the cart for the others, and for a cart that holds products gives the price the checkout gives.

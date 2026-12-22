@@ -86,15 +86,15 @@ kept and the words left out in each language, then builds the index again
 while your visitors keep searching. [See the tools](#tools).
 
 **A chatbot for your customers.** A new page, **Chatbot**, puts a chat bubble
-on your shop that answers your customers with one of your built-in assistants,
+on your shop that answers your customers with the AI provider you choose for it,
 from your own pages, contact details, opening hours and carriers, within the
-limits of tokens you set per conversation, per customer and per day. It finds
+limits of tokens you set per conversation, per customer, per day and per month. It finds
 your products, their versions, your packs and your offers, shows them with
 their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
 You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
-its provider or a picture of your own, the model that answers among those of
-the assistant, its welcome in each language and the customer groups that
+its provider or a picture of your own, the model that answers among those of its
+provider, its welcome in each language and the customer groups that
 get it. A customer can speak instead of typing, where his browser can write
 what he says. It stays away from the cart, the
 checkout and the customer account. You write its instructions in blocks - who
@@ -104,10 +104,15 @@ it, by the provider and the model you choose. When it passes a conversation to C
 Service, what your team answers there shows in the bubble too. You read every
 conversation on the page **Chatbot**, with what it cost in tokens. A
 customer's conversations are in the data export of PrestaShop's GDPR module
-and are erased with his account. It is still
-being built, so it is off until you switch it on in **Configuration >
-Experimental features**.
+and are erased with his account. It is off until you switch it on.
 [Chatbot](docs/guide/en.md#chatbot).
+
+**One page for your AI providers.** Each key is added and tested once on the page
+**AI providers**, with the AI of your own computer. The built-in assistant of
+your employees and the chatbot of your customers then choose their provider and
+their model, each on its page: switching one off, or its limit reached, changes
+nothing to the other. A shop that updates keeps its keys and its choices.
+[AI providers](docs/guide/en.md#providers).
 
 **The built-in assistant runs tasks on a schedule.** Your host calls one
 address of the shop every few minutes, and the tasks that are due run in a
@@ -437,19 +442,18 @@ signed in, and asks for your approval before any change.
 - Or run an AI on your own computer, such as Ollama or LM Studio, with
   [O'So AI Relay](https://github.com/novalo-dev/Somcp-Relay): no key, and
   nothing opened on your network.
+- Each one is added and tested once, on the page **AI providers**.
 - Scheduled tasks run while nobody is in the back office, when your host
   calls the address of **Built-in assistant > Scheduled tasks**: each in a
   conversation of its employee, with his rights only. **Scheduled tasks**,
   under **New conversation** in the chat's menu, lists them with their next
   and last run.
-- A chat bubble on your shop answers your customers with one of these
-  assistants, set up on the page **Chatbot**: its name, its look, your
+- A chat bubble on your shop answers your customers, with a provider, a model
+  and limits of its own, set up on the page **Chatbot**: its name, its look, your
   instructions, what it may do - answer from your pages, show your products,
   fill the cart, read the orders of a signed-in customer -, who gets it and
   how many tokens it may spend. The same page
-  lists the conversations and opens each one to read it. It is an
-  experimental feature, switched on in **Configuration > Experimental
-  features**.
+  lists the conversations and opens each one to read it.
 
 ### Switches of each conversation
 

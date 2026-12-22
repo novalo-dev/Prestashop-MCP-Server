@@ -57,24 +57,20 @@ class SomcpChatbot
     private const PURGED_AT = 'SOMCP_CHATBOT_PURGED_AT';
 
     /**
-     * @var string Whether the chatbot is offered at all: the switch Chatbot of
-     *             Configuration > Experimental features, as the feature is
-     *             still being built. Read through enabled(), never alone.
+     * What earlier versions kept of the chatbot and this one no longer reads:
+     * its switch of Experimental features, and the built-in assistants that
+     * answered for it before it had its own provider. Read once, by
+     * adoptProviders(), and removed with the module.
      */
-    public const EXPERIMENTAL = 'SOMCP_EXPERIMENTAL_CHATBOT';
+    private const RETIRED = ['SOMCP_EXPERIMENTAL_CHATBOT', 'SOMCP_CHATBOT_ASSISTANT', 'SOMCP_CHATBOT_REWRITE_ASSISTANT'];
 
     /** @var string Whether the chatbot is shown on the shop, off until the merchant turns it on. */
     public const ON = 'SOMCP_CHATBOT_ON';
 
-    /** @var string The id of the built-in assistant whose key and model answer the customers. */
-    public const ASSISTANT = 'SOMCP_CHATBOT_ASSISTANT';
+    /** @var string The provider that answers the customers, one of the page AI providers: 0 for none. */
+    public const PROVIDER = 'SOMCP_CHATBOT_PROVIDER';
 
-    /**
-     * @var string The model that answers the customers, among those of the
-     *             assistant chosen: empty for the assistant's own. A shop
-     *             chat open to everyone rarely needs the model the merchant
-     *             gave his own assistant.
-     */
+    /** @var string The model that answers, among those of that provider: empty to have one picked. */
     public const MODEL = 'SOMCP_CHATBOT_MODEL';
 
     /** @var string The name the bubble shows to the customers. */
@@ -121,7 +117,7 @@ class SomcpChatbot
 
     /**
      * The faces that are the mark of a provider rather than a drawing of the
-     * module, by the name SomcpAssistant gives each provider: there for a
+     * module, by the name SomcpProvider gives each provider: there for a
      * merchant who wants his chat to wear the identity of the assistant that
      * answers. Never chosen by the module: the first face stays the robot.
      */
@@ -151,10 +147,10 @@ class SomcpChatbot
     /** @var string Whether an answer that holds one of those words is written again: 0 for no, anything else for yes. */
     public const REWRITE = 'SOMCP_CHATBOT_REWRITE';
 
-    /** @var string The id of the built-in assistant that writes it again, 0 for the one that answers the customers. */
-    public const REWRITE_ASSISTANT = 'SOMCP_CHATBOT_REWRITE_ASSISTANT';
+    /** @var string The provider that writes it again, 0 for the one that answers the customers. */
+    public const REWRITE_PROVIDER = 'SOMCP_CHATBOT_REWRITE_PROVIDER';
 
-    /** @var string The model that writes it again, among those of that assistant: empty for its own. */
+    /** @var string The model that writes it again, among those of that provider: empty to have one picked. */
     public const REWRITE_MODEL = 'SOMCP_CHATBOT_REWRITE_MODEL';
 
     /**
@@ -225,6 +221,9 @@ class SomcpChatbot
     /** @var string Most tokens the chatbot of the shop spends over 24 hours, 0 for no limit. */
     public const TOKENS_SHOP = 'SOMCP_CHATBOT_TOKENS_SHOP';
 
+    /** @var string Most tokens the chatbot of the shop spends in a calendar month, 0 for no limit. */
+    public const TOKENS_MONTH = 'SOMCP_CHATBOT_TOKENS_MONTH';
+
     /**
      * The limits of tokens by the key settings() gives them, with their
      * value until the merchant saves one.
@@ -241,6 +240,8 @@ class SomcpChatbot
         'tokens_conversation' => 50000,
         'tokens_customer' => 100000,
         'tokens_shop' => 500000,
+        // None until the merchant sets one: the limit of a day already holds.
+        'tokens_month' => 0,
     ];
 
     /** @var array<string, string> the setting each limit of LIMITS is kept in */
@@ -248,6 +249,7 @@ class SomcpChatbot
         'tokens_conversation' => self::TOKENS_CONVERSATION,
         'tokens_customer' => self::TOKENS_CUSTOMER,
         'tokens_shop' => self::TOKENS_SHOP,
+        'tokens_month' => self::TOKENS_MONTH,
     ];
 
     /**
@@ -292,34 +294,12 @@ class SomcpChatbot
     public const INSTRUCTIONS_MAX = 4000;
 
     /**
-     * Whether the chatbot is offered on a shop: its card and page in the
-     * settings, its bubble and its address. Off, nothing of it is shown and
-     * nothing it kept is erased.
-     *
-     * Never saved, the switch follows Chatbot on the shop: a shop already
-     * using the chatbot when the switch appeared keeps it, without a value to
-     * write at the update. Configuration::get() answers false for that, which
-     * is not the '0' of a switch saved off.
-     *
-     * @param int|null $idShop null for the level the back office edits
-     */
-    public static function enabled(?int $idShop = null): bool
-    {
-        $stored = Configuration::get(self::EXPERIMENTAL, null, null, $idShop);
-        if ($stored === false) {
-            $stored = Configuration::get(self::ON, null, null, $idShop);
-        }
-
-        return (string) $stored === '1';
-    }
-
-    /**
      * The settings of the page Chatbot, as one shop reads them.
      *
      * @param int $idShop
      * @param int $idLang the language its texts are read in, 0 for the default one of the shop
      *
-     * @return array{on: bool, relay_hours: int, id_assistant: int, model: string, name: string, design: array<string, mixed>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_assistant: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int}
+     * @return array{on: bool, relay_hours: int, id_provider: int, model: string, name: string, design: array<string, mixed>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_provider: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int, tokens_month: int}
      */
     public static function settings(int $idShop, int $idLang = 0): array
     {
@@ -353,7 +333,7 @@ class SomcpChatbot
             'on' => (string) $read(self::ON) === '1',
             'relay_hours' => in_array($relay, self::RELAY_HOURS, true) ? $relay : self::RELAY_DEFAULT,
             'keep_months' => self::keepMonths($idShop),
-            'id_assistant' => max(0, (int) $read(self::ASSISTANT)),
+            'id_provider' => max(0, (int) $read(self::PROVIDER)),
             'model' => preg_match('/^[A-Za-z0-9._:\/@-]{1,128}$/D', (string) $read(self::MODEL)) === 1 ? (string) $read(self::MODEL) : '',
             'name' => $name !== '' ? $name : self::defaultName(),
             'design' => self::design($read(self::DESIGN), $idLang, (int) $read('PS_LANG_DEFAULT')),
@@ -365,7 +345,7 @@ class SomcpChatbot
             // On for a shop that never chose: the words of its list were
             // already taken out before there was a switch.
             'rewrite' => (string) $read(self::REWRITE) !== '0',
-            'rewrite_assistant' => max(0, (int) $read(self::REWRITE_ASSISTANT)),
+            'rewrite_provider' => max(0, (int) $read(self::REWRITE_PROVIDER)),
             'rewrite_model' => preg_match('/^[A-Za-z0-9._:\/@-]{1,128}$/D', (string) $read(self::REWRITE_MODEL)) === 1 ? (string) $read(self::REWRITE_MODEL) : '',
             'services' => $services,
             'card_buttons' => self::chosenButtons($idShop),
@@ -374,6 +354,7 @@ class SomcpChatbot
             'tokens_conversation' => $limits['tokens_conversation'],
             'tokens_customer' => $limits['tokens_customer'],
             'tokens_shop' => $limits['tokens_shop'],
+            'tokens_month' => $limits['tokens_month'],
         ];
     }
 
@@ -949,11 +930,11 @@ class SomcpChatbot
      * leaves the stored one as it was and is named in the answer, so the page
      * says which and the others are still saved.
      *
-     * @param array<string, mixed> $values on, id_assistant, model (one the assistant lists, empty for its own), name, design (model, colour, side, label, welcome_title,
+     * @param array<string, mixed> $values on, id_provider, model (one the provider lists, empty to have one picked), name, design (model, colour, side, label, welcome_title,
      *                                     welcome_text, questions one per line, remove_icon), the blocks of BLOCKS, what saveRewrite() takes, services (names on), id_contact, id_cms,
      *                                     and the limits of LIMITS as typed
      *
-     * @return array<int, string> the keys of the values refused: model (not one the assistant lists), id_assistant (an id above 0 the
+     * @return array<int, string> the keys of the values refused: model (not one the provider lists), id_provider (an id above 0 the
      *                            list does not hold; 0, None, is never refused), name, design (a value of the
      *                            look that was put right or left out), those of saveRewrite() and those of LIMITS
      */
@@ -964,29 +945,24 @@ class SomcpChatbot
 
         Configuration::updateValue(self::ON, !empty($values['on']) ? '1' : '0');
 
-        // 0 is None, a choice of its own: the settings are prepared before an
-        // assistant exists, and an assistant is taken away without deleting
-        // it. Another id the list does not hold keeps the stored one.
-        $idAssistant = max(0, (int) ($values['id_assistant'] ?? 0));
-        if ($idAssistant === 0 || in_array($idAssistant, array_column(self::assistants($idShop), 'id_assistant'), true)) {
-            Configuration::updateValue(self::ASSISTANT, (string) $idAssistant);
+        // 0 is None, a choice of its own: the settings are prepared before a
+        // provider exists. Another id the list does not hold keeps the
+        // stored one.
+        $idProvider = max(0, (int) ($values['id_provider'] ?? 0));
+        $offered = array_column(SomcpProvider::offered(), 'models', 'id_provider');
+        if ($idProvider === 0 || isset($offered[$idProvider])) {
+            Configuration::updateValue(self::PROVIDER, (string) $idProvider);
         } else {
-            $refused[] = 'id_assistant';
-            $idAssistant = self::settings($idShop)['id_assistant'];
+            $refused[] = 'id_provider';
+            $idProvider = self::settings($idShop)['id_provider'];
         }
 
-        // The model is one the assistant kept lists, or none: the assistant's
-        // own. With another assistant the model of the one before means
+        // The model is one the provider kept lists, or none, and one is then
+        // picked. With another provider the model of the one before means
         // nothing, so a model the new one does not list goes back to none.
         if (array_key_exists('model', $values)) {
             $model = trim((string) $values['model']);
-            $listed = [];
-            foreach (self::assistants($idShop) as $offered) {
-                if ($offered['id_assistant'] === $idAssistant) {
-                    $listed = $offered['models'];
-                }
-            }
-            if ($model !== '' && !in_array($model, $listed, true)) {
+            if ($model !== '' && !in_array($model, $offered[$idProvider] ?? [], true)) {
                 $refused[] = 'model';
                 $model = '';
             }
@@ -1080,9 +1056,9 @@ class SomcpChatbot
      * values given: the window of the blocks and the built-in assistant send
      * them, the page of the settings does not.
      *
-     * @param array<string, mixed> $values rewrite, rewrite_assistant (0 for the one of the chatbot), rewrite_model (empty for the assistant's own)
+     * @param array<string, mixed> $values rewrite, rewrite_provider (0 for the one of the chatbot), rewrite_model (empty to have one picked)
      *
-     * @return array<int, string> the keys refused: each keeps what it had, a model another assistant does not list goes back to none
+     * @return array<int, string> the keys refused: each keeps what it had, a model the provider does not list goes back to none
      */
     public static function saveRewrite(array $values): array
     {
@@ -1091,18 +1067,18 @@ class SomcpChatbot
         if (array_key_exists('rewrite', $values)) {
             Configuration::updateValue(self::REWRITE, !empty($values['rewrite']) ? '1' : '0');
         }
-        $offered = array_column(self::assistants($idShop), 'models', 'id_assistant');
-        if (array_key_exists('rewrite_assistant', $values)) {
-            $idAssistant = max(0, (int) $values['rewrite_assistant']);
-            if ($idAssistant === 0 || isset($offered[$idAssistant])) {
-                Configuration::updateValue(self::REWRITE_ASSISTANT, (string) $idAssistant);
+        $offered = array_column(SomcpProvider::offered(), 'models', 'id_provider');
+        if (array_key_exists('rewrite_provider', $values)) {
+            $idProvider = max(0, (int) $values['rewrite_provider']);
+            if ($idProvider === 0 || isset($offered[$idProvider])) {
+                Configuration::updateValue(self::REWRITE_PROVIDER, (string) $idProvider);
             } else {
-                $refused[] = 'rewrite_assistant';
+                $refused[] = 'rewrite_provider';
             }
         }
         if (array_key_exists('rewrite_model', $values)) {
             $model = trim((string) $values['rewrite_model']);
-            if ($model !== '' && !in_array($model, $offered[self::settings($idShop)['rewrite_assistant']] ?? [], true)) {
+            if ($model !== '' && !in_array($model, $offered[self::settings($idShop)['rewrite_provider']] ?? [], true)) {
                 $refused[] = 'rewrite_model';
                 $model = '';
             }
@@ -1113,32 +1089,21 @@ class SomcpChatbot
     }
 
     /**
-     * The assistant that writes an answer again: the one the merchant chose
-     * for it, otherwise the one that answers the customers. One deleted or
-     * switched off since falls back on the latter, as the list of words still
-     * stands.
+     * Who writes an answer again: the provider the merchant chose for it,
+     * otherwise the one that answers the customers. One deleted, or whose key
+     * is refused, falls back on the latter, as the list of words still stands.
      *
      * @param array<string, mixed> $settings settings()
-     * @param array<string, mixed> $assistant the one that answers, with its model
+     * @param array<string, mixed> $answering what answers, SomcpProvider::answering()
+     * @param int $idShop
      *
-     * @return array<string, mixed>|null null when the monthly cap of the one chosen is reached
+     * @return array<string, mixed>
      */
-    private static function rewriter(array $settings, array $assistant): ?array
+    private static function rewriter(array $settings, array $answering, int $idShop): array
     {
-        $chosen = $settings['rewrite_assistant'] > 0 ? SomcpAssistant::get($settings['rewrite_assistant']) : null;
-        if ($chosen === null || !$chosen['active'] || $chosen['level'] === SomcpAssistant::LEVEL_IMAGE) {
-            return $assistant;
-        }
-        // The cap of the one that answers was read by limitReached(), not
-        // the one of another assistant.
-        if (SomcpAssistant::capReached($chosen) !== '') {
-            return null;
-        }
-        if ($settings['rewrite_model'] !== '' && in_array($settings['rewrite_model'], $chosen['models'], true)) {
-            $chosen['model'] = $settings['rewrite_model'];
-        }
+        $chosen = SomcpProvider::get($settings['rewrite_provider'], $idShop);
 
-        return $chosen;
+        return $chosen === null || $chosen['refused'] ? $answering : SomcpProvider::answering($chosen, $settings['rewrite_model']);
     }
 
     /**
@@ -1764,10 +1729,10 @@ class SomcpChatbot
 
     /**
      * Whether the chatbot must not call its model for a conversation: the
-     * monthly cap of the shop or of its assistant reached, as the built-in
-     * assistant asks, then the limits of the page Chatbot - the tokens of
-     * the conversation, of its customer or visitor over 24 hours, of the
-     * shop over 24 hours. Asked before every call.
+     * limits of the page Chatbot - the tokens of the shop this month, of the
+     * conversation, of its customer or visitor over 24 hours, of the shop
+     * over 24 hours. The caps of the built-in assistant are not its own: the
+     * work of the employees never silences it. Asked before every call.
      *
      * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
      *
@@ -1778,7 +1743,7 @@ class SomcpChatbot
     public static function limitReached(array $conversation): bool
     {
         $settings = self::settings($conversation['id_shop']);
-        if (SomcpAssistant::capReached(SomcpAssistant::get($settings['id_assistant'])) !== '') {
+        if ($settings['tokens_month'] > 0 && SomcpAssistant::monthOfChatbot([$conversation['id_shop']])['tokens'] >= $settings['tokens_month']) {
             return true;
         }
         $db = Db::getInstance();
@@ -2002,14 +1967,9 @@ class SomcpChatbot
     public static function answer(array $conversation, bool $alone = false): array
     {
         $settings = self::settings($conversation['id_shop']);
-        $assistant = SomcpAssistant::get($settings['id_assistant']);
-        if (!$settings['on'] || $assistant === null || !$assistant['active']) {
+        $provider = SomcpProvider::get($settings['id_provider'], $conversation['id_shop']);
+        if (!$settings['on'] || $provider === null || $provider['refused']) {
             return ['error' => 'failed'];
-        }
-        // The model the merchant gave the chatbot, while the assistant still
-        // lists it: one the provider withdrew falls back on the assistant's.
-        if ($settings['model'] !== '' && in_array($settings['model'], $assistant['models'], true)) {
-            $assistant['model'] = $settings['model'];
         }
         $relay = $alone ? '' : self::relay($conversation);
         if ($relay === self::RELAY_TEAM) {
@@ -2072,6 +2032,9 @@ class SomcpChatbot
         self::$cartChanged = false;
         try {
             SomcpAssistantChat::allowTime();
+            // A model withdrawn by the provider since it was chosen falls
+            // back on the one picked for it.
+            $assistant = SomcpProvider::answering($provider, $settings['model']);
             $agent = Agent::make()
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
@@ -2112,16 +2075,13 @@ class SomcpChatbot
             $words = $settings['rewrite'] ? self::forbiddenWords($settings['words']) : [];
             $first = $text;
             if ($words !== [] && !self::limitReached($conversation)) {
-                $rewriter = self::rewriter($settings, $assistant);
-                if ($rewriter !== null) {
-                    [$text, $more] = self::withoutWords($text, $words, $rewriter);
-                    $tokens += $more;
-                }
+                [$text, $more] = self::withoutWords($text, $words, self::rewriter($settings, $assistant, $conversation['id_shop']));
+                $tokens += $more;
             }
         } catch (Throwable $e) {
             // The cause, never what the customer wrote: the journal is read
             // by the merchant's employees.
-            SomcpLogger::log('chatbot_failed', SomcpLogger::OUTCOME_FAILURE, $assistant['provider'] . ': ' . Tools::substr($e->getMessage(), 0, 300));
+            SomcpLogger::log('chatbot_failed', SomcpLogger::OUTCOME_FAILURE, $provider['provider'] . ': ' . Tools::substr($e->getMessage(), 0, 300));
 
             return ['error' => 'failed'];
         }
@@ -2193,7 +2153,7 @@ class SomcpChatbot
      *
      * @param string $text
      * @param array<int, string> $words
-     * @param array<string, mixed> $assistant the one that writes it again (rewriter())
+     * @param array<string, mixed> $assistant who writes it again (rewriter())
      *
      * @return array{0: string, 1: int} the text to show, and the tokens spent
      */
@@ -4097,83 +4057,92 @@ class SomcpChatbot
     }
 
     /**
-     * The built-in assistants that may answer the customers: those of the
-     * shop that write text, an image model having nothing to say. `ask` says
-     * the provider is to be asked for its models (listModels()).
+     * What keeps the chatbot from answering anybody: no provider chosen, or
+     * one whose key was refused. The bubble is then not on the shop: a
+     * customer never opens a chat that answers him nothing but an error.
      *
      * @param int $idShop
+     * @param int $idProvider the one of the settings
      *
-     * @return array<int, array{id_assistant: int, label: string, active: bool, model: string, models: array<int, string>, ask: bool}>
+     * @return string none, refused or empty when it can answer
      */
-    public static function assistants(int $idShop): array
+    public static function silentBecause(int $idShop, int $idProvider): string
     {
-        $listed = [];
-        foreach (SomcpAssistant::forShop($idShop) as $assistant) {
-            if ($assistant['level'] === SomcpAssistant::LEVEL_IMAGE) {
-                continue;
-            }
-            $listed[] = [
-                'id_assistant' => (int) $assistant['id_assistant'],
-                'label' => (string) $assistant['label'],
-                'active' => (bool) $assistant['active'],
-                // The model chosen by hand, otherwise the one the page
-                // Built-in assistant last resolved for its level: never
-                // SomcpAssistant::model(), which may ask the provider, and a
-                // settings page must not wait on one.
-                'model' => $assistant['model'] !== '' ? (string) $assistant['model'] : (string) $assistant['resolved_model'],
-                // The models the provider listed for the key the last time it
-                // was asked, as kept: the chatbot may answer with any of them.
-                'models' => array_values(array_map('strval', (array) $assistant['models'])),
-                'ask' => !$assistant['local'] && $assistant['has_key'] && ($assistant['models'] === [] || !SomcpAssistant::modelsFresh($assistant)),
-            ];
+        $provider = SomcpProvider::get($idProvider, $idShop);
+        if ($provider === null || !$provider['has_key']) {
+            return 'none';
         }
 
-        return $listed;
+        return $provider['refused'] ? 'refused' : '';
     }
 
     /**
-     * The models of one of those assistants, asked to its provider when the
-     * list kept is empty or a day old. The page Chatbot calls it once it is
-     * drawn, so the lists are there without saving anything first and the
-     * page itself waits on no provider.
+     * Gives the chatbot the provider and the model of the built-in assistant
+     * that answered for it, at every level that chose one, and the cap that
+     * held it. Called by the update, after SomcpProvider::adopt(); does
+     * nothing once done.
      *
-     * @param int $idShop
-     * @param int $idAssistant
-     *
-     * @return array<int, string>
+     * @return bool
      */
-    public static function listModels(int $idShop, int $idAssistant): array
+    public static function adoptProviders(): bool
     {
-        foreach (SomcpAssistant::forShop($idShop) as $assistant) {
-            if ((int) $assistant['id_assistant'] === $idAssistant && $assistant['level'] !== SomcpAssistant::LEVEL_IMAGE) {
-                // Nothing kept: asked even if it was a moment ago, as the
-                // key may have been put right since.
-                return $assistant['models'] === [] && $assistant['has_key'] ? SomcpAssistant::models($assistant) : SomcpAssistant::chatModels($assistant);
+        [$experimental, $answered, $rewrote] = self::RETIRED;
+        $db = Db::getInstance();
+        $done = true;
+        foreach ([$answered => [self::PROVIDER, self::MODEL], $rewrote => [self::REWRITE_PROVIDER, self::REWRITE_MODEL]] as $old => [$new, $model]) {
+            foreach ($db->executeS('SELECT * FROM `' . _DB_PREFIX_ . "configuration` WHERE `name` = '" . pSQL($old) . "'", true, false) ?: [] as $row) {
+                // The very rows of a level, whatever the back office is set
+                // to: Configuration::updateValue() writes at its level.
+                $level = static function (string $name) use ($row): string {
+                    return "`name` = '" . pSQL($name) . "' AND `id_shop` " . ($row['id_shop'] === null ? 'IS NULL' : '= ' . (int) $row['id_shop'])
+                        . ' AND `id_shop_group` ' . ($row['id_shop_group'] === null ? 'IS NULL' : '= ' . (int) $row['id_shop_group']);
+                };
+                $write = static function (string $name, string $value) use ($db, $level, $row): bool {
+                    if ((int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'configuration` WHERE ' . $level($name), false) > 0) {
+                        return $db->update('configuration', ['value' => pSQL($value)], $level($name));
+                    }
+                    $null = ['type' => 'sql', 'value' => 'NULL'];
+
+                    return $db->insert('configuration', [
+                        'id_shop' => $row['id_shop'] === null ? $null : (int) $row['id_shop'],
+                        'id_shop_group' => $row['id_shop_group'] === null ? $null : (int) $row['id_shop_group'],
+                        'name' => pSQL($name),
+                        'value' => pSQL($value),
+                        'date_add' => date('Y-m-d H:i:s'),
+                        'date_upd' => date('Y-m-d H:i:s'),
+                    ]);
+                };
+                $assistant = $db->getRow('SELECT * FROM `' . _DB_PREFIX_ . 'somcp_assistant` WHERE `id_assistant` = ' . (int) $row['value'], false);
+                $done = $write($new, (string) (int) ($assistant['id_provider'] ?? 0)) && $done;
+                if (is_array($assistant)) {
+                    $kept = (string) $db->getValue('SELECT `value` FROM `' . _DB_PREFIX_ . 'configuration` WHERE ' . $level($model), false);
+                    if ($kept === '') {
+                        $done = $write($model, (string) ($assistant['model'] !== '' ? $assistant['model'] : $assistant['resolved_model'])) && $done;
+                    }
+                    // The caps of the built-in assistant held the chatbot
+                    // too: the lowest becomes its own, so an update lifts none.
+                    $caps = array_filter([(int) $assistant['token_cap'], (int) Configuration::get(SomcpAssistant::TOKEN_CAP, null, (int) $row['id_shop_group'], (int) $row['id_shop'])]);
+                    if ($new === self::PROVIDER && $caps !== []) {
+                        $done = $write(self::TOKENS_MONTH, (string) min($caps)) && $done;
+                    }
+                }
             }
         }
-
-        return [];
-    }
-
-    /**
-     * What keeps the chatbot from answering anybody: no assistant chosen, or
-     * one switched off or deleted since. The bubble is then not on the shop:
-     * a customer never opens a chat that answers him nothing but an error.
-     *
-     * @param int $idShop
-     * @param int $idAssistant the one of the settings
-     *
-     * @return string none, off or empty when it can answer
-     */
-    public static function silentBecause(int $idShop, int $idAssistant): string
-    {
-        foreach ($idAssistant > 0 ? SomcpAssistant::forShop($idShop) : [] as $assistant) {
-            if ((int) $assistant['id_assistant'] === $idAssistant) {
-                return $assistant['active'] ? '' : 'off';
+        // Not shown because its switch of Experimental features was off, the
+        // chatbot does not appear on a shop at an update: Chatbot on the shop
+        // takes over that No.
+        foreach (array_map('intval', Shop::getCompleteListOfShopsID()) as $idShop) {
+            $switch = Configuration::get($experimental, null, null, $idShop);
+            if ($switch !== false && (string) $switch !== '1' && self::settings($idShop)['on']) {
+                Configuration::updateValue(self::ON, '0', false, null, $idShop);
             }
         }
+        foreach ($done ? self::RETIRED : [] as $key) {
+            Configuration::deleteByName($key);
+        }
+        Configuration::loadConfiguration();
 
-        return 'none';
+        return $done;
     }
 
     /**
@@ -4360,7 +4329,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge([self::PURGED_AT, self::EXPERIMENTAL, self::ON, self::ASSISTANT, self::MODEL, self::NAME, self::DESIGN, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_ASSISTANT, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge(self::RETIRED, [self::PURGED_AT, self::ON, self::PROVIDER, self::MODEL, self::NAME, self::DESIGN, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_PROVIDER, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

@@ -48,8 +48,11 @@ if (!$module instanceof Somcp || !Module::isInstalled('somcp')) {
 }
 Somcp::bootClasses();
 
+$idProvider = SomcpProvider::save(0, 'anthropic', 'ui-test-key');
+// Its models as already listed: nothing asks the real provider.
+Db::getInstance()->update('somcp_provider', ['models' => pSQL('["claude-ui-test"]'), 'models_at' => date('Y-m-d H:i:s')], '`id_provider` = ' . $idProvider);
 $idAssistant = SomcpAssistant::save(0, [
-    'provider' => 'anthropic', 'api_key' => 'ui-test-key', 'level' => 'custom',
+    'id_provider' => $idProvider, 'level' => 'custom',
     'model' => 'claude-ui-test', 'role' => '', 'active' => true,
 ]);
 if ($idAssistant <= 0 || SomcpAssistant::leaderFor((int) $context->shop->id) === null) {

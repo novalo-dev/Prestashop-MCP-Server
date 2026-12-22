@@ -218,19 +218,32 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_upload_file` (
 -- `id_shop` and `id_shop_group` give the level the assistant belongs to, as
 -- for any setting: a shop (id_shop), a group (id_shop_group) or all shops
 -- (both 0). A shop uses the assistants of the most precise level that has any.
-CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant` (
-    `id_assistant`   INT(11)      NOT NULL AUTO_INCREMENT,
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_provider` (
+    `id_provider`    INT(11)      NOT NULL AUTO_INCREMENT,
     `provider`       VARCHAR(32)  NOT NULL,
+    `name`           VARCHAR(64)  NOT NULL DEFAULT '' COMMENT 'how the merchant calls it, empty for the name of the provider',
     `api_key`        TEXT         NOT NULL,
-    `level`          VARCHAR(16)  NOT NULL DEFAULT 'economy' COMMENT 'custom for a chat assistant, image for one that makes pictures, economy, balanced or power on rows from before 1.2.0',
-    `model`          VARCHAR(128) NOT NULL DEFAULT '' COMMENT 'the default model, chosen by the merchant',
+    `state`          VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'valid or refused as the provider last said, empty when it was never read',
     `models`         TEXT         NULL COMMENT 'models the provider listed for the key, JSON list of ids',
     `models_at`      DATETIME     DEFAULT NULL,
+    `id_relay`       INT(11)      NOT NULL DEFAULT 0 COMMENT 'local AI only: the relay that carries the requests',
+    `id_shop`        INT(11)      NOT NULL DEFAULT 1,
+    `id_shop_group`  INT(11)      NOT NULL DEFAULT 0,
+    `date_add`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `date_upd`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id_provider`),
+    KEY `idx_shop` (`id_shop`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant` (
+    `id_assistant`   INT(11)      NOT NULL AUTO_INCREMENT,
+    `id_provider`    INT(11)      NOT NULL DEFAULT 0 COMMENT 'whose key it answers with',
+    `level`          VARCHAR(16)  NOT NULL DEFAULT 'economy' COMMENT 'custom for a chat assistant, image for one that makes pictures, economy, balanced or power on rows from before 1.2.0',
+    `model`          VARCHAR(128) NOT NULL DEFAULT '' COMMENT 'the default model, chosen by the merchant',
     `resolved_model` VARCHAR(128) NOT NULL DEFAULT '' COMMENT 'what the level resolved to last time',
     `resolved_at`    DATETIME     DEFAULT NULL,
     `role`           VARCHAR(255) NOT NULL DEFAULT '',
     `token_cap`      INT(11) UNSIGNED NOT NULL DEFAULT 0 COMMENT 'tokens a month on each shop, 0 for no cap of its own',
-    `id_relay`       INT(11)      NOT NULL DEFAULT 0 COMMENT 'local assistants only: the relay that carries their requests',
     `id_shop`        INT(11)      NOT NULL DEFAULT 1,
     `id_shop_group`  INT(11)      NOT NULL DEFAULT 0,
     `active`         TINYINT(1)   NOT NULL DEFAULT 1,
@@ -294,7 +307,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_relay_job` (
 -- cap applies to each shop. The cap is checked against the sum of `cost`
 -- before every call.
 CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_usage` (
-    `id_assistant`   INT(11)        NOT NULL,
+    `id_assistant`   INT(11)        NOT NULL COMMENT '0 for the chatbot of the shop',
     `id_shop`        INT(11)        NOT NULL DEFAULT 1,
     `month`          CHAR(7)        NOT NULL COMMENT 'YYYY-MM',
     `input_tokens`   BIGINT         NOT NULL DEFAULT 0,

@@ -461,22 +461,26 @@ try {
             . $switchedOn['status'] . ' and ' . json_encode($bubbleOn($switchedOn));
     }
 
-    $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
-    $expect('the robot check of the chatbot', $chatChallenge, 200);
-    if (stripos($chatChallenge['headers']['cache-control'] ?? '', 'no-store') === false) {
-        $failures[] = 'the chatbot address: an answer without Cache-Control: no-store';
-    }
-    $chatSolved = '';
-    if (is_array($chatChallenge['json'])) {
-        // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
-        $chatAltcha = AltchaOrg\Altcha\Challenge::fromArray($chatChallenge['json']);
+    // Not $challenge: that one is the PKCE challenge the sign-in checks below send.
+    $solveChat = static function ($given): string {
+        if (!is_array($given)) {
+            return '';
+        }
+        $chatAltcha = AltchaOrg\Altcha\Challenge::fromArray($given);
         $solution = (new AltchaOrg\Altcha\Altcha())->solveChallenge(new AltchaOrg\Altcha\SolveChallengeOptions(
             algorithm: new AltchaOrg\Altcha\Algorithm\Pbkdf2(),
             challenge: $chatAltcha,
             timeout: 120.0,
         ));
-        $chatSolved = $solution === null ? '' : (new AltchaOrg\Altcha\Payload($chatAltcha, $solution))->toBase64();
+
+        return $solution === null ? '' : (new AltchaOrg\Altcha\Payload($chatAltcha, $solution))->toBase64();
+    };
+    $chatChallenge = $http('GET', $endpoint('chatbot', 'action=challenge'));
+    $expect('the robot check of the chatbot', $chatChallenge, 200);
+    if (stripos($chatChallenge['headers']['cache-control'] ?? '', 'no-store') === false) {
+        $failures[] = 'the chatbot address: an answer without Cache-Control: no-store';
     }
+    $chatSolved = $solveChat($chatChallenge['json']);
 
     $expect('opening a conversation without the robot check', $http('POST', $endpoint('chatbot'), $form, 'action=open'), 403);
     $opened = $http('POST', $endpoint('chatbot'), $form, http_build_query(['action' => 'open', 'altcha' => $chatSolved]));
@@ -532,6 +536,25 @@ try {
         $failures[] = 'asking again for an answer wrote a message: ' . substr($asked['body'], 0, 200) . ' then ' . substr($after['body'], 0, 200);
     }
     $expect('asking again without a conversation', $http('POST', $endpoint('chatbot'), $form, 'action=again'), 400);
+    // A visitor starts again: the robot check first, then an empty
+    // conversation behind a cookie of its own. Asked twice, the empty one is
+    // given back, without a check.
+    $expect('a new conversation of a visitor without the robot check', $http('POST', $endpoint('chatbot'), $visitor, 'action=new'), 403);
+    $solvedAgain = $solveChat($http('GET', $endpoint('chatbot', 'action=challenge'))['json']);
+    $renewed = $http('POST', $endpoint('chatbot'), $visitor, http_build_query(['action' => 'new', 'altcha' => $solvedAgain]));
+    $expect('a new conversation of a visitor', $renewed, 200);
+    $idRenewed = (int) ($renewed['json']['id_conversation'] ?? 0);
+    if ($idRenewed > 0) {
+        $chatbotMade[] = $idRenewed;
+    }
+    $newCookie = preg_match('/(?:^|\n)chat_session=([A-Za-z0-9_-]+);/', $renewed['headers']['set-cookie'] ?? '', $m) ? $m[1] : '';
+    if ($idRenewed <= 0 || $idRenewed === $idChat || $newCookie === '' || $newCookie === $chatCookie || ($renewed['json']['messages'] ?? null) !== []) {
+        $failures[] = 'a new conversation of a visitor: expected another id, another cookie and no message, read ' . substr($renewed['body'], 0, 200);
+    }
+    $twice = $http('POST', $endpoint('chatbot'), array_merge($form, ['Cookie: chat_session=' . $newCookie]), 'action=new');
+    if ((int) ($twice['json']['id_conversation'] ?? 0) !== $idRenewed) {
+        $failures[] = 'an empty conversation of a visitor is not given back: ' . substr($twice['body'], 0, 200);
+    }
 } finally {
     foreach ($chatbotMade as $idMade) {
         $db->delete('somcp_chatbot_message', '`id_conversation` = ' . (int) $idMade);

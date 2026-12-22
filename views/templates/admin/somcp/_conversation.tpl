@@ -33,6 +33,15 @@
             {* An answer is Markdown, which the script draws; what the
                customer typed stays the text he typed. *}
             <div class="somcp-talk-bubble"{if $said.role !== 'customer'} data-somcp-talk-text{/if}>{$said.content|escape:'html':'UTF-8'}</div>
+            {* What the model wrote first, when a word to avoid had it written
+               again. The customer never had it: said so, or an employee would
+               answer about words he did not read. *}
+            {if $said.original !== ''}
+                <div class="somcp-talk-original">
+                    <span class="somcp-talk-from">{l s='First answer, written again before the customer saw it' d='Modules.Somcp.Admin'}</span>
+                    <div>{$said.original|escape:'html':'UTF-8'}</div>
+                </div>
+            {/if}
             {if $said.products}
                 <div class="somcp-talk-cards">
                     {foreach from=$said.products item=card}

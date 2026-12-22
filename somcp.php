@@ -1104,7 +1104,7 @@ class Somcp extends Module
                 'dictate' => $this->l10n('Dictate your message'),
                 'dictate_stop' => $this->l10n('Stop dictating'),
                 'typing' => $this->l10n('%name% is writing...', ['%name%' => $settings['name']]),
-                'notice' => $this->l10n('Answers are written by an automatic assistant.'),
+                'notice' => $design['notice'] !== '' ? $design['notice'] : $this->l10n('Answers are written by an automatic assistant.'),
                 'error' => $this->l10n('Sorry, a problem occurred, please excuse the inconvenience.'),
                 'limit' => $this->l10n('The chat cannot answer more today. You can write to us through the contact page.'),
                 'contact' => $this->l10n('Contact page'),
@@ -1114,6 +1114,8 @@ class Somcp extends Module
                 // The requests of a signed-in customer.
                 'requests' => $this->l10n('My requests'),
                 'new_request' => $this->l10n('New request'),
+                // A visitor has one conversation: he starts it again.
+                'new_conversation' => $this->l10n('New conversation'),
                 'back' => $this->l10n('Back to the chat'),
                 'no_request' => $this->l10n('You have no request yet.'),
                 'request_sent' => $this->l10n('With our team'),
@@ -1507,6 +1509,7 @@ class Somcp extends Module
                     // One text per language, by id_lang.
                     'welcome_title' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TITLE'),
                     'subtitle' => Tools::getValue('SOMCP_CHATBOT_SUBTITLE'),
+                    'notice' => Tools::getValue('SOMCP_CHATBOT_NOTICE'),
                     'welcome_text' => Tools::getValue('SOMCP_CHATBOT_WELCOME_TEXT'),
                     'welcome_customer' => Tools::getValue('SOMCP_CHATBOT_WELCOME_CUSTOMER'),
                     'birthday_text' => Tools::getValue('SOMCP_CHATBOT_BIRTHDAY_TEXT'),
@@ -1514,7 +1517,6 @@ class Somcp extends Module
                     'face' => (string) Tools::getValue('SOMCP_CHATBOT_FACE'),
                     'remove_icon' => Tools::getValue('SOMCP_CHATBOT_ICON_REMOVE') === '1',
                 ],
-                'instructions' => (string) Tools::getValue(SomcpChatbot::INSTRUCTIONS),
                 'services' => array_keys(array_filter((array) Tools::getValue(SomcpChatbot::SERVICES_ON, []), static function ($on): bool {
                     return $on === '1';
                 })),
@@ -1599,6 +1601,15 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         // The window of a customer group: the chat or not, and its own limit.
+        if (Tools::isSubmit('submitSomcpChatbotBlocks')) {
+            $blocks = [];
+            foreach (SomcpChatbot::BLOCKS as $block => $key) {
+                $blocks[$block] = Tools::getValue($key);
+            }
+            SomcpChatbot::saveBlocks($blocks);
+            $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
+            $this->redirectToSelf();
+        }
         if (Tools::isSubmit('submitSomcpChatbotGroup')) {
             if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'))) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
@@ -2041,10 +2052,12 @@ class Somcp extends Module
                 return (string) (SomcpAssistant::providers()[$provider]['label'] ?? $provider);
             }, SomcpChatbot::LOGOS))),
             'label_max' => SomcpChatbot::LABEL_MAX,
+            'notice_max' => SomcpChatbot::NOTICE_MAX,
             'welcome_title_max' => SomcpChatbot::WELCOME_TITLE_MAX,
             'welcome_text_max' => SomcpChatbot::WELCOME_TEXT_MAX,
             'questions_max' => SomcpChatbot::QUESTIONS_MAX,
             'instructions_max' => SomcpChatbot::INSTRUCTIONS_MAX,
+            'blocks' => $this->chatbotBlocks($settings),
             // What the chatbot of the shop spent over the last 24 hours, shown
             // under each limit so the merchant sets them from what he sees.
             'used' => SomcpChatbot::tokensSince($idShop),
@@ -2057,6 +2070,52 @@ class Somcp extends Module
             'talk_accent' => (string) $settings['design']['colour'],
             'close_url' => $this->paneUrl('chatbot'),
         ];
+    }
+
+    /**
+     * The blocks of the instructions of the chatbot, for its page: what each
+     * is called, what goes in it, an example, and what the merchant typed.
+     *
+     * @param array<string, mixed> $settings SomcpChatbot::settings()
+     *
+     * @return array<string, array{key: string, label: string, tip: string, example: string, value: string}>
+     */
+    private function chatbotBlocks(array $settings): array
+    {
+        $words = [
+            'identity' => [
+                $this->trans('Identity', [], 'Modules.Somcp.Admin'),
+                $this->trans('Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here.', [], 'Modules.Somcp.Admin'),
+                $this->trans('You are the adviser of our shop, a specialist in repairs. You speak of yourself as she.', [], 'Modules.Somcp.Admin'),
+            ],
+            'tone' => [
+                $this->trans('Tone', [], 'Modules.Somcp.Admin'),
+                $this->trans('How it speaks. Say what you want rather than what you do not want.', [], 'Modules.Somcp.Admin'),
+                $this->trans('Short sentences, warm and direct. Start with the answer.', [], 'Modules.Somcp.Admin'),
+            ],
+            'instructions' => [
+                $this->trans('What to know', [], 'Modules.Somcp.Admin'),
+                $this->trans('What your pages and your products do not say, and how to answer about it.', [], 'Modules.Somcp.Admin'),
+                $this->trans('We repair phones in the shop, without an appointment.', [], 'Modules.Somcp.Admin'),
+            ],
+            'avoid' => [
+                $this->trans('What not to do', [], 'Modules.Somcp.Admin'),
+                $this->trans('What it must leave to your team or never say.', [], 'Modules.Somcp.Admin'),
+                $this->trans('Never estimate the price of a repair: send the customer to the shop.', [], 'Modules.Somcp.Admin'),
+            ],
+            'words' => [
+                $this->trans('Words to avoid', [], 'Modules.Somcp.Admin'),
+                $this->trans('Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.', [], 'Modules.Somcp.Admin'),
+                $this->trans('sorry, I apologise', [], 'Modules.Somcp.Admin'),
+            ],
+        ];
+        $blocks = [];
+        foreach (SomcpChatbot::BLOCKS as $block => $key) {
+            [$label, $tip, $example] = $words[$block];
+            $blocks[$block] = ['key' => $key, 'label' => $label, 'tip' => $tip, 'example' => $example, 'value' => trim((string) ($settings[$block] ?? ''))];
+        }
+
+        return $blocks;
     }
 
     /**
@@ -2108,7 +2167,7 @@ class Somcp extends Module
      * @param int $idShop
      * @param string $name the name the chatbot answers under
      *
-     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>|null null when none is asked for or it is not of this shop
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>, original: string}>|null null when none is asked for or it is not of this shop
      */
     private function chatbotConversation(int $idConversation, int $idShop, string $name): ?array
     {
@@ -2128,7 +2187,7 @@ class Somcp extends Module
      * @param array<int, int> $conversations their ids, in the order to read them
      * @param string $name the name the chatbot answers under
      *
-     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>}>
+     * @return array<int, array{role: string, from: string, date: string, content: string, products: array<int, array<string, mixed>>, original: string}>
      */
     private function talk(array $conversations, string $name): array
     {
@@ -2141,6 +2200,7 @@ class Somcp extends Module
         $format = (string) $this->context->language->date_format_full;
         $said = [];
         foreach ($conversations as $idConversation) {
+            $originals = SomcpChatbot::originals((int) $idConversation);
             foreach (SomcpChatbot::messages((int) $idConversation, 0, SomcpChatbot::READ_MAX) as $message) {
                 $said[] = [
                     'role' => $message['role'],
@@ -2148,6 +2208,7 @@ class Somcp extends Module
                     'date' => $message['date_add'] !== null ? date($format, (int) strtotime($message['date_add'])) : '',
                     'content' => $message['content'],
                     'products' => $message['products'],
+                    'original' => (string) ($originals[$message['id_message']] ?? ''),
                 ];
             }
         }

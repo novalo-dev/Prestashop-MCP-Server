@@ -91,7 +91,11 @@ class SomcpModuleSettings
             SomcpChatbot::ASSISTANT => 'id_assistant',
             SomcpChatbot::MODEL => 'model',
             SomcpChatbot::NAME => 'name',
+            SomcpChatbot::IDENTITY => 'identity',
+            SomcpChatbot::TONE => 'tone',
             SomcpChatbot::INSTRUCTIONS => 'instructions',
+            SomcpChatbot::AVOID => 'avoid',
+            SomcpChatbot::WORDS => 'words',
             SomcpChatbot::TOKENS_CONVERSATION => 'tokens_conversation',
             SomcpChatbot::TOKENS_CUSTOMER => 'tokens_customer',
             SomcpChatbot::TOKENS_SHOP => 'tokens_shop',
@@ -164,7 +168,11 @@ class SomcpModuleSettings
             SomcpChatbot::MODEL => ['tab' => $chatbot, 'label' => 'Model', 'kind' => 'choice'],
             SomcpChatbot::NAME => ['tab' => $chatbot, 'label' => 'Name', 'kind' => 'text'],
             self::CHATBOT_FACE => ['tab' => $chatbot, 'label' => 'Icon', 'kind' => 'choice'],
-            SomcpChatbot::INSTRUCTIONS => ['tab' => $chatbot, 'label' => 'Instructions', 'kind' => 'text'],
+            SomcpChatbot::IDENTITY => ['tab' => $chatbot, 'label' => 'Instructions: Identity', 'kind' => 'text'],
+            SomcpChatbot::TONE => ['tab' => $chatbot, 'label' => 'Instructions: Tone', 'kind' => 'text'],
+            SomcpChatbot::INSTRUCTIONS => ['tab' => $chatbot, 'label' => 'Instructions: What to know', 'kind' => 'text'],
+            SomcpChatbot::AVOID => ['tab' => $chatbot, 'label' => 'Instructions: What not to do', 'kind' => 'text'],
+            SomcpChatbot::WORDS => ['tab' => $chatbot, 'label' => 'Instructions: Words to avoid', 'kind' => 'text'],
         ];
         foreach (self::CHATBOT_SERVICES as $service => $label) {
             $entries[self::CHATBOT_SERVICE_PREFIX . $service] = ['tab' => $chatbot, 'label' => $label, 'kind' => 'switch'];
@@ -236,7 +244,6 @@ class SomcpModuleSettings
             'id_assistant' => $settings['id_assistant'],
             'model' => $settings['model'],
             'name' => $settings['name'],
-            'instructions' => $settings['instructions'],
             'services' => array_keys(array_filter($settings['services'])),
             'id_contact' => $settings['id_contact'],
             'id_cms' => $settings['id_cms'],

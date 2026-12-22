@@ -365,7 +365,8 @@ Back to **No**, the page and the chat go. The settings and the conversations are
 | Assistant ② | **Chatbot > Assistant** | Pick one of the page **Built-in assistant**, or **Add a chatbot**. In the list beside it, pick the model that answers your customers, among those of this assistant: **The model of the assistant** keeps the one you set for your own work |
 | Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
 | Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
-| Instructions | **Chatbot > Instructions** | What it should know or how it should answer, in your words |
+| Line at the bottom | **Chatbot > Line at the bottom of the chat** | The sentence under the field where your customers write. It must still say that the answers are automatic |
+| Instructions | **Chatbot > Instructions > Edit** | A block per subject: **Identity**, **Tone**, **What to know**, **What not to do**, and **Words to avoid**, which the module looks for in each answer and has written again before the customer sees it |
 
 ### Step 3 - Choose what it may do
 
@@ -427,7 +428,7 @@ your contact page.
 | Who writes | What he finds again |
 |---|---|
 | A signed-in customer | All his requests, under **My requests**. **New request** starts another |
-| A visitor | His conversation, until he closes his browser. What your team answers reaches him at the e-mail address he gave |
+| A visitor | His conversation, until he closes his browser or starts another with **New conversation**. What your team answers reaches him at the e-mail address he gave |
 
 > [!NOTE]
 > A conversation of the chatbot is kept twelve months after its last message, then deleted: **Keep the conversations** on the Chatbot page chooses less (1, 3 or 6 months). A customer's conversations are erased with his account.

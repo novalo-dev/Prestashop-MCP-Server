@@ -1085,6 +1085,19 @@
     resize: none;
 }
 
+/* The frame is the one of the form around it. A theme that draws its own on
+   every field, or when one is touched, often does it with !important: a
+   second frame then showed inside ours. */
+.somcp-chatbot .somcp-chatbot-form .somcp-chatbot-field,
+.somcp-chatbot .somcp-chatbot-form .somcp-chatbot-field:hover,
+.somcp-chatbot .somcp-chatbot-form .somcp-chatbot-field:focus {
+    border: 0 !important;
+    border-radius: 0 !important;
+    outline: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
 .somcp-chatbot .somcp-chatbot-field::placeholder {
     color: #94a0b4;
 }

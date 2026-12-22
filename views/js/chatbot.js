@@ -321,8 +321,9 @@
   var problem = make('div', 'somcp-chatbot-problem', text.error || '');
   problem.hidden = true;
 
-  // For a signed-in customer only: his requests, and a new one. A line of
-  // its own, as one of the models has no head on a wide screen.
+  // For a signed-in customer: his requests, and a new one. For a visitor,
+  // who has one conversation: a new one, once he has written in it. A line
+  // of its own, as one of the models has no head on a wide screen.
   var bar = make('div', 'somcp-chatbot-bar');
   bar.hidden = true;
   var mineButton = make('button', 'somcp-chatbot-bar-button');
@@ -334,7 +335,8 @@
   var newButton = make('button', 'somcp-chatbot-bar-button');
   newButton.type = 'button';
   newButton.appendChild(icon('plus', 16));
-  newButton.appendChild(make('span', '', text.new_request || ''));
+  var newLabel = make('span', '', text.new_request || '');
+  newButton.appendChild(newLabel);
   bar.appendChild(mineButton);
   bar.appendChild(newButton);
   var desk = make('div', 'somcp-chatbot-desk');
@@ -1035,6 +1037,7 @@
     }
     join(row);
     intro.hidden = true;
+    bar.hidden = false;
     // Counted on the button when it comes while the chat is closed, not
     // when a conversation is only read back.
     if (message.role === 'merchant' && id > 0 && request > 0) {
@@ -1060,7 +1063,12 @@
     problem.hidden = true;
     request = parseInt(data.id_conversation, 10) || 0;
     remember('request', request > 0 ? String(request) : '');
-    bar.hidden = data.requests !== true;
+    var signedIn = data.requests === true;
+    mineButton.hidden = !signedIn;
+    newLabel.textContent = (signedIn ? text.new_request : text.new_conversation) || '';
+    // Nothing to start again while a visitor has written nothing: show()
+    // brings the line with his first message.
+    bar.hidden = !signedIn;
     if (typeof data.name === 'string' && data.name !== '') {
       name.textContent = data.name;
     }
@@ -1391,6 +1399,14 @@
       return;
     }
     call('POST', params).then(function (answer) {
+      // A visitor proves again he is no robot, as for his first one.
+      if (answer.status === 403 && params.action === 'new') {
+        return solve().then(function (payload) {
+          return call('POST', { action: 'new', altcha: payload });
+        });
+      }
+      return answer;
+    }).then(function (answer) {
       if (answer.status !== 200 || answer.data.error) {
         throw new Error('request');
       }

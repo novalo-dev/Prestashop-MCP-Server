@@ -5932,10 +5932,100 @@
       <source>Instructions</source>
       <target>Instructions</target>
     </trans-unit>
-    <!-- What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation. -->
-    <trans-unit id="39ed8d39b8fe7e9beb497457ecccfbe8" resname="What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.">
-      <source>What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.</source>
-      <target>What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.</target>
+    <!-- Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block. -->
+    <trans-unit id="b12120b810f9be012a16f1dc0e47de9f" resname="Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block.">
+      <source>Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block.</source>
+      <target>Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block.</target>
+    </trans-unit>
+    <!-- Instructions of the chatbot -->
+    <trans-unit id="930332a6b23eb2692a2aaddad95085b8" resname="Instructions of the chatbot">
+      <source>Instructions of the chatbot</source>
+      <target>Instructions of the chatbot</target>
+    </trans-unit>
+    <!-- empty -->
+    <trans-unit id="a2e4822a98337283e39f7b60acf85ec9" resname="empty">
+      <source>empty</source>
+      <target>empty</target>
+    </trans-unit>
+    <!-- Identity -->
+    <trans-unit id="c9c5c65fb4af9cf90eb99b3b84424189" resname="Identity">
+      <source>Identity</source>
+      <target>Identity</target>
+    </trans-unit>
+    <!-- Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here. -->
+    <trans-unit id="7288c83a8218a5cd77349855b6e2f45f" resname="Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here.">
+      <source>Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here.</source>
+      <target>Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here.</target>
+    </trans-unit>
+    <!-- You are the adviser of our shop, a specialist in repairs. You speak of yourself as she. -->
+    <trans-unit id="a472af8f08a03daf7aa2295f69d30ad6" resname="You are the adviser of our shop, a specialist in repairs. You speak of yourself as she.">
+      <source>You are the adviser of our shop, a specialist in repairs. You speak of yourself as she.</source>
+      <target>You are the adviser of our shop, a specialist in repairs. You speak of yourself as she.</target>
+    </trans-unit>
+    <!-- Tone -->
+    <trans-unit id="fc32b1df568445b2c7d0b811fb85ea54" resname="Tone">
+      <source>Tone</source>
+      <target>Tone</target>
+    </trans-unit>
+    <!-- How it speaks. Say what you want rather than what you do not want. -->
+    <trans-unit id="70ee0f1fe88b937725eaa8d6ff9c5870" resname="How it speaks. Say what you want rather than what you do not want.">
+      <source>How it speaks. Say what you want rather than what you do not want.</source>
+      <target>How it speaks. Say what you want rather than what you do not want.</target>
+    </trans-unit>
+    <!-- Short sentences, warm and direct. Start with the answer. -->
+    <trans-unit id="e8d1d98e7605933706582f7efb1ce84a" resname="Short sentences, warm and direct. Start with the answer.">
+      <source>Short sentences, warm and direct. Start with the answer.</source>
+      <target>Short sentences, warm and direct. Start with the answer.</target>
+    </trans-unit>
+    <!-- What to know -->
+    <trans-unit id="4ad0604c616903de82143d0b8e057de4" resname="What to know">
+      <source>What to know</source>
+      <target>What to know</target>
+    </trans-unit>
+    <!-- What your pages and your products do not say, and how to answer about it. -->
+    <trans-unit id="09e70f6e5f9e090c84a816bb831d0d3f" resname="What your pages and your products do not say, and how to answer about it.">
+      <source>What your pages and your products do not say, and how to answer about it.</source>
+      <target>What your pages and your products do not say, and how to answer about it.</target>
+    </trans-unit>
+    <!-- We repair phones in the shop, without an appointment. -->
+    <trans-unit id="843648d3fc420520378edcfdf8ac9746" resname="We repair phones in the shop, without an appointment.">
+      <source>We repair phones in the shop, without an appointment.</source>
+      <target>We repair phones in the shop, without an appointment.</target>
+    </trans-unit>
+    <!-- What not to do -->
+    <trans-unit id="09e6b586a4387dc30a9538a5de9ea27a" resname="What not to do">
+      <source>What not to do</source>
+      <target>What not to do</target>
+    </trans-unit>
+    <!-- What it must leave to your team or never say. -->
+    <trans-unit id="d57373ba9f7009b7b789c57fc2d4a13a" resname="What it must leave to your team or never say.">
+      <source>What it must leave to your team or never say.</source>
+      <target>What it must leave to your team or never say.</target>
+    </trans-unit>
+    <!-- Never estimate the price of a repair: send the customer to the shop. -->
+    <trans-unit id="a948e87e4ca6bb7b574a7822aa6c1321" resname="Never estimate the price of a repair: send the customer to the shop.">
+      <source>Never estimate the price of a repair: send the customer to the shop.</source>
+      <target>Never estimate the price of a repair: send the customer to the shop.</target>
+    </trans-unit>
+    <!-- First answer, written again before the customer saw it -->
+    <trans-unit id="d5aeb86d96c7ea27589b778c7d644416" resname="First answer, written again before the customer saw it">
+      <source>First answer, written again before the customer saw it</source>
+      <target>First answer, written again before the customer saw it</target>
+    </trans-unit>
+    <!-- Words to avoid -->
+    <trans-unit id="4df10accf79936f13cb62669d24f5ed3" resname="Words to avoid">
+      <source>Words to avoid</source>
+      <target>Words to avoid</target>
+    </trans-unit>
+    <!-- Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise. -->
+    <trans-unit id="cde87813da4e419942e5a378ef5911d5" resname="Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.">
+      <source>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.</source>
+      <target>Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.</target>
+    </trans-unit>
+    <!-- sorry, I apologise -->
+    <trans-unit id="bfd3fdbd1dae1d55e3da848e84c678ff" resname="sorry, I apologise">
+      <source>sorry, I apologise</source>
+      <target>sorry, I apologise</target>
     </trans-unit>
     <!-- What it may do -->
     <trans-unit id="ec09a402ff80f8a6c31d1a1bc590f60e" resname="What it may do">
@@ -6216,6 +6306,16 @@
     <trans-unit id="8f078d2a33fc4fb8f65cb08860a3b506" resname="The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.">
       <source>The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.</source>
       <target>The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.</target>
+    </trans-unit>
+    <!-- Line at the bottom of the chat -->
+    <trans-unit id="96ada2705130bf6b3f5d0f86739eb7b6" resname="Line at the bottom of the chat">
+      <source>Line at the bottom of the chat</source>
+      <target>Line at the bottom of the chat</target>
+    </trans-unit>
+    <!-- The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again. -->
+    <trans-unit id="dc12499ef49f6de7f5ecd58031601559" resname="The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.">
+      <source>The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.</source>
+      <target>The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.</target>
     </trans-unit>
     <!-- Keep the conversations -->
     <trans-unit id="51cc75f930eed5af7cb96d28c0cc211a" resname="Keep the conversations">

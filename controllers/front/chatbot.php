@@ -131,32 +131,58 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             if (!SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
                 $this->answer(['error' => 'failed'], 403);
             }
-            $sessionHash = '';
-            if ($idCustomer === 0) {
-                $cookie = SomcpRandom::token(self::COOKIE_BYTES);
-                $sessionHash = SomcpRandom::hash($cookie);
-                $this->rememberVisitor($cookie);
-            }
-            $idConversation = SomcpChatbot::startConversation($idShop, $idCustomer, $sessionHash, (int) $this->context->language->id);
-            if ($idConversation === 0) {
-                throw new RuntimeException('The conversation could not be written.');
-            }
+            $idConversation = $this->startOne($idShop, $idCustomer);
         }
 
         $this->opened($idConversation);
     }
 
     /**
+     * Writes a conversation, and gives a visitor the cookie it is found by.
+     *
+     * @return int the new id_conversation
+     */
+    private function startOne(int $idShop, int $idCustomer): int
+    {
+        $sessionHash = '';
+        if ($idCustomer === 0) {
+            $cookie = SomcpRandom::token(self::COOKIE_BYTES);
+            $sessionHash = SomcpRandom::hash($cookie);
+            $this->rememberVisitor($cookie);
+        }
+        $idConversation = SomcpChatbot::startConversation($idShop, $idCustomer, $sessionHash, (int) $this->context->language->id);
+        if ($idConversation === 0) {
+            throw new RuntimeException('The conversation could not be written.');
+        }
+
+        return $idConversation;
+    }
+
+    /**
      * A new request of a signed-in customer: a conversation of its own, read
-     * as an opened one is. A visitor has one conversation, and none is made
-     * for him here.
+     * as an opened one is. A visitor has one conversation: his new one takes
+     * a new cookie, so the one before is no longer found from his browser,
+     * and it asks the robot check again, as his first one did. One he wrote
+     * nothing in is given back.
      */
     private function startRequest(): void
     {
         if (!SomcpGuard::allow('chatbot_open')) {
             $this->answer(['error' => 'busy'], 429);
         }
-        $idConversation = SomcpChatbot::newRequest(Somcp::currentShopId(), $this->customerId(), (int) $this->context->language->id);
+        $idShop = Somcp::currentShopId();
+        $idCustomer = $this->customerId();
+        if ($idCustomer === 0) {
+            $idConversation = $this->conversation();
+            if ($idConversation === 0 || SomcpChatbot::messages($idConversation, 0) !== []) {
+                if (!SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
+                    $this->answer(['error' => 'failed'], 403);
+                }
+                $idConversation = $this->startOne($idShop, 0);
+            }
+            $this->opened($idConversation);
+        }
+        $idConversation = SomcpChatbot::newRequest($idShop, $idCustomer, (int) $this->context->language->id);
         if ($idConversation === 0) {
             $this->answer(['error' => 'failed'], 400);
         }

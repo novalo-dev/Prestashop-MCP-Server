@@ -4641,10 +4641,82 @@ T = {
  "Consignes",
  "Instrucciones",
  "Anweisungen"),
-"What the chatbot should know or how it should answer, in your words. Sent to the model with every conversation.": (
- "Ce que le chatbot doit savoir ou comment il doit répondre, avec vos mots. Envoyé au modèle à chaque conversation.",
- "Lo que el chatbot debe saber o cómo debe responder, con sus palabras. Se envía al modelo en cada conversación.",
- "Was der Chatbot wissen oder wie er antworten soll, in Ihren Worten. Wird bei jeder Unterhaltung an das Modell gesendet."),
+"Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block.": (
+ "Qui est le chatbot, comment il parle et ce qu'il doit savoir, avec vos mots. Chaque sujet a son bloc.",
+ "Quién es el chatbot, cómo habla y qué debe saber, con sus palabras. Cada tema tiene su bloque.",
+ "Wer der Chatbot ist, wie er spricht und was er wissen soll, in Ihren Worten. Jedes Thema hat seinen eigenen Block."),
+"Instructions of the chatbot": (
+ "Consignes du chatbot",
+ "Instrucciones del chatbot",
+ "Anweisungen des Chatbots"),
+"empty": (
+ "vide",
+ "vacío",
+ "leer"),
+"Identity": (
+ "Identité",
+ "Identidad",
+ "Identität"),
+"Who the chatbot is for your customers: its role, the trade of your shop, whether it speaks of itself as he or she. It never passes for a person, whatever is written here.": (
+ "Qui est le chatbot pour vos clients : son rôle, le métier de votre boutique, s'il parle de lui au masculin ou au féminin. Il ne se fait jamais passer pour une personne, quoi que vous écriviez ici.",
+ "Quién es el chatbot para sus clientes: su papel, el oficio de su tienda, si habla de sí en masculino o en femenino. Nunca se hace pasar por una persona, escriba lo que escriba aquí.",
+ "Wer der Chatbot für Ihre Kunden ist: seine Rolle, das Fach Ihres Shops, ob er von sich in männlicher oder weiblicher Form spricht. Er gibt sich nie als Mensch aus, was auch immer hier steht."),
+"You are the adviser of our shop, a specialist in repairs. You speak of yourself as she.": (
+ "Tu es la conseillère de notre boutique, spécialiste de la réparation. Tu parles de toi au féminin.",
+ "Eres la asesora de nuestra tienda, especialista en reparaciones. Hablas de ti en femenino.",
+ "Du bist die Beraterin unseres Shops, Spezialistin für Reparaturen. Du sprichst von dir in weiblicher Form."),
+"Tone": (
+ "Ton",
+ "Tono",
+ "Ton"),
+"How it speaks. Say what you want rather than what you do not want.": (
+ "Comment il parle. Dites ce que vous voulez plutôt que ce que vous ne voulez pas.",
+ "Cómo habla. Diga lo que quiere en vez de lo que no quiere.",
+ "Wie er spricht. Sagen Sie, was Sie möchten, statt was Sie nicht möchten."),
+"Short sentences, warm and direct. Start with the answer.": (
+ "Phrases courtes, chaleureuses et directes. Commence par la réponse.",
+ "Frases cortas, cálidas y directas. Empieza por la respuesta.",
+ "Kurze Sätze, herzlich und direkt. Beginne mit der Antwort."),
+"What to know": (
+ "À savoir",
+ "Lo que debe saber",
+ "Was er wissen soll"),
+"What your pages and your products do not say, and how to answer about it.": (
+ "Ce que vos pages et vos produits ne disent pas, et comment y répondre.",
+ "Lo que sus páginas y sus productos no dicen, y cómo responder sobre ello.",
+ "Was Ihre Seiten und Ihre Artikel nicht sagen, und wie er darauf antwortet."),
+"We repair phones in the shop, without an appointment.": (
+ "Nous réparons les téléphones en magasin, sans rendez-vous.",
+ "Reparamos teléfonos en la tienda, sin cita previa.",
+ "Wir reparieren Telefone im Geschäft, ohne Termin."),
+"What not to do": (
+ "À ne pas faire",
+ "Lo que no debe hacer",
+ "Was er nicht tun soll"),
+"What it must leave to your team or never say.": (
+ "Ce qu'il doit laisser à votre équipe ou ne jamais dire.",
+ "Lo que debe dejar a su equipo o no decir nunca.",
+ "Was er Ihrem Team überlassen oder nie sagen soll."),
+"Never estimate the price of a repair: send the customer to the shop.": (
+ "N'estime jamais le prix d'une réparation : envoie le client en magasin.",
+ "No estimes nunca el precio de una reparación: envía al cliente a la tienda.",
+ "Schätze nie den Preis einer Reparatur: Schicke den Kunden ins Geschäft."),
+"First answer, written again before the customer saw it": (
+ "Première réponse, reformulée avant que le client la voie",
+ "Primera respuesta, reescrita antes de que el cliente la viera",
+ "Erste Antwort, neu geschrieben, bevor der Kunde sie sah"),
+"Words to avoid": (
+ "Mots à éviter",
+ "Palabras que evitar",
+ "Zu vermeidende Wörter"),
+"Words or phrases, one per line or between commas. The module looks for them in each answer; when it finds one, your assistant writes the answer again before the customer sees it, which costs a few more tokens. Write each form: sorry, I apologise.": (
+ "Mots ou expressions, un par ligne ou séparés par des virgules. Le module les cherche dans chaque réponse ; s'il en trouve un, votre assistant réécrit la réponse avant que le client la voie, ce qui coûte quelques tokens de plus. Écrivez chaque forme : désolé, désolée, je m'excuse.",
+ "Palabras o expresiones, una por línea o separadas por comas. El módulo las busca en cada respuesta; si encuentra una, su asistente reescribe la respuesta antes de que el cliente la vea, lo que cuesta algunos tokens más. Escriba cada forma: lo siento, disculpe.",
+ "Wörter oder Ausdrücke, je Zeile einer oder durch Kommas getrennt. Das Modul sucht sie in jeder Antwort; findet es einen, schreibt Ihr Assistent die Antwort neu, bevor der Kunde sie sieht, was einige Tokens mehr kostet. Schreiben Sie jede Form: tut mir leid, Entschuldigung."),
+"sorry, I apologise": (
+ "désolé, désolée, je m'excuse",
+ "lo siento, disculpe",
+ "tut mir leid, Entschuldigung"),
 "What it may do": (
  "Ce qu'il peut faire",
  "Lo que puede hacer",
@@ -4869,6 +4941,14 @@ T = {
  "Les mots sous le nom, en haut de la bulle, écrits une fois par langue : Assistant automatique tant que vous ne les changez pas.",
  "Las palabras bajo el nombre, en la parte superior de la burbuja, escritas una vez por idioma: Asistente automático mientras no las cambie.",
  "Die Worte unter dem Namen oben in der Blase, einmal pro Sprache geschrieben: Automatischer Assistent, solange Sie sie nicht ändern."),
+"Line at the bottom of the chat": (
+ "Ligne en bas du chat",
+ "Línea al pie del chat",
+ "Zeile am unteren Rand des Chats"),
+"The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.": (
+ "La phrase sous le champ où vos clients écrivent, une fois par langue. Avec vos mots, elle doit toujours leur dire que les réponses sont automatiques. Vidée, elle redevient celle du module.",
+ "La frase bajo el campo donde escriben sus clientes, una vez por idioma. Con sus palabras, debe seguir diciéndoles que las respuestas son automáticas. Si la vacía, vuelve a ser la del módulo.",
+ "Der Satz unter dem Feld, in das Ihre Kunden schreiben, einmal pro Sprache. In Ihren Worten muss er ihnen weiterhin sagen, dass die Antworten automatisch sind. Geleert ist es wieder der Satz des Moduls."),
 "Keep the conversations": (
  "Conserver les conversations",
  "Conservar las conversaciones",

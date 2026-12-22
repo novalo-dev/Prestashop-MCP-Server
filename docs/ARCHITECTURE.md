@@ -839,7 +839,9 @@ never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone
 (`SomcpChatbot::conversationOf()`). The cookie of a visitor lasts the visit:
 nobody the shop knows wrote, the next person at the same screen must not read
-it, and what the team answers reaches him by e-mail. A signed-in customer has
+it, and what the team answers reaches him by e-mail. He has one conversation:
+`new` gives him another behind a new cookie, after the robot check, so the one
+before is no longer found from his browser. A signed-in customer has
 one conversation per request: the bubble lists them (`requests`,
 `SomcpChatbot::requests()`, each named by the first summary the team was given
 or by his first words), opens one by its number (`request`, only ever his: any
@@ -1097,7 +1099,16 @@ shop (`SomcpChatbot::tokensSince()`, which the page also shows). Neuron receives
 question in an `InMemoryMessageStore` held for that call: the conversation
 lives in the chatbot's tables only. What the model is told is
 `SomcpChatbot::instructions()`, in English, then the instructions of the
-merchant; nothing of the customer goes in it.
+merchant, a heading per block of `SomcpChatbot::BLOCKS`; nothing of the
+customer goes in it. The block **Words to avoid** is not told to the model,
+which wrote the very word it was told of: `withoutWords()` looks for them in
+the answer (`wordsIn()`, whole words, capitals and accents aside) and, when
+one is there, calls the model once more with the message alone - no
+instructions, no tools, no conversation. The new text is taken only when its
+links and its figures are those of the first (`factsOf()`).
+It is asked once per answer, and never past a limit of tokens. The first answer
+is kept in `original`, read by `originals()` for the windows of the back office
+and never by `messages()`, which answers the customer.
 
 While **Shop pages and contact details** is on (`pages` in
 `SomcpChatbot::SERVICES`), the model is offered three tools of the chatbot's

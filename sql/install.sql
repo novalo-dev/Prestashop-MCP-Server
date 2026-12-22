@@ -510,6 +510,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_chatbot_message` (
     `tokens`              INT(11) UNSIGNED NOT NULL DEFAULT 0,
     `id_customer_message` INT(11)          NOT NULL DEFAULT 0 COMMENT 'the message of Customer Service an answer of the merchant comes from',
     `products`            TEXT             NULL COMMENT 'the product cards shown under an answer, as JSON',
+    `original`            LONGTEXT         NULL COMMENT 'the first answer of the model, when it held a word to avoid and was written again',
     `date_add`            DATETIME         NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id_message`),
     KEY `idx_conversation` (`id_conversation`, `id_message`)

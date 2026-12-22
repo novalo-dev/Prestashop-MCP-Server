@@ -20,6 +20,10 @@ are:
 
 - **The chatbot answers about delivery and opening hours.** It gives each carrier with its delay and its price, from the lowest, or for the amount a customer names, and from which amount delivery is free. It reads the opening hours of your stores (Contact > Stores) and shows a store as a card, with its address, the hours of the day and a button to call it, and it lists the products on sale, as your page Prices drop does.
 - **Choose the line under the name of the chat**, in each language: Automatic assistant until you change it.
+- **Write the line at the bottom of the chat in your words**, in each language. It must still tell your customers that the answers are automatic; emptied, it is the one of the module again.
+- **A visitor can start a new conversation with the chatbot.** Only a signed-in customer could. The button comes with the first message.
+- **The instructions of the chatbot, one block per subject.** A window holds who it is, how it speaks, what it should know, what it must not do and the words to avoid. What you had written is kept under What to know.
+- **Words the chatbot never says to your customers.** The module looks for them in each answer before it is shown; when it finds one, your assistant writes the answer again without it. An answer whose prices or links would change is left as it was. The window of a conversation shows your team both: the answer the customer read, and the first one.
 - **Keep the conversations of the chatbot less long**: 1, 3, 6 or 12 months after their last message, on the Chatbot page.
 - **The chatbot knows the versions of your products, your packs and your offers.** Asked for a size or a colour, it says whether that version exists, whether it can be ordered and its price, and puts that one in the cart, where it used to put the version the product page opens on. It says what a pack holds. It sees your reductions, until when they run and your prices by quantity, and the discount codes you show in the cart, so it can point a customer to the best value for what he wants.
 - **A bar at the top of each section of the module**: the way back to the cards on the left, and on the right the other sections by their icon, to go to one directly. The button at the bottom stays.
@@ -31,6 +35,11 @@ are:
 
 ### Fixed
 
+- **The chatbot said a delivery was free when your shop charged it.** Past the amount of free delivery it announced every carrier free, where the module of a carrier can still ask its price, or your shop have rules of its own. It now says free only of the carriers PrestaShop prices alone, sends to the cart for the others, and for a cart that holds products gives the price the checkout gives.
+- **The chatbot made up the address of a page of your shop.** It now receives the address of each page and is told to give no other.
+- **The chatbot repeated an earlier answer that was no longer true**, such as the hours of a store changed since. It is told to look again each time.
+- **The chatbot apologised when your instructions forbid it**, or told the customer about your instructions. It is now told to follow them in silence, and the words to avoid have a block of their own, checked by the module.
+- **A second frame showed around the field of the chatbot** with some themes.
 - **The chatbot could not read the pages of your shop nor its contact details.** It listed the pages, then told your customers it could not open any of them: the code that reads a page was not loaded where the chat answers. It now reads them, on every shop.
 - **The sentence under the title of the module's pages was cut by the head of the back office on some shops.** It was reported on PrestaShop 9.1.0: only the lower half of the line showed. The title and its sentence now follow each other at the top of the page and scroll with it, on every screen, as they already did on a tablet and a phone.
 - **A request the chatbot hands over about an order is found on that order.** When a signed-in customer asked about one of his orders, the request reached Customer Service filed under the customer alone: you had to look the order up yourself. It is now filed on the order it is about, so the messages of that order show it, to you and to your customer in his account. A request about no order, or about several, stays under the customer.

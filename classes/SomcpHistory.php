@@ -206,6 +206,7 @@ class SomcpHistory
             return $result;
         }
 
+        self::readAdded();
         $open = self::$open;
         $outcome = SomcpTool::isInputRequired($result)
             ? self::OUTCOME_INPUT
@@ -1221,6 +1222,17 @@ class SomcpHistory
             }
         } catch (Throwable $e) {
             // Without it the history sees what goes through Db, as before.
+        }
+    }
+
+    /**
+     * The rows Doctrine added and that wait to be read: before another write,
+     * and before the call ends.
+     */
+    public static function readAdded(): void
+    {
+        if (class_exists('SomcpWatchedDoctrine', false)) {
+            SomcpWatchedDoctrine::readAdded();
         }
     }
 

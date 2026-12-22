@@ -95,6 +95,8 @@ class SomcpWatchedDb extends DbPDO
 
             return parent::query($sql);
         }
+        // A row Doctrine added is read before anything else changes it.
+        SomcpHistory::readAdded();
         $text = $sql instanceof DbQuery ? $sql->build() : (string) $sql;
 
         $this->reading = true;

@@ -1244,7 +1244,10 @@ changes** is off.
   transaction is read with what the transaction wrote. It starts listening
   when the call opens, and again when a tool boots PrestaShop's kernel
   (`SomcpBackOffice::asBackOffice()`), since the connection does not exist
-  before.
+  before. A row that was added is not read right away: Doctrine asks for its
+  number after the statement, and a read in between makes MySQL answer 0. It
+  is read before the next statement or the next write through `Db`, or when
+  the call ends (`SomcpHistory::readAdded()`).
 - **The objects of a module.** A slide or a reassurance block is an object of
   its module, whose class the request that undoes the call does not know:
   the file a module's class is declared in is kept when its object is first

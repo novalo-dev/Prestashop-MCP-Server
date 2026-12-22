@@ -35,6 +35,7 @@ are:
 
 ### Fixed
 
+- **A new translation was now and then not saved, and the assistant said so.** While the module kept the history of a call, PrestaShop was told the number 0 for some of what it had just created - a stock movement, a translation - and could then leave the next one out. It now gets the right number, and the history still keeps every line.
 - **The chat stayed on the shop when nothing could answer in it.** With no assistant chosen, or one switched off on the page Built-in assistant, your customers opened it and only got an error. It now leaves the shop until an assistant can answer, and the Chatbot page tells you why.
 - **The list of models of the Chatbot page was empty until something was saved.** It now fills when the page opens, and is read again once a day.
 - **The model chosen for a chatbot that runs on your own computer was ignored**, and the list offered none. Its models are now listed, and the one you choose answers.

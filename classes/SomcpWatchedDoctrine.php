@@ -36,6 +36,14 @@ if (interface_exists('Doctrine\DBAL\Logging\SQLLogger')) {
      * are read on Doctrine's own link, so a statement inside a transaction is
      * read with what that transaction wrote.
      *
+     * A row that was added is read a little later than the others: Doctrine
+     * asks the link for its number right after the statement, and any read
+     * in between makes MySQL answer 0. PrestaShop then took 0 for the number
+     * of what it had just created, and Doctrine, told of several objects of
+     * the same number, could later leave a new one out without a word. So the
+     * read waits for the next statement of the link, for the next write that
+     * goes through Db, or for the end of the call.
+     *
      * It listens and never changes a statement. A listener already in place
      * (the profiler of debug mode) keeps hearing everything.
      */
@@ -55,6 +63,51 @@ if (interface_exists('Doctrine\DBAL\Logging\SQLLogger')) {
 
         /** @var array<string, mixed>|null what SomcpRows read before the statement running now */
         private $watch;
+
+        /** @var array{0: array<string, mixed>, 1: int}|null a row added and not read yet, with its number */
+        private $added;
+
+        /** @var array<int, self> the listeners in place */
+        private static $listeners = [];
+
+        /**
+         * Reads the rows added that still wait to be: asked before anything
+         * else is written, and when the call ends.
+         */
+        public static function readAdded(): void
+        {
+            foreach (self::$listeners as $listener) {
+                $listener->readLast();
+            }
+        }
+
+        private function readLast(): void
+        {
+            if ($this->added === null) {
+                return;
+            }
+            [$watch, $id] = $this->added;
+            $this->added = null;
+            $this->read($watch, $id);
+        }
+
+        /**
+         * Hands a statement that ran to SomcpRows. Nothing ran on the link
+         * since, so MySQL still answers for that one.
+         *
+         * @param array<string, mixed> $watch
+         */
+        private function read(array $watch, int $id): void
+        {
+            try {
+                // Doctrine does not say how many rows the statement wrote:
+                // MySQL does, for the last statement of the link.
+                $counted = $this->link->query('SELECT ROW_COUNT()');
+                $affected = $counted === false ? 0 : (int) $counted->fetchColumn();
+                SomcpRows::after($this->reader, $watch, $id, max(0, $affected));
+            } catch (Throwable $e) {
+            }
+        }
 
         /**
          * Starts listening to a connection of Doctrine. A second call for
@@ -87,6 +140,7 @@ if (interface_exists('Doctrine\DBAL\Logging\SQLLogger')) {
             $listener->previous = method_exists($configuration, 'getSQLLogger') ? $configuration->getSQLLogger() : null;
             $configuration->setSQLLogger($listener);
             self::$listening[$id] = true;
+            self::$listeners[] = $listener;
         }
 
         /**
@@ -96,6 +150,7 @@ if (interface_exists('Doctrine\DBAL\Logging\SQLLogger')) {
          */
         public function startQuery($sql, ?array $params = null, ?array $types = null): void
         {
+            $this->readLast();
             if ($this->previous !== null) {
                 $this->previous->startQuery($sql, $params, $types);
             }
@@ -121,14 +176,16 @@ if (interface_exists('Doctrine\DBAL\Logging\SQLLogger')) {
             $watch = $this->watch;
             $this->watch = null;
             try {
-                // Doctrine does not say how many rows the statement wrote:
-                // MySQL does, for the last statement of the link.
                 $id = (int) $this->link->lastInsertId();
-                $counted = $this->link->query('SELECT ROW_COUNT()');
-                $affected = $counted === false ? 0 : (int) $counted->fetchColumn();
-                SomcpRows::after($this->reader, $watch, $id, max(0, $affected));
             } catch (Throwable $e) {
+                $id = 0;
             }
+            if ($id > 0) {
+                $this->added = [$watch, $id];
+
+                return;
+            }
+            $this->read($watch, 0);
         }
 
         /**

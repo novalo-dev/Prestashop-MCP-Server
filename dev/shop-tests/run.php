@@ -246,6 +246,26 @@ foreach ($openWorld as $name => $open) {
 }
 printf("  %-6s %s\n", 'ok', 'openWorldHint of the tools that take a file by url');
 
+// The history reads each row a tool writes. A read between the statement
+// that adds a row and the moment Doctrine asks for its number made that
+// number 0, for everything PrestaShop created: several objects of the number
+// 0 then led Doctrine to leave out a translation without a word, now and then.
+++$calls;
+$numbered = PrestaShop\PrestaShop\Adapter\SymfonyContainer::getInstance();
+$withoutNumber = [];
+$created = 0;
+foreach ($numbered !== null ? $numbered->get('doctrine')->getManager()->getUnitOfWork()->getIdentityMap() : [] as $entity => $byNumber) {
+    $created += count($byNumber);
+    if (array_key_exists('0', $byNumber)) {
+        $withoutNumber[] = $entity;
+    }
+}
+if ($created === 0 || $withoutNumber !== []) {
+    $failures[] = 'what the tools create through Doctrine: ' . ($created === 0 ? 'nothing was seen' : 'the number 0 for ' . implode(', ', $withoutNumber));
+} else {
+    printf("  %-6s %s\n", 'ok', 'what the tools create through Doctrine has its number');
+}
+
 // A stock change made where an assistant connected over MCP makes it. The
 // endpoint is a front controller with no kernel, and the core then skipped
 // the movement without a word: this script boots one, which hid it. The

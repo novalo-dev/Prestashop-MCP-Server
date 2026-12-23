@@ -1088,6 +1088,11 @@ of a module is an entry with a `label` and the `url` of a page of the shop.
 It is fired in `shopProducts()` alone, so the card, the model and the row all
 hold that one answer; `keptButtons()` reads a row back by the same rules. The
 contract is in [EXTENDING.md](EXTENDING.md#the-buttons-of-a-product-in-the-chat).
+The badges of a card (`flagsOf()`) are those the lists of the shop print, read
+from the listing presenter of PrestaShop, so with those a module adds on
+`actionProductFlagsModifier`. They are worked out for the cards shown alone and
+never handed to the model.
+
 From three buttons on, the script draws them round and side by side, each with
 its words in `title` and `aria-label` (`settle()` in `chatbot.js`); the button of a
 module keeps its label, since no drawing says it.

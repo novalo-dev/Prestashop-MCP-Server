@@ -885,6 +885,48 @@
     background: var(--somcp-chatbot-mist);
 }
 
+/* The badges of PrestaShop, on the picture: a reduction and a sale stand out,
+   what is out of stock steps back, the others take the colour of the chat. */
+.somcp-chatbot-card-shot {
+    position: relative;
+}
+
+.somcp-chatbot-card-flags {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    max-width: calc(100% - 16px);
+}
+
+.somcp-chatbot-card-flag {
+    max-width: 100%;
+    overflow: hidden;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--somcp-chatbot-accent);
+    color: var(--somcp-chatbot-on-accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.somcp-chatbot-card-flag.is-discount,
+.somcp-chatbot-card-flag.is-on-sale {
+    background: #c81e1e;
+    color: #fff;
+}
+
+.somcp-chatbot-card-flag.is-out_of_stock {
+    background: #4b5563;
+    color: #fff;
+}
+
 .somcp-chatbot-card-shot img {
     display: block;
     width: 100%;

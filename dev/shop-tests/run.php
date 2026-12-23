@@ -15999,6 +15999,33 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 if (($card['price'] ?? '') !== $priceOf($versions[1]) || ($card['id_product_attribute'] ?? 0) !== $versions[1]) {
                     $mismatch[] = 'the card of a version is ' . json_encode($card);
                 }
+                // The badges are those of the lists of the shop, kept with the card and never told to the model.
+                $sale = new SpecificPrice();
+                $sale->id_product = (int) $short->id;
+                $sale->id_product_attribute = $sale->id_shop = $sale->id_shop_group = $sale->id_currency = $sale->id_country = $sale->id_group = $sale->id_customer = $sale->id_cart = $sale->id_specific_price_rule = 0;
+                $sale->price = -1;
+                $sale->from_quantity = 1;
+                $sale->reduction = 0.2;
+                $sale->reduction_tax = 1;
+                $sale->reduction_type = 'percentage';
+                $sale->from = $sale->to = '0000-00-00 00:00:00';
+                $sale->add();
+                SpecificPrice::flushCache();
+                Product::resetStaticCache();
+                Cache::clean('*');
+                $onSale = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'zorbatery phone 91']);
+                $flagged = (array) ($cardsIn->invoke(null, 'Here: ' . ($onSale['products'][0]['url'] ?? 'no link'))[0] ?? []);
+                $flags = array_column((array) ($flagged['flags'] ?? []), 'label', 'type');
+                if (!isset($flags['new']) || strpos((string) ($flags['discount'] ?? ''), '20') === false || strpos((string) json_encode($onSale), 'flags') !== false) {
+                    $mismatch[] = 'the badges of a new product 20% off are ' . json_encode($flagged['flags'] ?? null);
+                }
+                $readBack = (array) $cardsOf->invoke(null, (string) json_encode([['flags' => [['type' => 'x"y', 'label' => '<b>Hot</b> &amp; new'], ['type' => 'new'], 'no']] + $flagged]));
+                if (($readBack[0]['flags'] ?? null) !== [['type' => 'xy', 'label' => 'Hot & new']]) {
+                    $mismatch[] = 'badges read back as ' . json_encode($readBack[0]['flags'] ?? null);
+                }
+                $sale->delete();
+                SpecificPrice::flushCache();
+                Product::resetStaticCache();
                 // The version the page opens on is sold out: the card is about the one left.
                 StockAvailable::setQuantity((int) $short->id, $versions[0], 0);
                 StockAvailable::setProductOutOfStock((int) $short->id, 0);
@@ -16624,11 +16651,11 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             ));
             // Kept before the buttons were chosen on the server, as these are,
             // a card gets those of the setting that work for it.
-            $card['buttons'] = [['code' => 'order'], ['code' => 'add']];
+            $card = array_slice($card, 0, 6, true) + ['flags' => []] + $card + ['buttons' => [['code' => 'order'], ['code' => 'add']]];
             $read = SomcpChatbot::messages($idPagesChat, (int) ($kept['id_message'] ?? 0) - 1);
             $cards = (array) (end($read)['products'] ?? []);
             if (count($cards) !== SomcpChatbot::CARDS_MAX || $cards[0] !== $card
-                || $cards[1] !== ['id_product' => 0, 'id_product_attribute' => 0, 'name' => '', 'price' => '', 'url' => 'https://shop.example/9.html', 'image' => '', 'buy' => false, 'quantity' => 1, 'buttons' => []] || ($kept['products'] ?? null) !== $cards) {
+                || $cards[1] !== ['id_product' => 0, 'id_product_attribute' => 0, 'name' => '', 'price' => '', 'url' => 'https://shop.example/9.html', 'image' => '', 'flags' => [], 'buy' => false, 'quantity' => 1, 'buttons' => []] || ($kept['products'] ?? null) !== $cards) {
                 $mismatch[] = 'the cards of an answer read ' . json_encode($cards);
             }
             // Its own buttons otherwise, whatever the setting became since: a

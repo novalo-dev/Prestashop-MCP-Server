@@ -180,6 +180,9 @@ class SomcpChatbot
     /** The hook a module changes the buttons of one product through. */
     public const HOOK_CARD_BUTTONS = 'actionSomcpChatbotCardButtons';
 
+    /** @var int The badges a card shows: over its picture, more would hide it. */
+    private const CARD_FLAGS_MAX = 3;
+
     /** @var int Most buttons a module gives a card: its picture and its name stay what a customer sees first. */
     public const CARD_BUTTONS_MAX = 3;
 
@@ -3177,6 +3180,7 @@ class SomcpChatbot
                 'price' => (string) ($card['price'] ?? ''),
                 'url' => $card['url'],
                 'image' => $image,
+                'flags' => self::keptFlags($card['flags'] ?? []),
                 // Whether the card offers to put it in the cart, and how many at least.
                 'buy' => $buy,
                 'quantity' => max(1, (int) ($card['quantity'] ?? 1)),
@@ -3249,7 +3253,75 @@ class SomcpChatbot
             return $a[0] <=> $b[0];
         });
 
-        return array_slice(array_column($placed, 1), 0, self::CARDS_MAX);
+        // Worked out for the cards the customer sees, never for what a search
+        // found: the badges cost the presenter of PrestaShop, and the model
+        // has no use for them.
+        return array_map(static function (array $card): array {
+            return ($card['kind'] ?? '') === 'store' ? $card : $card + ['flags' => self::flagsOf($card)];
+        }, array_slice(array_column($placed, 1), 0, self::CARDS_MAX));
+    }
+
+    /**
+     * The badges of a product as the lists of the shop print them - New, On
+     * sale, the reduction, Pack, Online only, out of stock - in the words of
+     * the theme, and those a module adds on actionProductFlagsModifier.
+     *
+     * @param array<string, mixed> $card
+     *
+     * @return array<int, array{type: string, label: string}>
+     */
+    private static function flagsOf(array $card): array
+    {
+        $context = Somcp::legacyContext();
+        try {
+            // Set by a page of the shop, not by a call outside one.
+            $context->currentLocale = $context->currentLocale ?? Tools::getContextLocale($context);
+            $factory = new ProductPresenterFactory($context, new TaxConfiguration());
+            $presenter = new PrestaShop\PrestaShop\Adapter\Presenter\Product\ProductListingPresenter(
+                new PrestaShop\PrestaShop\Adapter\Image\ImageRetriever($context->link),
+                $context->link,
+                new PrestaShop\PrestaShop\Adapter\Product\PriceFormatter(),
+                new PrestaShop\PrestaShop\Adapter\Product\ProductColorsRetriever(),
+                $context->getTranslator()
+            );
+            $product = $presenter->present(
+                $factory->getPresentationSettings(),
+                (new ProductAssembler($context))->assembleProduct([
+                    'id_product' => (int) $card['id_product'],
+                    'id_product_attribute' => (int) $card['id_product_attribute'],
+                ]),
+                $context->language
+            );
+
+            return self::keptFlags($product['flags'] ?? []);
+        } catch (Throwable $e) {
+            // A card without its badges is still a card.
+            return [];
+        }
+    }
+
+    /**
+     * Badges as a card draws them: a plain word for the colour, and a short
+     * text without markup, whatever a module or a kept row holds.
+     *
+     * @param mixed $flags
+     *
+     * @return array<int, array{type: string, label: string}>
+     */
+    private static function keptFlags($flags): array
+    {
+        $kept = [];
+        foreach (is_iterable($flags) ? $flags : [] as $flag) {
+            $label = is_array($flag) && is_scalar($flag['label'] ?? null)
+                ? trim((string) preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags((string) $flag['label']), ENT_QUOTES, 'UTF-8')))
+                : '';
+            if ($label !== '' && count($kept) < self::CARD_FLAGS_MAX) {
+                $type = is_string($flag['type'] ?? null) ? (string) preg_replace('/[^a-z0-9_-]/', '', $flag['type']) : '';
+                $kept[] = ['type' => $type, 'label' => Tools::substr($label, 0, 32)];
+            }
+        }
+
+        return $kept;
     }
 
     /**

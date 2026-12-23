@@ -2045,6 +2045,7 @@ class Somcp extends Module
                             ? (string) Tools::getContextLocale($this->context)->formatPrice(19.9, $this->context->currency->iso_code)
                             : '',
                         'url' => $this->context->link->getPageLink('index'),
+                        'flags' => [['type' => 'new', 'label' => $this->trans('New', [], 'Shop.Theme.Catalog')]],
                         'buy' => true,
                         'buttons' => array_map(static function (string $code): array {
                             return ['code' => $code];

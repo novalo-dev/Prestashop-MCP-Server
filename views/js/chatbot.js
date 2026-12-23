@@ -770,6 +770,16 @@
         });
         shot.appendChild(picture);
       }
+      // The badges the lists of the shop print on it.
+      var flags = make('span', 'somcp-chatbot-card-flags');
+      (Array.isArray(product.flags) ? product.flags : []).forEach(function (flag) {
+        if (flag && typeof flag.label === 'string' && flag.label !== '') {
+          flags.appendChild(make('span', 'somcp-chatbot-card-flag' + (/^[a-z0-9_-]+$/.test(flag.type) ? ' is-' + flag.type : ''), flag.label));
+        }
+      });
+      if (flags.children.length > 0) {
+        shot.appendChild(flags);
+      }
       open.appendChild(shot);
       open.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
       if (typeof product.price === 'string' && product.price !== '') {

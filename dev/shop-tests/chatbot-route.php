@@ -66,4 +66,22 @@ foreach ([[SomcpChatbot::PAGE_TOOL, ['id_cms' => $idCms]], [SomcpChatbot::CONTAC
     $outcomes[$name] = isset($done['result']) ? 'ok' : (string) ($done['error'] ?? 'no answer');
 }
 
+// The badges of a card come from the presenter of PrestaShop, whose errors
+// only leave the card without them: a product added now is New.
+$new = (int) Db::getInstance()->getValue('SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `active` = 1 AND `id_shop` = ' . $idShop . ' ORDER BY `id_product`');
+$flagsOf = new ReflectionMethod(SomcpChatbot::class, 'flagsOf');
+$flagsOf->setAccessible(true);
+$added = (string) Db::getInstance()->getValue('SELECT `date_add` FROM `' . _DB_PREFIX_ . 'product_shop` WHERE `id_product` = ' . $new . ' AND `id_shop` = ' . $idShop);
+$addedAnywhere = (string) Db::getInstance()->getValue('SELECT `date_add` FROM `' . _DB_PREFIX_ . 'product` WHERE `id_product` = ' . $new);
+try {
+    foreach (['product', 'product_shop'] as $table) {
+        Db::getInstance()->update($table, ['date_add' => date('Y-m-d H:i:s')], '`id_product` = ' . $new);
+    }
+    $flags = array_column((array) $flagsOf->invoke(null, ['id_product' => $new, 'id_product_attribute' => (int) Product::getDefaultAttribute($new)]), 'type');
+    $outcomes['badges'] = in_array('new', $flags, true) ? 'ok' : 'a new product has the badges ' . json_encode($flags);
+} finally {
+    Db::getInstance()->update('product', ['date_add' => $addedAnywhere], '`id_product` = ' . $new);
+    Db::getInstance()->update('product_shop', ['date_add' => $added], '`id_product` = ' . $new . ' AND `id_shop` = ' . $idShop);
+}
+
 echo json_encode(['preloaded' => $preloaded, 'page' => $idCms, 'outcomes' => $outcomes]), "\n";

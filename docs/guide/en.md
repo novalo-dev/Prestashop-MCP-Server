@@ -402,7 +402,7 @@ The module looks for the words to avoid in each answer, before your customer see
 | **Write the answer again** | **Yes** by default: an answer that holds one of these words is written again without it. **No**: it is shown as it is |
 | **Written again by** ② | The provider and the model that write it again. **The provider of the chatbot** until you choose. A small model is enough and costs less |
 
-An answer is written again once at most. When its prices or links would change, the first one is shown.
+An answer is written again once at most. When the new one still holds a word of the list, is much longer, or changes a price or a link, the first one is shown.
 
 ### Step 2 - Choose what it may do
 

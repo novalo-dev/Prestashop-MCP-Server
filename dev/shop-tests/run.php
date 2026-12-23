@@ -15250,9 +15250,15 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Configuration::deleteByName(SomcpChatbot::REWRITE_PROVIDER);
             Configuration::deleteByName(SomcpChatbot::REWRITE_MODEL);
             Configuration::updateValue(SomcpChatbot::WORDS, 'sorry', false, null, $idShopAnswer);
-            foreach ([['It costs 12 euros, in stock.', 'It costs 12 euros, in stock.'], ['It costs 15 euros, in stock.', "I am sorry... no. It costs 12 euros, in stock."],
-                // Still there once written again: shown, never asked a third time.
-                ['Sorry, it costs 12 euros.', 'Sorry, it costs 12 euros.']] as [$rewritten, $shown]) {
+            $firstSaid = 'I am sorry... no. It costs 12 euros, in stock.';
+            foreach ([['<final>It costs 12 euros, in stock.</final>', 'It costs 12 euros, in stock.'], ['<final>It costs 15 euros, in stock.</final>', $firstSaid],
+                // Still there once written again: the first answer, never asked a third time.
+                ['<final>Sorry, it costs 12 euros.</final>', $firstSaid],
+                // A model that thinks aloud: its draft never reaches the customer.
+                ["It costs 12 euros, in stock.\n\nWait: the banned word is \"sorry\", the rule says same length.\n\nRevised:\n\nIt costs 12 euros.", $firstSaid],
+                ["Wait: \"sorry\" is banned.\n<final>We regret it: 12 euros.</final>\nBetter:\n<final>We regret it. It costs 12 euros, in stock.</final>", 'We regret it. It costs 12 euros, in stock.'],
+                ['<final>It costs 12 euros, in', $firstSaid],
+                ['<final>' . str_repeat('It costs 12 euros, in stock. ', 6) . '</final>', $firstSaid]] as [$rewritten, $shown]) {
                 $rewriter = new NeuronAI\Testing\FakeAIProvider(
                     (new NeuronAI\Chat\Messages\AssistantMessage('I am sorry... no. It costs 12 euros, in stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(20, 5)),
                     (new NeuronAI\Chat\Messages\AssistantMessage($rewritten))->setUsage(new NeuronAI\Chat\Messages\Usage(8, 2))
@@ -15274,7 +15280,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 // The first answer is kept for the back office when another took
                 // its place, and nothing the customer is sent holds it.
                 $firsts = array_values(SomcpChatbot::originals($idWordsChat));
-                if ($firsts !== ($shown === $rewritten ? ['I am sorry... no. It costs 12 euros, in stock.'] : [])
+                if ($firsts !== ($shown !== $firstSaid ? [$firstSaid] : [])
                     || strpos((string) json_encode([$said, SomcpChatbot::messages($idWordsChat, 0)]), 'original') !== false) {
                     $mismatch[] = 'the first answers kept are ' . json_encode($firsts);
                 }
@@ -15305,7 +15311,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 Configuration::updateValue(SomcpChatbot::REWRITE, $on, false, null, $idShopAnswer);
                 $rewriter = new NeuronAI\Testing\FakeAIProvider(
                     (new NeuronAI\Chat\Messages\AssistantMessage('Sorry, in stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(20, 5)),
-                    (new NeuronAI\Chat\Messages\AssistantMessage('In stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(8, 2))
+                    (new NeuronAI\Chat\Messages\AssistantMessage('<final>In stock.</final>'))->setUsage(new NeuronAI\Chat\Messages\Usage(8, 2))
                 );
                 SomcpAssistantChat::overrideProvider($rewriter);
                 $idWordsChat = SomcpChatbot::startConversation($idShopAnswer, 0, bin2hex(random_bytes(32)), (int) $context->language->id);

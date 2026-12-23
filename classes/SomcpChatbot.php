@@ -1155,8 +1155,23 @@ class SomcpChatbot
     /** @var string The tool listing the discount codes the shop shows to everyone. */
     public const VOUCHERS_TOOL = 'shop_vouchers';
 
-    /** @var int Most products one search hands the model. */
+    /** @var int The products of a search the model gets whole, the best first. */
     public const PRODUCTS_MAX = 6;
+
+    /**
+     * @var int The products after them, by name and price alone. Six were all
+     *          the model saw: it said the shop had none of what came seventh.
+     */
+    public const PRODUCTS_MORE = 14;
+
+    /** @var int The products read, from the search and from the names, before the best are kept. */
+    private const PRODUCTS_POOL = 60;
+
+    /** @var int The combinations a product may have for each to be given its own link, so its own card. */
+    private const COMBINATIONS_LINKED = 10;
+
+    /** @var int The lines of the price list of a carrier the model gets. */
+    private const DELIVERY_PRICES_MAX = 12;
 
     /**
      * @var int The combinations of a product the model is told of. A product
@@ -2261,9 +2276,8 @@ class SomcpChatbot
                 . self::PAGES_TOOL . ', ' . self::PAGE_TOOL . ' and ' . self::CONTACT_TOOL . ', give the link of the page you read, '
                 . 'and say so when the pages of the shop do not hold the answer rather than guess. Opening hours are in the stores of '
                 . self::CONTACT_TOOL . ': give the url of a store he asks about, which shows him its card with its address, phone and hours, '
-                . 'so say it is shown below rather than repeat them all. What a delivery costs and how long it takes is ' . self::DELIVERY_TOOL . ': give it the amount when he names one. '
-                . 'price_for_cart is what his own cart pays: give that one when he asks about his cart. Free delivery is said carrier by carrier, by free_from: '
-                . 'never say a delivery is free, nor that every carrier is, when the line of that carrier does not. For a price worked out at checkout, say the cart shows it.';
+                . 'so say it is shown below rather than repeat them all. What a delivery costs and how long it takes is ' . self::DELIVERY_TOOL . ': give it the amount, product '
+                . 'or country he names. A delivery is only free as the line of that carrier says it.';
         }
         if ($settings['services']['products'] ?? false) {
             $labels = array_map(static function (string $code): string {
@@ -2278,9 +2292,9 @@ class SomcpChatbot
                     : 'The card has no button of these: never tell the customer to order or to add to the cart from it. ')
                 . 'A product may also have a button of its own, named by its label in buttons of that result: tell the customer to use it when it fits what he asks, and never name a button that is not there. '
                 . 'So never announce a link or an address for a product: say the product '
-                . 'is shown below, and say in a few words why each fits rather than list prices. Never invent a product, a price or a stock: say so when the '
-                . 'search finds nothing. When he asks for a size, a colour or any version, read the combinations of the product: say whether that one exists and '
-                . 'can be ordered now, and its price when it differs. When he asks what a pack holds, say what its pack lists. '
+                . 'is shown below, and say in a few words why each fits rather than list prices. Never invent a product, a price or a stock. '
+                . 'When he asks for a size, a colour or any version, read the combinations of the product: say whether that one exists and '
+                . 'can be ordered now, and give the url of that combination when it has one. When he asks what a pack holds, say what its pack lists. '
                 . 'Help him find good value: a product or a combination on sale gives regular_price, discount and discount_until, and quantity_prices '
                 . 'gives the price each from a quantity. When he looks for a good deal or hesitates, compare what fits his need and say which gives the most '
                 . 'for its price and why; the cheapest is not the best when it does less. ' . self::VOUCHERS_TOOL . ' lists the discount codes anyone may use: '
@@ -2398,14 +2412,13 @@ class SomcpChatbot
         if ($services['products'] ?? false) {
             $tools[] = new FrontendTool(
                 self::PRODUCTS_TOOL,
-                'Search the products the shop sells, as its own search does: up to ' . self::PRODUCTS_MAX . ' products with their name, price as the customer sees it, '
-                    . 'link, whether they can be ordered now, the buttons its card has, and a short description. A product sold in several versions lists them in '
-                    . 'combinations (each with its id_product_attribute, what it is, its price and whether it can be ordered now, up to ' . self::COMBINATIONS_MAX
-                    . '); a pack lists what it holds in pack. Search with the words of a product, not a whole sentence.',
+                'Search the products the shop sells: the ' . self::PRODUCTS_MAX . ' that fit best whole, the next ones by name and price in others, and how many more in '
+                    . 'not_listed. price is the one of the version its card shows, price_from the lowest of its combinations. Search with the words of a product, not a sentence.',
                 [
                     'type' => 'object',
                     'properties' => [
                         'query' => ['type' => 'string', 'description' => 'What to look for, in the language of the shop: a kind of product, a name, a brand, a reference.'],
+                        'cheapest_first' => ['type' => 'boolean', 'description' => 'When he asks for the cheapest.'],
                     ],
                     'required' => ['query'],
                 ]
@@ -2501,14 +2514,15 @@ class SomcpChatbot
             ),
             new FrontendTool(
                 self::DELIVERY_TOOL,
-                'How the shop delivers: each carrier with its delay, its price from the lowest, the price for a cart amount when given, what the cart of the '
-                    . 'customer pays with it (price_for_cart) when it holds products, and the amount from which that carrier is free (free_from). A carrier '
-                    . 'without free_from is not free from an amount, whatever the others are. Prices are for the country of the customer\'s cart, else the '
-                    . 'country of the shop. A price only known at checkout says so.',
+                'How the shop delivers: each carrier with its delay, its price, what makes it free and its limits, for the country named, else the one of the customer.',
                 [
                     'type' => 'object',
                     'properties' => [
-                        'cart_amount' => ['type' => 'number', 'description' => 'The amount of products he names or has in his cart, in the currency of the shop, to give the price of each carrier for it.'],
+                        'cart_amount' => ['type' => 'number', 'description' => 'An amount of products he names.'],
+                        'id_product' => ['type' => 'integer', 'description' => 'A product he names, for its exact price.'],
+                        'id_product_attribute' => ['type' => 'integer'],
+                        'quantity' => ['type' => 'integer'],
+                        'country' => ['type' => 'string', 'description' => 'Two-letter ISO code.'],
                     ],
                 ]
             ),
@@ -2531,7 +2545,7 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))))));
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount', 'id_product', 'id_product_attribute', 'quantity', 'country'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query', 'cheapest_first'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -2550,7 +2564,7 @@ class SomcpChatbot
             } elseif ($name === self::VOUCHERS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
                 $answer = ['vouchers' => self::shopVouchers($conversation['id_customer'], $idLang)];
             } elseif ($name === self::PRODUCTS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
-                $answer = ['products' => self::shopProducts((string) ($arguments['query'] ?? ''), $idLang)];
+                $answer = self::shopProducts((string) ($arguments['query'] ?? ''), $idLang, ($arguments['cheapest_first'] ?? false) === true);
             } elseif (in_array($name, [self::CART_TOOL, self::CART_CHANGE_TOOL], true) && (self::settings($idShop)['services']['cart'] ?? false)) {
                 // The cart is the one of the request, so of the customer who
                 // writes: there is none to read or change anywhere else.
@@ -2582,7 +2596,28 @@ class SomcpChatbot
                 if ($amount !== null && (!is_numeric($amount) || (float) $amount < 0)) {
                     return ['error' => 'cart_amount must be a positive number, in the currency of the shop.'];
                 }
-                $answer = self::shopDelivery($idShop, $idLang, $amount === null ? null : (float) $amount);
+                $idCountry = 0;
+                $iso = Tools::strtoupper(trim((string) ($arguments['country'] ?? '')));
+                if ($iso !== '') {
+                    $idCountry = preg_match('/^[A-Z]{2}$/', $iso) === 1 ? (int) Country::getByIso($iso) : 0;
+                    if ($idCountry <= 0) {
+                        return ['error' => 'country must be a two-letter ISO code.'];
+                    }
+                    if (!(new Country($idCountry))->active) {
+                        return ['error' => 'The shop does not deliver to this country.'];
+                    }
+                }
+                $wanted = null;
+                if ((int) ($arguments['id_product'] ?? 0) > 0) {
+                    $wanted = self::wantedProduct((int) $arguments['id_product'], (int) ($arguments['id_product_attribute'] ?? 0), (int) ($arguments['quantity'] ?? 1));
+                    if (is_string($wanted)) {
+                        return ['error' => $wanted];
+                    }
+                }
+                $answer = self::shopDelivery($idShop, $idLang, $amount === null ? null : (float) $amount, $idCountry, $wanted);
+                if ($idCountry > 0 && $answer['carriers'] === []) {
+                    return ['error' => 'The shop does not deliver to this country.'];
+                }
             } elseif ($name === self::DEALS_TOOL && (self::settings($idShop)['services']['products'] ?? false)) {
                 $answer = ['products' => self::shopDeals($idLang)];
             } elseif ($name === self::HANDOVER_TOOL) {
@@ -2598,6 +2633,34 @@ class SomcpChatbot
         }
 
         return ['result' => (string) json_encode($answer, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE)];
+    }
+
+    /**
+     * The product whose delivery the model asks, or why there is none to give.
+     *
+     * @param int $idProduct
+     * @param int $idCombination 0 for the one its card is about
+     * @param int $quantity
+     *
+     * @return array{id_product: int, id_product_attribute: int, quantity: int}|string
+     */
+    private static function wantedProduct(int $idProduct, int $idCombination, int $quantity)
+    {
+        $product = new Product($idProduct, false, null, (int) Somcp::legacyContext()->shop->id);
+        if (!Validate::isLoadedObject($product) || !$product->active) {
+            return 'This product does not exist.';
+        }
+        if ($product->is_virtual) {
+            return 'This product is downloaded: it has no delivery.';
+        }
+        if ($quantity < 1 || $quantity > self::CART_QUANTITY_MAX) {
+            return 'quantity must be between 1 and ' . self::CART_QUANTITY_MAX . '.';
+        }
+        if ($idCombination > 0 && !in_array($idCombination, array_map('intval', array_column(Product::getProductAttributesIds($idProduct, true), 'id_product_attribute')), true)) {
+            return 'This combination is not one of this product: take id_product_attribute from ' . self::PRODUCTS_TOOL . '.';
+        }
+
+        return ['id_product' => $idProduct, 'id_product_attribute' => $idCombination ?: self::opensOn($idProduct), 'quantity' => $quantity];
     }
 
     /**
@@ -3176,8 +3239,10 @@ class SomcpChatbot
         $placed = [];
         foreach (self::$found as $url => $card) {
             $at = strpos($text, $url);
-            if ($at !== false) {
-                $placed[$at . '-' . $url] = [$at, $card];
+            // The address of a product may start the one of its combination:
+            // the longest is the one written.
+            if ($at !== false && strlen($url) > strlen($placed[$at][1]['url'] ?? '')) {
+                $placed[$at] = [$at, $card];
             }
         }
         usort($placed, static function (array $a, array $b): int {
@@ -3261,7 +3326,7 @@ class SomcpChatbot
             return 'This product does not exist.';
         }
         if ($idProductAttribute <= 0) {
-            $idProductAttribute = (int) Product::getDefaultAttribute($idProduct);
+            $idProductAttribute = self::opensOn($idProduct);
         } elseif ((int) Db::getInstance()->getValue(
             'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `id_product_attribute` = ' . $idProductAttribute
         ) !== $idProduct) {
@@ -3422,110 +3487,148 @@ class SomcpChatbot
     /**
      * Searches the catalogue as the search of the shop does, for the
      * customer of the request: his groups, his prices, the products he may
-     * see. What the model reads has no picture; what a card needs is kept
-     * aside by link (self::$found).
+     * see. The best come first and whole, the next by name and price, and the
+     * model is told how many it does not see. What it reads has no picture;
+     * what a card needs is kept aside by link (self::$found).
      *
      * @param string $query
      * @param int $idLang
+     * @param bool $cheapest among those that fit the words best, the lowest price first
      *
-     * @return array<int, array{id_product: int, name: string, price: string, url: string, can_be_ordered: bool, buttons: array<int, string>, summary: string}>
+     * @return array<string, mixed>
      */
-    private static function shopProducts(string $query, int $idLang): array
+    private static function shopProducts(string $query, int $idLang, bool $cheapest = false): array
     {
         $query = trim($query);
         if (Tools::strlen($query) < 2) {
-            return [];
+            return ['products' => []];
         }
         $context = Somcp::legacyContext();
-        $search = Search::find($idLang, $query, 1, self::PRODUCTS_MAX, 'position', 'desc', false, true, $context);
-        $rows = is_array($search) && is_array($search['result'] ?? null) ? $search['result'] : [];
+        [$rows, $total] = self::productRows($query, $idLang);
         // PrestaShop 8 hands rows with their link and their price worked out,
         // PrestaShop 9 the bare rows of the product: each is worked out here,
         // the same way on both.
         $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
         $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
+        $rows = self::bestFirst($rows, $query, $idLang, $cheapest && $prices ? $withTax : null);
         $chosen = self::chosenButtons((int) $context->shop->id);
         // Asked for a module too: it may give the alert to a product though
         // the merchant ticked it for none.
         $alerts = (in_array('alert', $chosen, true) || is_array(Hook::getHookModuleExecList(self::HOOK_CARD_BUTTONS))) && self::alertsWork();
         $products = [];
+        $others = [];
         foreach ($rows as $row) {
-            $idProduct = is_array($row) ? (int) ($row['id_product'] ?? 0) : 0;
-            if ($idProduct <= 0) {
+            if (count($products) + count($others) >= self::PRODUCTS_MAX + self::PRODUCTS_MORE) {
+                break;
+            }
+            $idProduct = (int) $row['id_product'];
+            $rewrite = (string) ($row['link_rewrite'] ?? '');
+            $link = static function (int $idCombination) use ($context, $idProduct, $rewrite, $idLang): string {
+                return (string) $context->link->getProductLink($idProduct, $rewrite !== '' ? $rewrite : null, null, null, $idLang, null, $idCombination);
+            };
+            $page = (string) $context->link->getProductLink($idProduct, $rewrite !== '' ? $rewrite : null, null, null, $idLang);
+            if ($page === '') {
                 continue;
             }
-            $rewrite = (string) ($row['link_rewrite'] ?? '');
-            $url = (string) $context->link->getProductLink($idProduct, $rewrite !== '' ? $rewrite : null, null, null, $idLang);
-            if ($url === '') {
-                continue;
+            $shown = $prices && !empty($row['show_price']);
+            $name = (string) ($row['name'] ?? '');
+            $forSale = !empty($row['available_for_order']);
+            // The combination the card is about: its price, its link and what
+            // its button puts in the cart are those of the same one.
+            $idCombination = self::opensOn($idProduct);
+            $url = $page;
+            if ($idCombination > 0 && $idCombination !== (int) Product::getDefaultAttribute($idProduct)) {
+                $url = self::combinationUrl($link($idCombination), $page) ?: $page;
             }
             // No price where the shop shows none: catalogue mode, a group of
             // customers that does not see prices, a product that hides its own.
             $price = '';
             $deal = [];
-            if ($prices && !empty($row['show_price'])) {
-                $deal = self::dealOf($idProduct, 0, $withTax);
+            if ($shown) {
+                $deal = self::dealOf($idProduct, $idCombination, $withTax);
                 $price = (string) $deal['price'];
                 unset($deal['price']);
             }
-            $image = '';
+            $image = static function (int $idImage) use ($context, $rewrite, $idProduct): string {
+                return $idImage > 0 && $rewrite !== '' ? (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idImage, self::cardImageType($idImage)) : '';
+            };
             // The cover of the product in this shop, 0 for a product without a picture.
-            $idCover = (int) Db::getInstance()->getValue(
+            $cover = $image((int) Db::getInstance()->getValue(
                 'SELECT `id_image` FROM `' . _DB_PREFIX_ . 'image_shop`
                  WHERE `id_product` = ' . $idProduct . ' AND `cover` = 1 AND `id_shop` = ' . (int) $context->shop->id
-            );
-            if ($idCover > 0 && $rewrite !== '') {
-                $image = (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idCover, self::cardImageType($idCover));
-            }
-            $name = (string) ($row['name'] ?? '');
-            $forSale = !empty($row['available_for_order']);
+            ));
+            $keep = static function (string $url, int $idCombination, string $name, string $price, string $image, bool $stocked) use ($row, $idProduct, $forSale, $prices, $alerts, $chosen, $context, $idLang): array {
+                // Bought from the card only where the shop sells and shows its
+                // prices; a product that asks for a text or a file is bought on
+                // its page, where the customer gives it.
+                $buy = $forSale && $stocked && $prices && empty($row['customizable']);
+                $alert = $alerts && $forSale && !$stocked;
+                $buttons = self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
+                    'id_product' => $idProduct,
+                    'id_product_attribute' => $idCombination,
+                    'id_shop' => (int) $context->shop->id,
+                    'id_lang' => $idLang,
+                ], $buy, $alert, $name);
+                self::$found[$url] = [
+                    'id_product' => $idProduct,
+                    'id_product_attribute' => $idCombination,
+                    'name' => $name,
+                    'price' => $price,
+                    'url' => $url,
+                    'image' => $image,
+                    'buy' => $buy,
+                    'quantity' => max(1, (int) ($row['minimal_quantity'] ?? 1)),
+                    'buttons' => $buttons,
+                ];
+
+                return $buttons;
+            };
             $stocked = StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
-            $canBeOrdered = $forSale && $stocked;
-            // Bought from the card only where the shop sells and shows its
-            // prices; a product that asks for a text or a file is bought on
-            // its page, where the customer gives it.
-            $buy = $canBeOrdered && $prices && empty($row['customizable']);
-            $alert = $alerts && $forSale && !$stocked;
-            // The combination the product page opens on, 0 for a product without any.
-            $idCombination = (int) Product::getDefaultAttribute($idProduct);
-            $buttons = self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
-                'id_product' => $idProduct,
-                'id_product_attribute' => $idCombination,
-                'id_shop' => (int) $context->shop->id,
-                'id_lang' => $idLang,
-            ], $buy, $alert, $name);
-            self::$found[$url] = [
-                'id_product' => $idProduct,
-                'id_product_attribute' => $idCombination,
-                'name' => $name,
-                'price' => $price,
-                'url' => $url,
-                'image' => $image,
-                'buy' => $buy,
-                'quantity' => max(1, (int) ($row['minimal_quantity'] ?? 1)),
-                'buttons' => $buttons,
-            ];
+            $buttons = $keep($url, $idCombination, $name, $price, $cover, $stocked);
             $product = [
                 'id_product' => $idProduct,
                 'name' => $name,
                 'price' => $price,
                 'url' => $url,
-                'can_be_ordered' => $canBeOrdered,
-                // A button of a module by its label: its code says nothing.
-                'buttons' => array_map(static function (array $button): string {
-                    return $button['label'] ?? $button['code'];
-                }, $buttons),
-                'summary' => Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240),
+                'can_be_ordered' => $forSale && $stocked,
             ];
+            // Another version may cost less: said beside the price, or the
+            // cheapest product passed for a dearer one.
+            $lowest = $shown && $idCombination > 0 ? self::lowestPrice($idProduct, $withTax) : null;
+            if ($lowest !== null && $lowest < self::priceOf($idProduct, $idCombination, $withTax)) {
+                $deal['price_from'] = (string) Tools::getContextLocale($context)->formatPrice($lowest, $context->currency->iso_code);
+            }
+            if (count($products) >= self::PRODUCTS_MAX) {
+                $others[] = array_diff_key($product, $product['can_be_ordered'] ? ['can_be_ordered' => true] : []) + array_intersect_key($deal, ['price_from' => true, 'discount' => true]);
+                continue;
+            }
+            // A button of a module by its label: its code says nothing.
+            $product['buttons'] = array_map(static function (array $button): string {
+                return $button['label'] ?? $button['code'];
+            }, $buttons);
+            $product['summary'] = Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240);
             $product += $deal;
             // Without them the model only knew the combination the page opens
             // on: asked for a size it put that one in the cart, and called a
             // product in stock that had none left in the size asked.
-            $combinations = self::combinationsOf($idProduct, $idLang, $prices && !empty($row['show_price']) ? $withTax : null, $forSale);
+            $combinations = self::combinationsOf($idProduct, $idLang, $shown ? $withTax : null, $forSale);
             if ($combinations !== []) {
                 $product['combinations'] = array_slice($combinations, 0, self::COMBINATIONS_MAX);
                 if (count($combinations) > self::COMBINATIONS_MAX) {
                     $product['combinations_not_listed'] = count($combinations) - self::COMBINATIONS_MAX;
+                }
+                // A card of its own, with its price: the card of the product
+                // showed the price of another version than the one spoken of.
+                // Those of the same price do without: a link is long.
+                foreach (count($combinations) <= self::COMBINATIONS_LINKED ? $product['combinations'] : [] as $at => $combination) {
+                    $idOne = (int) $combination['id_product_attribute'];
+                    $its = $idOne === $idCombination || (string) $combination['price'] === $price ? '' : self::combinationUrl($link($idOne), $page);
+                    if ($its === '') {
+                        continue;
+                    }
+                    $picture = Product::getCombinationImageById($idOne, $idLang);
+                    $keep($its, $idOne, $name . ' - ' . $combination['name'], (string) $combination['price'], $image(is_array($picture) ? (int) $picture['id_image'] : 0) ?: $cover, (bool) $combination['can_be_ordered']);
+                    $product['combinations'][$at]['url'] = $its;
                 }
             }
             $pack = self::packOf($idProduct, $idLang);
@@ -3534,8 +3637,301 @@ class SomcpChatbot
             }
             $products[] = $product;
         }
+        $listed = count($products) + count($others);
+        $answer = ['products' => $products];
+        if ($others !== []) {
+            $answer['others'] = $others;
+        }
+        if ($total > $listed) {
+            $answer['not_listed'] = $total - $listed;
+            // Said here and not in the instructions, which every message pays for.
+            $answer['note'] = 'Not all are listed: search with more precise words before you say the shop does not have it.';
+        }
 
-        return $products;
+        return $answer;
+    }
+
+    /**
+     * The products a search may answer with, and how many the shop finds:
+     * those of its own search, and those whose name holds every word. The
+     * search adds up the weight of the words wherever they are, so a product
+     * named exactly as asked could come after sixty others.
+     *
+     * @param string $query
+     * @param int $idLang
+     *
+     * @return array{0: array<int, array<string, mixed>>, 1: int}
+     */
+    private static function productRows(string $query, int $idLang): array
+    {
+        $context = Somcp::legacyContext();
+        // The search looks for words that start as written: "batteries" never
+        // finds "batterie", which finds both. Not where the merchant asks
+        // for whole words.
+        $asked = $query;
+        if (!Configuration::get('PS_SEARCH_END')) {
+            $asked = (string) preg_replace('/(?<![\p{L}\p{N}])(\p{L}{4,}[^\Ws])s(?![\p{L}\p{N}])/iu', '$1', $query);
+        }
+        $search = [];
+        foreach (array_unique([$asked, $query]) as $words) {
+            $search = Search::find($idLang, $words, 1, self::PRODUCTS_POOL, 'position', 'desc', false, true, $context);
+            if (is_array($search) && is_array($search['result'] ?? null) && $search['result'] !== []) {
+                break;
+            }
+        }
+        $rows = is_array($search) && is_array($search['result'] ?? null) ? $search['result'] : [];
+        $total = is_array($search) ? (int) ($search['total'] ?? 0) : 0;
+
+        $named = [];
+        foreach (self::wordsOf($asked, $idLang) as $word) {
+            $named[] = "pl.`name` LIKE '%" . str_replace(['%', '_'], ['\\%', '\\_'], pSQL($word)) . "%'";
+        }
+        if ($named !== []) {
+            $groups = $context->customer instanceof Customer && $context->customer->id
+                ? Customer::getGroupsStatic((int) $context->customer->id)
+                : [(int) Configuration::get('PS_UNIDENTIFIED_GROUP')];
+            // The products the search of the shop may show, by its own rules.
+            $more = Db::getInstance()->executeS(
+                'SELECT p.*, product_shop.*, pl.`name`, pl.`link_rewrite`, pl.`description_short`
+                 FROM `' . _DB_PREFIX_ . 'product` p
+                 ' . Shop::addSqlAssociation('product', 'p') . '
+                 INNER JOIN `' . _DB_PREFIX_ . 'product_lang` pl ON pl.`id_product` = p.`id_product` AND pl.`id_lang` = ' . (int) $idLang . Shop::addSqlRestrictionOnLang('pl') . '
+                 WHERE product_shop.`active` = 1 AND product_shop.`visibility` IN (\'both\', \'search\') AND product_shop.`indexed` = 1
+                    AND ' . implode(' AND ', $named) . '
+                    AND EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'category_product` cp
+                        INNER JOIN `' . _DB_PREFIX_ . 'category` c ON c.`id_category` = cp.`id_category` AND c.`active` = 1'
+                        . (Group::isFeatureActive() ? '
+                        INNER JOIN `' . _DB_PREFIX_ . 'category_group` cg ON cg.`id_category` = cp.`id_category` AND cg.`id_group` IN (' . implode(',', array_map('intval', $groups) ?: [0]) . ')' : '') . '
+                        WHERE cp.`id_product` = p.`id_product`)
+                 ORDER BY CHAR_LENGTH(pl.`name`), p.`id_product`
+                 LIMIT ' . self::PRODUCTS_POOL
+            );
+            $held = array_column($rows, 'id_product', 'id_product');
+            foreach (is_array($more) ? $more : [] as $row) {
+                if (!isset($held[$row['id_product']])) {
+                    $rows[] = $row;
+                }
+            }
+        }
+        $rows = array_values(array_filter($rows, static function ($row): bool {
+            return is_array($row) && (int) ($row['id_product'] ?? 0) > 0;
+        }));
+
+        return [$rows, max($total, count($rows))];
+    }
+
+    /**
+     * The words of a text that name something, without accents nor capitals:
+     * those the shop leaves out of its search (Shop Parameters > Search) say
+     * nothing of a product.
+     *
+     * @param string $text
+     * @param int $idLang
+     *
+     * @return array<int, string>
+     */
+    private static function wordsOf(string $text, int $idLang): array
+    {
+        $left = explode('|', Tools::strtolower(Tools::replaceAccentedChars((string) Configuration::get('PS_SEARCH_BLACKLIST', $idLang))));
+        $words = preg_split('/[^\p{L}\p{N}]+/u', Tools::strtolower(Tools::replaceAccentedChars($text)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_values(array_filter($words, static function (string $word) use ($left): bool {
+            return !in_array($word, $left, true) && (Tools::strlen($word) > 1 || ctype_digit($word));
+        }));
+    }
+
+    /**
+     * Puts first the products whose name fits the words: the fewest words
+     * missing, then the very model asked before the models named after it
+     * (iPhone 11 before iPhone 11 Pro), then the shortest name, then the
+     * order of the search of the shop.
+     *
+     * @param array<int, array<string, mixed>> $rows
+     * @param string $query
+     * @param int $idLang
+     * @param bool|null $byPrice with or without tax, to put the lowest price first among those that fit best; null not to
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private static function bestFirst(array $rows, string $query, int $idLang, ?bool $byPrice): array
+    {
+        $words = self::wordsOf($query, $idLang);
+        $fits = [];
+        foreach ($rows as $at => $row) {
+            $fits[$at] = array_merge(self::fitOf((string) ($row['name'] ?? ''), $words, $idLang), [$at]);
+        }
+        asort($fits);
+        $best = reset($fits);
+        if ($byPrice !== null && $best !== false) {
+            $first = [];
+            foreach ($fits as $at => $fit) {
+                if ($fit[0] === $best[0] && $fit[1] === $best[1]) {
+                    $id = (int) $rows[$at]['id_product'];
+                    $sold = !empty($rows[$at]['available_for_order'])
+                        && (StockAvailable::getQuantityAvailableByProduct($id) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($id)));
+                    // What cannot be ordered comes after, whatever its price.
+                    $first[$at] = [$sold ? 0 : 1, self::lowestPrice($id, $byPrice) ?? self::priceOf($id, 0, $byPrice), $at];
+                }
+            }
+            asort($first);
+            $fits = $first + $fits;
+        }
+
+        return array_map(static function (int $at) use ($rows): array {
+            return $rows[$at];
+        }, array_keys($fits));
+    }
+
+    /**
+     * How far a name is from the words asked, 0 the closest.
+     *
+     * @param string $name
+     * @param array<int, string> $words
+     * @param int $idLang
+     *
+     * @return array{0: int, 1: int, 2: int} the words missing, 1 when the name is of another model, the words of the name
+     */
+    private static function fitOf(string $name, array $words, int $idLang): array
+    {
+        $named = self::wordsOf($name, $idLang);
+        $missing = 0;
+        $model = '';
+        foreach ($words as $word) {
+            $numbered = preg_match('/\p{N}/u', $word) === 1;
+            $held = false;
+            foreach ($named as $one) {
+                // A number is that number: A52S is not A52. A word may have
+                // its plural.
+                if ($one === $word || (!$numbered && abs(Tools::strlen($one) - Tools::strlen($word)) <= 2 && Tools::strlen($word) > 3
+                    && (strpos($one, $word) === 0 || strpos($word, $one) === 0))) {
+                    $held = true;
+                    break;
+                }
+            }
+            if (!$held) {
+                ++$missing;
+            } elseif ($numbered) {
+                $model = $word;
+            }
+        }
+
+        return [$missing, $model !== '' && !self::namesModel($name, $model, $words) ? 1 : 0, count($named)];
+    }
+
+    /**
+     * Whether a name speaks of the model asked, not only of one named after
+     * it: what follows its number, words asked aside, is a mark, a joining
+     * word of two letters or nothing. A name with several models, "iPhone 12
+     * and 12 Pro", speaks of each.
+     *
+     * @param string $name
+     * @param string $model the word with the number, in lower case
+     * @param array<int, string> $words
+     *
+     * @return bool
+     */
+    private static function namesModel(string $name, string $model, array $words): bool
+    {
+        $name = Tools::replaceAccentedChars($name);
+        if (!preg_match_all('/(?<![\p{L}\p{N}])' . preg_quote($model, '/') . '(?![\p{L}\p{N}])((?:[ \x{00A0}-]*[\p{L}\p{N}]+)*)/iu', $name, $after)) {
+            return false;
+        }
+        foreach ($after[1] as $follows) {
+            $next = '';
+            foreach (preg_split('/[^\p{L}\p{N}]+/u', $follows, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $word) {
+                if (!in_array(Tools::strtolower($word), $words, true)) {
+                    $next = $word;
+                    break;
+                }
+            }
+            if ($next === '' || preg_match('/^\p{Ll}{1,2}$/u', $next) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The combination a card is about: the one the product page opens on, or
+     * the first that can be ordered when that one cannot. 0 for a product
+     * without any.
+     *
+     * @param int $idProduct
+     *
+     * @return int
+     */
+    private static function opensOn(int $idProduct): int
+    {
+        $default = (int) Product::getDefaultAttribute($idProduct);
+        if ($default <= 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct))
+            || StockAvailable::getQuantityAvailableByProduct($idProduct, $default) > 0) {
+            return $default;
+        }
+        foreach (Product::getProductAttributesIds($idProduct, true) as $row) {
+            if (StockAvailable::getQuantityAvailableByProduct($idProduct, (int) $row['id_product_attribute']) > 0) {
+                return (int) $row['id_product_attribute'];
+            }
+        }
+
+        return $default;
+    }
+
+    /**
+     * The address of a combination without its anchor, which a card is found
+     * by; empty where the addresses of the shop do not tell them apart.
+     *
+     * @param string $url
+     * @param string $page the address of the product
+     *
+     * @return string
+     */
+    private static function combinationUrl(string $url, string $page): string
+    {
+        $url = (string) strtok($url, '#');
+
+        return $url === (string) strtok($page, '#') ? '' : $url;
+    }
+
+    /**
+     * What a product, or one of its combinations, costs the customer.
+     *
+     * @param int $idProduct
+     * @param int $idCombination
+     * @param bool $withTax
+     *
+     * @return float in the currency of the context, rounded as the shop shows it
+     */
+    private static function priceOf(int $idProduct, int $idCombination, bool $withTax): float
+    {
+        return (float) Tools::ps_round(
+            (float) Product::getPriceStatic($idProduct, $withTax, $idCombination > 0 ? $idCombination : null),
+            (int) Somcp::legacyContext()->getComputingPrecision()
+        );
+    }
+
+    /**
+     * The lowest price among the combinations that can be ordered, null for
+     * a product without any.
+     *
+     * @param int $idProduct
+     * @param bool $withTax
+     *
+     * @return float|null
+     */
+    private static function lowestPrice(int $idProduct, bool $withTax): ?float
+    {
+        $backorder = Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
+        $lowest = null;
+        foreach (Product::getProductAttributesIds($idProduct, true) as $row) {
+            $idCombination = (int) $row['id_product_attribute'];
+            if ($backorder || StockAvailable::getQuantityAvailableByProduct($idProduct, $idCombination) > 0) {
+                $price = self::priceOf($idProduct, $idCombination, $withTax);
+                $lowest = $lowest === null ? $price : min($lowest, $price);
+            }
+        }
+
+        return $lowest;
     }
 
     /**
@@ -3801,56 +4197,67 @@ class SomcpChatbot
     }
 
     /**
-     * The carriers a customer may choose, with their delay and price.
+     * The carriers a customer may choose, each with all that decides its
+     * price and whether it may be chosen: its price list, what makes it free
+     * (an amount, a weight, an offer), the weight and size it takes, and what
+     * is reckoned for the amount, the products or the cart at hand.
      *
-     * For the zone of the delivery address of his cart, else of the country
-     * of the shop: a visitor has no address yet. The price of a carrier billed
-     * by weight is given from its lowest, since the weight of a cart is not
-     * known before it is filled; one billed by price is given for the amount
-     * asked. A carrier priced by a module of its own may need the address and
-     * the cart, so it only says the price is worked out at checkout.
+     * For the country asked, else the one of the delivery address of his
+     * cart, else of the shop: a visitor has no address yet. A carrier priced
+     * by a module of its own may need the address and the cart, so without
+     * products it only says the price is worked out at checkout.
      *
      * Past the amount of free delivery, PrestaShop still asks the module of
      * a carrier for its price, and a shop may have rules of its own: a
-     * carrier is only said free from that amount when PrestaShop alone
-     * decides. The price of a cart that holds products is read from
-     * PrestaShop, as the checkout does, so nothing here works it out again.
+     * carrier is only said free from that amount when that is sure. The
+     * price of a cart, or of products as in a cart, is read from PrestaShop,
+     * as the checkout does, so nothing here works it out again.
      *
      * @param int $idShop
      * @param int $idLang
      * @param float|null $amount the amount of products, in the currency of the context
+     * @param int $idAsked the country asked, 0 for his own
+     * @param array{id_product: int, id_product_attribute: int, quantity: int}|null $wanted products to reckon for, as if they were alone in a cart
      *
      * @return array<string, mixed>
      */
-    private static function shopDelivery(int $idShop, int $idLang, ?float $amount): array
+    private static function shopDelivery(int $idShop, int $idLang, ?float $amount, int $idAsked = 0, ?array $wanted = null): array
     {
         $context = Somcp::legacyContext();
         $cart = $context->cart instanceof Cart ? $context->cart : null;
-        $idCountry = 0;
+        $idHis = 0;
         if ($cart !== null && (int) $cart->id_address_delivery > 0) {
-            $idCountry = (int) Address::getCountryAndState((int) $cart->id_address_delivery)['id_country'];
+            $idHis = (int) Address::getCountryAndState((int) $cart->id_address_delivery)['id_country'];
         }
-        if ($idCountry <= 0) {
-            $idCountry = (int) Configuration::get('PS_COUNTRY_DEFAULT', null, null, $idShop);
-        }
-        $idZone = (int) Country::getIdZone($idCountry);
+        $idCountry = $idAsked ?: ($idHis ?: (int) Configuration::get('PS_COUNTRY_DEFAULT', null, null, $idShop));
+        // His address only stands for the country it is in.
+        $idAddress = $cart !== null && $idHis > 0 && $idHis === $idCountry ? (int) $cart->id_address_delivery : 0;
+        $idZone = $idAddress > 0 ? (int) Address::getZoneById($idAddress) : (int) Country::getIdZone($idCountry);
         $currency = $context->currency;
         $locale = Tools::getContextLocale($context);
         $money = static function (float $value) use ($locale, $currency): string {
             return (string) $locale->formatPrice(Tools::ps_round($value, (int) $currency->precision), $currency->iso_code);
         };
-        // The thresholds of Shipping > Preferences are kept in the default
-        // currency of the shop.
-        $freeFrom = (float) Configuration::get('PS_SHIPPING_FREE_PRICE', null, null, $idShop);
-        $freeFrom = $freeFrom > 0 ? (float) Tools::convertPrice($freeFrom, $currency) : 0.0;
+        $number = static function (float $value): string {
+            return rtrim(rtrim(number_format($value, 3, '.', ''), '0'), '.');
+        };
+        $kilos = ' ' . (string) Configuration::get('PS_WEIGHT_UNIT', null, null, $idShop);
+        $size = ' ' . (string) Configuration::get('PS_DIMENSION_UNIT', null, null, $idShop);
+        [$freeFrom, $freeWeight, $sure] = self::freeDelivery($idShop, $idZone);
         $handling = (float) Configuration::get('PS_SHIPPING_HANDLING', null, null, $idShop);
-        $groups = $context->customer instanceof Customer && $context->customer->id
+        $signedIn = $context->customer instanceof Customer && $context->customer->id;
+        $groups = $signedIn
             ? Customer::getGroupsStatic((int) $context->customer->id)
             : [(int) Configuration::get('PS_UNIDENTIFIED_GROUP', null, null, $idShop)];
-        $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
-        $address = $cart !== null && (int) $cart->id_address_delivery > 0 ? new Address((int) $cart->id_address_delivery) : Address::initialize(null);
-        $ownRules = self::ownDeliveryRules();
-        $paid = $cart !== null ? self::cartDelivery($cart, $idCountry, $withTax) : null;
+        $withTax = Product::getTaxCalculationMethod($signedIn ? (int) $context->customer->id : null) !== PS_TAX_EXC;
+        $address = $idAddress > 0 ? new Address($idAddress) : Address::initialize(null);
+        if ($idAddress <= 0) {
+            $address->id_country = $idCountry;
+        }
+        $paid = $cart !== null && ($idHis === 0 || $idHis === $idCountry) ? self::cartDelivery($cart, $idCountry, $withTax) : null;
+        $forWanted = $wanted !== null ? self::productsDelivery($wanted, $idAddress, $idCountry, $withTax) : null;
+        $inCart = $paid !== null ? (float) $cart->getOrderTotal(true, Cart::BOTH_WITHOUT_SHIPPING, null, null, false) : 0.0;
+        $offers = self::deliveryOffers($idShop, $idLang, $idCountry, $groups, $money);
         $carriers = [];
         foreach (Carrier::getCarriers($idLang, true, false, $idZone, $groups, Carrier::ALL_CARRIERS) as $row) {
             $carrier = new Carrier((int) $row['id_carrier'], $idLang);
@@ -3861,10 +4268,46 @@ class SomcpChatbot
             if ($paid !== null) {
                 $line['price_for_cart'] = isset($paid[(int) $carrier->id]) ? $money($paid[(int) $carrier->id]) : 'not offered for this cart';
             }
+            if ($wanted !== null) {
+                $line['price_for_products'] = isset($forWanted[(int) $carrier->id])
+                    ? $money($forWanted[(int) $carrier->id])
+                    : ($forWanted === null ? 'worked out at checkout' : 'not offered for these products');
+                $why = $forWanted !== null && !isset($forWanted[(int) $carrier->id]) ? self::carrierRefuses($carrier, $wanted) : '';
+                if ($why !== '') {
+                    $line['why_not'] = $why;
+                }
+            }
+            $limits = array_filter([
+                'max_weight' => (float) $carrier->max_weight > 0 ? $number((float) $carrier->max_weight) . $kilos : '',
+                'max_width' => (float) $carrier->max_width > 0 ? $number((float) $carrier->max_width) . $size : '',
+                'max_height' => (float) $carrier->max_height > 0 ? $number((float) $carrier->max_height) . $size : '',
+                'max_depth' => (float) $carrier->max_depth > 0 ? $number((float) $carrier->max_depth) . $size : '',
+            ]);
+            if ($limits !== []) {
+                $line['limits'] = $limits;
+            }
             if ($carrier->is_free) {
                 $line['price'] = $money(0);
                 $carriers[] = $line;
                 continue;
+            }
+            $offered = array_values(array_map(static function (array $offer): array {
+                return $offer['says'];
+            }, array_filter($offers, static function (array $offer) use ($carrier): bool {
+                return $offer['carriers'] === [] || in_array((int) $carrier->id_reference, $offer['carriers'], true);
+            })));
+            if ($offered !== []) {
+                $line['free_with'] = $offered;
+            }
+            $known = !$carrier->shipping_external && $sure;
+            if ($freeFrom > 0 || !$sure) {
+                $line['free_from'] = $known ? $money($freeFrom) : 'not known here: the cart shows it';
+            }
+            if ($known && $freeWeight > 0) {
+                $line['free_from_weight'] = $number($freeWeight) . $kilos;
+            }
+            if ($known && $freeFrom > 0 && $inCart > 0 && $inCart < $freeFrom) {
+                $line['cart_needs_for_free'] = $money($freeFrom - $inCart);
             }
             if ($carrier->shipping_external && !$carrier->need_range) {
                 $line['price'] = 'worked out at checkout';
@@ -3876,22 +4319,36 @@ class SomcpChatbot
             $withRate = static function (float $value) use ($rate, $extra, $currency): float {
                 return ((float) Tools::convertPrice($value + $extra, $currency)) * (1 + $rate / 100);
             };
-            $lowest = Db::getInstance()->getValue(
-                'SELECT MIN(`price`) FROM `' . _DB_PREFIX_ . 'delivery`
-                 WHERE `id_carrier` = ' . (int) $carrier->id . ' AND `id_zone` = ' . $idZone
-            );
-            if ($lowest === false || $lowest === null) {
+            $byPrice = (int) $carrier->getShippingMethod() === Carrier::SHIPPING_METHOD_PRICE;
+            $ranges = self::carrierRanges($carrier, $byPrice, $idZone);
+            if ($ranges === []) {
+                // No price for this zone: PrestaShop does not offer it there.
+                if (!isset($paid[(int) $carrier->id]) && !isset($forWanted[(int) $carrier->id])) {
+                    continue;
+                }
+                $carriers[] = $line;
                 continue;
             }
-            $line['price_from'] = $money($withRate((float) $lowest));
-            $known = !$carrier->shipping_external && !$ownRules;
-            if ($freeFrom > 0) {
-                $line['free_from'] = $known ? $money($freeFrom) : 'not known here: the cart shows it';
+            $line['price_from'] = $money($withRate(min(array_column($ranges, 'price'))));
+            // One price whatever the cart is no list, and an exact price needs none.
+            $exact = isset($paid[(int) $carrier->id]) || isset($forWanted[(int) $carrier->id]) || ($amount !== null && $byPrice);
+            if (!$exact && (count(array_unique(array_column($ranges, 'price'))) > 1 || (int) $carrier->range_behavior === 1)) {
+                $line[$byPrice ? 'prices_by_amount' : 'prices_by_weight'] = array_map(static function (array $range) use ($byPrice, $money, $withRate, $number, $kilos, $currency): array {
+                    $edge = static function (float $value) use ($byPrice, $money, $number, $kilos, $currency): string {
+                        return $byPrice ? $money((float) Tools::convertPrice($value, $currency)) : $number($value) . $kilos;
+                    };
+
+                    return ['from' => $edge($range['from']), 'below' => $edge($range['to']), 'price' => $money($withRate($range['price']))];
+                }, array_slice($ranges, 0, self::DELIVERY_PRICES_MAX));
+                if (count($ranges) > self::DELIVERY_PRICES_MAX) {
+                    $line['prices_not_listed'] = count($ranges) - self::DELIVERY_PRICES_MAX;
+                }
+                $line['beyond_the_list'] = (int) $carrier->range_behavior === 1 ? 'not offered' : 'the price of the last line';
             }
             if ($amount !== null) {
                 if ($freeFrom > 0 && $amount >= $freeFrom) {
                     $line['price_for_amount'] = $known ? $money(0) : 'worked out at checkout';
-                } elseif ((int) $carrier->getShippingMethod() === Carrier::SHIPPING_METHOD_PRICE) {
+                } elseif ($byPrice) {
                     $base = Tools::convertPrice($amount, $currency, false);
                     $line['price_for_amount'] = (int) $carrier->range_behavior === 1 && !Carrier::checkDeliveryPriceByPrice((int) $carrier->id, $base, $idZone)
                         ? 'not offered for this amount'
@@ -3903,13 +4360,248 @@ class SomcpChatbot
             $carriers[] = $line;
         }
         $country = new Country($idCountry, $idLang);
+        $least = (float) Tools::convertPrice((float) Configuration::get('PS_PURCHASE_MINIMUM', null, null, $idShop), $currency);
 
         return array_filter([
             'country' => Validate::isLoadedObject($country) ? (string) $country->name : '',
+            'minimum_order' => $least > 0 ? $money($least) : '',
             'carriers' => $carriers,
         ], static function ($value): bool {
             return $value !== '';
         });
+    }
+
+    /**
+     * From which amount and which weight a delivery is free, and whether that
+     * is sure. A module may change both on their own hooks, by zone for
+     * example: it is asked as PrestaShop asks it. An override of how a cart
+     * is priced cannot be asked, so nothing is sure there.
+     *
+     * @param int $idShop
+     * @param int $idZone
+     *
+     * @return array{0: float, 1: float, 2: bool} the amount in the currency of the context, 0 for none
+     */
+    private static function freeDelivery(int $idShop, int $idZone): array
+    {
+        $currency = Somcp::legacyContext()->currency;
+        // The amount is kept in the default currency of the shop.
+        $amount = (float) Configuration::get('PS_SHIPPING_FREE_PRICE', null, null, $idShop);
+        $amount = $amount > 0 ? (float) Tools::convertPrice($amount, $currency) : 0.0;
+        $weight = (float) Configuration::get('PS_SHIPPING_FREE_WEIGHT', null, null, $idShop);
+        foreach (['getPackageShippingCost', 'getPackageShippingCostValue'] as $method) {
+            if (method_exists('Cart', $method) && (new ReflectionMethod('Cart', $method))->getDeclaringClass()->getName() !== 'CartCore') {
+                return [$amount, $weight, false];
+            }
+        }
+        $core = null;
+        foreach (['actionOverrideShippingFreePrice' => 'shippingFreePrice', 'actionOverrideShippingFreeWeight' => 'shippingFreeWeight'] as $hook => $key) {
+            if (empty(Hook::getHookModuleExecList($hook))) {
+                continue;
+            }
+            // Only the versions of PrestaShop that call the hook count.
+            $core = $core ?? (string) Tools::file_get_contents(_PS_CLASS_DIR_ . 'Cart.php');
+            if (strpos($core, $hook) === false) {
+                continue;
+            }
+            $value = $key === 'shippingFreePrice' ? $amount : $weight;
+            try {
+                Hook::exec($hook, [$key => &$value, 'id_zone' => $idZone, 'id_currency' => (int) $currency->id]);
+            } catch (Throwable $e) {
+                return [$amount, $weight, false];
+            }
+            if ($key === 'shippingFreePrice') {
+                $amount = max(0.0, (float) $value);
+            } else {
+                $weight = max(0.0, (float) $value);
+            }
+        }
+
+        return [$amount, $weight, true];
+    }
+
+    /**
+     * The price list of a carrier for a zone, in the default currency and
+     * without tax, as PrestaShop reads it for the shop.
+     *
+     * @param Carrier $carrier
+     * @param bool $byPrice by the amount of the cart, or by its weight
+     * @param int $idZone
+     *
+     * @return array<int, array{from: float, to: float, price: float}>
+     */
+    private static function carrierRanges(Carrier $carrier, bool $byPrice, int $idZone): array
+    {
+        $table = $byPrice ? 'range_price' : 'range_weight';
+        $edges = array_column(($byPrice ? RangePrice::getRanges((int) $carrier->id) : RangeWeight::getRanges((int) $carrier->id)) ?: [], null, 'id_' . $table);
+        $ranges = [];
+        foreach (Carrier::getDeliveryPriceByRanges($table, (int) $carrier->id) ?: [] as $row) {
+            $edge = $edges[$row['id_' . $table]] ?? null;
+            if ($edge !== null && (int) $row['id_zone'] === $idZone) {
+                $ranges[] = ['from' => (float) $edge['delimiter1'], 'to' => (float) $edge['delimiter2'], 'price' => (float) $row['price']];
+            }
+        }
+
+        return $ranges;
+    }
+
+    /**
+     * The offers that make a delivery free now: those that apply by
+     * themselves, and the codes the merchant shows in the cart (Highlight). A
+     * code he did not tick may be one he keeps for some: it is never said.
+     *
+     * @param int $idShop
+     * @param int $idLang
+     * @param int $idCountry
+     * @param array<int, int|string> $groups
+     * @param callable(float): string $money
+     *
+     * @return array<int, array{carriers: array<int, int>, says: array<string, mixed>}> carriers by their reference, empty for all
+     */
+    private static function deliveryOffers(int $idShop, int $idLang, int $idCountry, array $groups, callable $money): array
+    {
+        if (!CartRule::isFeatureActive()) {
+            return [];
+        }
+        $customer = Somcp::legacyContext()->customer;
+        $idCustomer = $customer instanceof Customer ? (int) $customer->id : 0;
+        $restricted = static function (string $what, string $ids): string {
+            return ' AND (cr.`' . $what . '_restriction` = 0 OR EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'cart_rule_' . $what . '` r
+                WHERE r.`id_cart_rule` = cr.`id_cart_rule` AND r.`id_' . $what . '` IN (' . $ids . ')))';
+        };
+        $rows = Db::getInstance()->executeS(
+            'SELECT cr.*, crl.`name` FROM `' . _DB_PREFIX_ . 'cart_rule` cr
+             LEFT JOIN `' . _DB_PREFIX_ . 'cart_rule_lang` crl ON crl.`id_cart_rule` = cr.`id_cart_rule` AND crl.`id_lang` = ' . (int) $idLang . '
+             WHERE cr.`free_shipping` = 1 AND cr.`active` = 1 AND cr.`quantity` > 0 AND NOW() BETWEEN cr.`date_from` AND cr.`date_to`
+                AND cr.`id_customer` IN (0, ' . $idCustomer . ")
+                AND (cr.`code` = '' OR (cr.`highlight` = 1 AND cr.`code` NOT LIKE '" . pSQL(CartRule::BO_ORDER_CODE_PREFIX) . "%'))"
+            . $restricted('group', implode(',', array_map('intval', $groups) ?: [0]))
+            . $restricted('country', (string) (int) $idCountry)
+            . $restricted('shop', (string) (int) $idShop)
+            . ' ORDER BY cr.`minimum_amount`, cr.`id_cart_rule`'
+        );
+        $offers = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if ($idCustomer > 0 && (int) $row['quantity_per_user'] > 0
+                && Order::getDiscountsCustomer($idCustomer, (int) $row['id_cart_rule']) >= (int) $row['quantity_per_user']) {
+                continue;
+            }
+            $carriers = [];
+            if ((int) $row['carrier_restriction'] === 1) {
+                $kept = Db::getInstance()->executeS('SELECT `id_carrier` FROM `' . _DB_PREFIX_ . 'cart_rule_carrier` WHERE `id_cart_rule` = ' . (int) $row['id_cart_rule']);
+                $carriers = array_map('intval', array_column(is_array($kept) ? $kept : [], 'id_carrier')) ?: [0];
+            }
+            $says = ['offer' => (string) $row['name']];
+            if ((string) $row['code'] !== '') {
+                $says['code'] = (string) $row['code'];
+            }
+            if ((float) $row['minimum_amount'] > 0) {
+                $from = (int) $row['minimum_amount_currency'] > 0 ? new Currency((int) $row['minimum_amount_currency']) : null;
+                $says['cart_from'] = $money((float) Tools::convertPriceFull((float) $row['minimum_amount'], $from, Somcp::legacyContext()->currency));
+            }
+            if ((int) $row['product_restriction'] === 1) {
+                $says['only_with_some_products'] = true;
+            }
+            $says['until'] = (string) $row['date_to'];
+            $offers[] = ['carriers' => $carriers, 'says' => $says];
+        }
+
+        return $offers;
+    }
+
+    /**
+     * Why a carrier does not take products, in a few words, empty when the
+     * reason is not one of the product: PrestaShop leaves it out in silence.
+     *
+     * @param Carrier $carrier
+     * @param array{id_product: int, id_product_attribute: int, quantity: int} $wanted
+     *
+     * @return string
+     */
+    private static function carrierRefuses(Carrier $carrier, array $wanted): string
+    {
+        $product = new Product($wanted['id_product']);
+        $only = array_map('intval', array_column($product->getCarriers(), 'id_reference'));
+        if ($only !== [] && !in_array((int) $carrier->id_reference, $only, true)) {
+            return 'this product does not leave with this carrier';
+        }
+        $weight = (float) $product->weight;
+        if ($wanted['id_product_attribute'] > 0) {
+            $weight += (float) (new Combination($wanted['id_product_attribute']))->weight;
+        }
+        if ((float) $carrier->max_weight > 0 && $weight * $wanted['quantity'] > (float) $carrier->max_weight) {
+            return 'too heavy for this carrier';
+        }
+        foreach (['width', 'height', 'depth'] as $side) {
+            if ((float) $carrier->{'max_' . $side} > 0 && (float) $product->{$side} > (float) $carrier->{'max_' . $side}) {
+                return 'too large for this carrier';
+            }
+        }
+
+        return !$carrier->is_free && (int) $carrier->range_behavior === 1 ? 'its price list does not go that far' : '';
+    }
+
+    /**
+     * What products pay with each carrier, as if they were alone in a cart.
+     *
+     * PrestaShop, the modules of the carriers and the overrides of the shop
+     * only price a cart that exists: one is written for the time of the
+     * question and removed. Straight to the tables, so that no module takes
+     * it for the cart of a customer.
+     *
+     * @param array{id_product: int, id_product_attribute: int, quantity: int} $wanted
+     * @param int $idAddress 0 for a customer without an address there
+     * @param int $idCountry
+     * @param bool $withTax
+     *
+     * @return array<int, float>|null as cartDelivery()
+     */
+    private static function productsDelivery(array $wanted, int $idAddress, int $idCountry, bool $withTax): ?array
+    {
+        $context = Somcp::legacyContext();
+        $db = Db::getInstance();
+        $now = date('Y-m-d H:i:s');
+        $written = $db->insert('cart', [
+            'id_shop_group' => (int) $context->shop->id_shop_group,
+            'id_shop' => (int) $context->shop->id,
+            'id_carrier' => 0,
+            'delivery_option' => '',
+            'id_lang' => (int) $context->language->id,
+            'id_address_delivery' => $idAddress,
+            'id_address_invoice' => $idAddress,
+            'id_currency' => (int) $context->currency->id,
+            'id_customer' => $context->customer instanceof Customer ? (int) $context->customer->id : 0,
+            'id_guest' => 0,
+            'date_add' => $now,
+            'date_upd' => $now,
+        ]);
+        $idCart = $written ? (int) $db->Insert_ID() : 0;
+        if ($idCart <= 0) {
+            return null;
+        }
+        $was = $context->cart;
+        try {
+            $db->insert('cart_product', [
+                'id_cart' => $idCart,
+                'id_product' => $wanted['id_product'],
+                'id_address_delivery' => $idAddress,
+                'id_shop' => (int) $context->shop->id,
+                'id_product_attribute' => $wanted['id_product_attribute'],
+                'id_customization' => 0,
+                'quantity' => $wanted['quantity'],
+                'date_add' => $now,
+            ]);
+            $cart = new Cart($idCart);
+            $context->cart = $cart;
+
+            return self::cartDelivery($cart, $idCountry, $withTax);
+        } catch (Throwable $e) {
+            return null;
+        } finally {
+            $context->cart = $was;
+            $db->delete('cart_product', '`id_cart` = ' . $idCart);
+            $db->delete('cart', '`id_cart` = ' . $idCart);
+        }
     }
 
     /**
@@ -3952,23 +4644,6 @@ class SomcpChatbot
     }
 
     /**
-     * Whether something other than PrestaShop decides when a delivery is
-     * free: an override of how a cart is priced, or a module on the hook
-     * that changes the amount. The amount of Shipping > Preferences then
-     * says nothing sure about any carrier.
-     */
-    private static function ownDeliveryRules(): bool
-    {
-        foreach (['getPackageShippingCost', 'getPackageShippingCostValue'] as $method) {
-            if (method_exists('Cart', $method) && (new ReflectionMethod('Cart', $method))->getDeclaringClass()->getName() !== 'CartCore') {
-                return true;
-            }
-        }
-
-        return !empty(Hook::getHookModuleExecList('actionOverrideShippingFreePrice'));
-    }
-
-    /**
      * The products on sale now, as the page Prices drop lists them and in
      * its order, each with its deal (dealOf()).
      *
@@ -3990,7 +4665,7 @@ class SomcpChatbot
             if ($idProduct <= 0 || empty($row['show_price'])) {
                 continue;
             }
-            $deal = self::dealOf($idProduct, 0, $withTax);
+            $deal = self::dealOf($idProduct, self::opensOn($idProduct), $withTax);
             if (!isset($deal['discount'])) {
                 continue;
             }

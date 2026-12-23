@@ -15897,9 +15897,226 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $first = (array) ($foundProducts['products'][0] ?? []);
         if ($word !== '' && (count((array) ($foundProducts['products'] ?? [])) < 1 || count($foundProducts['products']) > SomcpChatbot::PRODUCTS_MAX
             || array_slice(array_keys($first), 0, 7) !== ['id_product', 'name', 'price', 'url', 'can_be_ordered', 'buttons', 'summary']
-            || array_diff(array_slice(array_keys($first), 7), ['regular_price', 'discount', 'discount_until', 'quantity_prices', 'combinations', 'combinations_not_listed', 'pack']) !== []
+            || array_diff(array_slice(array_keys($first), 7), ['regular_price', 'discount', 'discount_until', 'quantity_prices', 'price_from', 'combinations', 'combinations_not_listed', 'pack']) !== []
             || strpos((string) $first['url'], 'http') !== 0)) {
             $mismatch[] = 'shop_products of "' . $word . '" answers ' . json_encode($foundProducts);
+        }
+        // The model asked comes before those named after it, and a number is
+        // that number: with six results by weight, a shop full of iPhone 11
+        // Pro batteries had none for the iPhone 11.
+        $order = new ReflectionMethod(SomcpChatbot::class, 'bestFirst');
+        $order->setAccessible(true);
+        foreach ([
+            ['batteries iphone 11', ['Batterie iPhone 11 Pro', 'Batterie Compatible Avec Apple iPhone 11 Pro Max', 'Batterie Haute Capacité Compatible Avec Apple iPhone 11', 'Batterie iPhone 12', 'Batterie Compatible Avec Apple iPhone 11'],
+                ['Batterie Compatible Avec Apple iPhone 11', 'Batterie Haute Capacité Compatible Avec Apple iPhone 11', 'Batterie iPhone 11 Pro', 'Batterie Compatible Avec Apple iPhone 11 Pro Max', 'Batterie iPhone 12']],
+            ['batterie iphone 12', ['Batterie Compatible avec Apple iPhone 12 Pro Max', 'Batterie Compatible avec Apple iPhone 12 et 12 Pro – Haute Capacité'],
+                ['Batterie Compatible avec Apple iPhone 12 et 12 Pro – Haute Capacité', 'Batterie Compatible avec Apple iPhone 12 Pro Max']],
+            ['écran samsung a52', ['Ecran Samsung Galaxy A52S (A528B)', 'Écran LCD Incell + Vitre Tactile Compatible Samsung Galaxy A52 (A525F/A526B)'],
+                ['Écran LCD Incell + Vitre Tactile Compatible Samsung Galaxy A52 (A525F/A526B)', 'Ecran Samsung Galaxy A52S (A528B)']],
+            ['batterie iphone 11 pro', ['Batterie iPhone 11 Pro Max', 'Batterie iPhone 11', 'Batterie compatible iPhone 11 Pro'],
+                ['Batterie compatible iPhone 11 Pro', 'Batterie iPhone 11 Pro Max', 'Batterie iPhone 11']],
+        ] as [$asked, $names, $wanted]) {
+            $rows = [];
+            foreach ($names as $at => $one) {
+                $rows[] = ['id_product' => $at + 1, 'name' => $one];
+            }
+            $got = array_column((array) $order->invoke(null, $rows, $asked, $idLangPages, null), 'name');
+            if ($got !== $wanted) {
+                $mismatch[] = 'for "' . $asked . '" the products come as ' . json_encode($got, JSON_UNESCAPED_UNICODE);
+            }
+        }
+        // On the shop: more products than a search gives whole, the one asked
+        // named last; a version that costs less than the one the page opens on.
+        $made = [];
+        $attributes = array_map('intval', array_column(Db::getInstance()->executeS('SELECT `id_attribute` FROM `' . _DB_PREFIX_ . 'attribute` ORDER BY `id_attribute` LIMIT 2') ?: [], 'id_attribute'));
+        try {
+            foreach (['Zorbatery phone 91 Pro A', 'Zorbatery phone 91 Pro B', 'Zorbatery phone 91 Pro C', 'Zorbatery phone 91 Max D', 'Zorbatery phone 91 Max E', 'Zorbatery phone 91 Max F',
+                'Zorbatery phone 91 Max G', 'Zorbatery genuine long life for phone 91', 'Zorbatery phone 91'] as $at => $one) {
+                $item = new Product();
+                $item->name = array_fill_keys(Language::getIDs(false), $one);
+                $item->link_rewrite = array_fill_keys(Language::getIDs(false), Tools::str2url($one));
+                $item->price = 40 - $at;
+                $item->id_category_default = (int) Configuration::get('PS_HOME_CATEGORY');
+                $item->id_tax_rules_group = 0;
+                $item->weight = 2;
+                $item->width = 50;
+                $item->add();
+                $made[] = $item;
+                $item->addToCategories([$item->id_category_default]);
+                StockAvailable::setQuantity((int) $item->id, 0, 10);
+            }
+            [$long, $short] = [$made[7], $made[8]];
+            $versions = [];
+            foreach (count($attributes) === 2 ? [8, 3] : [] as $at => $impact) {
+                $version = new Combination();
+                $version->id_product = (int) $short->id;
+                $version->price = $impact;
+                $version->minimal_quantity = 1;
+                $version->default_on = $at === 0;
+                $version->add();
+                $version->setAttributes([$attributes[$at]]);
+                StockAvailable::setQuantity((int) $short->id, (int) $version->id, 5);
+                $versions[] = (int) $version->id;
+            }
+            Search::indexation(false);
+            Cache::clean('*');
+            $answer = $run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'zorbaterys phone 91']);
+            $names = array_column((array) ($answer['products'] ?? []), 'name');
+            if (array_slice($names, 0, 2) !== ['Zorbatery phone 91', 'Zorbatery genuine long life for phone 91'] || count($names) !== SomcpChatbot::PRODUCTS_MAX
+                || count((array) ($answer['others'] ?? [])) !== 3 || isset($answer['not_listed'])
+                || array_diff(array_keys((array) ($answer['others'][0] ?? [])), ['id_product', 'name', 'price', 'url', 'can_be_ordered']) !== []) {
+                $mismatch[] = 'nine products for a phone, two of them for the very model, come as ' . json_encode($answer);
+            }
+            $cheap = array_column((array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'zorbatery phone 91', 'cheapest_first' => true])['products'] ?? []), 'name');
+            if (array_slice($cheap, 0, 2) !== ['Zorbatery genuine long life for phone 91', 'Zorbatery phone 91']) {
+                $mismatch[] = 'the cheapest first come as ' . json_encode($cheap);
+            }
+            $money = static function (float $value) use ($context): string {
+                return (string) Tools::getContextLocale($context)->formatPrice($value, $context->currency->iso_code);
+            };
+            $foundCards = new ReflectionProperty(SomcpChatbot::class, 'found');
+            $foundCards->setAccessible(true);
+            $cardsIn = new ReflectionMethod(SomcpChatbot::class, 'cardsOf');
+            $cardsIn->setAccessible(true);
+            $priceOf = static function (int $idCombination) use ($short, $money): string {
+                return $money((float) Tools::ps_round((float) Product::getPriceStatic((int) $short->id, true, $idCombination), 2));
+            };
+            if ($versions !== []) {
+                $both = (array) ($answer['products'][0] ?? []);
+                $other = array_column((array) ($both['combinations'] ?? []), null, 'id_product_attribute')[$versions[1]] ?? [];
+                if (($both['price'] ?? '') !== $priceOf($versions[0]) || ($both['price_from'] ?? '') !== $priceOf($versions[1]) || ($other['price'] ?? '') !== $priceOf($versions[1])) {
+                    $mismatch[] = 'a product with a cheaper version reads ' . json_encode($both);
+                }
+                // The card of a version has its price and puts that one in the cart.
+                $card = (array) ($cardsIn->invoke(null, 'Here: ' . ($other['url'] ?? 'no link'))[0] ?? []);
+                if (($card['price'] ?? '') !== $priceOf($versions[1]) || ($card['id_product_attribute'] ?? 0) !== $versions[1]) {
+                    $mismatch[] = 'the card of a version is ' . json_encode($card);
+                }
+                // The version the page opens on is sold out: the card is about the one left.
+                StockAvailable::setQuantity((int) $short->id, $versions[0], 0);
+                StockAvailable::setProductOutOfStock((int) $short->id, 0);
+                Cache::clean('*');
+                $left = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'zorbatery phone 91'])['products'][0] ?? []);
+                if (($left['price'] ?? '') !== $priceOf($versions[1]) || ($foundCards->getValue()[$left['url'] ?? '']['id_product_attribute'] ?? 0) !== $versions[1]) {
+                    $mismatch[] = 'a product whose first version is sold out reads ' . json_encode($left);
+                }
+            }
+
+            // All that decides a delivery, carrier by carrier.
+            Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['pages', 'products']), false, null, $idShopPages);
+            $mine = new Carrier();
+            $mine->name = 'Zorcarrier';
+            $mine->delay = array_fill_keys(Language::getIDs(false), 'Two days');
+            $mine->shipping_method = Carrier::SHIPPING_METHOD_WEIGHT;
+            $mine->range_behavior = 1;
+            $mine->shipping_handling = false;
+            $mine->max_weight = 10;
+            $mine->active = true;
+            $mine->add();
+            $made[] = $mine;
+            $idZoneHere = (int) Country::getIdZone((int) Configuration::get('PS_COUNTRY_DEFAULT'));
+            $mine->addZone($idZoneHere);
+            $mine->setGroups(array_column(Group::getGroups($idLangPages), 'id_group'));
+            foreach ([[0, 3, 4], [3, 9, 9]] as [$from, $to, $cost]) {
+                $range = new RangeWeight();
+                $range->id_carrier = (int) $mine->id;
+                $range->delimiter1 = $from;
+                $range->delimiter2 = $to;
+                $range->add();
+                Db::getInstance()->update('delivery', ['price' => $cost], '`id_carrier` = ' . (int) $mine->id . ' AND `id_range_weight` = ' . (int) $range->id . ' AND `id_zone` = ' . $idZoneHere);
+                if (Db::getInstance()->Affected_Rows() === 0) {
+                    Db::getInstance()->insert('delivery', ['id_carrier' => (int) $mine->id, 'id_range_price' => 0, 'id_range_weight' => (int) $range->id, 'id_zone' => $idZoneHere, 'price' => $cost]);
+                }
+            }
+            $offer = new CartRule();
+            $offer->name = array_fill_keys(Language::getIDs(false), 'Delivery on us');
+            $offer->free_shipping = true;
+            $offer->quantity = $offer->quantity_per_user = 50;
+            $offer->minimum_amount = 30;
+            $offer->minimum_amount_currency = (int) Configuration::get('PS_CURRENCY_DEFAULT');
+            $offer->reduction_currency = $offer->minimum_amount_currency;
+            $offer->date_from = date('Y-m-d H:i:s', strtotime('-1 day'));
+            $offer->date_to = date('Y-m-d H:i:s', strtotime('+1 day'));
+            $offer->carrier_restriction = true;
+            $offer->add();
+            $made[] = $offer;
+            Db::getInstance()->insert('cart_rule_carrier', ['id_cart_rule' => (int) $offer->id, 'id_carrier' => (int) $mine->id]);
+            $secret = clone $offer;
+            $secret->id = null;
+            $secret->code = 'KEPT' . Tools::passwdGen(6);
+            $secret->name = array_fill_keys(Language::getIDs(false), 'Kept for some');
+            $secret->carrier_restriction = false;
+            $secret->highlight = false;
+            $secret->add();
+            $made[] = $secret;
+            $weightWas = Configuration::get('PS_SHIPPING_FREE_WEIGHT');
+            $priceWas = Configuration::get('PS_SHIPPING_FREE_PRICE');
+            Configuration::updateValue('PS_SHIPPING_FREE_WEIGHT', '7');
+            Configuration::updateValue('PS_SHIPPING_FREE_PRICE', '0');
+            try {
+                $mineOf = static function (array $inputs) use ($run): array {
+                    Cache::clean('*');
+
+                    return (array) (array_column((array) ($run(SomcpChatbot::DELIVERY_TOOL, $inputs)['carriers'] ?? []), null, 'name')['Zorcarrier'] ?? []);
+                };
+                $cartsBefore = (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'cart`');
+                $line = $mineOf([]);
+                if (count((array) ($line['prices_by_weight'] ?? [])) !== 2 || ($line['beyond_the_list'] ?? '') !== 'not offered' || strpos((string) ($line['limits']['max_weight'] ?? ''), '10') !== 0
+                    || strpos((string) ($line['free_from_weight'] ?? ''), '7') !== 0 || isset($line['free_from'])
+                    || ($line['free_with'][0]['offer'] ?? '') !== 'Delivery on us' || strpos((string) ($line['free_with'][0]['cart_from'] ?? ''), '30') === false) {
+                    $mismatch[] = 'all that decides the price of a carrier reads ' . json_encode($line);
+                }
+                $told = (string) json_encode($run(SomcpChatbot::DELIVERY_TOOL, []));
+                if (strpos($told, 'Kept for some') !== false || strpos($told, $secret->code) !== false) {
+                    $mismatch[] = 'shop_delivery gives a code the merchant does not show';
+                }
+                $one = $mineOf(['id_product' => (int) $long->id]);
+                $two = $mineOf(['id_product' => (int) $long->id, 'quantity' => 2]);
+                $four = $mineOf(['id_product' => (int) $long->id, 'quantity' => 4]);
+                $six = $mineOf(['id_product' => (int) $long->id, 'quantity' => 6]);
+                if (($one['price_for_products'] ?? '') !== $one['price_from'] || ($two['price_for_products'] ?? '') === ($one['price_for_products'] ?? '')
+                    || ($four['price_for_products'] ?? '') !== $money(0.0) || ($six['price_for_products'] ?? '') !== 'not offered for these products' || ($six['why_not'] ?? '') !== 'too heavy for this carrier') {
+                    $mismatch[] = 'what 1, 2, 4 and 6 products of 2 kg pay: ' . json_encode([$one, $two, $four, $six]);
+                }
+                $five = $mineOf(['id_product' => (int) $long->id, 'quantity' => 5]);
+                if (($five['why_not'] ?? '') !== 'its price list does not go that far') {
+                    $mismatch[] = 'products past the price list of a carrier read ' . json_encode($five);
+                }
+                Db::getInstance()->update('carrier', ['max_width' => 40], '`id_carrier` = ' . (int) $mine->id);
+                if (($large = $mineOf(['id_product' => (int) $long->id]))['why_not'] !== 'too large for this carrier') {
+                    $mismatch[] = 'a product too large reads ' . json_encode($large);
+                }
+                if ((int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'cart`') !== $cartsBefore
+                    || (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'cart_product` cp LEFT JOIN `' . _DB_PREFIX_ . 'cart` c ON c.`id_cart` = cp.`id_cart` WHERE c.`id_cart` IS NULL AND cp.`id_product` = ' . (int) $long->id) !== 0) {
+                    $mismatch[] = 'the cart written to price a delivery stays in the shop';
+                }
+                $closed = (string) Db::getInstance()->getValue('SELECT `iso_code` FROM `' . _DB_PREFIX_ . 'country` WHERE `active` = 0');
+                foreach ([['country' => 'nowhere'], ['country' => 'ZZ'], ['id_product' => 99999999], ['id_product' => (int) $long->id, 'quantity' => 0], ['id_product' => (int) $long->id, 'id_product_attribute' => 99999999]]
+                    + ($closed !== '' ? [9 => ['country' => $closed]] : []) as $refused) {
+                    if (!isset($run(SomcpChatbot::DELIVERY_TOOL, $refused)['error'])) {
+                        $mismatch[] = 'shop_delivery takes ' . json_encode($refused);
+                    }
+                }
+                $home = (string) (new Country((int) Configuration::get('PS_COUNTRY_DEFAULT')))->iso_code;
+                if (($run(SomcpChatbot::DELIVERY_TOOL, ['country' => $home])['carriers'] ?? []) === []) {
+                    $mismatch[] = 'shop_delivery has no carrier for the country of the shop, named';
+                }
+            } finally {
+                Configuration::updateValue('PS_SHIPPING_FREE_WEIGHT', (string) $weightWas);
+                Configuration::updateValue('PS_SHIPPING_FREE_PRICE', (string) $priceWas);
+            }
+        } finally {
+            foreach (array_reverse($made) as $one) {
+                if ($one instanceof Carrier) {
+                    foreach (['delivery', 'range_weight', 'carrier_zone', 'carrier_group', 'carrier_shop', 'carrier_lang', 'carrier'] as $table) {
+                        Db::getInstance()->delete($table, '`id_carrier` = ' . (int) $one->id);
+                    }
+                } elseif ($one->id) {
+                    $one->delete();
+                }
+            }
+            Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['products']), false, null, $idShopPages);
+            Cache::clean('*');
         }
         // A reduction of the catalogue: the price paid, the price before, what
         // is taken off and until when; the price each from a quantity.

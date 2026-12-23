@@ -1009,6 +1009,27 @@ cannot show one it never found. The cards are stored with the answer
 (`products` of `somcp_chatbot_message`) and read back through `cards()`,
 which hands only the fields of a card, each of its kind.
 
+`productRows()` reads the search of the shop and the products whose name
+holds every word, `PRODUCTS_POOL` of each, and `bestFirst()` puts first the
+names that fit (`fitOf()`): the fewest words missing, then the model asked
+before those named after it (iPhone 11 before iPhone 11 Pro), then the
+shortest name. No list of models is written anywhere: `namesModel()` looks
+at what follows the number. The model gets `PRODUCTS_MAX` products whole in
+`products`, `PRODUCTS_MORE` by name and price in `others`, and `not_listed`
+says how many more there are. `cheapest_first` puts the lowest price first,
+among the products that fit best only: across the whole search, a screw would
+be the cheapest battery.
+
+The price, the link and the button of a card are those of one combination
+(`opensOn()`): the one the page opens on, or the first that can be ordered.
+`price_from` is the lowest of the others. A product of `COMBINATIONS_LINKED`
+combinations at most gives those of another price their own `url`, so their
+own card, where the addresses of the shop tell them apart.
+
+What the model must know of a result travels in the result (`note`,
+`why_not`, clear keys), not in the instructions nor in the description of a
+tool: every message pays for those.
+
 A product found is handed with what makes it worth its price
 (`dealOf()`, for the product and for each of its combinations): the price
 paid, and when it is on sale the price before (`regular_price`), the
@@ -1024,15 +1045,23 @@ A pack lists what it holds in `pack` (`packOf()`, from `Pack::getItems()`).
 `shop_deals` lists what the page Prices drop lists (`Product::getPricesDrop()`),
 each with its deal. With the pages, `shop_contact` gives the stores of
 Contact > Stores with their opening hours by day, and `shop_delivery` the
-carriers of the zone of the customer's cart, else of the country of the shop,
-each with its delay and its price from the lowest of its ranges, and for an
-amount asked its price for that amount. When the cart holds products each line
-also gives what that cart pays (`price_for_cart`, `cartDelivery()`, the
-delivery options of the checkout). `free_from`, the threshold of Shipping >
-Preferences, is said carrier by carrier, and only while PrestaShop alone
-prices it: a carrier priced by its module says it is worked out at checkout,
-and with an override of the cart or a module on the hook of the free price
-(`ownDeliveryRules()`) the cart is what says it. The tools of the chatbot read code of `tools/` (the pages, the
+carriers of the zone of the country asked, else of the customer's cart, else of
+the shop. Each line holds all that decides it: its delay, its price list
+(`carrierRanges()`, by weight or by amount, left out when an exact price
+answers) and what happens past it, its
+limits of weight and size, the amount and the weight that make it free, and
+the offers that do (`deliveryOffers()`: the cart rules that apply by
+themselves and the codes ticked Highlight, never another code), with what the
+cart still lacks. When the cart holds products each line also gives what that
+cart pays (`price_for_cart`, `cartDelivery()`, the delivery options of the
+checkout). For a product named, `productsDelivery()` asks the checkout too: it
+writes a cart for the time of the question, straight to the tables so that no
+module takes it for the cart of a customer, and removes it; `why_not` says why
+a carrier is left out. `free_from` is said carrier by carrier, and only when
+it is sure (`freeDelivery()`): a module on the hooks of the free price and
+weight is asked as PrestaShop asks it, a carrier priced by its module says it
+is worked out at checkout, and with an override of how a cart is priced the
+cart is what says it. The tools of the chatbot read code of `tools/` (the pages, the
 contact details, the stores), which the route of the chat does not load:
 `execute()` registers an autoloader for those classes, and
 `dev/shop-tests/chatbot-route.php` runs the tools as that route does.

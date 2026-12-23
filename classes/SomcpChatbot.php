@@ -2908,6 +2908,15 @@ class SomcpChatbot
         if ($email === '' || !Validate::isEmail($email)) {
             return ['error' => 'Ask the customer for an e-mail address first: the team answers there.'];
         }
+        // Mistyped, the address let the request through and the answer of the
+        // team went nowhere, without anyone knowing. The address of an account
+        // is the one the shop already writes to.
+        if ($conversation['id_customer'] <= 0 && !SomcpHttp::takesMail($email, [
+            (string) preg_replace('/:\d+$/', '', Tools::getShopDomainSsl()),
+            (string) substr((string) strrchr((string) Configuration::get('PS_SHOP_EMAIL', null, null, $conversation['id_shop']), '@'), 1),
+        ])) {
+            return ['error' => 'The domain of this address receives no e-mail, so nothing was passed on. Ask the customer to check his address and give it again.'];
+        }
         $idContact = self::contact($conversation['id_shop']);
         if ($idContact <= 0) {
             return ['error' => 'The shop has no contact in Customer Service to pass the conversation to.'];

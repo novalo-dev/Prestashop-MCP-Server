@@ -16832,6 +16832,38 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
             || (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`') !== $before) {
             $mismatch[] = 'a visitor without an address is handed over: ' . json_encode($got ?? null);
         }
+        // The domain of the address is looked up, the shop's own being what
+        // tells a domain that does not exist from a DNS that does not answer.
+        $lookedUp = [];
+        $dns = static function (array $zone) use (&$lookedUp): callable {
+            return static function (string $host, int $type) use ($zone, &$lookedUp) {
+                $lookedUp[] = $host;
+
+                return array_key_exists($host, $zone) ? ($zone[$host][$type] ?? ($zone[$host] === false ? false : [])) : [];
+            };
+        };
+        $mail = [DNS_MX => [['target' => 'mx.test.example']]];
+        foreach ([
+            'a mail server' => ['a@good.example', ['good.example.' => $mail], true],
+            'an address alone' => ['a@good.example', ['good.example.' => [DNS_A => [['ip' => '192.0.2.1']]]], true],
+            'no record' => ['a@typo.example', ['shop.example.' => $mail], false],
+            'no record, by the second domain of the shop' => ['a@typo.example', ['other.example.' => $mail], false],
+            'mail refused by the domain itself' => ['a@null.example', ['null.example.' => [DNS_MX => [['target' => '']], DNS_A => [['ip' => '192.0.2.1']]], 'shop.example.' => $mail], false],
+            'a DNS that finds nothing at all' => ['a@typo.example', [], true],
+            'a DNS that fails' => ['a@typo.example', ['typo.example.' => false, 'shop.example.' => $mail], true],
+            'capitals' => ['a@GOOD.example', ['good.example.' => $mail, 'shop.example.' => $mail], true],
+        ] as $case => [$address, $zone, $taken]) {
+            SomcpHttp::overrideDns($dns($zone));
+            if (SomcpHttp::takesMail($address, ['shop.example', 'other.example']) !== $taken) {
+                $mismatch[] = 'an address of a domain with ' . $case . ' is ' . ($taken ? 'refused' : 'taken');
+            }
+        }
+        $shopHost = (string) preg_replace('/:\d+$/', '', Tools::getShopDomainSsl());
+        SomcpHttp::overrideDns($dns([$shopHost . '.' => $mail, 'example.com.' => $mail]));
+        if ($visitor === null || strpos((string) (($got = $hand($visitor, ['summary' => 'Parcel not received.', 'email' => 'visitor@typo.example']))['error'] ?? ''), 'receives no e-mail') === false
+            || (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'customer_thread`') !== $before) {
+            $mismatch[] = 'an address whose domain does not exist is handed over: ' . json_encode($got ?? null);
+        }
         $got = $visitor !== null ? $hand($visitor, ['summary' => 'Parcel not received.', 'email' => 'visitor@example.com']) : [];
         $idThread = (int) ($got['id_customer_thread'] ?? 0);
         if ($idThread > 0) {
@@ -17230,6 +17262,7 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
     } catch (Throwable $e) {
         $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
     } finally {
+        SomcpHttp::overrideDns(null);
         SomcpAssistantChat::overrideProvider(null);
         foreach ($handThreads as $idThread) {
             Db::getInstance()->delete('customer_message', '`id_customer_thread` = ' . (int) $idThread);

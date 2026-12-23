@@ -627,6 +627,82 @@ class SomcpHttp
         ];
     }
 
+    /** @var callable(string, int): (array<int, array<string, mixed>>|false)|null what reads the DNS, for the tests alone */
+    private static $dns;
+
+    /**
+     * @param callable(string, int): (array<int, array<string, mixed>>|false)|null $dns as dns_get_record(), null for the real one
+     */
+    public static function overrideDns(?callable $dns): void
+    {
+        self::$dns = $dns;
+    }
+
+    /**
+     * Whether the domain of an e-mail address can receive e-mail: it has a
+     * mail server (MX), or failing that an address of its own, where mail
+     * goes then (RFC 5321). It says nothing of the part before the @.
+     *
+     * Only a sure no is a no. A DNS that does not answer may look like a
+     * domain that does not exist: before refusing, a domain the shop itself
+     * uses is looked up, and when none is found the DNS is what fails.
+     *
+     * @param string $email
+     * @param array<int, string> $known domains the shop uses, looked up to tell a missing domain from a DNS that fails
+     *
+     * @return bool
+     */
+    public static function takesMail(string $email, array $known): bool
+    {
+        $domain = Tools::strtolower((string) substr((string) strrchr($email, '@'), 1));
+        if (preg_match('/[^\x20-\x7e]/', $domain) === 1) {
+            $ascii = function_exists('idn_to_ascii') ? idn_to_ascii($domain) : false;
+            if (!is_string($ascii)) {
+                return true;
+            }
+            $domain = $ascii;
+        }
+        $found = self::mailOf($domain);
+        if ($found !== false) {
+            return $found ?? true;
+        }
+        foreach (array_unique($known) as $one) {
+            if ($one !== '' && $one !== $domain && self::mailOf($one) === true) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param string $domain
+     *
+     * @return bool|null whether mail has somewhere to go, null when the DNS did not say
+     */
+    private static function mailOf(string $domain): ?bool
+    {
+        $read = self::$dns ?? (function_exists('dns_get_record') ? static function (string $host, int $type) {
+            return @dns_get_record($host, $type);
+        } : null);
+        if ($read === null) {
+            return null;
+        }
+        foreach ([DNS_MX, DNS_A, DNS_AAAA] as $type) {
+            // The dot ends the name, or the server adds its own domain to it.
+            $records = $read(rtrim($domain, '.') . '.', $type);
+            if (!is_array($records)) {
+                return null;
+            }
+            if ($records !== []) {
+                // A lone MX without a name says the domain takes none (RFC 7505).
+                return $type !== DNS_MX || count($records) > 1 || !in_array((string) ($records[0]['target'] ?? '?'), ['', '.'], true);
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Resolves a host name and keeps only addresses that are routable on the
      * public internet.

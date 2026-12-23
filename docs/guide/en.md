@@ -446,7 +446,7 @@ Each text has the list of your languages beside it. Emptied, it shows the words 
 |---|---|---|
 | Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
 | Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, and for the shop per month, 0 = no limit. Until you change them: 50,000, 100,000, 500,000 and none |
-| Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service |
+| Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service. A visitor gives an e-mail address first: when its domain does not exist, the chatbot asks him to check it |
 | When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
 | Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
 

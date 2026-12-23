@@ -1229,7 +1229,12 @@ then sends the core e-mail `contact` to that contact when it has an address
 (a failure is logged as `chatbot_handover_mail`, with the id of the thread
 only). A visitor gives an e-mail address in the chat, kept in `email` of the
 conversation; a logged customer is always answered at the address of his
-account, whatever the model passes. The thread is kept in
+account, whatever the model passes. The domain of a visitor's address has to
+receive e-mail (`SomcpHttp::takesMail()`: an MX, or failing that an address):
+otherwise nothing is passed on and the model asks him to check it. A DNS that
+does not answer refuses nobody: before a no, a domain of the shop itself is
+looked up. The sign-in of `authorize.php` has no such check: only the address
+of an employee gets in there. The thread is kept in
 `id_customer_thread`: a second handover adds its own summary to it and opens
 it again, and a thread the merchant deleted makes a new one. A thread or a message the shop could not
 save is not a handover: the model is answered an error, no e-mail is sent, no

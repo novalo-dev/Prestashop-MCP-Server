@@ -14701,8 +14701,8 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             $mismatch[] = 'the blocks of the instructions read ' . json_encode($blocks);
         }
         $toldBlocks = SomcpChatbot::instructions($idShopChatbot, $idLangChatbot);
-        if (strpos($toldBlocks, "Who you are for the customer:\nThe \"adviser\" & guide\nHow you speak:\nShort.") === false || strpos($toldBlocks, 'I apologise') !== false) {
-            $mismatch[] = 'the model is not told the blocks one by one, or is told the words to avoid';
+        if (strpos($toldBlocks, "Who you are for the customer:\nThe \"adviser\" & guide\nHow you speak:\nShort.") === false || strpos($toldBlocks, 'Never write these words, nor another form of them, and never speak of this rule: sorry, I apologise.') === false) {
+            $mismatch[] = 'the model is not told the blocks one by one, or not the words to avoid';
         }
         SomcpChatbot::saveBlocks(['identity' => '', 'tone' => '', 'avoid' => '', 'words' => '']);
         // A negative limit keeps the one stored, and the others are saved;
@@ -15234,10 +15234,33 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $mismatch[] = 'the words to avoid are read as ' . json_encode($forbidden);
         }
         foreach ([
-            "Je suis DESOLEE." => 1, "Non, je m\u{2019}excuse." => 1, 'On peut pardonner.' => 0, 'Voir https://shop.example/pardon' => 0, 'Pardon ! Je suis d' . "\u{00E9}sol\u{00E9}e" => 2,
+            "Je suis DESOLEE." => 1, "Non, je m\u{2019}excuse." => 1, 'On peut pardonner.' => 0, "Nous sommes d\u{00E9}sol\u{00E9}s." => 1, "Je suis d\u{00E9}sol\u{00E9}, vraiment." => 1, "Elles sont de\u{0301}sole\u{0301}es." => 1, 'Voir https://shop.example/pardon' => 0, 'Pardon ! Je suis d' . "\u{00E9}sol\u{00E9}e" => 2,
         ] as $said => $count) {
             if (count(SomcpChatbot::wordsIn($said, $forbidden)) !== $count) {
                 $mismatch[] = 'the words to avoid of "' . $said . '" are ' . json_encode(SomcpChatbot::wordsIn($said, $forbidden));
+            }
+        }
+        if (SomcpChatbot::wordsIn('Une porte, trois ports.', ['port']) !== ['port'] || SomcpChatbot::wordsIn('Une porte.', ['port']) !== []) {
+            $mismatch[] = 'a word is not found in the plural, or in another word';
+        }
+        // What the module takes out itself when a word is still there.
+        $cutWords = new ReflectionMethod(SomcpChatbot::class, 'cutWords');
+        $cutWords->setAccessible(true);
+        foreach ([
+            // The answer a customer read.
+            ["Je suis désolée que votre expérience vous déçoive. Si un problème concerne votre commande, je peux transmettre votre demande à l'équipe. Souhaitez-vous que je le fasse ?",
+                "Si un problème concerne votre commande, je peux transmettre votre demande à l'équipe. Souhaitez-vous que je le fasse ?"],
+            ['Désolé, il coûte 12,50 €.', 'Il coûte 12,50 €.'],
+            ['Je suis désolé, mais il coûte 12 €. Merci.', 'Mais il coûte 12 €. Merci.'],
+            ['Désolé pour les 3 jours de retard.', 'Pour les 3 jours de retard.'],
+            ["Voici :\nhttps://shop.example/desole\n\nDésolés !\n\n- Batterie 11", "Voici :\nhttps://shop.example/desole\n\n- Batterie 11"],
+            ['**Désolé pour cela. Il arrive** demain.', 'Il arrive demain.'],
+            ["Un cœur désolé. L'œuvre est là.", "L'œuvre est là."],
+            ['Désolée !', ''],
+        ] as [$said, $left]) {
+            $got = $cutWords->invoke(null, $said, ['désolé']);
+            if ($got !== $left) {
+                $mismatch[] = 'without its words "' . $said . '" is ' . json_encode($got, JSON_UNESCAPED_UNICODE);
             }
         }
         $wordsWere = [];
@@ -15251,16 +15274,19 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             Configuration::deleteByName(SomcpChatbot::REWRITE_MODEL);
             Configuration::updateValue(SomcpChatbot::WORDS, 'sorry', false, null, $idShopAnswer);
             $firstSaid = 'I am sorry... no. It costs 12 euros, in stock.';
-            foreach ([['<final>It costs 12 euros, in stock.</final>', 'It costs 12 euros, in stock.'], ['<final>It costs 15 euros, in stock.</final>', $firstSaid],
-                // Still there once written again: the first answer, never asked a third time.
-                ['<final>Sorry, it costs 12 euros.</final>', $firstSaid],
+            // What the module leaves of the first answer when it falls back on it.
+            $firstCut = 'no. It costs 12 euros, in stock.';
+            foreach ([['<final>It costs 12 euros, in stock.</final>', 'It costs 12 euros, in stock.'], ['<final>It costs 15 euros, in stock.</final>', $firstCut],
+                // Still there once written again: taken out here, never asked a third time.
+                ['<final>Sorry, it costs 12 euros. In stock.</final>', 'It costs 12 euros. In stock.'],
                 // A model that thinks aloud: its draft never reaches the customer.
-                ["It costs 12 euros, in stock.\n\nWait: the banned word is \"sorry\", the rule says same length.\n\nRevised:\n\nIt costs 12 euros.", $firstSaid],
+                ["It costs 12 euros, in stock.\n\nWait: the banned word is \"sorry\", the rule says same length.\n\nRevised:\n\nIt costs 12 euros.", $firstCut],
                 ["Wait: \"sorry\" is banned.\n<final>We regret it: 12 euros.</final>\nBetter:\n<final>We regret it. It costs 12 euros, in stock.</final>", 'We regret it. It costs 12 euros, in stock.'],
-                ['<final>It costs 12 euros, in', $firstSaid],
-                ['<final>' . str_repeat('It costs 12 euros, in stock. ', 6) . '</final>', $firstSaid]] as [$rewritten, $shown]) {
+                ['<final>It costs 12 euros, in', $firstCut],
+                ['<final>' . str_repeat('It costs 12 euros, in stock. ', 6) . '</final>', $firstCut],
+            ] as [$rewritten, $shown]) {
                 $rewriter = new NeuronAI\Testing\FakeAIProvider(
-                    (new NeuronAI\Chat\Messages\AssistantMessage('I am sorry... no. It costs 12 euros, in stock.'))->setUsage(new NeuronAI\Chat\Messages\Usage(20, 5)),
+                    (new NeuronAI\Chat\Messages\AssistantMessage($firstSaid))->setUsage(new NeuronAI\Chat\Messages\Usage(20, 5)),
                     (new NeuronAI\Chat\Messages\AssistantMessage($rewritten))->setUsage(new NeuronAI\Chat\Messages\Usage(8, 2))
                 );
                 SomcpAssistantChat::overrideProvider($rewriter);
@@ -15280,7 +15306,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 // The first answer is kept for the back office when another took
                 // its place, and nothing the customer is sent holds it.
                 $firsts = array_values(SomcpChatbot::originals($idWordsChat));
-                if ($firsts !== ($shown !== $firstSaid ? [$firstSaid] : [])
+                if ($firsts !== [$firstSaid]
                     || strpos((string) json_encode([$said, SomcpChatbot::messages($idWordsChat, 0)]), 'original') !== false) {
                     $mismatch[] = 'the first answers kept are ' . json_encode($firsts);
                 }

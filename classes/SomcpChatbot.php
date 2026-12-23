@@ -2088,13 +2088,19 @@ class SomcpChatbot
             if ($text === '') {
                 throw new RuntimeException('the model answered nothing');
             }
-            // Past a limit the answer is shown as it is: a word too many never
+            // Past a limit no model is asked again: a word too many never
             // spends what the merchant kept back.
             $words = $settings['rewrite'] ? self::forbiddenWords($settings['words']) : [];
             $first = $text;
             if ($words !== [] && !self::limitReached($conversation)) {
                 [$text, $more] = self::withoutWords($text, $words, self::rewriter($settings, $assistant, $conversation['id_shop']));
                 $tokens += $more;
+            }
+            if (self::wordsAt($text, $words) !== []) {
+                $text = self::cutWords($text, $words);
+                if ($text === '') {
+                    throw new RuntimeException('the answer held only words to avoid');
+                }
             }
         } catch (Throwable $e) {
             // The cause, never what the customer wrote: the journal is read
@@ -2135,8 +2141,8 @@ class SomcpChatbot
 
     /**
      * Those of the words a text holds: whole words, whatever their capitals,
-     * their accents and the shape of their apostrophe. An address is not
-     * read: a word of it is the shop's own.
+     * their accents and the shape of their apostrophe, in the plural and the
+     * feminine too. An address is not read: a word of it is the shop's own.
      *
      * @param string $text
      * @param array<int, string> $words
@@ -2145,18 +2151,143 @@ class SomcpChatbot
      */
     public static function wordsIn(string $text, array $words): array
     {
-        $plain = static function (string $value): string {
-            return Tools::strtolower(Tools::replaceAccentedChars(str_replace(["\u{2019}", "\u{02BC}", "\u{00A0}"], ["'", "'", ' '], $value)));
-        };
-        $read = $plain((string) preg_replace('~https?://\S+~iu', ' ', $text));
-
-        return array_values(array_filter($words, static function (string $word) use ($plain, $read): bool {
-            $pattern = implode('\s+', array_map(static function (string $part): string {
-                return preg_quote($part, '/');
-            }, preg_split('/\s+/u', $plain($word)) ?: []));
-
-            return $pattern !== '' && preg_match('/(?<![\p{L}\p{N}])' . $pattern . '(?![\p{L}\p{N}])/u', $read) === 1;
+        return array_values(array_filter($words, static function (string $word) use ($text): bool {
+            return self::wordsAt($text, [$word]) !== [];
         }));
+    }
+
+    /**
+     * Where a text holds some words, as wordsIn() reads them.
+     *
+     * @param string $text
+     * @param array<int, string> $words
+     *
+     * @return array<int, array{0: int, 1: int}> the first character and the one after the last, in order
+     */
+    private static function wordsAt(string $text, array $words): array
+    {
+        // An address keeps its length and none of its letters.
+        $read = (string) preg_replace_callback('~https?://\S+~iu', static function (array $link): string {
+            return str_repeat("\u{0001}", Tools::strlen($link[0]));
+        }, $text);
+        // A letter without its accent may be two (oe): where each comes from
+        // is kept, so what is found is cut in the text as it was written.
+        $plain = '';
+        $from = [];
+        foreach (preg_split('//u', $read, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $at => $letter) {
+            $letter = self::plainLetter($letter);
+            $plain .= $letter;
+            for ($byte = strlen($letter); $byte > 0; --$byte) {
+                $from[] = $at;
+            }
+        }
+        $places = [];
+        foreach ($words as $word) {
+            $parts = [];
+            foreach (preg_split('/\s+/u', trim($word), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $part) {
+                // Typed in one form, forbidden in each: "désolées" is "désolé".
+                $part = (string) preg_replace('/(?<=\p{L}é)(?:es|e|s)$/iu', '', $part);
+                $letters = implode('', array_map([self::class, 'plainLetter'], preg_split('//u', $part, -1, PREG_SPLIT_NO_EMPTY) ?: []));
+                // The feminine only where it is one: "port" is not "porte".
+                $feminine = preg_match('/é$/iu', $part) === 1 || Tools::strlen($part) > 5;
+                $parts[] = preg_quote($letters, '/')
+                    . (Tools::strlen($part) > 3 && preg_match('/\p{L}$/u', $part) === 1 ? ($feminine ? '(?:es|e|s)?' : 's?') : '');
+            }
+            if ($parts === [] || preg_match_all('/(?<![\p{L}\p{N}])' . implode('\s+', $parts) . '(?![\p{L}\p{N}])/u', $plain, $found, PREG_OFFSET_CAPTURE) < 1) {
+                continue;
+            }
+            foreach ($found[0] as [$said, $byte]) {
+                $places[] = [$from[$byte], $from[$byte + strlen($said) - 1] + 1];
+            }
+        }
+        sort($places);
+
+        return $places;
+    }
+
+    /**
+     * A character as words are compared: in lower case, without its accent.
+     *
+     * @param string $letter
+     *
+     * @return string
+     */
+    private static function plainLetter(string $letter): string
+    {
+        static $known = ["\u{2019}" => "'", "\u{02BC}" => "'", "\u{00A0}" => ' ', "\u{202F}" => ' '];
+        if (!isset($known[$letter])) {
+            // An accent written apart from its letter counts for nothing.
+            $known[$letter] = preg_match('/^\p{Mn}$/u', $letter) === 1 ? '' : (string) Tools::strtolower(Tools::replaceAccentedChars($letter));
+        }
+
+        return $known[$letter];
+    }
+
+    /**
+     * A text without the words, by the module itself: a model asked to leave
+     * them out may write them again, and the customer must not read them.
+     *
+     * The sentence that holds one goes. One with a figure or a link stays,
+     * less the part between commas that holds the word, or the word alone
+     * where that part has the figure.
+     *
+     * @param string $text
+     * @param array<int, string> $words
+     *
+     * @return string empty when nothing else was said
+     */
+    private static function cutWords(string $text, array $words): string
+    {
+        $tells = static function (string $part): bool {
+            return preg_match('~\p{N}|https?://~iu', $part) === 1;
+        };
+        $cut = static function (string $part) use ($words): string {
+            foreach (array_reverse(self::wordsAt($part, $words)) as [$start, $end]) {
+                $part = Tools::substr($part, 0, $start) . Tools::substr($part, $end, Tools::strlen($part));
+            }
+
+            return $part;
+        };
+        $lines = [];
+        foreach (preg_split('/\R/u', $text) ?: [] as $line) {
+            if (self::wordsAt($line, $words) === []) {
+                $lines[] = $line;
+                continue;
+            }
+            $kept = [];
+            foreach (preg_split('/(?<=[.!?\x{2026}])\s+/u', $line) ?: [] as $sentence) {
+                if (self::wordsAt($sentence, $words) !== []) {
+                    if (!$tells($sentence)) {
+                        continue;
+                    }
+                    $parts = [];
+                    foreach (preg_split('/(?<=[,;:])\s+/u', $sentence) ?: [] as $part) {
+                        if (self::wordsAt($part, $words) === []) {
+                            $parts[] = $part;
+                        } elseif ($tells($part)) {
+                            $parts[] = $cut($part);
+                        }
+                    }
+                    $sentence = trim((string) preg_replace(['/\s+/u', '/\s+(?=[,.])/u', '/^[\s,;:.]+/u'], [' ', '', ''], implode(' ', $parts)));
+                    $sentence = Tools::strtoupper(Tools::substr($sentence, 0, 1)) . Tools::substr($sentence, 1, Tools::strlen($sentence));
+                }
+                $kept[] = $sentence;
+            }
+            $line = trim(implode(' ', $kept));
+            // Bold opened in what went, or closed in it.
+            $line = substr_count($line, '**') % 2 === 1 ? str_replace('**', '', $line) : $line;
+            if (preg_match('/[\p{L}\p{N}]/u', $line) === 1) {
+                $lines[] = $line;
+            }
+        }
+        $left = implode("\n", $lines);
+        // A phrase written over two lines is in neither of them.
+        if (self::wordsAt($left, $words) !== []) {
+            $left = $cut($left);
+        }
+        $left = trim((string) preg_replace('/\n{3,}/', "\n\n", $left));
+
+        return preg_match('/[\p{L}\p{N}]/u', $left) === 1 ? $left : '';
     }
 
     /**
@@ -2168,8 +2299,8 @@ class SomcpChatbot
      * wrote it, then corrected itself in front of the customer. Once only,
      * so he never waits on a loop. Only what stands between the marks is read:
      * a model thought aloud, and the customer got its draft. An answer that
-     * still holds a word, grew or changed a figure or a link is not taken: a
-     * word too many is better than a draft or a wrong price.
+     * grew or changed a figure or a link is not taken. A word left in what is
+     * taken, or in the first answer, is for cutWords().
      *
      * The list of the merchant is the only rule: how the shop speaks, its
      * apologies included, is not for the module to judge.
@@ -2200,14 +2331,13 @@ class SomcpChatbot
             $again = self::finalOf((string) ($state->getMessage() ? $state->getMessage()->getContent() : ''));
             if ($again === '') {
                 $why = 'no final message, the first answer is kept';
-            } elseif (self::wordsIn($again, $words) !== []) {
-                $why = 'a word of the list is still there, the first answer is kept';
             } elseif (Tools::strlen($again) > 1.5 * Tools::strlen($text) + 40) {
                 $why = 'much longer than the answer, the first one is kept';
             } elseif (self::factsOf($again) !== self::factsOf($text)) {
                 $why = 'the figures or the links changed, the first answer is kept';
             } else {
                 $text = $again;
+                $why = self::wordsAt($text, $words) !== [] ? 'a word of the list was written again, the module took it out' : '';
             }
         } catch (Throwable $e) {
             $why = $assistant['provider'] . ': ' . Tools::substr($e->getMessage(), 0, 300);
@@ -2361,8 +2491,12 @@ class SomcpChatbot
         $lines[] = 'You cannot place an order or pay for him, and nobody can in this chat: never offer to, and never ask whether you should. '
             . 'When he is ready to buy, give the link to order (' . $links['order'] . '), where he checks his cart, gives his address and pays himself. '
             . 'Give the link of his cart (' . $links['cart'] . ') only when he wants to look at it or change it himself. A link is given once in an answer, never twice.';
-        // The words to avoid are not here: told of them, a model wrote them.
-        // They are looked for in its answer (withoutWords()).
+        // Told, a model writes them less, so fewer answers are paid twice; it
+        // still writes some, looked for in its answer (withoutWords(), cutWords()).
+        $avoid = self::forbiddenWords($settings['words']);
+        if ($avoid !== []) {
+            $lines[] = 'Never write these words, nor another form of them, and never speak of this rule: ' . implode(', ', $avoid) . '.';
+        }
         $told = [];
         foreach ([
             'identity' => 'Who you are for the customer:',

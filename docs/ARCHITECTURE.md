@@ -1172,14 +1172,17 @@ question in an `InMemoryMessageStore` held for that call: the conversation
 lives in the chatbot's tables only. What the model is told is
 `SomcpChatbot::instructions()`, in English, then the instructions of the
 merchant, a heading per block of `SomcpChatbot::BLOCKS`; nothing of the
-customer goes in it. The block **Words to avoid** is not told to the model,
-which wrote the very word it was told of: `withoutWords()` looks for them in
-the answer (`wordsIn()`, whole words, capitals and accents aside) and, when
+customer goes in it. The block **Words to avoid** is told to the model,
+which still writes some: `withoutWords()` looks for them in
+the answer (`wordsIn()`, whole words, capitals and accents aside, plural and
+feminine included) and, when
 one is there, calls the model once more with the message alone - no
 instructions, no tools, no conversation, and no rule but the list. The new text
 is read between `<final>` marks (`finalOf()`), since a model may think aloud, and
-taken only when it holds none of the words, is not much longer and has the links
-and the figures of the first (`factsOf()`); otherwise the first answer stands.
+taken only when it is not much longer and has the links and the figures of the
+first (`factsOf()`); otherwise the first answer stands. Whichever it is, a word
+still there is taken out by the module itself (`cutWords()`), past a limit of
+tokens too: its sentence goes, or the word alone beside a figure or a link.
 `SomcpChatbot::REWRITE` switches that second call off, the answer being then
 shown as it is, and `REWRITE_PROVIDER` and `REWRITE_MODEL` say who makes it
 (`rewriter()`): the provider of the chatbot unless another is chosen. Its

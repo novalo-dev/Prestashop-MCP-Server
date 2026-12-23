@@ -1022,7 +1022,9 @@ be the cheapest battery.
 
 The price, the link and the button of a card are those of one combination
 (`opensOn()`): the one the page opens on, or the first that can be ordered.
-`price_from` is the lowest of the others. A product of `COMBINATIONS_LINKED`
+`price_from` is the lowest of the others: the card then reads From that
+price and cannot buy, since its button would charge the other one; `view`
+takes the place of `order` and `add`. A product of `COMBINATIONS_LINKED`
 combinations at most gives those of another price their own `url`, so their
 own card, where the addresses of the shop tell them apart.
 

@@ -3557,12 +3557,16 @@ class SomcpChatbot
                 'SELECT `id_image` FROM `' . _DB_PREFIX_ . 'image_shop`
                  WHERE `id_product` = ' . $idProduct . ' AND `cover` = 1 AND `id_shop` = ' . (int) $context->shop->id
             ));
-            $keep = static function (string $url, int $idCombination, string $name, string $price, string $image, bool $stocked) use ($row, $idProduct, $forSale, $prices, $alerts, $chosen, $context, $idLang): array {
+            $keep = static function (string $url, int $idCombination, string $name, string $price, string $image, bool $stocked, bool $choose = false) use ($row, $idProduct, $forSale, $prices, $alerts, $chosen, $context, $idLang): array {
                 // Bought from the card only where the shop sells and shows its
                 // prices; a product that asks for a text or a file is bought on
                 // its page, where the customer gives it.
-                $buy = $forSale && $stocked && $prices && empty($row['customizable']);
+                $buy = $forSale && $stocked && $prices && empty($row['customizable']) && !$choose;
                 $alert = $alerts && $forSale && !$stocked;
+                if ($choose && array_intersect(['order', 'add'], $chosen) !== []) {
+                    // In the place of the buttons that buy, the one that opens the page.
+                    $chosen = array_merge(['view'], array_diff($chosen, ['view']));
+                }
                 $buttons = self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
                     'id_product' => $idProduct,
                     'id_product_attribute' => $idCombination,
@@ -3584,7 +3588,15 @@ class SomcpChatbot
                 return $buttons;
             };
             $stocked = StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
-            $buttons = $keep($url, $idCombination, $name, $price, $cover, $stocked);
+            // Another version may cost less: said beside the price, or the
+            // cheapest product passed for a dearer one.
+            $lowest = $shown && $idCombination > 0 ? self::lowestPrice($idProduct, $withTax) : null;
+            if ($lowest !== null && $lowest < self::priceOf($idProduct, $idCombination, $withTax)) {
+                $deal['price_from'] = (string) Tools::getContextLocale($context)->formatPrice($lowest, $context->currency->iso_code);
+            }
+            // The card then gives that lowest price, which its button would
+            // not charge: the customer chooses his version on the page.
+            $buttons = $keep($url, $idCombination, $name, isset($deal['price_from']) ? Somcp::t('From %price%', ['%price%' => $deal['price_from']]) : $price, $cover, $stocked, isset($deal['price_from']));
             $product = [
                 'id_product' => $idProduct,
                 'name' => $name,
@@ -3592,12 +3604,6 @@ class SomcpChatbot
                 'url' => $url,
                 'can_be_ordered' => $forSale && $stocked,
             ];
-            // Another version may cost less: said beside the price, or the
-            // cheapest product passed for a dearer one.
-            $lowest = $shown && $idCombination > 0 ? self::lowestPrice($idProduct, $withTax) : null;
-            if ($lowest !== null && $lowest < self::priceOf($idProduct, $idCombination, $withTax)) {
-                $deal['price_from'] = (string) Tools::getContextLocale($context)->formatPrice($lowest, $context->currency->iso_code);
-            }
             if (count($products) >= self::PRODUCTS_MAX) {
                 $others[] = array_diff_key($product, $product['can_be_ordered'] ? ['can_be_ordered' => true] : []) + array_intersect_key($deal, ['price_from' => true, 'discount' => true]);
                 continue;

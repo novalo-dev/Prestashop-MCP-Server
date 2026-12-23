@@ -15987,6 +15987,13 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 if (($both['price'] ?? '') !== $priceOf($versions[0]) || ($both['price_from'] ?? '') !== $priceOf($versions[1]) || ($other['price'] ?? '') !== $priceOf($versions[1])) {
                     $mismatch[] = 'a product with a cheaper version reads ' . json_encode($both);
                 }
+                // The card of the product says from which price, and leaves the
+                // choice to its page: its button would charge the dearer one.
+                $whole = (array) ($cardsIn->invoke(null, 'Here: ' . ($both['url'] ?? 'no link'))[0] ?? []);
+                if (($whole['price'] ?? '') !== Somcp::t('From %price%', ['%price%' => $priceOf($versions[1])]) || !empty($whole['buy'])
+                    || array_intersect(['order', 'add'], array_column((array) ($whole['buttons'] ?? []), 'code')) !== [] || !in_array('view', array_column((array) ($whole['buttons'] ?? []), 'code'), true)) {
+                    $mismatch[] = 'the card of a product with a cheaper version is ' . json_encode($whole);
+                }
                 // The card of a version has its price and puts that one in the cart.
                 $card = (array) ($cardsIn->invoke(null, 'Here: ' . ($other['url'] ?? 'no link'))[0] ?? []);
                 if (($card['price'] ?? '') !== $priceOf($versions[1]) || ($card['id_product_attribute'] ?? 0) !== $versions[1]) {

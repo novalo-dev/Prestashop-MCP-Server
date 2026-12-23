@@ -131,6 +131,7 @@ class Somcp extends Module
         'SomcpPsMcpServer',
         'SomcpDiagnostic',
         'SomcpUpdate',
+        'SomcpUpgrade',
         'SomcpContributors',
         'SomcpOtherModules',
         'SomcpProvider',
@@ -621,6 +622,7 @@ class Somcp extends Module
         // in compact mode; the default stays off for the shops that update.
         Configuration::updateValue(SomcpConfig::TOOLS_COMPACT, '1', false, 0, 0);
         SomcpBackOffice::rememberAdminDir();
+        SomcpUpgrade::done();
 
         return true;
     }
@@ -642,6 +644,7 @@ class Somcp extends Module
         SomcpFiles::removeCopies();
         SomcpConfig::purge();
         SomcpUpdate::purge();
+        SomcpUpgrade::purge();
         SomcpContributors::purge();
         SomcpOtherModules::purge();
         SomcpModuleSearch::purge();
@@ -724,6 +727,12 @@ class Somcp extends Module
     {
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
+        // Before anything of the module reads its tables. The sign-in page
+        // draws this hook too: nobody there may start an update.
+        $employee = $this->context->employee;
+        if (!$employee instanceof Employee || (int) $employee->id <= 0 || !SomcpUpgrade::finish($this)) {
+            return '';
+        }
         // A shop nothing calls any more still loses its old journal lines.
         SomcpLogger::purgeIfDue();
 
@@ -1319,6 +1328,13 @@ class Somcp extends Module
     {
         self::bootClasses();
         SomcpBackOffice::rememberAdminDir();
+        if (!SomcpUpgrade::finish($this)) {
+            return $this->displayError($this->trans(
+                'The update of the module could not be finished. Open Modules > Module Manager > Updates and click Update. If the message comes back, the reason is in Advanced Parameters > Logs.',
+                [],
+                'Modules.Somcp.Admin'
+            ));
+        }
 
         $pane = self::RETIRED_PAGES[$pane][1] ?? $pane;
         $this->settingsPane = isset(self::settingsPages()[$pane]) ? $pane : self::HOME_PANE;

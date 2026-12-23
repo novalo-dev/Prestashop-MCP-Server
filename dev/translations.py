@@ -3359,6 +3359,10 @@ T = {
  "Pour mettre à jour, ouvrez Modules > Gestionnaire de modules, cliquez sur Installer un module et déposez le zip. PrestaShop remplace le module sur place et conserve vos réglages et vos assistants connectés.",
  "Para actualizar, abra Módulos > Gestor de módulos, haga clic en Subir un módulo y suelte el zip. PrestaShop sustituye el módulo en su sitio y conserva sus ajustes y sus asistentes conectados.",
  "Zum Aktualisieren öffnen Sie Module > Modul-Manager, klicken auf Modul hochladen und legen die Zip-Datei ab. PrestaShop ersetzt das Modul an Ort und Stelle und behält Ihre Einstellungen und verbundenen Assistenten."),
+"The update of the module could not be finished. Open Modules > Module Manager > Updates and click Update. If the message comes back, the reason is in Advanced Parameters > Logs.": (
+ "La mise à jour du module n'a pas pu se terminer. Ouvrez Modules > Gestionnaire de modules > Mises à jour et cliquez sur Mettre à jour. Si le message revient, la raison est dans Paramètres avancés > Logs.",
+ "La actualización del módulo no se ha podido terminar. Abra Módulos > Gestor de módulos > Actualizaciones y haga clic en Actualizar. Si el mensaje vuelve, el motivo está en Parámetros avanzados > Registros.",
+ "Die Aktualisierung des Moduls konnte nicht abgeschlossen werden. Öffnen Sie Module > Modul-Manager > Updates und klicken Sie auf Aktualisieren. Erscheint die Meldung erneut, steht der Grund unter Erweiterte Einstellungen > Logs."),
 "You have the latest version.": (
  "Vous avez la dernière version.",
  "Tiene la última versión.",

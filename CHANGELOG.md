@@ -39,6 +39,7 @@ are:
 
 - **The built-in assistant and the chatbot no longer depend on each other.** The chatbot answered with one of your built-in assistants: switching that one off for your employees took the chat away from your customers, and they shared one monthly cap. Each now has its own provider, its own model and its own limits. After the update your chatbot keeps the provider and the model it had, and the monthly cap that held it becomes its own.
 - **The chatbot is no longer an experimental feature.** Its card and its page are always there, and Chatbot on the shop alone puts the chat in front of your customers. A chatbot you had switched off under Experimental features stays off.
+- **An update of the module finishes by itself.** Drop the zip, or copy the files over FTP: the next page of the back office does the rest, and your settings and keys are kept. PrestaShop 8 left that to the Update button of the Module Manager, and FTP to nobody. If it cannot be finished, your back office still opens and the module tells you where to click.
 - **The built-in assistant is no longer marked as in development.**
 - **Larger icons on the cards of the settings**, and a drawing for the providers, the built-in assistant and the chatbot.
 

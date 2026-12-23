@@ -30,13 +30,17 @@
  *     plays every upgrade/upgrade-X.Y.Z.php newer than the version the shop
  *     holds, as PrestaShop does, then compares the shop with the saved one.
  *     Each difference is reported as an annotation on its own line.
+ *   php dev/shop-tests/upgraded.php <prestashop root> --dropped <file>
+ *     the same shop, with no script called, as after an archive dropped on
+ *     PrestaShop 8 or files copied over FTP: the first page of the back
+ *     office must finish the update by itself, and keep the keys.
  * Exit code 0 when both match, 1 otherwise.
  */
 $psRoot = realpath($argv[1] ?? '');
 $mode = $argv[2] ?? '';
 $file = $argv[3] ?? '';
-if ($psRoot === false || !is_file($psRoot . '/config/config.inc.php') || !in_array($mode, ['--save', '--compare'], true) || $file === '') {
-    fwrite(STDERR, "Usage: php dev/shop-tests/upgraded.php <prestashop root> --save|--compare <file>\n");
+if ($psRoot === false || !is_file($psRoot . '/config/config.inc.php') || !in_array($mode, ['--save', '--compare', '--dropped'], true) || $file === '') {
+    fwrite(STDERR, "Usage: php dev/shop-tests/upgraded.php <prestashop root> --save|--compare|--dropped <file>\n");
     exit(1);
 }
 
@@ -124,17 +128,65 @@ if (!$module instanceof Module) {
 $installed = (string) $db->getValue('SELECT `version` FROM `' . $prefix . 'module` WHERE `name` = "somcp"');
 echo 'Installed: ' . $installed . "\n";
 
+$failed = 0;
+$fail = static function (string $title, string $what) use (&$failed): void {
+    echo '::error title=' . $title . '::' . $what . "\n";
+    ++$failed;
+};
+
+if ($mode === '--dropped') {
+    Somcp::bootClasses();
+    // What a shop of the last release holds, where it kept the key in the
+    // assistant itself: a chatbot that answers with it, and its instructions.
+    $table = $prefix . 'somcp_assistant';
+    $keyed = in_array('api_key', array_column($db->executeS('SHOW COLUMNS FROM `' . $table . '`'), 'Field'), true);
+    if ($keyed) {
+        $db->insert('somcp_assistant', ['provider' => 'mistral', 'api_key' => pSQL(SomcpProvider::seal('key-before-update')), 'model' => 'model-before', 'level' => 'custom', 'id_shop' => 0]);
+        Configuration::updateGlobalValue('SOMCP_CHATBOT_ASSISTANT', (string) $db->Insert_ID());
+        Configuration::updateGlobalValue(SomcpChatbot::INSTRUCTIONS, 'Instructions before the update');
+    }
+
+    // The sign-in page draws the same hook, with nobody signed in.
+    $context = Context::getContext();
+    $context->employee = new Employee();
+    $module->hookDisplayBackOfficeHeader();
+    if ((string) $db->getValue('SELECT `value` FROM `' . $prefix . 'configuration` WHERE `name` = "SOMCP_UPGRADED"', false) !== '') {
+        $fail('Update started by nobody', 'the sign-in page played the update');
+    }
+    // Before the update, reading the assistants must not stop the page.
+    SomcpAssistant::atLevel(0, 0);
+
+    $context->employee = new Employee(1);
+    $module->hookDisplayBackOfficeHeader();
+    if (!SomcpUpgrade::finish($module)) {
+        $fail('Update not finished', 'the first page of the back office did not finish it');
+    }
+    $holds = (string) $db->getValue('SELECT `version` FROM `' . $prefix . 'module` WHERE `name` = "somcp"', false);
+    if ($holds !== $module->version) {
+        $fail('Version not raised', 'PrestaShop still holds ' . $holds . ', the files are ' . $module->version);
+    }
+    if ($keyed) {
+        $provider = SomcpProvider::edited((int) Configuration::getGlobalValue(SomcpChatbot::PROVIDER));
+        if ($provider === null || SomcpProvider::key((int) $provider['id_provider']) !== 'key-before-update') {
+            $fail('Key lost', 'the key of the chatbot did not follow the update');
+        }
+        if (Configuration::getGlobalValue(SomcpChatbot::MODEL) !== 'model-before'
+            || Configuration::getGlobalValue(SomcpChatbot::INSTRUCTIONS) !== 'Instructions before the update') {
+            $fail('Setting lost', 'the model or the instructions of the chatbot did not follow the update');
+        }
+    }
+}
+
 // The scripts newer than the installed version, oldest first, as PrestaShop
 // plays them.
 $scripts = [];
-foreach (glob(_PS_MODULE_DIR_ . 'somcp/upgrade/upgrade-*.php') ?: [] as $path) {
+foreach ($mode === '--compare' ? (glob(_PS_MODULE_DIR_ . 'somcp/upgrade/upgrade-*.php') ?: []) : [] as $path) {
     if (preg_match('/upgrade-(\d+(?:\.\d+)*)\.php$/', $path, $match) && version_compare($match[1], $installed, '>')) {
         $scripts[$match[1]] = $path;
     }
 }
 uksort($scripts, 'version_compare');
 
-$failed = 0;
 foreach ($scripts as $version => $path) {
     require_once $path;
     $function = 'upgrade_module_' . str_replace('.', '_', $version);

@@ -1233,6 +1233,19 @@ install), and `dev/shop-tests/upgraded.php` checks that a shop updated from
 the last release holds the same hooks, tables, columns, keys and pages as a
 fresh install.
 
+PrestaShop does not always play them: PrestaShop 8 waits for the **Update**
+button after an archive is dropped, and files copied over FTP call nothing.
+`SomcpUpgrade::finish()` plays what is missing on the first page of the back
+office a signed-in employee opens, one page at a time (`GET_LOCK`), then sets
+the version PrestaShop holds. It knows the work is done from
+`SOMCP_UPGRADED`, a mark that changes with `sql/install.sql` and the last
+script, so a test build put over another one of the same number is finished
+too. That plays the last script a second time: **every script of `upgrade/`
+must be safe to play again**. When one fails, the reason goes to PrestaShop's
+logs, the next page tries again, and the back office opens meanwhile:
+`SomcpProvider::ready()` gives no provider and no assistant while their table
+is missing.
+
 ---
 
 ## History of calls

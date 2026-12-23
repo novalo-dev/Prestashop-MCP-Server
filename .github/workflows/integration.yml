@@ -416,10 +416,19 @@ jobs:
             echo "::warning title=Last release not installed::$LAST does not install on this PrestaShop, so no shop updates from it here"
             exit 0
           fi
+          mysqldump -h127.0.0.1 -uroot -proot --no-tablespaces --add-drop-table prestashop > last.sql
           rm -rf shop/modules/somcp && mkdir shop/modules/somcp
           git -C module archive HEAD | tar -x -C shop/modules/somcp
           composer install --working-dir=shop/modules/somcp --no-dev --no-interaction --no-progress --optimize-autoloader
           php module/dev/shop-tests/upgraded.php shop --compare fresh-state.json
+          # The same shop again, with the files dropped and no script called:
+          # PrestaShop 8 waits for a click on Update, FTP calls nothing. The
+          # tables the first pass created are not in the dump, so they are
+          # dropped first.
+          mysql -h127.0.0.1 -uroot -proot -N prestashop -e "SHOW TABLES LIKE 'ps\_somcp%'" \
+            | sed 's/.*/DROP TABLE `&`;/' | mysql -h127.0.0.1 -uroot -proot prestashop
+          mysql -h127.0.0.1 -uroot -proot prestashop < last.sql
+          php module/dev/shop-tests/upgraded.php shop --dropped fresh-state.json
       # The same PrestaShop sources, so each release is analysed against its
       # own classes; PHPStan targets the PHP it runs on, so each pair is a
       # different analysis. It runs even when a tool call failed above, so a

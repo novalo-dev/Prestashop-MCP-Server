@@ -55,6 +55,9 @@ class SomcpProvider
     /** @var string Marks a key stored without encryption, on a shop with no cookie key. */
     private const PLAIN = 'plain:';
 
+    /** @var bool Whether the shop holds the table, asked until it does: an update can end within the request. */
+    private static $ready = false;
+
     /**
      * The providers the chat can use, keyed by the id stored in the table.
      *
@@ -509,7 +512,6 @@ class SomcpProvider
      *
      * @param string $provider
      * @param string $key
-     *
      * @param string $state what the answer says of the key: STATE_VALID, STATE_REFUSED,
      *                      or empty when it says nothing - no answer, a provider that is down
      *
@@ -599,12 +601,34 @@ class SomcpProvider
     }
 
     /**
+     * Whether the shop holds the table of the providers. An update that is
+     * not finished, or failed, leaves the shop without it, and the assistants
+     * are read on every page of the back office: the module then has no
+     * provider and no assistant, and the pages open.
+     *
+     * @return bool
+     */
+    public static function ready(): bool
+    {
+        if (!self::$ready) {
+            $db = Db::getInstance();
+            self::$ready = (bool) $db->executeS("SHOW TABLES LIKE '" . str_replace('_', '\\_', pSQL(_DB_PREFIX_)) . "somcp\\_provider'", true, false)
+                && (bool) $db->executeS('SHOW COLUMNS FROM `' . _DB_PREFIX_ . "somcp_assistant` LIKE 'id\\_provider'", true, false);
+        }
+
+        return self::$ready;
+    }
+
+    /**
      * @param string $where
      *
      * @return array<int, array<string, mixed>> the most precise level first
      */
     private static function rows(string $where): array
     {
+        if (!self::ready()) {
+            return [];
+        }
         $rows = Db::getInstance()->executeS(
             'SELECT * FROM `' . _DB_PREFIX_ . 'somcp_provider` WHERE ' . $where
             . ' ORDER BY `id_shop` DESC, `id_shop_group` DESC, `id_provider` ASC',

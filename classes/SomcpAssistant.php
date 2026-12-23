@@ -165,6 +165,9 @@ class SomcpAssistant
      */
     public static function atLevel(int $idShop, int $idShopGroup): array
     {
+        if (!SomcpProvider::ready()) {
+            return [];
+        }
         $rows = Db::getInstance()->executeS(
             'SELECT p.*, a.* FROM `' . _DB_PREFIX_ . 'somcp_assistant` a'
             . ' LEFT JOIN `' . _DB_PREFIX_ . 'somcp_provider` p ON p.`id_provider` = a.`id_provider`'

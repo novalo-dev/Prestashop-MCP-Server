@@ -4222,6 +4222,11 @@
       <source>To update, open Modules &gt; Module Manager, click Upload a module and drop the zip. PrestaShop replaces the module in place and keeps your settings and connected assistants.</source>
       <target>To update, open Modules &gt; Module Manager, click Upload a module and drop the zip. PrestaShop replaces the module in place and keeps your settings and connected assistants.</target>
     </trans-unit>
+    <!-- The update of the module could not be finished. Open Modules &gt; Module Manager &gt; Updates and click Update. If the message comes back, the reason is in Advanced Parameters &gt; Logs. -->
+    <trans-unit id="8dbbf8f921b145bb6e460add0a6748f1" resname="The update of the module could not be finished. Open Modules &gt; Module Manager &gt; Updates and click Update. If the message comes back, the reason is in Advanced Parameters &gt; Logs.">
+      <source>The update of the module could not be finished. Open Modules &gt; Module Manager &gt; Updates and click Update. If the message comes back, the reason is in Advanced Parameters &gt; Logs.</source>
+      <target>The update of the module could not be finished. Open Modules &gt; Module Manager &gt; Updates and click Update. If the message comes back, the reason is in Advanced Parameters &gt; Logs.</target>
+    </trans-unit>
     <!-- You have the latest version. -->
     <trans-unit id="d02d85c9bbc932be313327b47cd28e9a" resname="You have the latest version.">
       <source>You have the latest version.</source>

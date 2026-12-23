@@ -317,7 +317,8 @@ installs the last release, replaces its files with those of the commit and
 plays the files of `upgrade/` newer than that release, as PrestaShop does.
 `dev/shop-tests/upgraded.php` then compares the shop with what the fresh
 install left: the same hooks, tables, columns, keys, menu entries and access
-rights. A hook, a table or a page added without its upgrade fails here; say
+rights. It does it again with the files only dropped, no script called: the
+first page of the back office has to finish the update. A hook, a table or a page added without its upgrade fails here; say
 so in your pull request, and the maintainer writes the upgrade.
 
 The **Integration** workflow installs every published PrestaShop 8 and 9, with each PHP version

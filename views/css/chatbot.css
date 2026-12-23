@@ -848,6 +848,37 @@
     opacity: 0.6;
 }
 
+/* From three buttons on: round, side by side, the first in the colour of the
+   chat. Four hold in the width of a card. */
+.somcp-chatbot .somcp-chatbot-card-round {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin: 0 8px 10px;
+}
+
+.somcp-chatbot .somcp-chatbot-card-round .somcp-chatbot-card-button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 33px;
+    height: 33px;
+    margin: 0;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.somcp-chatbot .somcp-chatbot-card-round .somcp-chatbot-card-button:first-child:not(.is-done) {
+    background: var(--somcp-chatbot-accent);
+    box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
+    color: var(--somcp-chatbot-on-accent);
+}
+
+.somcp-chatbot .somcp-chatbot-card-round .somcp-chatbot-card-button:first-child:not(.is-done):hover:not(:disabled) {
+    filter: brightness(1.08);
+}
+
 .somcp-chatbot-card-shot {
     display: block;
     aspect-ratio: 1;

@@ -42,6 +42,7 @@ are:
 - **The chatbot is no longer an experimental feature.** Its card and its page are always there, and Chatbot on the shop alone puts the chat in front of your customers. A chatbot you had switched off under Experimental features stays off.
 - **An update of the module finishes by itself.** Drop the zip, or copy the files over FTP: the next page of the back office does the rest, and your settings and keys are kept. PrestaShop 8 left that to the Update button of the Module Manager, and FTP to nobody. If it cannot be finished, your back office still opens and the module tells you where to click.
 - **The built-in assistant is no longer marked as in development.**
+- **Three buttons or more on a product card of the chatbot are round icons, side by side.** One under the other, they made the card taller than its picture. Their words show when pointed at. One or two buttons keep their words, and so does the button of another module.
 - **Larger icons on the cards of the settings**, and a drawing for the providers, the built-in assistant and the chatbot.
 
 ### Fixed

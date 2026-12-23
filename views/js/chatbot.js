@@ -103,6 +103,13 @@
     agent: ['M5.5 13v-1.5a6.5 6.5 0 0 1 13 0V13', 'M4.6 12.6h2.2v4.2H4.6z', 'M17.2 12.6h2.2v4.2h-2.2z', 'M18.3 16.8v.6a2.4 2.4 0 0 1-2.4 2.4h-2.4'],
     list: ['M8.5 6.5h11', 'M8.5 12h11', 'M8.5 17.5h11', 'M4.5 6.5h.01', 'M4.5 12h.01', 'M4.5 17.5h.01'],
     plus: ['M12 5.5v13', 'M5.5 12h13'],
+    // The buttons of a card that has too many for their words.
+    order: ['M6.2 8.5h11.6l.9 11.5H5.3z', 'M9 11V7a3 3 0 0 1 6 0v4'],
+    add: ['M3 4.5h2.4l2.2 10.6h9.6l2-7.6h-5', 'M9.3 19.6h.01', 'M16 19.6h.01', 'M10.6 5v5', 'M8.1 7.5h5'],
+    view: ['M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z', 'M12 14.7a2.7 2.7 0 1 0 0-5.4 2.7 2.7 0 0 0 0 5.4z'],
+    ask: ['M12 20.5a8.5 8.5 0 1 0-7.6-4.7L3.5 20.5l4.7-.9a8.4 8.4 0 0 0 3.8.9z', 'M9.8 9.6a2.3 2.3 0 1 1 3.2 2.2c-.7.3-1 .7-1 1.4', 'M12 16h.01'],
+    alert: ['M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5H5z', 'M10.3 20.5a2 2 0 0 0 3.4 0'],
+    done: ['M5.5 12.5l4.2 4.2L18.5 8'],
     mic: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3']
   };
 
@@ -689,6 +696,43 @@
     }
   }
 
+  // Two buttons keep their words, one under the other. From three on, a card
+  // was taller than the picture and hid the answer: they become round, side
+  // by side, each a drawing with its words when pointed at and for a screen
+  // reader. The button of a module keeps its label: no drawing says it.
+  var WORDED = 2;
+
+  function round(button, name, label) {
+    button.textContent = '';
+    button.appendChild(icon(name, 17));
+    button.title = label;
+    button.setAttribute('aria-label', label);
+  }
+
+  function settle(card, buttons) {
+    if (buttons.length <= WORDED) {
+      buttons.forEach(function (one) {
+        card.appendChild(one.button);
+      });
+      return;
+    }
+    var row = make('div', 'somcp-chatbot-card-round');
+    buttons.forEach(function (one) {
+      if (PATHS[one.code]) {
+        round(one.button, one.code, one.button.textContent);
+        row.appendChild(one.button);
+      }
+    });
+    if (row.children.length > 0) {
+      card.appendChild(row);
+    }
+    buttons.forEach(function (one) {
+      if (one.button.parentNode !== row) {
+        card.appendChild(one.button);
+      }
+    });
+  }
+
   // The products an answer names, each as a card: the picture, the name and
   // the price the shop gave with the answer, which open the product, and the
   // buttons the merchant chose that work for that product: put it in the
@@ -734,6 +778,7 @@
       card.appendChild(open);
       // The server says which buttons this card has, and their order.
       var buyers = [];
+      var buttons = [];
       var buy = function (then) {
         buyers.forEach(function (button) {
           button.disabled = true;
@@ -782,7 +827,11 @@
           button.addEventListener('click', function () {
             buy(function () {
               if (code === 'add') {
-                button.textContent = text.added || '';
+                if (button.firstElementChild) {
+                  round(button, 'done', text.added || '');
+                } else {
+                  button.textContent = text.added || '';
+                }
                 button.classList.add('is-done');
               } else if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
                 window.location.href = config.checkout;
@@ -792,8 +841,9 @@
         } else {
           return;
         }
-        card.appendChild(button);
+        buttons.push({ code: typeof given.label === 'string' ? '' : code, button: button });
       });
+      settle(card, buttons);
       cards.appendChild(card);
     });
     return cards.children.length > 0 ? cards : null;

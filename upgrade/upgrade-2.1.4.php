@@ -30,6 +30,10 @@ function upgrade_module_2_1_4($module)
         return false;
     }
 
+    // The pages of the shop now have a welcome of their own each: the words a
+    // merchant wrote for all of them stay the ones his customers read.
+    $module->keepChatbotWelcome();
+
     // PrestaShop 9 keeps a compiled copy of the menu until its cache is
     // rebuilt.
     if (method_exists('Tools', 'clearSf2Cache')) {

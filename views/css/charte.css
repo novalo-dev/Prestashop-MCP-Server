@@ -1221,6 +1221,47 @@
     min-width: 0;
 }
 
+.nv .nv-models + .nv-preview {
+    margin-top: 28px;
+}
+
+/* The parts of a block that holds several. */
+.nv .nv-part {
+    margin: 32px 0 16px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.nv .panel-heading + .nv-part {
+    margin-top: 0;
+}
+
+/* The preview takes half of the page: the labels go above their fields,
+   which would have no room left beside them. */
+.nv .nv-preview-fields.is-stacked .control-label {
+    float: none;
+    width: auto;
+    margin-bottom: 6px;
+    text-align: left;
+}
+
+/* Beside the fields of a page, it stays in sight while they scroll. */
+.nv .nv-preview-frame.is-beside {
+    position: sticky;
+    top: 110px;
+}
+
+/* The words a text may name, each a button that writes it. */
+.nv .nv-markers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.nv .nv-markers [hidden] {
+    display: none;
+}
+
 .nv .nv-preview-frame {
     /* Wider than the width under which the chat takes the whole screen, as
        on a phone: the preview shows the button too. */

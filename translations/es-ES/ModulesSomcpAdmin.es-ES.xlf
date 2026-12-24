@@ -6552,6 +6552,341 @@
       <source>See the thread</source>
       <target>Ver el hilo</target>
     </trans-unit>
+    <!-- Welcome and questions -->
+    <trans-unit id="1c12d3b28338f05509a83a6694ece3cc" resname="Welcome and questions">
+      <source>Welcome and questions</source>
+      <target>Bienvenida y preguntas</target>
+    </trans-unit>
+    <!-- What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty. -->
+    <trans-unit id="611fc27c6f6c2732b8d25939afadcc97" resname="What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty.">
+      <source>What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty.</source>
+      <target>Lo que lee un cliente cuando se abre el chat, y las preguntas que puede elegir con un clic. Cada tipo de página tiene las suyas; los textos de Todas las páginas se leen en las demás y donde un campo esté vacío.</target>
+    </trans-unit>
+    <!-- Page of the shop -->
+    <trans-unit id="68ba6243a1dd4e3e5aa45e7721de8d18" resname="Page of the shop">
+      <source>Page of the shop</source>
+      <target>Página de la tienda</target>
+    </trans-unit>
+    <!-- All pages -->
+    <trans-unit id="ffe61bebc32cf64ade7789514bd34f88" resname="All pages">
+      <source>All pages</source>
+      <target>Todas las páginas</target>
+    </trans-unit>
+    <!-- Words that change by themselves -->
+    <trans-unit id="5dd90366b82afc5eeca5656ac2ab48d7" resname="Words that change by themselves">
+      <source>Words that change by themselves</source>
+      <target>Palabras que cambian solas</target>
+    </trans-unit>
+    <!-- Click one to write it where the cursor is: the shop puts the real name in its place. A question that names what the page does not have is not shown there. -->
+    <trans-unit id="95dd582545046714451174da440d4966" resname="Click one to write it where the cursor is: the shop puts the real name in its place. A question that names what the page does not have is not shown there.">
+      <source>Click one to write it where the cursor is: the shop puts the real name in its place. A question that names what the page does not have is not shown there.</source>
+      <target>Haga clic en una para escribirla donde está el cursor: la tienda pone el nombre real en su lugar. Una pregunta que nombra lo que la página no tiene no se muestra en ella.</target>
+    </trans-unit>
+    <!-- What a customer reads when he opens the chat on this page. Empty: the text of All pages. -->
+    <trans-unit id="a590e589ff5bed44bb77b01424796f2a" resname="What a customer reads when he opens the chat on this page. Empty: the text of All pages.">
+      <source>What a customer reads when he opens the chat on this page. Empty: the text of All pages.</source>
+      <target>Lo que lee un cliente cuando abre el chat en esta página. Vacío: el texto de Todas las páginas.</target>
+    </trans-unit>
+    <!-- The questions a customer can pick on this page, one per line, four at most. Empty: the questions of All pages. -->
+    <trans-unit id="405e7d88ff5ed4afbb73aed97d1c3996" resname="The questions a customer can pick on this page, one per line, four at most. Empty: the questions of All pages.">
+      <source>The questions a customer can pick on this page, one per line, four at most. Empty: the questions of All pages.</source>
+      <target>Las preguntas que un cliente puede elegir en esta página, una por línea, cuatro como máximo. Vacío: las preguntas de Todas las páginas.</target>
+    </trans-unit>
+    <!-- Several requests -->
+    <trans-unit id="cb3730dd96d0c3b96ddfca36157bb683" resname="Several requests">
+      <source>Several requests</source>
+      <target>Varias solicitudes</target>
+    </trans-unit>
+    <!-- On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens. -->
+    <trans-unit id="9c94cacbf3fed81f1230a18b834e7bcd" resname="On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens.">
+      <source>On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens.</source>
+      <target>En Sí, un cliente abre otra solicitud además de la que tiene, y las encuentra todas en Mis solicitudes. En No, tiene una sola conversación, que continúa sola en una nueva cuando alcanza su límite de tokens.</target>
+    </trans-unit>
+    <!-- Limits and team -->
+    <trans-unit id="4a027ab6733a76017f622fdc21f4b7cc" resname="Limits and team">
+      <source>Limits and team</source>
+      <target>Límites y equipo</target>
+    </trans-unit>
+    <!-- Name of the shop -->
+    <trans-unit id="b3ba3c52eb5cf2a770ed56c850331fee" resname="Name of the shop">
+      <source>Name of the shop</source>
+      <target>Nombre de la tienda</target>
+    </trans-unit>
+    <!-- Name of the product -->
+    <trans-unit id="68144310d2ea225be0cddaea8345d821" resname="Name of the product">
+      <source>Name of the product</source>
+      <target>Nombre del producto</target>
+    </trans-unit>
+    <!-- Name of the category -->
+    <trans-unit id="07232cd2a18a174f8e67ccdbc512edad" resname="Name of the category">
+      <source>Name of the category</source>
+      <target>Nombre de la categoría</target>
+    </trans-unit>
+    <!-- Example category -->
+    <trans-unit id="7a289367ced8413346258126177dd71a" resname="Example category">
+      <source>Example category</source>
+      <target>Categoría de ejemplo</target>
+    </trans-unit>
+    <!-- Name of the brand -->
+    <trans-unit id="d37f84ac2a2e5abdd652f6c05f32755a" resname="Name of the brand">
+      <source>Name of the brand</source>
+      <target>Nombre de la marca</target>
+    </trans-unit>
+    <!-- Example brand -->
+    <trans-unit id="68c17949698f390ddcea9e398b379100" resname="Example brand">
+      <source>Example brand</source>
+      <target>Marca de ejemplo</target>
+    </trans-unit>
+    <!-- Name of the supplier -->
+    <trans-unit id="b2f5d51db7e5b7dfd68db1eb30afc5a7" resname="Name of the supplier">
+      <source>Name of the supplier</source>
+      <target>Nombre del proveedor</target>
+    </trans-unit>
+    <!-- Example supplier -->
+    <trans-unit id="c3e436b66664f8b345048126856f0a2e" resname="Example supplier">
+      <source>Example supplier</source>
+      <target>Proveedor de ejemplo</target>
+    </trans-unit>
+    <!-- Words searched -->
+    <trans-unit id="aff0473032198b53c8e45e8c0607ad64" resname="Words searched">
+      <source>Words searched</source>
+      <target>Palabras buscadas</target>
+    </trans-unit>
+    <!-- blue mug -->
+    <trans-unit id="e152299b0e0d459b9af6ed1ba415da38" resname="blue mug">
+      <source>blue mug</source>
+      <target>taza azul</target>
+    </trans-unit>
+    <!-- Title of the page -->
+    <trans-unit id="2f655209f733ddae6494e9e269bee228" resname="Title of the page">
+      <source>Title of the page</source>
+      <target>Título de la página</target>
+    </trans-unit>
+    <!-- Example page -->
+    <trans-unit id="d02808f2a4c4f9c94f18f1f9dbeca772" resname="Example page">
+      <source>Example page</source>
+      <target>Página de ejemplo</target>
+    </trans-unit>
+    <!-- Home page -->
+    <trans-unit id="7b19b37e7fc3dfe3c3e1ad5b84c7f565" resname="Home page">
+      <source>Home page</source>
+      <target>Página de inicio</target>
+    </trans-unit>
+    <!-- Category -->
+    <trans-unit id="3adbdb3ac060038aa0e6e6c138ef9873" resname="Category">
+      <source>Category</source>
+      <target>Categoría</target>
+    </trans-unit>
+    <!-- Product page -->
+    <trans-unit id="eb763a2e313718f33f55e1f0d84df6ee" resname="Product page">
+      <source>Product page</source>
+      <target>Página de producto</target>
+    </trans-unit>
+    <!-- Search results -->
+    <trans-unit id="eb6b06cab0dd72e04c4da68d511facf2" resname="Search results">
+      <source>Search results</source>
+      <target>Resultados de búsqueda</target>
+    </trans-unit>
+    <!-- Brand -->
+    <trans-unit id="1be6f9eb563f3bf85c78b4219bf09de9" resname="Brand">
+      <source>Brand</source>
+      <target>Marca</target>
+    </trans-unit>
+    <!-- Supplier -->
+    <trans-unit id="ec136b444eede3bc85639fac0dd06229" resname="Supplier">
+      <source>Supplier</source>
+      <target>Proveedor</target>
+    </trans-unit>
+    <!-- Prices drop -->
+    <trans-unit id="6de5d0b17afc50642850ff9486934f87" resname="Prices drop">
+      <source>Prices drop</source>
+      <target>Ofertas</target>
+    </trans-unit>
+    <!-- New products -->
+    <trans-unit id="9ff0635f5737513b1a6f559ac2bff745" resname="New products">
+      <source>New products</source>
+      <target>Novedades</target>
+    </trans-unit>
+    <!-- Best sales -->
+    <trans-unit id="bd7929bc6bed5d8ec99db715a980ba04" resname="Best sales">
+      <source>Best sales</source>
+      <target>Más vendidos</target>
+    </trans-unit>
+    <!-- Cart -->
+    <trans-unit id="a85eba4c6c699122b2bb1387ea4813ad" resname="Cart">
+      <source>Cart</source>
+      <target>Carrito</target>
+    </trans-unit>
+    <!-- Order confirmed -->
+    <trans-unit id="0958fcb29b03400b76302dd0b596fbdc" resname="Order confirmed">
+      <source>Order confirmed</source>
+      <target>Pedido confirmado</target>
+    </trans-unit>
+    <!-- Customer account -->
+    <trans-unit id="9943ed6a521058c3551930b1901a21bc" resname="Customer account">
+      <source>Customer account</source>
+      <target>Cuenta de cliente</target>
+    </trans-unit>
+    <!-- Content page -->
+    <trans-unit id="23106a39fa86c359f6545db774cc2c9b" resname="Content page">
+      <source>Content page</source>
+      <target>Página de contenido</target>
+    </trans-unit>
+    <!-- Stores -->
+    <trans-unit id="821b8ee6937cec96c30fdafbfe836d68" resname="Stores">
+      <source>Stores</source>
+      <target>Tiendas</target>
+    </trans-unit>
+    <!-- Page not found -->
+    <trans-unit id="d0fbda9855d118740f1105334305c126" resname="Page not found">
+      <source>Page not found</source>
+      <target>Página no encontrada</target>
+    </trans-unit>
+    <!-- A question about your order? -->
+    <trans-unit id="b38e9eb9b74e37be7026865cd277c97f" resname="A question about your order?">
+      <source>A question about your order?</source>
+      <target>¿Alguna pregunta sobre su pedido?</target>
+    </trans-unit>
+    <!-- A question about your orders? -->
+    <trans-unit id="954ff561a93b7dcf1e9b221ca9512730" resname="A question about your orders?">
+      <source>A question about your orders?</source>
+      <target>¿Alguna pregunta sobre sus pedidos?</target>
+    </trans-unit>
+    <!-- A question before you order? -->
+    <trans-unit id="eecf8a22e659f73c583042cf4c37abf2" resname="A question before you order?">
+      <source>A question before you order?</source>
+      <target>¿Alguna pregunta antes de hacer su pedido?</target>
+    </trans-unit>
+    <!-- Ask me your questions about %product%. -->
+    <trans-unit id="e06d476997a84cacbb058f54f5c0db1d" resname="Ask me your questions about %product%.">
+      <source>Ask me your questions about %product%.</source>
+      <target>Hágame sus preguntas sobre %product%.</target>
+    </trans-unit>
+    <!-- Can I still change my order? -->
+    <trans-unit id="78253d5eaaad394b3e70a396ce14c259" resname="Can I still change my order?">
+      <source>Can I still change my order?</source>
+      <target>¿Puedo modificar todavía mi pedido?</target>
+    </trans-unit>
+    <!-- Can you sum up the page %page%? -->
+    <trans-unit id="5457f7401acc69665642201c466bf845" resname="Can you sum up the page %page%?">
+      <source>Can you sum up the page %page%?</source>
+      <target>¿Puede resumirme la página %page%?</target>
+    </trans-unit>
+    <!-- Help me choose in %category%. -->
+    <trans-unit id="92ce683bd3c4febd9483a853893ac513" resname="Help me choose in %category%.">
+      <source>Help me choose in %category%.</source>
+      <target>Ayúdeme a elegir en %category%.</target>
+    </trans-unit>
+    <!-- Help me find %search%. -->
+    <trans-unit id="cdbd7ba58b16bcbd5864c1c8b442d6d5" resname="Help me find %search%.">
+      <source>Help me find %search%.</source>
+      <target>Ayúdeme a encontrar %search%.</target>
+    </trans-unit>
+    <!-- Help me find a product. -->
+    <trans-unit id="bcdab0e018cbb2e255593ef035f78f05" resname="Help me find a product.">
+      <source>Help me find a product.</source>
+      <target>Ayúdeme a encontrar un producto.</target>
+    </trans-unit>
+    <!-- How can I contact you? -->
+    <trans-unit id="4f4308c3e6fe255c8acd0a0f0470dfcc" resname="How can I contact you?">
+      <source>How can I contact you?</source>
+      <target>¿Cómo puedo contactarles?</target>
+    </trans-unit>
+    <!-- How can I follow my order? -->
+    <trans-unit id="c76894899bd229866e1572099ca90ab6" resname="How can I follow my order?">
+      <source>How can I follow my order?</source>
+      <target>¿Cómo puedo seguir mi pedido?</target>
+    </trans-unit>
+    <!-- How much does it cost to have %product% delivered? -->
+    <trans-unit id="1ffb017cab9114109c9dcddf42b7e033" resname="How much does it cost to have %product% delivered?">
+      <source>How much does it cost to have %product% delivered?</source>
+      <target>¿Cuánto cuesta el envío de %product%?</target>
+    </trans-unit>
+    <!-- How much does the delivery of my cart cost? -->
+    <trans-unit id="aa4d0cfc73afe40f860c6e1fc8133aff" resname="How much does the delivery of my cart cost?">
+      <source>How much does the delivery of my cart cost?</source>
+      <target>¿Cuánto cuesta el envío de mi carrito?</target>
+    </trans-unit>
+    <!-- I can help you choose in %category%. -->
+    <trans-unit id="b715356c9d98a0ad336c87cf1c308c5e" resname="I can help you choose in %category%.">
+      <source>I can help you choose in %category%.</source>
+      <target>Puedo ayudarle a elegir en %category%.</target>
+    </trans-unit>
+    <!-- I may have the answer right away. -->
+    <trans-unit id="3ff851068b8aa938418d9a9f385e15d6" resname="I may have the answer right away.">
+      <source>I may have the answer right away.</source>
+      <target>Quizá tenga la respuesta ahora mismo.</target>
+    </trans-unit>
+    <!-- Is %product% in stock? -->
+    <trans-unit id="14cba4bcdce39f268f8abf5df4383bd3" resname="Is %product% in stock?">
+      <source>Is %product% in stock?</source>
+      <target>¿Está disponible %product%?</target>
+    </trans-unit>
+    <!-- Not finding what you are looking for? Describe it to me. -->
+    <trans-unit id="13d0ccbb668ca4467cee3a306eece4b9" resname="Not finding what you are looking for? Describe it to me.">
+      <source>Not finding what you are looking for? Describe it to me.</source>
+      <target>¿No encuentra lo que busca? Descríbamelo.</target>
+    </trans-unit>
+    <!-- This page no longer exists, but I can help you find what you are looking for. -->
+    <trans-unit id="a122fe146a22ab5d5bae2bd8f4672ebc" resname="This page no longer exists, but I can help you find what you are looking for.">
+      <source>This page no longer exists, but I can help you find what you are looking for.</source>
+      <target>Esta página ya no existe, pero puedo ayudarle a encontrar lo que busca.</target>
+    </trans-unit>
+    <!-- Until when do your offers last? -->
+    <trans-unit id="f6e8d3130ad23ce5cda4885d2823625b" resname="Until when do your offers last?">
+      <source>Until when do your offers last?</source>
+      <target>¿Hasta cuándo duran sus ofertas?</target>
+    </trans-unit>
+    <!-- What are your current offers? -->
+    <trans-unit id="9f7f7ea49716c72a81e19d369ad48fcf" resname="What are your current offers?">
+      <source>What are your current offers?</source>
+      <target>¿Qué ofertas tienen ahora mismo?</target>
+    </trans-unit>
+    <!-- What are your opening hours? -->
+    <trans-unit id="3b20c28245dbb6d639fe5490970fb001" resname="What are your opening hours?">
+      <source>What are your opening hours?</source>
+      <target>¿Cuál es su horario de apertura?</target>
+    </trans-unit>
+    <!-- What is missing from my cart for free delivery? -->
+    <trans-unit id="f7b0e70624beb55b8748c787d7ee2b9b" resname="What is missing from my cart for free delivery?">
+      <source>What is missing from my cart for free delivery?</source>
+      <target>¿Qué le falta a mi carrito para el envío gratis?</target>
+    </trans-unit>
+    <!-- What is the cheapest %brand% product? -->
+    <trans-unit id="6356e1043e4db2a73ba7edd00d8221b7" resname="What is the cheapest %brand% product?">
+      <source>What is the cheapest %brand% product?</source>
+      <target>¿Cuál es el producto %brand% más barato?</target>
+    </trans-unit>
+    <!-- What is the cheapest product in %category%? -->
+    <trans-unit id="b022768063d3911132bdde1f5ad1f77a" resname="What is the cheapest product in %category%?">
+      <source>What is the cheapest product in %category%?</source>
+      <target>¿Cuál es el producto más barato en %category%?</target>
+    </trans-unit>
+    <!-- When will I receive my order? -->
+    <trans-unit id="ed82ca1d92d0a5f39b333a74bcb026f0" resname="When will I receive my order?">
+      <source>When will I receive my order?</source>
+      <target>¿Cuándo recibiré mi pedido?</target>
+    </trans-unit>
+    <!-- Where are your stores? -->
+    <trans-unit id="e1a83b6fe1e73340c84c141dad310eae" resname="Where are your stores?">
+      <source>Where are your stores?</source>
+      <target>¿Dónde están sus tiendas?</target>
+    </trans-unit>
+    <!-- Where do I find my invoices? -->
+    <trans-unit id="169b19c977dfb6ec190f146786e2029c" resname="Where do I find my invoices?">
+      <source>Where do I find my invoices?</source>
+      <target>¿Dónde encuentro mis facturas?</target>
+    </trans-unit>
+    <!-- Which %brand% products do you have? -->
+    <trans-unit id="d14280bc5026057cb0dd8a4ce4e305da" resname="Which %brand% products do you have?">
+      <source>Which %brand% products do you have?</source>
+      <target>¿Qué productos de %brand% tienen?</target>
+    </trans-unit>
+    <!-- Which %supplier% products do you have? -->
+    <trans-unit id="322851152db96f5283c97c57a3cdda7b" resname="Which %supplier% products do you have?">
+      <source>Which %supplier% products do you have?</source>
+      <target>¿Qué productos de %supplier% tienen?</target>
+    </trans-unit>
     </body>
   </file>
 </xliff>

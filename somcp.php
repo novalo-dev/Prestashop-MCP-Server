@@ -995,7 +995,168 @@ class Somcp extends Module
             'priority' => 200,
             'server' => 'remote',
         ]);
-        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings)]);
+        Media::addJsDef(['somcpChatbot' => $this->chatbotConfig($settings, SomcpChatbot::pageKind($page), $this->namesOnPage($controller))]);
+    }
+
+    /**
+     * What the texts of the chat may name on a page: see
+     * SomcpChatbot::MARKERS. Read from the page itself, which every visitor
+     * gets the same, so a page kept by a cache names nothing of anyone.
+     *
+     * @param FrontController $controller
+     *
+     * @return array<string, string>
+     */
+    private function namesOnPage(FrontController $controller): array
+    {
+        $names = ['shop' => (string) Configuration::get('PS_SHOP_NAME')];
+        $idLang = (int) $this->context->language->id;
+        // An object of PrestaShop holds its name as a text or, read without
+        // a language, as one text per language.
+        $named = static function ($object, string $field = 'name') use ($idLang): string {
+            $name = is_object($object) && !empty($object->id) ? ($object->{$field} ?? '') : '';
+
+            return trim((string) (is_array($name) ? ($name[$idLang] ?? '') : $name));
+        };
+        if ($controller instanceof ProductController) {
+            $product = $controller->getProduct();
+            $names['product'] = $named($product);
+            $names['category'] = $named($controller->getCategory());
+            $idBrand = (int) $named($product, 'id_manufacturer');
+            $names['brand'] = $idBrand > 0 ? (string) Manufacturer::getNameById($idBrand) : '';
+        } elseif ($controller instanceof CategoryController) {
+            $names['category'] = $named($controller->getCategory());
+        } elseif ($controller instanceof ManufacturerController) {
+            $names['brand'] = $named($controller->getManufacturer());
+        } elseif ($controller instanceof SupplierController) {
+            $names['supplier'] = $named($controller->getSupplier());
+        } elseif ($controller instanceof SearchController) {
+            $searched = Tools::getValue('s', Tools::getValue('search_query', ''));
+            $searched = is_string($searched) ? trim((string) preg_replace('/\s+/u', ' ', strip_tags($searched))) : '';
+            $names['search'] = Tools::strlen($searched) <= SomcpChatbot::SEARCH_MAX ? $searched : '';
+        } elseif ($controller instanceof CmsController) {
+            // The root of the categories of pages is called Home, as the shop
+            // itself: no page of that name.
+            $root = $controller->getCmsCategory();
+            $names['page'] = $named($controller->getCms(), 'meta_title') ?: (is_object($root) && (int) $root->id > 1 ? $named($root) : '');
+        }
+
+        return $names;
+    }
+
+    /**
+     * What the welcome of the chat says on a kind of page: what the merchant
+     * wrote for it, else the module's own words for it, else the general
+     * welcome.
+     *
+     * @param array<string, mixed> $settings SomcpChatbot::settings()
+     * @param string $kind a key of SomcpChatbot::PAGES, or empty
+     * @param array<string, string> $names SomcpChatbot::MARKERS of the page
+     *
+     * @return array{title: string, text: string, suggestions: array<int, string>}
+     */
+    private function chatbotWelcome(array $settings, string $kind, array $names): array
+    {
+        $design = $settings['design'];
+        $written = $settings['pages'][$kind][(int) $this->context->language->id] ?? [];
+        $own = $this->ownPageWords($kind, (string) $this->context->language->locale);
+        $first = static function (string ...$texts) use ($names): string {
+            foreach ($texts as $text) {
+                $filled = SomcpChatbot::fill($text, $names);
+                if ($filled !== '') {
+                    return $filled;
+                }
+            }
+
+            return '';
+        };
+        $questions = [];
+        foreach ([$written['questions'] ?? $own['questions'], $design['questions'], [
+            $this->l10n('Where is my order?'),
+            $this->l10n('What are the delivery times?'),
+            $this->l10n('How do I return a product?'),
+        ]] as $list) {
+            $questions = $questions !== [] ? $questions : array_values(array_filter(array_map(static function (string $question) use ($names): string {
+                return SomcpChatbot::fill($question, $names);
+            }, $list)));
+        }
+
+        return [
+            'title' => $first($written['title'] ?? '', $design['welcome_title'], $this->l10n('Hello! How can I help you?')),
+            'text' => $first($written['text'] ?? $own['text'], $design['welcome_text'], $this->l10n('Ask me about our products, the delivery or your order.')),
+            'suggestions' => $questions,
+        ];
+    }
+
+    /**
+     * The module's own words for a kind of page, in a language.
+     *
+     * @param string $kind a key of SomcpChatbot::PAGES
+     * @param string $locale
+     *
+     * @return array{text: string, questions: array<int, string>}
+     */
+    private function ownPageWords(string $kind, string $locale): array
+    {
+        $translator = self::legacyContext()->getTranslator();
+        $marks = [];
+        foreach (array_keys(SomcpChatbot::MARKERS) as $marker) {
+            $marks['%' . $marker . '%'] = '{' . $marker . '}';
+        }
+        $say = static function (string $source) use ($translator, $locale, $marks): string {
+            return $source === '' ? '' : $translator->trans($source, $marks, 'Modules.Somcp.Admin', $locale);
+        };
+        $own = SomcpChatbot::OWN_PAGES[$kind] ?? ['text' => '', 'questions' => []];
+
+        return ['text' => $say($own['text']), 'questions' => array_map($say, $own['questions'])];
+    }
+
+    /**
+     * Keeps the welcome a merchant wrote before the kinds of page had theirs:
+     * his words go on being shown on every page, instead of the module's own
+     * for each. Once, when the shop is updated: he then changes them on the
+     * page Chatbot.
+     */
+    public function keepChatbotWelcome(): void
+    {
+        self::bootClasses();
+        $db = Db::getInstance();
+        $rows = static function (string $key) use ($db): array {
+            $found = $db->executeS('SELECT `value`, `id_shop_group`, `id_shop` FROM `' . _DB_PREFIX_ . 'configuration` WHERE `name` = \'' . pSQL($key) . '\'', true, false);
+
+            return is_array($found) ? $found : [];
+        };
+        if ($rows(SomcpChatbot::PAGE_TEXTS) !== []) {
+            return;
+        }
+        $translator = self::legacyContext()->getTranslator();
+        foreach ($rows(SomcpChatbot::DESIGN) as $row) {
+            $kept = [];
+            foreach (Language::getLanguages(false) as $language) {
+                $idLang = (int) $language['id_lang'];
+                $design = SomcpChatbot::design($row['value'], $idLang, (int) Configuration::get('PS_LANG_DEFAULT'));
+                $say = static function (string $source) use ($translator, $language): string {
+                    return $translator->trans($source, [], 'Modules.Somcp.Admin', (string) $language['locale']);
+                };
+                $fields = [];
+                if ($design['welcome_text'] !== '' && $design['welcome_text'] !== $say(SomcpChatbot::OWN_TEXTS['welcome_text'])) {
+                    $fields['text'] = '';
+                }
+                if ($design['questions'] !== [] && $design['questions'] !== array_map($say, SomcpChatbot::OWN_QUESTIONS)) {
+                    $fields['questions'] = [];
+                }
+                foreach ($fields !== [] ? array_keys(SomcpChatbot::PAGES) : [] as $kind) {
+                    $kept[$kind][$idLang] = $fields;
+                }
+            }
+            // At the level the words were kept: the shop, its group or all.
+            $json = (string) json_encode($kept, JSON_FORCE_OBJECT);
+            if ((int) $row['id_shop_group'] === 0 && (int) $row['id_shop'] === 0) {
+                Configuration::updateGlobalValue(SomcpChatbot::PAGE_TEXTS, $json);
+            } else {
+                Configuration::updateValue(SomcpChatbot::PAGE_TEXTS, $json, false, (int) $row['id_shop_group'] ?: null, (int) $row['id_shop'] ?: null);
+            }
+        }
     }
 
     /**
@@ -1045,12 +1206,18 @@ class Somcp extends Module
      * preview of the page Chatbot, so the preview shows the chat as it is.
      *
      * @param array<string, mixed> $settings SomcpChatbot::settings()
+     * @param string $kind the kind of page it is drawn on, a key of SomcpChatbot::PAGES or empty
+     * @param array<string, string> $names what its texts may name there, SomcpChatbot::MARKERS
      *
      * @return array<string, mixed>
      */
-    private function chatbotConfig(array $settings): array
+    private function chatbotConfig(array $settings, string $kind = '', array $names = []): array
     {
         $design = $settings['design'];
+        $names += ['shop' => (string) Configuration::get('PS_SHOP_NAME')];
+        foreach (['label', 'subtitle', 'notice'] as $field) {
+            $design[$field] = SomcpChatbot::fill($design[$field], $names);
+        }
 
         return [
             // Who answers and how the chat looks, known before the first
@@ -1070,15 +1237,7 @@ class Somcp extends Module
             ],
             // What the merchant typed, else the module's own words in the
             // language of the page.
-            'welcome' => [
-                'title' => $design['welcome_title'] !== '' ? $design['welcome_title'] : $this->l10n('Hello! How can I help you?'),
-                'text' => $design['welcome_text'] !== '' ? $design['welcome_text'] : $this->l10n('Ask me about our products, the delivery or your order.'),
-                'suggestions' => $design['questions'] !== [] ? $design['questions'] : [
-                    $this->l10n('Where is my order?'),
-                    $this->l10n('What are the delivery times?'),
-                    $this->l10n('How do I return a product?'),
-                ],
-            ],
+            'welcome' => $this->chatbotWelcome($settings, $kind, $names),
             // The pages the chatbot sends a customer to: an answer that gives
             // the link of one gets a button under it, in these words.
             'actions' => array_map(null, array_values(SomcpChatbot::actionLinks((int) $this->context->language->id)), [
@@ -1119,11 +1278,9 @@ class Somcp extends Module
                 'team' => $this->l10n('Answer of the team'),
                 // Under a message the team received while it has the conversation.
                 'relay' => $this->l10n('Our team has your message and answers you here.'),
-                // The requests of a signed-in customer.
+                // The requests of who writes, customer or visitor.
                 'requests' => $this->l10n('My requests'),
                 'new_request' => $this->l10n('New request'),
-                // A visitor has one conversation: he starts it again.
-                'new_conversation' => $this->l10n('New conversation'),
                 'back' => $this->l10n('Back to the chat'),
                 'no_request' => $this->l10n('You have no request yet.'),
                 'request_sent' => $this->l10n('With our team'),
@@ -1540,7 +1697,7 @@ class Somcp extends Module
                     $errors[] = $this->trans('This icon cannot be used: a JPEG, PNG, GIF or WebP picture of 512 KB at most. The chatbot keeps the one it had.', [], 'Modules.Somcp.Admin');
                 }
             }
-            if (in_array('design', $refused, true)) {
+            if (!SomcpChatbot::savePageTexts($this->typedPageTexts()) || in_array('design', $refused, true)) {
                 $errors[] = $this->trans('A value of the look of the chat could not be used and was put right.', [], 'Modules.Somcp.Admin');
             }
             if (in_array('id_provider', $refused, true)) {
@@ -1608,7 +1765,7 @@ class Somcp extends Module
             $this->redirectToSelf();
         }
         if (Tools::isSubmit('submitSomcpChatbotGroup')) {
-            if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'))) {
+            if (SomcpChatbot::saveGroup((int) Tools::getValue('SOMCP_CHATBOT_GROUP'), Tools::getValue('SOMCP_CHATBOT_GROUP_ON') === '1', (string) Tools::getValue('SOMCP_CHATBOT_GROUP_TOKENS'), Tools::getValue('SOMCP_CHATBOT_GROUP_MANY') === '1')) {
                 $this->flash($this->trans('Settings saved.', [], 'Modules.Somcp.Admin'));
             } else {
                 $this->flash($this->trans('A limit of tokens is a whole number, 0 for no limit: the chatbot keeps the one it had.', [], 'Modules.Somcp.Admin'), true);
@@ -2026,6 +2183,8 @@ class Somcp extends Module
             }, Language::getLanguages(false, $idShop)),
             'language_default' => (int) Configuration::get('PS_LANG_DEFAULT', null, null, $idShop),
             'form' => $this->chatbotWords($settings['design'], $idShop),
+            'kinds' => $this->chatbotKinds($settings['pages'], $idShop),
+            'markers' => $this->chatbotMarkers(),
             'cms' => SomcpChatbot::cmsPages($idShop),
             'name_max' => SomcpChatbot::NAME_MAX,
             'models' => $this->chatbotModels(),
@@ -2035,6 +2194,10 @@ class Somcp extends Module
             'preview' => $this->chatbotConfig($settings) + [
                 'preview' => true,
                 'label_default' => $this->l10n('Need help?'),
+                // An example for each word a text may name.
+                'names' => array_map(static function (array $marker): string {
+                    return $marker['example'];
+                }, $this->chatbotMarkers()),
                 'demo' => [
                     'answer' => $this->trans('This is an example of answer, to show how your chat looks. On your shop, the chatbot answers from your pages and your catalogue.', [], 'Modules.Somcp.Admin'),
                     // A card under it where the chatbot shows products, its
@@ -2100,6 +2263,106 @@ class Somcp extends Module
             'talk_accent' => (string) $settings['design']['colour'],
             'close_url' => $this->paneUrl('chatbot'),
         ];
+    }
+
+    /**
+     * The words a text of the chat may name, as the page Chatbot offers
+     * them: how each is written, what it stands for, an example.
+     *
+     * @return array<string, array{mark: string, label: string, example: string}>
+     */
+    private function chatbotMarkers(): array
+    {
+        $words = [
+            'shop' => [$this->trans('Name of the shop', [], 'Modules.Somcp.Admin'), (string) Configuration::get('PS_SHOP_NAME')],
+            'product' => [$this->trans('Name of the product', [], 'Modules.Somcp.Admin'), $this->trans('Example product', [], 'Modules.Somcp.Admin')],
+            'category' => [$this->trans('Name of the category', [], 'Modules.Somcp.Admin'), $this->trans('Example category', [], 'Modules.Somcp.Admin')],
+            'brand' => [$this->trans('Name of the brand', [], 'Modules.Somcp.Admin'), $this->trans('Example brand', [], 'Modules.Somcp.Admin')],
+            'supplier' => [$this->trans('Name of the supplier', [], 'Modules.Somcp.Admin'), $this->trans('Example supplier', [], 'Modules.Somcp.Admin')],
+            'search' => [$this->trans('Words searched', [], 'Modules.Somcp.Admin'), $this->trans('blue mug', [], 'Modules.Somcp.Admin')],
+            'page' => [$this->trans('Title of the page', [], 'Modules.Somcp.Admin'), $this->trans('Example page', [], 'Modules.Somcp.Admin')],
+        ];
+        $markers = [];
+        foreach (array_keys(SomcpChatbot::MARKERS) as $marker) {
+            $markers[$marker] = ['mark' => '{' . $marker . '}', 'label' => $words[$marker][0], 'example' => $words[$marker][1]];
+        }
+
+        return $markers;
+    }
+
+    /**
+     * The kinds of page as the page Chatbot shows them: the name of each,
+     * the words its texts may name, and its texts in each language - what the
+     * merchant wrote, else the module's own.
+     *
+     * @param array<string, array<int, array{title?: string, text?: string, questions?: array<int, string>}>> $written SomcpChatbot::settings()['pages']
+     * @param int $idShop
+     *
+     * @return array<string, array{label: string, markers: array<int, string>, title: array<int, string>, text: array<int, string>, questions: array<int, string>}>
+     */
+    private function chatbotKinds(array $written, int $idShop): array
+    {
+        $labels = [
+            'home' => $this->trans('Home page', [], 'Modules.Somcp.Admin'),
+            'category' => $this->trans('Category', [], 'Modules.Somcp.Admin'),
+            'product' => $this->trans('Product page', [], 'Modules.Somcp.Admin'),
+            'search' => $this->trans('Search results', [], 'Modules.Somcp.Admin'),
+            'brand' => $this->trans('Brand', [], 'Modules.Somcp.Admin'),
+            'supplier' => $this->trans('Supplier', [], 'Modules.Somcp.Admin'),
+            'offers' => $this->trans('Prices drop', [], 'Modules.Somcp.Admin'),
+            'new' => $this->trans('New products', [], 'Modules.Somcp.Admin'),
+            'best' => $this->trans('Best sales', [], 'Modules.Somcp.Admin'),
+            'cart' => $this->trans('Cart', [], 'Modules.Somcp.Admin'),
+            'confirmation' => $this->trans('Order confirmed', [], 'Modules.Somcp.Admin'),
+            'account' => $this->trans('Customer account', [], 'Modules.Somcp.Admin'),
+            'cms' => $this->trans('Content page', [], 'Modules.Somcp.Admin'),
+            'contact' => $this->trans('Contact page', [], 'Modules.Somcp.Admin'),
+            'stores' => $this->trans('Stores', [], 'Modules.Somcp.Admin'),
+            'notfound' => $this->trans('Page not found', [], 'Modules.Somcp.Admin'),
+        ];
+        $languages = Language::getLanguages(false, $idShop);
+        $kinds = [];
+        foreach (array_keys(SomcpChatbot::PAGES) as $kind) {
+            $kinds[$kind] = ['label' => $labels[$kind], 'markers' => SomcpChatbot::markersOf($kind), 'title' => [], 'text' => [], 'questions' => []];
+            foreach ($languages as $language) {
+                $idLang = (int) $language['id_lang'];
+                $own = $this->ownPageWords($kind, (string) $language['locale']);
+                $kinds[$kind]['title'][$idLang] = $written[$kind][$idLang]['title'] ?? '';
+                $kinds[$kind]['text'][$idLang] = $written[$kind][$idLang]['text'] ?? $own['text'];
+                $kinds[$kind]['questions'][$idLang] = implode("\n", $written[$kind][$idLang]['questions'] ?? $own['questions']);
+            }
+        }
+
+        return $kinds;
+    }
+
+    /**
+     * The texts of the kinds of page a form sent, as savePageTexts() takes
+     * them. A field that still holds the module's own words is given back to
+     * the module, so a correction of its catalogues reaches the shop.
+     *
+     * @return array<string, array<int, array<string, string|null>>>
+     */
+    private function typedPageTexts(): array
+    {
+        $sent = Tools::getValue('SOMCP_CHATBOT_PAGE');
+        $languages = Language::getLanguages(false);
+        $typed = [];
+        foreach (array_keys(SomcpChatbot::PAGES) as $kind) {
+            foreach ($languages as $language) {
+                $idLang = (int) $language['id_lang'];
+                $own = $this->ownPageWords($kind, (string) $language['locale']);
+                foreach (['title' => '', 'text' => $own['text'], 'questions' => implode("\n", $own['questions'])] as $field => $words) {
+                    $value = $sent[$kind][$field][$idLang] ?? null;
+                    if (is_string($value)) {
+                        $value = trim(str_replace("\r\n", "\n", $value));
+                        $typed[$kind][$idLang][$field] = $value === $words ? null : $value;
+                    }
+                }
+            }
+        }
+
+        return $typed;
     }
 
     /**

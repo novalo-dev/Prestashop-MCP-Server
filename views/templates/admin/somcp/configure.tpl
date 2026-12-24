@@ -1077,52 +1077,6 @@
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-name">{l s='Name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The name your customers see at the top of the bubble.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            <input type="text" name="SOMCP_CHATBOT_NAME" id="somcp-chatbot-name" class="form-control" maxlength="{$somcp_chatbot.name_max|intval}" value="{$somcp_chatbot.settings.name|escape:'html':'UTF-8'}">
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-subtitle">{l s='Line under the name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_SUBTITLE' lang_id='somcp-chatbot-subtitle' lang_values=$somcp_chatbot.form.texts.subtitle lang_max=$somcp_chatbot.label_max lang_rows=0 lang_label=''}
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-notice">{l s='Line at the bottom of the chat' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_NOTICE' lang_id='somcp-chatbot-notice' lang_values=$somcp_chatbot.form.texts.notice lang_max=$somcp_chatbot.notice_max lang_rows=0 lang_label=''}
-                        </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            {* The faces of the module: one is always chosen, and
-                               shows while the merchant keeps no picture of his own. *}
-                            <div class="nv-faces" role="radiogroup" aria-label="{l s='Icon' d='Modules.Somcp.Admin'}">
-                                {foreach from=$somcp_chatbot.faces item=face}
-                                    <label class="nv-face-pick" title="{$face.label|escape:'html':'UTF-8'}">
-                                        <input type="radio" name="SOMCP_CHATBOT_FACE" value="{$face.name|escape:'html':'UTF-8'}"{if $somcp_chatbot.settings.design.face == $face.name} checked{/if}>
-                                        <img src="{$face.url|escape:'html':'UTF-8'}" alt="{$face.label|escape:'html':'UTF-8'}" width="48" height="48" class="nv-face">
-                                    </label>
-                                {/foreach}
-                            </div>
-                            {if $somcp_chatbot.settings.design.icon}
-                                <p class="nv-face-own"><img src="{$somcp_chatbot.settings.design.icon|escape:'html':'UTF-8'}" alt="" width="48" height="48" class="nv-face"> <span>{l s='Your picture, shown instead of the one chosen above.' d='Modules.Somcp.Admin'}</span></p>
-                                <div class="checkbox"><label><input type="checkbox" name="SOMCP_CHATBOT_ICON_REMOVE" value="1"> {l s='Remove this icon' d='Modules.Somcp.Admin'}</label></div>
-                            {/if}
-                            {* The browser's own control is hidden: a field shows the
-                               file chosen and a button opens the dialog. *}
-                            <div class="input-group nv-file-pick">
-                                <input type="text" class="form-control" readonly data-nv-file-name="somcp-chatbot-icon" placeholder="{l s='No file chosen' d='Modules.Somcp.Admin'}" aria-label="{l s='Icon' d='Modules.Somcp.Admin'}">
-                                <span class="input-group-btn">
-                                    <button type="button" class="btn btn-default" data-nv-file-browse="somcp-chatbot-icon">{l s='Browse' d='Modules.Somcp.Admin'}</button>
-                                </span>
-                            </div>
-                            <input type="file" name="SOMCP_CHATBOT_ICON" id="somcp-chatbot-icon" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-                        </div>
-                    </div>
-                    <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Instructions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who the chatbot is, how it speaks and what it should know, in your words. Each subject has its own block.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
                             <p class="form-control-static" id="somcp-chatbot-blocks-summary">
@@ -1193,46 +1147,153 @@
                             </div>
                         {/foreach}
                     </div>
-                </div>
-                <div class="panel">
-                    <div class="panel-heading"><i class="icon-comments"></i> {l s='Welcome' d='Modules.Somcp.Admin'}</div>
+                    <div class="nv-preview">
+                        <div class="nv-preview-fields is-stacked">
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-welcome-title">{l s='Title and sentence' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_TITLE' lang_id='somcp-chatbot-welcome-title' lang_values=$somcp_chatbot.form.texts.welcome_title lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
-                            {capture assign=chatbot_welcome_label}{l s='Welcome' d='Modules.Somcp.Admin'}{/capture}
-                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_WELCOME_TEXT' lang_id='' lang_values=$somcp_chatbot.form.texts.welcome_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=$chatbot_welcome_label}
+                        <label class="control-label col-lg-12" for="somcp-chatbot-name">{l s='Name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The name your customers see at the top of the bubble.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            <input type="text" name="SOMCP_CHATBOT_NAME" id="somcp-chatbot-name" class="form-control" maxlength="{$somcp_chatbot.name_max|intval}" value="{$somcp_chatbot.settings.name|escape:'html':'UTF-8'}">
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-questions">{l s='Questions to start from' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.' d='Modules.Somcp.Admin'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_QUESTIONS' lang_id='somcp-chatbot-questions' lang_values=$somcp_chatbot.form.questions lang_max=0 lang_rows=$somcp_chatbot.questions_max lang_label=''}
+                        <label class="control-label col-lg-12" for="somcp-chatbot-subtitle">{l s='Line under the name' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The words under the name at the top of the bubble, written once per language: Automatic assistant until you change them.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_SUBTITLE' lang_id='somcp-chatbot-subtitle' lang_values=$somcp_chatbot.form.texts.subtitle lang_max=$somcp_chatbot.label_max lang_rows=0 lang_label=''}
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-welcome-customer">{l s='Title for a signed-in customer' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.customer_tip|escape:'html':'UTF-8'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_CUSTOMER' lang_id='somcp-chatbot-welcome-customer' lang_values=$somcp_chatbot.form.texts.welcome_customer lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
+                        <label class="control-label col-lg-12" for="somcp-chatbot-notice">{l s='Line at the bottom of the chat' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The sentence under the field where your customers write, once per language. In your words, it must still tell them that the answers are automatic. Emptied, it is the one of the module again.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_NOTICE' lang_id='somcp-chatbot-notice' lang_values=$somcp_chatbot.form.texts.notice lang_max=$somcp_chatbot.notice_max lang_rows=0 lang_label=''}
                         </div>
                     </div>
                     <div class="form-group">
-                        <label class="control-label col-lg-3" for="somcp-chatbot-birthday">{l s='Birthday message' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.birthday_tip|escape:'html':'UTF-8'}</span></span></label>
-                        <div class="col-lg-6">
-                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_BIRTHDAY_TEXT' lang_id='somcp-chatbot-birthday' lang_values=$somcp_chatbot.form.texts.birthday_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=''}
+                        <label class="control-label col-lg-12" for="somcp-chatbot-icon">{l s='Icon' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The picture on the button and beside each answer. Pick a drawing or the logo of the assistant that answers, or send your own: a JPEG, PNG, GIF or WebP picture of 512 KB at most, square for the best result. Yours is shown while you keep it.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            {* The faces of the module: one is always chosen, and
+                               shows while the merchant keeps no picture of his own. *}
+                            <div class="nv-faces" role="radiogroup" aria-label="{l s='Icon' d='Modules.Somcp.Admin'}">
+                                {foreach from=$somcp_chatbot.faces item=face}
+                                    <label class="nv-face-pick" title="{$face.label|escape:'html':'UTF-8'}">
+                                        <input type="radio" name="SOMCP_CHATBOT_FACE" value="{$face.name|escape:'html':'UTF-8'}"{if $somcp_chatbot.settings.design.face == $face.name} checked{/if}>
+                                        <img src="{$face.url|escape:'html':'UTF-8'}" alt="{$face.label|escape:'html':'UTF-8'}" width="48" height="48" class="nv-face">
+                                    </label>
+                                {/foreach}
+                            </div>
+                            {if $somcp_chatbot.settings.design.icon}
+                                <p class="nv-face-own"><img src="{$somcp_chatbot.settings.design.icon|escape:'html':'UTF-8'}" alt="" width="48" height="48" class="nv-face"> <span>{l s='Your picture, shown instead of the one chosen above.' d='Modules.Somcp.Admin'}</span></p>
+                                <div class="checkbox"><label><input type="checkbox" name="SOMCP_CHATBOT_ICON_REMOVE" value="1"> {l s='Remove this icon' d='Modules.Somcp.Admin'}</label></div>
+                            {/if}
+                            {* The browser's own control is hidden: a field shows the
+                               file chosen and a button opens the dialog. *}
+                            <div class="input-group nv-file-pick">
+                                <input type="text" class="form-control" readonly data-nv-file-name="somcp-chatbot-icon" placeholder="{l s='No file chosen' d='Modules.Somcp.Admin'}" aria-label="{l s='Icon' d='Modules.Somcp.Admin'}">
+                                <span class="input-group-btn">
+                                    <button type="button" class="btn btn-default" data-nv-file-browse="somcp-chatbot-icon">{l s='Browse' d='Modules.Somcp.Admin'}</button>
+                                </span>
+                            </div>
+                            <input type="file" name="SOMCP_CHATBOT_ICON" id="somcp-chatbot-icon" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
                         </div>
+                    </div>
+                        </div>
+                            {* The chat as the shop draws it, with what is typed beside it:
+                               the same files, in a frame that can run a script and
+                               nothing else, calling nothing. *}
+                            <iframe class="nv-preview-frame is-beside" sandbox="allow-scripts" title="{l s='Preview' d='Modules.Somcp.Admin'}" data-nv-chat-preview="{$somcp_chatbot.preview|json_encode|escape:'html':'UTF-8'}" data-nv-chat-beside></iframe>
                     </div>
                     <div class="panel-footer">
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>
                 </div>
                 <div class="panel">
-                    <div class="panel-heading"><i class="icon-group"></i> {l s='Customers' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.' d='Modules.Somcp.Admin'}</span></span></div>
+                    <div class="panel-heading"><i class="icon-comment"></i> {l s='Welcome and questions' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty.' d='Modules.Somcp.Admin'}</span></span></div>
+                    <div class="nv-preview">
+                        <div class="nv-preview-fields is-stacked">
+                            <div class="form-group">
+                                <label class="control-label col-lg-12" for="somcp-chatbot-page">{l s='Page of the shop' d='Modules.Somcp.Admin'}</label>
+                                <div class="col-lg-12">
+                                    <select id="somcp-chatbot-page" class="form-control" data-nv-page-pick>
+                                        <option value="" data-nv-markers="shop">{l s='All pages' d='Modules.Somcp.Admin'}</option>
+                                        {foreach from=$somcp_chatbot.kinds key=chatbot_kind item=chatbot_page}
+                                            <option value="{$chatbot_kind|escape:'html':'UTF-8'}" data-nv-markers="{' '|implode:$chatbot_page.markers|escape:'html':'UTF-8'}">{$chatbot_page.label|escape:'html':'UTF-8'}</option>
+                                        {/foreach}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="control-label col-lg-12">{l s='Words that change by themselves' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Click one to write it where the cursor is: the shop puts the real name in its place. A question that names what the page does not have is not shown there.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <div class="col-lg-12 nv-markers">
+                                    {foreach from=$somcp_chatbot.markers key=chatbot_marker item=chatbot_word}
+                                        <button type="button" class="btn btn-default btn-sm" data-nv-marker="{$chatbot_marker|escape:'html':'UTF-8'}" data-nv-mark="{$chatbot_word.mark|escape:'html':'UTF-8'}" title="{$chatbot_word.mark|escape:'html':'UTF-8'}"{if $chatbot_marker !== 'shop'} hidden{/if}><i class="icon-plus" aria-hidden="true"></i> {$chatbot_word.label|escape:'html':'UTF-8'}</button>
+                                    {/foreach}
+                                </div>
+                            </div>
+                            <div data-nv-page="">
+                    <div class="form-group">
+                        <label class="control-label col-lg-12" for="somcp-chatbot-welcome-title">{l s='Title and sentence' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when the chat opens, before the first message: a title, then a sentence. Written once per language, each already holding the words of the module. Empty: those words again.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_TITLE' lang_id='somcp-chatbot-welcome-title' lang_values=$somcp_chatbot.form.texts.welcome_title lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
+                            {capture assign=chatbot_welcome_label}{l s='Welcome' d='Modules.Somcp.Admin'}{/capture}
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_WELCOME_TEXT' lang_id='' lang_values=$somcp_chatbot.form.texts.welcome_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=$chatbot_welcome_label}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-12" for="somcp-chatbot-questions">{l s='Questions to start from' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The questions a customer can pick when the chat opens, one per line, four at most. Empty: the questions of the module, in the language of the visitor.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_QUESTIONS' lang_id='somcp-chatbot-questions' lang_values=$somcp_chatbot.form.questions lang_max=0 lang_rows=$somcp_chatbot.questions_max+2 lang_label=''}
+                        </div>
+                    </div>
+                            </div>
+                            {foreach from=$somcp_chatbot.kinds key=chatbot_kind item=chatbot_page}
+                                {capture assign=chatbot_page_name}SOMCP_CHATBOT_PAGE[{$chatbot_kind|escape:'html':'UTF-8'}]{/capture}
+                                {capture assign=chatbot_page_id}somcp-chatbot-page-{$chatbot_kind|escape:'html':'UTF-8'}{/capture}
+                                <div data-nv-page="{$chatbot_kind|escape:'html':'UTF-8'}" hidden>
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-12" for="{$chatbot_page_id|escape:'html':'UTF-8'}-title">{l s='Title and sentence' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='What a customer reads when he opens the chat on this page. Empty: the text of All pages.' d='Modules.Somcp.Admin'}</span></span></label>
+                                        <div class="col-lg-12">
+                                            {include file='./_lang.tpl' lang_tag='input' lang_name="`$chatbot_page_name`[title]" lang_id="`$chatbot_page_id`-title" lang_values=$chatbot_page.title lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
+                                            {include file='./_lang.tpl' lang_tag='textarea' lang_name="`$chatbot_page_name`[text]" lang_id='' lang_values=$chatbot_page.text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=$chatbot_page.label}
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="control-label col-lg-12" for="{$chatbot_page_id|escape:'html':'UTF-8'}-questions">{l s='Questions to start from' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The questions a customer can pick on this page, one per line, four at most. Empty: the questions of All pages.' d='Modules.Somcp.Admin'}</span></span></label>
+                                        <div class="col-lg-12">
+                                            {include file='./_lang.tpl' lang_tag='textarea' lang_name="`$chatbot_page_name`[questions]" lang_id="`$chatbot_page_id`-questions" lang_values=$chatbot_page.questions lang_max=0 lang_rows=$somcp_chatbot.questions_max+2 lang_label=''}
+                                        </div>
+                                    </div>
+                                </div>
+                            {/foreach}
+                    <div class="form-group">
+                        <label class="control-label col-lg-12" for="somcp-chatbot-welcome-customer">{l s='Title for a signed-in customer' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.customer_tip|escape:'html':'UTF-8'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='input' lang_name='SOMCP_CHATBOT_WELCOME_CUSTOMER' lang_id='somcp-chatbot-welcome-customer' lang_values=$somcp_chatbot.form.texts.welcome_customer lang_max=$somcp_chatbot.welcome_title_max lang_rows=0 lang_label=''}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-12" for="somcp-chatbot-birthday">{l s='Birthday message' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{$somcp_chatbot.birthday_tip|escape:'html':'UTF-8'}</span></span></label>
+                        <div class="col-lg-12">
+                            {include file='./_lang.tpl' lang_tag='textarea' lang_name='SOMCP_CHATBOT_BIRTHDAY_TEXT' lang_id='somcp-chatbot-birthday' lang_values=$somcp_chatbot.form.texts.birthday_text lang_max=$somcp_chatbot.welcome_text_max lang_rows=2 lang_label=''}
+                        </div>
+                    </div>
+                        </div>
+                            {* The chat as the shop draws it, with what is typed beside it:
+                               the same files, in a frame that can run a script and
+                               nothing else, calling nothing. *}
+                            <iframe class="nv-preview-frame is-beside" sandbox="allow-scripts" title="{l s='Preview' d='Modules.Somcp.Admin'}" data-nv-chat-preview="{$somcp_chatbot.preview|json_encode|escape:'html':'UTF-8'}" data-nv-chat-beside></iframe>
+                    </div>
+                    <div class="panel-footer">
+                        <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
+                    </div>
+                </div>
+                <div class="panel">
+                    <div class="panel-heading"><i class="icon-dashboard"></i> {l s='Limits and team' d='Modules.Somcp.Admin'}</div>
+                    <h4 class="nv-part">{l s='Customers' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Who gets the chat, by customer group. A customer is counted in his default group, a visitor who is not signed in in the group of visitors. A group without a limit of its own follows Tokens per customer of the block Limits.' d='Modules.Somcp.Admin'}</span></span></h4>
                     <table class="table">
                         <thead>
                             <tr>
                                 <th>{l s='Customer group' d='Modules.Somcp.Admin'}</th>
                                 <th>{l s='Chat' d='Modules.Somcp.Admin'}</th>
+                                <th>{l s='Several requests' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens.' d='Modules.Somcp.Admin'}</span></span></th>
                                 <th>{l s='Tokens per customer, over 24 hours' d='Modules.Somcp.Admin'}</th>
                                 <th></th>
                             </tr>
@@ -1242,15 +1303,14 @@
                                 <tr>
                                     <td>{$chatbot_group.name|escape:'html':'UTF-8'}</td>
                                     <td>{if $chatbot_group.on}<span class="badge badge-success">{l s='Yes' d='Modules.Somcp.Admin'}</span>{else}<span class="badge badge-danger">{l s='No' d='Modules.Somcp.Admin'}</span>{/if}</td>
+                                    <td>{if !$chatbot_group.on}-{elseif $chatbot_group.many}<span class="badge badge-success">{l s='Yes' d='Modules.Somcp.Admin'}</span>{else}<span class="badge">{l s='No' d='Modules.Somcp.Admin'}</span>{/if}</td>
                                     <td>{if !$chatbot_group.on}-{elseif $chatbot_group.tokens === null}{l s='The limit of the page' d='Modules.Somcp.Admin'}{elseif $chatbot_group.tokens === 0}{l s='No limit' d='Modules.Somcp.Admin'}{else}{$chatbot_group.tokens|intval}{/if}</td>
                                     <td class="text-right"><button type="button" class="btn btn-default" data-somcp-dialog-open="somcp-chatbot-group-{$chatbot_group.id_group|intval}"><i class="icon-pencil"></i> {l s='Edit' d='Modules.Somcp.Admin'}</button></td>
                                 </tr>
                             {/foreach}
                         </tbody>
                     </table>
-                </div>
-                <div class="panel">
-                    <div class="panel-heading"><i class="icon-dashboard"></i> {l s='Limits' d='Modules.Somcp.Admin'}</div>
+                    <h4 class="nv-part">{l s='Limits' d='Modules.Somcp.Admin'}</h4>
                     <div class="form-group">
                         <label class="control-label col-lg-3">{l s='Tokens' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='Once a limit is reached, the chatbot stops answering and the bubble sends your customers to the contact page. The caps of the page Built-in assistant do not count here.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
@@ -1276,12 +1336,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="panel-footer">
-                        <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
-                    </div>
-                </div>
-                <div class="panel">
-                    <div class="panel-heading"><i class="icon-envelope"></i> {l s='Messages and privacy' d='Modules.Somcp.Admin'}</div>
+                    <h4 class="nv-part">{l s='Messages and privacy' d='Modules.Somcp.Admin'}</h4>
                     <div class="form-group">
                         <label class="control-label col-lg-3" for="somcp-chatbot-contact">{l s='Where the messages go' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='The contact of Customer Service that receives what the chatbot hands over to a person.' d='Modules.Somcp.Admin'}</span></span></label>
                         <div class="col-lg-6">
@@ -1396,6 +1451,18 @@
                                         <label for="somcp_chatbot_group_{$chatbot_group.id_group|intval}_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
                                         <input type="radio" name="SOMCP_CHATBOT_GROUP_ON" id="somcp_chatbot_group_{$chatbot_group.id_group|intval}_off" value="0"{if !$chatbot_group.on} checked{/if}>
                                         <label for="somcp_chatbot_group_{$chatbot_group.id_group|intval}_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                                        <a class="slide-button btn"></a>
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label class="control-label col-lg-5">{l s='Several requests' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens.' d='Modules.Somcp.Admin'}</span></span></label>
+                                <div class="col-lg-6">
+                                    <span class="switch prestashop-switch fixed-width-lg">
+                                        <input type="radio" name="SOMCP_CHATBOT_GROUP_MANY" id="somcp_chatbot_many_{$chatbot_group.id_group|intval}_on" value="1"{if $chatbot_group.many} checked{/if}>
+                                        <label for="somcp_chatbot_many_{$chatbot_group.id_group|intval}_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                                        <input type="radio" name="SOMCP_CHATBOT_GROUP_MANY" id="somcp_chatbot_many_{$chatbot_group.id_group|intval}_off" value="0"{if !$chatbot_group.many} checked{/if}>
+                                        <label for="somcp_chatbot_many_{$chatbot_group.id_group|intval}_off">{l s='No' d='Modules.Somcp.Admin'}</label>
                                         <a class="slide-button btn"></a>
                                     </span>
                                 </div>

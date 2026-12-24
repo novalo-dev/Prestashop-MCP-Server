@@ -275,17 +275,66 @@ class SomcpChatbot
 
     /**
      * @var array<int, string> the pages of the shop the bubble stays off, by
-     *                         their php_self: the checkout and the customer
+     *                         their php_self: the checkout and the forms of the
      *                         account, where a customer fills in what a
      *                         bubble would cover, plus the PDF documents (see
      *                         shownOn())
      */
     public const HIDDEN_ON = [
-        'cart', 'order', 'order-confirmation', 'authentication', 'registration', 'password',
-        'my-account', 'identity', 'address', 'addresses', 'history', 'order-detail',
-        'order-follow', 'order-return', 'order-slip', 'discount', 'guest-tracking',
+        'order', 'authentication', 'registration', 'password',
+        'identity', 'address', 'addresses', 'order-return',
         'pdf-invoice', 'pdf-order-return', 'pdf-order-slip',
     ];
+
+    /** @var string What the merchant wrote for each kind of page, as JSON: kind => id_lang => title, text, questions. */
+    public const PAGE_TEXTS = 'SOMCP_CHATBOT_PAGES';
+
+    /**
+     * The kinds of page of the shop that have a welcome of their own, with
+     * the php_self of the pages of each. Any other page - the sitemap, a page
+     * of a module - has the general one.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const PAGES = [
+        'home' => ['index'],
+        'category' => ['category'],
+        'product' => ['product'],
+        'search' => ['search'],
+        'brand' => ['manufacturer'],
+        'supplier' => ['supplier'],
+        'offers' => ['prices-drop'],
+        'new' => ['new-products'],
+        'best' => ['best-sales'],
+        'cart' => ['cart'],
+        'confirmation' => ['order-confirmation'],
+        'account' => ['my-account', 'history', 'order-detail', 'order-follow', 'order-slip', 'discount', 'guest-tracking'],
+        'cms' => ['cms'],
+        'contact' => ['contact'],
+        'stores' => ['stores'],
+        'notfound' => ['pagenotfound'],
+    ];
+
+    /**
+     * What a text of the chat may name, written between braces: {shop} on
+     * every page, the others on the pages that have one. A question that
+     * names what the page has not is left out, a title or a sentence gives
+     * way to the general one.
+     *
+     * @var array<string, array<int, string>> marker => the kinds of page that fill it, none for every page
+     */
+    public const MARKERS = [
+        'shop' => [],
+        'product' => ['product'],
+        'category' => ['category', 'product'],
+        'brand' => ['brand', 'product'],
+        'supplier' => ['supplier'],
+        'search' => ['search'],
+        'page' => ['cms'],
+    ];
+
+    /** @var int Longest words searched a question repeats: longer ones are no product. */
+    public const SEARCH_MAX = 64;
 
     /** @var int Longest name, as the bubble has a single line for it. */
     public const NAME_MAX = 64;
@@ -302,7 +351,7 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idLang the language its texts are read in, 0 for the default one of the shop
      *
-     * @return array{on: bool, relay_hours: int, id_provider: int, model: string, name: string, design: array<string, mixed>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_provider: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int, tokens_month: int}
+     * @return array{on: bool, relay_hours: int, id_provider: int, model: string, name: string, design: array<string, mixed>, pages: array<string, array<int, array{title?: string, text?: string, questions?: array<int, string>}>>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_provider: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int, tokens_month: int}
      */
     public static function settings(int $idShop, int $idLang = 0): array
     {
@@ -340,6 +389,7 @@ class SomcpChatbot
             'model' => preg_match('/^[A-Za-z0-9._:\/@-]{1,128}$/D', (string) $read(self::MODEL)) === 1 ? (string) $read(self::MODEL) : '',
             'name' => $name !== '' ? $name : self::defaultName(),
             'design' => self::design($read(self::DESIGN), $idLang, (int) $read('PS_LANG_DEFAULT')),
+            'pages' => self::pageTexts($read(self::PAGE_TEXTS)),
             'identity' => $block(self::IDENTITY),
             'tone' => $block(self::TONE),
             'instructions' => $block(self::INSTRUCTIONS),
@@ -652,6 +702,180 @@ class SomcpChatbot
     public const OWN_QUESTIONS = ['Where is my order?', 'What are the delivery times?', 'How do I return a product?'];
 
     /**
+     * The module's own words for each kind of page of PAGES, as its
+     * catalogues translate them: a sentence and the questions. A kind that is
+     * absent, or a sentence left empty, has the general ones. %product% is
+     * shown as {product}, and so on.
+     *
+     * @var array<string, array{text: string, questions: array<int, string>}>
+     */
+    public const OWN_PAGES = [
+        'home' => ['text' => '', 'questions' => ['What are your current offers?', 'What are the delivery times?', 'Where is my order?']],
+        'category' => ['text' => 'I can help you choose in %category%.', 'questions' => ['Help me choose in %category%.', 'What is the cheapest product in %category%?', 'What are the delivery times?']],
+        'product' => ['text' => 'Ask me your questions about %product%.', 'questions' => ['Is %product% in stock?', 'How much does it cost to have %product% delivered?', 'How do I return a product?']],
+        'search' => ['text' => 'Not finding what you are looking for? Describe it to me.', 'questions' => ['Help me find %search%.', 'What are your current offers?']],
+        'brand' => ['text' => '', 'questions' => ['Which %brand% products do you have?', 'What is the cheapest %brand% product?', 'What are the delivery times?']],
+        'supplier' => ['text' => '', 'questions' => ['Which %supplier% products do you have?', 'What are the delivery times?']],
+        'offers' => ['text' => '', 'questions' => ['What are your current offers?', 'Until when do your offers last?', 'What are the delivery times?']],
+        'cart' => ['text' => 'A question before you order?', 'questions' => ['What is missing from my cart for free delivery?', 'How much does the delivery of my cart cost?', 'When will I receive my order?']],
+        'confirmation' => ['text' => 'A question about your order?', 'questions' => ['When will I receive my order?', 'How can I follow my order?', 'Can I still change my order?']],
+        'account' => ['text' => 'A question about your orders?', 'questions' => ['Where is my order?', 'How do I return a product?', 'Where do I find my invoices?']],
+        'cms' => ['text' => '', 'questions' => ['Can you sum up the page %page%?', 'What are the delivery times?', 'How can I contact you?']],
+        'contact' => ['text' => 'I may have the answer right away.', 'questions' => ['Where is my order?', 'What are your opening hours?', 'How do I return a product?']],
+        'stores' => ['text' => '', 'questions' => ['What are your opening hours?', 'Where are your stores?']],
+        'notfound' => ['text' => 'This page no longer exists, but I can help you find what you are looking for.', 'questions' => ['Help me find a product.', 'Where is my order?']],
+    ];
+
+    /**
+     * The kind of page a page of the shop is, a key of PAGES.
+     *
+     * @param string $page php_self of the front controller
+     *
+     * @return string empty for a page that has the general welcome
+     */
+    public static function pageKind(string $page): string
+    {
+        foreach (self::PAGES as $kind => $pages) {
+            if (in_array($page, $pages, true)) {
+                return $kind;
+            }
+        }
+
+        return '';
+    }
+
+    /**
+     * The markers a text of a kind of page may hold, {shop} first.
+     *
+     * @param string $kind a key of PAGES, or empty for the general texts
+     *
+     * @return array<int, string>
+     */
+    public static function markersOf(string $kind): array
+    {
+        return array_keys(array_filter(self::MARKERS, static function (array $kinds) use ($kind): bool {
+            return $kinds === [] || in_array($kind, $kinds, true);
+        }));
+    }
+
+    /**
+     * Writes the names of a page in a text.
+     *
+     * @param string $text
+     * @param array<string, string> $names marker => what the page has for it
+     *
+     * @return string empty when the text names something the page has not
+     */
+    public static function fill(string $text, array $names): string
+    {
+        $missing = false;
+        $filled = (string) preg_replace_callback('/\{(' . implode('|', array_keys(self::MARKERS)) . ')\}/', static function (array $match) use ($names, &$missing): string {
+            $name = trim((string) ($names[$match[1]] ?? ''));
+            $missing = $missing || $name === '';
+
+            return $name;
+        }, $text);
+
+        return $missing ? '' : $filled;
+    }
+
+    /**
+     * What the merchant wrote for the kinds of page, every value checked
+     * again. A field he never changed is absent, and the module's own words
+     * are shown; one he emptied is there, empty, and the general one is.
+     *
+     * @param mixed $stored the JSON of PAGE_TEXTS, false when never saved
+     *
+     * @return array<string, array<int, array{title?: string, text?: string, questions?: array<int, string>}>>
+     */
+    public static function pageTexts($stored): array
+    {
+        $given = is_string($stored) ? json_decode($stored, true) : null;
+        $texts = [];
+        foreach (array_keys(self::PAGES) as $kind) {
+            foreach (is_array($given[$kind] ?? null) ? $given[$kind] : [] as $idLang => $fields) {
+                $kept = [];
+                foreach (['title' => self::WELCOME_TITLE_MAX, 'text' => self::WELCOME_TEXT_MAX] as $field => $max) {
+                    if (is_string($fields[$field] ?? null)) {
+                        $kept[$field] = (string) Tools::substr(trim(strip_tags($fields[$field])), 0, $max);
+                    }
+                }
+                if (is_array($fields['questions'] ?? null)) {
+                    $kept['questions'] = self::questionList($fields['questions']);
+                }
+                if ((int) $idLang > 0 && $kept !== []) {
+                    $texts[$kind][(int) $idLang] = $kept;
+                }
+            }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * Saves what a form sent of the texts of the kinds of page, and leaves
+     * the rest as it is kept.
+     *
+     * @param array<string, mixed> $typed kind => id_lang => title, text, questions (one per line); null
+     *                                    for a field that holds the module's own words, which are then
+     *                                    the module's again
+     *
+     * @return bool false when a text was cut or a question left out
+     */
+    public static function savePageTexts(array $typed): bool
+    {
+        $texts = self::pageTexts(Configuration::get(self::PAGE_TEXTS));
+        $right = true;
+        foreach (array_intersect_key($typed, self::PAGES) as $kind => $languages) {
+            foreach (is_array($languages) ? $languages : [] as $idLang => $fields) {
+                foreach (is_array($fields) ? $fields : [] as $field => $value) {
+                    if (!in_array($field, ['title', 'text', 'questions'], true)) {
+                        continue;
+                    }
+                    if (!is_string($value)) {
+                        unset($texts[$kind][(int) $idLang][$field]);
+                        continue;
+                    }
+                    if ($field === 'questions') {
+                        $lines = array_values(array_filter(array_map('trim', preg_split('/\R/', $value) ?: [])));
+                        $right = $right && self::questionList($lines) === $lines;
+                        $texts[$kind][(int) $idLang][$field] = $lines;
+                    } else {
+                        $right = $right && Tools::strlen(trim($value)) <= ($field === 'title' ? self::WELCOME_TITLE_MAX : self::WELCOME_TEXT_MAX);
+                        $texts[$kind][(int) $idLang][$field] = $value;
+                    }
+                }
+            }
+        }
+        // Accents kept as they are: escaped, each takes six letters, and
+        // sixteen kinds of page in every language are many.
+        Configuration::updateValue(self::PAGE_TEXTS, (string) json_encode(self::pageTexts((string) json_encode($texts)), JSON_UNESCAPED_UNICODE | JSON_FORCE_OBJECT));
+
+        return $right;
+    }
+
+    /**
+     * The questions of a list that can be shown: text alone, short enough,
+     * QUESTIONS_MAX at most.
+     *
+     * @param array<int|string, mixed> $list
+     *
+     * @return array<int, string>
+     */
+    private static function questionList(array $list): array
+    {
+        $kept = [];
+        foreach ($list as $question) {
+            $question = is_string($question) ? trim(strip_tags($question)) : '';
+            if ($question !== '' && Tools::strlen($question) <= self::QUESTION_MAX && count($kept) < self::QUESTIONS_MAX) {
+                $kept[] = $question;
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
      * What is kept of the look of the chat, every value checked again, so a
      * row written by hand never reaches the page of a shop as it is.
      *
@@ -689,13 +913,7 @@ class SomcpChatbot
         $questions = [];
         $lists = is_array($given['questions'] ?? null) ? $given['questions'] : [];
         foreach ($lists !== [] && !is_array(reset($lists)) ? [$idDefault => $lists] : $lists as $idLang => $list) {
-            $kept = [];
-            foreach (is_array($list) ? $list : [] as $question) {
-                $question = is_string($question) ? trim(strip_tags($question)) : '';
-                if ($question !== '' && Tools::strlen($question) <= self::QUESTION_MAX && count($kept) < self::QUESTIONS_MAX) {
-                    $kept[] = $question;
-                }
-            }
+            $kept = self::questionList(is_array($list) ? $list : []);
             if ((int) $idLang > 0 && $kept !== [] && $kept !== self::OWN_QUESTIONS) {
                 $questions[(int) $idLang] = $kept;
             }
@@ -1256,47 +1474,91 @@ class SomcpChatbot
      * a visitor by the hash of his cookie alone, so a cookie copied to
      * another shop of the installation opens nothing there.
      *
-     * A customer has one conversation per request: the one he asks for when
-     * it is his, else the one he last wrote in. A visitor has one.
+     * Each has one conversation per request: the one he asks for when it is
+     * his, else the one he last wrote in.
      *
      * @param int $idShop
      * @param int $idCustomer 0 for a visitor
      * @param string $sessionHash SomcpRandom::hash() of the cookie, for a visitor
-     * @param int $asked the request a customer opened, 0 for his last one
+     * @param int $asked the request he opened, 0 for his last one
      *
      * @return int 0 when there is none yet
      */
     public static function conversationOf(int $idShop, int $idCustomer, string $sessionHash, int $asked = 0): int
     {
-        if ($idCustomer > 0) {
-            $where = '`id_customer` = ' . (int) $idCustomer;
-        } elseif (preg_match('/^[a-f0-9]{64}$/', $sessionHash)) {
-            $where = '`id_customer` = 0 AND `session_hash` = \'' . pSQL($sessionHash) . '\'';
-        } else {
+        $whose = self::whose($idCustomer, $sessionHash);
+        if ($whose === '') {
             return 0;
         }
 
         return (int) Db::getInstance()->getValue(
-            'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
-             WHERE `id_shop` = ' . (int) $idShop . ' AND ' . $where . '
-             ORDER BY ' . ($idCustomer > 0 && $asked > 0 ? '(`id_conversation` = ' . (int) $asked . ') DESC, ' : '') . '`date_upd` DESC, `id_conversation` DESC'
+            'SELECT c.`id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             WHERE c.`id_shop` = ' . (int) $idShop . ' AND ' . $whose . '
+             ORDER BY ' . ($asked > 0 ? '(c.`id_conversation` = ' . (int) $asked . ') DESC, ' : '') . 'c.`date_upd` DESC, c.`id_conversation` DESC'
         );
     }
 
     /**
-     * The requests of a signed-in customer on a shop, the one he last wrote
-     * in first: each conversation that holds a message of his, named by what
-     * the team was told or, never passed on, by his first words.
+     * Whose conversations a query reads, `c` being the table of the
+     * conversations: those of an account, or those of the cookie of a
+     * visitor. Written once, so no reading is wider than another.
+     *
+     * @param int $idCustomer 0 for a visitor
+     * @param string $sessionHash
+     *
+     * @return string empty for a visitor without a cookie, who has none
+     */
+    private static function whose(int $idCustomer, string $sessionHash): string
+    {
+        if ($idCustomer > 0) {
+            return 'c.`id_customer` = ' . (int) $idCustomer;
+        }
+
+        return preg_match('/^[a-f0-9]{64}$/', $sessionHash)
+            ? 'c.`id_customer` = 0 AND c.`session_hash` = \'' . pSQL($sessionHash) . '\''
+            : '';
+    }
+
+    /**
+     * Gives a customer who signs in what he wrote before as a visitor, so
+     * his conversation goes on. The hash goes with it: signed out, the
+     * browser no longer finds what now belongs to the account.
      *
      * @param int $idShop
      * @param int $idCustomer
+     * @param string $sessionHash SomcpRandom::hash() of the cookie he had
+     */
+    public static function adopt(int $idShop, int $idCustomer, string $sessionHash): void
+    {
+        $whose = self::whose(0, $sessionHash);
+        if ($idCustomer <= 0 || $whose === '') {
+            return;
+        }
+        // The date is written back as it is: the column moves on every
+        // update, and signing in is no message.
+        Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             SET c.`id_customer` = ' . (int) $idCustomer . ', c.`session_hash` = \'\', c.`email` = \'\', c.`date_upd` = c.`date_upd`
+             WHERE c.`id_shop` = ' . (int) $idShop . ' AND ' . $whose
+        );
+    }
+
+    /**
+     * The requests of a customer or of a visitor on a shop, the one he last
+     * wrote in first: each conversation that holds a message of his, named by
+     * what the team was told or, never passed on, by his first words.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     * @param string $sessionHash SomcpRandom::hash() of the cookie, for a visitor
      *
      * @return array<int, array{id_conversation: int, subject: string, date_upd: string, state: string, answer: int}> state is chat, sent
      *                                                                                                                (passed to the team) or answered (by the team)
      */
-    public static function requests(int $idShop, int $idCustomer): array
+    public static function requests(int $idShop, int $idCustomer, string $sessionHash = ''): array
     {
-        if ($idCustomer <= 0) {
+        $whose = self::whose($idCustomer, $sessionHash);
+        if ($whose === '') {
             return [];
         }
         // An answer of the team is written in Customer Service and copied
@@ -1305,9 +1567,9 @@ class SomcpChatbot
         // was announced nowhere and its line still said the team had the
         // message. Every request handed over is brought up to date first.
         $handed = Db::getInstance()->executeS(
-            'SELECT `id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation`
-             WHERE `id_shop` = ' . (int) $idShop . ' AND `id_customer` = ' . (int) $idCustomer . ' AND `id_customer_thread` > 0
-             ORDER BY `date_upd` DESC, `id_conversation` DESC
+            'SELECT c.`id_conversation` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
+             WHERE c.`id_shop` = ' . (int) $idShop . ' AND ' . $whose . ' AND c.`id_customer_thread` > 0
+             ORDER BY c.`date_upd` DESC, c.`id_conversation` DESC
              LIMIT ' . (int) self::REQUESTS_MAX,
             true,
             false
@@ -1325,7 +1587,7 @@ class SomcpChatbot
                     (SELECT MAX(m.`id_message`) FROM ' . $messages . ' AND m.`role` = \'merchant\') AS `answered`,
                     (SELECT MAX(m.`id_message`) FROM ' . $messages . ' AND m.`role` = \'customer\') AS `asked`
              FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` c
-             WHERE c.`id_shop` = ' . (int) $idShop . ' AND c.`id_customer` = ' . (int) $idCustomer . '
+             WHERE c.`id_shop` = ' . (int) $idShop . ' AND ' . $whose . '
              HAVING `first` IS NOT NULL
              ORDER BY c.`date_upd` DESC, c.`id_conversation` DESC
              LIMIT ' . (int) self::REQUESTS_MAX,
@@ -1354,27 +1616,28 @@ class SomcpChatbot
     }
 
     /**
-     * A new request of a signed-in customer: a conversation of its own. The
-     * last one is given back while he wrote nothing in it, so asking twice
-     * leaves no empty conversation behind.
+     * A new request of a customer or of a visitor: a conversation of its
+     * own. The last one is given back while he wrote nothing in it, so asking
+     * twice leaves no empty conversation behind.
      *
      * @param int $idShop
-     * @param int $idCustomer
+     * @param int $idCustomer 0 for a visitor
      * @param int $idLang
+     * @param string $sessionHash SomcpRandom::hash() of the cookie, for a visitor
      *
-     * @return int the id_conversation, 0 when it could not be written or for a visitor
+     * @return int the id_conversation, 0 when it could not be written or for a visitor without a cookie
      */
-    public static function newRequest(int $idShop, int $idCustomer, int $idLang): int
+    public static function newRequest(int $idShop, int $idCustomer, int $idLang, string $sessionHash = ''): int
     {
-        if ($idCustomer <= 0) {
+        if (self::whose($idCustomer, $sessionHash) === '') {
             return 0;
         }
-        $idLast = self::conversationOf($idShop, $idCustomer, '');
+        $idLast = self::conversationOf($idShop, $idCustomer, $sessionHash);
         if ($idLast > 0 && (int) Db::getInstance()->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . 'somcp_chatbot_message` WHERE `id_conversation` = ' . $idLast, false) === 0) {
             return $idLast;
         }
 
-        return self::startConversation($idShop, $idCustomer, '', $idLang);
+        return self::startConversation($idShop, $idCustomer, $sessionHash, $idLang);
     }
 
     /**
@@ -1764,23 +2027,12 @@ class SomcpChatbot
         if ($settings['tokens_month'] > 0 && SomcpAssistant::monthOfChatbot([$conversation['id_shop']])['tokens'] >= $settings['tokens_month']) {
             return true;
         }
-        $db = Db::getInstance();
-        // Read again rather than taken from the caller: the conversation
-        // may have been answered since it was read.
-        if ($settings['tokens_conversation'] > 0
-            && (int) $db->getValue('SELECT `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
-                . (int) $conversation['id_conversation']) >= $settings['tokens_conversation']) {
+        if (self::isFull($conversation)) {
             return true;
         }
         $perCustomer = self::customerLimit($conversation['id_shop'], $conversation['id_customer']);
         if ($perCustomer > 0) {
-            if ($conversation['id_customer'] > 0) {
-                $who = 'c.`id_customer` = ' . (int) $conversation['id_customer'];
-            } elseif (preg_match('/^[a-f0-9]{64}$/', $conversation['session_hash'])) {
-                $who = 'c.`id_customer` = 0 AND c.`session_hash` = \'' . pSQL($conversation['session_hash']) . '\'';
-            } else {
-                $who = '';
-            }
+            $who = self::whose($conversation['id_customer'], $conversation['session_hash']);
             if ($who !== '' && self::tokensSince($conversation['id_shop'], $who) >= $perCustomer) {
                 return true;
             }
@@ -1819,12 +2071,13 @@ class SomcpChatbot
         $design = self::settings($idShop, $idLang)['design'];
         // The module's own words are left to the caller: the module may have
         // been built before the request knew its language.
-        $title = str_replace(self::FIRSTNAME, $firstname, $design['welcome_customer']);
+        $names = ['shop' => (string) Configuration::get('PS_SHOP_NAME', null, null, $idShop)];
+        $title = str_replace(self::FIRSTNAME, $firstname, self::fill($design['welcome_customer'], $names));
         // The day and the month of his date of birth, when he gave one.
         $today = $design['birthday_text'] !== '' && preg_match('/^\d{4}-(\d{2}-\d{2})$/', (string) $customer->birthday, $day) === 1
             && $day[1] !== '00-00' && $day[1] === date('m-d');
 
-        return ['firstname' => $firstname, 'title' => $title, 'text' => $today ? str_replace(self::FIRSTNAME, $firstname, $design['birthday_text']) : ''];
+        return ['firstname' => $firstname, 'title' => $title, 'text' => $today ? str_replace(self::FIRSTNAME, $firstname, self::fill($design['birthday_text'], $names)) : ''];
     }
 
     /**
@@ -1849,7 +2102,7 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idGroup
      *
-     * @return array{on: bool, tokens: int|null}
+     * @return array{on: bool, many: bool, tokens: int|null}
      */
     public static function groupRule(int $idShop, int $idGroup): array
     {
@@ -1858,8 +2111,63 @@ class SomcpChatbot
 
         return [
             'on' => ($rule['on'] ?? true) !== false,
+            // Off until the merchant asks for it.
+            'many' => ($rule['many'] ?? false) === true,
             'tokens' => isset($rule['tokens']) && is_int($rule['tokens']) && $rule['tokens'] >= 0 ? $rule['tokens'] : null,
         ];
+    }
+
+    /**
+     * Whether someone may start a request beside the one he has.
+     *
+     * @param int $idShop
+     * @param int $idCustomer 0 for a visitor
+     *
+     * @return bool
+     */
+    public static function mayHaveMany(int $idShop, int $idCustomer): bool
+    {
+        return self::groupRule($idShop, self::groupOf($idCustomer))['many'];
+    }
+
+    /**
+     * The conversation a message goes to: the one it was written in, or the
+     * next one when that one is full and who writes cannot start another
+     * himself. Without it, the limit of tokens of a conversation closed the
+     * chat for good to a customer whose group has one request. While the
+     * team holds the conversation the message stays in it: the team reads it
+     * there, and no token is spent.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     *
+     * @return int
+     */
+    public static function roomFor(array $conversation): int
+    {
+        if (!self::isFull($conversation) || self::mayHaveMany($conversation['id_shop'], $conversation['id_customer']) || self::relay($conversation) !== '') {
+            return $conversation['id_conversation'];
+        }
+        $idNext = self::newRequest($conversation['id_shop'], $conversation['id_customer'], $conversation['id_lang'], $conversation['session_hash']);
+
+        return $idNext > 0 ? $idNext : $conversation['id_conversation'];
+    }
+
+    /**
+     * Whether a conversation spent the tokens one may spend. Read again
+     * rather than taken from the caller: it may have been answered since.
+     *
+     * @param array{id_conversation: int, id_shop: int, id_lang: int, id_customer: int, session_hash: string} $conversation
+     *
+     * @return bool
+     *
+     * @phpstan-impure the tokens it reads change as the model answers
+     */
+    private static function isFull(array $conversation): bool
+    {
+        $most = self::settings($conversation['id_shop'])['tokens_conversation'];
+
+        return $most > 0 && (int) Db::getInstance()->getValue('SELECT `tokens` FROM `' . _DB_PREFIX_ . 'somcp_chatbot_conversation` WHERE `id_conversation` = '
+            . (int) $conversation['id_conversation'], false) >= $most;
     }
 
     /**
@@ -1900,7 +2208,7 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idLang
      *
-     * @return array<int, array{id_group: int, name: string, on: bool, tokens: int|null}>
+     * @return array<int, array{id_group: int, name: string, on: bool, many: bool, tokens: int|null}>
      */
     public static function groups(int $idShop, int $idLang): array
     {
@@ -1919,10 +2227,11 @@ class SomcpChatbot
      * @param int $idGroup
      * @param bool $on
      * @param string $tokens as typed: empty to follow the limit of the page, a whole number otherwise, 0 for no limit
+     * @param bool $many several requests at a time
      *
      * @return bool false, and nothing saved, for a group that does not exist or a limit that is no whole number
      */
-    public static function saveGroup(int $idGroup, bool $on, string $tokens): bool
+    public static function saveGroup(int $idGroup, bool $on, string $tokens, bool $many = false): bool
     {
         $tokens = trim($tokens);
         if ($idGroup <= 0 || !Group::existsInDatabase($idGroup, 'group') || ($tokens !== '' && !ctype_digit($tokens))) {
@@ -1930,7 +2239,7 @@ class SomcpChatbot
         }
         $stored = json_decode((string) Configuration::get(self::GROUPS), true);
         $stored = is_array($stored) ? $stored : [];
-        $stored[$idGroup] = ['on' => $on, 'tokens' => $tokens === '' ? null : (int) $tokens];
+        $stored[$idGroup] = ['on' => $on, 'many' => $many, 'tokens' => $tokens === '' ? null : (int) $tokens];
         Configuration::updateValue(self::GROUPS, (string) json_encode($stored));
 
         return true;
@@ -5246,7 +5555,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge(self::RETIRED, [self::PURGED_AT, self::ON, self::PROVIDER, self::MODEL, self::NAME, self::DESIGN, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_PROVIDER, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge(self::RETIRED, [self::PURGED_AT, self::ON, self::PROVIDER, self::MODEL, self::NAME, self::DESIGN, self::PAGE_TEXTS, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_PROVIDER, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

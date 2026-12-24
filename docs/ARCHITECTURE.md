@@ -29,7 +29,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), and for a signed-in customer `requests` (his requests) and `new` (a new one). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), `requests` (the requests of who writes) and `new` (a new one, behind a solved check for a visitor). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 | `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -865,15 +865,23 @@ never by an id the request carries: the address of the bubble
 (`controllers/front/chatbot.php`) finds the conversation from them alone
 (`SomcpChatbot::conversationOf()`). The cookie of a visitor lasts the visit:
 nobody the shop knows wrote, the next person at the same screen must not read
-it, and what the team answers reaches him by e-mail. He has one conversation:
-`new` gives him another behind a new cookie, after the robot check, so the one
-before is no longer found from his browser. A signed-in customer has
+it, and what the team answers reaches him by e-mail. When he signs in, what he
+wrote becomes his (`SomcpChatbot::adopt()`) and the cookie ends, so the next
+person who signs in from that browser takes nothing of it. Customer or visitor
+(`whose()`, read by every query of a list or a limit), he has
 one conversation per request: the bubble lists them (`requests`,
 `SomcpChatbot::requests()`, each named by the first summary the team was given
 or by his first words), opens one by its number (`request`, only ever his: any
 other number gives the one he last wrote in) and starts another (`new`,
 `SomcpChatbot::newRequest()`, which gives back the last one while it is
-empty). `requests()` first brings the answers of the team into every request
+empty; a visitor keeps his cookie and solves the robot check again). Starting
+another is for the customer groups the merchant gave several requests to
+(`mayHaveMany()`, off until he does): the bubble of the others has no button
+for it and the address answers `failed`. Their list is only drawn when they
+already have two, and a conversation that reached its limit of tokens goes on
+in the next one by itself (`roomFor()`, asked before a message is written),
+unless the team holds it.
+`requests()` first brings the answers of the team into every request
 handed over, so the closed chat counts each one answered since he last opened
 it; a request is `answered` only while the last message is the team's. Before a handover the model reads those already with the team
 (`my_requests`) and passes the number of one about the same thing as `request`
@@ -916,6 +924,26 @@ as `name[id_lang]` from `_lang.tpl`, PrestaShop's way of showing one language
 at a time with its list beside the field, and only the languages posted are
 written.
 
+Each kind of page of the shop has a welcome of its own (`SomcpChatbot::PAGES`,
+a kind to the `php_self` of its pages; `pageKind()`). `Somcp::chatbotWelcome()`
+takes what the merchant wrote for the kind (`SOMCP_CHATBOT_PAGES`,
+`pageTexts()`), else the module's own words for it (`OWN_PAGES`), else the
+general welcome. A field absent from `SOMCP_CHATBOT_PAGES` was never changed; one
+that is there and empty was emptied, and gives way to the general one:
+`savePageTexts()` takes null for a field that still holds the module's words.
+A text names the page through `MARKERS`, written `{product}`: `fill()` puts
+the names in, read from the controller by `Somcp::namesOnPage()`, and answers
+nothing for a text that names what the page has not, so a question is left
+out rather than shown with a hole. These names are those the page shows to
+everyone, so a page cache changes nothing. A shop updated from before keeps
+its own general sentence and questions on every page
+(`Somcp::keepChatbotWelcome()`, once, from the upgrade script).
+
+The page Chatbot is five blocks one under the other: four are one form, so any
+of their **Save** keeps them all, and the fifth is the list of the
+conversations. The texts of the kinds of page nobody touched are not posted: in
+many languages they would go past `max_input_vars`.
+
 The closed chat shares the screen with what the shop already draws there.
 `avoid()` asks the page what is under the button (`elementsFromPoint`) and,
 for anything that stays on the screen while the page scrolls and is no veil
@@ -931,7 +959,8 @@ The bubble itself is `views/js/chatbot.js` and `views/css/chatbot.css`, plain
 JavaScript and a style sheet scoped under the class `somcp-chatbot`, so the
 theme is left alone. `Somcp::hookActionFrontControllerSetMedia()` registers
 them while the chatbot is enabled and **Chatbot on the shop** is on, on every page of the shop but the
-checkout, the customer account and the PDF documents
+checkout, the forms of the customer account (sign-in, details, addresses,
+returns) and the PDF documents
 (`SomcpChatbot::HIDDEN_ON`, `SomcpChatbot::shownOn()`) and the module's own
 pages, with one `Media::addJsDef()` holding the addresses the bubble calls and
 loads and its texts, nothing about the customer. The script asks for the
@@ -960,9 +989,10 @@ card under a button with words, the one of a look never saved), each with a look
 colour, from which the script works out the ink that reads on it, the side
 of the screen, the words of the button), then the welcome, up to four
 questions to start from, and an icon. `SomcpChatbot::saveDesign()` saves
-what a form sent and leaves the rest: the page sends the welcome, **Apply**
+what a form sent and leaves the rest: the page sends the general welcome, **Apply**
 on the card of a model its name alone, the window **Edit** opens the look
-of that model, in use or not. That window shows the chat beside its fields:
+of that model, in use or not. That window shows the chat beside its fields, as
+the blocks **Appearance** and **Welcome and questions** do for the model in use:
 `Somcp::chatbotConfig()` builds what the script of the chat is given, once,
 for the page of the shop and for this preview, which adds `preview` to it.
 The script of the page Chatbot writes it into a frame that may run a script
@@ -1145,7 +1175,7 @@ block Customers of the page): `groupOf()` is the default group of a customer
 and PrestaShop's group of visitors for whoever is not signed in,
 `offeredTo()` is asked by the hook that would load the bubble and again by
 the address the bubble calls, so a group switched off cannot write to it
-either, and `customerLimit()` gives the tokens of 24 hours `limitReached()`
+either, `mayHaveMany()` says whether several requests are allowed, and `customerLimit()` gives the tokens of 24 hours `limitReached()`
 holds someone to: the limit of his group when it has one, otherwise the one
 of the page. A page of the shop therefore differs by group, as its prices
 already do.

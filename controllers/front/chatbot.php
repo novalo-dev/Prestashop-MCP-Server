@@ -84,6 +84,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         }
 
         try {
+            $this->follow();
             if ($action === 'challenge') {
                 $this->answer((array) json_decode(SomcpGuard::challenge(), true));
             } elseif ($action === 'open') {
@@ -95,7 +96,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             } elseif ($action === 'poll') {
                 $this->poll();
             } elseif ($action === 'requests') {
-                $this->answer(['requests' => SomcpChatbot::requests(Somcp::currentShopId(), $this->customerId())]);
+                $this->answer(['requests' => SomcpChatbot::requests(Somcp::currentShopId(), $this->customerId(), $this->sessionHash())]);
             } elseif ($action === 'new') {
                 $this->startRequest();
             }
@@ -148,7 +149,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         if ($idCustomer === 0) {
             $cookie = SomcpRandom::token(self::COOKIE_BYTES);
             $sessionHash = SomcpRandom::hash($cookie);
-            $this->rememberVisitor($cookie);
+            $this->cookie($cookie);
         }
         $idConversation = SomcpChatbot::startConversation($idShop, $idCustomer, $sessionHash, (int) $this->context->language->id);
         if ($idConversation === 0) {
@@ -159,11 +160,12 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     }
 
     /**
-     * A new request of a signed-in customer: a conversation of its own, read
-     * as an opened one is. A visitor has one conversation: his new one takes
-     * a new cookie, so the one before is no longer found from his browser,
-     * and it asks the robot check again, as his first one did. One he wrote
-     * nothing in is given back.
+     * A new request: a conversation of its own, read as an opened one is. A
+     * visitor keeps his cookie, so he finds the one before in his list and
+     * his limit of tokens still counts both; he solves the robot check
+     * again, as for his first one. One he wrote nothing in is given back.
+     * Only for a group the merchant gave several requests to: the bubble of
+     * the others has no button for it, and the address refuses them too.
      */
     private function startRequest(): void
     {
@@ -172,17 +174,20 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         }
         $idShop = Somcp::currentShopId();
         $idCustomer = $this->customerId();
-        if ($idCustomer === 0) {
-            $idConversation = $this->conversation();
-            if ($idConversation === 0 || SomcpChatbot::messages($idConversation, 0) !== []) {
-                if (!SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
-                    $this->answer(['error' => 'failed'], 403);
-                }
-                $idConversation = $this->startOne($idShop, 0);
-            }
-            $this->opened($idConversation);
+        if (!SomcpChatbot::mayHaveMany($idShop, $idCustomer)) {
+            $this->answer(['error' => 'failed'], 400);
         }
-        $idConversation = SomcpChatbot::newRequest($idShop, $idCustomer, (int) $this->context->language->id);
+        $sessionHash = $idCustomer === 0 ? $this->sessionHash() : '';
+        $idLast = SomcpChatbot::conversationOf($idShop, $idCustomer, $sessionHash);
+        if ($idCustomer === 0 && ($idLast === 0 || SomcpChatbot::messages($idLast, 0, 1) !== [])
+            && !SomcpGuard::solved((string) Tools::getValue('altcha', ''))) {
+            $this->answer(['error' => 'failed'], 403);
+        }
+        // A cookie that opens nothing here is not one the shop gave: the
+        // visitor gets one of its own.
+        $idConversation = $idCustomer === 0 && $idLast === 0
+            ? $this->startOne($idShop, 0)
+            : SomcpChatbot::newRequest($idShop, $idCustomer, (int) $this->context->language->id, $sessionHash);
         if ($idConversation === 0) {
             $this->answer(['error' => 'failed'], 400);
         }
@@ -209,15 +214,19 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         }
 
         $settings = SomcpChatbot::settings($idShop);
+        $many = SomcpChatbot::mayHaveMany($idShop, $idCustomer);
+        // How many he has decides whether there is a list to open. One is
+        // enough for who may start another; with one request alone, the list
+        // only serves whoever has older ones, whose answers he still reads.
+        $had = count(SomcpChatbot::requests($idShop, $idCustomer, $this->sessionHash()));
         $this->answer([
             'id_conversation' => $idConversation,
             'name' => $settings['name'],
             'privacy_url' => SomcpChatbot::privacyUrl($idShop, (int) $this->context->language->id),
             'hello' => $hello === null ? null : ['title' => $hello['title'], 'text' => $hello['text']],
             'messages' => SomcpChatbot::messages($idConversation, 0),
-            // Only a signed-in customer has requests to come back to: the
-            // bubble draws their list for him alone.
-            'requests' => $idCustomer > 0,
+            'requests' => $many ? $had > 0 : $had > 1,
+            'many' => $many,
         ]);
     }
 
@@ -257,20 +266,26 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         if ($idConversation === 0 || $text === '' || Tools::strlen($text) > SomcpChatbot::MESSAGE_MAX) {
             $this->answer(['error' => 'failed'], 400);
         }
+        $conversation = SomcpChatbot::conversation($idConversation);
+        if ($conversation !== null) {
+            $idConversation = SomcpChatbot::roomFor($conversation);
+            $conversation = SomcpChatbot::conversation($idConversation);
+        }
+        if ($conversation === null) {
+            throw new RuntimeException('The conversation could not be read.');
+        }
         $message = SomcpChatbot::addMessage($idConversation, 'customer', $text);
         if ($message === null) {
             throw new RuntimeException('The message could not be written.');
-        }
-        $conversation = SomcpChatbot::conversation($idConversation);
-        if ($conversation === null) {
-            throw new RuntimeException('The conversation could not be read.');
         }
 
         // What the team answered since the last call decides who answers now.
         SomcpChatbot::merchantAnswers($conversation);
         $passed = SomcpChatbot::relay($conversation) !== '' && SomcpChatbot::forward($conversation, $text);
 
-        $this->answer(['message' => $message] + SomcpChatbot::answer($conversation, !$passed));
+        // The conversation it was written in, which the bubble follows from
+        // then on: see SomcpChatbot::roomFor().
+        $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed));
     }
 
     /**
@@ -308,12 +323,34 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
      */
     private function conversation(): int
     {
-        $idCustomer = $this->customerId();
-        $cookie = (string) ($_COOKIE[self::COOKIE] ?? '');
-        $sessionHash = $idCustomer === 0 && preg_match('/^[A-Za-z0-9_-]{43}$/', $cookie) ? SomcpRandom::hash($cookie) : '';
+        // The request he opened in the bubble, when it is his.
+        return SomcpChatbot::conversationOf(Somcp::currentShopId(), $this->customerId(), $this->sessionHash(), (int) Tools::getValue('request', 0));
+    }
 
-        // The request a customer opened in the bubble, when it is his.
-        return SomcpChatbot::conversationOf(Somcp::currentShopId(), $idCustomer, $sessionHash, (int) Tools::getValue('request', 0));
+    /**
+     * @return string the hash a visitor is known by, empty without a cookie
+     */
+    private function sessionHash(): string
+    {
+        $cookie = (string) ($_COOKIE[self::COOKIE] ?? '');
+
+        return preg_match('/^[A-Za-z0-9_-]{43}$/', $cookie) ? SomcpRandom::hash($cookie) : '';
+    }
+
+    /**
+     * A visitor who signs in keeps what he was writing: it becomes his. The
+     * cookie ends there, so the next person who signs in from this browser
+     * takes nothing of it.
+     */
+    private function follow(): void
+    {
+        $idCustomer = $this->customerId();
+        $sessionHash = $this->sessionHash();
+        if ($idCustomer === 0 || $sessionHash === '') {
+            return;
+        }
+        SomcpChatbot::adopt(Somcp::currentShopId(), $idCustomer, $sessionHash);
+        $this->cookie('', 1);
     }
 
     /**
@@ -327,21 +364,23 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     }
 
     /**
-     * Gives the visitor the cookie his conversation is found by.
+     * Gives the visitor the cookie his conversations are found by, or takes
+     * it back.
      *
      * Lax, so the bubble of a page reached from another site still finds the
      * conversation; bound to the shop's base path, which both shapes of the
      * address of this controller share.
      *
      * @param string $cookie
+     * @param int $expires 0 for the visit, a time in the past to take it back
      */
-    private function rememberVisitor(string $cookie): void
+    private function cookie(string $cookie, int $expires = 0): void
     {
         setcookie(self::COOKIE, $cookie, [
-            // For the visit: a visitor is nobody the shop knows, and the next
+            // Given for the visit: a visitor is nobody the shop knows, and the next
             // person at the same screen must not read what he wrote. What
             // the team answers reaches him by e-mail.
-            'expires' => 0,
+            'expires' => $expires,
             'path' => $this->context->shop->getBaseURI(),
             'secure' => Tools::usingSecureMode(),
             'httponly' => true,

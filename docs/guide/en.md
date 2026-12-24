@@ -377,10 +377,6 @@ nothing to it.
 |---|---|---|
 | Turn it on ① | **Chatbot > Chatbot on the shop** | **Yes**, then **Save** |
 | Provider and model ② | **Chatbot > Provider and model** | Pick one of your [AI providers](#providers), then its model. **Automatic** takes one of the middle of the range. Without a provider, or when it refused your key, the chat is not on your shop and the page says why |
-| Name | **Chatbot > Name** | The name your customers see at the top of the bubble |
-| Line under the name | **Chatbot > Line under the name** | The words under its name, in each language: **Automatic assistant** until you change them |
-| Icon | **Chatbot > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
-| Line at the bottom | **Chatbot > Line at the bottom of the chat** | The sentence under the field where your customers write. It must still say that the answers are automatic |
 | Instructions | **Chatbot > Instructions > Edit** | One block per subject, see below |
 
 #### Its instructions <a id="chatbot-instructions"></a>
@@ -435,24 +431,63 @@ None ticked: a card only opens the product. A button that would do nothing for a
 |---|---|---|
 | Look of a model | **Chatbot > Appearance > Edit** | Its colour, its side of the screen and the words of its button |
 | Place of the button | **Chatbot > Appearance > Edit > Move up by**, **Move away from the edge by** | Pixels to add when another button of your shop still covers it |
-| Welcome | **Chatbot > Welcome** | The title, the sentence and up to four questions to start from |
-| Signed-in customer | **Chatbot > Welcome > Title for a signed-in customer**, **Birthday message** | `{firstname}` stands for his first name |
+| Name | **Chatbot > Appearance > Name** | The name your customers see at the top of the bubble |
+| Line under the name | **Chatbot > Appearance > Line under the name** | The words under its name, in each language: **Automatic assistant** until you change them |
+| Icon | **Chatbot > Appearance > Icon** | Pick a drawing or the logo of the assistant that answers, or **Browse** for your own picture: JPEG, PNG, GIF or WebP, 512 KB at most. Yours comes first while you keep it |
+| Line at the bottom | **Chatbot > Appearance > Line at the bottom of the chat** | The sentence under the field where your customers write. It must still say that the answers are automatic |
 
-Each text has the list of your languages beside it. Emptied, it shows the words of the module again.
+The chat beside the fields shows what you type at once. Each text has the list of your languages beside it. Emptied, it shows the words of the module again.
 
-### Step 4 - Set who gets it, the limits and the messages
+### Step 4 - Welcome your customers on each page
+
+![Shop Parameters > MCP server > Chatbot > Welcome and questions](images/29-chatbot-welcome.png)
+
+A customer who opens the chat on a product has other questions than one who looks at his cart. Each page has its own title, its own sentence and up to four questions, already written in the languages of the module.
+
+1. **Chatbot > Welcome and questions > Page of the shop** ①: pick a page.
+2. Change its texts. Click a button of **Words that change by themselves** ② to write a name that follows the page.
+3. Look at the chat on the right, then **Save**.
+
+| Page of the shop | Where it shows |
+|---|---|
+| **All pages** | Every page without texts of its own, and wherever a field of another page is empty |
+| **Home page**, **Category**, **Product page**, **Search results** | While the customer looks for a product |
+| **Brand**, **Supplier**, **Prices drop**, **New products**, **Best sales** | The other lists of products |
+| **Cart**, **Order confirmed**, **Customer account** | Around his order. The account means its home page, the orders, the credit slips, the vouchers and the tracking of an order without an account |
+| **Content page**, **Contact page**, **Stores**, **Page not found** | The other pages |
+
+| Word | What takes its place | On |
+|---|---|---|
+| `{shop}` | The name of your shop | Every page |
+| `{product}` | The name of the product | Product page |
+| `{category}` | The name of the category | Category, Product page |
+| `{brand}` | The name of the brand | Brand, Product page |
+| `{supplier}` | The name of the supplier | Supplier |
+| `{search}` | The words searched, 64 characters at most | Search results |
+| `{page}` | The title of the page | Content page |
+
+A question that names what the page does not have, such as the brand of a product without one, is not shown there.
 
 | Item | Path | What to do |
 |---|---|---|
-| Customers | **Chatbot > Customers > Edit** | Per customer group: the chat on or off, and a limit of tokens of its own |
-| Limits | **Chatbot > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, and for the shop per month, 0 = no limit. Until you change them: 50,000, 100,000, 500,000 and none |
-| Where the messages go | **Chatbot > Where the messages go** | The contact of Customer Service. A visitor gives an e-mail address first: when its domain does not exist, the chatbot asks him to check it |
-| When your team answers | **Chatbot > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
-| Privacy policy | **Chatbot > Privacy policy** | The page the bubble links to, or **No link** |
+| Signed-in customer | **Chatbot > Welcome and questions > Title for a signed-in customer**, **Birthday message** | Shown on every page. `{firstname}` stands for his first name |
+
+> [!NOTE]
+> You had written your own sentence or questions before the pages had theirs? After the update they stay on every page: fill in the pages you want to change.
+
+### Step 5 - Set who gets it, the limits and the messages
+
+| Item | Path | What to do |
+|---|---|---|
+| Customers | **Chatbot > Limits and team > Customers > Edit** | Per customer group: the chat on or off, **Several requests** on or off, and a limit of tokens of its own |
+| Limits | **Chatbot > Limits and team > Limits** | Tokens per conversation, per customer and for the shop over 24 hours, and for the shop per month, 0 = no limit. Until you change them: 50,000, 100,000, 500,000 and none |
+| Where the messages go | **Chatbot > Limits and team > Where the messages go** | The contact of Customer Service. A visitor gives an e-mail address first: when its domain does not exist, the chatbot asks him to check it |
+| When your team answers | **Chatbot > Limits and team > The chatbot answers again after** | Once your team answered, the chatbot stays silent and each message goes to your team, for this long |
+| Privacy policy | **Chatbot > Limits and team > Privacy policy** | The page the bubble links to, or **No link** |
 
 A customer can speak instead of typing: the microphone beside the send button writes what he says, until he clicks it again or says nothing for a minute, and he sends it himself. It shows where his browser can do it (Chrome, Edge, Safari, not Firefox); the module records nothing.
 
-The chat never shows on the cart, the checkout or the customer account. Its
+The chat never shows during the checkout, nor where a customer signs in or fills in his details, his addresses or a return. Its
 tokens count in its own limits, never in the cap of the page **Built-in
 assistant**. Once a limit is reached, it tells your customer it cannot answer more today and links
 your contact page.
@@ -469,11 +504,24 @@ A request about an order of a signed-in customer is filed on that order: you fin
 
 | Who writes | What he finds again |
 |---|---|
-| A signed-in customer | All his requests, under **My requests**. **New request** starts another |
-| A visitor | His conversation, until he closes his browser or starts another with **New conversation**. What your team answers reaches him at the e-mail address he gave |
+| A signed-in customer | His conversation, on any device |
+| A visitor | His conversation, until he closes his browser. When he signs in, it goes with him into his account. What your team answers reaches him at the e-mail address he gave |
+
+#### One request or several <a id="chatbot-requests"></a>
+
+![Shop Parameters > MCP server > Chatbot > Limits and team](images/30-chatbot-customers.png)
+
+**Chatbot > Limits and team > Customers > Edit > Several requests** decides it for each customer group ①:
+
+| On | What a customer of the group has |
+|---|---|
+| **No**, until you change it | One conversation. When it reaches **Tokens per conversation**, his next message opens the following one by itself |
+| **Yes** | **New request** starts another beside the one he has, and **My requests** lists them all |
+
+A customer who already has several keeps **My requests** on **No**: he still reads what your team answered.
 
 > [!NOTE]
-> A conversation of the chatbot is kept twelve months after its last message, then deleted: **Keep the conversations** on the Chatbot page chooses less (1, 3 or 6 months). A customer's conversations are erased with his account.
+> A conversation of the chatbot is kept twelve months after its last message, then deleted: **Chatbot > Limits and team > Keep the conversations** chooses less (1, 3 or 6 months). A customer's conversations are erased with his account.
 
 ## PrestaShop's MCP server <a id="official"></a>
 

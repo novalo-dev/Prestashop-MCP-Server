@@ -74,6 +74,8 @@
   // call so the shop answers for that one, and what tells an answer asked
   // for the request before from one of this request.
   var request = 0;
+  // Whether he may start another request beside the one open.
+  var many = false;
   var turn = 0;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -328,9 +330,9 @@
   var problem = make('div', 'somcp-chatbot-problem', text.error || '');
   problem.hidden = true;
 
-  // For a signed-in customer: his requests, and a new one. For a visitor,
-  // who has one conversation: a new one, once he has written in it. A line
-  // of its own, as one of the models has no head on a wide screen.
+  // His requests, and a new one: for a visitor too, once he has written
+  // something. A line of its own, as one of the models has no head on a
+  // wide screen.
   var bar = make('div', 'somcp-chatbot-bar');
   bar.hidden = true;
   var mineButton = make('button', 'somcp-chatbot-bar-button');
@@ -342,8 +344,7 @@
   var newButton = make('button', 'somcp-chatbot-bar-button');
   newButton.type = 'button';
   newButton.appendChild(icon('plus', 16));
-  var newLabel = make('span', '', text.new_request || '');
-  newButton.appendChild(newLabel);
+  newButton.appendChild(make('span', '', text.new_request || ''));
   bar.appendChild(mineButton);
   bar.appendChild(newButton);
   var desk = make('div', 'somcp-chatbot-desk');
@@ -1023,8 +1024,8 @@
   }
 
   // His requests as the shop has them now: one the team answered since he
-  // last opened it waits. Asked for a signed-in customer only, when the
-  // page opens and while the chat stays closed.
+  // last opened it waits. Asked when the page opens and while the chat
+  // stays closed, for a signed-in customer and for a visitor who chatted.
   var watchTimer = null;
   function heed(requests) {
     var kept = seen();
@@ -1049,7 +1050,8 @@
 
   function watch() {
     watchTimer = null;
-    if (preview || !(window.prestashop && window.prestashop.customer && window.prestashop.customer.is_logged)) {
+    var signedIn = window.prestashop && window.prestashop.customer && window.prestashop.customer.is_logged;
+    if (preview || (!signedIn && remembered('started') !== '1')) {
       return;
     }
     if (opened || document.hidden) {
@@ -1097,7 +1099,7 @@
     }
     join(row);
     intro.hidden = true;
-    bar.hidden = false;
+    bar.hidden = bar.hidden && !many;
     // Counted on the button when it comes while the chat is closed, not
     // when a conversation is only read back.
     if (message.role === 'merchant' && id > 0 && request > 0) {
@@ -1123,12 +1125,12 @@
     problem.hidden = true;
     request = parseInt(data.id_conversation, 10) || 0;
     remember('request', request > 0 ? String(request) : '');
-    var signedIn = data.requests === true;
-    mineButton.hidden = !signedIn;
-    newLabel.textContent = (signedIn ? text.new_request : text.new_conversation) || '';
-    // Nothing to start again while a visitor has written nothing: show()
+    // One request at a time, when the merchant chose it: no button for
+    // another. Nothing to come back to while he has written nothing: show()
     // brings the line with his first message.
-    bar.hidden = !signedIn;
+    many = data.many === true;
+    newButton.hidden = !many;
+    bar.hidden = data.requests !== true;
     if (typeof data.name === 'string' && data.name !== '') {
       name.textContent = data.name;
     }
@@ -1372,6 +1374,11 @@
       }
       working(false);
       pending = null;
+      // A full conversation goes on in the next one.
+      if (parseInt(answer.data.id_conversation, 10) > 0) {
+        request = parseInt(answer.data.id_conversation, 10);
+        remember('request', String(request));
+      }
       // The shop's own copy takes the place of the one shown meanwhile,
       // unless a reading of the conversation already put it there.
       if (mine.parentNode === list) {

@@ -507,6 +507,54 @@
             });
         });
 
+        // The welcome of each kind of page of the shop, on the page Chatbot.
+        (function () {
+            var form = document.getElementById('somcp-chatbot-settings');
+            if (!form) {
+                return;
+            }
+            // The kinds of page: one is shown at a time, with the words its
+            // texts may name.
+            var pick = form.querySelector('[data-nv-page-pick]');
+            var last = null;
+            pick.addEventListener('change', function () {
+                var known = pick.options[pick.selectedIndex].getAttribute('data-nv-markers').split(' ');
+                form.querySelectorAll('[data-nv-page]').forEach(function (page) {
+                    page.hidden = page.getAttribute('data-nv-page') !== pick.value;
+                });
+                form.querySelectorAll('[data-nv-marker]').forEach(function (marker) {
+                    marker.hidden = known.indexOf(marker.getAttribute('data-nv-marker')) === -1;
+                });
+                last = null;
+            });
+            form.addEventListener('focusin', function (event) {
+                if (event.target.closest('[data-nv-page]') && event.target.matches('input, textarea')) {
+                    last = event.target;
+                }
+            });
+            form.querySelectorAll('[data-nv-marker]').forEach(function (marker) {
+                marker.addEventListener('click', function () {
+                    // Where the cursor was, else at the end of the questions.
+                    var field = last && last.offsetParent !== null ? last
+                        : form.querySelector('[data-nv-page]:not([hidden]) .form-group:last-child .nv-lang-field:not([hidden]) textarea');
+                    if (!field) {
+                        return;
+                    }
+                    field.setRangeText(marker.getAttribute('data-nv-mark'), field.selectionStart, field.selectionEnd, 'end');
+                    field.dispatchEvent(new Event('input', { bubbles: true }));
+                    field.focus();
+                });
+            });
+            // Sixteen kinds of page in every language are many fields, and a
+            // server reads a thousand of a form at most: those nobody touched
+            // are not sent, and stay as they are.
+            form.addEventListener('submit', function () {
+                form.querySelectorAll('[name^="SOMCP_CHATBOT_PAGE["]').forEach(function (field) {
+                    field.disabled = field.value === field.defaultValue;
+                });
+            });
+        })();
+
         // The buttons of a product card: the boxes are sent in the order of
         // the rows, so moving a row is all it takes to order them.
         document.querySelectorAll('[data-somcp-card-buttons]').forEach(function (list) {
@@ -555,6 +603,9 @@
             }
             var form = frame.closest('form');
             var dialog = frame.closest('dialog');
+            // Beside the fields of a part of the page rather than in the
+            // window of a model: it follows what that part says.
+            var beside = frame.hasAttribute('data-nv-chat-beside');
             if (!base || !base.files || !form) {
                 return;
             }
@@ -566,15 +617,61 @@
                 var input = form.querySelector('.nv-lang-field:not([hidden]) [name^="' + name + '["]') || form.querySelector('[name="' + name + '"]');
                 return input ? input.value : '';
             };
+            // The words typed, for the kind of page picked: its own, else those
+            // of every page, else the module's, an example for each name.
+            var says = function (config) {
+                // The one beside the look says what every page says.
+                var pick = frame.closest('.nv-preview').querySelector('[data-nv-page-pick]');
+                var kind = pick ? pick.value : '';
+                var known = pick ? pick.options[pick.selectedIndex].getAttribute('data-nv-markers').split(' ') : ['shop'];
+                var filled = function (text) {
+                    var missing = false;
+                    document.querySelectorAll('[data-nv-marker]').forEach(function (marker) {
+                        var mark = marker.getAttribute('data-nv-mark');
+                        var name = marker.getAttribute('data-nv-marker');
+                        if (text.indexOf(mark) !== -1) {
+                            missing = missing || known.indexOf(name) === -1;
+                            text = text.split(mark).join(base.names[name] || '');
+                        }
+                    });
+                    return missing ? '' : text.trim();
+                };
+                var lines = function (text) {
+                    return text.split(String.fromCharCode(10)).map(filled).filter(Boolean).slice(0, 4);
+                };
+                var of = function (field) {
+                    return kind === '' ? '' : value('SOMCP_CHATBOT_PAGE[' + kind + '][' + field + ']');
+                };
+                config.welcome.title = filled(of('title')) || filled(value('SOMCP_CHATBOT_WELCOME_TITLE')) || base.welcome.title;
+                config.welcome.text = filled(of('text')) || filled(value('SOMCP_CHATBOT_WELCOME_TEXT')) || base.welcome.text;
+                [of('questions'), value('SOMCP_CHATBOT_QUESTIONS')].some(function (typed) {
+                    config.welcome.suggestions = lines(typed);
+                    return config.welcome.suggestions.length > 0;
+                });
+                if (!config.welcome.suggestions.length) {
+                    config.welcome.suggestions = base.welcome.suggestions;
+                }
+                config.name = value('SOMCP_CHATBOT_NAME').trim() || base.name;
+                config.text.subtitle = filled(value('SOMCP_CHATBOT_SUBTITLE')) || base.text.subtitle;
+                config.text.notice = filled(value('SOMCP_CHATBOT_NOTICE')) || base.text.notice;
+                var chosen = form.querySelector('[name="SOMCP_CHATBOT_FACE"]:checked');
+                if (chosen && chosen.parentNode.querySelector('img')) {
+                    config.design.face = chosen.parentNode.querySelector('img').src;
+                }
+            };
             var timer = null;
             var draw = function () {
                 var config = JSON.parse(JSON.stringify(base));
-                var label = value('SOMCP_CHATBOT_LABEL').trim();
-                config.design.model = frame.getAttribute('data-nv-chat-model');
-                config.design.colour = value('SOMCP_CHATBOT_COLOUR');
-                config.design.side = value('SOMCP_CHATBOT_SIDE');
-                config.design.label = label !== '' ? label : base.label_default;
                 config.design.face = absolute(base.design.face);
+                if (beside) {
+                    says(config);
+                } else {
+                    var label = value('SOMCP_CHATBOT_LABEL').trim();
+                    config.design.model = frame.getAttribute('data-nv-chat-model');
+                    config.design.colour = value('SOMCP_CHATBOT_COLOUR');
+                    config.design.side = value('SOMCP_CHATBOT_SIDE');
+                    config.design.label = label !== '' ? label : base.label_default;
+                }
                 // The buttons ticked on the page, saved or not.
                 (config.demo.products || []).forEach(function (product) {
                     product.buttons = Array.prototype.map.call(document.querySelectorAll('[data-somcp-card-buttons] input:checked'), function (box) {
@@ -587,10 +684,16 @@
                     + '<body><script>window.somcpChatbot = ' + json + ';</scr' + 'ipt>'
                     + '<script src="' + absolute(base.files.text) + '"></scr' + 'ipt><script src="' + absolute(base.files.chat) + '"></scr' + 'ipt></body></html>';
             };
-            form.addEventListener('input', function () {
+            var soon = function () {
                 window.clearTimeout(timer);
                 timer = window.setTimeout(draw, 180);
-            });
+            };
+            form.addEventListener('input', soon);
+            if (beside) {
+                // A list picked in PrestaShop's own way sends this one alone.
+                form.addEventListener('change', soon);
+                draw();
+            }
             // Drawn when its window opens, not for three windows nobody looks at.
             if (dialog) {
                 new MutationObserver(function () {

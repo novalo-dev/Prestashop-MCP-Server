@@ -14655,7 +14655,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'exportOf')) {
 if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings')) {
     ++$calls;
     $mismatch = [];
-    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::KEEP, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::GROUPS, SomcpChatbot::IDENTITY, SomcpChatbot::TONE, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::AVOID, SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_PROVIDER, SomcpChatbot::REWRITE_MODEL, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
+    $chatbotKeys = [SomcpChatbot::ON, SomcpChatbot::KEEP, SomcpChatbot::PROVIDER, SomcpChatbot::MODEL, SomcpChatbot::NAME, SomcpChatbot::DESIGN, SomcpChatbot::PAGE_TEXTS, SomcpChatbot::GROUPS, SomcpChatbot::IDENTITY, SomcpChatbot::TONE, SomcpChatbot::INSTRUCTIONS, SomcpChatbot::AVOID, SomcpChatbot::WORDS, SomcpChatbot::REWRITE, SomcpChatbot::REWRITE_PROVIDER, SomcpChatbot::REWRITE_MODEL, SomcpChatbot::SERVICES_ON, SomcpChatbot::CARD_BUTTONS, SomcpChatbot::CONTACT, SomcpChatbot::RELAY, SomcpChatbot::PRIVACY_CMS,
         SomcpChatbot::TOKENS_CONVERSATION, SomcpChatbot::TOKENS_CUSTOMER, SomcpChatbot::TOKENS_SHOP, SomcpChatbot::TOKENS_MONTH];
     $keptChatbot = [];
     foreach ($chatbotKeys as $key) {
@@ -14688,7 +14688,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
             'card_buttons' => ['order', 'add'], 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000, 'tokens_month' => 9000];
         $look = $read;
-        unset($look['design']);
+        unset($look['design'], $look['pages']);
         if ($refused !== [] || $look !== $wanted) {
             $mismatch[] = 'saved ' . json_encode($wanted) . ', read ' . json_encode($read) . ', refused ' . json_encode($refused);
         }
@@ -14869,11 +14869,15 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $visitors = (int) Configuration::get('PS_UNIDENTIFIED_GROUP');
         $pageLimit = SomcpChatbot::settings($idShopChatbot)['tokens_customer'];
         if (SomcpChatbot::groupOf(0) !== $visitors || !SomcpChatbot::offeredTo($idShopChatbot, 0) || SomcpChatbot::customerLimit($idShopChatbot, 0) !== $pageLimit
-            || SomcpChatbot::groupRule($idShopChatbot, $visitors) !== ['on' => true, 'tokens' => null]) {
+            || SomcpChatbot::groupRule($idShopChatbot, $visitors) !== ['on' => true, 'many' => false, 'tokens' => null] || SomcpChatbot::mayHaveMany($idShopChatbot, 0)) {
             $mismatch[] = 'a group never edited reads ' . json_encode(SomcpChatbot::groupRule($idShopChatbot, $visitors));
         }
         if (!SomcpChatbot::saveGroup($visitors, true, ' 1234 ') || SomcpChatbot::customerLimit($idShopChatbot, 0) !== 1234 || !SomcpChatbot::offeredTo($idShopChatbot, 0)) {
             $mismatch[] = 'the limit of a group reads ' . SomcpChatbot::customerLimit($idShopChatbot, 0);
+        }
+        if (!SomcpChatbot::saveGroup($visitors, true, '', true) || !SomcpChatbot::mayHaveMany($idShopChatbot, 0)
+            || !SomcpChatbot::saveGroup($visitors, true, '') || SomcpChatbot::mayHaveMany($idShopChatbot, 0)) {
+            $mismatch[] = 'several requests are not given to a group, or not taken back';
         }
         if (!SomcpChatbot::saveGroup($visitors, true, '0') || SomcpChatbot::customerLimit($idShopChatbot, 0) !== 0) {
             $mismatch[] = 'a group without a limit reads ' . SomcpChatbot::customerLimit($idShopChatbot, 0);
@@ -14888,6 +14892,53 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         if (SomcpChatbot::saveGroup(0, true, '') || SomcpChatbot::saveGroup(999999, true, '') || SomcpChatbot::saveGroup($visitors, true, '-1')
             || SomcpChatbot::saveGroup($visitors, true, '1.5') || SomcpChatbot::offeredTo($idShopChatbot, 0)) {
             $mismatch[] = 'a group or a limit that cannot be used was saved';
+        }
+        // The kinds of page: each page of the shop has one at most, the
+        // module's words for each are in the catalogues, and what they name
+        // is what the page has.
+        $pagesKnown = array_merge(...array_values(SomcpChatbot::PAGES));
+        if (count($pagesKnown) !== count(array_unique($pagesKnown)) || array_filter($pagesKnown, static function (string $page): bool {
+            return !SomcpChatbot::shownOn($page);
+        }) !== [] || SomcpChatbot::pageKind('product') !== 'product' || SomcpChatbot::pageKind('sitemap') !== '' || SomcpChatbot::shownOn('order')) {
+            $mismatch[] = 'the kinds of page do not match the pages the bubble is on';
+        }
+        $catalogue = (string) file_get_contents(_PS_MODULE_DIR_ . 'somcp/translations/en-US/ModulesSomcpAdmin.en-US.xlf');
+        foreach (SomcpChatbot::OWN_PAGES as $kind => $words) {
+            foreach (array_filter(array_merge([$words['text']], $words['questions'])) as $source) {
+                $names = array_fill_keys(SomcpChatbot::markersOf($kind), 'X');
+                if (strpos($catalogue, '<source>' . htmlspecialchars($source, ENT_NOQUOTES) . '</source>') === false
+                    || SomcpChatbot::fill((string) preg_replace('/%([a-z]+)%/', '{$1}', $source), $names) === '') {
+                    $mismatch[] = 'the words of ' . $kind . ' are not translated, or name what it has not: ' . $source;
+                }
+            }
+        }
+        if (SomcpChatbot::fill('Is {product} at {shop}?', ['product' => 'the mug', 'shop' => 'home']) !== 'Is the mug at home?'
+            || SomcpChatbot::fill('Is {product} here?', ['shop' => 'home']) !== '' || SomcpChatbot::fill('{unknown} stays', []) !== '{unknown} stays') {
+            $mismatch[] = 'the names of a page are not written in a text as they should';
+        }
+        // What the merchant writes for a kind of page: a field sent as null
+        // is the module's again, one emptied is kept empty, the others stay.
+        Configuration::deleteByName(SomcpChatbot::PAGE_TEXTS);
+        $long = str_repeat('a', 5000);
+        SomcpChatbot::savePageTexts(['product' => [$idLangChatbot => ['text' => 'About <b>{product}</b>', 'questions' => "One?\n\nTwo?"]], 'cart' => [$idLangChatbot => ['text' => '']], 'nothing' => [1 => ['text' => 'x']]]);
+        $first = SomcpChatbot::settings($idShopChatbot)['pages'];
+        $cut = SomcpChatbot::savePageTexts(['product' => [$idLangChatbot => ['text' => null, 'title' => $long, 'questions' => implode("\n", range(1, 9))]]]);
+        $second = SomcpChatbot::settings($idShopChatbot)['pages'];
+        if ($first !== ['product' => [$idLangChatbot => ['text' => 'About {product}', 'questions' => ['One?', 'Two?']]], 'cart' => [$idLangChatbot => ['text' => '']]]
+            || $cut || array_key_exists('text', $second['product'][$idLangChatbot]) || $second['cart'] !== $first['cart']
+            || Tools::strlen($second['product'][$idLangChatbot]['title']) !== SomcpChatbot::WELCOME_TITLE_MAX || count($second['product'][$idLangChatbot]['questions']) !== SomcpChatbot::QUESTIONS_MAX) {
+            $mismatch[] = 'the texts of the pages are kept as ' . json_encode([$first, $second]);
+        }
+        // Updated from before the kinds of page, a merchant's own questions
+        // stay on every page; the module's own leave each page its own.
+        foreach ([['Mine?'], SomcpChatbot::OWN_QUESTIONS] as $own => $questions) {
+            Configuration::deleteByName(SomcpChatbot::PAGE_TEXTS);
+            Configuration::updateValue(SomcpChatbot::DESIGN, (string) json_encode(['questions' => [$idLangChatbot => $questions]]));
+            $module->keepChatbotWelcome();
+            $kept = SomcpChatbot::settings($idShopChatbot)['pages'];
+            if (($own === 0 && ($kept['product'][$idLangChatbot] ?? null) !== ['questions' => []]) || ($own === 1 && $kept !== [])) {
+                $mismatch[] = 'an update keeps the welcome as ' . json_encode($kept);
+            }
         }
         // A signed-in customer is welcomed by his first name, in the words
         // of the module or in the merchant's own, and on his birthday by the
@@ -17102,6 +17153,56 @@ if (method_exists('SomcpChatbot', 'conversationsOfThread')) {
             || SomcpChatbot::conversationOf($idShopHand, 0, str_repeat('7c', 32), $idLogged) === $idLogged) {
             $mismatch[] = 'a request is opened by a number that is not the customer\'s';
         }
+
+        // A visitor has the same list, by his cookie alone, and what he
+        // wrote follows him into his account, the date of it unchanged.
+        $hashGuest = str_repeat('4d', 32);
+        $idGuestFirst = SomcpChatbot::startConversation($idShopHand, 0, $hashGuest, $idLangHand);
+        SomcpChatbot::addMessage($idGuestFirst, 'customer', 'Do you ship to Spain?');
+        $idGuestSecond = SomcpChatbot::newRequest($idShopHand, 0, $idLangHand, $hashGuest);
+        array_push($handChats, $idGuestFirst, $idGuestSecond);
+        if ($idGuestSecond <= 0 || $idGuestSecond === $idGuestFirst || SomcpChatbot::newRequest($idShopHand, 0, $idLangHand, $hashGuest) !== $idGuestSecond
+            || array_column(SomcpChatbot::requests($idShopHand, 0, $hashGuest), 'subject') !== ['Do you ship to Spain?']
+            || SomcpChatbot::conversationOf($idShopHand, 0, $hashGuest, $idGuestFirst) !== $idGuestFirst) {
+            $mismatch[] = 'a visitor does not find the request he had before a new one';
+        }
+        if (SomcpChatbot::requests($idShopHand, 0, str_repeat('4e', 32)) !== []
+            || SomcpChatbot::conversationOf($idShopHand, 0, str_repeat('4e', 32), $idGuestFirst) !== 0
+            || in_array($idGuestFirst, array_column(SomcpChatbot::requests($idShopHand, $idCustomerHand), 'id_conversation'), true)) {
+            $mismatch[] = 'the request of a visitor is read by somebody else';
+        }
+        $db->update('somcp_chatbot_conversation', ['date_upd' => '2026-01-02 03:04:05'], '`id_conversation` = ' . $idGuestFirst);
+        SomcpChatbot::adopt($idShopHand, $idCustomerHand, str_repeat('4e', 32));
+        SomcpChatbot::adopt($idShopHand, 0, $hashGuest);
+        $kept = SomcpChatbot::conversation($idGuestFirst);
+        SomcpChatbot::adopt($idShopHand, $idCustomerHand, $hashGuest);
+        $adopted = array_column(SomcpChatbot::requests($idShopHand, $idCustomerHand), null, 'id_conversation');
+        if (($kept['id_customer'] ?? -1) !== 0 || ($adopted[$idGuestFirst]['date_upd'] ?? '') !== '2026-01-02 03:04:05'
+            || SomcpChatbot::requests($idShopHand, 0, $hashGuest) !== []) {
+            $mismatch[] = 'what a visitor wrote does not follow him into his account: ' . json_encode($adopted[$idGuestFirst] ?? null);
+        }
+        // One request for the group: a full conversation goes on in the next
+        // one by itself, and only then.
+        $db->update('somcp_chatbot_conversation', ['id_customer' => 0, 'session_hash' => $hashGuest], '`id_conversation` = ' . $idGuestFirst);
+        $guest = SomcpChatbot::conversation($idGuestFirst);
+        $groupsBefore = Configuration::get(SomcpChatbot::GROUPS);
+        $limitBefore = Configuration::get(SomcpChatbot::TOKENS_CONVERSATION);
+        Configuration::updateValue(SomcpChatbot::TOKENS_CONVERSATION, '1000');
+        $room = [SomcpChatbot::roomFor($guest)];
+        $db->update('somcp_chatbot_conversation', ['tokens' => 99999999], '`id_conversation` = ' . $idGuestFirst);
+        SomcpChatbot::saveGroup((int) Configuration::get('PS_UNIDENTIFIED_GROUP'), true, '', true);
+        $room[] = SomcpChatbot::roomFor($guest);
+        SomcpChatbot::saveGroup((int) Configuration::get('PS_UNIDENTIFIED_GROUP'), true, '', false);
+        $room[] = SomcpChatbot::roomFor($guest);
+        $handChats[] = $room[2];
+        if ($room[0] !== $idGuestFirst || $room[1] !== $idGuestFirst || $room[2] === $idGuestFirst || SomcpChatbot::roomFor($guest) !== $room[2]) {
+            $mismatch[] = 'a full conversation of a group with one request goes to ' . json_encode($room);
+        }
+        Configuration::updateValue(SomcpChatbot::TOKENS_CONVERSATION, (string) $limitBefore);
+        $groupsBefore === false ? Configuration::deleteByName(SomcpChatbot::GROUPS) : Configuration::updateValue(SomcpChatbot::GROUPS, $groupsBefore);
+        // Out of the way of the requests counted below.
+        $db->delete('somcp_chatbot_message', '`id_conversation` IN (' . $idGuestFirst . ', ' . $idGuestSecond . ')');
+        $db->delete('somcp_chatbot_conversation', '`id_conversation` IN (' . $idGuestFirst . ', ' . $idGuestSecond . ')');
 
         // The same thing as an earlier request: it goes to that thread, and
         // only what the team writes from then on comes back in it.

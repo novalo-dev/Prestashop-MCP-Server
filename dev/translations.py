@@ -5137,6 +5137,274 @@ T = {
  "Voir le fil de discussion",
  "Ver el hilo",
  "Verlauf anzeigen"),
+"Welcome and questions": (
+ "Accueil et questions",
+ "Bienvenida y preguntas",
+ "Begrüßung und Fragen"),
+"What a customer reads when the chat opens, and the questions he can pick with one click. Each kind of page has its own; the texts of All pages are read on the others and wherever a field is empty.": (
+ "Ce qu'un client lit quand le chat s'ouvre, et les questions qu'il peut choisir en un clic. Chaque type de page a les siennes ; les textes de Toutes les pages sont lus sur les autres et partout où un champ est vide.",
+ "Lo que lee un cliente cuando se abre el chat, y las preguntas que puede elegir con un clic. Cada tipo de página tiene las suyas; los textos de Todas las páginas se leen en las demás y donde un campo esté vacío.",
+ "Was ein Kunde liest, wenn sich der Chat öffnet, und die Fragen, die er mit einem Klick wählen kann. Jede Art von Seite hat eigene; die Texte von Alle Seiten erscheinen auf den übrigen und überall, wo ein Feld leer ist."),
+"Page of the shop": (
+ "Page de la boutique",
+ "Página de la tienda",
+ "Seite des Shops"),
+"All pages": (
+ "Toutes les pages",
+ "Todas las páginas",
+ "Alle Seiten"),
+"Words that change by themselves": (
+ "Mots qui changent tout seuls",
+ "Palabras que cambian solas",
+ "Wörter, die sich von selbst ändern"),
+"Click one to write it where the cursor is: the shop puts the real name in its place. A question that names what the page does not have is not shown there.": (
+ "Cliquez sur un mot pour l'écrire à l'endroit du curseur : la boutique met le vrai nom à sa place. Une question qui nomme ce que la page n'a pas n'y est pas affichée.",
+ "Haga clic en una para escribirla donde está el cursor: la tienda pone el nombre real en su lugar. Una pregunta que nombra lo que la página no tiene no se muestra en ella.",
+ "Klicken Sie auf eines, um es an der Stelle des Cursors einzufügen: Der Shop setzt den echten Namen ein. Eine Frage, die etwas nennt, was die Seite nicht hat, wird dort nicht angezeigt."),
+"What a customer reads when he opens the chat on this page. Empty: the text of All pages.": (
+ "Ce qu'un client lit quand il ouvre le chat sur cette page. Vide : le texte de Toutes les pages.",
+ "Lo que lee un cliente cuando abre el chat en esta página. Vacío: el texto de Todas las páginas.",
+ "Was ein Kunde liest, wenn er den Chat auf dieser Seite öffnet. Leer: der Text von Alle Seiten."),
+"The questions a customer can pick on this page, one per line, four at most. Empty: the questions of All pages.": (
+ "Les questions qu'un client peut choisir sur cette page, une par ligne, quatre au maximum. Vide : les questions de Toutes les pages.",
+ "Las preguntas que un cliente puede elegir en esta página, una por línea, cuatro como máximo. Vacío: las preguntas de Todas las páginas.",
+ "Die Fragen, die ein Kunde auf dieser Seite wählen kann, eine pro Zeile, höchstens vier. Leer: die Fragen von Alle Seiten."),
+"Several requests": (
+ "Plusieurs demandes",
+ "Varias solicitudes",
+ "Mehrere Anfragen"),
+"On Yes, a customer starts another request beside the one he has, and finds them all under My requests. On No, he has one conversation, which goes on by itself in a new one when it reaches its limit of tokens.": (
+ "Sur Oui, un client ouvre une autre demande à côté de celle qu'il a, et les retrouve toutes dans Mes demandes. Sur Non, il a une seule conversation, qui continue toute seule dans une nouvelle quand elle atteint sa limite de tokens.",
+ "En Sí, un cliente abre otra solicitud además de la que tiene, y las encuentra todas en Mis solicitudes. En No, tiene una sola conversación, que continúa sola en una nueva cuando alcanza su límite de tokens.",
+ "Bei Ja eröffnet ein Kunde eine weitere Anfrage neben der vorhandenen und findet alle unter Meine Anfragen. Bei Nein hat er eine einzige Unterhaltung, die von selbst in einer neuen weitergeht, wenn sie ihr Token-Limit erreicht."),
+"Limits and team": (
+ "Limites et équipe",
+ "Límites y equipo",
+ "Limits und Team"),
+"Name of the shop": (
+ "Nom de la boutique",
+ "Nombre de la tienda",
+ "Name des Shops"),
+"Name of the product": (
+ "Nom du produit",
+ "Nombre del producto",
+ "Name des Produkts"),
+"Name of the category": (
+ "Nom de la catégorie",
+ "Nombre de la categoría",
+ "Name der Kategorie"),
+"Example category": (
+ "Catégorie d'exemple",
+ "Categoría de ejemplo",
+ "Beispielkategorie"),
+"Name of the brand": (
+ "Nom de la marque",
+ "Nombre de la marca",
+ "Name der Marke"),
+"Example brand": (
+ "Marque d'exemple",
+ "Marca de ejemplo",
+ "Beispielmarke"),
+"Name of the supplier": (
+ "Nom du fournisseur",
+ "Nombre del proveedor",
+ "Name des Lieferanten"),
+"Example supplier": (
+ "Fournisseur d'exemple",
+ "Proveedor de ejemplo",
+ "Beispiellieferant"),
+"Words searched": (
+ "Mots recherchés",
+ "Palabras buscadas",
+ "Gesuchte Wörter"),
+"blue mug": (
+ "mug bleu",
+ "taza azul",
+ "blaue Tasse"),
+"Title of the page": (
+ "Titre de la page",
+ "Título de la página",
+ "Titel der Seite"),
+"Example page": (
+ "Page d'exemple",
+ "Página de ejemplo",
+ "Beispielseite"),
+"Home page": (
+ "Page d'accueil",
+ "Página de inicio",
+ "Startseite"),
+"Category": (
+ "Catégorie",
+ "Categoría",
+ "Kategorie"),
+"Product page": (
+ "Fiche produit",
+ "Página de producto",
+ "Produktseite"),
+"Search results": (
+ "Résultats de recherche",
+ "Resultados de búsqueda",
+ "Suchergebnisse"),
+"Brand": (
+ "Marque",
+ "Marca",
+ "Marke"),
+"Supplier": (
+ "Fournisseur",
+ "Proveedor",
+ "Lieferant"),
+"Prices drop": (
+ "Promotions",
+ "Ofertas",
+ "Angebote"),
+"New products": (
+ "Nouveaux produits",
+ "Novedades",
+ "Neue Produkte"),
+"Best sales": (
+ "Meilleures ventes",
+ "Más vendidos",
+ "Bestseller"),
+"Cart": (
+ "Panier",
+ "Carrito",
+ "Warenkorb"),
+"Order confirmed": (
+ "Commande confirmée",
+ "Pedido confirmado",
+ "Bestellung bestätigt"),
+"Customer account": (
+ "Compte client",
+ "Cuenta de cliente",
+ "Kundenkonto"),
+"Content page": (
+ "Page de contenu",
+ "Página de contenido",
+ "Inhaltsseite"),
+"Stores": (
+ "Magasins",
+ "Tiendas",
+ "Filialen"),
+"Page not found": (
+ "Page introuvable",
+ "Página no encontrada",
+ "Seite nicht gefunden"),
+"A question about your order?": (
+ "Une question sur votre commande ?",
+ "¿Alguna pregunta sobre su pedido?",
+ "Eine Frage zu Ihrer Bestellung?"),
+"A question about your orders?": (
+ "Une question sur vos commandes ?",
+ "¿Alguna pregunta sobre sus pedidos?",
+ "Eine Frage zu Ihren Bestellungen?"),
+"A question before you order?": (
+ "Une question avant de commander ?",
+ "¿Alguna pregunta antes de hacer su pedido?",
+ "Eine Frage vor der Bestellung?"),
+"Ask me your questions about %product%.": (
+ "Posez-moi vos questions sur %product%.",
+ "Hágame sus preguntas sobre %product%.",
+ "Stellen Sie mir Ihre Fragen zu %product%."),
+"Can I still change my order?": (
+ "Puis-je encore modifier ma commande ?",
+ "¿Puedo modificar todavía mi pedido?",
+ "Kann ich meine Bestellung noch ändern?"),
+"Can you sum up the page %page%?": (
+ "Pouvez-vous me résumer la page %page% ?",
+ "¿Puede resumirme la página %page%?",
+ "Können Sie mir die Seite %page% zusammenfassen?"),
+"Help me choose in %category%.": (
+ "Aidez-moi à choisir dans %category%.",
+ "Ayúdeme a elegir en %category%.",
+ "Helfen Sie mir bei der Auswahl in %category%."),
+"Help me find %search%.": (
+ "Aidez-moi à trouver %search%.",
+ "Ayúdeme a encontrar %search%.",
+ "Helfen Sie mir, %search% zu finden."),
+"Help me find a product.": (
+ "Aidez-moi à trouver un produit.",
+ "Ayúdeme a encontrar un producto.",
+ "Helfen Sie mir, ein Produkt zu finden."),
+"How can I contact you?": (
+ "Comment vous contacter ?",
+ "¿Cómo puedo contactarles?",
+ "Wie kann ich Sie erreichen?"),
+"How can I follow my order?": (
+ "Comment suivre ma commande ?",
+ "¿Cómo puedo seguir mi pedido?",
+ "Wie kann ich meine Bestellung verfolgen?"),
+"How much does it cost to have %product% delivered?": (
+ "Combien coûte la livraison de %product% ?",
+ "¿Cuánto cuesta el envío de %product%?",
+ "Wie viel kostet der Versand von %product%?"),
+"How much does the delivery of my cart cost?": (
+ "Combien coûte la livraison de mon panier ?",
+ "¿Cuánto cuesta el envío de mi carrito?",
+ "Wie viel kostet der Versand meines Warenkorbs?"),
+"I can help you choose in %category%.": (
+ "Je peux vous aider à choisir dans %category%.",
+ "Puedo ayudarle a elegir en %category%.",
+ "Ich kann Ihnen bei der Auswahl in %category% helfen."),
+"I may have the answer right away.": (
+ "J'ai peut-être la réponse tout de suite.",
+ "Quizá tenga la respuesta ahora mismo.",
+ "Vielleicht habe ich die Antwort sofort."),
+"Is %product% in stock?": (
+ "%product% est-il en stock ?",
+ "¿Está disponible %product%?",
+ "Ist %product% auf Lager?"),
+"Not finding what you are looking for? Describe it to me.": (
+ "Vous ne trouvez pas ce que vous cherchez ? Décrivez-le-moi.",
+ "¿No encuentra lo que busca? Descríbamelo.",
+ "Sie finden nicht, was Sie suchen? Beschreiben Sie es mir."),
+"This page no longer exists, but I can help you find what you are looking for.": (
+ "Cette page n'existe plus, mais je peux vous aider à trouver ce que vous cherchez.",
+ "Esta página ya no existe, pero puedo ayudarle a encontrar lo que busca.",
+ "Diese Seite gibt es nicht mehr, aber ich kann Ihnen helfen, das Gesuchte zu finden."),
+"Until when do your offers last?": (
+ "Jusqu'à quand durent vos promotions ?",
+ "¿Hasta cuándo duran sus ofertas?",
+ "Bis wann gelten Ihre Angebote?"),
+"What are your current offers?": (
+ "Quelles sont vos promotions en ce moment ?",
+ "¿Qué ofertas tienen ahora mismo?",
+ "Welche Angebote haben Sie zurzeit?"),
+"What are your opening hours?": (
+ "Quels sont vos horaires d'ouverture ?",
+ "¿Cuál es su horario de apertura?",
+ "Wie sind Ihre Öffnungszeiten?"),
+"What is missing from my cart for free delivery?": (
+ "Que manque-t-il à mon panier pour la livraison gratuite ?",
+ "¿Qué le falta a mi carrito para el envío gratis?",
+ "Was fehlt meinem Warenkorb für den kostenlosen Versand?"),
+"What is the cheapest %brand% product?": (
+ "Quel est le produit %brand% le moins cher ?",
+ "¿Cuál es el producto %brand% más barato?",
+ "Welches ist das günstigste Produkt von %brand%?"),
+"What is the cheapest product in %category%?": (
+ "Quel est le produit le moins cher dans %category% ?",
+ "¿Cuál es el producto más barato en %category%?",
+ "Welches ist das günstigste Produkt in %category%?"),
+"When will I receive my order?": (
+ "Quand vais-je recevoir ma commande ?",
+ "¿Cuándo recibiré mi pedido?",
+ "Wann erhalte ich meine Bestellung?"),
+"Where are your stores?": (
+ "Où se trouvent vos magasins ?",
+ "¿Dónde están sus tiendas?",
+ "Wo sind Ihre Filialen?"),
+"Where do I find my invoices?": (
+ "Où trouver mes factures ?",
+ "¿Dónde encuentro mis facturas?",
+ "Wo finde ich meine Rechnungen?"),
+"Which %brand% products do you have?": (
+ "Quels produits %brand% avez-vous ?",
+ "¿Qué productos de %brand% tienen?",
+ "Welche Produkte von %brand% haben Sie?"),
+"Which %supplier% products do you have?": (
+ "Quels produits %supplier% avez-vous ?",
+ "¿Qué productos de %supplier% tienen?",
+ "Welche Produkte von %supplier% haben Sie?"),
 }
 LANGS = [("fr-FR", 0), ("es-ES", 1), ("de-DE", 2)]
 BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "translations")

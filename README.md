@@ -94,14 +94,17 @@ their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
 You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
 its provider or a picture of your own, the model that answers among those of its
-provider, its welcome in each language and the customer groups that
-get it. A customer can speak instead of typing, where his browser can write
-what he says. It stays away from the cart, the
-checkout and the customer account. You write its instructions in blocks - who
+provider and the customer groups that get it. Each kind of page - home,
+category, product, cart, account and eleven others - has its own welcome and
+questions in each language, with the name of the product or of the category
+written in. A customer can speak instead of typing, where his browser can write
+what he says. It stays away from the checkout and from the pages where a customer
+fills in his details. You write its instructions in blocks - who
 it is, how it speaks, what it knows, what it must not do - and the words it
 never says: an answer that holds one is written again before the customer sees
 it, by the provider and the model you choose. When it passes a conversation to Customer
-Service, what your team answers there shows in the bubble too. You read every
+Service, what your team answers there shows in the bubble too. You decide by
+customer group whether a customer may have several requests at a time. You read every
 conversation on the page **Chatbot**, with what it cost in tokens. A
 customer's conversations are in the data export of PrestaShop's GDPR module
 and are erased with his account. It is off until you switch it on.
@@ -451,8 +454,8 @@ signed in, and asks for your approval before any change.
 - A chat bubble on your shop answers your customers, with a provider, a model
   and limits of its own, set up on the page **Chatbot**: its name, its look, your
   instructions, what it may do - answer from your pages, show your products,
-  fill the cart, read the orders of a signed-in customer -, who gets it and
-  how many tokens it may spend. The same page
+  fill the cart, read the orders of a signed-in customer -, its welcome and
+  questions on each kind of page, who gets it and how many tokens it may spend. The same page
   lists the conversations and opens each one to read it.
 
 ### Switches of each conversation

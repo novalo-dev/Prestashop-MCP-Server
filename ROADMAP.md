@@ -163,16 +163,18 @@ sets the provider and the model that answer, its name, its instructions, what
 it may do, where its messages go and the privacy page, and the address the
 bubble calls opens a conversation, behind a robot check, and keeps what the
 customer writes. The bubble is on the shop, out of the checkout and the
-customer account, and the chatbot answers within its own limits of tokens per
+forms of the customer account, and the chatbot answers within its own limits of tokens per
 conversation, per customer, per day and per month, reading the
 shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
 person. It searches the catalogue and shows products as cards with the buttons
 the merchant chose, or those another module gives a product, reads and
 changes the cart at the customer's word and, once the merchant allows it,
-reads the orders of a signed-in customer, who finds his requests again and
-starts new ones. The merchant chooses its look among three models, its face,
-the model that answers, its welcome in each language and the customer groups
+reads the orders of a signed-in customer. What a visitor wrote follows him into
+his account, and the merchant decides by customer group whether a customer may
+have several requests at a time. The merchant chooses its look among three models, its face,
+the model that answers, its welcome and questions in each language on each kind
+of page, with the names of that page written in, and the customer groups
 that get it, and a customer can dictate his message where his browser allows
 it. What the team
 answers in **Customer Service** shows in the bubble too, and the chatbot then

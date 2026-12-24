@@ -178,6 +178,24 @@ if (signedIn) {
         }
     });
 
+    // A kind of page is shown at a time, the preview of the chat beside its
+    // fields; a product has words of its own.
+    await check('the texts of a kind of page on the page Chatbot', async () => {
+        await openPane(PAGES.chatbot);
+        await page.locator('#somcp-chatbot-provider').waitFor({ state: 'visible', timeout: 15000 });
+        await page.locator('[data-nv-page-pick]').selectOption('product');
+        const questions = page.locator('#somcp-chatbot-page-product-questions');
+        if (!(await questions.inputValue()).includes('{product}')) {
+            throw new Error(`the questions of a product read ${await questions.inputValue()}`);
+        }
+        await questions.fill('Ask');
+        await page.locator('[data-nv-marker="product"]').click();
+        if ((await questions.inputValue()) !== 'Ask{product}') {
+            throw new Error(`a word clicked reads ${await questions.inputValue()}`);
+        }
+        await page.frameLocator('.nv-preview:has([data-nv-page-pick]) iframe').locator('.somcp-chatbot-pick').first().waitFor({ state: 'visible', timeout: 15000 });
+    });
+
     // Order and Add to cart are ticked until the merchant chooses; a row moved
     // up goes first, and nothing ticked says what a card then does.
     await check('the buttons of a product card are chosen and ordered', async () => {

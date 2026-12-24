@@ -16633,6 +16633,35 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                     || $line['id_product'] !== $idSold || $line['quantity'] !== 2 || !$cartOfTest->id) {
                     $mismatch[] = 'cart_change putting 2 of product ' . $idSold . ' answers ' . json_encode($put);
                 }
+                // Kept for one customer group: for a visitor it does not
+                // exist, neither in the cart nor for a delivery, and what he
+                // already has of it can still be taken out.
+                if (Group::isFeatureActive()) {
+                    $db = Db::getInstance();
+                    $access = 'SELECT cg.`id_category`, cg.`id_group` FROM `' . _DB_PREFIX_ . 'category_group` cg
+                        INNER JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = cg.`id_category` WHERE cp.`id_product` = ' . $idSold;
+                    $groupsWere = (array) $db->executeS($access, true, false);
+                    $idVisitors = (int) Group::getCurrent()->id;
+                    $db->execute('DELETE cg FROM `' . _DB_PREFIX_ . 'category_group` cg INNER JOIN `' . _DB_PREFIX_ . 'category_product` cp ON cp.`id_category` = cg.`id_category`
+                        WHERE cp.`id_product` = ' . $idSold . ' AND cg.`id_group` = ' . $idVisitors);
+                    Cache::clean('Product::checkAccess_*');
+                    Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['cart', 'products', 'pages']), false, null, $idShopPages);
+                    $hidden = [
+                        $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 3]),
+                        $run(SomcpChatbot::DELIVERY_TOOL, ['id_product' => $idSold]),
+                    ];
+                    $out = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 0]);
+                    foreach ($groupsWere as $row) {
+                        $db->insert('category_group', ['id_category' => (int) $row['id_category'], 'id_group' => (int) $row['id_group']], false, true, Db::INSERT_IGNORE);
+                    }
+                    Cache::clean('Product::checkAccess_*');
+                    Configuration::updateValue(SomcpChatbot::SERVICES_ON, (string) json_encode(['cart']), false, null, $idShopPages);
+                    if (($hidden[0]['error'] ?? '') !== 'This product does not exist.' || strpos((string) json_encode($hidden[1]), 'This product does not exist.') === false
+                        || strpos((string) json_encode($hidden[1]), 'price_for_products') !== false || ($out['products'] ?? null) !== []) {
+                        $mismatch[] = 'a product kept for another customer group answers a visitor ' . json_encode([$hidden, $out]);
+                    }
+                    $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 2]);
+                }
                 $less = $run(SomcpChatbot::CART_CHANGE_TOOL, ['id_product' => $idSold, 'quantity' => 1]);
                 if ((int) ($less['products'][0]['quantity'] ?? 0) !== 1 || $run(SomcpChatbot::CART_TOOL, []) !== $less) {
                     $mismatch[] = 'cart_change down to 1 answers ' . json_encode($less);

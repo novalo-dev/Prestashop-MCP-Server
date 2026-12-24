@@ -53,6 +53,7 @@ are:
 
 ### Fixed
 
+- **Security of the chatbot strengthened.** The cart and the delivery cost now follow the product access of the customer's group, as the product page does.
 - **A new translation was now and then not saved, and the assistant said so.** While the module kept the history of a call, PrestaShop was told the number 0 for some of what it had just created - a stock movement, a translation - and could then leave the next one out. It now gets the right number, and the history still keeps every line.
 - **The chat stayed on the shop when nothing could answer in it.** With nothing chosen to answer, or a key refused, your customers opened it and only got an error. It now leaves the shop until something can answer, and the Chatbot page tells you why.
 - **The list of models of the Chatbot page was empty until something was saved.** It now fills when the page opens, and is read again once a day.

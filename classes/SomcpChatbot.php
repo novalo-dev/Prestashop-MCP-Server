@@ -3103,6 +3103,26 @@ class SomcpChatbot
     }
 
     /**
+     * Whether the shop shows a product to who writes: on sale, and in a
+     * category his customer group may see. PrestaShop asks it on the product
+     * page and when a cart is ordered, not when a line is added to a cart: a
+     * product kept for one group went in the cart of a visitor who gave its
+     * number, with its name and its price. The answer is the one of a number
+     * that is no product, so it says nothing of what is kept from him.
+     *
+     * @param Product $product
+     *
+     * @return bool
+     */
+    private static function showsTo(Product $product): bool
+    {
+        $customer = Somcp::legacyContext()->customer;
+
+        return Validate::isLoadedObject($product) && $product->active
+            && $product->checkAccess($customer instanceof Customer ? (int) $customer->id : 0);
+    }
+
+    /**
      * The product whose delivery the model asks, or why there is none to give.
      *
      * @param int $idProduct
@@ -3114,7 +3134,7 @@ class SomcpChatbot
     private static function wantedProduct(int $idProduct, int $idCombination, int $quantity)
     {
         $product = new Product($idProduct, false, null, (int) Somcp::legacyContext()->shop->id);
-        if (!Validate::isLoadedObject($product) || !$product->active) {
+        if (!self::showsTo($product)) {
             return 'This product does not exist.';
         }
         if ($product->is_virtual) {
@@ -3867,7 +3887,9 @@ class SomcpChatbot
         }
         $context = Somcp::legacyContext();
         $product = new Product($idProduct, false, (int) $context->language->id, $idShop);
-        if ($idProduct <= 0 || !Validate::isLoadedObject($product) || !$product->active) {
+        // Taking a product out needs no right to it: a group may have lost
+        // the category since, and the line must not stay for that.
+        if ($wanted > 0 && !self::showsTo($product)) {
             return 'This product does not exist.';
         }
         if ($idProductAttribute <= 0) {

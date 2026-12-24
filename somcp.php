@@ -1027,18 +1027,27 @@ class Somcp extends Module
         } elseif ($controller instanceof CategoryController) {
             $names['category'] = $named($controller->getCategory());
         } elseif ($controller instanceof ManufacturerController) {
-            $names['brand'] = $named($controller->getManufacturer());
+            // By its id: PrestaShop 8.0 has no method that hands over the
+            // brand, the supplier or the page its controller shows.
+            $brand = new Manufacturer((int) Tools::getValue('id_manufacturer'), $idLang);
+            $names['brand'] = $brand->active ? $named($brand) : '';
         } elseif ($controller instanceof SupplierController) {
-            $names['supplier'] = $named($controller->getSupplier());
+            $supplier = new Supplier((int) Tools::getValue('id_supplier'), $idLang);
+            $names['supplier'] = $supplier->active ? $named($supplier) : '';
         } elseif ($controller instanceof SearchController) {
             $searched = Tools::getValue('s', Tools::getValue('search_query', ''));
             $searched = is_string($searched) ? trim((string) preg_replace('/\s+/u', ' ', strip_tags($searched))) : '';
             $names['search'] = Tools::strlen($searched) <= SomcpChatbot::SEARCH_MAX ? $searched : '';
         } elseif ($controller instanceof CmsController) {
+            $page = new CMS((int) Tools::getValue('id_cms'), $idLang);
+            $names['page'] = $page->active ? $named($page, 'meta_title') : '';
             // The root of the categories of pages is called Home, as the shop
             // itself: no page of that name.
-            $root = $controller->getCmsCategory();
-            $names['page'] = $named($controller->getCms(), 'meta_title') ?: (is_object($root) && (int) $root->id > 1 ? $named($root) : '');
+            $idList = (int) Tools::getValue('id_cms_category');
+            if ($names['page'] === '' && $idList > 1) {
+                $list = new CMSCategory($idList, $idLang);
+                $names['page'] = $list->active ? $named($list) : '';
+            }
         }
 
         return $names;

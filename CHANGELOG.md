@@ -49,6 +49,8 @@ are:
 - **The built-in assistant is no longer marked as in development.**
 - **The product cards of the chatbot show the badges of your shop**: New, On sale, the reduction, Pack, Online only or out of stock, in the words of your theme, and those your modules add to your product lists.
 - **Three buttons or more on a product card of the chatbot are round icons, side by side.** One under the other, they made the card taller than its picture. Their words show when pointed at. One or two buttons keep their words, and so does the button of another module.
+- **The built-in assistant and the chatbot run on Neuron AI 4.1.39.** A change you refused stays refused, even when a setting of the tool moved meanwhile.
+- **The anti-robot check of the sign-in page and of the chat runs on the ALTCHA widget 3.9.2.** Nothing changes in how you use it.
 - **Larger icons on the cards of the settings**, and a drawing for the providers, the built-in assistant and the chatbot.
 
 ### Fixed

@@ -2287,11 +2287,12 @@ class SomcpChatbot
      * @param bool $alone answer as if the team had nothing: the message could
      *                    not be written in its thread, so the chatbot is all
      *                    the customer has
+     * @param string $zone the time zone of the customer, as his browser names it; empty when unknown
      *
      * @return array{answer?: array{id_message: int, role: string, content: string, products: array<int, array<string, mixed>>, date_add: ?string}, error?: string, team?: true}
      *                                                                                                                                                                           error is limit (a cap reached) or failed
      */
-    public static function answer(array $conversation, bool $alone = false): array
+    public static function answer(array $conversation, bool $alone = false, string $zone = ''): array
     {
         $settings = self::settings($conversation['id_shop']);
         $provider = SomcpProvider::get($settings['id_provider'], $conversation['id_shop']);
@@ -2366,7 +2367,11 @@ class SomcpChatbot
                 ->setThreadId($threadId)
                 ->setMessageStore($store)
                 ->setAiProvider(SomcpAssistantChat::providerOf($assistant))
-                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam))
+                // The hour last: it changes every minute, and what comes
+                // before it stays the same from one call to the next, which
+                // the providers that cache the start of a prompt bill for less.
+                ->setInstructions(self::instructions($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam)
+                    . "\n\n" . SomcpClock::told($zone, $conversation['id_shop'], 'the customer'))
                 ->setTools(self::tools($conversation['id_shop'], $conversation['id_lang'], $conversation['id_customer'], $withTeam));
             $state = $agent->chat(new UserMessage($question));
             // Every segment of the run hands only its own steps: they are

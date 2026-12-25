@@ -24,7 +24,8 @@ function upgrade_module_2_1_4($module)
 
     // What install.sql names and the shop lacks is added: the first answer of
     // the chatbot, kept beside the one written again without the words to
-    // avoid, and the table of the AI providers. The keys of the assistants
+    // avoid, the time zone of a scheduled task, and the table of the AI
+    // providers. The keys of the assistants
     // then move there, and the chatbot gets its own provider.
     if (!$module->installDatabase() || !SomcpProvider::adopt() || !$module->installTabs()) {
         return false;

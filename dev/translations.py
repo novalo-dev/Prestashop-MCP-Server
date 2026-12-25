@@ -141,6 +141,18 @@ T = {
  "Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Assistants connectés le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.",
  "Desactivada: no se puede conectar ningún asistente nuevo y esta dirección muestra la página «no encontrada» de la tienda. Active la página de consentimiento en Asistentes conectados mientras conecta uno. Los asistentes ya conectados siguen funcionando.",
  "Ausgeschaltet: Es kann kein neuer Assistent verbunden werden, und diese Adresse zeigt die Seite „nicht gefunden“ des Shops. Schalten Sie die Freigabeseite unter Verbundene Assistenten ein, während Sie einen verbinden. Bereits verbundene Assistenten funktionieren weiter."),
+"Code by e-mail on the consent page": (
+ "Code par e-mail sur la page de consentement",
+ "Código por correo electrónico en la página de consentimiento",
+ "Code per E-Mail auf der Freigabeseite"),
+"After the password, the employee types a code sent to his e-mail address: a stolen password alone then connects nothing. Turn it off on a test shop, where no code is then asked for.": (
+ "Après le mot de passe, l'employé saisit un code envoyé à son adresse e-mail : un mot de passe volé ne suffit alors pas à connecter un assistant. Désactivez-le sur une boutique de test : aucun code n'est alors demandé.",
+ "Después de la contraseña, el empleado introduce un código enviado a su dirección de correo electrónico: una contraseña robada no basta entonces para conectar un asistente. Desactívelo en una tienda de pruebas: no se pide entonces ningún código.",
+ "Nach dem Passwort gibt der Mitarbeiter einen Code ein, der an seine E-Mail-Adresse gesendet wird: Ein gestohlenes Passwort allein genügt dann nicht, um einen Assistenten zu verbinden. Schalten Sie ihn in einem Testshop aus: Dort wird dann kein Code verlangt."),
+"Off: the password of an employee is enough to connect an assistant. Turn it on again on a shop open to customers.": (
+ "Désactivé : le mot de passe d'un employé suffit pour connecter un assistant. Réactivez-le sur une boutique ouverte aux clients.",
+ "Desactivado: la contraseña de un empleado basta para conectar un asistente. Vuelva a activarlo en una tienda abierta a los clientes.",
+ "Aus: Das Passwort eines Mitarbeiters genügt, um einen Assistenten zu verbinden. Schalten Sie ihn in einem Shop, der für Kunden geöffnet ist, wieder ein."),
 "Your code to connect an assistant": (
  "Votre code pour connecter un assistant",
  "Su código para conectar un asistente",

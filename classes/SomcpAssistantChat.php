@@ -284,6 +284,9 @@ class SomcpAssistantChat
     /** @var string Back office controller the chat is open on, e.g. AdminOrders. */
     private $page = '';
 
+    /** @var string Time zone of the employee, as his browser names it; empty when unknown. */
+    private $zone = '';
+
     /** @var PDO|null */
     private static $pdo;
 
@@ -424,6 +427,16 @@ class SomcpAssistantChat
     public function openOn(string $page): void
     {
         $this->page = preg_match('/^[A-Za-z0-9_]{1,64}$/', $page) === 1 ? $page : '';
+    }
+
+    /**
+     * Says in which time zone the employee is, so the hour he reads and the
+     * hour he asks a task for are his own.
+     */
+    public function inZone(string $name): void
+    {
+        $zone = SomcpClock::zone($name);
+        $this->zone = $zone !== null ? $zone->getName() : '';
     }
 
     /**
@@ -1100,7 +1113,7 @@ class SomcpAssistantChat
                             // A scheduled task gets a card of its own: what will
                             // run, when, with whose rights.
                             'task' => in_array($action->name, [self::TASK_CREATE_TOOL, self::TASK_UPDATE_TOOL], true)
-                                ? SomcpAssistantTask::preview($this->employee, $this->idShop, $action->name === self::TASK_CREATE_TOOL, $action->inputs)
+                                ? SomcpAssistantTask::preview($this->employee, $this->idShop, $action->name === self::TASK_CREATE_TOOL, $action->inputs, $this->zone)
                                 : null,
                         ];
                     }
@@ -1538,7 +1551,7 @@ class SomcpAssistantChat
             if ($name === self::TASK_CREATE_TOOL) {
                 $callId = (string) $call->getCallId();
                 $modes = $this->taskModes($thread);
-                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments, $modes[$callId] ?? 'manual');
+                $done = SomcpAssistantTask::create($this->employee, $this->idShop, $arguments, $modes[$callId] ?? 'manual', $this->zone);
                 if (isset($modes[$callId])) {
                     unset($modes[$callId]);
                     $this->keepTaskModes($thread, $modes);
@@ -1548,7 +1561,7 @@ class SomcpAssistantChat
                 // call one by one - so only the employee switches the mode.
                 $callId = (string) $call->getCallId();
                 $modes = $this->taskModes($thread);
-                $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments, $modes[$callId] ?? null);
+                $done = SomcpAssistantTask::update($this->employee, $this->idShop, $arguments, $modes[$callId] ?? null, $this->zone);
                 if (isset($modes[$callId])) {
                     unset($modes[$callId]);
                     $this->keepTaskModes($thread, $modes);
@@ -2145,7 +2158,7 @@ class SomcpAssistantChat
 
         $tools[] = new FrontendTool(
             self::TASKS_READ_TOOL,
-            'List the scheduled tasks of the built-in assistant on this shop: the employee\'s own, or every task of the shop for a super administrator. Read them before changing, pausing or deleting one: the tools that do come once they are read. Each with its instruction, its schedule (frequency, minute for hourly, time HH:MM in the shop\'s time zone, weekdays 1 for Monday to 7 for Sunday, day of the month), mode manual (every change waits for the employee\'s approval) or auto, whether it is active, the employee whose rights it runs with, who created it for him (null when he did), the next and last run in ISO 8601, the status of the last run and the conversation it wrote in.',
+            'List the scheduled tasks of the built-in assistant on this shop: the employee\'s own, or every task of the shop for a super administrator. Read them before changing, pausing or deleting one: the tools that do come once they are read. Each with its instruction, its schedule (frequency, minute for hourly, time HH:MM on the clock of timezone, weekdays 1 for Monday to 7 for Sunday, day of the month), mode manual (every change waits for the employee\'s approval) or auto, whether it is active, the employee whose rights it runs with, who created it for him (null when he did), the next and last run in ISO 8601, the status of the last run and the conversation it wrote in.',
             ['type' => 'object']
         );
 
@@ -2154,7 +2167,7 @@ class SomcpAssistantChat
             'instruction' => ['type' => 'string', 'description' => 'What the assistant is asked at every run, written as the employee would ask it in the chat.'],
             'frequency' => ['type' => 'string', 'enum' => SomcpAssistantTask::FREQUENCIES, 'description' => 'How often the task runs.'],
             'minute' => ['type' => 'integer', 'description' => 'Hourly only: the minute of the hour, 0 to 59.'],
-            'time' => ['type' => 'string', 'description' => 'Daily, weekly and monthly: the time HH:MM in the shop\'s time zone.'],
+            'time' => ['type' => 'string', 'description' => 'Daily, weekly and monthly: the time HH:MM as the employee gives it, on his own clock.'],
             'weekdays' => ['type' => 'array', 'items' => ['type' => 'integer'], 'description' => 'Weekly only: the days, 1 for Monday to 7 for Sunday.'],
             'day' => ['type' => 'integer', 'description' => 'Monthly only: the day of the month, 1 to 31; a shorter month runs on its last day.'],
         ];
@@ -2596,9 +2609,8 @@ class SomcpAssistantChat
 
         // Last, because it changes every minute: whatever comes before it stays
         // the same from one call to the next, which the providers that cache the
-        // start of a prompt bill for less. PrestaShop sets PHP's time zone to
-        // the shop's, so date() gives the merchant's own clock.
-        $lines[] = 'Now ' . date('l Y-m-d H:i') . ' (' . date_default_timezone_get() . '). Suit your tone to the time of day; greet only to open a conversation, never again within it.';
+        // start of a prompt bill for less.
+        $lines[] = SomcpClock::told($this->zone, $this->idShop, 'the employee') . ' Suit your tone to the time of day; greet only to open a conversation, never again within it.';
 
         return implode("\n", $lines);
     }

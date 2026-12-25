@@ -376,6 +376,19 @@ class SomcpOAuthServer
     }
 
     /**
+     * Opens the consent form without a code, on a shop that asks for none. The
+     * form token is renewed as a right code does.
+     */
+    public static function passWithoutCode(int $idRequest): void
+    {
+        Db::getInstance()->execute(
+            'UPDATE `' . _DB_PREFIX_ . "somcp_oauth_request`
+             SET `otp_verified` = 1, `otp_hash` = '', `csrf_token` = '" . pSQL(SomcpRandom::token(16)) . "'
+             WHERE `id_request` = " . $idRequest . ' AND `id_employee` > 0 AND `otp_verified` = 0'
+        );
+    }
+
+    /**
      * What is stored of a code. Public for the tests, which cannot read the
      * e-mail and write a code of their own in its place.
      *

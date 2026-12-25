@@ -614,6 +614,23 @@
                 </div>
 
                 <div class="form-group">
+                    <label class="control-label col-lg-4">{l s='Code by e-mail on the consent page' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='After the password, the employee types a code sent to his e-mail address: a stolen password alone then connects nothing. Turn it off on a test shop, where no code is then asked for.' d='Modules.Somcp.Admin'}</span></span></label>
+                    <div class="col-lg-8">
+                        {include file='./_inherit.tpl' field='SOMCP_CONSENT_CODE' form='somcp-settings'}
+                        <span class="switch prestashop-switch fixed-width-lg">
+                            <input form="somcp-settings" type="radio" name="SOMCP_CONSENT_CODE" id="SOMCP_CONSENT_CODE_on" value="1"{if $somcp_settings.SOMCP_CONSENT_CODE === '1'} checked{/if}>
+                            <label for="SOMCP_CONSENT_CODE_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                            <input form="somcp-settings" type="radio" name="SOMCP_CONSENT_CODE" id="SOMCP_CONSENT_CODE_off" value="0"{if $somcp_settings.SOMCP_CONSENT_CODE !== '1'} checked{/if}>
+                            <label for="SOMCP_CONSENT_CODE_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                            <a class="slide-button btn"></a>
+                        </span>
+                        {if $somcp_settings.SOMCP_CONSENT_CODE !== '1'}
+                            <p class="help-block text-danger">{l s='Off: the password of an employee is enough to connect an assistant. Turn it on again on a shop open to customers.' d='Modules.Somcp.Admin'}</p>
+                        {/if}
+                    </div>
+                </div>
+
+                <div class="form-group">
                     <label class="control-label col-lg-4">{l s='Access token lifetime (seconds)' d='Modules.Somcp.Admin'}</label>
                     <div class="col-lg-8">
                         {include file='./_inherit.tpl' field='SOMCP_ACCESS_TTL' form='somcp-settings'}

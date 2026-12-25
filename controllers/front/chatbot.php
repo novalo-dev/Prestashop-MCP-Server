@@ -247,7 +247,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
             $this->answer(['error' => 'failed'], 400);
         }
 
-        $this->answer(SomcpChatbot::answer($conversation));
+        $this->answer(SomcpChatbot::answer($conversation, false, $this->zone()));
     }
 
     /**
@@ -285,7 +285,7 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
 
         // The conversation it was written in, which the bubble follows from
         // then on: see SomcpChatbot::roomFor().
-        $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed));
+        $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed, $this->zone()));
     }
 
     /**
@@ -325,6 +325,17 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
     {
         // The request he opened in the bubble, when it is his.
         return SomcpChatbot::conversationOf(Somcp::currentShopId(), $this->customerId(), $this->sessionHash(), (int) Tools::getValue('request', 0));
+    }
+
+    /**
+     * The time zone the browser named with the message: used for that answer
+     * and kept nowhere.
+     */
+    private function zone(): string
+    {
+        $zone = Tools::getValue('zone', '');
+
+        return is_string($zone) ? $zone : '';
     }
 
     /**

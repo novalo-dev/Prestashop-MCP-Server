@@ -167,6 +167,21 @@
       <source>Switched off: no new assistant can be connected, and this address is the shop's "page not found". Turn on the consent page in Connected assistants while you connect one. The assistants already connected keep working.</source>
       <target>Désactivée : aucun nouvel assistant ne peut être connecté, et cette adresse affiche la page « introuvable » de la boutique. Activez la page de consentement dans Assistants connectés le temps d'en connecter un. Les assistants déjà connectés continuent de fonctionner.</target>
     </trans-unit>
+    <!-- Code by e-mail on the consent page -->
+    <trans-unit id="f8d3eff058b059cfa257cdeaa7fbe226" resname="Code by e-mail on the consent page">
+      <source>Code by e-mail on the consent page</source>
+      <target>Code par e-mail sur la page de consentement</target>
+    </trans-unit>
+    <!-- After the password, the employee types a code sent to his e-mail address: a stolen password alone then connects nothing. Turn it off on a test shop, where no code is then asked for. -->
+    <trans-unit id="f6c878e6a78ad4bf0b7ac24f40a41d28" resname="After the password, the employee types a code sent to his e-mail address: a stolen password alone then connects nothing. Turn it off on a test shop, where no code is then asked for.">
+      <source>After the password, the employee types a code sent to his e-mail address: a stolen password alone then connects nothing. Turn it off on a test shop, where no code is then asked for.</source>
+      <target>Après le mot de passe, l'employé saisit un code envoyé à son adresse e-mail : un mot de passe volé ne suffit alors pas à connecter un assistant. Désactivez-le sur une boutique de test : aucun code n'est alors demandé.</target>
+    </trans-unit>
+    <!-- Off: the password of an employee is enough to connect an assistant. Turn it on again on a shop open to customers. -->
+    <trans-unit id="b88a4ad7517872a9a79dceb41d1942cb" resname="Off: the password of an employee is enough to connect an assistant. Turn it on again on a shop open to customers.">
+      <source>Off: the password of an employee is enough to connect an assistant. Turn it on again on a shop open to customers.</source>
+      <target>Désactivé : le mot de passe d'un employé suffit pour connecter un assistant. Réactivez-le sur une boutique ouverte aux clients.</target>
+    </trans-unit>
     <!-- Your code to connect an assistant -->
     <trans-unit id="38e04f8425a9307a5e3169fdd561cc27" resname="Your code to connect an assistant">
       <source>Your code to connect an assistant</source>

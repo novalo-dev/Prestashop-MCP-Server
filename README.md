@@ -248,7 +248,8 @@ to it and works with [the shop's tools](#tools).
    ([where to paste it](docs/guide/en.md#connect)).
 
 The first time, the assistant opens a page of your shop: you sign in with your
-back office email and password, type the code e-mailed to you, check where the
+back office email and password, type the code e-mailed to you (a test shop can
+switch it off beside **Consent page**), check where the
 answer goes, and approve what it may do. Then turn **Consent page** off again:
 the assistant keeps working. Step by step with screenshots:
 [Installation](docs/guide/en.md#installation).
@@ -450,7 +451,7 @@ signed in, and asks for your approval before any change.
   calls the address of **Built-in assistant > Scheduled tasks**: each in a
   conversation of its employee, with his rights only. **Scheduled tasks**,
   under **New conversation** in the chat's menu, lists them with their next
-  and last run.
+  and last run. A task runs at the hour of the employee who set it.
 - A chat bubble on your shop answers your customers, with a provider, a model
   and limits of its own, set up on the page **Chatbot**: its name, its look, your
   instructions, what it may do - answer from your pages, show your products,
@@ -520,7 +521,8 @@ More in the guide: [Built-in assistant](docs/guide/en.md#builtin).
   module.
 - **A connection takes your password and a code by e-mail**, on a page that
   stays closed - the shop's "page not found" - until you open it in **Connected
-  assistants > Settings > Consent page**.
+  assistants > Settings > Consent page**. The code is on by default; turned
+  off, for a test shop, the password alone connects an assistant.
 - **You choose what is offered.** Each tool and prompt, or a whole group of
   them such as **Orders - changes**, can be switched off for connected
   assistants, for the built-in assistant, or both. A group switched off also

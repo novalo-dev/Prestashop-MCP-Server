@@ -37,9 +37,12 @@ are:
 - **See whether your pages tie your shop to its profiles on other sites.** somcp_audit_site_schema now checks the sameAs of your shop against the profiles of Social media follow links, tells you when a page prints none, and lists every kind of structured data your pages print.
 - **Tune the search of your shop from the conversation: what weighs most in the results, the misspellings it accepts, the shortest word it keeps, and the words it leaves out, in each language.** The new tool somcp_update_search_settings changes Shop Parameters > Search, and tells you when the index has to be built again for the change to reach the products already in it.
 - **Build the search index of your shop again from the conversation, after a change of its settings or when products do not come up. Your visitors can search all along.** The new tool somcp_rebuild_search_index indexes your products one after the other, or only those missing from the index, and names any it could not index.
+- **Connect an assistant to a test shop without the code by e-mail.** A new switch under **Connected assistants > Settings**, beside Consent page: on No, the password is enough and no code is asked for. It is on Yes by default; keep it so on a shop open to customers.
 
 ### Changed
 
+- **The built-in assistant and the chatbot know the hour of the person who writes.** They read the clock of the shop, or none: an employee or a customer in another country was told the wrong hour. A scheduled task runs at the hour of the employee who asked for it, and says which clock it follows when it is not yours. The tasks you already have do not move.
+- **The answers of the built-in assistant write themselves out**, as those of the chatbot do. They came in one block.
 - **The Chatbot page is in five blocks, in the order you set them**: the provider and what the chatbot may do first, then its appearance, its welcome and questions, the limits and your team, and the conversations. The chat shows beside what you type.
 - **A customer has one request at a time in the chatbot until you allow several.** New request showed to every signed-in customer: it is now off for every customer group. The ones he already has stay under My requests, and a conversation that reaches its limit of tokens goes on by itself in a new one, where it used to stay closed.
 - **The chatbot is also on the cart, the confirmation of an order and the customer account.** It stays away from the checkout and from the pages where a customer signs in or fills in his details, his addresses or a return.

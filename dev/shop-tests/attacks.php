@@ -349,6 +349,7 @@ $idChatbotProvider = SomcpProvider::save(0, 'anthropic', 'test-key');
 // Both are turned off for these checks and put back after.
 $pageSettings = ['PS_CANONICAL_REDIRECT' => '0', 'PS_CSS_THEME_CACHE' => '0', 'PS_JS_THEME_CACHE' => '0'];
 $pageSettingsWere = [];
+$chatbotGroupsWere = Configuration::get(SomcpChatbot::GROUPS);
 foreach ($pageSettings as $name => $value) {
     $pageSettingsWere[$name] = Configuration::get($name);
     Configuration::updateValue($name, $value);
@@ -450,11 +451,14 @@ try {
             $failures[] = $what . ' sets the chat_session cookie before the bubble is opened';
         }
     }
-    ++$checks;
-    $cartPage = $shopPage('controller=cart&action=show');
-    if ($cartPage['status'] !== 200 || $bubbleOn($cartPage) !== [false, false]) {
-        $failures[] = 'the cart page while the chatbot is on: expected HTTP 200 without chatbot.js nor chatbot.css, got HTTP ' . $cartPage['status']
-            . ' and ' . json_encode($bubbleOn($cartPage));
+    // The cart has the chat too, the checkout never.
+    foreach (['the cart page' => ['controller=cart&action=show', true], 'the sign-in page' => ['controller=authentication', false]] as $what => [$query, $shows]) {
+        ++$checks;
+        $page = $shopPage($query);
+        if ($page['status'] !== 200 || $bubbleOn($page) !== [$shows, $shows]) {
+            $failures[] = $what . ' while the chatbot is on: expected HTTP 200 ' . ($shows ? 'with' : 'without') . ' chatbot.js and chatbot.css, got HTTP ' . $page['status']
+                . ' and ' . json_encode($bubbleOn($page));
+        }
     }
 
     // The messages below are answered by nobody: no provider is called.
@@ -535,8 +539,11 @@ try {
         $failures[] = 'asking again for an answer wrote a message: ' . substr($asked['body'], 0, 200) . ' then ' . substr($after['body'], 0, 200);
     }
     $expect('asking again without a conversation', $http('POST', $endpoint('chatbot'), $form, 'action=again'), 400);
+    // Off for every group until the merchant asks for it.
+    $expect('a new conversation of a visitor whose group has one at a time', $http('POST', $endpoint('chatbot'), $visitor, 'action=new'), 400);
+    Configuration::updateValue(SomcpChatbot::GROUPS, (string) json_encode([(int) Configuration::get('PS_UNIDENTIFIED_GROUP') => ['on' => true, 'many' => true, 'tokens' => null]]));
     // A visitor starts again: the robot check first, then an empty
-    // conversation behind a cookie of its own. Asked twice, the empty one is
+    // conversation. Asked twice, the empty one is
     // given back, without a check.
     $expect('a new conversation of a visitor without the robot check', $http('POST', $endpoint('chatbot'), $visitor, 'action=new'), 403);
     $solvedAgain = $solveChat($http('GET', $endpoint('chatbot', 'action=challenge'))['json']);
@@ -546,9 +553,10 @@ try {
     if ($idRenewed > 0) {
         $chatbotMade[] = $idRenewed;
     }
-    $newCookie = preg_match('/(?:^|\n)chat_session=([A-Za-z0-9_-]+);/', $renewed['headers']['set-cookie'] ?? '', $m) ? $m[1] : '';
-    if ($idRenewed <= 0 || $idRenewed === $idChat || $newCookie === '' || $newCookie === $chatCookie || ($renewed['json']['messages'] ?? null) !== []) {
-        $failures[] = 'a new conversation of a visitor: expected another id, another cookie and no message, read ' . substr($renewed['body'], 0, 200);
+    // Behind the cookie he had, so both requests stay his.
+    $newCookie = preg_match('/(?:^|\n)chat_session=([A-Za-z0-9_-]+);/', $renewed['headers']['set-cookie'] ?? '', $m) ? $m[1] : $chatCookie;
+    if ($idRenewed <= 0 || $idRenewed === $idChat || $newCookie !== $chatCookie || ($renewed['json']['messages'] ?? null) !== []) {
+        $failures[] = 'a new conversation of a visitor: expected another id, the same cookie and no message, read ' . substr($renewed['body'], 0, 200);
     }
     $twice = $http('POST', $endpoint('chatbot'), array_merge($form, ['Cookie: chat_session=' . $newCookie]), 'action=new');
     if ((int) ($twice['json']['id_conversation'] ?? 0) !== $idRenewed) {
@@ -567,6 +575,10 @@ try {
     Configuration::deleteByName(SomcpChatbot::ON);
     if ($chatbotWas !== false && $chatbotWas !== null) {
         Configuration::updateValue(SomcpChatbot::ON, $chatbotWas);
+    }
+    Configuration::deleteByName(SomcpChatbot::GROUPS);
+    if ($chatbotGroupsWere !== false && $chatbotGroupsWere !== null) {
+        Configuration::updateValue(SomcpChatbot::GROUPS, $chatbotGroupsWere);
     }
     foreach ($pageSettingsWere as $name => $was) {
         Configuration::updateValue($name, $was === false || $was === null ? '0' : $was);
@@ -1261,6 +1273,52 @@ if ($started['status'] !== 200 || $requestCookie === '' || $csrf === '' || strpo
         echo "  FAIL  consent sent a second time\n";
     } else {
         echo "  ok    consent sent a second time\n";
+    }
+
+    // The code switched off, as on a test shop: the password leads to the
+    // consent at once, a code page still open too, and no code is made.
+    $db->execute('DELETE FROM `' . _DB_PREFIX_ . 'somcp_rate_limit`');
+    SomcpConfig::set(SomcpConfig::CONSENT_CODE, '0');
+    try {
+        $plain = $http('GET', $endpoint('authorize', http_build_query([
+            'response_type' => 'code',
+            'client_id' => $clientA,
+            'redirect_uri' => 'http://127.0.0.1:9/callback',
+            'code_challenge' => $challenge,
+            'code_challenge_method' => 'S256',
+            'state' => 'plain',
+        ])), ['Accept: text/html']);
+        $plainCookie = $cookieOf($plain);
+        $plainHeaders = array_merge($form, ['Cookie: ' . SomcpOAuthServer::REQUEST_COOKIE . '=' . $plainCookie]);
+        $post = static function (array $fields) use ($http, $authorizeUrl, $plainHeaders): array {
+            return $http('POST', $authorizeUrl, $plainHeaders, http_build_query($fields));
+        };
+        $early = $post(['somcp_step' => 'consent', 'somcp_csrf' => $csrfOf($plain), 'decision' => 'allow']);
+        $wrong = $post(['somcp_step' => 'signin', 'somcp_csrf' => $csrfOf($plain), 'somcp_email' => (string) $signinEmployee->email, 'somcp_password' => 'not-it', 'somcp_altcha' => $solve($plain)]);
+        $skipped = $post(['somcp_step' => 'otp', 'somcp_csrf' => $csrfOf($plain), 'somcp_otp' => str_split('000000')]);
+        $unsigned = SomcpOAuthServer::loadPendingRequest($plainCookie);
+        ++$checks;
+        if (isset($early['headers']['location']) || isset($wrong['headers']['location']) || (int) ($unsigned['id_employee'] ?? 1) !== 0 || (int) ($unsigned['otp_verified'] ?? 1) !== 0
+            || strpos((string) ($skipped['headers']['location'] ?? ''), 'code=') !== false) {
+            $failures[] = 'without the code by e-mail, the consent opens before the password';
+            echo "  FAIL  no code by e-mail: nothing opens before the password\n";
+        } else {
+            echo "  ok    no code by e-mail: nothing opens before the password\n";
+        }
+        $post(['somcp_step' => 'signin', 'somcp_csrf' => $csrfOf($plain), 'somcp_email' => (string) $signinEmployee->email, 'somcp_password' => $signinPassword, 'somcp_altcha' => $solve($wrong)]);
+        $hop = $http('GET', $authorizeUrl, $plainHeaders);
+        $plainConsent = $http('GET', $authorizeUrl, $plainHeaders);
+        $signed = SomcpOAuthServer::loadPendingRequest($plainCookie);
+        ++$checks;
+        if ($hop['status'] !== 302 || $plainConsent['status'] !== 200 || strpos($plainConsent['body'], 'value="allow"') === false
+            || (int) ($signed['otp_sends'] ?? 1) !== 0 || $csrfOf($plainConsent) === '' || $csrfOf($plainConsent) === $csrfOf($plain)) {
+            $failures[] = 'without the code by e-mail, the password does not lead to the consent (HTTP ' . $hop['status'] . ' then ' . $plainConsent['status'] . ')';
+            echo "  FAIL  no code by e-mail: the password leads to the consent\n";
+        } else {
+            echo "  ok    no code by e-mail: the password leads to the consent\n";
+        }
+    } finally {
+        SomcpConfig::set(SomcpConfig::CONSENT_CODE, '1');
     }
 
     // Guessing: five wrong passwords, then the right one is refused too.

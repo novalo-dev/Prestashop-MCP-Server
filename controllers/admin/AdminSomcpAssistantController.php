@@ -143,6 +143,8 @@ class AdminSomcpAssistantController extends ModuleAdminController
         Somcp::actAsShop($idShop);
         $chat = new SomcpAssistantChat($employee, $idShop, $shops);
         $chat->openOn((string) Tools::getValue('page'));
+        $zone = Tools::getValue('zone');
+        $chat->inZone(is_string($zone) ? $zone : '');
 
         if (in_array($action, self::TASK_ACTIONS, true)) {
             $this->answerTasks($employee, $idShop, $action);

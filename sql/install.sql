@@ -378,7 +378,7 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_run` (
 
 -- somcp_assistant_task - the tasks the built-in assistant runs on its own,
 -- hourly, daily, weekly or monthly, with the rights of the employee named. The
--- schedule is read in the shop's time zone; `next_run` is kept in the time of
+-- schedule is read in the time zone of `timezone`, the shop's when empty; `next_run` is kept in the time of
 -- the database, as every other date, so the due tasks are one indexed read.
 CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_task` (
     `id_task`             INT(11)      NOT NULL AUTO_INCREMENT,
@@ -389,7 +389,8 @@ CREATE TABLE IF NOT EXISTS `PREFIX_somcp_assistant_task` (
     `instruction`         TEXT         NOT NULL,
     `frequency`           VARCHAR(16)  NOT NULL DEFAULT 'daily' COMMENT 'hourly, daily, weekly or monthly',
     `minute`              TINYINT      NOT NULL DEFAULT 0 COMMENT 'minute of the hour, for hourly',
-    `time`                CHAR(5)      NOT NULL DEFAULT '00:00' COMMENT 'HH:MM in the time zone of the shop',
+    `time`                CHAR(5)      NOT NULL DEFAULT '00:00' COMMENT 'HH:MM in the time zone of timezone',
+    `timezone`            VARCHAR(64)  NOT NULL DEFAULT '' COMMENT 'of the employee who set the hour, empty for the one of the shop',
     `weekdays`            VARCHAR(16)  NOT NULL DEFAULT '' COMMENT 'ISO days 1 to 7, comma-separated, for weekly',
     `day`                 TINYINT      NOT NULL DEFAULT 1 COMMENT '1 to 31, the last day of a shorter month, for monthly',
     `mode`                VARCHAR(8)   NOT NULL DEFAULT 'manual' COMMENT 'manual or auto',

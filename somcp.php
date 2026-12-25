@@ -132,6 +132,7 @@ class Somcp extends Module
         'SomcpDiagnostic',
         'SomcpUpdate',
         'SomcpUpgrade',
+        'SomcpClock',
         'SomcpContributors',
         'SomcpOtherModules',
         'SomcpProvider',
@@ -2714,6 +2715,7 @@ class Somcp extends Module
         $switches = [
             SomcpConfig::ENABLED,
             SomcpConfig::CONSENT_PAGE,
+            SomcpConfig::CONSENT_CODE,
             SomcpConfig::ANNOUNCE,
             SomcpConfig::REFRESH_ROTATION,
             SomcpConfig::CIMD_ENABLED,

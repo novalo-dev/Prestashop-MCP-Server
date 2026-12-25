@@ -46,6 +46,14 @@ class SomcpConfig
      *             is the shop's 404, so a link someone else sends leads nowhere.
      */
     public const CONSENT_PAGE = 'SOMCP_CONSENT_PAGE';
+
+    /**
+     * @var string Whether that page asks for a code e-mailed to the employee
+     *             after his password. On by default: a stolen password alone
+     *             then connects nothing. Off is for a shop being tested, or
+     *             one that sends no e-mail.
+     */
+    public const CONSENT_CODE = 'SOMCP_CONSENT_CODE';
     /**
      * @var string Whether the shop tells agents it has an MCP server: the
      *             Server Card and the AI catalog at the root of the domain,
@@ -233,6 +241,7 @@ class SomcpConfig
         return [
             self::ENABLED => '1',
             self::CONSENT_PAGE => '0',
+            self::CONSENT_CODE => '1',
             self::ANNOUNCE => '0',
             // One hour. Short enough that a stolen token expires before it is
             // worth much, long enough not to spend a refresh on every call.
@@ -343,6 +352,7 @@ class SomcpConfig
         switch ($key) {
             case self::ENABLED:
             case self::CONSENT_PAGE:
+            case self::CONSENT_CODE:
             case self::ANNOUNCE:
             case self::REFRESH_ROTATION:
             case self::CIMD_ENABLED:

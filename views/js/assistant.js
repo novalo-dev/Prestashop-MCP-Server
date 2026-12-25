@@ -111,8 +111,10 @@
     var state = {
         view: null, threads: [], assistants: [], prompts: [], shops: [], pickShop: false, verb: 0, query: '', busy: false, steps: 0, waits: 0,
         shown: '', ticket: 0, round: 0, left: {}, unread: {}, watches: 0, drawn: '', openings: {},
-        memory: false, switches: startSwitches(), switchesOf: ''
+        memory: false, switches: startSwitches(), switchesOf: '', writing: null, stopWriting: null
     };
+    // Someone who asked his computer for less motion reads the answer at once.
+    var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var panel;
     var body;
     var input;
@@ -232,6 +234,9 @@
         var form = new FormData();
         form.append('somcp_action', action);
         form.append('page', config.page || '');
+        // The hour the assistant speaks of, and the one a task is set to, are
+        // those of the employee's own clock.
+        form.append('zone', window.somcpChatText.zone());
         Object.keys(data || {}).forEach(function (key) {
             if (key === 'files') {
                 data.files.forEach(function (file) {
@@ -273,7 +278,10 @@
         return '$' + Number(value || 0).toFixed(4);
     }
 
-    function absorb(json) {
+    // written says the reply answers what the employee just did, in a
+    // conversation that may have had no message on screen yet.
+    function absorb(json, written) {
+        begin(state.view, json.view, written);
         state.view = json.view;
         state.shown = state.view ? state.view.thread_id : '';
         // Taken from the server when another conversation comes on screen
@@ -294,6 +302,52 @@
         list(json);
         remember(state.shown);
         render();
+    }
+
+    // The text that just came is written out word after word, as in the chat of
+    // the shop; whatever was on screen before, and a conversation opened from
+    // the list, shows at once.
+    function begin(before, after, written) {
+        var same = before && after && before.thread_id === after.thread_id;
+        if (calm || !after || !(same || written)) {
+            state.writing = null;
+            return;
+        }
+        var known = same ? before.messages.length : 0;
+        var last = after.messages.length - 1;
+        while (last >= known && !(after.messages[last].text && (after.messages[last].role === 'assistant' || after.messages[last].role === 'tools'))) {
+            last -= 1;
+        }
+        // Nothing new to read: what is being written goes on.
+        if (last >= known) {
+            state.writing = { at: last, shown: 0 };
+        } else if (!same) {
+            state.writing = null;
+        }
+    }
+
+    // Writes the text of its message, from the word it had reached when the
+    // conversation was drawn again meanwhile. What goes with the text - its
+    // sources, its images, the button to copy it - comes once it is written.
+    function writeOut(node, message) {
+        var writing = state.writing;
+        var whole = Array.prototype.slice.call(node.childNodes);
+        state.stopWriting = window.somcpChatText.write(node, message.text, writing.shown, function (shown, over) {
+            writing.shown = shown;
+            if (over) {
+                state.writing = null;
+                node.innerHTML = '';
+                whole.forEach(function (child) {
+                    node.appendChild(child);
+                });
+            }
+            if (writing.stay) {
+                body.scrollTop = body.scrollHeight;
+            }
+            // Asked again before the next words: someone who scrolls up to
+            // read stays where he is.
+            writing.stay = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
+        });
     }
 
     // The conversation list and assistants of a reply, without touching the
@@ -317,6 +371,11 @@
         tasksCount.hidden = !state.tasksActive;
     }
 
+    // The clock of a task, named when it is not the one of whoever reads it.
+    function zoneOf(task) {
+        return task.timezone && task.timezone !== window.somcpChatText.zone() ? ' (' + task.timezone + ')' : '';
+    }
+
     // A task's schedule in words, the days in the employee's language.
     function frequencyOf(task) {
         var lang = document.documentElement.lang || undefined;
@@ -332,12 +391,12 @@
                     return String(day);
                 }
             }).join(', ');
-            return text.everyWeek.replace('%days%', days).replace('%time%', task.time);
+            return text.everyWeek.replace('%days%', days).replace('%time%', task.time) + zoneOf(task);
         }
         if (task.frequency === 'monthly') {
-            return text.everyMonth.replace('%day%', String(task.day)).replace('%time%', task.time);
+            return text.everyMonth.replace('%day%', String(task.day)).replace('%time%', task.time) + zoneOf(task);
         }
-        return text.everyDay.replace('%time%', task.time);
+        return text.everyDay.replace('%time%', task.time) + zoneOf(task);
     }
 
     function dateOf(iso) {
@@ -810,7 +869,7 @@
                     return null;
                 }
                 state.busy = false;
-                absorb(json);
+                absorb(json, action === 'send');
                 // A message the assistant could not answer is not kept by the
                 // server: it goes back into the field rather than being lost.
                 if (action === 'send' && state.view && state.view.error) {
@@ -1061,7 +1120,7 @@
             return box;
         }
         var changed = task.changed || [];
-        var schedule = ['frequency', 'minute', 'time', 'weekdays', 'day'].some(function (field) {
+        var schedule = ['frequency', 'minute', 'time', 'weekdays', 'day', 'timezone'].some(function (field) {
             return changed.indexOf(field) !== -1;
         });
         var table = el('table', 'somcp-approval-compare');
@@ -1361,6 +1420,12 @@
     function drawBody(view, working, problem) {
         var bottom = body.scrollHeight - body.scrollTop - body.clientHeight < 40;
         var top = body.scrollTop;
+        var writing = null;
+        var said = null;
+        if (state.stopWriting) {
+            state.stopWriting();
+            state.stopWriting = null;
+        }
         body.innerHTML = '';
         if (needsShop(view)) {
             body.appendChild(drawShopPicker());
@@ -1368,8 +1433,13 @@
             body.appendChild(drawWelcome(view ? view.thread_id : ''));
         }
         if (view) {
-            view.messages.forEach(function (message) {
-                body.appendChild(drawMessage(message));
+            view.messages.forEach(function (message, at) {
+                var drawn = drawMessage(message);
+                if (state.writing && state.writing.at === at) {
+                    writing = drawn.classList ? drawn : drawn.querySelector('.somcp-msg-assistant');
+                    said = message;
+                }
+                body.appendChild(drawn);
             });
             if (view.status === 'approval' && view.actions.length) {
                 body.appendChild(drawApproval(view.actions));
@@ -1389,6 +1459,10 @@
             body.appendChild(el('div', 'somcp-error', problem));
         }
         body.scrollTop = bottom ? body.scrollHeight : top;
+        if (writing) {
+            state.writing.stay = bottom;
+            writeOut(writing, said);
+        }
     }
 
     // Today, yesterday or earlier, from the date the server keeps: its own

@@ -18,7 +18,8 @@
  * How a chat of the module reads an answer: the Markdown an assistant writes,
  * turned into the few elements a conversation needs, on text escaped first.
  * And how it hears a message: the dictation of the browser, written into the
- * field as it is said.
+ * field as it is said. And how an answer is written out, word after word, and
+ * which clock the one who writes reads.
  * One file for the built-in assistant of the back office and for the chat
  * bubble of the storefront, so an answer reads the same in both and a fix to
  * one is a fix to the other. Plain JavaScript and no library.
@@ -316,5 +317,39 @@
         };
     }
 
-    window.somcpChatText = { escapeHtml: escapeHtml, markdown: markdown, canDictate: canDictate, dictation: dictation };
+    // The time zone of the browser, as the server knows it: Europe/Paris.
+    function zone() {
+        try {
+            return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+        } catch (e) {
+            return '';
+        }
+    }
+
+    // An answer just received is written out as it would be typed, a few words
+    // at a time, each step read as Markdown again so a list stays a list.
+    // Long or short, it takes about two seconds. from is the word to go on
+    // from, and turn is told after each step the words shown and whether it was
+    // the last. What it gives back stops it.
+    function write(node, content, from, turn) {
+        var parts = String(content).split(/(\s+)/);
+        var step = Math.max(2, Math.ceil(parts.length / 80));
+        var shown = from || 0;
+        var timer = null;
+        (function next() {
+            shown = Math.min(parts.length, shown + step);
+            node.innerHTML = markdown(parts.slice(0, shown).join(''));
+            var over = shown >= parts.length;
+            if (!over) {
+                timer = window.setTimeout(next, 24);
+            }
+            turn(shown, over);
+        })();
+
+        return function () {
+            window.clearTimeout(timer);
+        };
+    }
+
+    window.somcpChatText = { escapeHtml: escapeHtml, markdown: markdown, canDictate: canDictate, dictation: dictation, zone: zone, write: write };
 })();

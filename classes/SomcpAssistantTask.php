@@ -20,8 +20,8 @@ declare(strict_types=1);
  * SomcpAssistantTask - the schedule of a task of the built-in assistant.
  *
  * A task is a row of somcp_assistant_task: an instruction the assistant runs
- * on its own, hourly, daily, weekly or monthly. The merchant thinks of its
- * hour in the shop's own time zone, so the next run is worked out there, on
+ * on its own, hourly, daily, weekly or monthly. Its hour is read on the
+ * clock of the employee who set it, so the next run is worked out there, on
  * the wall clock, then handed back in the time the database keeps its dates
  * in, as every other date of the module. Working on the wall clock is what
  * keeps a daily task at 9:00 through a change of summer time, where adding
@@ -77,11 +77,11 @@ class SomcpAssistantTask
      * The first run strictly after $after.
      *
      * @param array<string, mixed> $task a row of somcp_assistant_task, or the same keys
-     * @param DateTimeZone|null $zone the time zone of the task's shop, read from PS_TIMEZONE when null
+     * @param DateTimeZone|null $zone the time zone of its hour, read from the task when null: see zoneOf()
      */
     public static function nextRun(array $task, DateTimeImmutable $after, ?DateTimeZone $zone = null): DateTimeImmutable
     {
-        $zone = $zone ?? self::zoneOf((int) ($task['id_shop'] ?? 0));
+        $zone = $zone ?? self::zoneOf($task);
         $local = $after->setTimezone($zone);
         // A naive calendar in UTC walks the wall clock without ever meeting a
         // missing or doubled hour; each candidate is placed in the shop's zone
@@ -405,6 +405,7 @@ class SomcpAssistantTask
                 $status = self::CAP_REACHED;
             } else {
                 $chat = new SomcpAssistantChat($employee, $idShop);
+                $chat->inZone(self::zoneOf($task)->getName());
                 $thread = $chat->newThread((int) $task['id_assistant']);
                 $threadId = (string) $thread['thread_id'];
                 // send() names a conversation after its first words only when
@@ -494,6 +495,7 @@ class SomcpAssistantTask
         $tasks = [];
         foreach (is_array($rows) ? $rows : [] as $row) {
             $idCreator = (int) $row['id_employee_creator'];
+            $zone = self::zoneOf($row);
             $tasks[] = [
                 'id_task' => (int) $row['id_task'],
                 'name' => (string) $row['name'],
@@ -501,6 +503,7 @@ class SomcpAssistantTask
                 'frequency' => (string) $row['frequency'],
                 'minute' => (int) $row['minute'],
                 'time' => (string) $row['time'],
+                'timezone' => $zone->getName(),
                 'weekdays' => self::weekdaysOf((string) $row['weekdays']),
                 'day' => (int) $row['day'],
                 'mode' => (string) $row['mode'],
@@ -514,8 +517,8 @@ class SomcpAssistantTask
                     'id_employee' => $idCreator,
                     'name' => trim((string) $row['creator_firstname'] . ' ' . (string) $row['creator_lastname']),
                 ] : null,
-                'next_run' => SomcpTool::isoDate($row['next_run']),
-                'last_run' => SomcpTool::isoDate($row['last_run']),
+                'next_run' => self::on($zone, $row['next_run']),
+                'last_run' => self::on($zone, $row['last_run']),
                 'last_status' => (string) $row['last_status'],
                 'last_thread_id' => (string) $row['last_thread_id'],
             ];
@@ -533,10 +536,11 @@ class SomcpAssistantTask
      *
      * @param array<string, mixed> $values name, instruction, frequency, minute, time, weekdays, day, id_employee
      * @param string $mode manual or auto, as chosen on the card when the call was approved
+     * @param string $zone the time zone of the employee, empty when unknown
      *
      * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
      */
-    public static function create(Employee $actor, int $idShop, array $values, string $mode = 'manual'): array
+    public static function create(Employee $actor, int $idShop, array $values, string $mode = 'manual', string $zone = ''): array
     {
         $idEmployee = (int) $actor->id;
         $errors = self::formatErrors($values);
@@ -556,15 +560,17 @@ class SomcpAssistantTask
             return ['errors' => $errors];
         }
 
+        $timezone = self::zoneAfter($task, '', $zone, $idShop);
         $row = self::stored($task) + [
             'id_shop' => $idShop,
+            'timezone' => $timezone,
             'id_employee' => $idEmployee,
             // 0 when the employee created it for himself: no one else to name.
             'id_employee_creator' => $idEmployee !== (int) $actor->id ? (int) $actor->id : 0,
             'mode' => in_array($mode, self::MODES, true) ? $mode : 'manual',
             'active' => 1,
             'id_assistant' => 0,
-            'next_run' => self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'next_run' => self::nextRun($task + ['id_shop' => $idShop, 'timezone' => $timezone], new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ];
         Db::getInstance()->insert('somcp_assistant_task', self::escaped($row));
         $idTask = (int) Db::getInstance()->Insert_ID();
@@ -587,10 +593,11 @@ class SomcpAssistantTask
      *
      * @param array<string, mixed> $values id_task, then any of name, instruction, frequency, minute, time, weekdays, day
      * @param string|null $mode manual or auto as picked on the card, null to keep the mode
+     * @param string $zone the time zone of the employee, empty when unknown
      *
      * @return array{errors: array<string, string>}|array{answer: array<string, mixed>}
      */
-    public static function update(Employee $actor, int $idShop, array $values, ?string $mode = null): array
+    public static function update(Employee $actor, int $idShop, array $values, ?string $mode = null, string $zone = ''): array
     {
         $row = self::managed($actor, $idShop, $values['id_task'] ?? null);
         if ($row === null) {
@@ -605,6 +612,15 @@ class SomcpAssistantTask
         }
 
         $changes = self::changesOf($values, $current, $task);
+        $wasZone = (string) ($row['timezone'] ?? '');
+        $timezone = self::zoneAfter($values, $wasZone, $zone, $idShop);
+        if ($timezone !== $wasZone) {
+            $changes[] = [
+                'field' => 'timezone',
+                'old' => self::zoneOf($row)->getName(),
+                'new' => self::zoneOf(['id_shop' => $idShop, 'timezone' => $timezone])->getName(),
+            ];
+        }
         $mode = in_array($mode, self::MODES, true) ? $mode : null;
         if ($mode !== null && $mode !== (string) $row['mode']) {
             $changes[] = ['field' => 'mode', 'old' => (string) $row['mode'], 'new' => $mode];
@@ -614,11 +630,11 @@ class SomcpAssistantTask
             return ['answer' => ['changed' => false, 'id_task' => $idTask, 'changes' => [], 'task' => self::listed($actor, $idShop, $idTask)]];
         }
 
-        $set = self::stored($task);
+        $set = self::stored($task) + ['timezone' => $timezone];
         if ($mode !== null) {
             $set['mode'] = $mode;
         }
-        $set['next_run'] = self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s');
+        $set['next_run'] = self::nextRun($task + ['id_shop' => $idShop, 'timezone' => $timezone], new DateTimeImmutable())->format('Y-m-d H:i:s');
         Db::getInstance()->update('somcp_assistant_task', self::escaped($set), '`id_task` = ' . $idTask);
         SomcpLogger::log('assistant_task_updated', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask . ': ' . implode(', ', array_column($changes, 'field')), '', (int) $actor->id);
 
@@ -634,10 +650,11 @@ class SomcpAssistantTask
      * shows the call as it is, and the refusal comes when it runs.
      *
      * @param array<string, mixed> $values the arguments of the call
+     * @param string $zone the time zone of the employee, empty when unknown
      *
      * @return array<string, mixed>|null
      */
-    public static function preview(Employee $actor, int $idShop, bool $creation, array $values): ?array
+    public static function preview(Employee $actor, int $idShop, bool $creation, array $values, string $zone = ''): ?array
     {
         if ($creation) {
             $task = self::merged(self::DEFAULTS, $values);
@@ -657,7 +674,9 @@ class SomcpAssistantTask
 
             return [
                 'kind' => 'create',
-                'task' => self::compared(self::FIELDS, $task),
+                'task' => self::compared(self::FIELDS, $task) + [
+                    'timezone' => self::zoneOf(['id_shop' => $idShop, 'timezone' => self::zoneAfter($task, '', $zone, $idShop)])->getName(),
+                ],
                 'runs_as' => trim((string) $employee->firstname . ' ' . (string) $employee->lastname),
             ];
         }
@@ -672,11 +691,17 @@ class SomcpAssistantTask
             return null;
         }
 
+        $wasZone = (string) ($row['timezone'] ?? '');
+        $timezone = self::zoneAfter($values, $wasZone, $zone, $idShop);
+
         return [
             'kind' => 'update',
-            'before' => self::compared(self::FIELDS, $current),
-            'after' => self::compared(self::FIELDS, $task),
-            'changed' => array_column(self::changesOf($values, $current, $task), 'field'),
+            'before' => self::compared(self::FIELDS, $current) + ['timezone' => self::zoneOf($row)->getName()],
+            'after' => self::compared(self::FIELDS, $task) + ['timezone' => self::zoneOf(['id_shop' => $idShop, 'timezone' => $timezone])->getName()],
+            'changed' => array_merge(
+                array_column(self::changesOf($values, $current, $task), 'field'),
+                $timezone !== $wasZone ? ['timezone'] : []
+            ),
             // What the card preselects, so approving never switches it by
             // surprise.
             'mode' => (string) $row['mode'],
@@ -735,7 +760,7 @@ class SomcpAssistantTask
         $task = self::merged(self::DEFAULTS, $row);
         Db::getInstance()->update('somcp_assistant_task', [
             'active' => (int) $active,
-            'next_run' => self::nextRun($task + ['id_shop' => $idShop], new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            'next_run' => self::nextRun($task + ['id_shop' => $idShop, 'timezone' => $row['timezone'] ?? ''], new DateTimeImmutable())->format('Y-m-d H:i:s'),
         ], '`id_task` = ' . $idTask);
         SomcpLogger::log($active ? 'assistant_task_resumed' : 'assistant_task_paused', SomcpLogger::OUTCOME_SUCCESS, 'task ' . $idTask, '', (int) $actor->id);
 
@@ -1044,13 +1069,47 @@ class SomcpAssistantTask
         return is_int($value) && $value >= $min && $value <= $max;
     }
 
-    private static function zoneOf(int $idShop): DateTimeZone
+    /**
+     * The clock the hour of a task is read on: the one of the employee who set
+     * it, or the shop's when his was not known.
+     *
+     * @param array<string, mixed> $task
+     */
+    private static function zoneOf(array $task): DateTimeZone
     {
-        $name = (string) Configuration::get('PS_TIMEZONE', null, null, $idShop > 0 ? $idShop : null);
-        try {
-            return new DateTimeZone($name !== '' ? $name : date_default_timezone_get());
-        } catch (Exception $e) {
-            return new DateTimeZone(date_default_timezone_get());
+        return SomcpClock::zone($task['timezone'] ?? '') ?? SomcpClock::ofShop((int) ($task['id_shop'] ?? 0));
+    }
+
+    /**
+     * The time zone a task keeps once $values are written: the one who gives an
+     * hour gives it on his own clock, any other change leaves the task on the
+     * clock it had.
+     *
+     * @param array<string, mixed> $values
+     * @param string $kept the time zone the task has, empty for the shop's
+     * @param string $zone the one of whoever writes, empty when unknown
+     */
+    private static function zoneAfter(array $values, string $kept, string $zone, int $idShop): string
+    {
+        $own = SomcpClock::zone($zone);
+        if ($own === null || (!array_key_exists('time', $values) && !array_key_exists('minute', $values))) {
+            return $kept;
         }
+
+        // The shop's own is kept as none: the task then follows the shop if
+        // the merchant changes its time zone.
+        return $own->getName() === SomcpClock::ofShop($idShop)->getName() ? '' : $own->getName();
+    }
+
+    /**
+     * A date of the table in ISO 8601, on the clock of its task.
+     *
+     * @param mixed $date
+     */
+    private static function on(DateTimeZone $zone, $date): ?string
+    {
+        $iso = SomcpTool::isoDate($date);
+
+        return $iso === null ? null : (new DateTimeImmutable($iso))->setTimezone($zone)->format('c');
     }
 }

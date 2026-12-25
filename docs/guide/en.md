@@ -242,6 +242,9 @@ E-mail ①, password ②, **I'm not a robot** ③, **Sign in** ④.
 
 Code from the e-mail ①, **Verify** ②. No e-mail: check the spam, then **Send a new code** ③ (after 30 s, then 45 s, 3 codes max).
 
+> [!NOTE]
+> On a test shop, **Connected assistants > Settings > Code by e-mail on the consent page > No** skips this step: no code is asked for. Leave it on **Yes** on a shop open to customers: off, a stolen password is enough to connect an assistant.
+
 ### Step 4 - Allow
 
 ![The consent page](images/11-consent.png)
@@ -349,7 +352,8 @@ In the chat, ask for the list of your scheduled tasks: you see your own, a
 super administrator sees every task of the shop. Ask the assistant to create,
 change, pause, resume or delete a task: each change waits on a card for your
 approval, with **Manual** or **Auto** to pick. A new task is **Manual** unless
-you pick **Auto** on its card.
+you pick **Auto** on its card. The hour is yours, as your computer reads it:
+a task set on another clock names it beside its hour, for example **(Asia/Tokyo)**.
 
 **Scheduled tasks**, under **New conversation** in the chat's menu, opens the
 list of your tasks without opening a conversation:
@@ -552,7 +556,7 @@ With PrestaShop's own MCP server module (`ps_mcp_server`) installed, the tools a
 |---|---|
 | The assistant gets "page not found" | **Connected assistants > Settings > Consent page > Yes** |
 | "Too many attempts" | Wait 15 minutes |
-| No code by e-mail | Spam folder, then **Advanced Parameters > E-mail**, then **Security log** (`code_mail_failed`) |
+| No code by e-mail | Spam folder, then **Advanced Parameters > E-mail**, then **Security log** (`code_mail_failed`). On a test shop: **Connected assistants > Settings > Code by e-mail on the consent page > No** |
 | Connection fails | **Configuration > Run the diagnostic** |
 | Self-hosted n8n refused | **Connected assistants > Settings > Only allow these return addresses**: add its host name |
 | Assistant stopped after 30 days unused | Connect it again |

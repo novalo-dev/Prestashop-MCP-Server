@@ -523,6 +523,10 @@
     if (preview) {
       return pretend(params);
     }
+    // The hour the chatbot speaks of is the visitor's own.
+    if ((params.action === 'send' || params.action === 'again') && window.somcpChatText && typeof window.somcpChatText.zone === 'function') {
+      params.zone = window.somcpChatText.zone();
+    }
     if (request > 0 && params.request === undefined) {
       params.request = String(request);
     }
@@ -931,37 +935,27 @@
     }
   }
 
-  // An answer just received is written out as it would be typed, a few words
-  // at a time, each step read as Markdown again so a list stays a list.
+  // An answer just received is written out as it would be typed: see
+  // views/js/chat-text.js.
   function write(row, content) {
     var said = row.somcpSaid;
     var reader = window.somcpChatText;
-    if (calm || !said || !reader || typeof reader.markdown !== 'function') {
+    if (calm || !said || !reader || typeof reader.write !== 'function') {
       return;
     }
-    var parts = spoken(content).split(/(\s+)/);
-    // Long or short, it takes about two seconds.
-    var step = Math.max(2, Math.ceil(parts.length / 80));
-    var shown = 0;
-    said.innerHTML = '';
+    var stay = atBottom();
     row.classList.add('is-writing');
-    (function next() {
-      shown = Math.min(parts.length, shown + step);
-      var stay = atBottom();
-      said.innerHTML = reader.markdown(parts.slice(0, shown).join(''));
+    reader.write(said, spoken(content), 0, function (shown, over) {
+      if (over) {
+        // The cards of the answer show now: they are kept in sight.
+        row.classList.remove('is-writing');
+      }
       if (stay) {
         toBottom();
       }
-      if (shown < parts.length) {
-        window.setTimeout(next, 24);
-      } else {
-        row.classList.remove('is-writing');
-        // The cards of the answer show now: they are kept in sight.
-        if (stay) {
-          toBottom();
-        }
-      }
-    })();
+      // Asked before the next words make the list longer.
+      stay = atBottom();
+    });
   }
 
   // The answers of the team the customer has not opened yet, by request:

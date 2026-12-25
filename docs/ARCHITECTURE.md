@@ -93,6 +93,11 @@ The pieces, in `classes/`:
   for one shop is refused by another. Refresh tokens rotate, and presenting an
   already rotated one revokes the whole grant: that is what a stolen token
   looks like.
+- `SomcpClock` says what time it is for whoever writes: `told()` gives the
+  model his hour, and the shop's beside it when they differ. The name of the
+  time zone comes from the browser: it is checked, used for that message, and
+  kept by a scheduled task alone (`timezone` of `somcp_assistant_task`, empty
+  for the shop's), whose hour is read on that clock.
 - `SomcpRandom` mints every secret, and `SomcpScope` defines the core scopes:
   `mcp.access`, `mcp.orders.read`, `mcp.orders.write`, `mcp.catalog.read`,
   `mcp.catalog.write`, `mcp.stock.read`, `mcp.stock.write`, `mcp.customers.read`,
@@ -112,7 +117,10 @@ request. A 6-digit code is then e-mailed to that employee (`SomcpNotify::code()`
 stored as a hash on the request row, single use, ten minutes, five wrong entries,
 three codes at most with 30 and 45 seconds between them, after which the request
 is closed); only once it is typed can that account give the consent, with its
-own rights. The whole page is the shop's 404 unless `SOMCP_CONSENT_PAGE` is on,
+own rights. With `SOMCP_CONSENT_CODE` off - it is on by default - no code is
+made: `renderCode()`, which every step that needs one passes by, opens the
+consent instead (`SomcpOAuthServer::passWithoutCode()`), and the log says
+`code_skipped`. The whole page is the shop's 404 unless `SOMCP_CONSENT_PAGE` is on,
 which it is not by default. Every
 refusal reads the same on screen and the reason goes to the module's log. No
 page or redirect of this flow names the administration folder.
@@ -976,7 +984,9 @@ into the few tags it knows. The same file holds the microphone of both chats
 (`dictation()`): the speech recognition of the browser writes into the field,
 started again after each silence until the button is clicked, the message leaves
 or nothing has been said for a minute. No sound reaches the shop, and no
-button is drawn where the browser has none. The files of the bubble are loaded
+button is drawn where the browser has none. It also writes out an answer just
+received, a few words at a time (`write()`), and names the time zone of the
+browser (`zone()`), which goes with each message. The files of the bubble are loaded
 under an address that carries the version of the module and their date
 (`Somcp::viewUrl()`), so no cache serves those of the version before.
 

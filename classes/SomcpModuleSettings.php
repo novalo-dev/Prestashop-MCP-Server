@@ -136,6 +136,7 @@ class SomcpModuleSettings
             SomcpConfig::REQUIRED_PROFILE => ['tab' => $access, 'label' => 'Employees allowed to connect an assistant', 'kind' => 'profile'],
             SomcpConfig::PS_MCP_EMPLOYEE => ['tab' => $access, 'label' => 'Account for PrestaShop\'s MCP server', 'kind' => 'employee'],
             SomcpConfig::CONSENT_PAGE => ['tab' => $access, 'label' => 'Consent page', 'kind' => 'switch'],
+            SomcpConfig::CONSENT_CODE => ['tab' => $access, 'label' => 'Code by e-mail on the consent page', 'kind' => 'switch'],
             SomcpConfig::ACCESS_TTL => ['tab' => $access, 'label' => 'Access token lifetime (seconds)', 'kind' => 'seconds'],
             SomcpConfig::REFRESH_TTL => ['tab' => $access, 'label' => 'Refresh token lifetime (seconds)', 'kind' => 'seconds'],
             SomcpConfig::REFRESH_ROTATION => ['tab' => $access, 'label' => 'Replace the refresh token on every use', 'kind' => 'switch'],
@@ -601,6 +602,11 @@ class SomcpModuleSettings
                 $line .= SomcpConfig::get($key, $idShop) === '1'
                     ? ' An employee can approve a new assistant; the assistants already connected work either way.'
                     : ' No new assistant can be connected; the assistants already connected keep working.';
+                break;
+            case SomcpConfig::CONSENT_CODE:
+                $line .= SomcpConfig::get($key, $idShop) === '1'
+                    ? ' Connecting an assistant takes the password of an employee and a code sent to his e-mail address.'
+                    : ' The password of an employee alone connects an assistant: fit for a test shop, to turn on again on a shop open to customers.';
                 break;
             case SomcpAssistantMemory::ON:
             case SomcpAssistantMemory::PROVIDER:

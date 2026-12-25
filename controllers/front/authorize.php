@@ -183,6 +183,11 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
             if ($step === 'consent') {
                 $this->answer($request);
             }
+            // Switched off since the page was shown: the next one says where
+            // the request stands.
+            if (($step === 'otp' || $step === 'resend') && !SomcpConfig::isOn(SomcpConfig::CONSENT_CODE)) {
+                $this->backToPage();
+            }
             if ($step === 'otp') {
                 $this->verifyCode($request);
             }
@@ -357,7 +362,9 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
         SomcpGuard::releaseSignin($email);
         SomcpOAuthServer::attachEmployee((int) $request['id_request'], (int) $employee->id);
         SomcpLogger::log('signin_succeeded', SomcpLogger::OUTCOME_SUCCESS, '', $clientId, (int) $employee->id);
-        $this->sendCode($request, $employee);
+        if (SomcpConfig::isOn(SomcpConfig::CONSENT_CODE)) {
+            $this->sendCode($request, $employee);
+        }
 
         // Sent to the same page by GET, so a reload of the next step does not
         // post the password a second time.
@@ -691,7 +698,9 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
     }
 
     /**
-     * The page asking for the code e-mailed after the password.
+     * The page asking for the code e-mailed after the password. A shop that
+     * asks for none goes straight to the consent, here and nowhere else: every
+     * step that needs a code passes by this page.
      *
      * @param array<string, mixed> $request
      * @param string $notice '', 'wrong' or 'spent': what became of the last entry
@@ -704,6 +713,11 @@ class SomcpAuthorizeModuleFrontController extends ModuleFrontController
         $employee = new Employee((int) $request['id_employee']);
         if ($client === null || !Validate::isLoadedObject($employee)) {
             $this->renderExpired();
+        }
+        if (!SomcpConfig::isOn(SomcpConfig::CONSENT_CODE)) {
+            SomcpOAuthServer::passWithoutCode((int) $request['id_request']);
+            SomcpLogger::log('code_skipped', SomcpLogger::OUTCOME_INFO, 'the code by e-mail is switched off', (string) $client['client_id'], (int) $employee->id);
+            $this->backToPage();
         }
 
         $wait = SomcpOAuthServer::otpWait($request);

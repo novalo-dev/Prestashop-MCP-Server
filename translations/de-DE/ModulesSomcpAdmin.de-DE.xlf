@@ -512,6 +512,56 @@
       <source>The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.</source>
       <target>Die Schaltflächen unter jedem Produkt, das der Chatbot zeigt, in der Reihenfolge dieser Liste. Eine Schaltfläche, die bei einem Produkt nichts bewirken würde, etwa In den Warenkorb bei einem ausverkauften, fehlt auf seiner Karte.</target>
     </trans-unit>
+    <!-- Choose the version on the card -->
+    <trans-unit id="a981184f0e8e4bcf6f25e5d6679eac67" resname="Choose the version on the card">
+      <source>Choose the version on the card</source>
+      <target>Variante auf der Karte wählen</target>
+    </trans-unit>
+    <!-- For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead. -->
+    <trans-unit id="95deb55fa20561f251d7a79ecd1406f1" resname="For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.">
+      <source>For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.</source>
+      <target>Für einen Artikel in mehreren Größen, Farben oder anderen Varianten. Bei Ja wählt der Kunde auf der Karte: Preis, Bild und Schaltflächen folgen, und nichts wird für ihn gewählt. Bei Nein oder ab mehr als 20 Varianten öffnet die Karte die Artikelseite.</target>
+    </trans-unit>
+    <!-- Choose yours to order it. -->
+    <trans-unit id="654f9243e26eb1556f8a7baf616396d8" resname="Choose yours to order it.">
+      <source>Choose yours to order it.</source>
+      <target>Wählen Sie Ihre Variante, um zu bestellen.</target>
+    </trans-unit>
+    <!-- Out of stock -->
+    <trans-unit id="b55197a49e8c4cd8c314bc2aa39d6feb" resname="Out of stock">
+      <source>Out of stock</source>
+      <target>Nicht auf Lager</target>
+    </trans-unit>
+    <!-- Please fill in this field. -->
+    <trans-unit id="5d960927e77f1b5d810b7643d4292291" resname="Please fill in this field.">
+      <source>Please fill in this field.</source>
+      <target>Bitte füllen Sie dieses Feld aus.</target>
+    </trans-unit>
+    <!-- This text is too long. -->
+    <trans-unit id="3522b871b55e563dd435976d0b40747a" resname="This text is too long.">
+      <source>This text is too long.</source>
+      <target>Dieser Text ist zu lang.</target>
+    </trans-unit>
+    <!-- This text holds a sign the shop does not accept. -->
+    <trans-unit id="4ee8b454f0a62ead7b3415fe7499583f" resname="This text holds a sign the shop does not accept.">
+      <source>This text holds a sign the shop does not accept.</source>
+      <target>Dieser Text enthält ein Zeichen, das der Shop nicht annimmt.</target>
+    </trans-unit>
+    <!-- This picture is not accepted: try another one, or a smaller one. -->
+    <trans-unit id="8f835d3716dcfcc63dd9565872d81296" resname="This picture is not accepted: try another one, or a smaller one.">
+      <source>This picture is not accepted: try another one, or a smaller one.</source>
+      <target>Dieses Bild wird nicht angenommen: Versuchen Sie ein anderes oder ein kleineres.</target>
+    </trans-unit>
+    <!-- This value is not valid. -->
+    <trans-unit id="21879d22ef0ec2ae10cfe3be53993372" resname="This value is not valid.">
+      <source>This value is not valid.</source>
+      <target>Dieser Wert ist ungültig.</target>
+    </trans-unit>
+    <!-- Sent. -->
+    <trans-unit id="a87d39a177921b0b706f7a245cd82a86" resname="Sent.">
+      <source>Sent.</source>
+      <target>Gesendet.</target>
+    </trans-unit>
     <!-- A card then only opens the product. -->
     <trans-unit id="5e75153aad0d1fe9730cda674a2c4091" resname="A card then only opens the product.">
       <source>A card then only opens the product.</source>

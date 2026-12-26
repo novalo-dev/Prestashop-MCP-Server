@@ -1145,6 +1145,19 @@
                             <p class="help-block" data-somcp-card-none{if $somcp_chatbot.settings.card_buttons} hidden{/if}>{l s='A card then only opens the product.' d='Modules.Somcp.Admin'}</p>
                         </div>
                     </div>
+                    <div class="form-group">
+                        <label class="control-label col-lg-3">{l s='Choose the version on the card' d='Modules.Somcp.Admin'} <span class="nv-tip" tabindex="0"><i class="icon-question-circle" aria-hidden="true"></i><span class="nv-tip-text" role="tooltip">{l s='For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.' d='Modules.Somcp.Admin'}</span></span></label>
+                        <div class="col-lg-6">
+                            {include file='./_inherit.tpl' field='SOMCP_CHATBOT_CARD_CHOICE'}
+                            <span class="switch prestashop-switch fixed-width-lg">
+                                <input type="radio" name="SOMCP_CHATBOT_CARD_CHOICE" id="somcp_chatbot_card_choice_on" value="1"{if $somcp_chatbot.settings.card_choice} checked{/if}>
+                                <label for="somcp_chatbot_card_choice_on">{l s='Yes' d='Modules.Somcp.Admin'}</label>
+                                <input type="radio" name="SOMCP_CHATBOT_CARD_CHOICE" id="somcp_chatbot_card_choice_off" value="0"{if !$somcp_chatbot.settings.card_choice} checked{/if}>
+                                <label for="somcp_chatbot_card_choice_off">{l s='No' d='Modules.Somcp.Admin'}</label>
+                                <a class="slide-button btn"></a>
+                            </span>
+                        </div>
+                    </div>
                     <div class="panel-footer">
                         <button type="submit" name="submitSomcpChatbotSettings" value="1" class="btn btn-default pull-right"><i class="process-icon-save"></i> {l s='Save' d='Modules.Somcp.Admin'}</button>
                     </div>

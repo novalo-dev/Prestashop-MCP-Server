@@ -99,6 +99,10 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
                 $this->answer(['requests' => SomcpChatbot::requests(Somcp::currentShopId(), $this->customerId(), $this->sessionHash())]);
             } elseif ($action === 'new') {
                 $this->startRequest();
+            } elseif ($action === 'customize') {
+                $this->customize();
+            } elseif ($action === 'module') {
+                $this->module();
             }
             $this->answer(['error' => 'failed'], 400);
         } catch (Throwable $e) {
@@ -286,6 +290,73 @@ class SomcpChatbotModuleFrontController extends ModuleFrontController
         // The conversation it was written in, which the bubble follows from
         // then on: see SomcpChatbot::roomFor().
         $this->answer(['id_conversation' => $idConversation, 'message' => $message] + SomcpChatbot::answer($conversation, !$passed, $this->zone()));
+    }
+
+    /**
+     * What the customer filled in on the card of a product made for him. The
+     * card then puts the product in the cart as a page of the shop does,
+     * with the number answered here.
+     *
+     * Only from a conversation, which was paid for with a robot check, and
+     * with the token of the page: another site could fill his cart otherwise.
+     */
+    private function customize(): void
+    {
+        if (!SomcpGuard::allow('chatbot_customize')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        if ($this->conversation() === 0 || !hash_equals((string) Tools::getToken(false), (string) Tools::getValue('token', ''))) {
+            $this->answer(['error' => 'failed'], 403);
+        }
+        $texts = [];
+        $given = Tools::getValue('texts', []);
+        foreach (is_array($given) ? $given : [] as $id => $text) {
+            if (is_string($text)) {
+                $texts[(int) $id] = trim($text);
+            }
+        }
+        $files = [];
+        $sent = $_FILES['files'] ?? [];
+        foreach (is_array($sent['tmp_name'] ?? null) ? $sent['tmp_name'] : [] as $id => $path) {
+            if (is_string($path) && $path !== '' && (int) ($sent['error'][$id] ?? 1) === UPLOAD_ERR_OK) {
+                $files[(int) $id] = ['name' => (string) $sent['name'][$id], 'type' => (string) $sent['type'][$id], 'tmp_name' => $path, 'error' => 0, 'size' => (int) $sent['size'][$id]];
+            }
+        }
+
+        $kept = SomcpChatbot::customize((int) Tools::getValue('id_product', 0), $texts, $files);
+        $this->answer($kept, isset($kept['error']) ? 400 : 200);
+    }
+
+    /**
+     * The form of a module on a card, handed to that module: from a
+     * conversation and with the token of the page, as customize().
+     */
+    private function module(): void
+    {
+        if (!SomcpGuard::allow('chatbot_customize')) {
+            $this->answer(['error' => 'busy'], 429);
+        }
+        $idConversation = $this->conversation();
+        if ($idConversation === 0 || !hash_equals((string) Tools::getToken(false), (string) Tools::getValue('token', ''))) {
+            $this->answer(['error' => 'failed'], 403);
+        }
+        $idProduct = (int) Tools::getValue('id_product', 0);
+        $idCombination = (int) Tools::getValue('id_product_attribute', 0);
+        if (!in_array($idCombination, array_map('intval', array_column(Product::getProductAttributesIds($idProduct), 'id_product_attribute')), true)) {
+            $idCombination = 0;
+        }
+        $values = Tools::getValue('values', []);
+        $sent = SomcpChatbotModules::submit((string) Tools::getValue('from', ''), (string) Tools::getValue('code', ''), is_array($values) ? $values : [], [
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idCombination,
+            'id_shop' => (int) Somcp::currentShopId(),
+            'id_lang' => (int) $this->context->language->id,
+        ], [
+            'id_customer' => $this->customerId(),
+            'id_cart' => $this->context->cart instanceof Cart ? (int) $this->context->cart->id : 0,
+            'id_conversation' => $idConversation,
+        ]);
+        $this->answer($sent, isset($sent['error']) ? 400 : 200);
     }
 
     /**

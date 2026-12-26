@@ -177,6 +177,9 @@ class SomcpChatbot
      */
     public const CARD_BUTTON_CODES = ['order' => 'Order', 'add' => 'Add to cart', 'view' => 'View product', 'ask' => 'Ask about it', 'alert' => 'Tell me when it is back'];
 
+    /** @var string Whether a card lets the customer choose among the versions of a product; on until the merchant says no. */
+    public const CARD_CHOICE = 'SOMCP_CHATBOT_CARD_CHOICE';
+
     /** The hook a module changes the buttons of one product through. */
     public const HOOK_CARD_BUTTONS = 'actionSomcpChatbotCardButtons';
 
@@ -258,6 +261,7 @@ class SomcpChatbot
         self::PROVIDER => [self::PROVIDER, self::MODEL],
         self::SERVICES_ON => [self::SERVICES_ON],
         self::CARD_BUTTONS => [self::CARD_BUTTONS],
+        self::CARD_CHOICE => [self::CARD_CHOICE],
         self::NAME => [self::NAME],
         self::DESIGN => [self::DESIGN, self::PAGE_TEXTS],
         self::TOKENS_CONVERSATION => [self::TOKENS_CONVERSATION],
@@ -388,7 +392,7 @@ class SomcpChatbot
      * @param int $idShop
      * @param int $idLang the language its texts are read in, 0 for the default one of the shop
      *
-     * @return array{on: bool, relay_hours: int, id_provider: int, model: string, name: string, design: array<string, mixed>, pages: array<string, array<int, array{title?: string, text?: string, questions?: array<int, string>}>>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_provider: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int, tokens_month: int}
+     * @return array{on: bool, relay_hours: int, id_provider: int, model: string, name: string, design: array<string, mixed>, pages: array<string, array<int, array{title?: string, text?: string, questions?: array<int, string>}>>, identity: string, tone: string, instructions: string, avoid: string, words: string, rewrite: bool, rewrite_provider: int, rewrite_model: string, services: array<string, bool>, card_buttons: array<int, string>, card_choice: bool, id_contact: int, id_cms: int, tokens_conversation: int, tokens_customer: int, tokens_shop: int, tokens_month: int}
      */
     public static function settings(int $idShop, int $idLang = 0): array
     {
@@ -439,6 +443,7 @@ class SomcpChatbot
             'rewrite_model' => preg_match('/^[A-Za-z0-9._:\/@-]{1,128}$/D', (string) $read(self::REWRITE_MODEL)) === 1 ? (string) $read(self::REWRITE_MODEL) : '',
             'services' => $services,
             'card_buttons' => self::chosenButtons($idShop),
+            'card_choice' => (string) $read(self::CARD_CHOICE) !== '0',
             'id_contact' => max(0, (int) $read(self::CONTACT)),
             'id_cms' => max(0, (int) $read(self::PRIVACY_CMS)),
             'tokens_conversation' => $limits['tokens_conversation'],
@@ -647,15 +652,26 @@ class SomcpChatbot
     {
         $label = is_string($entry['label'] ?? null) ? trim((string) preg_replace('/\s+/', ' ', strip_tags($entry['label']))) : '';
         $url = is_string($entry['url'] ?? null) ? $entry['url'] : '';
-        // The host is read by a pattern rather than by parse_url(), which
-        // does not cut an address with a backslash where a browser does.
-        if ($label === '' || Tools::strlen($label) > self::LABEL_MAX
-            || preg_match('~^https?://([^\s/\\\\?#@:]+)(?::\d+)?(?:[/?#][^\s\\\\]*)?$~iD', $url, $match) !== 1
-            || !in_array(Tools::strtolower($match[1]), self::shopHosts(Somcp::currentShopId()), true)) {
+        if ($label === '' || Tools::strlen($label) > self::LABEL_MAX || !self::onShop($url)) {
             return null;
         }
 
         return ['code' => $code, 'label' => $label, 'url' => $url];
+    }
+
+    /**
+     * Whether an address is one of a page or a file of this shop.
+     *
+     * @param string $url
+     *
+     * @return bool
+     */
+    public static function onShop(string $url): bool
+    {
+        // The host is read by a pattern rather than by parse_url(), which
+        // does not cut an address with a backslash where a browser does.
+        return preg_match('~^https?://([^\s/\\\\?#@:]+)(?::\d+)?(?:[/?#][^\s\\\\]*)?$~iD', $url, $match) === 1
+            && in_array(Tools::strtolower($match[1]), self::shopHosts(Somcp::currentShopId()), true);
     }
 
     /**
@@ -1261,6 +1277,10 @@ class SomcpChatbot
             Configuration::updateValue(self::CARD_BUTTONS, (string) json_encode(self::knownButtons((array) $values['card_buttons'])));
         }
 
+        if (array_key_exists('card_choice', $values)) {
+            Configuration::updateValue(self::CARD_CHOICE, $values['card_choice'] ? '1' : '0');
+        }
+
         // An id the lists do not offer keeps what was stored: only a forged
         // form sends one, and 0 is always a choice of its own.
         $idContact = max(0, (int) ($values['id_contact'] ?? 0));
@@ -1450,11 +1470,15 @@ class SomcpChatbot
     /** @var int Most product cards shown under one answer. */
     public const CARDS_MAX = 4;
 
+    /** @var int What the cards of one answer may weigh: their column holds 65535 bytes. */
+    private const CARDS_BYTES = 60000;
+
     /**
      * The products the searches of the answer being written found, by their
      * link: those the answer names are shown as cards (see cardsOf()).
      *
-     * @var array<string, array<string, mixed>> a product card (id_product, id_product_attribute, name, price, url, image, buy, quantity, buttons) or a store card (kind store, see storeCard())
+     * @var array<string, array<string, mixed>> a product card (id_product, id_product_attribute, name, price, url, image, buy, quantity,
+     *                                          buttons, and said, making and fields where it has them) or a store card (kind store, see storeCard())
      */
     private static $found = [];
 
@@ -1732,6 +1756,15 @@ class SomcpChatbot
         $db = Db::getInstance();
         $now = $date !== '' ? $date : date('Y-m-d H:i:s');
         $tokens = max(0, $tokens);
+        // A card that would not hold in its column would lose the answer: it
+        // sends to the page of the product instead, the last ones first.
+        for ($at = count($products) - 1; $at >= 0 && strlen((string) json_encode($products, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) > self::CARDS_BYTES; --$at) {
+            if (isset($products[$at]['choices'])) {
+                unset($products[$at]['choices']);
+                $products[$at]['buy'] = false;
+                $products[$at]['buttons'] = [['code' => 'view']];
+            }
+        }
         if (!$db->insert('somcp_chatbot_message', [
             'id_conversation' => (int) $idConversation,
             'role' => pSQL($role),
@@ -2898,7 +2931,9 @@ class SomcpChatbot
                 . 'So never announce a link or an address for a product: say the product '
                 . 'is shown below, and say in a few words why each fits rather than list prices. Never invent a product, a price or a stock. '
                 . 'When he asks for a size, a colour or any version, read the combinations of the product: say whether that one exists and '
-                . 'can be ordered now, and give the url of that combination when it has one. When he asks what a pack holds, say what its pack lists. '
+                . 'can be ordered now, and give the url of that combination; without one, combination_url with its number in the place of id_product_attribute. '
+                . ($settings['card_choice'] ? 'The card of a product with combinations lets him choose there: give the url of the product while he has not said which one, and never list them all. ' : '')
+                . 'When he asks what a pack holds, say what its pack lists. '
                 . 'Help him find good value: a product or a combination on sale gives regular_price, discount and discount_until, and quantity_prices '
                 . 'gives the price each from a quantity. When he looks for a good deal or hesitates, compare what fits his need and say which gives the most '
                 . 'for its price and why; the cheapest is not the best when it does less. ' . self::VOUCHERS_TOOL . ' lists the discount codes anyone may use: '
@@ -2915,6 +2950,10 @@ class SomcpChatbot
                 . ' so the team gets one thread and not two, and tell the customer it was added to his earlier request, named by what it was about. For another '
                 . 'question, and whenever you are not sure, pass no number. The number of a request is for ' . self::HANDOVER_TOOL . ' alone: never write it to the '
                 . 'customer nor in the summary.';
+        }
+        if (SomcpChatbotModules::tools($idShop, $idLang, $idCustomer) !== []) {
+            $lines[] = 'A tool with a hyphen in its name belongs to a module of the shop: use it when what the customer asks is what its description says, '
+                . 'ask him for what it requires rather than guess, and only say a thing is done once its answer says so.';
         }
         $links = self::actionLinks($idLang);
         if (($settings['services']['orders'] ?? false) && $idCustomer > 0) {
@@ -2934,7 +2973,9 @@ class SomcpChatbot
         if ($settings['services']['cart'] ?? false) {
             $lines[] = 'You can read his cart with ' . self::CART_TOOL . ' and, when he asks for it, put a product in it, change a quantity or take a product out with '
                 . self::CART_CHANGE_TOOL . ', with the id_product ' . self::PRODUCTS_TOOL . ' gave. Only at his word, never on your own, and say what you did. '
-                . 'For a product with combinations, put in the one he chose, by its id_product_attribute; when he has not said which, ask him before.';
+                . 'For a product with combinations, put in the one he chose, by its id_product_attribute; when he has not said which, ask him before. '
+                . 'A product with customization is made for him: he fills it in on its card, or tells you. Ask for what is required, read back what he wants written, letter for letter, '
+                . 'and put it in the cart with customization once he agrees. A picture is only sent from the card.';
         }
         // A model that may fill a cart offered to place the order, then said
         // it could not when taken at its word: it is told not to offer.
@@ -3049,19 +3090,30 @@ class SomcpChatbot
         if ($services['cart'] ?? false) {
             $tools[] = new FrontendTool(
                 self::CART_TOOL,
-                'The cart of the customer you are talking to: each product with its id_product, id_product_attribute, quantity and price, and the total without shipping.',
+                'The cart of the customer you are talking to: each product with its id_product, id_product_attribute, quantity and price, what it was made with and its '
+                    . 'id_customization when it was made for him, and the total without shipping.',
                 ['type' => 'object']
             );
             $tools[] = new FrontendTool(
                 self::CART_CHANGE_TOOL,
                 'Set how many of a product his cart holds: puts it in, changes its quantity, or takes it out with 0. Only when he asks. Answers the cart after the change, '
-                    . 'or why the shop refused (out of stock, minimal quantity, a product that must be configured on its page).',
+                    . 'or why the shop refused (out of stock, minimal quantity, something the product needs and he has not given).',
                 [
                     'type' => 'object',
                     'properties' => [
                         'id_product' => ['type' => 'integer', 'description' => 'The id_product, from ' . self::PRODUCTS_TOOL . ' or ' . self::CART_TOOL . '.'],
                         'quantity' => ['type' => 'integer', 'description' => 'How many the cart must hold after the change, 0 to take the product out, ' . self::CART_QUANTITY_MAX . ' at most.'],
-                        'id_product_attribute' => ['type' => 'integer', 'description' => 'The combination he chose, from the combinations of ' . self::PRODUCTS_TOOL . ' or from ' . self::CART_TOOL . '. Left out: the one the product page opens on, so give it whenever the product has combinations.'],
+                        'id_product_attribute' => ['type' => 'integer', 'description' => 'The combination he chose, from the combinations of ' . self::PRODUCTS_TOOL . ' or from ' . self::CART_TOOL . '. Needed whenever the product has combinations.'],
+                        'customization' => [
+                            'type' => 'array',
+                            'description' => 'For a product with customization: what he said for each text field, in his very words, never yours. Adds a line of its own.',
+                            'items' => [
+                                'type' => 'object',
+                                'properties' => ['id_field' => ['type' => 'integer'], 'text' => ['type' => 'string']],
+                                'required' => ['id_field', 'text'],
+                            ],
+                        ],
+                        'id_customization' => ['type' => 'integer', 'description' => 'To change or take out a line made for him: its id_customization, from ' . self::CART_TOOL . '.'],
                     ],
                     'required' => ['id_product', 'quantity'],
                 ]
@@ -3081,6 +3133,10 @@ class SomcpChatbot
                     ],
                 ]
             );
+        }
+        // Those of the other modules, for this customer: a quote, a booking.
+        foreach (SomcpChatbotModules::tools($idShop, $idLang, $idCustomer) as $given) {
+            $tools[] = new FrontendTool($given['name'], $given['description'], $given['input']);
         }
         // Not offered while the team has the conversation: it is passed on.
         $last = $withTeam ? [] : [$handOver];
@@ -3153,7 +3209,20 @@ class SomcpChatbot
         $idLang = $conversation['id_lang'];
         $arguments = $call->getInputs();
         $name = $call->getName();
-        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount', 'id_product', 'id_product_attribute', 'quantity', 'country'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query', 'cheapest_first'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute'] : []))))));
+        // Only the name of a module holds a hyphen here.
+        $given = strpos($name, '-') !== false ? SomcpChatbotModules::tools($idShop, $idLang, $conversation['id_customer'])[$name] ?? null : null;
+        if ($given !== null) {
+            $cart = Somcp::legacyContext()->cart;
+
+            return SomcpChatbotModules::call($given, $arguments, [
+                'id_shop' => $idShop,
+                'id_lang' => $idLang,
+                'id_customer' => $conversation['id_customer'],
+                'id_cart' => $cart instanceof Cart ? (int) $cart->id : 0,
+                'id_conversation' => (int) $conversation['id_conversation'],
+            ]);
+        }
+        $allowed = $name === self::PAGE_TOOL ? ['id_cms'] : ($name === self::DELIVERY_TOOL ? ['cart_amount', 'id_product', 'id_product_attribute', 'quantity', 'country'] : ($name === self::HANDOVER_TOOL ? ['summary', 'email', 'request', 'order'] : ($name === self::PRODUCTS_TOOL ? ['query', 'cheapest_first'] : ($name === self::VOUCHERS_TOOL ? [] : ($name === self::ORDERS_TOOL ? ['reference'] : ($name === self::CART_CHANGE_TOOL ? ['id_product', 'quantity', 'id_product_attribute', 'customization', 'id_customization'] : []))))));
         foreach (array_keys($arguments) as $key) {
             if (!in_array($key, $allowed, true)) {
                 return ['error' => 'Unknown argument.'];
@@ -3181,7 +3250,7 @@ class SomcpChatbot
                     return ['error' => 'There is no cart here.'];
                 }
                 if ($name === self::CART_CHANGE_TOOL) {
-                    $refused = self::cartChange($cart, (int) ($arguments['id_product'] ?? 0), $arguments['quantity'] ?? null, (int) ($arguments['id_product_attribute'] ?? 0), $idShop);
+                    $refused = self::cartChange($cart, (int) ($arguments['id_product'] ?? 0), $arguments['quantity'] ?? null, (int) ($arguments['id_product_attribute'] ?? 0), $idShop, $arguments['customization'] ?? [], (int) ($arguments['id_customization'] ?? 0));
                     if ($refused !== '') {
                         return ['error' => $refused];
                     }
@@ -3750,8 +3819,12 @@ class SomcpChatbot
         return [
             'id_message' => (int) $row['id_message'],
             'role' => (string) $row['role'],
-            'content' => self::withoutCardLinks((string) $row['content'], array_column($cards, 'url')),
-            'products' => $cards,
+            'content' => self::withoutCardLinks((string) $row['content'], array_map(static function (array $card): string {
+                return (string) ($card['said'] ?? $card['url']);
+            }, $cards)),
+            'products' => array_map(static function (array $card): array {
+                return array_diff_key($card, ['said' => true]);
+            }, $cards),
             'date_add' => SomcpTool::isoDate($row['date_add']),
         ];
     }
@@ -3769,6 +3842,11 @@ class SomcpChatbot
      */
     private static function withoutCardLinks(string $text, array $urls): string
     {
+        // The longest first: the address of a product starts the one that
+        // names a version of it, whose number would stay in the text.
+        usort($urls, static function (string $a, string $b): int {
+            return strlen($b) <=> strlen($a);
+        });
         foreach ($urls as $url) {
             $link = preg_quote($url, '~');
             // A link with words keeps its words; a bare one goes, with the
@@ -3823,10 +3901,86 @@ class SomcpChatbot
                 'buttons' => is_array($card['buttons'] ?? null)
                     ? self::keptButtons($card['buttons'], $buy, $name)
                     : self::buttonsOf($chosen, $buy, false, $name),
-            ];
+            ] + (is_string($card['said'] ?? null) ? ['said' => $card['said']] : [])
+                + self::keptChoices($card['choices'] ?? null, $name)
+                + self::keptFields($card['fields'] ?? null)
+                + (($blocks = SomcpChatbotModules::keptBlocks($card['blocks'] ?? null)) !== [] ? ['blocks' => $blocks] : []);
         }
 
         return $cards;
+    }
+
+    /**
+     * The versions a kept card chooses from, read back as cards() reads the
+     * rest: what is not whole and of its kind is left out.
+     *
+     * @param mixed $stored
+     * @param string $name the name on the card
+     *
+     * @return array{choices: array{groups: array<int, array{name: string, values: array<int, array{id: int, name: string, colour: string}>}>, versions: array<int, array<string, mixed>>}}|array{}
+     */
+    private static function keptChoices($stored, string $name): array
+    {
+        $groups = [];
+        $names = [];
+        foreach (is_array($stored) && is_array($stored['groups'] ?? null) ? $stored['groups'] : [] as $group) {
+            $values = [];
+            foreach (is_array($group) && is_array($group['values'] ?? null) ? $group['values'] : [] as $value) {
+                if (is_array($value) && (int) ($value['id'] ?? 0) > 0 && is_string($value['name'] ?? null)) {
+                    $names[(int) $value['id']] = $value['name'];
+                    $values[] = [
+                        'id' => (int) $value['id'],
+                        'name' => $value['name'],
+                        'colour' => is_string($value['colour'] ?? null) && preg_match('/^#[0-9a-f]{6}$/iD', $value['colour']) === 1 ? $value['colour'] : '',
+                    ];
+                }
+            }
+            if ($values !== []) {
+                $groups[] = ['name' => is_string($group['name'] ?? null) ? $group['name'] : '', 'values' => $values];
+            }
+        }
+        $versions = [];
+        foreach ($groups !== [] && is_array($stored['versions'] ?? null) ? $stored['versions'] : [] as $version) {
+            $values = is_array($version) ? array_map('intval', (array) ($version['values'] ?? [])) : [];
+            if (count($values) !== count($groups) || array_diff($values, array_keys($names)) !== [] || (int) ($version['id'] ?? 0) <= 0
+                || !is_string($version['url'] ?? null) || preg_match('#^https?://#', $version['url']) !== 1 || !is_array($version['buttons'] ?? null)) {
+                continue;
+            }
+            $buy = ($version['buy'] ?? false) === true;
+            $versions[] = [
+                'id' => (int) $version['id'],
+                'values' => array_values($values),
+                'price' => (string) ($version['price'] ?? ''),
+                'url' => $version['url'],
+                'image' => is_string($version['image'] ?? null) && preg_match('#^https?://#', $version['image']) === 1 ? $version['image'] : '',
+                'quantity' => max(1, (int) ($version['quantity'] ?? 1)),
+                'buy' => $buy,
+                'buttons' => self::keptButtons($version['buttons'], $buy, $name . ' - ' . implode(', ', array_map(static function (int $id) use ($names): string {
+                    return $names[$id];
+                }, $values))),
+            ];
+        }
+
+        return count($versions) < 2 ? [] : ['choices' => ['groups' => $groups, 'versions' => $versions]];
+    }
+
+    /**
+     * The fields a kept card asks for, read back the same way.
+     *
+     * @param mixed $stored
+     *
+     * @return array{fields: array<int, array{id: int, name: string, type: string, required: bool}>}|array{}
+     */
+    private static function keptFields($stored): array
+    {
+        $fields = [];
+        foreach (is_array($stored) ? $stored : [] as $field) {
+            if (is_array($field) && (int) ($field['id'] ?? 0) > 0 && is_string($field['name'] ?? null) && in_array($field['type'] ?? '', ['text', 'file'], true)) {
+                $fields[] = ['id' => (int) $field['id'], 'name' => $field['name'], 'type' => $field['type'], 'required' => ($field['required'] ?? false) === true];
+            }
+        }
+
+        return $fields === [] ? [] : ['fields' => $fields];
     }
 
     /**
@@ -3864,6 +4018,107 @@ class SomcpChatbot
     }
 
     /**
+     * The buttons of a product, or of one of its versions, and whether they
+     * put it in the cart: the ones the merchant chose that work for it, then
+     * what the modules say.
+     *
+     * @param array{for_sale: bool, prices: bool, shown: bool, alerts: bool, with_tax: bool, chosen: array<int, string>} $making
+     * @param int $idProduct
+     * @param int $idCombination 0 while the customer has not chosen one
+     * @param string $name
+     * @param bool $stocked
+     * @param bool $onPage whether it is chosen or filled in on its page: the button that opens it takes the place of those that buy
+     * @param int $idShop
+     * @param int $idLang
+     *
+     * @return array{buy: bool, buttons: array<int, array{code: string, text?: string, label?: string, url?: string}>}
+     */
+    private static function drawnButtons(array $making, int $idProduct, int $idCombination, string $name, bool $stocked, bool $onPage, int $idShop, int $idLang): array
+    {
+        // Bought from the card only where the shop sells and shows its prices.
+        $buy = $making['for_sale'] && $stocked && $making['prices'] && !$onPage;
+        $alert = $making['alerts'] && $making['for_sale'] && !$stocked;
+        $chosen = $making['chosen'];
+        if ($onPage && array_intersect(['order', 'add'], $chosen) !== []) {
+            $chosen = array_merge(['view'], array_diff($chosen, ['view']));
+        }
+
+        return ['buy' => $buy, 'buttons' => self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
+            'id_product' => $idProduct,
+            'id_product_attribute' => $idCombination,
+            'id_shop' => $idShop,
+            'id_lang' => $idLang,
+        ], $buy, $alert, $name)];
+    }
+
+    /**
+     * What the customer chooses from on a card: the groups of attributes with
+     * their values, and each version with what the card becomes once it is
+     * chosen - its price, its picture, its page, its buttons.
+     *
+     * @param array<string, mixed> $card
+     *
+     * @return array{groups: array<int, array{name: string, values: array<int, array{id: int, name: string, colour: string}>}>, versions: array<int, array<string, mixed>>}|array{}
+     */
+    private static function choicesOf(array $card): array
+    {
+        $context = Somcp::legacyContext();
+        $idLang = (int) $context->language->id;
+        $idProduct = (int) $card['id_product'];
+        $making = $card['making'];
+        $product = new Product($idProduct, false, $idLang);
+        $backorder = Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
+        $groups = [];
+        $versions = [];
+        // The rows the product page draws its own lists from, in its order.
+        foreach ((array) $product->getAttributesGroups($idLang) as $row) {
+            $idGroup = (int) $row['id_attribute_group'];
+            $idValue = (int) $row['id_attribute'];
+            $colour = !empty($row['is_color_group']) && preg_match('/^#[0-9a-f]{6}$/iD', (string) $row['attribute_color']) === 1 ? (string) $row['attribute_color'] : '';
+            $groups[$idGroup]['name'] = (string) $row['public_group_name'];
+            $groups[$idGroup]['values'][$idValue] = ['id' => $idValue, 'name' => (string) $row['attribute_name'], 'colour' => $colour];
+            $id = (int) $row['id_product_attribute'];
+            $versions[$id]['values'][] = $idValue;
+            $versions[$id]['names'][] = (string) $row['attribute_name'];
+            $versions[$id]['quantity'] = max(1, (int) $row['minimal_quantity']);
+        }
+        $rewrite = (string) $product->link_rewrite;
+        $drawn = [];
+        foreach ($versions as $id => $version) {
+            if (count($version['values']) !== count($groups)) {
+                // One the lists of the product page cannot reach either.
+                continue;
+            }
+            $picture = Product::getCombinationImageById($id, $idLang);
+            $idImage = is_array($picture) ? (int) $picture['id_image'] : 0;
+            $drawn[] = [
+                'id' => $id,
+                'values' => $version['values'],
+                'price' => $making['shown'] ? (string) Tools::getContextLocale($context)->formatPrice(self::priceOf($idProduct, $id, $making['with_tax']), $context->currency->iso_code) : '',
+                'url' => (string) $context->link->getProductLink($idProduct, $rewrite !== '' ? $rewrite : null, null, null, $idLang, null, $id),
+                'image' => $idImage > 0 && $rewrite !== '' ? (string) $context->link->getImageLink($rewrite, $idProduct . '-' . $idImage, self::cardImageType($idImage)) : '',
+                'quantity' => $version['quantity'],
+            ] + self::drawnButtons(
+                $making,
+                $idProduct,
+                $id,
+                $card['name'] . ' - ' . implode(', ', $version['names']),
+                $backorder || StockAvailable::getQuantityAvailableByProduct($idProduct, $id) > 0,
+                false,
+                (int) $context->shop->id,
+                $idLang
+            );
+        }
+
+        return count($drawn) < 2 ? [] : [
+            'groups' => array_values(array_map(static function (array $group): array {
+                return ['name' => $group['name'], 'values' => array_values($group['values'])];
+            }, $groups)),
+            'versions' => $drawn,
+        ];
+    }
+
+    /**
      * The cards of an answer: the products its searches found whose link the
      * answer gives, in the order it names them. A product the model found
      * and left out has no card, and it cannot show one it never found.
@@ -3891,7 +4146,18 @@ class SomcpChatbot
         // found: the badges cost the presenter of PrestaShop, and the model
         // has no use for them.
         return array_map(static function (array $card): array {
-            return ($card['kind'] ?? '') === 'store' ? $card : $card + ['flags' => self::flagsOf($card)];
+            if (($card['kind'] ?? '') === 'store') {
+                return $card;
+            }
+            $choices = isset($card['making']) ? self::choicesOf($card) : [];
+            $blocks = SomcpChatbotModules::blocks([
+                'id_product' => (int) $card['id_product'],
+                'id_product_attribute' => (int) $card['id_product_attribute'],
+                'id_shop' => (int) Somcp::currentShopId(),
+                'id_lang' => (int) Somcp::legacyContext()->language->id,
+            ]);
+
+            return array_diff_key($card, ['making' => true]) + ['flags' => self::flagsOf($card)] + ($choices !== [] ? ['choices' => $choices] : []) + ($blocks !== [] ? ['blocks' => $blocks] : []);
         }, array_slice(array_column($placed, 1), 0, self::CARDS_MAX));
     }
 
@@ -3976,7 +4242,7 @@ class SomcpChatbot
      *
      * @param Cart $cart
      *
-     * @return array{products: array<int, array{id_product: int, id_product_attribute: int, name: string, quantity: int, total: string}>, total_without_shipping: string}
+     * @return array{products: array<int, array{id_product: int, id_product_attribute: int, name: string, quantity: int, total: string, id_customization?: int, made_with?: array<string, string>}>, total_without_shipping: string}
      */
     private static function cartLines(Cart $cart): array
     {
@@ -3993,7 +4259,10 @@ class SomcpChatbot
                 'name' => trim((string) $line['name'] . (!empty($line['attributes_small']) ? ' - ' . $line['attributes_small'] : '')),
                 'quantity' => (int) $line['cart_quantity'],
                 'total' => $price((float) $line['total_wt']),
-            ];
+            ] + ((int) ($line['id_customization'] ?? 0) > 0 ? [
+                'id_customization' => (int) $line['id_customization'],
+                'made_with' => SomcpChatbotCustomization::written((int) $line['id_customization'], (int) $context->language->id),
+            ] : []);
         }
 
         return [
@@ -4005,19 +4274,21 @@ class SomcpChatbot
     /**
      * Sets how many of a product a cart holds, as the cart page of the shop
      * would: the shop's own rules decide (stock, minimal quantity), and a
-     * product that is not sold, or that asks for a text or a file, is
-     * refused. A cart not kept yet is kept first, as PrestaShop does at the
-     * first product.
+     * product that is not sold is refused, as is one that comes in several
+     * versions or is made for the customer while he has not said how. A cart
+     * not kept yet is kept first, as PrestaShop does at the first product.
      *
      * @param Cart $cart the cart of the request
      * @param int $idProduct
      * @param mixed $quantity how many the cart must hold after, 0 to take the product out
-     * @param int $idProductAttribute 0 for the combination the product page opens on
+     * @param int $idProductAttribute 0 when he named none
      * @param int $idShop
+     * @param mixed $customization what he said for each field, as the model gives it
+     * @param int $idCustomization the line made for him to change, 0 for any other
      *
      * @return string why it was refused, in English for the model; empty when done
      */
-    private static function cartChange(Cart $cart, int $idProduct, $quantity, int $idProductAttribute, int $idShop): string
+    private static function cartChange(Cart $cart, int $idProduct, $quantity, int $idProductAttribute, int $idShop, $customization = [], int $idCustomization = 0): string
     {
         if (!is_int($quantity) && !(is_string($quantity) && ctype_digit($quantity))) {
             return 'quantity must be a whole number, 0 to take the product out.';
@@ -4034,6 +4305,11 @@ class SomcpChatbot
             return 'This product does not exist.';
         }
         if ($idProductAttribute <= 0) {
+            // Which one is his to say: the one its page opens on went in the
+            // cart, and he found out when the parcel came.
+            if ($wanted > 0 && count(Product::getProductAttributesIds($idProduct, true)) > 1) {
+                return 'This product has several combinations: ask him which one, then give its id_product_attribute.';
+            }
             $idProductAttribute = self::opensOn($idProduct);
         } elseif ((int) Db::getInstance()->getValue(
             'SELECT `id_product` FROM `' . _DB_PREFIX_ . 'product_attribute` WHERE `id_product_attribute` = ' . $idProductAttribute
@@ -4042,12 +4318,31 @@ class SomcpChatbot
             // line in the cart that no page of the shop shows.
             return 'This combination is not one of this product: take id_product_attribute from ' . self::PRODUCTS_TOOL . '.';
         }
-        $held = $cart->id ? (int) ($cart->getProductQuantity($idProduct, $idProductAttribute)['quantity'] ?? 0) : 0;
+        $fields = $product->customizable ? SomcpChatbotCustomization::fields($idProduct, (int) $context->language->id) : [];
+        $texts = [];
+        foreach (is_array($customization) ? $customization : [] as $said) {
+            if (is_array($said) && is_scalar($said['text'] ?? null)) {
+                $texts[(int) ($said['id_field'] ?? 0)] = trim((string) $said['text']);
+            }
+        }
+        // One of the lines of his cart, never a number of another cart.
+        $ofHis = !$cart->id ? [] : array_map('intval', array_column(Db::getInstance()->executeS(
+            'SELECT `id_customization` FROM `' . _DB_PREFIX_ . 'cart_product` WHERE `id_cart` = ' . (int) $cart->id . ' AND `id_product` = ' . $idProduct
+            . ' AND `id_product_attribute` = ' . $idProductAttribute . ' AND `id_customization` > 0'
+        ) ?: [], 'id_customization'));
+        if ($idCustomization > 0 && !in_array($idCustomization, $ofHis, true)) {
+            return 'No line of his cart has this id_customization for this product: read ' . self::CART_TOOL . '.';
+        }
+        $made = $idCustomization === 0 && $wanted > 0 && ($texts !== [] || array_filter(array_column($fields, 'required')) !== []);
+        $held = $cart->id && !$made ? (int) ($cart->getProductQuantity($idProduct, $idProductAttribute, $idCustomization)['quantity'] ?? 0) : 0;
+        if ($wanted === 0 && $held === 0 && $ofHis !== []) {
+            return 'His cart holds this product made for him: give the id_customization of the line, from ' . self::CART_TOOL . '.';
+        }
         if ($wanted === $held) {
             return '';
         }
         if ($wanted === 0) {
-            $cart->deleteProduct($idProduct, $idProductAttribute);
+            $cart->deleteProduct($idProduct, $idProductAttribute, $idCustomization);
             self::$cartChanged = true;
 
             return '';
@@ -4055,22 +4350,30 @@ class SomcpChatbot
         if (Configuration::isCatalogMode() || !$product->available_for_order) {
             return 'This product cannot be ordered on the shop.';
         }
-        if ($product->customizable) {
-            return 'This product must be configured on its page before it goes in the cart: give its link.';
-        }
-        if (!$cart->id) {
-            if (!$cart->add()) {
-                return 'The cart could not be created.';
+        if ($made) {
+            $names = array_column($fields, 'name', 'id');
+            foreach ($fields as $field) {
+                if ($field['required'] && $field['type'] === 'file') {
+                    return 'This product needs a picture ("' . $field['name'] . '"), which he sends from its card: show him the product.';
+                }
             }
-            $context->cookie->__set('id_cart', (int) $cart->id);
-            // Sent now: PrestaShop writes its cookie when the request ends,
-            // after the answer of the chat has gone, and a cookie cannot
-            // follow a body. A visitor without a cart was told his product
-            // was in it, and kept an empty one: the cart existed, and his
-            // browser never learnt which.
-            $context->cookie->write();
+            $refused = SomcpChatbotCustomization::refused($fields, $texts, []);
+            if ($refused !== []) {
+                return [
+                    'unknown' => 'id_field ' . $refused['field'] . ' is not a text field of this product: take it from customization of ' . self::PRODUCTS_TOOL . '.',
+                    'long' => 'The text of "' . ($names[$refused['field']] ?? '') . '" is longer than ' . SomcpChatbotCustomization::TEXT_MAX . ' characters: ask him for a shorter one.',
+                    'invalid' => 'The shop refuses the signs < > { } in "' . ($names[$refused['field']] ?? '') . '": ask him for a text without them.',
+                    'required' => 'This product needs "' . ($names[$refused['field']] ?? '') . '" (id_field ' . $refused['field'] . '): ask him what to write, then give it in customization.',
+                ][$refused['why']];
+            }
         }
-        $done = $cart->updateQty(abs($wanted - $held), $idProduct, $idProductAttribute, false, $wanted > $held ? 'up' : 'down');
+        if (!self::keepCart($cart)) {
+            return 'The cart could not be created.';
+        }
+        if ($made) {
+            $idCustomization = SomcpChatbotCustomization::record($cart, $idProduct, $fields, $texts, [])['id_customization'] ?? 0;
+        }
+        $done = $cart->updateQty(abs($wanted - $held), $idProduct, $idProductAttribute, $idCustomization ?: false, $wanted > $held ? 'up' : 'down');
         if ($done !== true) {
             // The minimum is the combination's where the product has some:
             // PrestaShop judges on it, so the model is told the same number.
@@ -4081,6 +4384,62 @@ class SomcpChatbot
         self::$cartChanged = true;
 
         return '';
+    }
+
+    /**
+     * Writes the cart of who has none yet, as PrestaShop does at the first
+     * product.
+     *
+     * @param Cart $cart
+     *
+     * @return bool
+     */
+    private static function keepCart(Cart $cart): bool
+    {
+        if ($cart->id) {
+            return true;
+        }
+        if (!$cart->add()) {
+            return false;
+        }
+        $cookie = Somcp::legacyContext()->cookie;
+        $cookie->__set('id_cart', (int) $cart->id);
+        // Sent now: PrestaShop writes its cookie when the request ends,
+        // after the answer of the chat has gone, and a cookie cannot
+        // follow a body. A visitor without a cart was told his product
+        // was in it, and kept an empty one: the cart existed, and his
+        // browser never learnt which.
+        $cookie->write();
+
+        return true;
+    }
+
+    /**
+     * Keeps what the customer filled in on a card with his cart, for the
+     * line the card then adds as any page of the shop does.
+     *
+     * @param int $idProduct
+     * @param array<int, string> $texts by field
+     * @param array<int, array<string, mixed>> $files by field, each as PHP received it
+     *
+     * @return array{id_customization: int}|array{error: string, field?: int, why?: string}
+     */
+    public static function customize(int $idProduct, array $texts, array $files): array
+    {
+        $context = Somcp::legacyContext();
+        $cart = $context->cart;
+        $product = new Product($idProduct, false, (int) $context->language->id, (int) $context->shop->id);
+        $fields = self::showsTo($product) && $product->customizable ? SomcpChatbotCustomization::fields($idProduct, (int) $context->language->id) : [];
+        if (!$cart instanceof Cart || $fields === [] || Configuration::isCatalogMode() || !$product->available_for_order) {
+            return ['error' => 'failed'];
+        }
+        $refused = SomcpChatbotCustomization::refused($fields, $texts, $files);
+        if ($refused === [] && !self::keepCart($cart)) {
+            return ['error' => 'failed'];
+        }
+        $kept = $refused !== [] ? $refused : SomcpChatbotCustomization::record($cart, $idProduct, $fields, $texts, $files);
+
+        return isset($kept['why']) ? ['error' => 'field'] + $kept : $kept;
     }
 
     /**
@@ -4219,7 +4578,8 @@ class SomcpChatbot
         $withTax = Product::getTaxCalculationMethod($context->customer instanceof Customer && $context->customer->id ? (int) $context->customer->id : null) !== PS_TAX_EXC;
         $prices = !Configuration::isCatalogMode() && Group::getCurrent()->show_prices && $context->currency instanceof Currency;
         $rows = self::bestFirst($rows, $query, $idLang, $cheapest && $prices ? $withTax : null);
-        $chosen = self::chosenButtons((int) $context->shop->id);
+        $settings = self::settings((int) $context->shop->id);
+        $chosen = $settings['card_buttons'];
         // Asked for a module too: it may give the alert to a product though
         // the merchant ticked it for none.
         $alerts = (in_array('alert', $chosen, true) || is_array(Hook::getHookModuleExecList(self::HOOK_CARD_BUTTONS))) && self::alertsWork();
@@ -4248,6 +4608,16 @@ class SomcpChatbot
             if ($idCombination > 0 && $idCombination !== (int) Product::getDefaultAttribute($idProduct)) {
                 $url = self::combinationUrl($link($idCombination), $page) ?: $page;
             }
+            // With several versions the customer says which one he wants: put
+            // in the cart from the card, he got the one its page opens on
+            // without a word of it. He chooses on the card, or on the page
+            // where the merchant prefers it or the versions are too many.
+            $versions = count(Product::getProductAttributesIds($idProduct, true));
+            $choice = $settings['card_choice'] && $versions > 1 && $versions <= self::COMBINATIONS_MAX;
+            // A product made for him: what he writes or sends is asked on
+            // the card, or on the page when it is a long form.
+            $fields = empty($row['customizable']) ? [] : SomcpChatbotCustomization::fields($idProduct, $idLang);
+            $onPage = ($versions > 1 && !$choice) || count($fields) > SomcpChatbotCustomization::FIELDS_MAX;
             // No price where the shop shows none: catalogue mode, a group of
             // customers that does not see prices, a product that hides its own.
             $price = '';
@@ -4265,35 +4635,22 @@ class SomcpChatbot
                 'SELECT `id_image` FROM `' . _DB_PREFIX_ . 'image_shop`
                  WHERE `id_product` = ' . $idProduct . ' AND `cover` = 1 AND `id_shop` = ' . (int) $context->shop->id
             ));
-            $keep = static function (string $url, int $idCombination, string $name, string $price, string $image, bool $stocked, bool $choose = false) use ($row, $idProduct, $forSale, $prices, $alerts, $chosen, $context, $idLang): array {
-                // Bought from the card only where the shop sells and shows its
-                // prices; a product that asks for a text or a file is bought on
-                // its page, where the customer gives it.
-                $buy = $forSale && $stocked && $prices && empty($row['customizable']) && !$choose;
-                $alert = $alerts && $forSale && !$stocked;
-                if ($choose && array_intersect(['order', 'add'], $chosen) !== []) {
-                    // In the place of the buttons that buy, the one that opens the page.
-                    $chosen = array_merge(['view'], array_diff($chosen, ['view']));
-                }
-                $buttons = self::buttonsFromModules(self::buttonsOf($chosen, $buy, $alert, $name), [
-                    'id_product' => $idProduct,
-                    'id_product_attribute' => $idCombination,
-                    'id_shop' => (int) $context->shop->id,
-                    'id_lang' => $idLang,
-                ], $buy, $alert, $name);
-                self::$found[$url] = [
+            $making = ['for_sale' => $forSale, 'prices' => $prices, 'shown' => $shown, 'alerts' => $alerts, 'with_tax' => $withTax, 'chosen' => $chosen];
+            $keep = static function (string $url, int $idCombination, string $name, string $price, string $image, bool $stocked, bool $onPage, string $said = '') use ($row, $idProduct, $making, $choice, $fields, $context, $idLang): array {
+                $drawn = self::drawnButtons($making, $idProduct, $idCombination, $name, $stocked, $onPage, (int) $context->shop->id, $idLang);
+                self::$found[$said !== '' ? $said : $url] = [
                     'id_product' => $idProduct,
                     'id_product_attribute' => $idCombination,
                     'name' => $name,
                     'price' => $price,
                     'url' => $url,
                     'image' => $image,
-                    'buy' => $buy,
+                    'buy' => $drawn['buy'],
                     'quantity' => max(1, (int) ($row['minimal_quantity'] ?? 1)),
-                    'buttons' => $buttons,
-                ];
+                    'buttons' => $drawn['buttons'],
+                ] + ($said !== '' ? ['said' => $said] : []) + ($choice ? ['making' => $making] : []) + ($fields !== [] && !$onPage ? ['fields' => $fields] : []);
 
-                return $buttons;
+                return $drawn['buttons'];
             };
             $stocked = StockAvailable::getQuantityAvailableByProduct($idProduct) > 0 || Product::isAvailableWhenOutOfStock((int) StockAvailable::outOfStock($idProduct));
             // Another version may cost less: said beside the price, or the
@@ -4302,9 +4659,8 @@ class SomcpChatbot
             if ($lowest !== null && $lowest < self::priceOf($idProduct, $idCombination, $withTax)) {
                 $deal['price_from'] = (string) Tools::getContextLocale($context)->formatPrice($lowest, $context->currency->iso_code);
             }
-            // The card then gives that lowest price, which its button would
-            // not charge: the customer chooses his version on the page.
-            $buttons = $keep($url, $idCombination, $name, isset($deal['price_from']) ? Somcp::t('From %price%', ['%price%' => $deal['price_from']]) : $price, $cover, $stocked, isset($deal['price_from']));
+            // The card gives that lowest price until a version is chosen.
+            $buttons = $keep($url, $choice ? 0 : $idCombination, $name, isset($deal['price_from']) ? Somcp::t('From %price%', ['%price%' => $deal['price_from']]) : $price, $cover, $stocked, $onPage);
             $product = [
                 'id_product' => $idProduct,
                 'name' => $name,
@@ -4322,6 +4678,12 @@ class SomcpChatbot
             }, $buttons);
             $product['summary'] = Tools::substr(trim((string) preg_replace('/\s+/', ' ', strip_tags((string) ($row['description_short'] ?? '')))), 0, 240);
             $product += $deal;
+            if ($fields !== []) {
+                // What it is made with, for a customer who says it in words.
+                $product['customization'] = array_map(static function (array $field): array {
+                    return ['id_field' => $field['id']] + array_diff_key($field, ['id' => true]);
+                }, $fields);
+            }
             // Without them the model only knew the combination the page opens
             // on: asked for a size it put that one in the cart, and called a
             // product in stock that had none left in the size asked.
@@ -4333,16 +4695,35 @@ class SomcpChatbot
                 }
                 // A card of its own, with its price: the card of the product
                 // showed the price of another version than the one spoken of.
-                // Those of the same price do without: a link is long.
-                foreach (count($combinations) <= self::COMBINATIONS_LINKED ? $product['combinations'] : [] as $at => $combination) {
+                // Those of the same price have no link of theirs in the list,
+                // where a link is long: where the customer chooses on the
+                // card, the address of the product and their number open the
+                // card on them.
+                $few = count($combinations) <= self::COMBINATIONS_LINKED;
+                $bare = (string) strtok($page, '#');
+                foreach ($few || $choice ? $product['combinations'] : [] as $at => $combination) {
                     $idOne = (int) $combination['id_product_attribute'];
-                    $its = $idOne === $idCombination || (string) $combination['price'] === $price ? '' : self::combinationUrl($link($idOne), $page);
-                    if ($its === '') {
+                    $its = $few && $idOne !== $idCombination && (string) $combination['price'] !== $price ? self::combinationUrl($link($idOne), $page) : '';
+                    if ($its === '' && !$choice) {
                         continue;
                     }
                     $picture = Product::getCombinationImageById($idOne, $idLang);
-                    $keep($its, $idOne, $name . ' - ' . $combination['name'], (string) $combination['price'], $image(is_array($picture) ? (int) $picture['id_image'] : 0) ?: $cover, (bool) $combination['can_be_ordered']);
-                    $product['combinations'][$at]['url'] = $its;
+                    $keep(
+                        $its !== '' ? $its : $link($idOne),
+                        $idOne,
+                        $choice ? $name : $name . ' - ' . $combination['name'],
+                        (string) $combination['price'],
+                        $image(is_array($picture) ? (int) $picture['id_image'] : 0) ?: $cover,
+                        (bool) $combination['can_be_ordered'],
+                        count($fields) > SomcpChatbotCustomization::FIELDS_MAX,
+                        $its !== '' ? '' : $bare . '#' . $idOne
+                    );
+                    if ($its !== '') {
+                        $product['combinations'][$at]['url'] = $its;
+                    }
+                }
+                if ($choice) {
+                    $product['combination_url'] = $bare . '#id_product_attribute';
                 }
             }
             $pack = self::packOf($idProduct, $idLang);
@@ -5725,7 +6106,7 @@ class SomcpChatbot
      */
     public static function purge(): void
     {
-        foreach (array_merge(self::RETIRED, [self::PURGED_AT, self::ON, self::PROVIDER, self::MODEL, self::NAME, self::DESIGN, self::PAGE_TEXTS, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_PROVIDER, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
+        foreach (array_merge(self::RETIRED, [self::PURGED_AT, self::ON, self::PROVIDER, self::MODEL, self::NAME, self::DESIGN, self::PAGE_TEXTS, self::GROUPS, self::SERVICES_ON, self::CARD_BUTTONS, self::CARD_CHOICE, self::CONTACT, self::RELAY, self::KEEP, self::PRIVACY_CMS, self::REWRITE, self::REWRITE_PROVIDER, self::REWRITE_MODEL], array_values(self::BLOCKS), array_values(self::LIMIT_KEYS)) as $key) {
             Configuration::deleteByName($key);
         }
     }

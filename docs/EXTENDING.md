@@ -256,7 +256,7 @@ it: subscribing is enough.
 
 | `$params` | |
 |---|---|
-| `id_product`, `id_product_attribute` | the product, and the combination its page opens on (0 without any) |
+| `id_product`, `id_product_attribute` | the product, and the combination the buttons are for: your method is called for each one the customer can choose on the card. 0 for a product without any, and for the card as long as he has not chosen: your button then waits for his choice |
 | `id_shop`, `id_lang` | the shop, and the language the customer reads |
 | `buttons` | the buttons chosen for this product, in their order: a text for one of the chat, an array for one of a module called before yours |
 
@@ -305,6 +305,124 @@ public function hookActionSomcpChatbotCardButtons(array $params): ?array
 The chatbot reads the label of your button with the product, and may send the
 customer to it: name what it does. The method runs for each product of a
 search, while the customer waits: keep it fast.
+
+---
+
+## Tools for the chatbot of the shop
+
+The tools of `actionSomcpRegisterTools` are for the merchant and his
+employees. Those of the hook `actionSomcpChatbotTools` are for the chatbot,
+which talks to the customers of the shop: **anybody can make it call them**.
+Give it only what any visitor may do on your own pages, and never read who he
+is from an argument.
+
+`$params` holds `id_shop`, `id_lang` and `id_customer` (0 for a visitor who is
+not signed in): return other tools, or none, as fits. Your method returns a
+list of tools:
+
+| Key | |
+|---|---|
+| `name` | 1 to 32 characters among `a-z`, `0-9` and `_`; the chatbot calls it `mymodule-name` |
+| `description` | in English, 1000 characters at most: what it does and when to use it, read by the model alone |
+| `input` | a JSON Schema of type `object`: `properties` and `required` |
+| `handler` | a callable: `fn (array $arguments, array $context)` |
+
+`$context` holds `id_shop`, `id_lang`, `id_customer`, `id_cart` (0 without a
+cart) and `id_conversation`, all read from the session of the customer. The
+handler returns an array or a text for the model, 16 KB at most, or
+`['error' => 'why']`. An argument the schema does not name and a required one
+left out never reach it; the values are still what a stranger wrote, so check
+them. An exception is logged (`chatbot_tool_failed`) and the model is told the
+tool failed.
+
+A module has 8 tools at most: each is paid for in every message. A tool that
+breaks a rule is left out and logged (`chatbot_tool_refused`).
+
+```php
+public function hookActionSomcpChatbotTools(array $params): array
+{
+    return [[
+        'name' => 'price_quote',
+        'description' => 'Works out the price of a quantity of a product sold on quote. Use it when the customer asks for more than 50.',
+        'input' => [
+            'type' => 'object',
+            'properties' => [
+                'id_product' => ['type' => 'integer'],
+                'quantity' => ['type' => 'integer'],
+            ],
+            'required' => ['id_product', 'quantity'],
+        ],
+        'handler' => function (array $arguments, array $context): array {
+            return ['total' => $this->quoteFor((int) $arguments['id_product'], (int) $arguments['quantity'], $context['id_customer'])];
+        },
+    ]];
+}
+```
+
+---
+
+## Blocks on the card of a product
+
+The hook `actionSomcpChatbotCardBlocks` adds blocks to a product the chat
+shows, between its versions and its buttons. `$params` holds `id_product`,
+`id_product_attribute` (the version the customer named, else 0), `id_shop` and
+`id_lang`. Return a list of blocks, texts already in the language of
+`id_lang`. somcp draws them in the look of the chat: a block is data, never
+markup or a script.
+
+| Block | |
+|---|---|
+| `['type' => 'text', 'text' => '...']` | 300 characters at most |
+| `['type' => 'badge', 'text' => '...']` | 40 characters at most |
+| `['type' => 'image', 'url' => '...', 'label' => '...']` | a picture on a domain of the shop; `label` says it to a screen reader |
+| `['type' => 'link', 'url' => '...', 'label' => '...']` | a page on a domain of the shop |
+| `['type' => 'form', 'code' => 'quote', 'label' => 'Ask for a quote', 'fields' => [...]]` | a form your module receives; `label` is its button |
+
+A field is `['name' => 'email', 'label' => 'Your e-mail', 'type' => 'email',
+'required' => true]`. Its `type` is `text`, `textarea`, `email`, `number`,
+`select` (with `options`, a list of `['value' => 's', 'label' => 'Small']`) or
+`checkbox`; a form has 10 fields at most, and one that breaks a rule is not
+drawn. A card holds 5 blocks at most, whatever the modules.
+
+The form goes to `actionSomcpChatbotCardSubmit`, on your module alone.
+`$params` holds the `code` of the form, `values` by name of field, `id_product`
+and `id_product_attribute` (the version chosen: the form waits for it),
+`id_shop`, `id_lang`, `id_customer`, `id_cart` and `id_conversation`. somcp
+asked your module for the form again and checked the values against it: what is
+required is there, an address is an address, a choice is one of the list, and
+no other field comes with them. Return `['message' => '...']`, shown in the
+place of the form, with a `url` of the shop to send the customer there; or
+`['error' => 'why']`, shown under the form.
+
+```php
+public function hookActionSomcpChatbotCardBlocks(array $params): ?array
+{
+    if (!$this->isSoldOnQuote((int) $params['id_product'])) {
+        return null;
+    }
+
+    return [[
+        'type' => 'form',
+        'code' => 'quote',
+        'label' => $this->trans('Ask for a quote', [], 'Modules.Mymodule.Shop'),
+        'fields' => [
+            ['name' => 'quantity', 'label' => $this->trans('How many', [], 'Modules.Mymodule.Shop'), 'type' => 'number', 'required' => true],
+            ['name' => 'email', 'label' => $this->trans('Your e-mail', [], 'Modules.Mymodule.Shop'), 'type' => 'email', 'required' => true],
+        ],
+    ]];
+}
+
+public function hookActionSomcpChatbotCardSubmit(array $params): array
+{
+    $this->saveQuote((int) $params['id_product'], (int) $params['id_product_attribute'], $params['values']);
+
+    return ['message' => $this->trans('Thank you: your quote is on its way.', [], 'Modules.Mymodule.Shop')];
+}
+```
+
+The blocks are asked for each card shown, while the customer waits: keep the
+method fast. A module that throws loses its own blocks, and the security log
+names it (`chatbot_module_failed`).
 
 ---
 

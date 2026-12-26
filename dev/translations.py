@@ -417,6 +417,46 @@ T = {
  "Les boutons sous chaque produit que le chatbot montre, dans l'ordre de cette liste. Un bouton qui ne ferait rien pour un produit, comme Ajouter au panier pour un produit en rupture, n'apparaît pas sur sa fiche.",
  "Los botones bajo cada producto que muestra el chatbot, en el orden de esta lista. Un botón que no haría nada para un producto, como Añadir al carrito para uno agotado, no aparece en su ficha.",
  "Die Schaltflächen unter jedem Produkt, das der Chatbot zeigt, in der Reihenfolge dieser Liste. Eine Schaltfläche, die bei einem Produkt nichts bewirken würde, etwa In den Warenkorb bei einem ausverkauften, fehlt auf seiner Karte."),
+"Choose the version on the card": (
+ "Choisir la déclinaison sur la fiche",
+ "Elegir la combinación en la ficha",
+ "Variante auf der Karte wählen"),
+"For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.": (
+ "Pour un produit qui existe en plusieurs tailles, couleurs ou autres déclinaisons. Sur Oui, le client choisit sur la fiche : le prix, la photo et les boutons suivent, et rien n'est choisi à sa place. Sur Non, ou au-delà de 20 déclinaisons, la fiche ouvre la page du produit.",
+ "Para un producto con varias tallas, colores u otras combinaciones. En Sí, el cliente elige en la ficha: el precio, la foto y los botones lo siguen, y nada se elige por él. En No, o con más de 20 combinaciones, la ficha abre la página del producto.",
+ "Für einen Artikel in mehreren Größen, Farben oder anderen Varianten. Bei Ja wählt der Kunde auf der Karte: Preis, Bild und Schaltflächen folgen, und nichts wird für ihn gewählt. Bei Nein oder ab mehr als 20 Varianten öffnet die Karte die Artikelseite."),
+"Choose yours to order it.": (
+ "Choisissez la vôtre pour commander.",
+ "Elija la suya para pedirla.",
+ "Wählen Sie Ihre Variante, um zu bestellen."),
+"Out of stock": (
+ "En rupture de stock",
+ "Agotado",
+ "Nicht auf Lager"),
+"Please fill in this field.": (
+ "Veuillez remplir ce champ.",
+ "Rellene este campo.",
+ "Bitte füllen Sie dieses Feld aus."),
+"This text is too long.": (
+ "Ce texte est trop long.",
+ "Este texto es demasiado largo.",
+ "Dieser Text ist zu lang."),
+"This text holds a sign the shop does not accept.": (
+ "Ce texte contient un signe que la boutique n'accepte pas.",
+ "Este texto contiene un signo que la tienda no acepta.",
+ "Dieser Text enthält ein Zeichen, das der Shop nicht annimmt."),
+"This picture is not accepted: try another one, or a smaller one.": (
+ "Cette image n'est pas acceptée : essayez-en une autre, ou une plus petite.",
+ "Esta imagen no se acepta: pruebe con otra o con una más pequeña.",
+ "Dieses Bild wird nicht angenommen: Versuchen Sie ein anderes oder ein kleineres."),
+"This value is not valid.": (
+ "Cette valeur n'est pas valide.",
+ "Este valor no es válido.",
+ "Dieser Wert ist ungültig."),
+"Sent.": (
+ "Envoyé.",
+ "Enviado.",
+ "Gesendet."),
 "A card then only opens the product.": (
  "Une fiche ouvre alors seulement le produit.",
  "Una ficha entonces solo abre el producto.",

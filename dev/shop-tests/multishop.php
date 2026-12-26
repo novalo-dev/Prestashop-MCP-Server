@@ -182,6 +182,7 @@ $samples = [
     SomcpChatbot::NAME => [['name' => 'Second'], 'name', 'Second'],
     SomcpChatbot::SERVICES_ON => [['services' => ['pages', 'cart']], 'services', ['pages' => true, 'products' => false, 'orders' => false, 'cart' => true]],
     SomcpChatbot::CARD_BUTTONS => [['card_buttons' => []], 'card_buttons', []],
+    SomcpChatbot::CARD_CHOICE => [['card_choice' => false], 'card_choice', false],
     SomcpChatbot::DESIGN => [['design' => ['subtitle' => 'Second line']], null, null],
     SomcpChatbot::TOKENS_CONVERSATION => [['tokens_conversation' => '11'], 'tokens_conversation', 11],
     SomcpChatbot::TOKENS_CUSTOMER => [['tokens_customer' => '12'], 'tokens_customer', 12],

@@ -287,6 +287,12 @@ jobs:
       - name: Two shops, nothing of one in the other
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: php module/dev/shop-tests/multishop.php shop
+      # The card of a product in the chat: the version the customer chooses,
+      # a product made for him, and what another module brings, through to
+      # what the cart holds.
+      - name: Cards of the chat
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: php module/dev/shop-tests/chatbot-card.php shop
       # Every tool that changes the shop, called again for what it leaves
       # behind: its line in the journal, the changes the history kept, and an
       # undo that puts each value back. Then the whole of it once more with

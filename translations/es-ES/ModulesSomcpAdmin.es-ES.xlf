@@ -512,6 +512,56 @@
       <source>The buttons under each product the chatbot shows, in the order of this list. A button that would do nothing for a product, such as Add to cart for one out of stock, is left out of its card.</source>
       <target>Los botones bajo cada producto que muestra el chatbot, en el orden de esta lista. Un botón que no haría nada para un producto, como Añadir al carrito para uno agotado, no aparece en su ficha.</target>
     </trans-unit>
+    <!-- Choose the version on the card -->
+    <trans-unit id="a981184f0e8e4bcf6f25e5d6679eac67" resname="Choose the version on the card">
+      <source>Choose the version on the card</source>
+      <target>Elegir la combinación en la ficha</target>
+    </trans-unit>
+    <!-- For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead. -->
+    <trans-unit id="95deb55fa20561f251d7a79ecd1406f1" resname="For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.">
+      <source>For a product that comes in several sizes, colours or other versions. On Yes, the customer chooses on the card, and its price, its picture and its buttons follow; nothing is chosen for him. On No, or beyond 20 versions, the card opens the page of the product instead.</source>
+      <target>Para un producto con varias tallas, colores u otras combinaciones. En Sí, el cliente elige en la ficha: el precio, la foto y los botones lo siguen, y nada se elige por él. En No, o con más de 20 combinaciones, la ficha abre la página del producto.</target>
+    </trans-unit>
+    <!-- Choose yours to order it. -->
+    <trans-unit id="654f9243e26eb1556f8a7baf616396d8" resname="Choose yours to order it.">
+      <source>Choose yours to order it.</source>
+      <target>Elija la suya para pedirla.</target>
+    </trans-unit>
+    <!-- Out of stock -->
+    <trans-unit id="b55197a49e8c4cd8c314bc2aa39d6feb" resname="Out of stock">
+      <source>Out of stock</source>
+      <target>Agotado</target>
+    </trans-unit>
+    <!-- Please fill in this field. -->
+    <trans-unit id="5d960927e77f1b5d810b7643d4292291" resname="Please fill in this field.">
+      <source>Please fill in this field.</source>
+      <target>Rellene este campo.</target>
+    </trans-unit>
+    <!-- This text is too long. -->
+    <trans-unit id="3522b871b55e563dd435976d0b40747a" resname="This text is too long.">
+      <source>This text is too long.</source>
+      <target>Este texto es demasiado largo.</target>
+    </trans-unit>
+    <!-- This text holds a sign the shop does not accept. -->
+    <trans-unit id="4ee8b454f0a62ead7b3415fe7499583f" resname="This text holds a sign the shop does not accept.">
+      <source>This text holds a sign the shop does not accept.</source>
+      <target>Este texto contiene un signo que la tienda no acepta.</target>
+    </trans-unit>
+    <!-- This picture is not accepted: try another one, or a smaller one. -->
+    <trans-unit id="8f835d3716dcfcc63dd9565872d81296" resname="This picture is not accepted: try another one, or a smaller one.">
+      <source>This picture is not accepted: try another one, or a smaller one.</source>
+      <target>Esta imagen no se acepta: pruebe con otra o con una más pequeña.</target>
+    </trans-unit>
+    <!-- This value is not valid. -->
+    <trans-unit id="21879d22ef0ec2ae10cfe3be53993372" resname="This value is not valid.">
+      <source>This value is not valid.</source>
+      <target>Este valor no es válido.</target>
+    </trans-unit>
+    <!-- Sent. -->
+    <trans-unit id="a87d39a177921b0b706f7a245cd82a86" resname="Sent.">
+      <source>Sent.</source>
+      <target>Enviado.</target>
+    </trans-unit>
     <!-- A card then only opens the product. -->
     <trans-unit id="5e75153aad0d1fe9730cda674a2c4091" resname="A card then only opens the product.">
       <source>A card then only opens the product.</source>

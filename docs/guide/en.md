@@ -423,7 +423,11 @@ An answer is written again once at most. When the new one is much longer, or cha
 | **Ask about it** | Asks the chatbot about this product |
 | **Tell me when it is back** | Opens the page of a product out of stock, where the customer leaves his e-mail. Needs the module **Mail alerts** |
 
-None ticked: a card only opens the product. A button that would do nothing for a product is left out of its card. Another module can give a product its own button, such as **Ask for a quote**.
+None ticked: a card only opens the product. A button that would do nothing for a product is left out of its card. Another module can give a product its own button, its texts or its form, such as **Ask for a quote**.
+
+**Chatbot > Choose the version on the card**: on **Yes**, a product in several sizes, colours or other versions is chosen on its card. Nothing is chosen for the customer; once he has, the price, the picture and the buttons are those of his version. On **No**, or beyond 20 versions, the card opens the page of the product.
+
+A product with **Customization** fields asks for them on its card when the customer orders it: his text, or his picture. He can also say the text in the conversation. With more than 6 fields, it is filled in on its page.
 
 ### Step 3 - Give it your look
 

@@ -14864,7 +14864,7 @@ if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'saveSettings'
         $wanted = ['on' => true, 'relay_hours' => 8, 'keep_months' => 6, 'id_provider' => $idWriter, 'model' => '', 'name' => 'Shop test bot',
             'identity' => '', 'tone' => '', 'instructions' => 'Answer in "short" sentences & stay polite.', 'avoid' => '', 'words' => '', 'rewrite' => true, 'rewrite_provider' => 0, 'rewrite_model' => '', 'services' => ['pages' => true, 'products' => false, 'orders' => false, 'cart' => false],
             // Never chosen, and not sent by this save: the two every card had.
-            'card_buttons' => ['order', 'add'], 'id_contact' => 2, 'id_cms' => 3,
+            'card_buttons' => ['order', 'add'], 'card_choice' => true, 'id_contact' => 2, 'id_cms' => 3,
             'tokens_conversation' => 1000, 'tokens_customer' => 0, 'tokens_shop' => 3000, 'tokens_month' => 9000];
         $look = $read;
         unset($look['design'], $look['pages']);
@@ -16162,7 +16162,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
         $first = (array) ($foundProducts['products'][0] ?? []);
         if ($word !== '' && (count((array) ($foundProducts['products'] ?? [])) < 1 || count($foundProducts['products']) > SomcpChatbot::PRODUCTS_MAX
             || array_slice(array_keys($first), 0, 7) !== ['id_product', 'name', 'price', 'url', 'can_be_ordered', 'buttons', 'summary']
-            || array_diff(array_slice(array_keys($first), 7), ['regular_price', 'discount', 'discount_until', 'quantity_prices', 'price_from', 'combinations', 'combinations_not_listed', 'pack']) !== []
+            || array_diff(array_slice(array_keys($first), 7), ['regular_price', 'discount', 'discount_until', 'quantity_prices', 'price_from', 'customization', 'combinations', 'combinations_not_listed', 'combination_url', 'pack']) !== []
             || strpos((string) $first['url'], 'http') !== 0)) {
             $mismatch[] = 'shop_products of "' . $word . '" answers ' . json_encode($foundProducts);
         }
@@ -16239,8 +16239,6 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
             $money = static function (float $value) use ($context): string {
                 return (string) Tools::getContextLocale($context)->formatPrice($value, $context->currency->iso_code);
             };
-            $foundCards = new ReflectionProperty(SomcpChatbot::class, 'found');
-            $foundCards->setAccessible(true);
             $cardsIn = new ReflectionMethod(SomcpChatbot::class, 'cardsOf');
             $cardsIn->setAccessible(true);
             $priceOf = static function (int $idCombination) use ($short, $money): string {
@@ -16252,11 +16250,11 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 if (($both['price'] ?? '') !== $priceOf($versions[0]) || ($both['price_from'] ?? '') !== $priceOf($versions[1]) || ($other['price'] ?? '') !== $priceOf($versions[1])) {
                     $mismatch[] = 'a product with a cheaper version reads ' . json_encode($both);
                 }
-                // The card of the product says from which price, and leaves the
-                // choice to its page: its button would charge the dearer one.
+                // The card of the product says from which price, and buys
+                // nothing before a version is chosen on it, each at its own.
                 $whole = (array) ($cardsIn->invoke(null, 'Here: ' . ($both['url'] ?? 'no link'))[0] ?? []);
-                if (($whole['price'] ?? '') !== Somcp::t('From %price%', ['%price%' => $priceOf($versions[1])]) || !empty($whole['buy'])
-                    || array_intersect(['order', 'add'], array_column((array) ($whole['buttons'] ?? []), 'code')) !== [] || !in_array('view', array_column((array) ($whole['buttons'] ?? []), 'code'), true)) {
+                if (($whole['price'] ?? '') !== Somcp::t('From %price%', ['%price%' => $priceOf($versions[1])]) || ($whole['id_product_attribute'] ?? null) !== 0
+                    || array_column($whole['choices']['versions'] ?? [], 'price', 'id') !== [$versions[0] => $priceOf($versions[0]), $versions[1] => $priceOf($versions[1])]) {
                     $mismatch[] = 'the card of a product with a cheaper version is ' . json_encode($whole);
                 }
                 // The card of a version has its price and puts that one in the cart.
@@ -16296,7 +16294,7 @@ if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpCha
                 StockAvailable::setProductOutOfStock((int) $short->id, 0);
                 Cache::clean('*');
                 $left = (array) ($run(SomcpChatbot::PRODUCTS_TOOL, ['query' => 'zorbatery phone 91'])['products'][0] ?? []);
-                if (($left['price'] ?? '') !== $priceOf($versions[1]) || ($foundCards->getValue()[$left['url'] ?? '']['id_product_attribute'] ?? 0) !== $versions[1]) {
+                if (($left['price'] ?? '') !== $priceOf($versions[1]) || array_column($cardsIn->invoke(null, 'Here: ' . ($left['url'] ?? 'no link'))[0]['choices']['versions'] ?? [], 'buy', 'id') !== [$versions[0] => false, $versions[1] => true]) {
                     $mismatch[] = 'a product whose first version is sold out reads ' . json_encode($left);
                 }
             }

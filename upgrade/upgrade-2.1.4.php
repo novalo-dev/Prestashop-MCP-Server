@@ -35,6 +35,10 @@ function upgrade_module_2_1_4($module)
     // merchant wrote for all of them stay the ones his customers read.
     $module->keepChatbotWelcome();
 
+    // The hooks through which another module gives the chatbot its tools and
+    // adds to a product card.
+    $module->declareToolHook();
+
     // PrestaShop 9 keeps a compiled copy of the menu until its cache is
     // rebuilt.
     if (method_exists('Tools', 'clearSf2Cache')) {

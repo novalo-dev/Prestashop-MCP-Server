@@ -81,6 +81,9 @@ class SomcpGuard
         // and each message will cost the merchant a call to the model.
         'chatbot_open' => [20, 3600],
         'chatbot_send' => [30, 300],
+        // What a customer writes or sends for a product made for him: a
+        // picture is drawn again three times, which costs the server.
+        'chatbot_customize' => [20, 900],
     ];
 
     /** @var int Seconds a diagnostic visit of the authorization page stays valid. */

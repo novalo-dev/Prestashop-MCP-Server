@@ -1128,6 +1128,32 @@ of a module is an entry with a `label` and the `url` of a page of the shop.
 It is fired in `shopProducts()` alone, so the card, the model and the row all
 hold that one answer; `keptButtons()` reads a row back by the same rules. The
 contract is in [EXTENDING.md](EXTENDING.md#the-buttons-of-a-product-in-the-chat).
+
+A product in several versions is chosen on its card
+(`SOMCP_CHATBOT_CARD_CHOICE`, on unless saved as no, up to
+`COMBINATIONS_MAX` versions). `choicesOf()` gives the card the groups of
+attributes of the product page and each version with its price, its picture,
+its page and its own buttons, worked out for the cards shown alone and kept
+with the answer, so reading a conversation again asks nothing of the
+catalogue. The card names no version (`id_product_attribute` 0) until the
+customer chooses; one named in the conversation has the address
+`combination_url` with its number, kept as `said` so it leaves the text the
+customer reads. Without the choice, or past that number of versions, the card
+opens the page: `cartChange()` too refuses a product whose version nobody
+named.
+
+A product made for the customer goes through `SomcpChatbotCustomization`, for
+the card (`action=customize` of the route, then the cart of the shop with the
+number it answers) and for the tool of the cart (`customization`): one list of
+fields, one check, PrestaShop's own tables. A picture only comes from the card.
+
+`SomcpChatbotModules` is what the other modules bring: tools
+(`actionSomcpChatbotTools`, called by the model under `mymodule-name`), blocks
+on a card (`actionSomcpChatbotCardBlocks`) and the form of a block
+(`actionSomcpChatbotCardSubmit`, `action=module` of the route). A block is
+data the script draws, so no module puts markup in the chat, and the form is
+asked of the module again before its values are checked.
+
 The badges of a card (`flagsOf()`) are those the lists of the shop print, read
 from the listing presenter of PrestaShop, so with those a module adds on
 `actionProductFlagsModifier`. They are worked out for the cards shown alone and

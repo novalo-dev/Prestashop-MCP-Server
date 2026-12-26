@@ -834,18 +834,185 @@
     color: #15803d;
 }
 
-.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done) {
+.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done),
+.somcp-chatbot .somcp-chatbot-card-foot > .somcp-chatbot-card-button:first-child:not(.is-done),
+.somcp-chatbot .somcp-chatbot-card-hint + .somcp-chatbot-card-button:not(.is-done) {
     background: var(--somcp-chatbot-accent);
     box-shadow: inset 0 0 0 1px var(--somcp-chatbot-accent-edge);
     color: var(--somcp-chatbot-on-accent);
 }
 
-.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done):hover:not(:disabled) {
+.somcp-chatbot .somcp-chatbot-card-open + .somcp-chatbot-card-button:not(.is-done):hover:not(:disabled),
+.somcp-chatbot .somcp-chatbot-card-foot > .somcp-chatbot-card-button:first-child:not(.is-done):hover:not(:disabled),
+.somcp-chatbot .somcp-chatbot-card-hint + .somcp-chatbot-card-button:not(.is-done):hover:not(:disabled) {
     filter: brightness(1.08);
 }
 
 .somcp-chatbot .somcp-chatbot-card-button:disabled {
     opacity: 0.6;
+}
+
+.somcp-chatbot .somcp-chatbot-card-foot {
+    display: flex;
+    flex-direction: column;
+}
+
+/* The versions of a product: a name, then its values, all in reach. */
+.somcp-chatbot .somcp-chatbot-choices,
+.somcp-chatbot .somcp-chatbot-made {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 10px 10px;
+}
+
+.somcp-chatbot .somcp-chatbot-made[hidden] {
+    display: none;
+}
+
+.somcp-chatbot .somcp-chatbot-choice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+}
+
+.somcp-chatbot .somcp-chatbot-choice-name,
+.somcp-chatbot .somcp-chatbot-field-name {
+    display: block;
+    flex-basis: 100%;
+    color: var(--somcp-chatbot-ink);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: start;
+}
+
+.somcp-chatbot .somcp-chatbot-chip {
+    min-width: 28px;
+    min-height: 28px;
+    max-width: 100%;
+    margin: 0;
+    padding: 3px 7px;
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 8px;
+    background: var(--somcp-chatbot-paper);
+    color: var(--somcp-chatbot-ink);
+    font-size: 12px;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.somcp-chatbot .somcp-chatbot-chip.is-colour {
+    width: 28px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--somcp-chatbot-chip);
+}
+
+.somcp-chatbot .somcp-chatbot-chip[aria-pressed="true"] {
+    border-color: var(--somcp-chatbot-accent-text);
+    box-shadow: 0 0 0 1px var(--somcp-chatbot-accent-text);
+    font-weight: 700;
+}
+
+/* A ring apart from the colour, or a dark one would hide it. */
+.somcp-chatbot .somcp-chatbot-chip.is-colour[aria-pressed="true"] {
+    box-shadow: 0 0 0 2px var(--somcp-chatbot-paper), 0 0 0 4px var(--somcp-chatbot-accent-text);
+}
+
+.somcp-chatbot .somcp-chatbot-chip.is-out {
+    opacity: 0.45;
+    text-decoration: line-through;
+}
+
+.somcp-chatbot .somcp-chatbot-card-hint {
+    display: block;
+    margin: 0 12px 8px;
+    color: var(--somcp-chatbot-ink);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+/* What the customer writes or sends for a product made for him. */
+.somcp-chatbot .somcp-chatbot-field {
+    display: block;
+    margin: 0;
+    text-align: start;
+}
+
+.somcp-chatbot .somcp-chatbot-field-input {
+    display: block;
+    width: 100%;
+    margin: 4px 0 0;
+    padding: 6px 8px;
+    border: 1px solid var(--somcp-chatbot-line);
+    border-radius: 8px;
+    background: var(--somcp-chatbot-paper);
+    color: var(--somcp-chatbot-ink);
+    /* Under 16px a phone zooms on the field and leaves the chat askew. */
+    font-size: 16px;
+}
+
+.somcp-chatbot .somcp-chatbot-field-input[type="file"] {
+    padding: 5px;
+    font-size: 11px;
+}
+
+.somcp-chatbot .somcp-chatbot-field-error:not(:empty) {
+    display: block;
+    margin-top: 3px;
+    color: #c81e1e;
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+/* What another module adds to a card. */
+.somcp-chatbot .somcp-chatbot-block-text {
+    margin: 0 12px 10px;
+    color: var(--somcp-chatbot-ink);
+    font-size: 12.5px;
+    line-height: 1.4;
+}
+
+.somcp-chatbot .somcp-chatbot-made .somcp-chatbot-block-text {
+    margin: 0;
+}
+
+.somcp-chatbot .somcp-chatbot-block-badge {
+    align-self: flex-start;
+    margin: 0 12px 10px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--somcp-chatbot-tint);
+    color: var(--somcp-chatbot-accent-text);
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.somcp-chatbot .somcp-chatbot-block-image {
+    display: block;
+    width: calc(100% - 24px);
+    height: auto;
+    margin: 0 12px 10px;
+    border-radius: 8px;
+}
+
+.somcp-chatbot .somcp-chatbot-block-link {
+    margin: 0 12px 10px;
+    color: var(--somcp-chatbot-accent-text);
+    font-size: 12.5px;
+    text-decoration: underline;
+}
+
+.somcp-chatbot .somcp-chatbot-made .somcp-chatbot-card-button {
+    width: 100%;
+    margin: 0;
+}
+
+.somcp-chatbot .somcp-chatbot-field.is-check .somcp-chatbot-field-input {
+    display: inline-block;
+    width: auto;
 }
 
 /* From three buttons on: round, side by side, the first in the colour of the
@@ -951,6 +1118,10 @@
     color: var(--somcp-chatbot-accent-text);
     font-size: 14.5px;
     font-weight: 750;
+}
+
+.somcp-chatbot-card-price[hidden] {
+    display: none;
 }
 
 .somcp-chatbot-card-name:last-child {

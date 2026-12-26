@@ -670,6 +670,7 @@
       add: '1',
       id_product: String(product.id_product),
       id_product_attribute: String(product.id_product_attribute || 0),
+      id_customization: String(product.id_customization || 0),
       qty: String(product.quantity || 1),
       token: token
     }).toString();
@@ -738,6 +739,455 @@
     });
   }
 
+  // The versions of a product, chosen on its card: one line of values per
+  // group of attributes, nothing chosen for the customer but what leaves no
+  // choice. Answers the version once every line has its value, null before.
+  function chooser(product, changed) {
+    var choices = product.choices;
+    if (!choices || !Array.isArray(choices.groups) || !Array.isArray(choices.versions) || choices.versions.length < 2) {
+      return null;
+    }
+    var picked = [];
+    var node = make('div', 'somcp-chatbot-choices');
+    var chips = [];
+    var fits = function (version, values) {
+      return values.every(function (value, at) {
+        return value === 0 || version.values[at] === value;
+      });
+    };
+    var draw = function () {
+      chips.forEach(function (chip) {
+        var on = picked[chip.group] === chip.value;
+        chip.button.setAttribute('aria-pressed', on ? 'true' : 'false');
+        // Struck out when nothing with it can be bought beside what is
+        // already chosen; it can still be chosen, to ask or to be told.
+        var values = picked.slice();
+        values[chip.group] = chip.value;
+        var sold = choices.versions.some(function (version) {
+          return fits(version, values) && version.buy === true;
+        });
+        chip.button.classList.toggle('is-out', !sold && sells(product));
+        chip.button.title = chip.name + (!sold && sells(product) && text.out ? ' - ' + text.out : '');
+        chip.button.setAttribute('aria-label', chip.button.title);
+      });
+    };
+    var version = function () {
+      if (picked.indexOf(0) !== -1) {
+        return null;
+      }
+      return choices.versions.filter(function (one) {
+        return fits(one, picked);
+      })[0] || null;
+    };
+    choices.groups.forEach(function (group, at) {
+      var line = make('div', 'somcp-chatbot-choice');
+      line.setAttribute('role', 'group');
+      line.setAttribute('aria-label', group.name);
+      line.appendChild(make('span', 'somcp-chatbot-choice-name', group.name));
+      picked.push(group.values.length === 1 ? group.values[0].id : 0);
+      group.values.forEach(function (value) {
+        var button = make('button', 'somcp-chatbot-chip', value.colour ? '' : value.name);
+        button.type = 'button';
+        if (value.colour) {
+          button.classList.add('is-colour');
+          button.style.setProperty('--somcp-chatbot-chip', value.colour);
+        }
+        button.addEventListener('click', function () {
+          picked[at] = picked[at] === value.id && group.values.length > 1 ? 0 : value.id;
+          // What was chosen elsewhere and does not exist with it is let go.
+          if (!choices.versions.some(function (one) { return fits(one, picked); })) {
+            picked = picked.map(function (kept, other) {
+              return other === at || choices.groups[other].values.length === 1 ? kept : 0;
+            });
+          }
+          draw();
+          changed(version());
+        });
+        chips.push({ group: at, value: value.id, name: value.name, button: button });
+        line.appendChild(button);
+      });
+      node.appendChild(line);
+    });
+    // The one the customer named in the conversation is already his choice.
+    choices.versions.forEach(function (one) {
+      if (one.id === product.id_product_attribute) {
+        picked = one.values.slice();
+      }
+    });
+    draw();
+    return { node: node, version: version };
+  }
+
+  // Whether a product is sold from the chat at all, in one version or
+  // another: where nothing is, nothing is out of stock either.
+  function sells(product) {
+    return product.buy === true || (product.choices && Array.isArray(product.choices.versions) && product.choices.versions.some(function (one) {
+      return one.buy === true;
+    }));
+  }
+
+  // What the customer writes or sends for a product made for him. Shut until
+  // he orders it: the card stays a card, and the fields come when they are
+  // needed. send() answers the number his choices are kept under.
+  function madeFor(product) {
+    if (!Array.isArray(product.fields) || product.fields.length === 0) {
+      return null;
+    }
+    var node = make('div', 'somcp-chatbot-made');
+    node.hidden = true;
+    var inputs = product.fields.map(function (field) {
+      var line = make('label', 'somcp-chatbot-field');
+      line.appendChild(make('span', 'somcp-chatbot-field-name', field.name + (field.required ? ' *' : '')));
+      var input = make('input', 'somcp-chatbot-field-input');
+      input.type = field.type === 'file' ? 'file' : 'text';
+      if (field.type === 'file') {
+        input.accept = 'image/*';
+      } else {
+        input.maxLength = 255;
+      }
+      input.required = field.required === true;
+      line.appendChild(input);
+      var why = make('span', 'somcp-chatbot-field-error');
+      why.setAttribute('role', 'alert');
+      line.appendChild(why);
+      node.appendChild(line);
+      input.addEventListener('input', function () {
+        why.textContent = '';
+      });
+      return { field: field, input: input, why: why };
+    });
+    var refuse = function (one, why) {
+      one.why.textContent = (text.refused && text.refused[why]) || text.error || '';
+      one.input.focus();
+    };
+    return {
+      node: node,
+      send: function () {
+        if (node.hidden) {
+          node.hidden = false;
+          inputs[0].input.focus();
+          return Promise.resolve(null);
+        }
+        var empty = inputs.filter(function (one) {
+          return one.field.required && one.input.value.trim() === '';
+        })[0];
+        if (empty) {
+          refuse(empty, 'required');
+          return Promise.resolve(null);
+        }
+        if (preview || inputs.every(function (one) { return one.input.value.trim() === ''; })) {
+          return Promise.resolve(0);
+        }
+        var body = new FormData();
+        body.append('action', 'customize');
+        body.append('id_product', String(product.id_product));
+        body.append('token', window.prestashop.static_token);
+        if (request > 0) {
+          body.append('request', String(request));
+        }
+        inputs.forEach(function (one) {
+          if (one.field.type !== 'file') {
+            body.append('texts[' + one.field.id + ']', one.input.value.trim());
+          } else if (one.input.files && one.input.files[0]) {
+            body.append('files[' + one.field.id + ']', one.input.files[0]);
+          }
+        });
+        return fetch(config.endpoint, { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' }, body: body }).then(function (response) {
+          return response.json();
+        }).then(function (data) {
+          if (data && typeof data.id_customization === 'number') {
+            return data.id_customization;
+          }
+          refuse(inputs.filter(function (one) {
+            return data && one.field.id === data.field;
+          })[0] || inputs[0], data ? data.why : '');
+          return null;
+        }).catch(function () {
+          refuse(inputs[0], '');
+          return null;
+        });
+      }
+    };
+  }
+
+  // One product: its picture, its name and its price, the versions to choose
+  // from, the fields of a product made for him, then the buttons the server
+  // gave it. Choosing a version changes all that depends on it at once.
+  function productCard(product) {
+    var card = make('div', 'somcp-chatbot-card');
+    var open = make('a', 'somcp-chatbot-card-open');
+    stay(open);
+    var shot = make('span', 'somcp-chatbot-card-shot');
+    var picture = make('img');
+    picture.alt = '';
+    picture.loading = 'lazy';
+    var broken = '';
+    picture.addEventListener('error', function () {
+      broken = picture.src;
+      picture.remove();
+    });
+    // The badges the lists of the shop print on it.
+    var flags = make('span', 'somcp-chatbot-card-flags');
+    (Array.isArray(product.flags) ? product.flags : []).forEach(function (flag) {
+      if (flag && typeof flag.label === 'string' && flag.label !== '') {
+        flags.appendChild(make('span', 'somcp-chatbot-card-flag' + (/^[a-z0-9_-]+$/.test(flag.type) ? ' is-' + flag.type : ''), flag.label));
+      }
+    });
+    if (flags.children.length > 0) {
+      shot.appendChild(flags);
+    }
+    open.appendChild(shot);
+    open.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
+    var price = make('span', 'somcp-chatbot-card-price');
+    price.setAttribute('aria-live', 'polite');
+    open.appendChild(price);
+    card.appendChild(open);
+    var foot = make('div', 'somcp-chatbot-card-foot');
+    var fields = madeFor(product);
+    var show = function (version) {
+      var shown = {};
+      Object.keys(product).forEach(function (key) {
+        shown[key] = product[key];
+      });
+      if (version) {
+        shown.id_product_attribute = version.id;
+        ['price', 'url', 'quantity', 'buy', 'buttons'].forEach(function (key) {
+          shown[key] = version[key];
+        });
+        shown.image = version.image || product.image;
+      }
+      open.href = shown.url;
+      price.textContent = typeof shown.price === 'string' ? shown.price : '';
+      price.hidden = price.textContent === '';
+      if (typeof shown.image === 'string' && /^https?:\/\//.test(shown.image)) {
+        if (picture.src !== shown.image) {
+          picture.src = shown.image;
+        }
+        if (picture.src !== broken) {
+          shot.insertBefore(picture, shot.firstChild);
+        }
+      }
+      foot.textContent = '';
+      // Until he has chosen, what depends on the version waits for it.
+      var waits = choice !== null && !version;
+      if (waits) {
+        foot.appendChild(make('span', 'somcp-chatbot-card-hint', text.choose || ''));
+      }
+      settle(foot, cardButtons(shown, waits, fields));
+      added.forEach(function (one) {
+        one.about(waits ? null : shown.id_product_attribute || 0);
+      });
+    };
+    var added = [];
+    var choice = chooser(product, show);
+    if (choice) {
+      card.appendChild(choice.node);
+    }
+    if (fields) {
+      card.appendChild(fields.node);
+    }
+    added = (Array.isArray(product.blocks) ? product.blocks : []).map(function (block) {
+      return moduleBlock(block, product);
+    }).filter(Boolean);
+    added.forEach(function (one) {
+      card.appendChild(one.node);
+    });
+    card.appendChild(foot);
+    show(choice ? choice.version() : null);
+    return card;
+  }
+
+  // What another module adds to a card: a text, a badge, a picture or a page
+  // of the shop, or a form it receives. about() says which version it is of,
+  // null while the customer has not chosen: a form waits for it.
+  function moduleBlock(block, product) {
+    var still = function () { };
+    if (!block) {
+      return null;
+    }
+    if (block.type === 'text' || block.type === 'badge') {
+      return { node: make(block.type === 'text' ? 'p' : 'span', 'somcp-chatbot-block-' + block.type, block.text), about: still };
+    }
+    if ((block.type === 'image' || block.type === 'link') && /^https?:\/\//.test(block.url)) {
+      var node = make(block.type === 'image' ? 'img' : 'a', 'somcp-chatbot-block-' + block.type, block.type === 'link' ? block.label : undefined);
+      if (block.type === 'image') {
+        node.src = block.url;
+        node.alt = block.label || '';
+        node.loading = 'lazy';
+      } else {
+        node.href = block.url;
+        stay(node);
+      }
+      return { node: node, about: still };
+    }
+    if (block.type !== 'form' || !Array.isArray(block.fields)) {
+      return null;
+    }
+    var version = 0;
+    var asked = make('form', 'somcp-chatbot-made');
+    asked.noValidate = true;
+    var lines = block.fields.map(function (field) {
+      var line = make('label', 'somcp-chatbot-field' + (field.type === 'checkbox' ? ' is-check' : ''));
+      var input = make(field.type === 'textarea' || field.type === 'select' ? field.type : 'input', 'somcp-chatbot-field-input');
+      if (input.tagName === 'INPUT') {
+        input.type = field.type;
+      }
+      if (field.type === 'select') {
+        input.appendChild(make('option', '', '')).value = '';
+        field.options.forEach(function (option) {
+          input.appendChild(make('option', '', option.label)).value = option.value;
+        });
+      }
+      line.appendChild(make('span', 'somcp-chatbot-field-name', field.label + (field.required ? ' *' : '')));
+      line.appendChild(input);
+      var why = make('span', 'somcp-chatbot-field-error');
+      why.setAttribute('role', 'alert');
+      line.appendChild(why);
+      asked.appendChild(line);
+      input.addEventListener('input', function () {
+        why.textContent = '';
+      });
+      return { name: field.name, input: input, why: why };
+    });
+    var send = make('button', 'somcp-chatbot-card-button', block.label);
+    send.type = 'submit';
+    asked.appendChild(send);
+    asked.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (preview || !window.prestashop) {
+        return;
+      }
+      var body = new URLSearchParams({
+        // Not module: PrestaShop reads that word as the page to open.
+        action: 'module', from: block.module, code: block.code, token: window.prestashop.static_token || '',
+        id_product: String(product.id_product), id_product_attribute: String(version)
+      });
+      if (request > 0) {
+        body.append('request', String(request));
+      }
+      lines.forEach(function (one) {
+        one.why.textContent = '';
+        body.append('values[' + one.name + ']', one.input.type === 'checkbox' ? (one.input.checked ? '1' : '') : one.input.value.trim());
+      });
+      send.disabled = true;
+      fetch(config.endpoint, {
+        method: 'POST', credentials: 'same-origin', body: body.toString(),
+        headers: { Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' }
+      }).then(function (response) {
+        return response.json();
+      }).catch(function () {
+        return { error: 'failed' };
+      }).then(function (data) {
+        send.disabled = false;
+        if (data && typeof data.message === 'string' && !data.error) {
+          asked.textContent = '';
+          asked.appendChild(make('p', 'somcp-chatbot-block-text', data.message || text.sent || ''));
+          asked.lastChild.setAttribute('role', 'status');
+          if (typeof data.url === 'string' && /^https?:\/\//.test(data.url)) {
+            window.location.href = data.url;
+          }
+          return;
+        }
+        var one = lines.filter(function (line) {
+          return data && line.name === data.field;
+        })[0] || lines[lines.length - 1];
+        one.why.textContent = (data && (data.message || (text.refused && text.refused[data.why]))) || text.error || '';
+        one.input.focus();
+      });
+    });
+    return {
+      node: asked,
+      about: function (id) {
+        version = id || 0;
+        send.disabled = id === null;
+      }
+    };
+  }
+
+  // The buttons of a card as the server gave them, in its order. waits: a
+  // version is still to be chosen, and only the page and a question need none.
+  function cardButtons(product, waits, fields) {
+    var buyers = [];
+    var buttons = [];
+    var buy = function (then) {
+      var lock = function (off) {
+        buyers.forEach(function (button) {
+          button.disabled = off;
+        });
+      };
+      lock(true);
+      (fields ? fields.send() : Promise.resolve(0)).then(function (idCustomization) {
+        if (idCustomization === null) {
+          lock(false);
+          return;
+        }
+        product.id_customization = idCustomization;
+        toCart(product).then(function (went) {
+          lock(false);
+          if (!went) {
+            // What the cart refused is settled on the page of the product.
+            window.location.href = product.url;
+            return;
+          }
+          then();
+        });
+      });
+    };
+    // Without the token of the page nothing can be put in a cart: the card
+    // then only opens the product.
+    var token = preview || (window.prestashop && typeof window.prestashop.static_token === 'string');
+    (Array.isArray(product.buttons) ? product.buttons : []).forEach(function (given) {
+      if (!given) {
+        return;
+      }
+      var code = given.code;
+      var own = typeof given.label === 'string' && given.label !== '';
+      var held = waits && (own || code === 'alert');
+      var button;
+      if (own ? typeof given.url === 'string' && /^https?:\/\//.test(given.url) : code === 'view' || code === 'alert') {
+        // One a module gave this product keeps its own words and its page.
+        button = make(held ? 'button' : 'a', 'somcp-chatbot-card-button somcp-chatbot-card-' + (own ? 'own' : code), own ? given.label : text[code] || '');
+        if (held) {
+          button.type = 'button';
+          button.disabled = true;
+        } else {
+          button.href = own ? given.url : product.url;
+          stay(button);
+        }
+      } else if (!own && code === 'ask' && typeof given.text === 'string' && given.text !== '') {
+        button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-ask', text.ask || '');
+        button.type = 'button';
+        button.disabled = busy;
+        button.addEventListener('click', function () {
+          say(given.text);
+        });
+      } else if (!own && token && product.buy === true && (code === 'order' || code === 'add')) {
+        button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
+        button.type = 'button';
+        button.disabled = waits;
+        buyers.push(button);
+        button.addEventListener('click', function () {
+          buy(function () {
+            if (code === 'add') {
+              if (button.firstElementChild) {
+                round(button, 'done', text.added || '');
+              } else {
+                button.textContent = text.added || '';
+              }
+              button.classList.add('is-done');
+            } else if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
+              window.location.href = config.checkout;
+            }
+          });
+        });
+      } else {
+        return;
+      }
+      buttons.push({ code: own ? '' : code, button: button });
+    });
+    return buttons;
+  }
+
   // The products an answer names, each as a card: the picture, the name and
   // the price the shop gave with the answer, which open the product, and the
   // buttons the merchant chose that work for that product: put it in the
@@ -760,106 +1210,7 @@
         }
         return;
       }
-      var card = make('div', 'somcp-chatbot-card');
-      var open = make('a', 'somcp-chatbot-card-open');
-      open.href = product.url;
-      stay(open);
-      var shot = make('span', 'somcp-chatbot-card-shot');
-      if (typeof product.image === 'string' && /^https?:\/\//.test(product.image)) {
-        var picture = make('img');
-        picture.src = product.image;
-        picture.alt = '';
-        picture.loading = 'lazy';
-        picture.addEventListener('error', function () {
-          picture.remove();
-        });
-        shot.appendChild(picture);
-      }
-      // The badges the lists of the shop print on it.
-      var flags = make('span', 'somcp-chatbot-card-flags');
-      (Array.isArray(product.flags) ? product.flags : []).forEach(function (flag) {
-        if (flag && typeof flag.label === 'string' && flag.label !== '') {
-          flags.appendChild(make('span', 'somcp-chatbot-card-flag' + (/^[a-z0-9_-]+$/.test(flag.type) ? ' is-' + flag.type : ''), flag.label));
-        }
-      });
-      if (flags.children.length > 0) {
-        shot.appendChild(flags);
-      }
-      open.appendChild(shot);
-      open.appendChild(make('span', 'somcp-chatbot-card-name', typeof product.name === 'string' ? product.name : ''));
-      if (typeof product.price === 'string' && product.price !== '') {
-        open.appendChild(make('span', 'somcp-chatbot-card-price', product.price));
-      }
-      card.appendChild(open);
-      // The server says which buttons this card has, and their order.
-      var buyers = [];
-      var buttons = [];
-      var buy = function (then) {
-        buyers.forEach(function (button) {
-          button.disabled = true;
-        });
-        toCart(product).then(function (went) {
-          buyers.forEach(function (button) {
-            button.disabled = false;
-          });
-          if (!went) {
-            // What the cart refused is settled on the page of the product.
-            window.location.href = product.url;
-            return;
-          }
-          then();
-        });
-      };
-      // Without the token of the page nothing can be put in a cart: the
-      // card then only opens the product.
-      var sells = product.buy === true && (preview || (window.prestashop && typeof window.prestashop.static_token === 'string'));
-      (Array.isArray(product.buttons) ? product.buttons : []).forEach(function (given) {
-        if (!given) {
-          return;
-        }
-        var code = given.code;
-        var button;
-        if (code === 'view' || code === 'alert') {
-          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
-          button.href = product.url;
-          stay(button);
-        } else if (typeof given.label === 'string' && given.label !== '' && typeof given.url === 'string' && /^https?:\/\//.test(given.url)) {
-          // The button a module gave this product.
-          button = make('a', 'somcp-chatbot-card-button somcp-chatbot-card-own', given.label);
-          button.href = given.url;
-          stay(button);
-        } else if (code === 'ask' && typeof given.text === 'string' && given.text !== '') {
-          button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-ask', text.ask || '');
-          button.type = 'button';
-          button.disabled = busy;
-          button.addEventListener('click', function () {
-            say(given.text);
-          });
-        } else if (sells && (code === 'order' || code === 'add')) {
-          button = make('button', 'somcp-chatbot-card-button somcp-chatbot-card-' + code, text[code] || '');
-          button.type = 'button';
-          buyers.push(button);
-          button.addEventListener('click', function () {
-            buy(function () {
-              if (code === 'add') {
-                if (button.firstElementChild) {
-                  round(button, 'done', text.added || '');
-                } else {
-                  button.textContent = text.added || '';
-                }
-                button.classList.add('is-done');
-              } else if (!preview && typeof config.checkout === 'string' && /^https?:\/\//.test(config.checkout)) {
-                window.location.href = config.checkout;
-              }
-            });
-          });
-        } else {
-          return;
-        }
-        buttons.push({ code: typeof given.label === 'string' ? '' : code, button: button });
-      });
-      settle(card, buttons);
-      cards.appendChild(card);
+      cards.appendChild(productCard(product));
     });
     return cards.children.length > 0 ? cards : null;
   }

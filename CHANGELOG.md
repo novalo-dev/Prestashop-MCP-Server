@@ -18,6 +18,9 @@ are:
 
 ### Added
 
+- **Your customer chooses his size, his colour or any version on the card of the product in the chat.** Nothing is chosen for him: the buttons that buy wait for his choice, then the price, the picture and the buttons follow it, and what is out of stock is struck out. When he already said which one in the conversation, the card opens on it. Choose the version on the card, on the Chatbot page, turns it off: the card then opens the page of the product, as it does beyond 20 versions.
+- **The chatbot sells the products made for the customer.** A text to engrave, a picture to print: he fills in the fields on the card, or says the text in the conversation, and the product goes in the cart with it. It used to send him to the page of the product. A form of more than 6 fields still opens there.
+- **Your other modules can bring more than a button to the chat.** A module can give the chatbot tools of its own, such as working out a quote, and add texts, badges, pictures, links and forms to the card of a product, with the version the customer chose. The guide for developers says how (docs/EXTENDING.md).
 - **A page for your AI providers.** Each key is added there once and tested at once, with the AI of your own computer beside them: Works, Key refused or Not tested yet, how many models it gives you, and what uses it. The built-in assistant, the chatbot and the memory choose among them. When you update, your keys move there by themselves.
 - **A limit of tokens per month for the chatbot**, under Limits, with what it used this month and about what it cost.
 - **The chatbot answers about delivery and opening hours.** It gives each carrier with its delay and its price, from the lowest, or for the amount a customer names, and from which amount delivery is free. It reads the opening hours of your stores (Contact > Stores) and shows a store as a card, with its address, the hours of the day and a button to call it, and it lists the products on sale, as your page Prices drop does.
@@ -58,6 +61,7 @@ are:
 
 ### Fixed
 
+- **A product in several versions went in the cart in the one its page opens on.** When all its versions had the same price, Add to cart on a card of the chat said nothing of it. The customer now chooses first, and the chatbot asks him when he orders in words.
 - **A shop added beside the first has its own address for the scheduled tasks.** It took the address key of the first shop, and showed its last call as its own. The addresses your host already calls stay the same. If you set one up for another shop and your host never called it yet, copy it again from the settings.
 - **With several shops, each setting of the chatbot and the rhythm of the scheduled tasks have their own box, Value of its own here.** Saving the Chatbot page on one shop kept all of its settings there: a change made later for all shops no longer reached it, and nothing gave a setting back. Tick the box of a setting to give this shop its own; leave it empty and the setting follows the group or all shops. A setting changed from the chat of the built-in assistant keeps that one alone, and a customer group is decided on its own too.
 - **A product deleted from the conversation could leave data behind.** When an image had lost its original file, and for any product with images on PrestaShop 8.1.0 and 8.1.1, its links to its categories, features and suppliers stayed in the database; a product with combinations left a line of stock. Everything now goes with it, also when a category is deleted with its products.

@@ -142,6 +142,8 @@ class Somcp extends Module
         'SomcpModuleSettings',
         'SomcpAssistantChat',
         'SomcpAssistantTask',
+        'SomcpChatbotCustomization',
+        'SomcpChatbotModules',
         'SomcpChatbot',
         'SomcpMailing',
     ];
@@ -1306,6 +1308,19 @@ class Somcp extends Module
                 'view' => $this->l10n('View product'),
                 'ask' => $this->l10n('Ask about it'),
                 'alert' => $this->l10n('Tell me when it is back'),
+                // While a version is to be chosen, and on one that is out of stock.
+                'choose' => $this->l10n('Choose yours to order it.'),
+                'out' => $this->l10n('Out of stock'),
+                // Under a form of a module once it went, when the module says nothing.
+                'sent' => $this->l10n('Sent.'),
+                // Under a field the customer fills in on a card.
+                'refused' => [
+                    'required' => $this->l10n('Please fill in this field.'),
+                    'long' => $this->l10n('This text is too long.'),
+                    'invalid' => $this->l10n('This text holds a sign the shop does not accept.'),
+                    'wrong' => $this->l10n('This value is not valid.'),
+                    'picture' => $this->l10n('This picture is not accepted: try another one, or a smaller one.'),
+                ],
                 // On a store card.
                 'stores' => $this->l10n('See our stores'),
                 'call' => $this->l10n('Call the store'),
@@ -1686,6 +1701,7 @@ class Somcp extends Module
                 // The boxes ticked, in the order of the list; none ticked is
                 // sent as nothing, and is a choice too.
                 SomcpChatbot::CARD_BUTTONS => ['card_buttons' => (array) Tools::getValue(SomcpChatbot::CARD_BUTTONS, [])],
+                SomcpChatbot::CARD_CHOICE => ['card_choice' => Tools::getValue(SomcpChatbot::CARD_CHOICE) === '1'],
                 SomcpChatbot::CONTACT => ['id_contact' => (int) Tools::getValue(SomcpChatbot::CONTACT)],
                 SomcpChatbot::RELAY => ['relay_hours' => (int) Tools::getValue(SomcpChatbot::RELAY)],
                 SomcpChatbot::KEEP => ['keep_months' => (int) Tools::getValue(SomcpChatbot::KEEP)],
@@ -4024,6 +4040,12 @@ class Somcp extends Module
             'Lets a module publish its own prompts to O\'So MCP Server.');
         self::declareHook(SomcpChatbot::HOOK_CARD_BUTTONS, 'Buttons of a product card of the chatbot',
             'Lets a module choose the buttons of a product in the chat of the shop.');
+        self::declareHook(SomcpChatbotModules::HOOK_TOOLS, 'Tools of the chatbot of the shop',
+            'Lets a module give the chatbot tools of its own.');
+        self::declareHook(SomcpChatbotModules::HOOK_BLOCKS, 'Blocks of a product card of the chatbot',
+            'Lets a module add texts, pictures, links and forms to a product in the chat of the shop.');
+        self::declareHook(SomcpChatbotModules::HOOK_SUBMIT, 'Form of a product card of the chatbot',
+            'Hands a module what a customer sent with its form in the chat of the shop.');
     }
 
     /**
@@ -4055,6 +4077,9 @@ class Somcp extends Module
         self::undeclareHook(SomcpToolRegistry::HOOK_REGISTER);
         self::undeclareHook(SomcpPromptRegistry::HOOK_REGISTER);
         self::undeclareHook(SomcpChatbot::HOOK_CARD_BUTTONS);
+        self::undeclareHook(SomcpChatbotModules::HOOK_TOOLS);
+        self::undeclareHook(SomcpChatbotModules::HOOK_BLOCKS);
+        self::undeclareHook(SomcpChatbotModules::HOOK_SUBMIT);
     }
 
     /**

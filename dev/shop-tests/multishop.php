@@ -247,7 +247,31 @@ $check('the rhythm set for all shops', SomcpAssistantTask::rhythm($idFirst) === 
 $edit($idSecond);
 SomcpAssistantTask::setRhythm(null, 5);
 $check('the rhythm of the second shop', SomcpAssistantTask::rhythm($idFirst) === 30 && SomcpAssistantTask::rhythm($idSecond) === 5, SomcpAssistantTask::rhythm($idFirst) . ' and ' . SomcpAssistantTask::rhythm($idSecond));
-$check('the address of the scheduled tasks', !SomcpAssistantTask::isToken($idSecond, SomcpAssistantTask::token($idFirst)) && SomcpAssistantTask::isToken($idSecond, SomcpAssistantTask::token($idSecond)));
+// What an install with one shop kept, found again once it has two: the key
+// and the last call are those of the first shop.
+$sharedKey = str_repeat('ab', 32);
+$calledAt = '2026-01-02 03:04:05';
+$forgetTasks = static function () use ($db, $reload, $sharedKey, $calledAt): void {
+    $db->delete('configuration', "`name` IN ('" . pSQL(SomcpAssistantTask::TOKEN) . "', '" . pSQL(SomcpAssistantTask::LAST_CALL) . "')");
+    $reload();
+    Configuration::updateGlobalValue(SomcpAssistantTask::TOKEN, $sharedKey);
+    Configuration::updateGlobalValue(SomcpAssistantTask::LAST_CALL, $calledAt);
+};
+$forgetTasks();
+$check('the first shop keeps its key', SomcpAssistantTask::isToken($idFirst, $sharedKey) && SomcpAssistantTask::token($idFirst) === $sharedKey);
+$check('the first shop keeps its last call', SomcpAssistantTask::lastCall($idFirst) === $calledAt, SomcpAssistantTask::lastCall($idFirst));
+$check('the key of the first shop on the second', !SomcpAssistantTask::isToken($idSecond, $sharedKey));
+$check('the last call of the first shop on the second', SomcpAssistantTask::lastCall($idSecond) === '', SomcpAssistantTask::lastCall($idSecond));
+$secondKey = SomcpAssistantTask::token($idSecond);
+$reload();
+$check('the second shop draws its own key and keeps it', $secondKey !== $sharedKey && SomcpAssistantTask::token($idSecond) === $secondKey && SomcpAssistantTask::isToken($idSecond, $secondKey));
+$check('the key of the second shop on the first', !SomcpAssistantTask::isToken($idFirst, $secondKey) && SomcpAssistantTask::token($idFirst) === $sharedKey);
+// A host set up on the second shop before keys were kept apart.
+$forgetTasks();
+SomcpAssistantTask::recordCall($idSecond);
+$reload();
+$check('a shop its host already calls keeps the shared key', SomcpAssistantTask::isToken($idSecond, $sharedKey) && SomcpAssistantTask::token($idSecond) === $sharedKey);
+$check('a new key asked for on that shop', SomcpAssistantTask::regenerate($idSecond) !== $sharedKey && !SomcpAssistantTask::isToken($idSecond, $sharedKey) && SomcpAssistantTask::isToken($idFirst, $sharedKey));
 
 // 2. The chatbot: the same visitor and the same customer on both shops.
 $idLang = (int) $context->language->id;

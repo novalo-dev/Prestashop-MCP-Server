@@ -58,6 +58,7 @@ are:
 
 ### Fixed
 
+- **A shop added beside the first has its own address for the scheduled tasks.** It took the address key of the first shop, and showed its last call as its own. The addresses your host already calls stay the same. If you set one up for another shop and your host never called it yet, copy it again from the settings.
 - **With several shops, each setting of the chatbot and the rhythm of the scheduled tasks have their own box, Value of its own here.** Saving the Chatbot page on one shop kept all of its settings there: a change made later for all shops no longer reached it, and nothing gave a setting back. Tick the box of a setting to give this shop its own; leave it empty and the setting follows the group or all shops. A setting changed from the chat of the built-in assistant keeps that one alone, and a customer group is decided on its own too.
 - **A product deleted from the conversation could leave data behind.** When an image had lost its original file, and for any product with images on PrestaShop 8.1.0 and 8.1.1, its links to its categories, features and suppliers stayed in the database; a product with combinations left a line of stock. Everything now goes with it, also when a category is deleted with its products.
 - **The chatbot tells every offer of free delivery that runs.** It left out one without an end date or without a limit of uses, and could start or stop an offer some hours too early or too late when the database of the shop keeps another time zone.

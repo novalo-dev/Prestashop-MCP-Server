@@ -183,7 +183,7 @@ class SomcpAssistantTask
      */
     public static function token(int $idShop): string
     {
-        $token = (string) Configuration::get(self::TOKEN, null, null, $idShop);
+        $token = self::keyOf($idShop);
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             $token = bin2hex(random_bytes(32));
             Configuration::updateValue(self::TOKEN, $token, false, null, $idShop);
@@ -199,9 +199,36 @@ class SomcpAssistantTask
      */
     public static function isToken(int $idShop, string $given): bool
     {
-        $token = (string) Configuration::get(self::TOKEN, null, null, $idShop);
+        $token = self::keyOf($idShop);
 
         return preg_match('/^[a-f0-9]{64}$/', $token) === 1 && hash_equals($token, $given);
+    }
+
+    /**
+     * The key kept for a shop, empty when it has none yet.
+     *
+     * An install with one shop keeps its key above the shops. When a second
+     * shop is added, the key still belongs to the first: another shop reading
+     * it from there would run its tasks for whoever has the address of the
+     * first. A shop its host already calls with that shared key keeps it, or
+     * its tasks would stop until the merchant sets the new address there.
+     */
+    private static function keyOf(int $idShop): string
+    {
+        return self::readsAbove($idShop)
+            || Configuration::hasKey(self::TOKEN, null, null, $idShop)
+            || Configuration::hasKey(self::LAST_CALL, null, null, $idShop)
+            ? (string) Configuration::get(self::TOKEN, null, null, $idShop)
+            : '';
+    }
+
+    /**
+     * Whether what is kept above the shops is this shop's own: it is the only
+     * shop, or the one the install began with.
+     */
+    private static function readsAbove(int $idShop): bool
+    {
+        return !Shop::isFeatureActive() || $idShop === (int) Configuration::getGlobalValue('PS_SHOP_DEFAULT');
     }
 
     /**
@@ -277,11 +304,14 @@ class SomcpAssistantTask
     }
 
     /**
-     * When the host last called with the right key, empty if never.
+     * When the host last called with the right key, empty if never. A call
+     * noted before there were several shops was one to the first.
      */
     public static function lastCall(int $idShop): string
     {
-        return (string) Configuration::get(self::LAST_CALL, null, null, $idShop);
+        return self::readsAbove($idShop) || Configuration::hasKey(self::LAST_CALL, null, null, $idShop)
+            ? (string) Configuration::get(self::LAST_CALL, null, null, $idShop)
+            : '';
     }
 
     /**

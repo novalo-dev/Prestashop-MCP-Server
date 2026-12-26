@@ -18,6 +18,7 @@ are:
 
 ### Added
 
+- **A message of the built-in assistant that did not go through can be sent again.** It used to go back into the field, under an error. It now stays where you wrote it, with its files, marked Not sent: Retry sends it, Edit puts it back in the field. When your message was kept and only the answer is missing, Retry asks for the answer alone, also after the page is reloaded.
 - **Your customer chooses his size, his colour or any version on the card of the product in the chat.** Nothing is chosen for him: the buttons that buy wait for his choice, then the price, the picture and the buttons follow it, and what is out of stock is struck out. When he already said which one in the conversation, the card opens on it. Choose the version on the card, on the Chatbot page, turns it off: the card then opens the page of the product, as it does beyond 20 versions.
 - **The chatbot sells the products made for the customer.** A text to engrave, a picture to print: he fills in the fields on the card, or says the text in the conversation, and the product goes in the cart with it. It used to send him to the page of the product. A form of more than 6 fields still opens there.
 - **Your other modules can bring more than a button to the chat.** A module can give the chatbot tools of its own, such as working out a quote, and add texts, badges, pictures, links and forms to the card of a product, with the version the customer chose. The guide for developers says how (docs/EXTENDING.md).
@@ -61,6 +62,7 @@ are:
 
 ### Fixed
 
+- **The built-in assistant no longer lets you send a message twice after a cut in the connection.** When only the reply was lost, the assistant had your message and went on with it, but the chat gave it back to you as if it had failed. The chat now asks the shop first, and shows the answer.
 - **A product in several versions went in the cart in the one its page opens on.** When all its versions had the same price, Add to cart on a card of the chat said nothing of it. The customer now chooses first, and the chatbot asks him when he orders in words.
 - **A shop added beside the first has its own address for the scheduled tasks.** It took the address key of the first shop, and showed its last call as its own. The addresses your host already calls stay the same. If you set one up for another shop and your host never called it yet, copy it again from the settings.
 - **With several shops, each setting of the chatbot and the rhythm of the scheduled tasks have their own box, Value of its own here.** Saving the Chatbot page on one shop kept all of its settings there: a change made later for all shops no longer reached it, and nothing gave a setting back. Tick the box of a setting to give this shop its own; leave it empty and the setting follows the group or all shops. A setting changed from the chat of the built-in assistant keeps that one alone, and a customer group is decided on its own too.

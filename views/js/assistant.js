@@ -108,10 +108,12 @@
     // shown: the conversation on screen, the only one whose replies may
     // replace what is drawn. ticket and round: the latest action and the
     // latest background check; a reply to an older one is stale.
+    // stuck: the messages the shop does not have, each where it was written.
+    // halted: the conversation whose answer is no longer asked for.
     var state = {
         view: null, threads: [], assistants: [], prompts: [], shops: [], pickShop: false, verb: 0, query: '', busy: false, steps: 0, waits: 0,
         shown: '', ticket: 0, round: 0, left: {}, unread: {}, watches: 0, drawn: '', openings: {},
-        memory: false, switches: startSwitches(), switchesOf: '', writing: null, stopWriting: null
+        stuck: [], halted: '', memory: false, switches: startSwitches(), switchesOf: '', writing: null, stopWriting: null
     };
     // Someone who asked his computer for less motion reads the answer at once.
     var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -802,13 +804,24 @@
             if (state.waits < MAX_WAITS) {
                 state.waits += 1;
                 follow(view.thread_id, BUSY_DELAY);
+            } else {
+                halt(view.thread_id);
             }
             return;
         }
         if (state.steps < MAX_STEPS) {
             state.steps += 1;
             follow(view.thread_id, 0);
+        } else {
+            halt(view.thread_id);
         }
+    }
+
+    // Nothing asks for the rest of the answer any more: said under it, with
+    // the way to go on, instead of a sign that turns for ever.
+    function halt(threadId) {
+        state.halted = threadId;
+        render();
     }
 
     function follow(threadId, delay) {
@@ -833,13 +846,122 @@
                 })
                 .catch(function () {
                     if (current()) {
-                        render(text.failed);
+                        halt(threadId);
                     }
                 });
         }, delay);
     }
 
-    function run(action, data) {
+    // How often a conversation holds a message of the employee. Spaces count
+    // for one: the browser sends its line breaks written otherwise.
+    function plain(said) {
+        return String(said || '').slice(0, 20000).replace(/\s+/g, ' ').trim();
+    }
+
+    function timesSaid(view, said) {
+        return view ? view.messages.filter(function (message) {
+            return message.role === 'user' && plain(message.text) === plain(said);
+        }).length : 0;
+    }
+
+    // Whether the shop has the message. While it is being answered, the same
+    // text said twice in a row shows once.
+    function received(view, mine) {
+        if (!view) {
+            return false;
+        }
+        var last = view.messages[view.messages.length - 1];
+        return timesSaid(view, mine.message.text) > mine.before
+            || !!(view.busy && last && last.role === 'user' && plain(last.text) === plain(mine.message.text));
+    }
+
+    // Shows a message and sends it.
+    function deliver(mine) {
+        state.view = state.view || { thread_id: '', id_assistant: picker.id, model: picker.model, messages: [], status: 'idle', actions: [], tokens: 0, token_cap: 0, spent: 0 };
+        mine.before = timesSaid(state.view, mine.message.text);
+        mine.known = state.threads.map(function (thread) { return thread.thread_id; });
+        // The assistant and the switches of now: the employee may have
+        // changed them because of the failure.
+        mine.data = switchData(choice(mine.data));
+        delete mine.data.thread_id;
+        if (state.view.thread_id) {
+            mine.data.thread_id = state.view.thread_id;
+        }
+        state.view.error = '';
+        state.view.unanswered = false;
+        state.view.messages.push(mine.message);
+        return run('send', mine.data, mine);
+    }
+
+    // The conversation with the message in it, when the shop had it although
+    // its reply never came back, or null. Sending it again would have the
+    // assistant do the same work twice.
+    function lookFor(mine) {
+        var threadId = mine.data.thread_id || '';
+        return request('load', threadId ? { thread_id: threadId } : {}).then(function (json) {
+            var ours = json.view && (threadId ? json.view.thread_id === threadId : mine.known.indexOf(json.view.thread_id) === -1);
+            return ours && received(json.view, mine) ? json : null;
+        });
+    }
+
+    // A message the shop does not have stays where it was written, with a way
+    // to send it again.
+    function stick(mine, threadId, unsure) {
+        if (state.view) {
+            state.view.messages = state.view.messages.filter(function (message) { return message !== mine.message; });
+        }
+        mine.thread = threadId;
+        mine.unsure = unsure;
+        mine.at = state.view && state.view.thread_id === threadId ? state.view.messages.length : Infinity;
+        state.stuck.push(mine);
+    }
+
+    function unstick(mine) {
+        state.stuck = state.stuck.filter(function (other) { return other !== mine; });
+    }
+
+    // Sent again. When the shop could not be asked whether it has the
+    // message, it is asked first.
+    function resend(mine) {
+        if (sendButton.disabled) {
+            return;
+        }
+        if (!mine.unsure) {
+            unstick(mine);
+            deliver(mine);
+            return;
+        }
+        state.ticket += 1;
+        var ticket = state.ticket;
+        state.busy = true;
+        render();
+        lookFor(mine).then(function (json) {
+            if (ticket !== state.ticket) {
+                return;
+            }
+            state.busy = false;
+            unstick(mine);
+            if (json) {
+                arrive(json);
+            } else {
+                deliver(mine);
+            }
+        }).catch(function () {
+            if (ticket === state.ticket) {
+                state.busy = false;
+                render();
+            }
+        });
+    }
+
+    function arrive(json) {
+        absorb(json, true);
+        state.steps = 0;
+        state.waits = 0;
+        next();
+    }
+
+    function run(action, data, mine) {
         // Any move on a conversation brings it back on screen in place of the
         // list of tasks.
         closeTasks();
@@ -859,27 +981,26 @@
         state.ticket += 1;
         var ticket = state.ticket;
         state.busy = true;
+        state.halted = '';
         render();
 
         return request(action, data)
             .then(function (json) {
+                // Refused, or the assistant failed before the shop kept it.
+                var refused = mine && json.view && json.view.error && !received(json.view, mine);
                 if (ticket !== state.ticket) {
+                    if (refused) {
+                        stick(mine, json.view.thread_id, false);
+                    }
                     list(json);
                     drawThreads();
                     return null;
                 }
                 state.busy = false;
                 absorb(json, action === 'send');
-                // A message the assistant could not answer is not kept by the
-                // server: it goes back into the field rather than being lost.
-                if (action === 'send' && state.view && state.view.error) {
-                    if (data.text && input.value === '') {
-                        input.value = data.text;
-                    }
-                    if (data.files && data.files.length && !pending.length) {
-                        pending = data.files;
-                        drawPending();
-                    }
+                if (refused) {
+                    stick(mine, json.view.thread_id, false);
+                    render();
                 }
                 state.steps = 0;
                 state.waits = 0;
@@ -887,17 +1008,31 @@
                 return null;
             })
             .catch(function () {
+                if (mine) {
+                    return lookFor(mine).catch(function () {
+                        return undefined;
+                    }).then(function (json) {
+                        var here = ticket === state.ticket;
+                        if (!json) {
+                            stick(mine, mine.data.thread_id || '', json === undefined);
+                        }
+                        if (here) {
+                            state.busy = false;
+                            if (json) {
+                                arrive(json);
+                            } else {
+                                render();
+                            }
+                        }
+                        return null;
+                    });
+                }
                 if (ticket !== state.ticket) {
-                    return;
+                    return null;
                 }
                 state.busy = false;
-                if (action === 'send' && data.text && input.value === '') {
-                    input.value = data.text;
-                }
-                if (action === 'send' && data.files && data.files.length && !pending.length) {
-                    pending = data.files;
-                }
                 render(text.failed);
+                return null;
             });
     }
 
@@ -1253,16 +1388,18 @@
             return;
         }
         var view = state.view;
+        var halted = !!(view && view.thread_id && view.thread_id === state.halted);
         var working = state.busy || (view && view.status === 'working');
         var problem = error || (view && view.error);
 
         // Drawn again only when something changed: the background checks
         // bring the same conversation back every two seconds, and redrawing it
         // each time made the page jump. Someone reading higher up stays there.
-        var drawn = JSON.stringify([view, working, problem, state.busy, state.prompts, state.shops, state.pickShop]);
+        var drawn = JSON.stringify([view, working, problem, state.busy, state.prompts, state.shops, state.pickShop, halted,
+            state.stuck.map(function (mine) { return [mine.thread, mine.at, mine.message.text]; })]);
         if (drawn !== state.drawn) {
             state.drawn = drawn;
-            drawBody(view, working, problem);
+            drawBody(view, working && !halted, problem);
         }
 
         var waiting = view && view.status === 'approval';
@@ -1427,13 +1564,18 @@
             state.stopWriting = null;
         }
         body.innerHTML = '';
+        var here = view ? view.thread_id : '';
+        var stuck = state.stuck.filter(function (mine) { return mine.thread === here; });
         if (needsShop(view)) {
             body.appendChild(drawShopPicker());
-        } else if (!view || !view.messages.length) {
+        } else if ((!view || !view.messages.length) && !stuck.length) {
             body.appendChild(drawWelcome(view ? view.thread_id : ''));
         }
         if (view) {
             view.messages.forEach(function (message, at) {
+                stuck.filter(function (mine) { return mine.at === at; }).forEach(function (mine) {
+                    body.appendChild(drawStuck(mine));
+                });
                 var drawn = drawMessage(message);
                 if (state.writing && state.writing.at === at) {
                     writing = drawn.classList ? drawn : drawn.querySelector('.somcp-msg-assistant');
@@ -1445,6 +1587,17 @@
                 body.appendChild(drawApproval(view.actions));
             }
         }
+        if (!working && (state.halted === here && here || view && view.unanswered)) {
+            body.appendChild(drawRetry(text.unanswered, function () {
+                if (!state.busy) {
+                    run(state.halted === here ? 'load' : 'again', { thread_id: here });
+                }
+            }));
+        }
+        var count = view ? view.messages.length : 0;
+        stuck.filter(function (mine) { return mine.at >= count; }).forEach(function (mine) {
+            body.appendChild(drawStuck(mine));
+        });
         if (working) {
             var typing = el('div', 'somcp-typing');
             typing.appendChild(el('span', 'somcp-dots'));
@@ -1463,6 +1616,41 @@
             state.writing.stay = bottom;
             writeOut(writing, said);
         }
+    }
+
+    function drawRetry(why, again) {
+        var line = el('div', 'somcp-retry');
+        line.appendChild(el('span', '', why));
+        var button = el('button', 'somcp-again', text.retry);
+        button.type = 'button';
+        button.addEventListener('click', again);
+        line.appendChild(button);
+        return line;
+    }
+
+    function drawStuck(mine) {
+        var both = document.createDocumentFragment();
+        var node = drawMessage(mine.message);
+        node.classList.add('somcp-msg-stuck');
+        both.appendChild(node);
+        var line = drawRetry(text.unsent, function () {
+            resend(mine);
+        });
+        line.classList.add('somcp-retry-unsent');
+        // To write it otherwise: a file refused is refused each time.
+        var edit = el('button', 'somcp-again', text.editTask);
+        edit.type = 'button';
+        edit.addEventListener('click', function () {
+            unstick(mine);
+            input.value = mine.data.text + (input.value ? '\n' + input.value : '');
+            pending = mine.data.files.concat(pending);
+            grow();
+            render();
+            input.focus();
+        });
+        line.appendChild(edit);
+        both.appendChild(line);
+        return both;
     }
 
     // Today, yesterday or earlier, from the date the server keeps: its own
@@ -2070,19 +2258,18 @@
         }
         input.value = '';
         grow();
-        state.view = state.view || { thread_id: '', id_assistant: picker.id, model: picker.model, messages: [], status: 'idle', actions: [], tokens: 0, token_cap: 0, spent: 0 };
         // A photo shows at once from the file chosen, before the shop answers
         // with its own link; anything else by its name.
         var isPhoto = function (file) {
             return /^image\/(png|jpeg|webp|gif)$/.test(file.type) && typeof URL !== 'undefined' && URL.createObjectURL;
         };
-        state.view.messages.push({
+        var shown = {
             role: 'user',
             text: message,
             files: files.filter(function (file) { return !isPhoto(file); }).map(function (file) { return file.name; }),
             images: files.filter(isPhoto).map(function (file) { return { name: file.name, src: URL.createObjectURL(file) }; })
-        });
-        var data = switchData(choice({ text: message, files: files }));
+        };
+        var data = { text: message, files: files };
         if (prompt) {
             data.prompt = prompt.name;
         }
@@ -2090,10 +2277,7 @@
             data.prompt_args = JSON.stringify(values);
             dropPrompt();
         }
-        if (state.view.thread_id) {
-            data.thread_id = state.view.thread_id;
-        }
-        run('send', data);
+        deliver({ data: data, message: shown });
     }
 
     var loaded = false;

@@ -183,6 +183,11 @@ class AdminSomcpAssistantController extends ModuleAdminController
                     $this->answer($chat, $chat->step($thread));
                 }
                 break;
+            case 'again':
+                if ($thread !== null) {
+                    $this->answer($chat, $chat->again($thread));
+                }
+                break;
             case 'decide':
                 if ($thread !== null) {
                     $decisions = json_decode((string) Tools::getValue('decisions'), true);

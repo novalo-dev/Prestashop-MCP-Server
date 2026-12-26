@@ -428,6 +428,81 @@ if (signedIn) {
         }
         await noPhpMessage();
     });
+
+    // A message that does not go through stays where it was written, with a
+    // way to send it again. The answers of the shop are written here, so no
+    // provider is called.
+    await check('send again a message of the chat that did not go through', async () => {
+        const isAction = (request, action) => request.method() === 'POST'
+            && (request.postData() || '').includes(`name="somcp_action"\r\n\r\n${action}\r\n`);
+        const view = (messages, more) => Object.assign({
+            thread_id: 'ui-test', id_assistant: 0, model: '', id_shop: 1, assistant: '', switches: {}, can: {},
+            messages, status: 'idle', busy: false, actions: [], error: '', unanswered: false, tokens: 0, token_cap: 0, spent: 0,
+        }, more);
+        const user = (text) => ({ role: 'user', text, files: [], images: [] });
+        const said = (text) => ({ role: 'assistant', text, images: [], reasoning: '', sources: [] });
+        const answer = (body) => ({ contentType: 'application/json', body: JSON.stringify({ view: body, threads: [{ thread_id: 'ui-test', title: 'Test', date: '2026-01-01 00:00:00', id_shop: 1 }] }) });
+        // What the shop answers to each action, or null for a connection cut.
+        let replies = {};
+        const sends = [];
+        const handler = async (route) => {
+            const request = route.request();
+            if (isAction(request, 'send')) {
+                sends.push(1);
+            }
+            for (const action of Object.keys(replies)) {
+                if (isAction(request, action)) {
+                    return replies[action] === null ? route.abort() : route.fulfill(answer(replies[action]));
+                }
+            }
+            return route.continue();
+        };
+        const field = page.locator('#somcp-chat .somcp-composer textarea');
+        const retry = page.locator('#somcp-chat .somcp-retry .somcp-again');
+        const bubbles = page.locator('#somcp-chat .somcp-msg-user');
+        const write = async (words) => {
+            await field.fill(words);
+            await field.press('Enter');
+        };
+        await page.route('**/*', handler);
+        try {
+            // The connection is cut, then back: one message, sent again.
+            replies = { send: null, load: null };
+            await write('First');
+            await page.locator('#somcp-chat .somcp-msg-stuck').waitFor({ timeout: 15000 });
+            if (await field.inputValue() !== '' || await bubbles.count() !== 1) {
+                throw new Error('a message not sent is not shown once, out of the field');
+            }
+            replies = { send: view([user('First'), said('Received.')]), load: view([]) };
+            await retry.first().click();
+            await page.getByText('Received.').waitFor({ timeout: 15000 });
+            if (await retry.count() !== 0 || await bubbles.count() !== 1 || sends.length !== 2) {
+                throw new Error('a message sent again is not shown once and answered');
+            }
+
+            // Only the reply was lost: the message is not sent twice.
+            replies = { send: null, load: view([user('First'), said('Received.'), user('Second'), said('Done once.')]) };
+            await write('Second');
+            await page.getByText('Done once.').waitFor({ timeout: 15000 });
+            if (await retry.count() !== 0 || sends.length !== 3) {
+                throw new Error('a message the shop had was offered to be sent again');
+            }
+
+            // Kept without an answer: the answer alone is asked for again.
+            const kept = [user('First'), said('Received.'), user('Third')];
+            replies = { send: view(kept, { unanswered: true, error: 'The model failed.' }), again: view([...kept, said('At last.')]) };
+            await write('Third');
+            await retry.first().waitFor({ timeout: 15000 });
+            await retry.first().click();
+            await page.getByText('At last.').waitFor({ timeout: 15000 });
+            if (await retry.count() !== 0 || sends.length !== 4) {
+                throw new Error('a message without an answer was sent a second time');
+            }
+        } finally {
+            await page.unroute('**/*', handler);
+        }
+        await noPhpMessage();
+    });
 }
 
 // The page an assistant sends the merchant to: sign in with the back office

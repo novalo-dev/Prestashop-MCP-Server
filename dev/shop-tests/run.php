@@ -15379,6 +15379,67 @@ if (class_exists('SomcpProvider')) {
     }
 }
 
+// The built-in assistant when its model fails. Before the message is kept, the
+// conversation stays without it and the chat sends it again; once it is kept,
+// the view says it has no answer, and the answer alone is asked for again.
+if (class_exists('NeuronAI\\Testing\\FakeAIProvider') && method_exists('SomcpAssistantChat', 'again')) {
+    ++$calls;
+    $mismatch = [];
+    $againThread = null;
+    $idAgain = 0;
+    $againChat = new SomcpAssistantChat(new Employee(1), Somcp::currentShopId());
+    try {
+        $idAgain = SomcpAssistant::save(0, [
+            'id_provider' => $testProvider('anthropic', ['claude-shop-test']), 'level' => 'custom',
+            'model' => 'claude-shop-test', 'role' => '', 'active' => true,
+        ]);
+        $againThread = $againChat->newThread($idAgain);
+        $againId = (string) $againThread['thread_id'];
+        // An empty fake throws on its first call.
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider());
+        $view = $againChat->send($againThread, 'Hello');
+        if ($view['error'] === '' || $view['messages'] !== [] || $view['unanswered']) {
+            $mismatch[] = 'a message that failed ' . json_encode($view);
+        }
+        $before = $againChat->again($againChat->thread($againId) ?? []);
+        if ($before['messages'] !== [] || $before['error'] !== '') {
+            $mismatch[] = 'an empty conversation asked again ' . json_encode($before);
+        }
+        // The model calls a tool, then fails: the message is kept.
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(
+            new NeuronAI\Chat\Messages\ToolCallMessage('', [new NeuronAI\Tools\ToolCall('somcp_ping', 'call-1')])
+        ));
+        $view = $againChat->send($againChat->thread($againId) ?? [], 'Are you there?');
+        if (!$view['unanswered'] || ($view['messages'][0]['text'] ?? '') !== 'Are you there?') {
+            $mismatch[] = 'a message kept without its answer ' . json_encode($view);
+        }
+        SomcpAssistantChat::overrideProvider(new NeuronAI\Testing\FakeAIProvider(new NeuronAI\Chat\Messages\AssistantMessage('Yes.'), new NeuronAI\Chat\Messages\AssistantMessage('Twice.')));
+        $againChat->again($againChat->thread($againId) ?? []);
+        $view = $againChat->again($againChat->thread($againId) ?? []);
+        $last = end($view['messages']);
+        $asked = count(array_filter($view['messages'], static function (array $message): bool {
+            return $message['role'] === 'user';
+        }));
+        if ($view['unanswered'] || !is_array($last) || $last['text'] !== 'Yes.' || $asked !== 1) {
+            $mismatch[] = 'an answer asked for again ' . json_encode($view);
+        }
+    } catch (Throwable $e) {
+        $mismatch[] = get_class($e) . ' - ' . $e->getMessage() . ' at ' . basename($e->getFile()) . ':' . $e->getLine();
+    } finally {
+        SomcpAssistantChat::overrideProvider(null);
+        if ($againThread !== null) {
+            $againChat->deleteThread($againThread);
+        }
+        if ($idAgain > 0) {
+            Db::getInstance()->delete('somcp_assistant', '`id_assistant` = ' . (int) $idAgain);
+            Db::getInstance()->delete('somcp_assistant_usage', '`id_assistant` = ' . (int) $idAgain);
+        }
+    }
+    if ($mismatch !== []) {
+        $failures[] = 'assistant retry: ' . implode('; ', $mismatch);
+    }
+}
+
 // The answer of the chatbot (#657), with Neuron AI's fake provider standing
 // in for the model as for the built-in assistant: the question and the
 // answer are kept with their tokens, on the message, on the conversation and

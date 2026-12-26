@@ -320,6 +320,13 @@ A prompt, picked from the suggestions or the **+** of the field, starts a usual
 job. When it needs details, such as a period, its fields open above your
 message: fill them in, then send. The ones marked optional can stay empty.
 
+A line under a message says when something went wrong:
+
+| Line | What to do |
+|---|---|
+| **Not sent.** | **Retry** sends the message and its files again, **Edit** puts them back in the field |
+| **No answer.** | **Retry** asks for the answer again. Your message is not sent twice |
+
 You can speak instead of typing: click the microphone beside the send button,
 speak, click it again to stop. What you say is written in the field, and you
 send it yourself. It shows where your browser can do it (Chrome, Edge, Safari,

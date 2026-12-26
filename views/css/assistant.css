@@ -1252,6 +1252,39 @@
     color: #8f1d14;
 }
 
+/* A message that did not go through, or got no answer: as in the chat of the
+   shop, a word under it and a way to try again. */
+#somcp-chat .somcp-msg-stuck {
+    opacity: 0.72;
+}
+
+#somcp-chat .somcp-retry {
+    display: flex;
+    gap: 10px;
+    color: #be123c;
+    font-size: 13px;
+}
+
+#somcp-chat .somcp-retry-unsent {
+    align-self: flex-end;
+}
+
+#somcp-chat .somcp-again {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #be123c;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+#somcp-chat .somcp-again:hover {
+    color: #881337;
+}
+
 #somcp-chat .somcp-typing {
     display: flex;
     align-items: center;

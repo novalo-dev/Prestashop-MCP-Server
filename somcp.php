@@ -798,6 +798,10 @@ class Somcp extends Module
                 'tokensOf' => $this->l10n('This month: %tokens% of %cap% tokens'),
                 'estimate' => $this->l10n('about %cost%, estimated'),
                 'failed' => $this->l10n('Something went wrong. Try again.'),
+                // Under a message that did not go through, or got no answer.
+                'unsent' => $this->l10n('Not sent.'),
+                'unanswered' => $this->l10n('No answer.'),
+                'retry' => $this->l10n('Retry'),
                 'poweredBy' => $this->l10n('Powered by'),
                 'attach' => $this->l10n('Attach files from your computer'),
                 'removeFile' => $this->l10n('Remove this file'),

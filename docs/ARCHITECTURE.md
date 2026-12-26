@@ -1549,6 +1549,16 @@ mode, until the call runs, since approving and running are two requests
 apart. A call that runs without a card, in a run of an Auto task, never
 changes the mode: `update()` gets null there.
 
+The framework only keeps a message once the model answered for the first time.
+A `send` that fails before leaves the conversation without it: the script
+keeps it in place (`state.stuck`) and sends it again on demand. When the reply
+itself never came, the script loads the conversation before it says anything:
+the move goes on once the page is cut off (`ignore_user_abort()`), and sending
+again a message the shop has would run its tools twice. A message kept
+without its answer is `unanswered` in the view, read from the last message so
+a reload still says so, and the action `again` asks for the answer alone
+(`SomcpAssistantChat::again()`).
+
 ---
 
 ## Translations

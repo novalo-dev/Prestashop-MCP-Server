@@ -1014,6 +1014,28 @@ class SomcpAssistantChat
     }
 
     /**
+     * Asks again for the answer to what the conversation already holds: the
+     * model failed after the message was kept, so sending it again would say
+     * it twice. The library closes by itself a tool call left without its
+     * result. A conversation that has its answer meanwhile is only drawn.
+     *
+     * @param array<string, mixed> $thread
+     *
+     * @return array<string, mixed>
+     */
+    public function again(array $thread): array
+    {
+        $view = $this->view($thread);
+        if (!$view['unanswered']) {
+            return $view;
+        }
+
+        return $this->advance($thread, static function (Agent $agent): AgentState {
+            return $agent->chat([]);
+        });
+    }
+
+    /**
      * The merchant's answer to an approval request.
      *
      * @param array<string, mixed> $thread
@@ -1138,6 +1160,10 @@ class SomcpAssistantChat
             SomcpLogger::log('assistant_failed', SomcpLogger::OUTCOME_FAILURE, Tools::substr($e->getMessage(), 0, 200), '', (int) $this->employee->id);
         }
 
+        // Read from the messages rather than from the failure, so a page
+        // reloaded since still offers to ask again.
+        $last = end($messages);
+
         return [
             'thread_id' => (string) $thread['thread_id'],
             'id_assistant' => (int) $thread['id_assistant'],
@@ -1163,6 +1189,9 @@ class SomcpAssistantChat
             'busy' => $busy,
             'actions' => $actions,
             'error' => $error,
+            // The last thing said waits for an answer that no move will bring.
+            'unanswered' => $status === 'idle' && is_array($last)
+                && in_array($last['role'], ['user', 'tools', 'sources', 'images'], true),
             // Tokens are exact; the cost beside them is only an estimate from
             // public prices, shown as such.
             'tokens' => array_sum(SomcpAssistant::monthTokens()),

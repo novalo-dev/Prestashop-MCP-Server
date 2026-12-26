@@ -325,6 +325,148 @@ if ($stockTool !== null) {
     $asEndpoint(['id_product' => 7, 'delta' => -1]);
 }
 
+// A product deleted where an assistant connected over MCP deletes it, with no
+// kernel: nothing of it may stay. PrestaShop stops half way when an image has
+// lost its original, or cannot read the container (8.1.0 and 8.1.1), and
+// writes the stock of a product again while it removes its combinations.
+$deleteProduct = $registry->get('somcp_delete_product');
+if ($deleteProduct !== null) {
+    $db = Db::getInstance();
+    $idShopGone = (int) $context->shop->id;
+    $languagesGone = Language::getIDs(false);
+    foreach (['with its image' => false, 'an image that lost its original' => true] as $case => $lost) {
+        $product = new Product();
+        foreach ($languagesGone as $idLangGone) {
+            $product->name[$idLangGone] = 'somcp test deletion';
+            $product->link_rewrite[$idLangGone] = 'somcp-test-deletion';
+        }
+        $product->price = 10;
+        $product->id_category_default = (int) Configuration::get('PS_HOME_CATEGORY');
+        $product->state = Product::STATE_SAVED;
+        $product->id_shop_list = [$idShopGone];
+        $product->add();
+        $idGone = (int) $product->id;
+        $product->addToCategories([(int) $product->id_category_default]);
+        $product->addSupplierReference(1, 0, 'somcp');
+        $feature = $db->getRow('SELECT `id_feature`, `id_feature_value` FROM `' . _DB_PREFIX_ . 'feature_value`');
+        if (is_array($feature)) {
+            $product->addFeaturesToDB((int) $feature['id_feature'], (int) $feature['id_feature_value']);
+        }
+        foreach ($db->executeS('SELECT `id_attribute` FROM `' . _DB_PREFIX_ . 'attribute` ORDER BY `id_attribute` LIMIT 2') ?: [] as $row) {
+            $combination = new Combination();
+            $combination->id_product = $idGone;
+            $combination->minimal_quantity = 1;
+            $combination->id_shop_list = [$idShopGone];
+            $combination->add();
+            $combination->setAttributes([(int) $row['id_attribute']]);
+            StockAvailable::setQuantity($idGone, (int) $combination->id, 4, $idShopGone);
+        }
+        $image = new Image();
+        $image->id_product = $idGone;
+        $image->position = 1;
+        $image->cover = true;
+        $image->legend = array_fill_keys($languagesGone, 'somcp');
+        $image->id_shop_list = [$idShopGone];
+        $image->add();
+        $original = $image->getPathForCreation() . '.jpg';
+        if (!$lost) {
+            imagejpeg(imagecreatetruecolor(20, 20), $original);
+        }
+
+        global $kernel;
+        $keptKernel = $kernel;
+        $kernel = null;
+        PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        try {
+            $result = SomcpToolRegistry::run($deleteProduct, ['id_product' => $idGone], [
+                'id_shop' => $idShopGone, 'id_employee' => (int) $employee->id,
+                'id_lang' => (int) $context->language->id, 'id_client' => 0,
+                'scopes' => implode(' ', $deleteProduct->getRequiredScopes()),
+                'responses' => [], 'resumed' => [], 'capabilities' => [], 'arguments' => ['id_product' => $idGone],
+            ]);
+        } finally {
+            $kernel = $keptKernel;
+            PrestaShop\PrestaShop\Adapter\SymfonyContainer::resetStaticCache();
+        }
+        ++$calls;
+        $left = is_file($original) ? ['the file of the image'] : [];
+        foreach (['product', 'product_shop', 'product_attribute', 'category_product', 'feature_product', 'product_supplier', 'stock_available', 'image', 'image_shop'] as $table) {
+            if ((int) $db->getValue('SELECT COUNT(*) FROM `' . _DB_PREFIX_ . $table . '` WHERE `id_product` = ' . $idGone, false) > 0) {
+                $left[] = $table;
+                $db->delete($table, '`id_product` = ' . $idGone);
+            }
+        }
+        if (!empty($result['isError']) || $left !== []) {
+            $failures[] = 'somcp_delete_product (' . $case . '): expected nothing left, got ' . implode(', ', $left) . ' - ' . excerpt($result);
+        } else {
+            printf("  %-6s %s\n", 'ok', 'somcp_delete_product (' . $case . ', combinations and stock, without a kernel)');
+        }
+    }
+}
+
+// The offers of free delivery the chatbot tells: read on the clock of PHP, as
+// the checkout does, and one without an end where the shop allows it.
+if (class_exists('SomcpChatbot') && method_exists('SomcpChatbot', 'deliveryOffers')) {
+    $offersOf = new ReflectionMethod('SomcpChatbot', 'deliveryOffers');
+    $offersOf->setAccessible(true);
+    $db = Db::getInstance();
+    $offerNames = static function () use ($offersOf, $context): array {
+        $offers = $offersOf->invoke(null, (int) $context->shop->id, (int) $context->language->id, (int) Configuration::get('PS_COUNTRY_DEFAULT'), [1], static function (float $amount): string {
+            return (string) $amount;
+        });
+
+        return array_column(array_column($offers, 'says'), null, 'offer');
+    };
+    $featureOn = Configuration::get('PS_CART_RULE_FEATURE_ACTIVE');
+    $zone = (string) $db->getValue('SELECT @@session.time_zone', false);
+    $made = [];
+    foreach (['somcp now' => ['-30 minutes', '+30 minutes'], 'somcp over' => ['-3 hours', '-30 minutes']] as $name => [$from, $to]) {
+        $rule = new CartRule();
+        $rule->name = array_fill_keys(Language::getIDs(false), $name);
+        $rule->date_from = date('Y-m-d H:i:s', (int) strtotime($from));
+        $rule->date_to = date('Y-m-d H:i:s', (int) strtotime($to));
+        $rule->quantity = 5;
+        $rule->quantity_per_user = 5;
+        $rule->free_shipping = true;
+        $rule->active = true;
+        $rule->add();
+        $made[$name] = $rule;
+    }
+    $mismatch = [];
+    try {
+        foreach (['+00:00', '-12:00', '+12:00'] as $clock) {
+            $db->execute("SET time_zone = '" . $clock . "'");
+            $names = $offerNames();
+            if (!isset($names['somcp now']) || isset($names['somcp over'])) {
+                $mismatch[] = 'database at ' . $clock . ': ' . implode(', ', array_keys($names));
+            }
+        }
+        $endless = (int) $db->getValue(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = \'' . _DB_PREFIX_
+            . 'cart_rule\' AND COLUMN_NAME IN (\'date_to\', \'quantity\') AND IS_NULLABLE = \'YES\''
+        ) === 2;
+        if ($endless) {
+            $db->execute('UPDATE `' . _DB_PREFIX_ . 'cart_rule` SET `date_to` = NULL, `quantity` = NULL WHERE `id_cart_rule` = ' . (int) $made['somcp now']->id);
+            $names = $offerNames();
+            if (!isset($names['somcp now']) || isset($names['somcp now']['until'])) {
+                $mismatch[] = 'without an end nor a limit: ' . json_encode($names);
+            }
+        }
+    } finally {
+        $db->execute("SET time_zone = '" . pSQL($zone) . "'");
+        foreach ($made as $rule) {
+            $rule->delete();
+        }
+        Configuration::updateGlobalValue('PS_CART_RULE_FEATURE_ACTIVE', $featureOn);
+    }
+    ++$calls;
+    if ($mismatch !== []) {
+        $failures[] = 'chatbot (the offers of free delivery): ' . implode('; ', $mismatch);
+    } else {
+        printf("  %-6s %s\n", 'ok', 'chatbot (the offers of free delivery, on the clock of PHP, without an end)');
+    }
+}
+
 // The text filters of the lists, read by one function (#754): a number is a
 // text, as a postcode or an EAN often comes as one, and a value that is no
 // text is refused rather than dropped, which answered the whole list.

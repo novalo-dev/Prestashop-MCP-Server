@@ -8600,6 +8600,7 @@ The `combination` of a specific price or a supplier, and the `combinations` of a
 - Multistore: the shop comes from the token, never from an argument, so the tool deletes in that shop only (`id_shop_list` set to it before `Product::delete()`). PrestaShop removes the product completely only when no shop carries it any more. When `still_in_shops` is above 0, the assistant tells the merchant, who removes it elsewhere from a connection to each of those shops.
 - Through `Product::delete()`, so hooks fire and other modules clean up after it.
 - `id_product` that does not exist in this shop, or a product already deleted: refused, nothing deleted. A second call never reads as a success.
+- With what `Product::delete()` needs to reach its end (`deleteWhole()`, shared with `somcp_delete_category` and a creation taken back): the back office's container for the images, and an empty file in place of an original that is missing. The stock lines PrestaShop writes again while it removes the combinations are taken out once no shop has the product.
 - `Product::delete()` also answers false when a clean-up step after the removal fails. Whether the product is still in the shop is read back from `product_shop` rather than inferred, and the answer says which of the two happened.
 - Not replayable: the read tool to check is `somcp_search_products`, since `somcp_get_product` has nothing to read once the product is gone.
 

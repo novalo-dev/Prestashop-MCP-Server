@@ -200,16 +200,99 @@ class SomcpToolDeleteProduct
         // id_shop_list over the context when it is set.
         $product->id_shop_list = [$idShop];
 
-        try {
-            $done = (bool) $product->delete();
-        } catch (Throwable $e) {
-            $done = false;
-        }
+        $done = self::deleteWhole($product);
 
         // Product::delete() also answers false when a clean-up step after the
         // removal fails, so whether the product is still here is asked of
         // the shop rather than inferred from that answer.
         return [$done, !self::inShop((int) $product->id, $idShop)];
+    }
+
+    /**
+     * Runs Product::delete() with what it needs to reach its end.
+     *
+     * It removes the product first, then its images, then its categories,
+     * features, suppliers and the rest, and stops at the first step that
+     * fails: an image that cannot be deleted leaves all that follows behind,
+     * for a product that no longer exists.
+     *
+     * Public so a creation taken back leaves no more behind than a deletion.
+     *
+     * @param Product $product
+     *
+     * @return bool what Product::delete() answers, false when it threw
+     */
+    public static function deleteWhole(Product $product): bool
+    {
+        $idProduct = (int) $product->id;
+        $images = array_map('intval', array_column(Db::getInstance()->executeS(
+            'SELECT `id_image` FROM `' . _DB_PREFIX_ . 'image` WHERE `id_product` = ' . $idProduct
+        ) ?: [], 'id_image'));
+
+        $restore = null;
+        $standIns = [];
+        try {
+            if ($images !== []) {
+                // Deleting an image reads the back office's container on some
+                // versions (8.1.0 and 8.1.1), which the endpoint does not have.
+                $restore = SomcpBackOffice::asBackOffice();
+                $standIns = self::standIns($images);
+            }
+            $done = (bool) $product->delete();
+        } catch (Throwable $e) {
+            $done = false;
+        } finally {
+            if ($restore !== null) {
+                $restore();
+            }
+            // Still there when the product was kept: by another shop, or
+            // because PrestaShop refused.
+            foreach ($standIns as $file) {
+                if (is_file($file) && filesize($file) === 0) {
+                    @unlink($file);
+                }
+            }
+        }
+
+        // PrestaShop removes the stock, then the combinations, and each of
+        // them writes the total of the product again. No object holds these
+        // rows any more, so they are taken out by a statement, and only once
+        // no shop has the product.
+        if (self::shopCount($idProduct) === 0) {
+            Db::getInstance()->delete('stock_available', '`id_product` = ' . $idProduct);
+        }
+
+        return $done;
+    }
+
+    /**
+     * Puts an empty file where the original of an image is missing, lost in
+     * a move of the shop for example: PrestaShop refuses to delete an image
+     * without it, and removes this one with the thumbnails.
+     *
+     * @param array<int, int> $images
+     *
+     * @return array<int, string> the files put
+     */
+    private static function standIns(array $images): array
+    {
+        $files = [];
+        foreach ($images as $idImage) {
+            $image = new Image($idImage);
+            if (!Validate::isLoadedObject($image)) {
+                continue;
+            }
+            $file = _PS_PRODUCT_IMG_DIR_ . $image->getExistingImgPath() . '.' . $image->image_format;
+            if (is_file($file)) {
+                continue;
+            }
+            $image->createImgFolder();
+            if (@file_put_contents($file, '') !== false) {
+                $files[] = $file;
+            }
+        }
+
+        return $files;
     }
 
     /**

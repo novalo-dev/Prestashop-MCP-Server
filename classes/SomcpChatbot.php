@@ -5047,10 +5047,15 @@ class SomcpChatbot
             return ' AND (cr.`' . $what . '_restriction` = 0 OR EXISTS (SELECT 1 FROM `' . _DB_PREFIX_ . 'cart_rule_' . $what . '` r
                 WHERE r.`id_cart_rule` = cr.`id_cart_rule` AND r.`id_' . $what . '` IN (' . $ids . ')))';
         };
+        // The clock of PHP, as PrestaShop reads the dates of a cart rule at
+        // the checkout: the database may keep another time zone. No end and
+        // no quantity are kept as NULL where the shop allows them (9.2).
+        $now = date('Y-m-d H:i:s');
         $rows = Db::getInstance()->executeS(
             'SELECT cr.*, crl.`name` FROM `' . _DB_PREFIX_ . 'cart_rule` cr
              LEFT JOIN `' . _DB_PREFIX_ . 'cart_rule_lang` crl ON crl.`id_cart_rule` = cr.`id_cart_rule` AND crl.`id_lang` = ' . (int) $idLang . '
-             WHERE cr.`free_shipping` = 1 AND cr.`active` = 1 AND cr.`quantity` > 0 AND NOW() BETWEEN cr.`date_from` AND cr.`date_to`
+             WHERE cr.`free_shipping` = 1 AND cr.`active` = 1 AND (cr.`quantity` IS NULL OR cr.`quantity` > 0)
+                AND cr.`date_from` <= \'' . $now . '\' AND (cr.`date_to` IS NULL OR cr.`date_to` >= \'' . $now . '\')
                 AND cr.`id_customer` IN (0, ' . $idCustomer . ")
                 AND (cr.`code` = '' OR (cr.`highlight` = 1 AND cr.`code` NOT LIKE '" . pSQL(CartRule::BO_ORDER_CODE_PREFIX) . "%'))"
             . $restricted('group', implode(',', array_map('intval', $groups) ?: [0]))
@@ -5080,7 +5085,9 @@ class SomcpChatbot
             if ((int) $row['product_restriction'] === 1) {
                 $says['only_with_some_products'] = true;
             }
-            $says['until'] = (string) $row['date_to'];
+            if ($row['date_to'] !== null) {
+                $says['until'] = (string) $row['date_to'];
+            }
             $offers[] = ['carriers' => $carriers, 'says' => $says];
         }
 

@@ -51,6 +51,9 @@ if (!defined('_PS_VERSION_')) {
     exit;
 }
 
+// A creation taken back is deleted as somcp_delete_product deletes.
+require_once __DIR__ . '/SomcpToolDeleteProduct.php';
+
 class SomcpToolCreateProduct
 {
     /** @var array<string, int> out_of_stock as the merchant says it, and as it is stored. */
@@ -2903,13 +2906,9 @@ class SomcpToolCreateProduct
             return false;
         }
 
-        try {
-            // Product::delete() removes its combinations, stock, prices,
-            // features, customization fields, suppliers and associations.
-            return !$product->delete();
-        } catch (Throwable $e) {
-            return true;
-        }
+        // Its images, combinations, stock, prices, features, customization
+        // fields, suppliers and associations go with it.
+        return !SomcpToolDeleteProduct::deleteWhole($product);
     }
 
     /**

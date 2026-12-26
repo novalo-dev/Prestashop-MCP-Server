@@ -962,6 +962,10 @@ the merchant adds by hand (`lift`, `inset` of its look, `OFFSET_MAX` at most).
 Up to 520px wide the closed button is smaller, the tab has no words, and
 `away()` takes the chat off the screen while the visitor scrolls down and
 brings it back when he scrolls up or an answer waits.
+Open, it takes the screen there: `hold()` keeps the page behind still and
+puts it back where it was, and while a field has the focus `fit()` gives the
+chat the place and the height of `visualViewport`, since a keyboard covers a
+page without making it smaller and Safari then moves the whole of it.
 
 The bubble itself is `views/js/chatbot.js` and `views/css/chatbot.css`, plain
 JavaScript and a style sheet scoped under the class `somcp-chatbot`, so the

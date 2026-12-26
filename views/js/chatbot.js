@@ -1971,8 +1971,7 @@
   var lastScroll = window.pageYOffset || 0;
   function away() {
     var now = window.pageYOffset || 0;
-    var small = window.matchMedia && window.matchMedia('(max-width: 520px)').matches;
-    if (!small || opened || unread > 0 || now < 80) {
+    if (!onPhone() || opened || unread > 0 || now < 80) {
       root.classList.remove('is-away');
     } else if (now > lastScroll + 6) {
       root.classList.add('is-away');
@@ -1982,6 +1981,62 @@
     lastScroll = now;
   }
 
+  // On a phone the open chat takes the screen. The keyboard does not make the
+  // page smaller: it covers it, and Safari pushes the whole page up to show
+  // the field, the chat with it, its head gone and the shop seen under it.
+  // So the chat follows the part of the page in sight, and the page behind is
+  // held still, then put back where the visitor was.
+  var sight = window.visualViewport || null;
+  var held = null;
+
+  function onPhone() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 520px)').matches);
+  }
+
+  function hold(on) {
+    var style = document.body.style;
+    if (on && held === null) {
+      held = { y: window.pageYOffset || 0, position: style.position, top: style.top, left: style.left, right: style.right };
+      style.position = 'fixed';
+      style.top = -held.y + 'px';
+      style.left = '0';
+      style.right = '0';
+    } else if (!on && held !== null) {
+      var back = held;
+      held = null;
+      style.position = back.position;
+      style.top = back.top;
+      style.left = back.left;
+      style.right = back.right;
+      // At once, also in a theme that scrolls smoothly.
+      window.scrollTo({ top: back.y, left: 0, behavior: 'instant' });
+    }
+  }
+
+  function fit() {
+    if (preview) {
+      return;
+    }
+    var full = opened && onPhone();
+    hold(full);
+    // Only while something is typed in: Safari may still tell a place for
+    // the page once the keyboard is gone. Not while the visitor zooms in, or
+    // the chat would shrink with what he looks at.
+    var typing = document.activeElement;
+    typing = !!typing && root.contains(typing) && /^(TEXTAREA|INPUT)$/.test(typing.tagName);
+    if (!full || !sight || !typing || Math.abs(sight.scale - 1) > 0.05) {
+      root.style.removeProperty('--somcp-chatbot-top');
+      root.style.removeProperty('--somcp-chatbot-sight');
+      return;
+    }
+    var last = atBottom();
+    root.style.setProperty('--somcp-chatbot-top', Math.max(0, Math.round(sight.offsetTop)) + 'px');
+    root.style.setProperty('--somcp-chatbot-sight', Math.round(sight.height) + 'px');
+    if (last) {
+      toBottom();
+    }
+  }
+
   function setOpen(open) {
     opened = open;
     panel.hidden = !open;
@@ -1989,6 +2044,7 @@
     toggle.setAttribute('aria-label', (open ? text.close : text.open) || '');
     root.classList.toggle('is-open', open);
     remember('open', open ? '1' : '');
+    fit();
     // The rhythm of the calls follows the chat: asked again at once.
     if (pollTimer !== null) {
       window.clearTimeout(pollTimer);
@@ -2115,6 +2171,16 @@
     });
     window.addEventListener('resize', function () {
       avoidSoon(200);
+      fit();
+    });
+    if (sight) {
+      sight.addEventListener('resize', fit);
+      sight.addEventListener('scroll', fit);
+    }
+    root.addEventListener('focusin', fit);
+    // After the focus moved on: from a field to the next, nothing changes.
+    root.addEventListener('focusout', function () {
+      window.setTimeout(fit, 0);
     });
     document.addEventListener('click', function () {
       avoidSoon(450);

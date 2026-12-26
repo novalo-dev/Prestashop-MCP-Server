@@ -1341,6 +1341,7 @@
     outline: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
+    padding: 7px 0 !important;
 }
 
 .somcp-chatbot .somcp-chatbot-field::placeholder {
@@ -1782,15 +1783,36 @@
         left: 0;
     }
 
+    /* The part of the page in sight, given by the script while the keyboard
+       is open. */
     .somcp-chatbot.is-open,
     .somcp-chatbot.is-tab.is-open {
-        top: 0;
+        top: var(--somcp-chatbot-top, 0px);
         right: 0;
-        bottom: 0;
+        bottom: auto;
         left: 0;
+        height: 100vh;
+        height: var(--somcp-chatbot-sight, 100dvh);
         gap: 0;
         filter: none;
         transform: none;
+        transition: none;
+    }
+
+    /* Around it, the ground of the chat rather than the page of the shop,
+       which showed through the bars of the browser over the keyboard. */
+    .somcp-chatbot.is-open::before {
+        content: "";
+        position: absolute;
+        top: -100vh;
+        right: 0;
+        bottom: -100vh;
+        left: 0;
+        background: var(--somcp-chatbot-paper);
+    }
+
+    .somcp-chatbot.is-open .somcp-chatbot-panel {
+        position: relative;
     }
 
     .somcp-chatbot.is-open .somcp-chatbot-toggle {

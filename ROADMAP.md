@@ -168,7 +168,10 @@ conversation, per customer, per day and per month, reading the
 shop's own pages and contact details to answer, and passing the conversation
 to **Customer Service** when it cannot help or the customer asks for a
 person. It searches the catalogue and shows products as cards with the buttons
-the merchant chose, or those another module gives a product, reads and
+the merchant chose, or those another module gives a product. The customer
+chooses the version on the card, fills in there what a product made for him
+asks, and another module can add blocks and a form to it, or give the chatbot
+tools of its own. It reads and
 changes the cart at the customer's word and, once the merchant allows it,
 reads the orders of a signed-in customer. What a visitor wrote follows him into
 his account, and the merchant decides by customer group whether a customer may
@@ -197,7 +200,9 @@ Every push runs the CI: the PrestaShop coding standard, PHPStan, Semgrep,
 Psalm and Gitleaks, the catalogue, tool and multistore checks, an end-to-end
 run of the shop tests (`dev/shop-tests/`) on every published PrestaShop 8 and
 9 with each PHP version it supports - every tool called from its scenario, its
-permissions checked, the module's public addresses attacked, a ZAP scan, and
+permissions checked, two shops played side by side with nothing of one in the
+other, the cards of the chat followed down to the cart, the module's public
+addresses attacked, a ZAP scan, and
 an uninstall that must leave nothing behind, and an update from the last
 release that must give what a fresh install gives - and a real browser
 (`dev/ui-tests/`) through the module's back office pages and the page that

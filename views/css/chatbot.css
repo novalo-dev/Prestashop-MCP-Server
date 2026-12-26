@@ -942,6 +942,7 @@
 }
 
 .somcp-chatbot .somcp-chatbot-field-input {
+    font-family: inherit;
     display: block;
     width: 100%;
     margin: 4px 0 0;

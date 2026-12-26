@@ -92,6 +92,10 @@ limits of tokens you set per conversation, per customer, per day and per month. 
 your products, their versions, your packs and your offers, shows them with
 their picture and price, adds them to the cart at the customer's
 word and, once you allow it, tells a signed-in customer where his order is.
+The customer chooses his size, his colour or any other version on the card
+itself, and the price, the picture and the buttons follow his choice. A product
+made for him, with a text to engrave or a picture to print, goes in the cart
+from the chat too.
 You choose the buttons of each product card and their order, its look among three models, its face among four drawings, the logo of
 its provider or a picture of your own, the model that answers among those of its
 provider and the customer groups that get it. Each kind of page - home,
@@ -334,9 +338,11 @@ checks as the others.
 - **With PHP attributes** (`#[PsMcpTool]`, `#[PsMcpPrompt]`): read as
   PrestaShop's own MCP server reads them, and published as they are.
 
-A module can also choose the buttons of a product in the chat of the shop, such
-as **Ask for a quote**
-([how](docs/EXTENDING.md#the-buttons-of-a-product-in-the-chat)).
+A module can also join the chat of the shop: choose the buttons of a product,
+such as **Ask for a quote**
+([how](docs/EXTENDING.md#the-buttons-of-a-product-in-the-chat)), add texts,
+badges, pictures, links and forms to its card, and give the chatbot tools of
+its own ([how](docs/EXTENDING.md#tools-for-the-chatbot-of-the-shop)).
 
 For its tools and prompts, a module is only read once **Find compatible modules** (Tools and
 prompts > Settings) has found it: the shop is never searched on its own.
@@ -455,7 +461,8 @@ signed in, and asks for your approval before any change.
 - A chat bubble on your shop answers your customers, with a provider, a model
   and limits of its own, set up on the page **Chatbot**: its name, its look, your
   instructions, what it may do - answer from your pages, show your products,
-  fill the cart, read the orders of a signed-in customer -, its welcome and
+  fill the cart with the version the customer chose or the text he wants on it,
+  read the orders of a signed-in customer -, its welcome and
   questions on each kind of page, who gets it and how many tokens it may spend. The same page
   lists the conversations and opens each one to read it.
 

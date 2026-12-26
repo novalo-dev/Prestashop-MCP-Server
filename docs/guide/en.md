@@ -69,6 +69,17 @@ The **Sign-in page** line ① shows a warning while the consent page is off. Tha
 - Connecting still asks for an employee and their approval.
 - It needs friendly URLs and a shop at the root of its domain, like the diagnostic checks.
 
+### Several shops <a id="several-shops"></a>
+
+With PrestaShop's multistore on, choose at the top of the back office what you are setting up: all shops, a group or one shop. On a group or a shop, each setting has a box **Value of its own here**.
+
+| Box | What the shop or the group uses |
+|---|---|
+| Ticked | The value you give it on this page |
+| Empty | The value of the level above: its group, then all shops |
+
+Each box is for its own setting: the others go on following the level above. Empty a box and **Save** to give a setting back.
+
 ## Who may connect <a id="access"></a>
 
 ![Shop Parameters > MCP server > Connected assistants > Settings](images/04-access.png)
@@ -330,6 +341,8 @@ change after his approval.
 
 The built-in assistant runs its scheduled tasks when the host of your shop
 calls one address. One address for the shop, whatever the number of tasks.
+With several shops, each shop has its own: select the shop at the top of the
+back office before you copy it.
 
 | Item | Path | What to do |
 |---|---|---|
@@ -428,6 +441,8 @@ None ticked: a card only opens the product. A button that would do nothing for a
 **Chatbot > Choose the version on the card**: on **Yes**, a product in several sizes, colours or other versions is chosen on its card. Nothing is chosen for the customer; once he has, the price, the picture and the buttons are those of his version. On **No**, or beyond 20 versions, the card opens the page of the product.
 
 A product with **Customization** fields asks for them on its card when the customer orders it: his text, or his picture. He can also say the text in the conversation. With more than 6 fields, it is filled in on its page.
+
+![A product in the chat: the version chosen, then a text to print](images/31-chatbot-card.png)
 
 ### Step 3 - Give it your look
 

@@ -50,8 +50,8 @@ once, in a few seconds, with your GitHub account.
 - **Lets any module publish tools and prompts** through two hooks, by returning
   arrays, or with the `#[PsMcpTool]` and `#[PsMcpPrompt]` PHP attributes. No
   dependency on somcp's classes, so those modules still pass the Addons
-  validator. A third hook lets a module choose the buttons of a product in the
-  chat of the shop. See [docs/EXTENDING.md](docs/EXTENDING.md).
+  validator. Four more hooks open the chat of the shop to a module: the buttons
+  of a product, blocks and a form on its card, and tools for the chatbot. See [docs/EXTENDING.md](docs/EXTENDING.md).
 - **Offers its tools and prompts to PrestaShop's own MCP server**
   (`ps_mcp_server`), which reads them from `src/PsMcpServer/`: the seven tools of
   compact mode, whose search and runners reach every other tool, and the
@@ -232,7 +232,8 @@ php .github/scripts/check-native-modules.php .
 # running the module of this checkout
 php dev/shop-tests/native-modules.php /path/to/prestashop
 
-# Every table shop-scoped, no merchant setting stored globally
+# Every table shop-scoped, no merchant setting stored globally, every field of
+# the settings pages under its box "Value of its own here"
 php .github/scripts/check-multishop.php .
 
 # src/PsMcpServer/CompactTools.php and Prompts.php, the seven tools of compact
@@ -333,6 +334,19 @@ calls every tool there through
 module fails the call too. PrestaShop 8 also runs on PHP 8.2 and later, which
 it does not support: those runs report without failing CI.
 
+On one shop, a query that forgot the shop answers the same as one that did
+not. So each of those installs then gets a second shop, and
+`dev/shop-tests/multishop.php` plays both: every box **Value of its own here**
+on its own, the conversations, the scheduled tasks and the tokens of the
+module, an order, a customer and a product of one shop asked for from the
+other, and every tool that reads and needs no argument. The shop it adds is
+taken away at the end.
+
+`dev/shop-tests/chatbot-card.php` follows a product from its card in the chat
+to the cart: the version the customer chooses, a product made for him, and the
+tools, the blocks and the form another module brings. No call leaves for an AI
+provider: what a model makes of it is tried by hand.
+
 Three of those pairs - the oldest PrestaShop 9, one in the middle and the
 newest, marked `composer` in the matrix - install the module with
 `composer require novalo/prestashop-mcp-server` from the shop's root instead of
@@ -391,8 +405,16 @@ PrestaShop 9 class once took the whole PrestaShop 8 back office down.
   A merchant setting is stored per shop with `Configuration::updateValue(...,
   $idShop)` and read with `Configuration::get($key, null, null, $idShop)` -
   never `getGlobalValue` / `updateGlobalValue`, which are for the module's own
-  state and minted secrets, the same on every shop. `check-multishop.php`
-  enforces the table rule and guards the assistant's settings; it runs in CI.
+  state and minted secrets, the same on every shop. A key that opens one shop,
+  such as that of the address of its scheduled tasks, is kept for that shop.
+  `check-multishop.php` enforces the table rule and guards the assistant's
+  settings; it runs in CI.
+- **Every setting has its own box.** On a multistore install, each field of a
+  settings page sits under a box **Value of its own here**: ticked, the shop or
+  the group in context keeps its value; empty, it follows the level above. One
+  box is one setting, never a whole form: saving a page must not detach the
+  settings beside the one that changed. `check-multishop.php` refuses a field
+  without its box, and a new setting is added to `dev/shop-tests/multishop.php`.
 - **Files enter the shop through two doors, and no third.** No tool takes file
   bytes in an argument - no base64, no data URL. A file comes in either as a
   **deposit**, read through `upload_ref` (`SomcpUpload`: bytes checked against

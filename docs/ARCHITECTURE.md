@@ -29,7 +29,7 @@ domain.
 | `/module/somcp/deposit?u=…&e=…&s=…` | `controllers/front/deposit.php` | Where an assistant posts a file for a deposit itself, by a signed link from `somcp_upload_file`. |
 | `/module/somcp/file?f=…&e=…&s=…` | `controllers/front/file.php` | Where a file of the chat, or one `somcp_download_file` hands out, is read, by a signed link. |
 | `/module/somcp/cron?key=…` | `controllers/front/cron.php` | Where the host of the shop calls every few minutes to run the tasks of the built-in assistant that are due, with the key of the shop (`SomcpAssistantTask::token()`). It answers at once with an empty body and works after: `SomcpAssistantTask::runDue()` claims the due tasks one at a time and runs each in a new conversation of its employee, with his rights (manual mode stops on the first change, which waits for his approval in that conversation; auto mode approves it). Without the key it is the shop's "page not found". |
-| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), `requests` (the requests of who writes) and `new` (a new one, behind a solved check for a visitor). Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
+| `/module/somcp/chatbot?action=…` | `controllers/front/chatbot.php` | What the chat bubble of the storefront calls, in JSON and never cached: `challenge` (the robot check), `open` (the conversation of the signed-in customer or of the `chat_session` cookie of a visitor, started only behind a solved check), `send` (a message of the customer, then the answer of the chatbot, `SomcpChatbot::answer()`), `poll` (the messages after one of them, the answers of the team in Customer Service included, as in `open`), `again` (the answer to the last message kept without one), `requests` (the requests of who writes), `new` (a new one, behind a solved check for a visitor), `customize` (what the customer filled in for a product made for him) and `module` (the form of a block another module drew on a card); these last two only with the token of the page and a conversation already open. Unknown, the shop's "page not found", while **Chatbot on the shop** is off. |
 | `/module/somcp/unsubscribe?c=…` | `controllers/front/unsubscribe.php` | Where a customer stops the marketing e-mails of the shop, from the link at the bottom of a message or from the **Unsubscribe** button of his mail service. The token names him by his id and a signature made for this shop (`SomcpMailing::customerOfToken()`), with no expiry. Opening the address only asks; a `POST` unsubscribes: the button of the page, or the one-click request of a mail service (`List-Unsubscribe=One-Click`), which gets an empty 200. Served while the shop is in maintenance. Any other token is the shop's "page not found". |
 
 RFC 8414 anchors the authorization server document at the **domain root**. somcp
@@ -1526,7 +1526,12 @@ switched off from their card, for both at once. The scheduled tasks of the
 built-in assistant keep three of them per shop in `SomcpAssistantTask`: the
 key of the address the host calls (`SOMCP_TASK_TOKEN`, never in a log), how
 often it calls (`SOMCP_TASK_RHYTHM`, one of `RHYTHMS`) and its last call
-(`SOMCP_TASK_LAST_CALL`). The list of the chat's menu reads and changes the
+(`SOMCP_TASK_LAST_CALL`). The rhythm follows the levels like any setting. The
+key and the last call do not: an install with one shop keeps them above the
+shops, and once a second shop is added they still belong to the first one
+(`readsAbove()`). Another shop has its own key (`keyOf()`), or its tasks would
+run for whoever holds the address of the first; one its host already called
+with the shared key keeps it, so its tasks do not stop. The list of the chat's menu reads and changes the
 tasks through the actions `tasks`, `task_pause` and `task_delete` of
 `AdminSomcpAssistantController`, which call the same
 `SomcpAssistantTask::listFor()`, `pause()` and `delete()` as the tools.

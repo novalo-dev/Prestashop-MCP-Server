@@ -38,14 +38,18 @@ Include what you can of:
   the shop boundary on multistore installs, the sealed state used between the
   two halves of a call.
 - What the shop's visitors reach: the address the chat bubble calls, what the
-  chatbot reads for the customer who writes, and the page that unsubscribes
-  from the marketing e-mails.
+  chatbot reads for the customer who writes, what he puts in the cart from a
+  card, the text and the picture of a product made for him included, and the
+  page that unsubscribes from the marketing e-mails.
 - File deposits: type checking, storage, access, the direct address an
   assistant posts a file to, and the files `somcp_download_file` hands over.
 - Anything that leaks a token, a code or a secret, including into the logs.
 - The contract other modules use (`SomcpContract`) and the reading of their
   `#[PsMcpTool]` and `#[PsMcpPrompt]` declarations (`SomcpPsMcpTools`), where
   either could let a module or a request reach more than it declared.
+- What a module brings to the chat of the shop (`SomcpChatbotModules`): its
+  tools, its blocks and its forms, where one could put markup or a script in
+  the page, or be sent values it did not ask for.
 - The tools offered to PrestaShop's own MCP server (`SomcpPsMcpServer`,
   `src/PsMcpServer/`), where a user of that server could act as another
   account than the one chosen in the settings, or beyond that account's
